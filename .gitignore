@@ -1,0 +1,15 @@
+# Godot 4
+.godot/
+*.translation
+export_presets.cfg
+/android/
+*.tmp
+
+# Blender
+*.blend1
+*.blend2
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
