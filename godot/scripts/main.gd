@@ -1,5 +1,5 @@
 extends Node3D
-## Stage 1 game loop: start docked in Lisbon, sail the coast, enter ports.
+## Sea game loop: a new game starts at sea off Lisbon; sail the coast, dock at ports, go ashore in Lisbon.
 
 @onready var ship: Ship = $PlayerShip
 @onready var rig := $CameraRig
@@ -26,11 +26,16 @@ func _ready() -> void:
 	ship.ran_aground.connect(func(): hud.message("Ran aground! The hull grinds against the shallows."))
 	port_screen.set_sail.connect(_on_set_sail)
 	port_screen.ship_selected.connect(_on_ship_selected)
-	var lisbon := World.port_by_id("lisbon")
+	port_screen.go_ashore.connect(_on_go_ashore)
+	var lisbon := World.port_by_id(Game.port_id)
+	if lisbon.is_empty():
+		lisbon = World.port_by_id("lisbon")
 	_current_port = lisbon
 	_parse_debug_args()
 	if _debug.has("ship"):
 		ship.configure(_debug.ship)
+	elif Game.ship_type != "":
+		ship.configure(Game.ship_type)
 	ship.dock_at_port(lisbon)
 	if _debug.has("pos"):
 		var v: PackedStringArray = String(_debug.pos).split(",")
@@ -48,9 +53,28 @@ func _ready() -> void:
 			ship.sail = int(_debug.order)
 		if _debug.has("row"):
 			ship.toggle_oars()
-	else:
+	elif Game.arrival == "from_town" or _debug.has("docked"):
 		port_screen.open(lisbon, ship.type_id)
-	hud.message("Welcome aboard, Captain. The year is 1502.")
+		hud.message("Back aboard, Captain.")
+	else:
+		_start_at_sea(lisbon)
+		hud.message("Welcome aboard, Captain. The year is 1502. Lisbon lies ahead — sail in and press F at the berth to dock.")
+	Game.arrival = "at_sea"
+
+
+## New game: lying a couple of hundred metres off the port, sails furled, bow toward the berth.
+func _start_at_sea(p: Dictionary) -> void:
+	var ring := Vector2(p.ring[0], p.ring[1])
+	var out := Vector2(p.out[0], p.out[1])
+	var pos := ring + out * 230.0
+	var d := -out
+	ship.position = Vector3(pos.x, 0.0, pos.y)
+	ship.heading = atan2(-d.x, -d.y)
+	ship.rotation = Vector3(0, ship.heading, 0)
+	ship.docked = false
+	ship.sail = 0
+	ship.sail_set = 0.0
+	terrain.update_around(ship.position, true)
 
 
 func _setup_input() -> void:
@@ -105,7 +129,7 @@ func _process(delta: float) -> void:
 			if Vector2(p.ring[0], p.ring[1]).distance_to(Vector2(ship.position.x, ship.position.z)) < 70.0:
 				_near_port = p
 				break
-	hud.set_prompt("" if _near_port.is_empty() else "F  —  Enter %s" % _near_port.name)
+	hud.set_prompt("" if _near_port.is_empty() else "F  —  Dock at %s" % _near_port.name)
 	_debug_tick()
 
 
@@ -124,8 +148,15 @@ func _on_set_sail() -> void:
 		hud.message("Cast off. Raise sail with W — the crew needs a moment to set it.")
 
 
+func _on_go_ashore() -> void:
+	Game.ship_type = ship.type_id
+	Game.port_id = _current_port.id
+	Game.travel(Game.TOWN_SCENES[_current_port.id], "Going ashore in %s…" % _current_port.name)
+
+
 func _on_ship_selected(id: String) -> void:
 	ship.configure(id)
+	Game.ship_type = id
 	ship.dock_at_port(_current_port)
 	hud.message("Now commanding: %s%s" % [ship.stats.name, " (stand-in model)" if ship.placeholder else ""])
 
@@ -182,6 +213,13 @@ func _debug_tick() -> void:
 	_frame += 1
 	if _debug.has("log") and _frame % 60 == 0:
 		print("t=%ds speed=%.1fkn sail_set=%.2f eff=%.2f stamina=%.2f helm=%.2f rudder=%.2f yaw=%.3f hdg=%.1f" % [_frame / 60, ship.speed * 0.5, ship.sail_set, ship.efficiency, ship.stamina, ship.helm, ship.rudder, ship.yaw_rate, rad_to_deg(ship.heading)])
+	if _debug.has("roundtrip") and _frame == 30:
+		if Game.debug_trips == 0:
+			Game.debug_trips = 1
+			_on_go_ashore()
+		else:
+			print("ROUNDTRIP back at sea: docked=%s port_screen=%s type=%s" % [ship.docked, port_screen.visible, ship.type_id])
+			get_tree().quit()
 	if _debug.has("steer"):
 		var f := _frame / 60.0
 		ship.turn_input = 1.0 if f > 10.0 and f < 11.0 else 0.0

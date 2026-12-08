@@ -10,7 +10,11 @@ A single-player, offline 3D age-of-sail trading and exploration RPG set around 1
 ## Play
 Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit** → press **F5**.
 
-Controls: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (galleys) · **F** enter port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+A new game starts at sea off Lisbon. Sail to the berth by the pier, press **F** to dock, then **Go Ashore**.
+
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (galleys) · **F** dock at a port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+
+In town: **WASD** walk · **Shift** run · **F** talk to a keeper / board your ship (at the end of the pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help.
 
 ## Branches
 - `main` — the last working build you have approved. Never broken.
@@ -20,10 +24,12 @@ Controls: **A/D** put the helm over (eases back amidships when released) · **W/
 ```
 godot/            Godot 4 project (open godot/project.godot)
   assets/models/  caravel.glb, props.glb, crew.glb (generated — see tools/)
+  assets/towns/   lisbon.glb — the walkable town (generated — see tools/)
   assets/textures terrain, ocean and foam textures (generated)
   data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap
-  scenes/         main.tscn, ship.tscn
-  scripts/        GDScript (World autoload, ship, crew, camera, terrain, towns, ocean, wake, HUD, port screen)
+  scenes/         main.tscn (at sea), ship.tscn, town.tscn (on foot in a town)
+  scripts/        GDScript (World + Game autoloads, ship, crew, camera, terrain, towns, ocean, wake, HUD, port screen,
+                  town, player, town camera/HUD/minimap, character rig)
   shaders/        cel shading, outlines, terrain, ocean, wake, waving flags
 tools/            content generators (Blender model script, terrain builder)
 ```
@@ -38,4 +44,9 @@ tools/            content generators (Blender model script, terrain builder)
     wheel and an animated crew (swabbing, hauling, lookout, carrying cargo, repairs, coiling rope).
   - **1.3:** historically accurate steering (tiller for caravels and galleys, whipstaff for naus and galleons; the
     caravel's rudder and tiller move), self-centring helm, anime-proportioned life-size captain and crew.
+  - **1.4 — Lisbon on foot:** the game starts at sea off Lisbon. Dock, then **Go Ashore** into a walkable,
+    life-scale Ribeira district: the royal palace and its riverside square, royal shipyard with a hull on the slip,
+    the Casa da Índia trade house, market hall, tavern, inn, cathedral, outfitter and money changer — all entered
+    seamlessly through open doorways (roofs cut away while you're inside). Shopkeepers to talk to, townsfolk at
+    tables and walking the streets, your ship moored at the pier; walk back to it to sail again.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

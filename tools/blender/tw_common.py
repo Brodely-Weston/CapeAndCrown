@@ -160,7 +160,9 @@ class MB:
 
     def frame(s, d):
         d = d.normalized(); up = Vector((0, 0, 1)) if abs(d.z) < 0.95 else Vector((1, 0, 0))
-        a = d.cross(up).normalized(); b = a.cross(d).normalized(); return a, b
+        a = d.cross(up).normalized(); b = a.cross(d).normalized()
+        if a.cross(b).dot(d) < 0: b = -b      # keep the winding counter-clockwise so faces point outward
+        return a, b
 
     def cyl(s, p0, p1, r0, r1, m, seg=8, caps=True, uv_scale=None):
         p0, p1 = Vector(p0), Vector(p1); a, b = s.frame(p1 - p0); base = len(s.v); ln = (p1 - p0).length

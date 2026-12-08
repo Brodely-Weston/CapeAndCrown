@@ -24,6 +24,15 @@ Exports `godot/assets/models/crew.glb`: an anime-style sailor and the captain, b
 (`*_Hips`, `*_Torso`, `*_Head`, `*_ArmL/R`, `*_LegL/R`) that `godot/scripts/crew.gd` animates, plus hand props (Mop, Crate_Small, Hammer).
 - **Windows:** double-click `blender/build_crew.bat`
 
+## `blender/build_lisbon.py` — the walkable town of Lisbon
+Exports `godot/assets/towns/lisbon.glb` at life scale (1 unit = 1 m, street level 1.2 m above the river).
+- **Windows:** double-click `blender/build_lisbon.bat`
+
+`godot/scripts/town.gd` reads these object names: `<Key>_Walls`, `_Floor`, `_Interior` (collide), `<Key>_Roof*` (hidden
+while you're inside), and empties `<Key>_Zone` (scale = half size of the room), `<Key>_Sign`, `<Key>_Keeper`, `<Key>_Light_n`,
+`<Key>_Patron_n_<sit|stand|work>`, `Fill_<House>_n` (houses from props.glb), `Walk_<route>_n`, `Spawn_Pier`, `Exit_Pier`, `Ship_Berth`.
+Keys: Palace, Shipyard, Guild, Market, Tavern, Inn, Church, Outfitter, Bank.
+
 ## `terrain/build_terrain.py` — heightmap, coast distance and ports
 Turns the coastline polygons in `terrain/land.json` into `godot/data/terrain.dat` (height + coast distance)
 and places each port's town and dock (`godot/data/ports.json`, from `terrain/ports_src.json`).

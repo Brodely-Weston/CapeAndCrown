@@ -4,11 +4,13 @@ extends CanvasLayer
 
 signal set_sail
 signal ship_selected(type_id: String)
+signal go_ashore
 
 var _title: Label
 var _nation: Label
 var _blurb: Label
 var _ships_row: HFlowContainer
+var _ashore: Button
 
 
 func _ready() -> void:
@@ -36,7 +38,11 @@ func _ready() -> void:
 	_nation = _label(v, 14, Color(0.6, 0.45, 0.15))
 	_blurb = _label(v, 17, Color(0.17, 0.12, 0.07))
 	_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(v, 14, Color(0.17, 0.12, 0.07, 0.6)).text = "The market, shipyard and tavern open in the next stage."
+	_ashore = Button.new()
+	_ashore.custom_minimum_size = Vector2(0, 48)
+	_ashore.add_theme_font_size_override("font_size", 20)
+	_ashore.pressed.connect(func(): close(); go_ashore.emit())
+	v.add_child(_ashore)
 	v.add_child(HSeparator.new())
 	_label(v, 14, Color(0.17, 0.12, 0.07)).text = "Handling test — try each hull type (stand-in caravel model, scaled to size):"
 	_ships_row = HFlowContainer.new()
@@ -78,6 +84,9 @@ func open(port: Dictionary, current_type: String) -> void:
 	_title.text = port.name
 	_nation.text = String(port.nation).to_upper()
 	_blurb.text = port.blurb
+	var walkable: bool = Game.has_town(port.id)
+	_ashore.disabled = not walkable
+	_ashore.text = "Go Ashore" if walkable else "Go Ashore  (this town isn't built yet)"
 	for b in _ships_row.get_children():
 		b.button_pressed = b.get_meta("id") == current_type
 	visible = true

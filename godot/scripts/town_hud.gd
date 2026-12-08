@@ -1,0 +1,148 @@
+extends CanvasLayer
+## Town HUD: location card, building banner, interaction prompt, speech box, minimap, help.
+
+const INK := Color(0.17, 0.12, 0.07)
+const PAPER := Color(0.96, 0.92, 0.82, 0.94)
+const GOLD := Color(0.54, 0.41, 0.23)
+
+var _place: Label
+var _sub: Label
+var _banner: Label
+var _banner_t := 0.0
+var _prompt: Label
+var _dialog: PanelContainer
+var _d_name: Label
+var _d_text: Label
+var _help: Label
+var minimap: Control
+
+
+func _ready() -> void:
+	var card := _panel(Vector2(18, 16))
+	var v := VBoxContainer.new()
+	card.add_child(v)
+	_place = _label(v, 26, Color(0.09, 0.2, 0.32))
+	_sub = _label(v, 14, Color(0.6, 0.45, 0.15))
+	_banner = Label.new()
+	_banner.add_theme_font_size_override("font_size", 34)
+	_banner.add_theme_color_override("font_color", Color(1, 0.97, 0.88))
+	_banner.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
+	_banner.add_theme_constant_override("outline_size", 10)
+	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.position.y = 70
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_banner)
+	_prompt = Label.new()
+	_prompt.add_theme_font_size_override("font_size", 22)
+	_prompt.add_theme_color_override("font_color", Color(1, 0.97, 0.88))
+	_prompt.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04))
+	_prompt.add_theme_constant_override("outline_size", 8)
+	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt.position.y = -250
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_prompt)
+	# speech box
+	_dialog = PanelContainer.new()
+	_dialog.add_theme_stylebox_override("panel", _box())
+	_dialog.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_dialog.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_dialog.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_dialog.position.y = -84
+	_dialog.custom_minimum_size = Vector2(760, 0)
+	add_child(_dialog)
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 6)
+	_dialog.add_child(dv)
+	_d_name = _label(dv, 20, Color(0.09, 0.2, 0.32))
+	_d_text = _label(dv, 18, INK)
+	_d_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_d_text.custom_minimum_size = Vector2(700, 0)
+	_label(dv, 13, Color(INK, 0.55)).text = "F / Esc — close"
+	_dialog.visible = false
+	# minimap
+	var mp := _panel(Vector2.ZERO)
+	mp.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	mp.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	mp.offset_left = -318
+	mp.offset_right = -16
+	mp.offset_top = 16
+	mp.offset_bottom = 211
+	minimap = preload("res://scripts/town_minimap.gd").new()
+	minimap.custom_minimum_size = Vector2(270, 175)
+	mp.add_child(minimap)
+	# help
+	_help = Label.new()
+	_help.add_theme_font_size_override("font_size", 15)
+	_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
+	_help.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_help.add_theme_constant_override("outline_size", 5)
+	_help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_help.position = Vector2(18, -64)
+	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  drag mouse to look  ·  wheel zoom  ·  C reset camera  ·  H hide help"
+	add_child(_help)
+
+
+func _panel(pos: Vector2) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _box())
+	p.position = pos
+	add_child(p)
+	return p
+
+
+func _box() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PAPER
+	sb.border_color = GOLD
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 16; sb.content_margin_right = 16; sb.content_margin_top = 10; sb.content_margin_bottom = 10
+	return sb
+
+
+func _label(parent: Node, size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	parent.add_child(l)
+	return l
+
+
+func set_place(title: String, sub: String) -> void:
+	_place.text = title
+	_sub.text = sub
+
+
+func banner(text: String) -> void:
+	_banner.text = text
+	_banner_t = 2.5
+
+
+func set_prompt(text: String) -> void:
+	_prompt.text = text
+
+
+func show_dialog(who: String, text: String) -> void:
+	_d_name.text = who
+	_d_text.text = text
+	_dialog.visible = true
+
+
+func hide_dialog() -> void:
+	_dialog.visible = false
+
+
+func dialog_open() -> bool:
+	return _dialog.visible
+
+
+func toggle_help() -> void:
+	_help.visible = not _help.visible
+
+
+func _process(delta: float) -> void:
+	_banner_t -= delta
+	_banner.modulate.a = clampf(_banner_t / 0.6, 0.0, 1.0)
+	_prompt.visible = not _dialog.visible

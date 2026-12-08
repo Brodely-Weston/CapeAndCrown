@@ -1,0 +1,67 @@
+extends CharacterBody3D
+## The captain on foot: life-size (about 1.7 m), walks relative to the camera. Shift to run.
+
+const WALK := 3.2
+const RUN := 6.5
+const ACCEL := 12.0
+
+var camera_yaw := 0.0          # set by the town camera every frame
+var input_enabled := true
+var rig: Dictionary
+var _phase := 0.0
+var _t := 0.0
+var _speed := 0.0
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+var auto_move := Vector2.ZERO  # scripted input (testing)
+
+
+func _ready() -> void:
+	var shape := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.75
+	shape.shape = cap
+	shape.position.y = 0.875
+	add_child(shape)
+	floor_snap_length = 0.4
+	floor_max_angle = deg_to_rad(50)
+	rig = CharacterRig.spawn("Captain", "C")
+	add_child(rig.node)
+	for mi in rig.node.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _physics_process(delta: float) -> void:
+	_t += delta
+	var inp := Vector2.ZERO
+	if input_enabled:
+		inp = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if auto_move != Vector2.ZERO:
+		inp = auto_move
+	var running := Input.is_action_pressed("run")
+	var dir := Vector3(inp.x, 0, inp.y).rotated(Vector3.UP, camera_yaw)
+	var target := dir * (RUN if running else WALK)
+	var hv := Vector3(velocity.x, 0, velocity.z).lerp(target, minf(1.0, ACCEL * delta))
+	velocity.x = hv.x
+	velocity.z = hv.z
+	if is_on_floor():
+		velocity.y = -0.5
+	else:
+		velocity.y -= _gravity * delta
+	move_and_slide()
+	# face the way we walk, animate legs by distance covered
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	_speed = flat.length()
+	if _speed > 0.2:
+		rig.node.rotation.y = lerp_angle(rig.node.rotation.y, atan2(-flat.x, -flat.z), minf(1.0, delta * 10.0))
+	_phase += _speed * delta * 2.4
+	var amount := clampf(_speed / WALK, 0.0, 1.0)
+	CharacterRig.walk_pose(rig, _phase, amount, _t, _speed > WALK + 0.5)
+
+
+func facing() -> float:
+	return rig.node.rotation.y
+
+
+func face(angle: float) -> void:
+	rig.node.rotation.y = angle
