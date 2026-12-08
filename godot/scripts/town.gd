@@ -452,6 +452,16 @@ func _apply_debug_positions() -> void:
 		for z in zones:
 			if int(z.floors) > 2:
 				print("ZONE3 %s at %s" % [z.key, (z.node as Node3D).global_position])
+	if _debug.has("kids"):
+		for q in folk.people:
+			if q.role == "child":
+				var qp: Vector3 = (q.node as Node3D).global_position
+				var meshes: Array = (q.node as Node3D).find_children("*", "MeshInstance3D", true, false)
+				var vis := 0
+				for mi in meshes:
+					if (mi as MeshInstance3D).is_visible_in_tree(): vis += 1
+				print("  node %s visible=%s scale=%s basis=%s meshes=%d visible=%d" % [q.node.name, q.node.visible, q.node.scale, q.node.global_transform.basis, meshes.size(), vis])
+				print("KID %s %s at (%.1f, %.1f) plan, target (%.1f, %.1f) arrived=%s" % [q.name, q.act, qp.x, -qp.z, q.target.pos.x, -q.target.pos.z, q.arrived])
 	if _debug.has("who"):
 		for q in folk.people:
 			if q.home == _debug.who:

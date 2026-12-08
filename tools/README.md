@@ -40,3 +40,9 @@ Building keys: Palace, Shipyard, Guild, Market, Tavern, Inn, Church, Outfitter, 
 Turns the coastline polygons in `terrain/land.json` into `godot/data/terrain.dat` (height + coast distance)
 and places each port's town and dock (`godot/data/ports.json`, from `terrain/ports_src.json`).
 Requires Python 3 with `numpy`: `python tools/terrain/build_terrain.py`
+
+### Character models (`blender/build_crew.py` → `godot/assets/models/crew.glb`)
+Roots and part prefixes: Sailor `S`, Captain `C`, Townsman `M`, Woman `W`, Boy `B`, Girl `G`. Each has `<P>_Hips > <P>_Torso >
+<P>_Head`, `<P>_ArmL/R`, `<P>_LegL/R`; townsfolk also have `<P>_Skirt` (standing) and `<P>_SkirtSit` (seated drape) and a head
+piece (`M_Cap`, `B_Cap`, `W_Kerchief`, `G_Ribbons`). Townsfolk materials are named `Town<P><Part>` (Cloth1/2/3, Linen, Skin,
+Hair…) and are recoloured per person by `scripts/character_rig.gd`.

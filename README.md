@@ -56,4 +56,9 @@ tools/            content generators (Blender model script, terrain builder)
     work or market, Mass, the tavern in the evening (tavern and inn staff keep late hours). The harbour is
     bigger: three piers and a mole with ships of every type moored or at anchor. Fixes: flicker at the quay
     edge, and blocky shadow artifacts at the foot of walls.
+  - **1.6 — Townsfolk of 1502:** new placeholder models for townsmen, women, boys and girls in period Lisbon dress
+    (pelote, hose and barrete; chemise, laced bodice, saia, apron and kerchief); sailors stay men. 52 residents:
+    40 adults (more women than men among the townsfolk) and 12 children who live with their families, play by the
+    fountain and at the market, and go to bed earlier. Skirts and tunics swap to a seated drape when someone sits,
+    and each body type holds its arms clear of its clothes, so limbs don't pass through cloth.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

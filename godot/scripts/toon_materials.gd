@@ -72,7 +72,7 @@ static func convert_material(src: Material) -> Material:
 		m.set_shader_parameter("shade_softness", 0.4)
 		m.set_shader_parameter("wrap", 0.55)
 		m.set_shader_parameter("rim_amount", 0.08)
-	var character := name.begins_with("Crew") or name.begins_with("Capt")
+	var character := name.begins_with("Crew") or name.begins_with("Capt") or name.begins_with("Town")
 	if character:
 		m.set_shader_parameter("no_cutaway", true)
 	if character and not name.ends_with("Face"):

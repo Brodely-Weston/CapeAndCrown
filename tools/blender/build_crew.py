@@ -8,7 +8,7 @@ voluminous hair locks with a highlight band, slim torso, long legs, small hands 
 Characters face +Y in Blender (Godot's -Z "forward"), feet at Z = 0.
 Each character is a hierarchy of rigid parts with joint origins, animated procedurally in Godot:
     <P>_Hips > <P>_Torso > <P>_Head (+ hair, hat/bandana), <P>_ArmL, <P>_ArmR ;  <P>_Hips > <P>_LegL, <P>_LegR
-P = S (sailor) or C (captain). "Left" is the character's own left (-X).
+P = S (sailor), C (captain); townsfolk M (Townsman), W (Woman), B (Boy), G (Girl), with <P>_Skirt/_SkirtSit and a hat part. "Left" is the character's own left (-X).
 Hand props: Mop, Crate_Small, Hammer (origin at the grip).
 """
 import bpy, math, os, sys
@@ -111,16 +111,19 @@ def lock(mb, root, direction, length, width, m, curl=0.0, flat=0.45, seg=6):
             mb.face([o + i, o + seg + i, o + seg + j, o + j], [(i / seg, k / rings), (i / seg, (k + 1) / rings), ((i + 1) / seg, (k + 1) / rings), ((i + 1) / seg, k / rings)], m)
 
 
-def hair(mb, c, r, m, m_hi, style, seed):
+def hair(mb, c, r, m, m_hi, style, seed, covered=False):
+    """covered: a cap/bandana/kerchief sits on top, so no highlight band or crown tufts poke through it."""
     rr = np.random.default_rng(seed); C = Vector(c)
-    mb.blob(tuple(C + Vector((0, -r * 0.10, r * 0.16))), (r * 1.13, r * 1.12, r * 1.0), m, 2, seed, 0.025)   # volume
+    vs = 0.88 if style == 'kerchief' else 1.0                         # tied up small under a kerchief
+    mb.blob(tuple(C + Vector((0, -r * 0.10, r * 0.16))), (r * 1.13 * vs, r * 1.12 * vs, r * 1.0 * vs), m, 2, seed, 0.025)   # volume
     # highlight band (the classic anime hair sheen)
-    mb.torus(tuple(C + Vector((0, -r * 0.02, r * 0.62))), r * 0.92, r * 0.07, m_hi, 24, 4, math.pi * 1.15, rot=(0.45, 0, math.pi * 0.42))
+    if not covered:
+        mb.torus(tuple(C + Vector((0, -r * 0.02, r * 0.62))), r * 0.92, r * 0.07, m_hi, 24, 4, math.pi * 1.15, rot=(0.45, 0, math.pi * 0.42))
     # bangs: big swept locks over the forehead
     n = 7
     for k in range(n):
         u = (k - (n - 1) / 2) / ((n - 1) / 2)
-        root = C + Vector((u * r * 0.62, r * 0.55, r * 0.78))
+        root = C + Vector((u * r * (0.45 if style == 'kerchief' else 0.62), r * 0.55, r * (0.7 if style == 'kerchief' else 0.78)))
         dirv = Vector((u * 0.35 + (0.25 if style == 'swept' else 0.0), 0.55, -1.0))
         lock(mb, tuple(root), tuple(dirv), r * (0.62 + 0.18 * rr.random()) * (1.0 - 0.2 * abs(u)), r * 0.22, m, curl=0.22)
     # side locks framing the face down to the jaw
@@ -130,13 +133,20 @@ def hair(mb, c, r, m, m_hi, style, seed):
             lock(mb, tuple(root), (s * 0.12, 0.05, -1.0), r * (1.35 - k * 0.25), r * 0.2, m, curl=0.12)
     # back and crown: spiky locks
     count = 9 if style == 'spiky' else 6
+    if style == 'braids': count = 4
+    if style == 'kerchief': count = 0                                # hair is tied up under the kerchief
     for k in range(count):
         a = math.pi * (0.15 + 0.7 * k / (count - 1))                 # around the back
         dirv = Vector((math.cos(a) * 1.0, -math.sin(a) * 0.9, -0.35 if style != 'spiky' else 0.15))
         root = C + Vector((math.cos(a) * r * 0.8, -math.sin(a) * r * 0.8, r * 0.45))
         lock(mb, tuple(root), tuple(dirv), r * (0.8 + 0.4 * rr.random()), r * 0.26, m, curl=-0.25)
-    for k in range(3 if style == 'spiky' else 1):                    # crown tufts
+    for k in (range(0) if covered else range(3 if style == 'spiky' else (0 if style in ('capped', 'braids', 'kerchief') else 1))):   # crown tufts
         lock(mb, tuple(C + Vector(((k - 1) * r * 0.3, -r * 0.1, r * 1.0))), ((k - 1) * 0.4, -0.5, 0.8), r * 0.55, r * 0.18, m, curl=-0.3)
+    if style == 'braids':                                            # two short braids behind the shoulders
+        for s in (-1, 1):
+            pts = [C + Vector((s * r * 0.45, -r * 0.82, -r * 0.05 - k * r * 0.24)) for k in range(7)]
+            for k, p in enumerate(pts):
+                mb.blob(tuple(p + Vector((s * 0.004 * (k % 2), 0, 0))), (r * 0.15, r * 0.15, r * 0.17), m, 1, seed + k, 0.0)
     if style == 'tail':
         lock(mb, tuple(C + Vector((0, -r * 1.0, r * 0.05))), (0, -0.35, -1.0), r * 2.4, r * 0.3, m, curl=0.15)
 
@@ -150,8 +160,8 @@ def build_character(prefix, M, look, captain=False):
     h.torus((0, 0, 0.0), 0.127, 0.02, M['Belt'], 18, 5, rot=(0, 0, 0))
     h.box((0.0, 0.098, 0.0), (0.06, 0.02, 0.05), M['Trim'])
     if captain:
-        h.lathe((0, 0, 0), [(0.14, 0.03), (0.17, -0.18), (0.22, -0.48), (0.235, -0.56), (0.22, -0.565)], M['Coat'], 18, scale=(1, 0.8, 1))
-        h.lathe((0, 0, 0), [(0.233, -0.555), (0.24, -0.59), (0.225, -0.59)], M['Trim'], 18, scale=(1, 0.8, 1))
+        h.lathe((0, 0, 0), [(0.14, 0.03), (0.17, -0.18), (0.22, -0.48), (0.235, -0.56), (0.22, -0.565)], M['Coat'], 18, scale=(1, 0.92, 1), outward=True)
+        h.lathe((0, 0, 0), [(0.233, -0.555), (0.24, -0.59), (0.225, -0.59)], M['Trim'], 18, scale=(1, 0.92, 1), outward=True)
     hips = h.build(prefix + '_Hips', M['_list'], root); hips.location = (0, 0, WAIST_Z)
     # torso: slim, narrow waist
     t = MB()
@@ -170,7 +180,7 @@ def build_character(prefix, M, look, captain=False):
     # head
     hd = MB(); hc = (0, 0.0, HEAD_C - NECK_Z)
     head(hd, hc, HEAD_R, M['Face'], M['Skin'])
-    hair(hd, hc, HEAD_R, M['Hair'], M['HairHi'], look['style'], look['seed'])
+    hair(hd, hc, HEAD_R, M['Hair'], M['HairHi'], look['style'], look['seed'], covered=not captain)
     head_o = hd.build(prefix + '_Head', M['_list'], torso); head_o.location = (0, 0, NECK_Z - WAIST_Z)
     if captain:
         ht = MB(); c = (0, -0.01, hc[2] + 0.115)
@@ -218,6 +228,183 @@ def build_character(prefix, M, look, captain=False):
     return root
 
 
+# ----------------------------------------------------------------------------- townsfolk (Lisbon, c. 1502)
+# Men: a belted woollen pelote (knee-short tunic) over linen shirt and hose, with a round barrete cap.
+# Women: linen chemise (camisa), laced bodice (corpete), long saia skirt with an apron, white kerchief (lenço).
+# Children dress as small adults: boys in tunic and hose, girls in bodice and long skirt, braids.
+# Skirts and tunic skirts come as two meshes, <P>_Skirt (standing) and <P>_SkirtSit (draped over the thighs),
+# swapped by Godot when someone sits, so the rigid legs never pass through cloth.
+BODIES = {
+    'M': dict(hip=0.92, waist=1.00, shoulder=1.34, neck=1.39, head_c=1.54, head_r=0.162, sx=0.175, hx=0.085, arm=0.60, g=1.0),
+    'W': dict(hip=0.88, waist=0.96, shoulder=1.28, neck=1.33, head_c=1.475, head_r=0.158, sx=0.158, hx=0.08, arm=0.56, g=0.9),
+    'B': dict(hip=0.62, waist=0.69, shoulder=0.95, neck=0.995, head_c=1.122, head_r=0.148, sx=0.13, hx=0.062, arm=0.42, g=0.74),
+    'G': dict(hip=0.60, waist=0.67, shoulder=0.92, neck=0.965, head_c=1.09, head_r=0.146, sx=0.125, hx=0.06, arm=0.41, g=0.72),
+}
+ROOTS = {'M': 'Townsman', 'W': 'Woman', 'B': 'Boy', 'G': 'Girl'}
+TOWN_MATS = ['Skin', 'Face', 'Hair', 'HairHi', 'Cloth1', 'Cloth2', 'Cloth3', 'Linen', 'Shoes', 'Belt']
+
+
+def town_mats(k, look):
+    hi = tuple(min(1.0, c * 1.6 + 0.12) for c in look['hair'])
+    cols = dict(Skin=look['skin'], Hair=look['hair'], HairHi=hi, Cloth1=look['c1'], Cloth2=look['c2'], Cloth3=look['c3'],
+                Linen=(0.93, 0.91, 0.85), Shoes=(0.30, 0.20, 0.12), Belt=(0.28, 0.18, 0.10))
+    M = {}
+    for n in TOWN_MATS:
+        nm = 'Town%s%s' % (k, n)
+        if n == 'Face':
+            M[n] = material(nm, img=face_tex('town_%s_face' % k.lower(), look['skin'], look['eye'], look['hair']), rough=1)
+        else:
+            M[n] = material(nm, tuple(x ** 2.2 for x in cols[n]), rough=0.9)
+    M['_list'] = [M[n] for n in TOWN_MATS]
+    for i, n in enumerate(TOWN_MATS): M[n] = i
+    return M
+
+
+def _interp(prof, z):
+    """Radius of a (r, z) profile at height z (profile may run up or down)."""
+    pts = sorted(prof, key=lambda p: p[1])
+    for (r0, z0), (r1, z1) in zip(pts, pts[1:]):
+        if z0 <= z <= z1:
+            return r0 + (r1 - r0) * (z - z0) / max(1e-6, z1 - z0)
+    return pts[0][0] if z < pts[0][1] else pts[-1][0]
+
+
+def partial_lathe(mb, prof, a0, a1, seg, m, scale=(1, 1, 1), grow=0.0):
+    """A strip of a surface of revolution between angles a0..a1 (radians; +Y = pi/2), faces pointing outward."""
+    base = len(mb.v)
+    for (r, z) in prof:
+        for i in range(seg + 1):
+            a = a0 + (a1 - a0) * i / seg
+            mb.v.append(Vector((math.cos(a) * (r + grow) * scale[0], math.sin(a) * (r + grow) * scale[1], z * scale[2])))
+    for k in range(len(prof) - 1):
+        for i in range(seg):
+            o = base + k * (seg + 1)
+            idx = [o + i, o + i + 1, o + seg + 2 + i, o + seg + 1 + i]
+            uvs = [(i / seg, k), ((i + 1) / seg, k), ((i + 1) / seg, k + 1), (i / seg, k + 1)]
+            if prof[k + 1][1] < prof[k][1]: idx.reverse(); uvs.reverse()
+            mb.face(idx, uvs, m)
+
+
+def lap_tube(mb, y0, y1, zc, rx, rz, m, droop=0.0, seg=18, rings=6, hang_k=0.25):
+    """Cloth draped over seated thighs: an elliptical tube along +Y (forward), closed at the back."""
+    base = len(mb.v)
+    for k in range(rings + 1):
+        t = k / rings; y = y0 + (y1 - y0) * t; z0 = zc - droop * t
+        for i in range(seg):
+            a = i / seg * math.tau
+            hang = 1 + hang_k * t * (math.sin(a) < 0)                 # cloth hangs lower toward the knees
+            mb.v.append(Vector((math.cos(a) * rx * (1 + 0.12 * t * hang_k), y, z0 + math.sin(a) * rz * hang)))
+    for k in range(rings):
+        for i in range(seg):
+            j = (i + 1) % seg; o = base + k * seg
+            mb.face([o + i, o + seg + i, o + seg + j, o + j], [(i / seg, k / rings), (i / seg, (k + 1) / rings), ((i + 1) / seg, (k + 1) / rings), ((i + 1) / seg, k / rings)], m)
+    ctr = len(mb.v); mb.v.append(Vector((0, y0 - 0.02, zc)))
+    for i in range(seg):
+        mb.face([base + (i + 1) % seg, base + i, ctr], [(0, 0), (1, 0), (0.5, 1)], m)
+
+
+def build_townsfolk(k, M, look):
+    B = BODIES[k]; g = B['g']; female = k in 'WG'
+    tz = (B['shoulder'] - B['waist']) / 0.34
+    hip_off = B['hip'] - B['waist']                     # leg joints sit this far below the hips node
+    leg_len = B['hip'] - 0.02
+    root = empty(ROOTS[k], (0, 0, 0))
+    S = lambda prof: [(r * g, z * tz) for (r, z) in prof]
+    # ---- hips: hose/underskirt, belt or waistband; skirts as separate parts
+    h = MB()
+    h.lathe((0, 0, 0), S([(0.115, -0.13), (0.135, -0.07), (0.125, 0.04)]), M['Cloth2'] if not female else M['Linen'], 16, scale=(1, 0.75, 1))
+    hips = h.build(k + '_Hips', M['_list'], root); hips.location = (0, 0, B['waist'])
+    sk = MB(); ss = MB()
+    if not female:
+        tunic = S([(0.142, 0.03), (0.168, -0.06), (0.192, -0.16), (0.207, -0.25), (0.196, -0.256)])
+        sk.lathe((0, 0, 0), tunic, M['Cloth1'], 20, scale=(1, 0.85, 1), outward=True)
+        ss.lathe((0, 0, 0), tunic[:2], M['Cloth1'], 20, scale=(1, 0.85, 1), outward=True)
+        lap_tube(ss, -0.15 * g, 0.30 * tz, hip_off, 0.205 * g, 0.098 * g, M['Cloth1'], droop=0.02)
+        for mb_ in (sk, ss):                              # belt and purse over the tunic
+            mb_.lathe((0, 0, 0), S([(0.15, -0.026), (0.154, -0.02), (0.154, 0.02), (0.15, 0.026)]), M['Belt'], 20, scale=(1, 0.85, 1))
+            mb_.box((0.16 * g, 0.03 * g, -0.07 * tz), (0.04 * g, 0.07 * g, 0.09 * tz), M['Belt'], (0, 0, 0.3))
+    else:
+        zs = (B['waist'] - 0.05) / 0.90
+        skirt = [(0.136 * g, 0.02), (0.158 * g, -0.03 * zs), (0.20 * g, -0.25 * zs), (0.30 * g, -0.6 * zs), (0.36 * g, -0.9 * zs)]
+        sk.lathe((0, 0, 0), skirt, M['Cloth1'], 24, outward=True)
+        partial_lathe(sk, [(r, z) for (r, z) in skirt[:4] if z > -0.62 * zs], math.radians(52), math.radians(128), 8, M['Linen'], grow=0.006 * g)   # apron
+        ss.lathe((0, 0, 0), skirt[:2], M['Cloth1'], 24, outward=True)
+        lap_tube(ss, -0.19 * g, 0.36 * tz + 0.2 * g, hip_off, 0.245 * g, 0.12 * g, M['Cloth1'], droop=0.03 * g, hang_k=1.3)
+        partial_lathe(ss, [(0.15 * g, -0.0), (0.2 * g, -0.12), (0.24 * g, -0.2)], math.radians(200), math.radians(340), 10, M['Cloth1'])   # skirt behind, over the bench
+        for mb_ in (sk, ss):
+            mb_.lathe((0, 0, 0), [(0.137 * g, -0.012), (0.141 * g, -0.008), (0.141 * g, 0.03), (0.137 * g, 0.034)], M['Cloth2'], 24)
+    sk.build(k + '_Skirt', M['_list'], hips)
+    ss.build(k + '_SkirtSit', M['_list'], hips)
+    # ---- torso
+    t = MB()
+    if not female:
+        prof = S([(0.123, -0.03), (0.126, 0.1), (0.15, 0.22), (0.165, 0.31), (0.1, 0.355), (0.04, 0.375)])
+        t.lathe((0, 0, 0), prof, M['Cloth1'], 18, scale=(1, 0.66, 1))
+        for q in range(5):                                # buttons down the front
+            z = (0.05 + q * 0.055) * tz
+            t.blob((0, _interp(prof, z) * 0.66 + 0.004, z), (0.009 * g, 0.006, 0.009 * g), M['Belt'], 1, q, 0.0)
+        t.lathe((0, 0, 0), S([(0.05, 0.335), (0.056, 0.385), (0.046, 0.396)]), M['Linen'], 14, scale=(1, 0.9, 1))   # shirt collar
+    else:
+        bod = S([(0.112, -0.035), (0.113, 0.08), (0.131, 0.17), (0.143, 0.24), (0.142, 0.272)])
+        t.lathe((0, 0, 0), bod, M['Cloth2'], 18, scale=(1, 0.66, 1))
+        t.lathe((0, 0, 0), S([(0.144, 0.262), (0.151, 0.31), (0.096, 0.355), (0.04, 0.375)]), M['Linen'], 18, scale=(1, 0.66, 1))
+        for q in range(5):                                # front lacing
+            z = (0.02 + q * 0.048) * tz; y = _interp(bod, z + 0.02 * tz) * 0.66 + 0.003
+            for s in (-1, 1):
+                t.box((0, y, z + 0.02 * tz), (0.05 * g, 0.004, 0.005), M['Belt'], (0, s * 0.6, 0))
+    t.cyl((0, 0, 0.34 * tz), (0, 0, (0.43 * tz)), 0.034 * g, 0.034 * g, M['Skin'], 10)
+    torso = t.build(k + '_Torso', M['_list'], hips)
+    # ---- head, hair and head-dress
+    hd = MB(); r = B['head_r']; hc = (0, 0.0, B['head_c'] - B['neck'])
+    head(hd, hc, r, M['Face'], M['Skin'])
+    style = {'M': 'capped', 'B': 'spiky', 'W': 'kerchief', 'G': 'braids'}[k]
+    hair(hd, hc, r, M['Hair'], M['HairHi'], style, look['seed'], covered=True)
+    head_o = hd.build(k + '_Head', M['_list'], torso); head_o.location = (0, 0, B['neck'] - B['waist'])
+    C = Vector(hc)
+    if k == 'W':                                          # kerchief framing the face, knotted at the nape
+        kc = MB()
+        kc.blob(tuple(C + Vector((0, -r * 0.2, r * 0.2))), (r * 1.24, r * 1.22, r * 1.05), M['Cloth3'], 2, 31, 0.0)
+        for s in (-1, 1):
+            lock(kc, tuple(C + Vector((s * r * 0.15, -r * 1.3, -r * 0.45))), (s * 0.35, -0.5, -1.0), r * 0.9, r * 0.2, M['Cloth3'], curl=0.0, flat=0.3)
+        kc.blob(tuple(C + Vector((0, -r * 1.33, -r * 0.42))), (r * 0.2, r * 0.16, r * 0.16), M['Cloth3'], 1, 32, 0.0)
+        kc.build('W_Kerchief', M['_list'], head_o)
+    elif k == 'G':
+        rb = MB()
+        for s in (-1, 1):
+            rb.blob(tuple(C + Vector((s * r * 0.45, -r * 0.82, -r * 1.58))), (r * 0.2, r * 0.14, r * 0.12), M['Cloth3'], 1, 33, 0.0)
+        rb.build('G_Ribbons', M['_list'], head_o)
+    else:                                                 # round barrete cap
+        cp = MB(); cz = r * 0.74
+        cp.lathe(tuple(C + Vector((0, -r * 0.08, cz))), [(0.001, -0.002), (r * 1.08, -0.002), (r * 1.12, r * 0.12), (r * 1.0, r * 0.42), (r * 0.6, r * 0.62), (0.001, r * 0.66)], M['Cloth3'], 24)
+        cp.build(k + '_Cap', M['_list'], head_o)
+    # ---- arms
+    al = B['arm']
+    for side, nm in ((-1, 'L'), (1, 'R')):
+        a = MB(); elbow = -al * 0.47
+        sleeve = M['Linen'] if female else M['Cloth1']
+        a.blob((0, 0, -0.01), (0.052 * g, 0.052 * g, 0.052 * g), sleeve, 1, 11, 0.0)
+        if female:
+            a.blob((0, 0, -0.04 * tz), (0.055 * g, 0.055 * g, 0.06 * tz), M['Linen'], 1, 12, 0.0)     # puffed chemise sleeve
+        a.cyl((0, 0, 0), (0, 0, elbow), 0.046 * g, 0.039 * g, sleeve, 12, False)
+        a.blob((0, 0, elbow), (0.04 * g, 0.04 * g, 0.04 * g), sleeve, 1, 12, 0.0)
+        a.cyl((0, 0, elbow), (0, 0.01, -al * 0.86), 0.039 * g, 0.034 * g, sleeve, 12, False)
+        a.cyl((0, 0.01, -al * 0.82), (0, 0.01, -al * 0.875), 0.04 * g, 0.041 * g, M['Linen'], 12)    # cuff
+        a.cyl((0, 0.01, -al * 0.87), (0, 0.01, -al * 0.93), 0.026 * g, 0.026 * g, M['Skin'], 8, False)
+        a.blob((0, 0.012, -al * 0.975), (0.03 * g, 0.02 * g, 0.045 * g), M['Skin'], 1, 13, 0.02)
+        arm = a.build(k + '_Arm' + nm, M['_list'], torso); arm.location = (side * B['sx'], 0, B['shoulder'] - B['waist'])
+    # ---- legs (hose for men and boys; stockings under the skirt for women and girls)
+    for side, nm in ((-1, 'L'), (1, 'R')):
+        lg = MB(); knee = -leg_len * 0.5
+        hose = M['Cloth2']
+        lg.blob((0, 0, 0), (0.07 * g, 0.07 * g, 0.065 * g), hose, 1, 14, 0.0)
+        lg.cyl((0, 0, 0), (0, 0, knee), 0.064 * g, 0.049 * g, hose, 12, False)
+        lg.blob((0, 0, knee), (0.05 * g, 0.051 * g, 0.05 * g), hose, 1, 15, 0.0)
+        lg.cyl((0, 0, knee), (0, 0, -leg_len + 0.07), 0.049 * g, 0.034 * g, hose, 12, False)
+        lg.blob((0, 0.035 * g, -leg_len + 0.03), (0.045 * g, 0.1 * g, 0.034), M['Shoes'], 1, 16, 0.0)
+        leg = lg.build(k + '_Leg' + nm, M['_list'], hips); leg.location = (side * B['hx'], 0, hip_off)
+    return root
+
+
 def mats(look, captain):
     names = ['Skin', 'Face', 'Hair', 'HairHi', 'Shirt', 'Pants', 'Shoes', 'Belt', 'Bandana', 'Coat', 'Trim', 'Hat', 'Feather', 'Glove', 'Boots', 'Sash']
     hi = tuple(min(1.0, c * 1.6 + 0.12) for c in look['hair'])
@@ -250,19 +437,29 @@ def main():
     captain = dict(skin=(0.97, 0.87, 0.78), hair=(0.15, 0.20, 0.42), eye=(0.30, 0.60, 0.95), shirt=(0.97, 0.96, 0.93), pants=(0.85, 0.80, 0.68), style='swept', seed=8)
     build_character('S', mats(sailor, False), sailor, False)
     build_character('C', mats(captain, True), captain, True)
+    towns = {
+        'M': dict(skin=(0.93, 0.78, 0.64), hair=(0.22, 0.15, 0.10), eye=(0.45, 0.32, 0.20), c1=(0.55, 0.30, 0.20), c2=(0.30, 0.25, 0.22), c3=(0.20, 0.18, 0.18), seed=21),
+        'W': dict(skin=(0.96, 0.84, 0.74), hair=(0.30, 0.18, 0.11), eye=(0.40, 0.30, 0.22), c1=(0.62, 0.18, 0.15), c2=(0.22, 0.20, 0.24), c3=(0.95, 0.94, 0.90), seed=22),
+        'B': dict(skin=(0.95, 0.82, 0.70), hair=(0.35, 0.22, 0.12), eye=(0.35, 0.50, 0.30), c1=(0.32, 0.42, 0.28), c2=(0.36, 0.30, 0.24), c3=(0.45, 0.20, 0.15), seed=23),
+        'G': dict(skin=(0.96, 0.85, 0.75), hair=(0.55, 0.34, 0.16), eye=(0.30, 0.45, 0.70), c1=(0.25, 0.32, 0.52), c2=(0.45, 0.25, 0.20), c3=(0.80, 0.20, 0.25), seed=24),
+    }
+    for k, look in towns.items():
+        build_townsfolk(k, town_mats(k, look), look)
     props()
     export_glb(OUT)
     if PREVIEW:
-        bpy.data.objects['Captain'].location.x = 0.45
-        bpy.data.objects['Sailor'].location.x = -0.45
+        for nm, x in (('Sailor', -1.5), ('Captain', -0.9), ('Townsman', -0.3), ('Woman', 0.3), ('Boy', 0.85), ('Girl', 1.35)):
+            bpy.data.objects[nm].location.x = x
+        for nm in ('W_SkirtSit', 'M_SkirtSit', 'B_SkirtSit', 'G_SkirtSit'):
+            bpy.data.objects[nm].hide_render = True
         scn = bpy.context.scene
         cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
-        cam.location = (0.15, 3.3, 1.2); cam.rotation_euler = (math.radians(90), 0, math.radians(180)); cam.data.lens = 55
+        cam.location = (0.0, 5.2, 1.0); cam.rotation_euler = (math.radians(90), 0, math.radians(180)); cam.data.lens = 50
         sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); sun.data.energy = 3.5; sun.rotation_euler = (0.9, 0.2, 2.8); scn.collection.objects.link(sun)
         w = bpy.data.worlds.new('W'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.6, 0.72, 0.85, 1); scn.world = w
         for o in [o for o in bpy.data.objects if o.name in ('Mop', 'Crate_Small', 'Hammer')]: o.location.x = -3
         scn.render.engine = 'CYCLES'; scn.cycles.samples = 24; scn.cycles.device = 'CPU'
-        scn.render.resolution_x, scn.render.resolution_y = 900, 800; scn.render.filepath = PREVIEW
+        scn.render.resolution_x, scn.render.resolution_y = 1500, 800; scn.render.filepath = PREVIEW
         bpy.ops.render.render(write_still=True)
 
 main()

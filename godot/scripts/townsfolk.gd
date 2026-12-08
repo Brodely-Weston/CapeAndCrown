@@ -12,9 +12,15 @@ const FIRST := ["João", "Pedro", "Afonso", "Diogo", "Duarte", "Fernão", "Gonç
 	"Álvaro", "Bartolomeu", "Estêvão", "Gil", "Henrique", "Lourenço", "Rui", "Tomé", "Simão", "Jorge", "Brás", "Aires"]
 const LAST := ["Pires", "Eanes", "Fernandes", "Gonçalves", "Lopes", "Martins", "Dias", "Vaz", "Correia", "Barbosa", "Teixeira",
 	"Coelho", "Soares", "Rodrigues", "Cabral", "Nunes", "Mendes", "Rocha", "Pacheco", "Serrão"]
+const FIRST_F := ["Maria", "Inês", "Catarina", "Isabel", "Beatriz", "Leonor", "Joana", "Brites", "Filipa", "Guiomar", "Violante",
+	"Margarida", "Constança", "Branca", "Teresa", "Mécia", "Clara", "Ana", "Antónia", "Helena"]
 const TOWN_TITLES := ["Townsman", "Cooper", "Rope-maker", "Sailmaker", "Carpenter", "Fisherman", "Water-carrier", "Mason"]
+const WOMEN_TITLES := ["Townswoman", "Laundress", "Seamstress", "Fishwife", "Baker", "Spinner", "Water-seller"]
+## character model per kind: [root name in crew.glb, part prefix]. Sailors are men only (here: the stevedores).
+const MODELS := {"M": ["Townsman", "M"], "W": ["Woman", "W"], "B": ["Boy", "B"], "G": ["Girl", "G"], "S": ["Sailor", "S"], "N": ["Captain", "C"]}
 const SPEED := 1.6
-const MAX_PEOPLE := 44
+const ADULTS := 40
+const CHILDREN := 12
 const NIGHT_KEYS := ["Tavern", "Inn"]          # these keepers (and the tavern maid) work late and sleep in the morning
 
 var model: Node3D
@@ -28,6 +34,7 @@ var keeper_places := {}
 var shop_points: Array = []
 var dock_points: Array = []
 var serve_points: Array = []
+var play_points: Array = []
 var _t := 0.0
 var _check := 0
 var teleports := 0              # people who couldn't find a path (debug)
@@ -72,6 +79,12 @@ func _collect() -> void:
 		dock_points.append(_xf(n))
 	for n: Node3D in model.find_children("Tavern_Serve_*", "", true, false):
 		serve_points.append(_xf(n))
+	# children play around the fountain on Palace Square and among the stalls
+	var fountain := Vector3(-5.0, 1.2, 45.0)
+	for i in 8:
+		var a := i / 8.0 * TAU
+		play_points.append({"pos": fountain + Vector3(cos(a), 0, sin(a)) * 5.0, "yaw": -a, "pose": "idle"})
+	play_points.append_array(shop_points)
 
 
 func _assign() -> void:
@@ -84,47 +97,81 @@ func _assign() -> void:
 	for i in range(beds.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var tmp = beds[i]; beds[i] = beds[j]; beds[j] = tmp
+	# jobs, and who does them in Lisbon c. 1502 (sex: M man, W woman, S sailor-dressed man, N noble)
 	var jobs: Array = []
 	for key in ["Palace", "Shipyard", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank"]:
 		if keeper_places.has(key):
-			jobs.append({"role": "keeper", "key": key, "place": key + "_Keeper", "title": titles.get(key, "Keeper")})
+			var sex := "N" if key == "Palace" else ("W" if key in ["Market", "Inn"] else "M")
+			jobs.append({"role": "keeper", "key": key, "place": key + "_Keeper", "title": titles.get(key, "Keeper"), "sex": sex})
 	var place_names := places.keys()
 	place_names.sort()
+	var vendor := 0
 	for nm in place_names:
 		var pl: Dictionary = places[nm]
 		match pl.key:
-			"Palace": jobs.append({"role": "post", "key": "Palace", "place": nm, "title": "Palace Guard"})
-			"Shipyard": jobs.append({"role": "post", "key": "Shipyard", "place": nm, "title": "Shipwright"})
-			"Guild": jobs.append({"role": "post", "key": "Guild", "place": nm, "title": "Clerk of the Casa"})
-			"Market", "Square": jobs.append({"role": "post", "key": "Market", "place": nm, "title": "Market Vendor"})
-	jobs.append({"role": "serve", "key": "Tavern", "title": "Tavern Hand"})
+			"Palace": jobs.append({"role": "post", "key": "Palace", "place": nm, "title": "Palace Guard", "sex": "M"})
+			"Shipyard": jobs.append({"role": "post", "key": "Shipyard", "place": nm, "title": "Shipwright", "sex": "M"})
+			"Guild": jobs.append({"role": "post", "key": "Guild", "place": nm, "title": "Clerk of the Casa", "sex": "M"})
+			"Market", "Square":
+				var w := vendor % 3 != 2
+				jobs.append({"role": "post", "key": "Market", "place": nm, "title": "Market Woman" if w else "Market Vendor", "sex": "W" if w else "M"})
+				vendor += 1
+	jobs.append({"role": "serve", "key": "Tavern", "title": "Serving Girl", "sex": "W"})
 	for i in 4:
-		jobs.append({"role": "dock", "key": "Quay", "title": "Stevedore"})
-	var count := mini(beds.size(), MAX_PEOPLE)
-	for i in count:
-		var job: Dictionary = jobs[i] if i < jobs.size() else {"role": "shopper", "key": "", "title": TOWN_TITLES[rng.randi() % TOWN_TITLES.size()]}
+		jobs.append({"role": "dock", "key": "Quay", "title": "Stevedore", "sex": "S"})
+	while jobs.size() < ADULTS:
+		var w := rng.randf() < 0.62
+		jobs.append({"role": "shopper", "key": "", "sex": "W" if w else "M",
+			"title": (WOMEN_TITLES[rng.randi() % WOMEN_TITLES.size()] if w else TOWN_TITLES[rng.randi() % TOWN_TITLES.size()])})
+	# adults take beds first; children then share homes where an adult lives
+	var used := {}
+	var n_adults := mini(jobs.size(), beds.size())
+	for i in n_adults:
+		_add_person(jobs[i], beds[i])
+		used[i] = true
+	var children := 0
+	for i in range(n_adults, beds.size()):
+		if children >= CHILDREN:
+			break
 		var b: Dictionary = beds[i]
-		var noble: bool = job.role == "keeper" and job.key == "Palace"
-		var m := CharacterRig.spawn("Captain" if noble else "Sailor", "C" if noble else "S")
-		add_child(m.node)
-		if noble:
+		var res: Array = homes[b.home].residents
+		if res.is_empty():
+			continue
+		var girl := rng.randf() < 0.5
+		_add_person({"role": "child", "key": "", "sex": "G" if girl else "B", "title": "Girl" if girl else "Boy",
+			"surname": String(res[0].name).get_slice(" ", 1)}, b)
+		children += 1
+
+
+func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
+	var model: Array = MODELS[job.sex]
+	var m := CharacterRig.spawn(model[0], model[1])
+	add_child(m.node)
+	match job.sex:
+		"N":
 			var hat := m.node.find_child("C_Hat", true, false) as Node3D
 			if hat: hat.visible = false
-		else:
-			CharacterRig.dress(m, rng, 0.3 if job.role != "post" or job.key != "Palace" else 0.0)
-		var p := m
-		p.merge({
-			"id": i, "name": "%s %s" % [FIRST[rng.randi() % FIRST.size()], LAST[rng.randi() % LAST.size()]],
-			"title": job.title, "role": job.role, "key": job.key, "place": job.get("place", ""),
-			"home": b.home, "bed": b.bed, "night": job.key in NIGHT_KEYS and job.role in ["keeper", "serve"],
-			"jitter": rng.randf_range(-25.0, 25.0), "tavern_goer": rng.randf() < 0.35 and job.role != "keeper",
-			"act": "", "target": {}, "path": PackedVector3Array(), "pi": 0, "arrived": true, "idle_t": 0.0,
-			"wait": 0.0, "tries": 0, "seat": "", "talk_t": 0.0, "phase": rng.randf() * TAU, "crate": null,
-		}, true)
-		if job.role == "dock":
-			p.crate = CharacterRig.attach(p, "Crate_Small", "Torso", Vector3(0, 0.22, -0.2), Vector3.ZERO)
-		homes[b.home].residents.append(p)
-		people.append(p)
+		"M": CharacterRig.dress(m, rng, 0.0 if job.role == "post" and job.key == "Shipyard" else 0.75)
+		"B": CharacterRig.dress(m, rng, 0.5)
+		"S": CharacterRig.dress(m, rng, 0.3)
+		_: CharacterRig.dress(m, rng)
+	var female: bool = job.sex in ["W", "G"]
+	var first: String = (FIRST_F if female else FIRST)[rng.randi() % (FIRST_F if female else FIRST).size()]
+	var p := m
+	p.merge({
+		"id": people.size(), "name": "%s %s" % [first, job.get("surname", LAST[rng.randi() % LAST.size()])],
+		"title": job.title, "role": job.role, "key": job.key, "place": job.get("place", ""), "sex": job.sex,
+		"home": b.home, "bed": b.bed, "night": job.key in NIGHT_KEYS and job.role in ["keeper", "serve"],
+		"jitter": rng.randf_range(-25.0, 25.0), "tavern_goer": rng.randf() < 0.4 and job.sex in ["M", "S"] and job.role != "keeper",
+		"act": "", "target": {}, "path": PackedVector3Array(), "pi": 0, "arrived": true, "idle_t": 0.0,
+		"wait": 0.0, "tries": 0, "seat": "", "talk_t": 0.0, "phase": rng.randf() * TAU, "crate": null,
+		"speed": 1.15 if job.role == "child" else 1.0,
+	}, true)
+	if job.role == "dock":
+		p.crate = CharacterRig.attach(p, "Crate_Small", "Torso", Vector3(0, 0.22, -0.2), Vector3.ZERO)
+	homes[b.home].residents.append(p)
+	people.append(p)
+	return p
 
 
 # ------------------------------------------------------------------ the daily round
@@ -134,6 +181,10 @@ func _activity(p: Dictionary, minutes: float) -> String:
 		if t >= 240.0 and t < 630.0: return "sleep"          # 04:00–10:30
 		if t >= 630.0 and t < 690.0: return "home"
 		return "work"
+	if p.role == "child":
+		if t < 390.0 or t >= 1260.0: return "sleep"          # 21:00–06:30
+		if t < 480.0 or (t >= 720.0 and t < 810.0) or t >= 1080.0: return "home"
+		return "play"
 	if t < 330.0 or t >= 1320.0: return "sleep"              # 22:00–05:30
 	if t < 450.0: return "home"                              # 05:30–07:30
 	var work_end := 1140.0 if p.role == "keeper" else 1110.0
@@ -166,6 +217,8 @@ func _target_for(p: Dictionary, act: String) -> Dictionary:
 				"serve": return serve_points[rng.randi() % serve_points.size()]
 		"shop":
 			return shop_points[rng.randi() % shop_points.size()]
+		"play":
+			return play_points[rng.randi() % play_points.size()]
 		"church", "tavern":
 			var prefixes := ["Church_Patron"] if act == "church" else ["Tavern_Patron", "Inn_Patron"]
 			var free: Array = []
@@ -266,7 +319,7 @@ func update(delta: float, minutes: float, player_pos: Vector3) -> void:
 			var pos := node.global_position
 			var to := Vector3(nxt.x - pos.x, 0.0, nxt.z - pos.z)
 			var dist := to.length()
-			var step := SPEED * speed_mul * delta
+			var step := SPEED * speed_mul * float(p.speed) * delta
 			if dist <= step:
 				pos.x = nxt.x
 				pos.z = nxt.z
@@ -288,8 +341,8 @@ func update(delta: float, minutes: float, player_pos: Vector3) -> void:
 				(p.parts.ArmR as Node3D).rotation = Vector3(1.05, 0, -0.32)
 			continue
 		# arrived: roaming activities pick somewhere new after a while
-		if p.act in ["home", "shop"] or (p.act == "work" and p.role in ["dock", "serve"]):
-			p.idle_t -= delta
+		if p.act in ["home", "shop", "play"] or (p.act == "work" and p.role in ["dock", "serve"]):
+			p.idle_t -= delta * (2.5 if p.act == "play" else 1.0)
 			if p.idle_t <= 0.0:
 				p.target = _target_for(p, p.act)
 				_go(p)
@@ -354,12 +407,19 @@ func line(p: Dictionary, minutes: float) -> String:
 	var work_place := {"Palace": "the palace", "Shipyard": "the shipyard", "Guild": "the Casa da Índia", "Market": "the market",
 		"Tavern": "the tavern", "Inn": "the inn", "Church": "the Sé", "Outfitter": "the outfitter's", "Bank": "the money changer's", "Quay": "the quay", "": "the market"}
 	var wp: String = work_place.get(p.key, "work")
+	if p.role == "child":
+		match p.act:
+			"play": return ["Are you a real sea captain? Have you seen a sea serpent?", "Catch me if you can!",
+				"My father says the ships bring elephants from India one day!", "I'm going to sail to Calicut when I'm big."][int(p.id) % 4]
+			_: return "Mother says I mustn't talk to strangers… but you're a captain, so it's all right."
 	match p.act:
 		"home":
 			if h < 12.0:
 				return "Bom dia, Captain! A bite of bread and I'm off to %s." % wp if p.role != "shopper" else "Bom dia, Captain! I'll be at the market once the stalls are up."
 			return "Boa noite, Captain. A long day at %s — my bed is calling." % wp
 		"shop":
+			if p.sex == "W" and int(p.id) % 2 == 0:
+				return ["Bread, oil and a little salt fish — that's supper sorted.", "The washing won't do itself, but the market comes first!"][int(p.id) % 4 / 2]
 			return ["Sardines this fresh, and the price they ask! Still, it's Lisbon.", "They say pepper from Calicut is coming in on the next fleet.",
 				"Good cloth from Flanders today, Captain. Feel the weave.", "Oranges from the Algarve — sweet as honey."][int(p.id) % 4]
 		"church":

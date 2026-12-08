@@ -189,7 +189,9 @@ class MB:
                 j = (i + 1) % seg; o = base + k * seg
                 s.face([o + i, o + j, o + seg + j, o + seg + i], [(i / seg, k * 0.5), ((i + 1) / seg, k * 0.5), ((i + 1) / seg, (k + 1) * 0.5), (i / seg, (k + 1) * 0.5)], m)
 
-    def lathe(s, c, prof, m, seg=12, scale=(1, 1, 1), rot=(0, 0, 0), uv_v=1.0):
+    def lathe(s, c, prof, m, seg=12, scale=(1, 1, 1), rot=(0, 0, 0), uv_v=1.0, outward=False):
+        """Surface of revolution about Z. Faces point outward where the profile rises; with outward=True
+        they also point outward (away from the axis) where it descends, e.g. a skirt traced downward."""
         R = rot_matrix(rot); base = len(s.v)
         for (r, z) in prof:
             for i in range(seg + 1):
@@ -199,7 +201,11 @@ class MB:
         for k in range(n - 1):
             for i in range(seg):
                 o = base + k * (seg + 1)
-                s.face([o + i, o + i + 1, o + seg + 2 + i, o + seg + 1 + i], [(i / seg, k / (n - 1) * uv_v), ((i + 1) / seg, k / (n - 1) * uv_v), ((i + 1) / seg, (k + 1) / (n - 1) * uv_v), (i / seg, (k + 1) / (n - 1) * uv_v)], m)
+                idx = [o + i, o + i + 1, o + seg + 2 + i, o + seg + 1 + i]
+                uvs = [(i / seg, k / (n - 1) * uv_v), ((i + 1) / seg, k / (n - 1) * uv_v), ((i + 1) / seg, (k + 1) / (n - 1) * uv_v), (i / seg, (k + 1) / (n - 1) * uv_v)]
+                if outward and prof[k + 1][1] < prof[k][1]:
+                    idx.reverse(); uvs.reverse()
+                s.face(idx, uvs, m)
 
     def torus(s, c, R_, r, m, seg=12, rs=5, arc=math.tau, rot=(0, 0, 0)):
         Rm = rot_matrix(rot); base = len(s.v); closed = arc >= math.tau; n = seg if closed else seg + 1
