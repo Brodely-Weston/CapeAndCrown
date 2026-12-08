@@ -1,0 +1,66 @@
+class_name Props
+## Loads props.glb once and hands out cel-shaded meshes by object name (for MultiMesh instancing).
+
+const NAMES := ["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "House_Flat_B", "Church", "Minaret",
+	"Tower", "Wall", "Warehouse", "Windmill", "Windmill_Sails", "Quay", "Pier", "Cargo",
+	"Tree_StonePine", "Tree_Cypress", "Tree_Olive", "Tree_Palm", "Bush", "Rock_A", "Rock_B"]
+
+static var _meshes := {}
+static var _offsets := {}
+
+
+static func _load() -> void:
+	var scene: Node = load("res://assets/models/props.glb").instantiate()
+	for n in NAMES:
+		var mi := scene.find_child(n, true, false) as MeshInstance3D
+		if mi == null:
+			push_warning("props.glb is missing " + n)
+			continue
+		var m: ArrayMesh = mi.mesh.duplicate()
+		for i in m.get_surface_count():
+			m.surface_set_material(i, ToonMaterials.convert_material(m.surface_get_material(i)))
+		_meshes[n] = m
+		_offsets[n] = mi.transform
+	scene.free()
+
+
+static func mesh(name: String) -> Mesh:
+	if _meshes.is_empty():
+		_load()
+	return _meshes.get(name)
+
+
+## The prop's own transform inside props.glb (e.g. windmill sails sit at the hub).
+static func local_transform(name: String) -> Transform3D:
+	if _meshes.is_empty():
+		_load()
+	return _offsets.get(name, Transform3D.IDENTITY)
+
+
+## Build a MultiMeshInstance3D for a list of transforms (optional per-instance colours).
+static func multimesh(name: String, xforms: Array, colors: Array = [], cast_shadows := true, visible_to := 0.0) -> MultiMeshInstance3D:
+	# centre the node on its instances so visibility ranges and culling use the right distance
+	var centre := Vector3.ZERO
+	for t: Transform3D in xforms:
+		centre += t.origin
+	centre /= maxf(1.0, xforms.size())
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = not colors.is_empty()
+	mm.mesh = mesh(name)
+	mm.instance_count = xforms.size()
+	for k in xforms.size():
+		var t: Transform3D = xforms[k]
+		t.origin -= centre
+		mm.set_instance_transform(k, t)
+		if mm.use_colors:
+			mm.set_instance_color(k, colors[k])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.position = centre
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if visible_to > 0.0:
+		mmi.visibility_range_end = visible_to
+		mmi.visibility_range_end_margin = visible_to * 0.1
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	return mmi

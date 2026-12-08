@@ -1,0 +1,240 @@
+[
+ {
+  "id": "lisbon",
+  "name": "Lisbon",
+  "nation": "Portugal",
+  "lon": -9.14,
+  "lat": 38.69,
+  "blurb": "Capital of the Portuguese crown. Since da Gama’s return, the quays smell of pepper.",
+  "sells": [
+   "salt",
+   "fish",
+   "pepper",
+   "cloth"
+  ],
+  "demand": {
+   "sugar": 1.4,
+   "wheat": 1.5,
+   "silk": 1.3,
+   "coral": 1.35
+  },
+  "ships": [
+   "lightCaravel",
+   "caravelaRedonda",
+   "nau",
+   "galleon"
+  ],
+  "big": true
+ },
+ {
+  "id": "porto",
+  "name": "Porto",
+  "nation": "Portugal",
+  "lon": -8.66,
+  "lat": 41.15,
+  "blurb": "Shipwrights and wine barges crowd the mouth of the Douro.",
+  "sells": [
+   "wine",
+   "fish",
+   "iron"
+  ],
+  "demand": {
+   "oil": 1.4,
+   "sugar": 1.5,
+   "salt": 1.3,
+   "pepper": 1.3
+  },
+  "ships": [
+   "lightCaravel",
+   "caravelaRedonda"
+  ],
+  "big": false
+ },
+ {
+  "id": "seville",
+  "name": "Seville",
+  "nation": "Castile",
+  "lon": -6.36,
+  "lat": 36.8,
+  "blurb": "Gateway to the Indies via the Guadalquivir. Every captain in Castile passes through here.",
+  "sells": [
+   "oil",
+   "wool",
+   "wheat",
+   "cloth"
+  ],
+  "demand": {
+   "pepper": 1.5,
+   "iron": 1.4,
+   "sugar": 1.3,
+   "orchil": 1.35
+  },
+  "ships": [
+   "lightCaravel",
+   "caravelaRedonda",
+   "nau",
+   "galleon"
+  ],
+  "big": true
+ },
+ {
+  "id": "malaga",
+  "name": "Málaga",
+  "nation": "Castile",
+  "lon": -4.42,
+  "lat": 36.7,
+  "blurb": "Sweet wines and raisins under the shadow of the Alcazaba.",
+  "sells": [
+   "wine",
+   "oil"
+  ],
+  "demand": {
+   "iron": 1.3,
+   "fish": 1.5,
+   "leather": 1.3
+  },
+  "ships": [
+   "lightCaravel"
+  ],
+  "big": false
+ },
+ {
+  "id": "valencia",
+  "name": "Valencia",
+  "nation": "Aragon",
+  "lon": -0.33,
+  "lat": 39.46,
+  "blurb": "Silk merchants haggle in the new Lonja, the finest exchange in the Mediterranean.",
+  "sells": [
+   "silk",
+   "oil",
+   "salt"
+  ],
+  "demand": {
+   "pepper": 1.6,
+   "fish": 1.4,
+   "sugar": 1.3,
+   "coral": 1.3
+  },
+  "ships": [
+   "lightCaravel",
+   "caravelaRedonda"
+  ],
+  "big": false
+ },
+ {
+  "id": "palma",
+  "name": "Palma",
+  "nation": "Aragon",
+  "lon": 2.62,
+  "lat": 39.42,
+  "blurb": "A Balearic harbour of cartographers, salt pans and watchful towers.",
+  "sells": [
+   "salt",
+   "oil",
+   "wool"
+  ],
+  "demand": {
+   "wheat": 1.6,
+   "iron": 1.4,
+   "cloth": 1.4
+  },
+  "ships": [
+   "lightCaravel"
+  ],
+  "big": false
+ },
+ {
+  "id": "ceuta",
+  "name": "Ceuta",
+  "nation": "Portugal",
+  "lon": -5.32,
+  "lat": 35.76,
+  "blurb": "A Portuguese stronghold guarding the southern pillar of the strait.",
+  "sells": [
+   "coral",
+   "wheat",
+   "leather"
+  ],
+  "demand": {
+   "cloth": 1.6,
+   "iron": 1.5,
+   "wine": 1.3,
+   "oil": 1.3
+  },
+  "ships": [
+   "lightCaravel"
+  ],
+  "big": false
+ },
+ {
+  "id": "safi",
+  "name": "Safi",
+  "nation": "Morocco",
+  "lon": -9.28,
+  "lat": 32.3,
+  "blurb": "Atlantic grain port. Portuguese factors trade cloth for wheat and fine leather.",
+  "sells": [
+   "wheat",
+   "leather",
+   "dates"
+  ],
+  "demand": {
+   "cloth": 1.7,
+   "iron": 1.4,
+   "salt": 1.2,
+   "silk": 1.4
+  },
+  "ships": [
+   "lightCaravel"
+  ],
+  "big": false
+ },
+ {
+  "id": "funchal",
+  "name": "Funchal",
+  "nation": "Portugal",
+  "lon": -16.9,
+  "lat": 32.65,
+  "blurb": "Sugar mills hum along the terraces. Madeira’s “white gold” fills the warehouses.",
+  "sells": [
+   "sugar",
+   "wine"
+  ],
+  "demand": {
+   "wheat": 1.7,
+   "iron": 1.5,
+   "cloth": 1.4,
+   "fish": 1.3
+  },
+  "ships": [
+   "lightCaravel",
+   "caravelaRedonda"
+  ],
+  "big": false
+ },
+ {
+  "id": "laspalmas",
+  "name": "Las Palmas",
+  "nation": "Castile",
+  "lon": -15.42,
+  "lat": 28.15,
+  "blurb": "Last provisioning stop before the open ocean. The trade winds begin here.",
+  "sells": [
+   "sugar",
+   "orchil",
+   "fish"
+  ],
+  "demand": {
+   "wheat": 1.6,
+   "iron": 1.6,
+   "cloth": 1.5,
+   "wine": 1.3
+  },
+  "ships": [
+   "lightCaravel",
+   "caravelaRedonda"
+  ],
+  "big": false
+ }
+]

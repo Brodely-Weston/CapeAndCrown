@@ -1,0 +1,291 @@
+extends CanvasLayer
+## Sailing HUD: heading, speed, sails, wind and point of sail, compass, minimap, prompts, messages, help.
+
+var ship: Ship
+var _lbl_heading: Label
+var _lbl_speed: Label
+var _lbl_wind: Label
+var _lbl_pos: Label
+var _lbl_ship: Label
+var _oars_box: VBoxContainer
+var _lbl_oars: Label
+var _stamina: ProgressBar
+var _pips: Array = []
+var _prompt: Label
+var _log: VBoxContainer
+var _help: PanelContainer
+var _compass: Control
+var _minimap: Control
+var _map_tex: ImageTexture
+
+const NAVY := Color(0.09, 0.20, 0.32, 0.88)
+const GOLD := Color(0.79, 0.65, 0.35)
+const INK := Color(0.96, 0.93, 0.85)
+
+
+func _ready() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	# bottom panel
+	var bottom := _panel()
+	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom.position.y -= 16
+	root.add_child(bottom)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	bottom.add_child(row)
+	_lbl_heading = _stat(row, "HEADING")
+	_lbl_speed = _stat(row, "SPEED")
+	var sails_box := _stat_box(row, "SAILS  W / S")
+	var pips := HBoxContainer.new()
+	pips.add_theme_constant_override("separation", 5)
+	sails_box.add_child(pips)
+	for i in 3:
+		var p := ColorRect.new()
+		p.custom_minimum_size = Vector2(14, 22)
+		pips.add_child(p)
+		_pips.append(p)
+	_oars_box = _stat_box(row, "OARS  R")
+	_lbl_oars = Label.new()
+	_lbl_oars.add_theme_font_size_override("font_size", 15)
+	_lbl_oars.add_theme_color_override("font_color", INK)
+	_oars_box.add_child(_lbl_oars)
+	_stamina = ProgressBar.new()
+	_stamina.custom_minimum_size = Vector2(80, 8)
+	_stamina.show_percentage = false
+	_stamina.max_value = 1.0
+	_oars_box.add_child(_stamina)
+	var wind_box := _stat_box(row, "WIND")
+	_lbl_wind = Label.new()
+	_lbl_wind.add_theme_font_size_override("font_size", 15)
+	_lbl_wind.add_theme_color_override("font_color", INK)
+	wind_box.add_child(_lbl_wind)
+
+	# compass + minimap (top right)
+	var tr := VBoxContainer.new()
+	tr.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	tr.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tr.position = Vector2(-16, 16)
+	tr.add_theme_constant_override("separation", 10)
+	root.add_child(tr)
+	_minimap = Control.new()
+	_minimap.custom_minimum_size = Vector2(230, 230)
+	_minimap.draw.connect(_draw_minimap)
+	tr.add_child(_minimap)
+	_compass = Control.new()
+	_compass.custom_minimum_size = Vector2(230, 120)
+	_compass.draw.connect(_draw_compass)
+	tr.add_child(_compass)
+	_build_map_texture()
+
+	# title + position (top left)
+	var tl := _panel()
+	tl.position = Vector2(16, 16)
+	root.add_child(tl)
+	var tlv := VBoxContainer.new()
+	tl.add_child(tlv)
+	var title := Label.new()
+	title.text = "Tidewake  ·  Stage 1"
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", INK)
+	tlv.add_child(title)
+	_lbl_ship = Label.new()
+	_lbl_ship.add_theme_font_size_override("font_size", 14)
+	_lbl_ship.add_theme_color_override("font_color", INK)
+	tlv.add_child(_lbl_ship)
+	_lbl_pos = Label.new()
+	_lbl_pos.add_theme_font_size_override("font_size", 13)
+	_lbl_pos.add_theme_color_override("font_color", GOLD)
+	tlv.add_child(_lbl_pos)
+	var hint := Label.new()
+	hint.text = "H — controls"
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(INK, 0.7))
+	tlv.add_child(hint)
+
+	# prompt + messages
+	_prompt = Label.new()
+	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt.position.y -= 130
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.add_theme_font_size_override("font_size", 20)
+	_prompt.add_theme_color_override("font_color", Color(1, 0.95, 0.75))
+	_prompt.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_prompt.add_theme_constant_override("outline_size", 6)
+	root.add_child(_prompt)
+	_log = VBoxContainer.new()
+	_log.position = Vector2(16, 130)
+	_log.custom_minimum_size = Vector2(420, 0)
+	root.add_child(_log)
+
+	# help overlay
+	_help = _panel()
+	_help.set_anchors_preset(Control.PRESET_CENTER)
+	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var hl := Label.new()
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Steer\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nF                    Enter port (inside the gold ring)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.add_theme_font_size_override("font_size", 16)
+	hl.add_theme_color_override("font_color", INK)
+	_help.add_child(hl)
+	_help.visible = false
+	root.add_child(_help)
+
+
+func toggle_help() -> void:
+	_help.visible = not _help.visible
+
+
+func set_prompt(text: String) -> void:
+	_prompt.text = text
+
+
+func message(text: String) -> void:
+	var p := _panel()
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_color_override("font_color", INK)
+	p.add_child(l)
+	_log.add_child(p)
+	while _log.get_child_count() > 5:
+		_log.get_child(0).queue_free()
+	var tw := create_tween()
+	tw.tween_interval(6.0)
+	tw.tween_property(p, "modulate:a", 0.0, 1.5)
+	tw.tween_callback(p.queue_free)
+
+
+func _process(_delta: float) -> void:
+	if ship == null:
+		return
+	var b := World.bearing_deg(ship.heading)
+	_lbl_heading.text = "%03d° %s" % [int(round(b)) % 360, World.compass_name(b)]
+	_lbl_speed.text = "%.1f kn" % (maxf(0.0, ship.speed) * 0.5)
+	for i in 3:
+		var fill := clampf(ship.sail_set * 3.0 - i, 0.0, 1.0)
+		_pips[i].color = Color(1, 1, 1, 0.15).lerp(INK, fill) if ship.sail > i else Color(1, 1, 1, 0.15).lerp(Color(INK, 0.6), fill)
+	_lbl_ship.text = ship.stats.name + ("  (stand-in model)" if ship.placeholder else "")
+	_oars_box.visible = ship.oar_speed > 0.0
+	_lbl_oars.text = ("Rowing" if ship.rowing else "Shipped") + ("  · tired" if ship.stamina < 0.25 else "")
+	_stamina.value = ship.stamina
+	var w := World.wind_at(ship.position.x, ship.position.z)
+	var from_deg := World.bearing_deg(w.x + PI)
+	var strength := "Strong" if w.y > 1.05 else ("Fresh" if w.y > 0.9 else "Light")
+	_lbl_wind.text = "from %s · %s\n%s · %d%%" % [World.compass_name(from_deg), strength, Ship.point_of_sail_name(ship.wind_rel), int(ship.efficiency * 100)]
+	var lon := ship.position.x / World.DEG - 20.0
+	var lat := 36.0 - ship.position.z / World.DEG
+	_lbl_pos.text = "%.2f°%s  %.2f°%s" % [absf(lat), "N" if lat >= 0 else "S", absf(lon), "W" if lon < 0 else "E"]
+	_compass.queue_redraw()
+	_minimap.queue_redraw()
+
+
+# ---------------------------------------------------------------- drawing
+func _build_map_texture() -> void:
+	var img := Image.create(World.tw, World.th, false, Image.FORMAT_RGB8)
+	for z in World.th:
+		for x in World.tw:
+			var h: float = World.heights[z * World.tw + x]
+			var c: Color
+			if h < -0.5:
+				c = Color(0.16, 0.42, 0.66).lerp(Color(0.30, 0.66, 0.78), clampf(1.0 + h / 10.0, 0.0, 1.0))
+			elif h < 2.0:
+				c = Color(0.90, 0.83, 0.60)
+			else:
+				c = Color(0.55, 0.72, 0.42).lerp(Color(0.62, 0.55, 0.42), clampf(h / 160.0, 0.0, 1.0))
+			img.set_pixel(x, z, c)
+	_map_tex = ImageTexture.create_from_image(img)
+
+
+func _draw_minimap() -> void:
+	var s := _minimap.size
+	var span := 1800.0 / World.cell
+	var cx := (ship.position.x - World.x0) / World.cell
+	var cz := (ship.position.z - World.z0) / World.cell
+	_minimap.draw_rect(Rect2(Vector2.ZERO, s), Color(0.16, 0.42, 0.66))
+	_minimap.draw_texture_rect_region(_map_tex, Rect2(Vector2.ZERO, s), Rect2(cx - span / 2, cz - span / 2, span, span))
+	var to_px := func(x: float, z: float) -> Vector2:
+		return s / 2 + Vector2(x - ship.position.x, z - ship.position.z) * (s.x / 1800.0)
+	for p in World.ports:
+		var q: Vector2 = to_px.call(p.dock[0], p.dock[1])
+		if Rect2(Vector2.ZERO, s).has_point(q):
+			_minimap.draw_circle(q, 5, Color(1, 0.88, 0.45))
+			_minimap.draw_string(ThemeDB.fallback_font, q + Vector2(8, 5), p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	var f := Vector2(-sin(ship.heading), -cos(ship.heading))
+	var r := Vector2(-f.y, f.x)
+	var c := s / 2
+	_minimap.draw_colored_polygon(PackedVector2Array([c + f * 10, c - f * 7 + r * 6, c - f * 3, c - f * 7 - r * 6]), Color.WHITE)
+	_minimap.draw_rect(Rect2(Vector2.ZERO, s), GOLD, false, 3.0)
+	_minimap.draw_string(ThemeDB.fallback_font, Vector2(s.x / 2 - 5, 16), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, GOLD)
+
+
+func _draw_compass() -> void:
+	var s := _compass.size
+	_compass.draw_style_box(_style(), Rect2(Vector2.ZERO, s))
+	var c := Vector2(60, s.y / 2)
+	var rad := 44.0
+	_compass.draw_arc(c, rad, 0, TAU, 48, GOLD, 2.0)
+	for i in 8:
+		var a := i * TAU / 8.0
+		var d := Vector2(sin(a), -cos(a))
+		_compass.draw_line(c + d * (rad - 6), c + d * rad, GOLD, 2.0)
+	_compass.draw_string(ThemeDB.fallback_font, c + Vector2(-5, -rad - 4), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, GOLD)
+	# wind arrow (pointing where the wind blows)
+	var w := World.wind_at(ship.position.x, ship.position.z)
+	var wd := Vector2(-sin(w.x), -cos(w.x))
+	_compass.draw_line(c - wd * (rad - 8), c + wd * (rad - 14), Color(0.6, 0.85, 1.0), 3.0)
+	_compass.draw_colored_polygon(PackedVector2Array([c + wd * (rad - 6), c + wd * (rad - 18) + Vector2(-wd.y, wd.x) * 6, c + wd * (rad - 18) - Vector2(-wd.y, wd.x) * 6]), Color(0.6, 0.85, 1.0))
+	# ship heading
+	var hd := Vector2(-sin(ship.heading), -cos(ship.heading))
+	_compass.draw_line(c, c + hd * (rad - 10), INK, 4.0)
+	_compass.draw_circle(c, 4, INK)
+	_compass.draw_string(ThemeDB.fallback_font, Vector2(118, 46), "Wind", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.85, 1.0))
+	_compass.draw_string(ThemeDB.fallback_font, Vector2(118, 70), "Heading", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
+
+
+# ---------------------------------------------------------------- widgets
+func _style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = NAVY
+	sb.border_color = GOLD
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	return sb
+
+
+func _panel() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _style())
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+func _stat_box(parent: Node, caption: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var c := Label.new()
+	c.text = caption
+	c.add_theme_font_size_override("font_size", 11)
+	c.add_theme_color_override("font_color", GOLD)
+	v.add_child(c)
+	parent.add_child(v)
+	return v
+
+
+func _stat(parent: Node, caption: String) -> Label:
+	var v := _stat_box(parent, caption)
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_color_override("font_color", INK)
+	v.add_child(l)
+	return l

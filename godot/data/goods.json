@@ -1,0 +1,77 @@
+{
+ "wine": {
+  "name": "Wine",
+  "base": 60,
+  "icon": "🍷"
+ },
+ "oil": {
+  "name": "Olive Oil",
+  "base": 55,
+  "icon": "🫒"
+ },
+ "wool": {
+  "name": "Wool",
+  "base": 70,
+  "icon": "🧶"
+ },
+ "salt": {
+  "name": "Salt",
+  "base": 25,
+  "icon": "🧂"
+ },
+ "fish": {
+  "name": "Salt Fish",
+  "base": 35,
+  "icon": "🐟"
+ },
+ "sugar": {
+  "name": "Sugar",
+  "base": 120,
+  "icon": "🍬"
+ },
+ "dates": {
+  "name": "Dates",
+  "base": 50,
+  "icon": "🌴"
+ },
+ "leather": {
+  "name": "Leather",
+  "base": 80,
+  "icon": "🟫"
+ },
+ "wheat": {
+  "name": "Wheat",
+  "base": 30,
+  "icon": "🌾"
+ },
+ "iron": {
+  "name": "Ironware",
+  "base": 90,
+  "icon": "⚒️"
+ },
+ "pepper": {
+  "name": "Pepper",
+  "base": 260,
+  "icon": "🌶️"
+ },
+ "orchil": {
+  "name": "Orchil Dye",
+  "base": 140,
+  "icon": "🟣"
+ },
+ "coral": {
+  "name": "Red Coral",
+  "base": 180,
+  "icon": "🪸"
+ },
+ "cloth": {
+  "name": "Woolen Cloth",
+  "base": 110,
+  "icon": "🧵"
+ },
+ "silk": {
+  "name": "Silk",
+  "base": 200,
+  "icon": "🎀"
+ }
+}

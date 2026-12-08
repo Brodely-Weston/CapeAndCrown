@@ -1,0 +1,95 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/ship.tscn" id="2_ship"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="3_cam"]
+[ext_resource type="Script" path="res://scripts/terrain.gd" id="4_terrain"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/port_screen.gd" id="6_port"]
+[ext_resource type="Script" path="res://scripts/towns.gd" id="7_towns"]
+[ext_resource type="Shader" path="res://shaders/ocean.gdshader" id="8_ocean"]
+[ext_resource type="Script" path="res://scripts/ocean.gd" id="9_oceanscript"]
+[ext_resource type="Script" path="res://scripts/wake.gd" id="10_wake"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.22, 0.48, 0.86, 1)
+sky_horizon_color = Color(0.74, 0.86, 0.95, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.16, 0.34, 0.52, 1)
+ground_horizon_color = Color(0.74, 0.86, 0.95, 1)
+sun_angle_max = 18.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.80, 0.80, 0.84, 1)
+ambient_light_sky_contribution = 0.35
+ambient_light_energy = 1.1
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.2
+tonemap_mode = 2
+tonemap_white = 4.0
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.76, 0.86, 0.94, 1)
+fog_density = 0.0002
+fog_sky_affect = 0.25
+adjustment_enabled = true
+adjustment_saturation = 1.12
+
+[sub_resource type="ShaderMaterial" id="OceanMat"]
+shader = ExtResource("8_ocean")
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+light_color = Color(1, 0.97, 0.9, 1)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 260.0
+
+[node name="Ocean" type="MeshInstance3D" parent="."]
+material_override = SubResource("OceanMat")
+script = ExtResource("9_oceanscript")
+cast_shadow = 0
+extra_cull_margin = 64.0
+
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("4_terrain")
+
+[node name="Towns" type="Node3D" parent="."]
+script = ExtResource("7_towns")
+
+[node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
+
+[node name="Wake" type="MeshInstance3D" parent="."]
+script = ExtResource("10_wake")
+ship_path = NodePath("../PlayerShip")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_cam")
+target_path = NodePath("../PlayerShip")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+fov = 55.0
+near = 0.5
+far = 6000.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
+
+[node name="PortScreen" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("6_port")

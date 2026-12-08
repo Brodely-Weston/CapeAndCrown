@@ -1,0 +1,126 @@
+"""
+Tidewake terrain builder: coastline polygons -> heightmap for Godot.
+
+    python tools/terrain/build_terrain.py
+
+Reads tools/terrain/land.json and tools/terrain/ports_src.json, writes:
+    godot/data/terrain.dat   float32 pairs (height, coast distance) per cell, row-major (z rows, x columns), little-endian
+    godot/data/terrain.json  grid metadata
+    godot/data/ports.json    ports with dock (water) and town (land) positions
+Heights are in metres; sea level is 0.
+"""
+import json, os, math
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LAND = json.load(open(os.path.join(ROOT, 'tools/terrain/land.json')))
+CELL = 12.0
+X0, X1, Z0, Z1 = 0.0, 7500.0, -2700.0, 3000.0
+W, H = int((X1 - X0) / CELL) + 1, int((Z1 - Z0) / CELL) + 1
+xs = X0 + np.arange(W) * CELL; zs = Z0 + np.arange(H) * CELL
+GX, GZ = np.meshgrid(xs, zs)
+
+# ---- signed distance to coastlines (positive inland)
+dist = np.full(GX.shape, 1e9); inside = np.zeros(GX.shape, bool); islands = []
+for poly in LAND['land']:
+    P = np.array(poly['pts'], float); n = len(P)
+    x0, z0 = P.min(0) - 600; x1, z1 = P.max(0) + 600
+    m = (GX > x0) & (GX < x1) & (GZ > z0) & (GZ < z1)
+    if not m.any(): continue
+    px, pz = GX[m], GZ[m]; d = np.full(px.shape, 1e9); ins = np.zeros(px.shape, bool)
+    for i in range(n):
+        ax, az = P[i]; bx, bz = P[(i + 1) % n]
+        dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz + 1e-9
+        t = np.clip(((px - ax) * dx + (pz - az) * dz) / L2, 0, 1)
+        d = np.minimum(d, np.hypot(px - (ax + t * dx), pz - (az + t * dz)))
+        cond = ((az > pz) != (bz > pz)) & (px < (bx - ax) * (pz - az) / (dz + 1e-12) + ax)
+        ins ^= cond
+    dist[m] = np.minimum(dist[m], d); inside[m] |= ins
+    if poly['name'] not in ('Europe', 'Africa'): islands.append((m, np.where(ins, d, 0.0)))
+sd = np.where(inside, dist, -dist)
+print('land fraction', inside.mean(), 'dist range', dist.min(), np.median(dist))
+
+# ---- value-noise fbm
+def vnoise(x, z, seed):
+    xi, zi = np.floor(x).astype(int), np.floor(z).astype(int); fx, fz = x - xi, z - zi
+    def h(a, b): return (np.sin((a * 127.1 + b * 311.7 + seed * 74.7)) * 43758.5453) % 1.0
+    u, v = fx * fx * (3 - 2 * fx), fz * fz * (3 - 2 * fz)
+    return (h(xi, zi) * (1 - u) + h(xi + 1, zi) * u) * (1 - v) + (h(xi, zi + 1) * (1 - u) + h(xi + 1, zi + 1) * u) * v
+def fbm(x, z, oct=5, seed=1):
+    t, a, f, norm = 0, 1.0, 1.0, 0
+    for o in range(oct): t += a * vnoise(x * f, z * f, seed + o); norm += a; a *= 0.5; f *= 2.03
+    return t / norm
+
+n1 = fbm(GX / 650, GZ / 650, 5, 3)          # mountains
+n2 = fbm(GX / 140, GZ / 140, 3, 11)         # local relief
+n3 = fbm(GX / 300, GZ / 300, 3, 21)         # beach width variety
+beach = 10 + 16 * n3
+hgt = np.where(sd < 0, np.maximum(-14.0, sd * 0.06) - 0.6, 0.0)
+land = sd >= 0
+s = sd[land]
+h_l = -0.6 + np.clip(s / beach[land], 0, 1) * 2.4                                  # sandy shore up to ~1.8 m
+ramp = np.clip((s - beach[land]) / 180, 0, 1)
+h_l += ramp ** 1.3 * (10 + 26 * n2[land])                                           # rolling hills
+h_l += np.clip((s - 150) / 700, 0, 1) ** 1.5 * (np.maximum(0, n1[land] - 0.35) * 380)  # inland mountains
+hgt[land] = h_l
+# islands: volcanic profile so small islands still rise well above the sea
+for m, d in islands:
+    k = d / max(1.0, d.max()); add = np.zeros(GX.shape); add[m] = (40 + 1.2 * d.max()) * k ** 1.1 * (0.75 + 0.5 * n2[m])
+    hgt += add
+
+# Mount Teide (Tenerife) and the Rock of Gibraltar as landmark peaks
+def bump(lon, lat, r, peak):
+    cx, cz = (lon + 20) * LAND['K'], -(lat - 36) * LAND['K']
+    d = np.hypot(GX - cx, GZ - cz); k = np.clip(1 - d / r, 0, 1)
+    return np.where(land, peak * k ** 1.6, 0)
+hgt += bump(-16.64, 28.27, 85, 160) + bump(-5.355, 36.14, 22, 45)
+
+hgt = hgt.astype('<f4')
+# channel 2: signed distance to the coastline (m, positive inland) — drives coastal waves and foam
+coast = np.clip(sd, -1500, 1500).astype('<f4')
+os.makedirs(os.path.join(ROOT, 'godot/data'), exist_ok=True)
+np.stack([hgt, coast], axis=-1).astype('<f4').tofile(os.path.join(ROOT, 'godot/data/terrain.dat'))
+json.dump({'width': W, 'height': H, 'cell': CELL, 'x0': X0, 'z0': Z0, 'sea_level': 0.0, 'channels': ['height', 'coast_distance']},
+          open(os.path.join(ROOT, 'godot/data/terrain.json'), 'w'), indent=1)
+
+# ---- ports: town on land, dock in open water nearby
+def hat(x, z):
+    i, j = int(round((z - Z0) / CELL)), int(round((x - X0) / CELL))
+    if 0 <= i < H and 0 <= j < W: return float(hgt[i, j])
+    return -10.0
+ports = json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json')))
+out = []
+for p in ports:
+    x, z = (p['lon'] + 20) * LAND['K'], -(p['lat'] - 36) * LAND['K']
+    # nearest land point for the town
+    tx, tz = x, z
+    if hat(x, z) <= 0.5:
+        best = None
+        for r in range(6, 600, 6):
+            for a in range(32):
+                px, pz = x + math.cos(a / 32 * math.tau) * r, z + math.sin(a / 32 * math.tau) * r
+                if hat(px, pz) > 0.8: best = (px, pz); break
+            if best: break
+        if best is None: print("NO LAND near", p["name"], x, z, hat(x, z)); best = (x, z)
+        tx, tz = best
+    # dock: nearest point with deep-ish water and open water beyond
+    dock = None
+    for r in range(20, 700, 8):
+        for a in range(48):
+            ca, sa = math.cos(a / 48 * math.tau), math.sin(a / 48 * math.tau)
+            px, pz = tx + ca * r, tz + sa * r
+            if hat(px, pz) < -2.5 and hat(px + ca * 80, pz + sa * 80) < -3 and hat(px + ca * 160, pz + sa * 160) < -3 \
+               and hat(px - sa * 35, pz + ca * 35) < -1.5 and hat(px + sa * 35, pz - ca * 35) < -1.5:
+                dock = (px + ca * 20, pz + sa * 20); break
+        if dock: break
+    q = {k: p[k] for k in ('id', 'name', 'nation', 'blurb', 'sells', 'demand', 'ships', 'big')}
+    q.update(town=[round(tx, 1), round(tz, 1)], dock=[round(dock[0], 1), round(dock[1], 1)])
+    out.append(q)
+json.dump(out, open(os.path.join(ROOT, 'godot/data/ports.json'), 'w'), indent=1, ensure_ascii=False)
+print('terrain', W, 'x', H, 'range', float(hgt.min()), float(hgt.max()), '| ports', len(out))
+
+if os.environ.get('PREVIEW'):
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    plt.figure(figsize=(12, 9)); plt.imshow(np.where(hgt > 0, hgt, -1), cmap='terrain', extent=(X0, X1, Z1, Z0), vmin=-30, vmax=250)
+    for q in out: plt.plot(*q['dock'], 'r.'); plt.plot(*q['town'], 'k.'); plt.text(q['town'][0] + 30, q['town'][1], q['name'], fontsize=7)
+    plt.savefig(os.environ['PREVIEW'], dpi=90, bbox_inches='tight')

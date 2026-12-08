@@ -1,0 +1,149 @@
+[
+ {
+  "id": "ines",
+  "name": "Inês Carvalho",
+  "port": "lisbon",
+  "role": "Navigator",
+  "fee": 2500,
+  "ship": "lightCaravel",
+  "nav": 3,
+  "gun": 1,
+  "bio": "Daughter of a chart-maker. She can read a coastline the way others read scripture.",
+  "look": {
+   "hair": "#1d1b2a",
+   "hair2": "#3a3555",
+   "style": "bob",
+   "eye": "#2aa59a",
+   "skin": "#f6dcc6",
+   "outfit": "#2f5d8a",
+   "acc": "none",
+   "fem": true
+  }
+ },
+ {
+  "id": "rodrigo",
+  "name": "Rodrigo Salazar",
+  "port": "seville",
+  "role": "Gunner",
+  "fee": 4000,
+  "ship": "caravelaRedonda",
+  "nav": 1,
+  "gun": 3,
+  "bio": "A former artillery sergeant with a burnt sleeve and a quiet smile. Hates waste, loves gunpowder.",
+  "look": {
+   "hair": "#4a2a18",
+   "hair2": "#7a4a2a",
+   "style": "spiky",
+   "eye": "#8a5a2a",
+   "skin": "#e9c3a0",
+   "outfit": "#8a2a2a",
+   "acc": "bandana",
+   "fem": false
+  }
+ },
+ {
+  "id": "lucia",
+  "name": "Lucía Ferrer",
+  "port": "valencia",
+  "role": "Quartermaster",
+  "fee": 3000,
+  "ship": "caravelaRedonda",
+  "nav": 2,
+  "gun": 1,
+  "bio": "Raised among silk ledgers. She knows the price of everything, and the value of most things.",
+  "look": {
+   "hair": "#b0442a",
+   "hair2": "#e07a4a",
+   "style": "ponytail",
+   "eye": "#4a8a3a",
+   "skin": "#f8e0cc",
+   "outfit": "#6a3a7a",
+   "acc": "none",
+   "fem": true
+  }
+ },
+ {
+  "id": "idris",
+  "name": "Idris Benali",
+  "port": "safi",
+  "role": "Coastal Pilot",
+  "fee": 2800,
+  "ship": "lightCaravel",
+  "nav": 3,
+  "gun": 2,
+  "bio": "He has guided ships along this coast since he was twelve. He knows every shoal by its sound.",
+  "look": {
+   "hair": "#15120f",
+   "hair2": "#3a3028",
+   "style": "short",
+   "eye": "#5a3a1a",
+   "skin": "#c8956a",
+   "outfit": "#d8c7a0",
+   "acc": "cap",
+   "fem": false
+  }
+ },
+ {
+  "id": "beatriz",
+  "name": "Beatriz Moniz",
+  "port": "funchal",
+  "role": "Swordswoman",
+  "fee": 3500,
+  "ship": "lightCaravel",
+  "nav": 1,
+  "gun": 2,
+  "bio": "Heir to a sugar estate who preferred a blade to a ledger. Excellent in a boarding action.",
+  "look": {
+   "hair": "#e8d48a",
+   "hair2": "#fff2b8",
+   "style": "long",
+   "eye": "#3a6ad8",
+   "skin": "#fae6d6",
+   "outfit": "#1f6a4a",
+   "acc": "none",
+   "fem": true
+  }
+ },
+ {
+  "id": "tomas",
+  "name": "Tomás Brito",
+  "port": "porto",
+  "role": "Shipwright",
+  "fee": 2200,
+  "ship": "caravelaRedonda",
+  "nav": 2,
+  "gun": 1,
+  "bio": "Big hands, bigger laugh. He patches hulls at sea that other men would scuttle.",
+  "look": {
+   "hair": "#6a4a2a",
+   "hair2": "#9a7048",
+   "style": "short",
+   "eye": "#3a5a7a",
+   "skin": "#f0cdb0",
+   "outfit": "#5a4a2a",
+   "acc": "none",
+   "fem": false
+  }
+ },
+ {
+  "id": "catalina",
+  "name": "Catalina Ruiz",
+  "port": "laspalmas",
+  "role": "Lookout",
+  "fee": 2600,
+  "ship": "lightCaravel",
+  "nav": 2,
+  "gun": 2,
+  "bio": "Has the sharpest eyes in the Canaries. Claims she once spotted a whale from three leagues.",
+  "look": {
+   "hair": "#2a1a3a",
+   "hair2": "#6a4a8a",
+   "style": "long",
+   "eye": "#c84a6a",
+   "skin": "#e8c4a4",
+   "outfit": "#c87a2a",
+   "acc": "cap",
+   "fem": true
+  }
+ }
+]

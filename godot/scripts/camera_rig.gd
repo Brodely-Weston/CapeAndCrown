@@ -1,0 +1,52 @@
+extends Node3D
+## Third-person orbit camera that follows the ship. Drag with the mouse to orbit, wheel to zoom,
+## C to reset. Keeps itself above water and terrain.
+
+@export var target_path: NodePath
+var target: Ship
+var yaw := 0.0
+var pitch := 0.3
+var dist := 70.0
+var _cur_dist := 70.0
+var _follow := 0.0
+
+@onready var cam: Camera3D = $Camera3D
+
+
+func _ready() -> void:
+	target = get_node(target_path) as Ship
+	_follow = target.heading
+
+
+func reset_view() -> void:
+	yaw = 0.0
+	pitch = 0.3
+	dist = 70.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and (event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)):
+		yaw -= event.relative.x * 0.005
+		pitch = clampf(pitch + event.relative.y * 0.004, 0.04, 1.35)
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			dist = maxf(22.0, dist * 0.9)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			dist = minf(450.0, dist * 1.1)
+
+
+func _process(delta: float) -> void:
+	if target == null:
+		return
+	_follow = lerp_angle(_follow, target.heading, minf(1.0, delta * 1.5))
+	var a := _follow + yaw
+	var focus := target.global_position + Vector3(0.0, 7.0, 0.0)
+	var cp := cos(pitch)
+	var d := dist
+	while d > 18.0 and World.height_at(focus.x + sin(a) * d * cp, focus.z + cos(a) * d * cp) > focus.y + sin(pitch) * d - 4.0:
+		d *= 0.9
+	_cur_dist = lerpf(_cur_dist, d, minf(1.0, delta * 3.0))
+	var pos := focus + Vector3(sin(a) * _cur_dist * cp, sin(pitch) * _cur_dist, cos(a) * _cur_dist * cp)
+	pos.y = maxf(pos.y, maxf(World.height_at(pos.x, pos.z), 0.0) + 2.5)
+	cam.global_position = pos
+	cam.look_at(focus, Vector3.UP)

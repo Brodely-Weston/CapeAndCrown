@@ -1,0 +1,88 @@
+class_name ToonMaterials
+## Converts imported glTF materials (from Blender) into Tidewake's cel-shaded materials.
+## Blender material names decide the treatment: sails/foliage are double-sided, flags wave,
+## ropes/sails/flags/foliage skip the outline, glass glows, metals get a highlight, plaster takes tints.
+
+const TOON := preload("res://shaders/toon.gdshader")
+const TOON_DOUBLE := preload("res://shaders/toon_double.gdshader")
+const FLAG := preload("res://shaders/flag.gdshader")
+const OUTLINE := preload("res://shaders/outline.gdshader")
+
+static var _cache := {}
+static var _outline: ShaderMaterial
+
+
+static func outline_material() -> ShaderMaterial:
+	if _outline == null:
+		_outline = ShaderMaterial.new()
+		_outline.shader = OUTLINE
+	return _outline
+
+
+static func apply(root: Node) -> void:
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = mi.mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			mi.set_surface_override_material(i, convert_material(mesh.surface_get_material(i)))
+
+
+static func convert_material(src: Material) -> Material:
+	if src == null:
+		return null
+	if _cache.has(src):
+		return _cache[src]
+	var name := src.resource_name
+	var m := ShaderMaterial.new()
+	var outline := true
+	if name.begins_with("Flag") or name.begins_with("Pennant"):
+		m.shader = FLAG
+		m.set_shader_parameter("phase", randf() * TAU)
+		outline = false
+	elif name.begins_with("Sail") or name.begins_with("Canvas"):
+		m.shader = TOON_DOUBLE
+		m.set_shader_parameter("wrap", 0.4)
+		outline = false
+	elif name.begins_with("Foliage"):
+		m.shader = TOON_DOUBLE
+		m.set_shader_parameter("shade_softness", 0.55)
+		m.set_shader_parameter("wrap", 0.35)
+		m.set_shader_parameter("rim_amount", 0.25)
+		outline = false
+	else:
+		m.shader = TOON
+	if name.begins_with("Rope") or name.begins_with("Glass") or name.begins_with("Bark") or name.begins_with("Rock") \
+			or name.begins_with("Iron") or name.begins_with("Dark") or name.begins_with("Shutter") or name.begins_with("Door"):
+		outline = false
+	if name.begins_with("Plaster"):
+		m.set_shader_parameter("tint_strength", 1.0)
+	if src is BaseMaterial3D:
+		var b := src as BaseMaterial3D
+		m.set_shader_parameter("albedo", b.albedo_color)
+		if b.albedo_texture:
+			m.set_shader_parameter("albedo_texture", b.albedo_texture)
+			m.set_shader_parameter("use_texture", true)
+		if b.normal_enabled and b.normal_texture:
+			m.set_shader_parameter("normal_map", b.normal_texture)
+			m.set_shader_parameter("use_normal_map", true)
+			m.set_shader_parameter("normal_strength", clampf(b.normal_scale, 0.2, 1.5))
+		if b.emission_enabled:
+			m.set_shader_parameter("emission", b.emission * b.emission_energy_multiplier)
+		if b.metallic > 0.3:
+			m.set_shader_parameter("specular_amount", 0.7)
+	if outline:
+		m.next_pass = outline_material()
+	_cache[src] = m
+	return m
+
+
+## A plain toon material (for procedural meshes).
+static func make(color: Color, vertex_colors := false, with_outline := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = TOON
+	m.set_shader_parameter("albedo", color)
+	m.set_shader_parameter("use_vertex_color", vertex_colors)
+	if with_outline:
+		m.next_pass = outline_material()
+	return m

@@ -1,0 +1,132 @@
+[
+ {
+  "id": "roca",
+  "name": "Cabo da Roca",
+  "kind": "Landmark",
+  "lon": -9.52,
+  "lat": 38.78,
+  "fame": 15,
+  "gold": 200,
+  "text": "Wind-scoured cliffs at the very western edge of the European mainland. Sailors call it the place where the land ends and the sea begins."
+ },
+ {
+  "id": "vincent",
+  "name": "Cape St. Vincent",
+  "kind": "Landmark",
+  "lon": -9.05,
+  "lat": 37,
+  "fame": 20,
+  "gold": 250,
+  "text": "The sacred promontory of the ancients. Nearby Sagres is tied in legend to Prince Henry and the first Portuguese voyages of discovery."
+ },
+ {
+  "id": "gibraltar",
+  "name": "Pillars of Hercules",
+  "kind": "Landmark",
+  "lon": -5.36,
+  "lat": 36.17,
+  "fame": 30,
+  "gold": 300,
+  "text": "The great limestone rock of Gibraltar. With Mount Hacho at Ceuta, it formed the edge of the known world for Mediterranean sailors of antiquity."
+ },
+ {
+  "id": "baelo",
+  "name": "Ruins of Baelo Claudia",
+  "kind": "Ruins",
+  "lon": -5.78,
+  "lat": 36.07,
+  "fame": 25,
+  "gold": 350,
+  "text": "Columns of a Roman town buried in the dunes. Its people once salted tuna and made garum sauce for markets across the empire."
+ },
+ {
+  "id": "lixus",
+  "name": "Ruins of Lixus",
+  "kind": "Ruins",
+  "lon": -6.25,
+  "lat": 35.2,
+  "fame": 30,
+  "gold": 400,
+  "text": "A Phoenician and Roman city on a hill above a river. Old stories placed the Garden of the Hesperides somewhere nearby."
+ },
+ {
+  "id": "gata",
+  "name": "Cabo de Gata Cliffs",
+  "kind": "Nature",
+  "lon": -2.05,
+  "lat": 36.72,
+  "fame": 20,
+  "gold": 200,
+  "text": "Volcanic headlands of ochre and black rock where an old crater meets the sea. Fishermen say the coves hide corsair landings."
+ },
+ {
+  "id": "talayot",
+  "name": "Talayots of Mallorca",
+  "kind": "Ruins",
+  "lon": 3.15,
+  "lat": 39.38,
+  "fame": 35,
+  "gold": 450,
+  "text": "Stone towers built by a Bronze Age island people, older than Rome. No one remembers who they were."
+ },
+ {
+  "id": "laurel",
+  "name": "Laurel Forest of Madeira",
+  "kind": "Nature",
+  "lon": -17.05,
+  "lat": 32.86,
+  "fame": 30,
+  "gold": 300,
+  "text": "Mist-drenched woods of laurel and lichen. The island’s name means “wood”; the first settlers burned much of it to clear land for sugar."
+ },
+ {
+  "id": "teide",
+  "name": "Mount Teide",
+  "kind": "Nature",
+  "lon": -16.64,
+  "lat": 28.27,
+  "fame": 50,
+  "gold": 500,
+  "text": "A towering volcano, often capped with snow, visible far out to sea. The islanders called it a mountain that holds up the sky."
+ },
+ {
+  "id": "dragon",
+  "name": "Dragon Tree of Icod",
+  "kind": "Nature",
+  "lon": -16.72,
+  "lat": 28.43,
+  "fame": 35,
+  "gold": 300,
+  "text": "An ancient tree whose red resin, “dragon’s blood”, is prized by painters and apothecaries across Europe."
+ },
+ {
+  "id": "flyfish",
+  "name": "Flying Fish",
+  "kind": "Sea Life",
+  "lon": -13.2,
+  "lat": 30.8,
+  "fame": 25,
+  "gold": 150,
+  "text": "Silver fish burst from the waves and glide for dozens of yards on fin-wings. Some land on deck, to the cook’s delight."
+ },
+ {
+  "id": "whales",
+  "name": "Sperm Whales",
+  "kind": "Sea Life",
+  "lon": -18.6,
+  "lat": 30.6,
+  "fame": 40,
+  "gold": 200,
+  "text": "A pod of great square-headed whales surfaces, blowing slanted spouts. They dive deeper than any creature known."
+ },
+ {
+  "id": "turtles",
+  "name": "Loggerhead Turtles",
+  "kind": "Sea Life",
+  "lon": -14.6,
+  "lat": 33.6,
+  "fame": 25,
+  "gold": 150,
+  "text": "Young sea turtles drift with the current on mats of weed, riding the great circle of the Atlantic."
+ }
+]
