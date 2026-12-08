@@ -55,6 +55,14 @@ static func convert_material(src: Material) -> Material:
 	if name.begins_with("Rope") or name.begins_with("Glass") or name.begins_with("Bark") or name.begins_with("Rock") \
 			or name.begins_with("Iron") or name.begins_with("Dark") or name.begins_with("Shutter") or name.begins_with("Door"):
 		outline = false
+	if name.ends_with("Face"):
+		m.set_shader_parameter("shade_softness", 0.4)
+		m.set_shader_parameter("wrap", 0.55)
+		m.set_shader_parameter("rim_amount", 0.08)
+	elif name.begins_with("Crew") or name.begins_with("Capt"):
+		m.set_shader_parameter("shade_softness", 0.06)
+		m.set_shader_parameter("wrap", 0.2)
+		m.set_shader_parameter("rim_amount", 0.22)
 	if name.begins_with("Plaster"):
 		m.set_shader_parameter("tint_strength", 1.0)
 	if src is BaseMaterial3D:

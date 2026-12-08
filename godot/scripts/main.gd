@@ -57,7 +57,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R], "helm_center": [KEY_X],
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -81,8 +81,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		ship.sail = maxi(0, ship.sail - 1)
 	elif event.is_action_pressed("interact") and not _near_port.is_empty():
 		_enter_port(_near_port)
-	elif event.is_action_pressed("helm_center"):
-		ship.center_helm()
 	elif event.is_action_pressed("oars"):
 		if ship.toggle_oars():
 			hud.message("Oars out — row, row!" if ship.rowing else "Oars shipped.")
@@ -91,7 +89,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _debug.has("steer"):
+	if _debug.has("hold"):
+		ship.turn_input = float(_debug.hold)
+	elif not _debug.has("steer"):
 		ship.turn_input = 0.0 if port_screen.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	ocean.follow(cam.global_position, sun.global_transform.basis.z)
@@ -185,8 +185,7 @@ func _debug_tick() -> void:
 	if _debug.has("steer"):
 		var f := _frame / 60.0
 		ship.turn_input = 1.0 if f > 10.0 and f < 11.0 else 0.0
-		if f > 20.0 and f < 20.1:
-			ship.center_helm()
+
 	if _debug.has("shot") and _frame == int(_debug.get("frames", "90")):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_debug.shot)

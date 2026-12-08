@@ -19,10 +19,10 @@ var speed := 0.0
 var sail := 0                 # ordered sail: 0 = furled ... 3 = full
 var sail_set := 0.0           # actual sail deployed 0..1 (crew takes time to set or furl sail)
 var turn_input := 0.0         # helm input: +1 = wheel to port (left), -1 = to starboard (right)
-var helm := 0.0               # ship's wheel position -1..1 (stays where you leave it, like UWO)
+var helm := 0.0               # helm (tiller / whipstaff) position -1..1; drifts back amidships when released
 var rudder := 0.0             # rudder angle -1..1, lags behind the wheel
 var yaw_rate := 0.0           # current turning speed (rad/s): the hull swings round with inertia
-var centering := false        # true while the helmsman brings the wheel back amidships
+var steering := "tiller"      # historical steering gear for this hull (see data/ships.json)
 var rowing := false
 var stamina := 1.0            # rowers' strength 0..1
 var efficiency := 0.0
@@ -36,11 +36,15 @@ var _sails: Array = []
 var _flag_pole: Node3D
 var _ensign_pole: Node3D
 var _belly := 1.0
-var _wheel: Node3D
+var _rudder: Node3D
+var _rudder_basis := Basis()
+var tiller: Node3D
 var crew: Node3D
 
-const HELM_RATE := 0.75       # wheel travel per second (full lock in ~1.3 s)
-const RUDDER_RATE := 0.8      # rudder follows the wheel this fast
+const HELM_RATE := 0.75       # helm travel per second while A/D is held (full over in ~1.3 s)
+const HELM_RETURN := 0.45     # helm drifts back amidships this fast when released
+const RUDDER_RATE := 0.8      # rudder follows the helm this fast
+const RUDDER_MAX := 0.6       # rudder angle at full helm (rad, ~34 degrees)
 
 const POINTS_OF_SAIL := {
 	"square": [[0, 0.85], [45, 1.0], [90, 0.85], [115, 0.5], [135, 0.15], [180, 0.06]],
@@ -57,7 +61,10 @@ func _ready() -> void:
 		if piv and s:
 			_sails.append({"pivot": piv, "sail": s})
 	_flag_pole = model.find_child("FlagPole", true, false)
-	_wheel = model.find_child("Wheel", true, false)
+	_rudder = model.find_child("Rudder", true, false)
+	if _rudder:
+		_rudder_basis = _rudder.basis
+	tiller = model.find_child("Tiller", true, false)
 	_ensign_pole = model.find_child("EnsignPole", true, false)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var nm := String(mi.name)
@@ -78,6 +85,7 @@ func configure(id: String) -> void:
 	rig = stats.rig
 	max_speed = float(stats.speed)
 	oar_speed = float(stats.oar_speed)
+	steering = stats.get("steering", "tiller")
 	if oar_speed <= 0.0:
 		rowing = false
 	placeholder = id != "lightCaravel"
@@ -118,10 +126,6 @@ func left() -> Vector3:
 	return Vector3(-cos(heading), 0.0, sin(heading))
 
 
-func center_helm() -> void:
-	centering = true
-
-
 func toggle_oars() -> bool:
 	if oar_speed <= 0.0 or docked:
 		return false
@@ -158,12 +162,9 @@ func _move(delta: float, w: Vector2) -> void:
 	speed = lerpf(speed, target, 1.0 - exp(-rate * delta))
 	# helm -> rudder -> yaw rate -> heading, each with its own delay
 	if turn_input != 0.0:
-		centering = false
 		helm = clampf(helm + turn_input * HELM_RATE * delta, -1.0, 1.0)
-	elif centering:
-		helm = move_toward(helm, 0.0, HELM_RATE * 1.6 * delta)
-		if helm == 0.0:
-			centering = false
+	else:
+		helm = move_toward(helm, 0.0, HELM_RETURN * delta)
 	rudder = move_toward(rudder, helm, RUDDER_RATE * delta)
 	# steering needs water flowing past the rudder; oars let galleys pivot at low speed
 	var authority := clampf(absf(speed) / (0.35 * max_speed), 0.15, 1.0)
@@ -227,8 +228,9 @@ func _update_rigging(delta: float) -> void:
 		var brace := _belly * lerpf(0.12, 1.05, 1.0 - absf(wind_rel) / PI)
 		var piv: Node3D = s.pivot
 		piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.5))
-	if _wheel:
-		_wheel.rotation.z = -helm * 2.6
+	if _rudder:
+		# blade swings to port for a port turn; the tiller (same stock) swings the other way
+		_rudder.basis = _rudder_basis * Basis(Vector3.UP, -rudder * RUDDER_MAX)
 	var flag_angle := -wind_rel + PI / 2.0
 	if _flag_pole:
 		_flag_pole.rotation.y = lerp_angle(_flag_pole.rotation.y, flag_angle, minf(1.0, delta * 3.0))

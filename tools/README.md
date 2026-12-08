@@ -8,7 +8,8 @@ Builds the Caravela Latina and exports `godot/assets/models/caravel.glb`.
 - **Windows:** double-click `blender/build_caravel.bat` (uses Steam's Blender; edit the path inside if needed).
 - **Any OS:** `blender --background --python tools/blender/build_caravel.py -- --out godot/assets/models/caravel.glb`
 
-Node names Godot relies on: `Pivot_Main`, `Pivot_Mizzen`, `Sail_Main`, `Sail_Mizzen`, `FlagPole`, `EnsignPole`.
+Node names Godot relies on: `Pivot_Main`, `Pivot_Mizzen`, `Sail_Main`, `Sail_Mizzen`, `FlagPole`, `EnsignPole`,
+`Rudder` (turns about the sternpost) with child `Tiller`, and `HelmStand`.
 
 ## `blender/build_props.py` — towns, harbours, nature, terrain & ocean textures
 Exports `godot/assets/models/props.glb` (houses incl. flat-roofed North African style, church, minaret,

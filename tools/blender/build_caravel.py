@@ -187,21 +187,9 @@ def main():
     stem = [(0, hull_pt(1, j / 14).y + 0.06, hull_pt(1, j / 14).z) for j in range(15)] + [(0, hull_pt(1, 1).y + 0.25, sheer(1) + 0.5)]
     hb.tube(stem, 0.13, DARK, 8)
     hb.cyl((0, -L / 2 - 0.02, keel_z(0)), (0, -L / 2 - 0.42, sheer(0) + 0.1), 0.13, 0.13, DARK, 8)
-    # rudder with iron straps, pintles and tiller
-    prof = [(0, -1.55), (-1.0, -1.55), (-0.8, 0.4), (-0.38, 2.2), (-0.1, 2.75), (0.05, 2.75)]
-    rb = len(hb.v); y0 = -L / 2 - 0.12
-    for x in (-0.08, 0.08):
-        for (dy, z) in prof: hb.v.append(Vector((x, y0 + dy - z * 0.12, z)))
-    n = len(prof)
-    hb.face([rb + i for i in range(n)], [((dy + 1) / 1.2, (z + 1.6) / 4.5) for dy, z in prof], WOOD, False)
-    hb.face([rb + n + i for i in reversed(range(n))], [((prof[i][0] + 1) / 1.2, (prof[i][1] + 1.6) / 4.5) for i in reversed(range(n))], WOOD, False)
-    for i in range(n):
-        j = (i + 1) % n; hb.face([rb + i, rb + n + i, rb + n + j, rb + j], [(0, 0), (1, 0), (1, 1), (0, 1)], DARK, False)
+    # pintles / gudgeons on the sternpost (the rudder itself is a separate object so it can turn)
     for z in (-0.9, 0.2, 1.3):
         hb.torus((0, -L / 2 - 0.1 - z * 0.12, z), 0.12, 0.035, IRON, 10, 4)
-        w = 0.8 if z < 0 else 0.6
-        for x in (-0.09, 0.09): hb.box((x, y0 - w / 2 - z * 0.12, z), (0.02, w, 0.1), IRON)
-    hb.cyl((0, -L / 2 - 0.45, 2.45), (0, -L / 2 + 1.6, 2.3), 0.07, 0.06, WOOD)
     # tolda bulkhead, door, windows, balustrade, ladder
     yb = hull_pt(TOLDA_T, 0.9).y + 0.02; w = edge_x(TOLDA_T, TOLDA_DECK) - 0.08
     hb.box((0, yb, (MAIN_DECK + TOLDA_DECK) / 2), (w * 2, 0.08, TOLDA_DECK - MAIN_DECK), WOOD, uv_scale=1.5)
@@ -352,20 +340,36 @@ def main():
     rig.cyl(tuple(main_top + Vector((0, 0, -0.1))), tuple(main_top + Vector((0, 0, 1.6))), 0.03, 0.03, SPAR, 5)
     rig.cyl((0, -L / 2 - 0.5, sheer(0)), (0, -L / 2 - 0.55, sheer(0) + 2.4), 0.03, 0.03, SPAR, 5)
 
-    # ---- helm: ship's wheel on a pedestal on the sterncastle (Godot spins 'Wheel' about its axle)
-    WY, WZ = -6.6, TOLDA_DECK + 1.15
-    pr.box((0, WY, TOLDA_DECK + 0.5), (0.34, 0.3, 1.0), DARK)
-    pr.box((0, WY, TOLDA_DECK + 0.03), (0.6, 0.5, 0.06), DARK)
-    pr.cyl((0, WY - 0.17, WZ), (0, WY + 0.12, WZ), 0.06, 0.06, IRON, 8)
-    wh = MB()
-    wh.torus((0, 0, 0), 0.52, 0.035, DARK, 28, 6, rot=(math.pi / 2, 0, 0))
-    wh.torus((0, 0, 0), 0.16, 0.05, DARK, 14, 6, rot=(math.pi / 2, 0, 0))
-    for k in range(8):
-        a = k / 8 * math.tau; d = Vector((math.cos(a), 0, math.sin(a)))
-        wh.cyl(tuple(d * 0.14), tuple(d * 0.52), 0.025, 0.022, WOOD, 6)
-        wh.lathe(tuple(d * 0.55), [(0.001, 0), (0.03, 0.02), (0.022, 0.08), (0.03, 0.15), (0.001, 0.18)], WOOD, 6, rot=(0, -a + math.pi / 2, 0))
-    wo = wh.build('Wheel', M, root); wo.location = (0, WY - 0.2, WZ)
-    empty('HelmStand', (0, WY - 0.82, TOLDA_DECK), root)
+    # ---- steering: rudder hung on the raked sternpost, its stock rising above the taffrail, and a tiller
+    # lying over the sterncastle deck. Rudder and tiller share the stock, so Godot turns both together
+    # (object 'Rudder' about its local axis = the sternpost line; 'Tiller' is its child).
+    RAKE = 0.12
+    hinge = Vector((0, -L / 2 - 0.12, 0.0))
+    rud = MB()
+    prof = [(0.05, -1.55), (-1.0, -1.55), (-0.8, 0.4), (-0.38, 2.2), (-0.12, 2.6), (0.05, 2.6)]
+    rb = len(rud.v)
+    for x in (-0.08, 0.08):
+        for (dy, z) in prof: rud.v.append(Vector((x, dy, z)))
+    n = len(prof)
+    rud.face([rb + i for i in range(n)], [((dy + 1) / 1.2, (z + 1.6) / 4.5) for dy, z in prof], WOOD, False)
+    rud.face([rb + n + i for i in reversed(range(n))], [((prof[i][0] + 1) / 1.2, (prof[i][1] + 1.6) / 4.5) for i in reversed(range(n))], WOOD, False)
+    for i in range(n):
+        j = (i + 1) % n; rud.face([rb + i, rb + n + i, rb + n + j, rb + j], [(0, 0), (1, 0), (1, 1), (0, 1)], DARK, False)
+    for z in (-0.9, 0.2, 1.3):
+        w = 0.8 if z < 0 else 0.6
+        for x in (-0.09, 0.09): rud.box((x, -w / 2, z), (0.02, w, 0.1), IRON)
+    stock_top = 3.85
+    rud.cyl((0, 0, 2.5), (0, 0, stock_top), 0.11, 0.1, DARK, 10)                                # rudder stock / head
+    rud.box((0, 0, stock_top - 0.05), (0.26, 0.26, 0.16), DARK)
+    ro = rud.build('Rudder', M, root); ro.location = tuple(hinge); ro.rotation_euler = (RAKE, 0, 0)
+    til = MB()
+    TL = 2.5
+    til.box((0, 0.1, 0), (0.12, 0.3, 0.14), DARK)                                                  # mortise at the rudder head
+    til.lathe((0, 0.15, 0), [(0.075, 0), (0.07, 0.8), (0.055, 1.8), (0.045, TL - 0.15), (0.05, TL - 0.1), (0.035, TL)], WOOD, 8, rot=(-math.pi / 2 - 0.08, 0, 0))
+    to = til.build('Tiller', M, ro)
+    to.location = (0, 0, stock_top - 0.12); to.rotation_euler = (-RAKE, 0, 0)                      # level again relative to the hull
+    # where the captain stands to work the tiller (Godot keeps the captain beside the moving tiller end)
+    empty('HelmStand', (0.45, hinge.y + 2.3, TOLDA_DECK), root)
 
     hb.build('Hull', M, root); rig.build('Rigging', M, root); pr.build('Props', M, root)
 

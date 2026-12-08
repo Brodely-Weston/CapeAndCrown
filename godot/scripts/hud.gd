@@ -42,7 +42,7 @@ func _ready() -> void:
 	bottom.add_child(row)
 	_lbl_heading = _stat(row, "HEADING")
 	_lbl_speed = _stat(row, "SPEED")
-	var helm_box := _stat_box(row, "HELM  A / D  ·  X")
+	var helm_box := _stat_box(row, "HELM  A / D")
 	_helm = Control.new()
 	_helm.custom_minimum_size = Vector2(120, 44)
 	_helm.draw.connect(_draw_helm)
@@ -136,7 +136,7 @@ func _ready() -> void:
 	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var hl := Label.new()
-	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Turn the ship's wheel (it stays put; the ship answers gradually)\nX                    Bring the wheel back amidships\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nF                    Enter port (inside the gold ring)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nF                    Enter port (inside the gold ring)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
 	hl.add_theme_font_size_override("font_size", 16)
 	hl.add_theme_color_override("font_color", INK)
 	_help.add_child(hl)
@@ -233,14 +233,14 @@ func _draw_minimap() -> void:
 
 
 func _draw_helm() -> void:
-	# a small ship's wheel that turns with the helm, plus a bar showing where the rudder actually is
-	var c := Vector2(22, 22)
-	var a := -ship.helm * 2.6
-	_helm.draw_arc(c, 15, 0, TAU, 24, INK, 2.5)
-	_helm.draw_circle(c, 4, INK)
-	for k in 8:
-		var d := Vector2(cos(a + k * TAU / 8.0), sin(a + k * TAU / 8.0))
-		_helm.draw_line(c + d * 4, c + d * 20, INK, 2.0)
+	# top-down sketch of the stern: rudder blade (gold) and tiller (ink) pivoting on the stock
+	var c := Vector2(22, 30)
+	var ang := -ship.rudder * 0.6
+	var fwd := Vector2(sin(ang), -cos(ang))
+	_helm.draw_arc(c, 20, PI * 1.15, PI * 1.85, 12, Color(INK, 0.3), 1.5)
+	_helm.draw_line(c, c - fwd * 12, GOLD, 4.0)
+	_helm.draw_line(c, c + fwd * 24, INK, 3.0)
+	_helm.draw_circle(c, 3, INK)
 	var x0 := 48.0
 	var w := 66.0
 	_helm.draw_rect(Rect2(x0, 18, w, 8), Color(1, 1, 1, 0.15))
@@ -249,7 +249,7 @@ func _draw_helm() -> void:
 	_helm.draw_rect(Rect2(minf(r, x0 + w / 2), 18, absf(r - (x0 + w / 2)), 8), GOLD)
 	var hx := x0 + w / 2 - ship.helm * w / 2
 	_helm.draw_line(Vector2(hx, 14), Vector2(hx, 30), INK, 2.0)
-	_helm.draw_string(ThemeDB.fallback_font, Vector2(x0, 42), "rudder", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.6))
+	_helm.draw_string(ThemeDB.fallback_font, Vector2(x0, 42), ship.steering, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.6))
 
 
 func _draw_compass() -> void:

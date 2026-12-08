@@ -141,13 +141,42 @@ func _pose(m: Dictionary, arm_l: Vector3, arm_r: Vector3, leg_l := 0.0, leg_r :=
 	P.Hips.position = m.rest.Hips + Vector3(0, bob, 0)
 
 
-func _animate_captain(_delta: float) -> void:
-	var h: float = ship.get("helm")
+## Aim a rigid arm (which hangs along -Y at rest) at a point given in the model's space.
+func _aim_arm(m: Dictionary, part: String, target_model: Vector3) -> void:
+	var arm: Node3D = m.parts[part]
+	var parent: Node3D = arm.get_parent()
+	var local_target := parent.to_local(get_parent().to_global(target_model)) - arm.position
+	if local_target.length() < 0.01:
+		return
+	arm.basis = Basis(Quaternion(Vector3.DOWN, local_target.normalized()))
+
+
+func _animate_captain(delta: float) -> void:
 	var breathe := sin(_t * 1.6) * 0.02
 	var look := sin(_t * 0.35) * 0.45 + sin(_t * 0.9) * 0.1
-	# hands on the spokes; they rise and fall as the wheel turns
-	_pose(captain, Vector3(1.18 + h * 0.25 + breathe, 0, 0.12), Vector3(1.18 - h * 0.25 + breathe, 0, -0.12),
-		0.0, 0.0, Vector3(0.06, h * 0.12, 0), Vector3(-0.05, look, 0), breathe * 0.5)
+	var tiller: Node3D = ship.get("tiller")
+	var model := get_parent() as Node3D
+	if tiller == null:
+		_pose(captain, Vector3(0.1, 0, 0.1), Vector3(0.1, 0, -0.1), 0.0, 0.0, Vector3.ZERO, Vector3(0, look, 0), breathe)
+		return
+	# the helmsman stands beside the tiller's end and steps sideways as it swings
+	var grip_end := model.to_local(tiller.to_global(Vector3(0.0, -0.18, -2.55)))
+	var grip_mid := model.to_local(tiller.to_global(Vector3(0.0, -0.15, -2.2)))
+	# stand on the inboard side of the tiller so the helmsman stays on deck when it is hard over
+	var side := -1.0 if grip_end.x > 0.15 else 1.0
+	captain["side"] = lerpf(captain.get("side", side), side, minf(1.0, delta * 2.0))
+	var stand := grip_end + Vector3(0.5 * captain.side, 0.0, 0.18)
+	stand.x = clampf(stand.x, -1.25, 1.25)
+	stand.y = deck_height(stand.z)
+	var node: Node3D = captain.node
+	var step := node.position.distance_to(stand)
+	node.position = node.position.lerp(stand, minf(1.0, delta * 6.0))
+	node.rotation.y = lerp_angle(node.rotation.y, 0.18, minf(1.0, delta * 3.0))
+	captain["walk"] = captain.get("walk", 0.0) + step * 9.0
+	var s := sin(captain.walk) * clampf(step * 20.0, 0.0, 0.35)
+	_pose(captain, Vector3.ZERO, Vector3.ZERO, s, -s, Vector3(0.08, -0.15, 0), Vector3(-0.05, look, 0), breathe * 0.5)
+	_aim_arm(captain, "ArmL", grip_end)
+	_aim_arm(captain, "ArmR", grip_mid)
 
 
 func _walk(m: Dictionary, delta: float, speed: float) -> float:
@@ -183,8 +212,11 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 				_pose(m, Vector3(-s * 0.35, 0, 0.05), Vector3(s * 0.35, 0, -0.05), s * 0.5, -s * 0.5, Vector3.ZERO, Vector3(0, sin(t * 0.7) * 0.3, 0), absf(s) * 0.03)
 		"haul":
 			m.node.rotation.y = m.face
-			var c: float = t * 2.4
-			_pose(m, Vector3(1.9 + sin(c) * 0.75, 0, 0.1), Vector3(1.9 + sin(c + PI) * 0.75, 0, -0.1), 0.15, -0.1, Vector3(-0.1 + sin(c) * 0.08, 0, 0), Vector3(-0.2, 0, 0), sin(c * 2.0) * 0.01)
+			# hand over hand on a halyard: reach high, then pull down to the chest
+			var c: float = t * 1.8
+			var l: float = 0.5 + 0.5 * sin(c)
+			var r: float = 0.5 + 0.5 * sin(c + PI)
+			_pose(m, Vector3(1.3 + l * 1.5, 0, 0.12), Vector3(1.3 + r * 1.5, 0, -0.12), 0.25, -0.15, Vector3(-0.18 + (l + r) * 0.05, 0, 0), Vector3(-0.35, 0, 0), -0.03)
 		"lookout":
 			m.node.rotation.y = m.face
 			var scan: float = sin(t * 0.5) * 0.7

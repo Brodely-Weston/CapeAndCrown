@@ -10,7 +10,7 @@ A single-player, offline 3D age-of-sail trading and exploration RPG set around 1
 ## Play
 Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit** → press **F5**.
 
-Controls: **A/D** turn the ship's wheel (it stays put; **X** centres it) · **W/S** raise/lower sail · **R** oars (galleys) · **F** enter port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+Controls: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (galleys) · **F** enter port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 ## Branches
 - `main` — the last working build you have approved. Never broken.
@@ -36,4 +36,6 @@ tools/            content generators (Blender model script, terrain builder)
     structures, berthing beside the pier, gradual sail setting and momentum, per-hull handling incl. oared galleys.
   - **1.2:** darker, softer land; ship's wheel with delayed helm → rudder → hull-swing steering; placeholder captain at the
     wheel and an animated crew (swabbing, hauling, lookout, carrying cargo, repairs, coiling rope).
+  - **1.3:** historically accurate steering (tiller for caravels and galleys, whipstaff for naus and galleons; the
+    caravel's rudder and tiller move), self-centring helm, anime-proportioned life-size captain and crew.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.
