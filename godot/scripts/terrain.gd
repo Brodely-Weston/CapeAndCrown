@@ -19,7 +19,7 @@ func _ready() -> void:
 		_mat.set_shader_parameter("tex_" + t, load("res://assets/textures/terrain_%s.png" % t))
 	_mat.set_shader_parameter("tex_noise", load("res://assets/textures/foam_noise.png"))
 	_mat.set_shader_parameter("shade_softness", 0.35)
-	_mat.set_shader_parameter("wrap", 0.2)
+	_mat.set_shader_parameter("wrap", 0.05)
 	_mat.set_shader_parameter("rim_amount", 0.0)
 
 

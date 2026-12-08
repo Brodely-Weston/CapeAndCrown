@@ -9,6 +9,7 @@ var pitch := 0.3
 var dist := 70.0
 var _cur_dist := 70.0
 var _follow := 0.0
+var focus_offset := Vector3(0, 7, 0)   # point on the ship to look at (ship-local)
 
 @onready var cam: Camera3D = $Camera3D
 
@@ -30,7 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = clampf(pitch + event.relative.y * 0.004, 0.04, 1.35)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			dist = maxf(22.0, dist * 0.9)
+			dist = maxf(8.0, dist * 0.9)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			dist = minf(450.0, dist * 1.1)
 
@@ -40,10 +41,10 @@ func _process(delta: float) -> void:
 		return
 	_follow = lerp_angle(_follow, target.heading, minf(1.0, delta * 1.5))
 	var a := _follow + yaw
-	var focus := target.global_position + Vector3(0.0, 7.0, 0.0)
+	var focus := target.global_position + Basis(Vector3.UP, target.heading) * focus_offset
 	var cp := cos(pitch)
 	var d := dist
-	while d > 18.0 and World.height_at(focus.x + sin(a) * d * cp, focus.z + cos(a) * d * cp) > focus.y + sin(pitch) * d - 4.0:
+	while d > 8.0 and World.height_at(focus.x + sin(a) * d * cp, focus.z + cos(a) * d * cp) > focus.y + sin(pitch) * d - 4.0:
 		d *= 0.9
 	_cur_dist = lerpf(_cur_dist, d, minf(1.0, delta * 3.0))
 	var pos := focus + Vector3(sin(a) * _cur_dist * cp, sin(pitch) * _cur_dist, cos(a) * _cur_dist * cp)

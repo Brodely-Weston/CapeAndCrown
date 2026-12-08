@@ -10,7 +10,7 @@ A single-player, offline 3D age-of-sail trading and exploration RPG set around 1
 ## Play
 Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit** → press **F5**.
 
-Controls: **A/D** steer · **W/S** raise/lower sail · **R** oars (galleys) · **F** enter port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+Controls: **A/D** turn the ship's wheel (it stays put; **X** centres it) · **W/S** raise/lower sail · **R** oars (galleys) · **F** enter port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 ## Branches
 - `main` — the last working build you have approved. Never broken.
@@ -19,11 +19,11 @@ Controls: **A/D** steer · **W/S** raise/lower sail · **R** oars (galleys) · *
 ## Folder layout
 ```
 godot/            Godot 4 project (open godot/project.godot)
-  assets/models/  caravel.glb, props.glb (generated — see tools/)
+  assets/models/  caravel.glb, props.glb, crew.glb (generated — see tools/)
   assets/textures terrain, ocean and foam textures (generated)
   data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap
   scenes/         main.tscn, ship.tscn
-  scripts/        GDScript (World autoload, ship, camera, terrain, towns, ocean, wake, HUD, port screen)
+  scripts/        GDScript (World autoload, ship, crew, camera, terrain, towns, ocean, wake, HUD, port screen)
   shaders/        cel shading, outlines, terrain, ocean, wake, waving flags
 tools/            content generators (Blender model script, terrain builder)
 ```
@@ -34,4 +34,6 @@ tools/            content generators (Blender model script, terrain builder)
     full harbour towns (quay, pier, church/minaret, forts, windmills; North African style in Morocco), geographic waves
     (calm offshore, breaking surf on coasts) with see-through shallows, caustics and wake, collision with land and harbour
     structures, berthing beside the pier, gradual sail setting and momentum, per-hull handling incl. oared galleys.
+  - **1.2:** darker, softer land; ship's wheel with delayed helm → rudder → hull-swing steering; placeholder captain at the
+    wheel and an animated crew (swabbing, hauling, lookout, carrying cargo, repairs, coiling rope).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

@@ -18,6 +18,11 @@ and writes `godot/assets/textures/` (terrain textures, ocean ripple normal map, 
 
 Material names decide shading in Godot (see `godot/scripts/toon_materials.gd`).
 
+## `blender/build_crew.py` — captain and crew (placeholders)
+Exports `godot/assets/models/crew.glb`: an anime-style sailor and the captain, built from rigid jointed parts
+(`*_Hips`, `*_Torso`, `*_Head`, `*_ArmL/R`, `*_LegL/R`) that `godot/scripts/crew.gd` animates, plus hand props (Mop, Crate_Small, Hammer).
+- **Windows:** double-click `blender/build_crew.bat`
+
 ## `terrain/build_terrain.py` — heightmap, coast distance and ports
 Turns the coastline polygons in `terrain/land.json` into `godot/data/terrain.dat` (height + coast distance)
 and places each port's town and dock (`godot/data/ports.json`, from `terrain/ports_src.json`).

@@ -11,6 +11,7 @@ uniform sampler2D tex_rock : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D tex_snow : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
 uniform float dryness_bias = 0.0;   // global adjustment; regional dryness comes from latitude
+uniform float brightness = 0.72;    // overall land brightness (lower = darker, less glare)
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -56,7 +57,7 @@ void fragment() {
 	col = mix(col, sand, sand_w);
 	col *= mix(0.78, 1.0, smoothstep(-0.2, 0.6, h)); // wet sand at the waterline
 	col = mix(col, snow, snow_w);
-	ALBEDO = col;
+	ALBEDO = col * brightness;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

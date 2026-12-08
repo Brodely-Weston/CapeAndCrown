@@ -35,17 +35,17 @@ def terrain_textures():
             a = a * (1 - w * 0.6) + np.array(col) * w * 0.6
         return a
     T = {
-        'terrain_grass': tex((0.42, 0.62, 0.27), [((0.55, 0.70, 0.30), 10, 0.62), ((0.30, 0.50, 0.22), 16, 0.66)], 1),
-        'terrain_dry':   tex((0.70, 0.64, 0.38), [((0.58, 0.60, 0.32), 12, 0.6), ((0.78, 0.70, 0.45), 20, 0.66)], 2),
-        'terrain_sand':  tex((0.91, 0.83, 0.62), [((0.86, 0.76, 0.55), 14, 0.62)], 3, cells=(8, 48, 128), amounts=(0.10, 0.08, 0.10)),
-        'terrain_dirt':  tex((0.55, 0.42, 0.29), [((0.45, 0.35, 0.25), 12, 0.6)], 4),
+        'terrain_grass': tex((0.27, 0.45, 0.18), [((0.36, 0.52, 0.20), 10, 0.62), ((0.19, 0.36, 0.14), 16, 0.64)], 1, amounts=(0.26, 0.18, 0.14)),
+        'terrain_dry':   tex((0.56, 0.52, 0.31), [((0.44, 0.46, 0.25), 12, 0.6), ((0.63, 0.57, 0.36), 20, 0.66)], 2),
+        'terrain_sand':  tex((0.83, 0.75, 0.56), [((0.77, 0.68, 0.49), 14, 0.62)], 3, cells=(8, 48, 128), amounts=(0.12, 0.08, 0.10)),
+        'terrain_dirt':  tex((0.46, 0.35, 0.24), [((0.38, 0.29, 0.20), 12, 0.6)], 4),
         'terrain_snow':  tex((0.95, 0.96, 1.00), [], 5, amounts=(0.06, 0.04, 0.03)),
     }
     # rock: ridged strata + cracks
     yy, xx = np.mgrid[0:n, 0:n] / n
     strata = 0.5 + 0.5 * np.sin((yy * 9 + periodic_noise(n, 4, 7, 3) * 2.5) * math.tau)
     cracks = 1 - np.clip(np.abs(periodic_noise(n, 12, 8, 3) - 0.5) * 12, 0, 1)
-    rock = np.ones((n, n, 3)) * np.array([0.60, 0.56, 0.50]) * (0.85 + 0.2 * strata)[..., None]
+    rock = np.ones((n, n, 3)) * np.array([0.50, 0.47, 0.42]) * (0.85 + 0.2 * strata)[..., None]
     rock *= (1 - 0.35 * cracks)[..., None]; rock *= (0.9 + 0.2 * periodic_noise(n, 30, 9, 3))[..., None]
     T['terrain_rock'] = rock
     for k, v in T.items(): save_png(k, v, TEXOUT)

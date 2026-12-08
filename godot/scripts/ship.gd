@@ -18,7 +18,11 @@ var heading := 0.0
 var speed := 0.0
 var sail := 0                 # ordered sail: 0 = furled ... 3 = full
 var sail_set := 0.0           # actual sail deployed 0..1 (crew takes time to set or furl sail)
-var turn_input := 0.0         # +1 = turn left (port), -1 = turn right (starboard)
+var turn_input := 0.0         # helm input: +1 = wheel to port (left), -1 = to starboard (right)
+var helm := 0.0               # ship's wheel position -1..1 (stays where you leave it, like UWO)
+var rudder := 0.0             # rudder angle -1..1, lags behind the wheel
+var yaw_rate := 0.0           # current turning speed (rad/s): the hull swings round with inertia
+var centering := false        # true while the helmsman brings the wheel back amidships
 var rowing := false
 var stamina := 1.0            # rowers' strength 0..1
 var efficiency := 0.0
@@ -32,6 +36,11 @@ var _sails: Array = []
 var _flag_pole: Node3D
 var _ensign_pole: Node3D
 var _belly := 1.0
+var _wheel: Node3D
+var crew: Node3D
+
+const HELM_RATE := 0.75       # wheel travel per second (full lock in ~1.3 s)
+const RUDDER_RATE := 0.8      # rudder follows the wheel this fast
 
 const POINTS_OF_SAIL := {
 	"square": [[0, 0.85], [45, 1.0], [90, 0.85], [115, 0.5], [135, 0.15], [180, 0.06]],
@@ -48,11 +57,15 @@ func _ready() -> void:
 		if piv and s:
 			_sails.append({"pivot": piv, "sail": s})
 	_flag_pole = model.find_child("FlagPole", true, false)
+	_wheel = model.find_child("Wheel", true, false)
 	_ensign_pole = model.find_child("EnsignPole", true, false)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var nm := String(mi.name)
 		if nm.begins_with("Sail") or nm.begins_with("Flag") or nm.begins_with("Pennant") or nm.begins_with("Ensign"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	crew = preload("res://scripts/crew.gd").new()
+	model.add_child(crew)
+	crew.setup(self)
 	configure(type_id)
 
 
@@ -71,6 +84,8 @@ func configure(id: String) -> void:
 	var sx := beam / 5.0
 	var sz := length / 18.0
 	$Model.scale = Vector3(sx, minf(1.35, (sx + sz) * 0.5), sz)
+	if crew:
+		crew.scale = Vector3.ONE / $Model.scale  # keep people life-size on stand-in hulls
 
 
 static func sail_efficiency(rig_type: String, rel: float) -> float:
@@ -101,6 +116,10 @@ func forward() -> Vector3:
 
 func left() -> Vector3:
 	return Vector3(-cos(heading), 0.0, sin(heading))
+
+
+func center_helm() -> void:
+	centering = true
 
 
 func toggle_oars() -> bool:
@@ -137,11 +156,25 @@ func _move(delta: float, w: Vector2) -> void:
 	# momentum: heavier hulls gain and lose way more slowly
 	var rate := float(stats.accel) if target > speed else float(stats.accel) * 0.55
 	speed = lerpf(speed, target, 1.0 - exp(-rate * delta))
+	# helm -> rudder -> yaw rate -> heading, each with its own delay
+	if turn_input != 0.0:
+		centering = false
+		helm = clampf(helm + turn_input * HELM_RATE * delta, -1.0, 1.0)
+	elif centering:
+		helm = move_toward(helm, 0.0, HELM_RATE * 1.6 * delta)
+		if helm == 0.0:
+			centering = false
+	rudder = move_toward(rudder, helm, RUDDER_RATE * delta)
 	# steering needs water flowing past the rudder; oars let galleys pivot at low speed
-	var authority := clampf(absf(speed) / (0.35 * max_speed), 0.2, 1.0)
+	var authority := clampf(absf(speed) / (0.35 * max_speed), 0.15, 1.0)
 	if rowing:
 		authority = maxf(authority, 0.8) * 1.25
-	heading = wrapf(heading + turn_input * float(stats.turn) * 0.45 * authority * delta, -PI, PI)
+	var target_rate := rudder * float(stats.turn) * 0.45 * authority
+	var inertia := 1.5 / (1.0 + float(stats.tons) / 120.0)   # heavy hulls are slow to start (and stop) turning
+	if rowing:
+		inertia *= 1.6
+	yaw_rate = lerpf(yaw_rate, target_rate, 1.0 - exp(-inertia * delta))
+	heading = wrapf(heading + yaw_rate * delta, -PI, PI)
 	var fwd := forward()
 	var next := Vector2(position.x + fwd.x * speed * delta, position.z + fwd.z * speed * delta)
 	_bump_cd -= delta
@@ -171,7 +204,7 @@ func _update_pose(delta: float) -> void:
 	var hb := World.wave_height(x - fwd.x * length * 0.4, z - fwd.z * length * 0.4, t)
 	var hl := World.wave_height(x + lft.x * beam, z + lft.z * beam, t)
 	var hr := World.wave_height(x - lft.x * beam, z - lft.z * beam, t)
-	_heel = lerpf(_heel, -turn_input * minf(1.0, speed / 15.0) * 0.1, minf(1.0, delta * 1.5))
+	_heel = lerpf(_heel, clampf(-yaw_rate * speed * 0.04, -0.12, 0.12), minf(1.0, delta * 1.5))
 	position.y = lerpf(position.y, wh * 0.8 - 0.3, minf(1.0, delta * 4.0))
 	var pitch := atan2(hf - hb, length * 0.8) * 0.8
 	var roll := atan2(hr - hl, beam * 2.0) * 0.5 + _heel
@@ -194,6 +227,8 @@ func _update_rigging(delta: float) -> void:
 		var brace := _belly * lerpf(0.12, 1.05, 1.0 - absf(wind_rel) / PI)
 		var piv: Node3D = s.pivot
 		piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.5))
+	if _wheel:
+		_wheel.rotation.z = -helm * 2.6
 	var flag_angle := -wind_rel + PI / 2.0
 	if _flag_pole:
 		_flag_pole.rotation.y = lerp_angle(_flag_pole.rotation.y, flag_angle, minf(1.0, delta * 3.0))
@@ -211,4 +246,7 @@ func dock_at_port(port: Dictionary) -> void:
 	sail = 0
 	sail_set = 0.0
 	rowing = false
+	helm = 0.0
+	rudder = 0.0
+	yaw_rate = 0.0
 	docked = true

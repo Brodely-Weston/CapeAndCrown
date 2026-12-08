@@ -57,7 +57,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R],
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R], "helm_center": [KEY_X],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -81,6 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		ship.sail = maxi(0, ship.sail - 1)
 	elif event.is_action_pressed("interact") and not _near_port.is_empty():
 		_enter_port(_near_port)
+	elif event.is_action_pressed("helm_center"):
+		ship.center_helm()
 	elif event.is_action_pressed("oars"):
 		if ship.toggle_oars():
 			hud.message("Oars out — row, row!" if ship.rowing else "Oars shipped.")
@@ -89,7 +91,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	ship.turn_input = 0.0 if port_screen.visible else Input.get_axis("turn_right", "turn_left")
+	if not _debug.has("steer"):
+		ship.turn_input = 0.0 if port_screen.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	ocean.follow(cam.global_position, sun.global_transform.basis.z)
 	_stream_t -= delta
@@ -166,6 +169,9 @@ func _parse_debug_args() -> void:
 	if _debug.has("cam"):
 		var c: PackedStringArray = String(_debug.cam).split(",")
 		rig.yaw = float(c[0]); rig.pitch = float(c[1]); rig.dist = float(c[2])
+	if _debug.has("focus"):
+		var fo: PackedStringArray = String(_debug.focus).split(",")
+		rig.focus_offset = Vector3(float(fo[0]), float(fo[1]), float(fo[2]))
 	if _debug.has("storm"):
 		World.storm = float(_debug.storm)
 	if _debug.has("hidehud"):
@@ -175,7 +181,12 @@ func _parse_debug_args() -> void:
 func _debug_tick() -> void:
 	_frame += 1
 	if _debug.has("log") and _frame % 60 == 0:
-		print("t=%ds speed=%.1fkn sail_set=%.2f eff=%.2f stamina=%.2f" % [_frame / 60, ship.speed * 0.5, ship.sail_set, ship.efficiency, ship.stamina])
+		print("t=%ds speed=%.1fkn sail_set=%.2f eff=%.2f stamina=%.2f helm=%.2f rudder=%.2f yaw=%.3f hdg=%.1f" % [_frame / 60, ship.speed * 0.5, ship.sail_set, ship.efficiency, ship.stamina, ship.helm, ship.rudder, ship.yaw_rate, rad_to_deg(ship.heading)])
+	if _debug.has("steer"):
+		var f := _frame / 60.0
+		ship.turn_input = 1.0 if f > 10.0 and f < 11.0 else 0.0
+		if f > 20.0 and f < 20.1:
+			ship.center_helm()
 	if _debug.has("shot") and _frame == int(_debug.get("frames", "90")):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_debug.shot)

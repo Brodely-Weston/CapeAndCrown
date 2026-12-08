@@ -35,14 +35,14 @@ ssao_intensity = 1.2
 tonemap_mode = 2
 tonemap_white = 4.0
 glow_enabled = true
-glow_intensity = 0.35
-glow_bloom = 0.05
+glow_intensity = 0.2
+glow_bloom = 0.0
 fog_enabled = true
 fog_light_color = Color(0.76, 0.86, 0.94, 1)
 fog_density = 0.0002
 fog_sky_affect = 0.25
 adjustment_enabled = true
-adjustment_saturation = 1.12
+adjustment_saturation = 1.08
 
 [sub_resource type="ShaderMaterial" id="OceanMat"]
 shader = ExtResource("8_ocean")

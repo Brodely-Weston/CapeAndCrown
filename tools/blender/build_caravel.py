@@ -115,7 +115,7 @@ def main():
     M = [material('Hull', img=hp, normal=hpn, normal_strength=0.8), material('HullBottom', img=bt, normal=btn, normal_strength=0.4),
          material('Deck', img=dk, normal=dkn, normal_strength=0.7), material('Wood', img=wd, normal=wdn, normal_strength=0.5),
          material('DarkWood', (0.24, 0.16, 0.10)), material('Spar', (0.66, 0.50, 0.32)), material('Rope', (0.47, 0.38, 0.25), rough=1),
-         material('Iron', (0.16, 0.16, 0.18), rough=0.5, metal=0.6), material('Bronze', (0.66, 0.46, 0.22), rough=0.35, metal=0.8),
+         material('Iron', (0.16, 0.16, 0.18), rough=0.5, metal=0.6), material('Bronze', (0.36, 0.21, 0.07), rough=0.4, metal=0.8),
          material('Glass', (1.0, 0.85, 0.5), emit=(1.0, 0.65, 0.25)), material('Canvas', (0.82, 0.76, 0.60), rough=1),
          material('HullTarred', img=hd, normal=hdn, normal_strength=0.8), material('HullBand', img=hb_, normal=hbn, normal_strength=0.5)]
     HULL, BOTTOM, DECK, WOOD, DARK, SPAR, ROPE, IRON, BRONZE, GLASS, CANVAS, TARRED, BAND = range(13)
@@ -312,7 +312,7 @@ def main():
         pr.box((x, y, MAIN_DECK + 0.28), (0.72, 0.06, 0.57), DARK, (0, 0, r))
     for k, (x, y) in enumerate([(-1.1, 2.2), (-0.8, 2.5), (-1.25, 2.6)]):
         pr.lathe((x, y, MAIN_DECK), [(0.001, 0), (0.28, 0.02), (0.3, 0.2), (0.22, 0.42), (0.08, 0.5), (0.001, 0.5)], CANVAS, 10, scale=(1, 0.8, 1), rot=(0, 0, k))
-    for (x, y, z) in [(0.6, 1.9, MAIN_DECK), (-0.6, 1.9, MAIN_DECK), (0.9, -6.5, TOLDA_DECK), (-0.5, -4.6, MAIN_DECK), (0.4, 6.0, MAIN_DECK + 0.1)]:
+    for (x, y, z) in [(0.6, 1.9, MAIN_DECK), (-0.6, 1.9, MAIN_DECK), (-1.0, -8.0, TOLDA_DECK), (-0.5, -4.6, MAIN_DECK), (0.4, 6.0, MAIN_DECK + 0.1)]:
         pr.torus((x, y, z + 0.06), 0.28, 0.06, ROPE, 18, 6); pr.torus((x, y, z + 0.16), 0.22, 0.055, ROPE, 16, 6)
     # windlass with bars
     pr.cyl((-1.0, 6.6, MAIN_DECK + 0.45), (1.0, 6.6, MAIN_DECK + 0.45), 0.2, 0.2, WOOD, 12)
@@ -351,6 +351,21 @@ def main():
             pr.cyl(c + Vector((-0.38 * sd, 0, 0.36)), c + Vector((-0.85 * sd, 0, 0.36)), 0.015, 0.015, IRON, 4)
     rig.cyl(tuple(main_top + Vector((0, 0, -0.1))), tuple(main_top + Vector((0, 0, 1.6))), 0.03, 0.03, SPAR, 5)
     rig.cyl((0, -L / 2 - 0.5, sheer(0)), (0, -L / 2 - 0.55, sheer(0) + 2.4), 0.03, 0.03, SPAR, 5)
+
+    # ---- helm: ship's wheel on a pedestal on the sterncastle (Godot spins 'Wheel' about its axle)
+    WY, WZ = -6.6, TOLDA_DECK + 1.15
+    pr.box((0, WY, TOLDA_DECK + 0.5), (0.34, 0.3, 1.0), DARK)
+    pr.box((0, WY, TOLDA_DECK + 0.03), (0.6, 0.5, 0.06), DARK)
+    pr.cyl((0, WY - 0.17, WZ), (0, WY + 0.12, WZ), 0.06, 0.06, IRON, 8)
+    wh = MB()
+    wh.torus((0, 0, 0), 0.52, 0.035, DARK, 28, 6, rot=(math.pi / 2, 0, 0))
+    wh.torus((0, 0, 0), 0.16, 0.05, DARK, 14, 6, rot=(math.pi / 2, 0, 0))
+    for k in range(8):
+        a = k / 8 * math.tau; d = Vector((math.cos(a), 0, math.sin(a)))
+        wh.cyl(tuple(d * 0.14), tuple(d * 0.52), 0.025, 0.022, WOOD, 6)
+        wh.lathe(tuple(d * 0.55), [(0.001, 0), (0.03, 0.02), (0.022, 0.08), (0.03, 0.15), (0.001, 0.18)], WOOD, 6, rot=(0, -a + math.pi / 2, 0))
+    wo = wh.build('Wheel', M, root); wo.location = (0, WY - 0.2, WZ)
+    empty('HelmStand', (0, WY - 0.82, TOLDA_DECK), root)
 
     hb.build('Hull', M, root); rig.build('Rigging', M, root); pr.build('Props', M, root)
 
