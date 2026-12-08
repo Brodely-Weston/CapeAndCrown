@@ -1,12 +1,14 @@
 extends Node3D
 ## Lisbon's Ribeira district on foot. The town model (assets/towns/lisbon.glb, built by
-## tools/blender/build_lisbon.py) is one seamless space: every building is entered through an open
-## doorway, and its roof is cut away while you're inside. Townsfolk, keepers and the moored ship are
-## added here from marker empties in the model.
+## tools/blender/build_lisbon.py) is one seamless space: every building and townhouse is entered through an
+## open doorway; its roof (and any storey above you) is cut away while you're inside. The clock runs —
+## a day lasts 24 real minutes — with lanterns at night and townsfolk who follow their daily round.
 
 const TOWN_GLB := preload("res://assets/towns/lisbon.glb")
 const SHIP_GLB := preload("res://assets/models/caravel.glb")
 const WATER_SHADER := preload("res://shaders/town_water.gdshader")
+const Z := 1.2        # street level
+const SH := 3.4       # storey height
 
 ## Per building: sign text, short map label, keeper title and what they say for now.
 const BUILDINGS := {
@@ -29,51 +31,64 @@ const BUILDINGS := {
 	"Bank": {"sign": "Money Changer", "name": "Money Changer", "map": "Bank", "keeper": "Money Changer",
 		"line": "Cruzados, ducats, dobras — I'll hold your coin safely. Banking opens in a later stage."},
 }
-const HOUSE_TINTS := [Color(1, 1, 1), Color(1, 0.94, 0.82), Color(0.98, 0.86, 0.78), Color(0.92, 0.95, 1.0), Color(1, 0.97, 0.88)]
 const NO_OUTLINE := ["Ground", "Water", "Quay", "Pier", "Backdrop", "CityWall"]
+
+const SKY_DAY := [Color(0.22, 0.48, 0.86), Color(0.74, 0.86, 0.95)]
+const SKY_DUSK := [Color(0.28, 0.32, 0.60), Color(0.98, 0.62, 0.40)]
+const SKY_NIGHT := [Color(0.02, 0.04, 0.10), Color(0.07, 0.10, 0.18)]
 
 @onready var player: CharacterBody3D = $Player
 @onready var cam_rig := $CameraRig
 @onready var hud := $HUD
 @onready var sun: DirectionalLight3D = $Sun
+@onready var env: Environment = $WorldEnvironment.environment
 
 var town: Node3D
-var zones: Array = []        # {key, node, roofs: [GeometryInstance3D]}
-var keepers: Array = []      # {key, rig, home_yaw}
-var idlers: Array = []       # seated / standing / working townsfolk
-var walkers: Array = []
+var folk: Townsfolk
+var zones: Array = []          # {key, node, roofs, levels: [{node, level}], floors, home}
+var ships: Array = []          # {node, phase}
 var ship: Node3D
 var exit_zone: Node3D
+var lamps: Array[OmniLight3D] = []
+var room_lights: Array[OmniLight3D] = []
 var _inside := ""
-var _near_keeper: Dictionary = {}
+var _level := 0
+var _near: Dictionary = {}
+var _near_is_keeper := false
 var _at_exit := false
 var _t := 0.0
-var _rng := RandomNumberGenerator.new()
+var _sky_t := 0.0
 var _debug := {}
 var _frame := 0
 var _leaving := false
 
 
 func _ready() -> void:
-	_rng.seed = 1502
+	_parse_debug_args()
 	_setup_input()
-	sun.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
 	town = TOWN_GLB.instantiate()
 	add_child(town)
 	_prepare_model()
-	_place_houses()
 	_edge_walls()
-	_moor_ship()
-	_populate()
+	_moor_ships()
 	_signs_and_lights()
 	var spawn := town.find_child("Spawn_Pier", true, false) as Node3D
 	player.global_position = spawn.global_position + Vector3(0, 0.1, 0)
 	player.face(spawn.global_rotation.y)
 	cam_rig.target = player
 	cam_rig.reset_view(spawn.global_rotation.y)
-	hud.set_place("Lisbon", "Ribeira district  ·  1502")
+	var nav := _bake_navigation()
+	folk = Townsfolk.new()
+	add_child(folk)
+	var keeper_titles := {}
+	for k in BUILDINGS:
+		keeper_titles[k] = BUILDINGS[k].keeper
+	folk.setup(town, nav, keeper_titles, Game.minutes)
+	if _debug.has("walkfast"):
+		folk.speed_mul = float(_debug.walkfast)
 	hud.banner("Lisbon")
-	_parse_debug_args()
+	_apply_debug_positions()
+	_apply_time(true)
 
 
 func _setup_input() -> void:
@@ -111,174 +126,92 @@ func _prepare_model() -> void:
 						m = m.duplicate()
 						m.next_pass = null
 						mi.set_surface_override_material(i, m)
-		if nm.begins_with("Backdrop"):
+		if nm.contains("_Ramp"):
+			mi.create_trimesh_collision()        # walkable slope under the stair steps
+			mi.visible = false
+		elif nm.begins_with("Backdrop"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		elif not nm.contains("_Roof"):
+		elif not (nm.contains("_Roof") or nm.contains("Stairs")):
 			mi.create_trimesh_collision()
-	# building zones and their roofs
-	for key in BUILDINGS:
-		var z := town.find_child(key + "_Zone", true, false) as Node3D
-		if z == null:
-			continue
+	# rooms: roofs and upper storeys cut away while you're inside
+	for z: Node3D in town.find_children("*_Zone", "", true, false):
+		var key := String(z.name).trim_suffix("_Zone")
 		var roofs: Array = []
 		for mi: MeshInstance3D in town.find_children(key + "_Roof*", "MeshInstance3D", true, false):
 			roofs.append(mi)
-		zones.append({"key": key, "node": z, "roofs": roofs})
+		var lv: Array = []
+		var floors := 1
+		for mi: MeshInstance3D in town.find_children(key + "_Level*", "MeshInstance3D", true, false):
+			var n := int(String(mi.name).substr(key.length() + 6, 1))
+			lv.append({"node": mi, "level": n})
+			floors = maxi(floors, n + 1)
+		var home := key.begins_with("Home")
+		zones.append({"key": key, "node": z, "roofs": roofs, "levels": lv, "floors": floors, "home": home})
 		var b := z.global_transform.basis
 		var c := z.global_position
-		var hx := b.x.length()
-		var hz := b.z.length()
-		hud.minimap.rects.append({"rect": Rect2(c.x - hx, c.z - hz, hx * 2, hz * 2), "color": Color(0.78, 0.45, 0.30), "label": BUILDINGS[key].map})
-	hud.minimap.rects.append({"rect": Rect2(7, 65, 6, 45), "color": Color(0.55, 0.40, 0.25), "label": ""})
+		var hx := absf(b.x.x) + absf(b.z.x)
+		var hz := absf(b.x.z) + absf(b.z.z)
+		hud.minimap.rects.append({"rect": Rect2(c.x - hx - 0.5, c.z - hz - 0.5, hx * 2 + 1, hz * 2 + 1),
+			"color": Color(0.66, 0.60, 0.52) if home else Color(0.78, 0.45, 0.30), "label": "" if home else BUILDINGS.get(key, {}).get("map", "")})
+	for r in [Rect2(-63, 65, 6, 60), Rect2(7, 65, 6, 60)]:
+		hud.minimap.rects.append({"rect": r, "color": Color(0.55, 0.40, 0.25), "label": ""})
+	hud.minimap.rects.append({"rect": Rect2(50, 65, 8, 76), "color": Color(0.62, 0.60, 0.56), "label": ""})
 	hud.minimap.rects.append({"rect": Rect2(-49, 8, 88, 48), "color": Color(0.92, 0.89, 0.80), "label": ""})
 	exit_zone = town.find_child("Exit_Pier", true, false)
 
 
-## Filler houses from props.glb at the Fill_<Prop>_<n> markers, with box collision.
-func _place_houses() -> void:
-	var groups := {}
-	var tints := {}
-	var body := StaticBody3D.new()
-	add_child(body)
-	for n: Node3D in town.find_children("Fill_*", "", true, false):
-		var parts := String(n.name).split("_")
-		var prop := "_".join(parts.slice(1, parts.size() - 1))
-		if Props.mesh(prop) == null:
-			continue
-		var xf := n.global_transform.orthonormalized() * Props.local_transform(prop)
-		if not groups.has(prop):
-			groups[prop] = []
-			tints[prop] = []
-		groups[prop].append(xf)
-		tints[prop].append((HOUSE_TINTS[_rng.randi() % HOUSE_TINTS.size()] as Color).srgb_to_linear())
-		var aabb := Props.mesh(prop).get_aabb()
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(aabb.size.x - 0.9, aabb.size.y, aabb.size.z - 0.9)    # ignore the roof overhang
-		shape.shape = box
-		shape.transform = xf * Transform3D(Basis(), aabb.get_center())
-		body.add_child(shape)
-		var c := xf * aabb.get_center()
-		var corners := [xf * aabb.position, xf * (aabb.position + Vector3(aabb.size.x, 0, aabb.size.z))]
-		var r := Rect2(Vector2(corners[0].x, corners[0].z), Vector2.ZERO).expand(Vector2(corners[1].x, corners[1].z))
-		hud.minimap.rects.append({"rect": r.grow(-0.4), "color": Color(0.66, 0.60, 0.52), "label": ""})
-	for prop in groups:
-		add_child(Props.multimesh(prop, groups[prop], tints[prop]))
-
-
-## Invisible railings: the quay edge, both sides and the end of the pier, and the open corners by the river.
+## Invisible railings along the quay, the piers and the mole (from Edge_<n>_A/B markers).
 func _edge_walls() -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
-	var segs := [
-		[Vector2(-116, 65.2), Vector2(7.0, 65.2)], [Vector2(13.0, 65.2), Vector2(116, 65.2)],
-		[Vector2(6.8, 65.2), Vector2(6.8, 110.2)], [Vector2(13.2, 65.2), Vector2(13.2, 110.2)], [Vector2(6.8, 110.2), Vector2(13.2, 110.2)],
-		[Vector2(-113.5, 66), Vector2(-113.5, 57)], [Vector2(113.5, 66), Vector2(113.5, 57)],
-	]
-	for s in segs:
-		var a: Vector2 = s[0]
-		var b: Vector2 = s[1]
+	var k := 0
+	while true:
+		var a := town.find_child("Edge_%d_A" % k, true, false) as Node3D
+		var b := town.find_child("Edge_%d_B" % k, true, false) as Node3D
+		if a == null or b == null:
+			break
+		var pa := a.global_position
+		var pb := b.global_position
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3((b - a).length() + 0.4, 4.0, 0.4)
+		box.size = Vector3(Vector2(pb.x - pa.x, pb.z - pa.z).length() + 0.4, 4.0, 0.4)
 		shape.shape = box
-		var mid := (a + b) * 0.5
-		shape.position = Vector3(mid.x, 3.0, mid.y)
-		shape.rotation.y = -atan2(b.y - a.y, b.x - a.x)
+		shape.position = Vector3((pa.x + pb.x) * 0.5, Z + 1.8, (pa.z + pb.z) * 0.5)
+		shape.rotation.y = -atan2(pb.z - pa.z, pb.x - pa.x)
 		body.add_child(shape)
+		k += 1
 
 
-## The player's ship lies alongside the pier, sails furled, gently rising and falling.
-func _moor_ship() -> void:
-	var berth := town.find_child("Ship_Berth", true, false) as Node3D
-	ship = SHIP_GLB.instantiate()
-	add_child(ship)
-	ToonMaterials.apply(ship)
-	var type_id := Game.ship_type if Game.ship_type != "" else "lightCaravel"
+func _ship_model(type_id: String) -> Node3D:
+	var s := SHIP_GLB.instantiate() as Node3D
+	add_child(s)
+	ToonMaterials.apply(s)
 	var st: Dictionary = World.ships.get(type_id, World.ships.lightCaravel)
 	var sx := float(st.beam) / 5.0
 	var sz := float(st.length) / 18.0
-	ship.scale = Vector3(sx, minf(1.35, (sx + sz) * 0.5), sz)
-	ship.position = Vector3(13.0 + 1.1 + float(st.beam) * 0.5, -0.3, berth.global_position.z + 2.0)
-	ship.rotation.y = PI         # bow toward the river
+	s.scale = Vector3(sx, minf(1.35, (sx + sz) * 0.5), sz)
 	for n in ["Sail_Main", "Sail_Mizzen"]:
-		var s := ship.find_child(n, true, false) as Node3D
-		if s:
-			s.scale.y = 0.12
+		var sail := s.find_child(n, true, false) as Node3D
+		if sail:
+			sail.scale.y = 0.12
+	return s
 
 
-func _populate() -> void:
-	# shopkeepers
-	for k: Node3D in town.find_children("*_Keeper", "", true, false):
-		var key := String(k.name).trim_suffix("_Keeper")
-		var m := _person(k.global_position, k.global_rotation.y, key == "Palace")
-		m["key"] = key
-		m["home_yaw"] = k.global_rotation.y
-		keepers.append(m)
-		_blocker(k.global_position)
-	# seated, standing and working townsfolk
-	for p: Node3D in town.find_children("*_Patron_*", "", true, false):
-		var pose := String(p.name).get_slice("_", 3)
-		var m := _person(p.global_position, p.global_rotation.y)
-		m["pose"] = pose
-		m["talk"] = _rng.randf()
-		if pose == "work":
-			CharacterRig.attach(m, "Hammer", "ArmR", Vector3(0, -0.6, -0.02), Vector3(-1.2, 0, 0))
-		if pose == "sit":
-			m.node.position += Basis(Vector3.UP, p.global_rotation.y) * Vector3(0, 0, 0.1)
-		else:
-			_blocker(p.global_position)
-		idlers.append(m)
-	# walkers on the looped routes
-	var routes := {}
-	for w: Node3D in town.find_children("Walk_*", "", true, false):
-		var parts := String(w.name).split("_")
-		var r := parts[1]
-		if not routes.has(r):
-			routes[r] = {}
-		routes[r][int(parts[2])] = w.global_position
-	for r in routes:
-		var pts: Array = []
-		for i in routes[r].size():
-			pts.append(routes[r][i])
-		for j in 3:
-			var m := _person(pts[0], 0.0)
-			m["route"] = pts
-			m["seg"] = (j * pts.size()) / 3
-			m.node.global_position = pts[m.seg]
-			m["speed"] = _rng.randf_range(1.0, 1.5)
-			m["carry"] = _rng.randf() < 0.3
-			if m.carry:
-				CharacterRig.attach(m, "Crate_Small", "Torso", Vector3(0, 0.22, -0.18), Vector3.ZERO)
-			walkers.append(m)
-
-
-func _person(pos: Vector3, yaw: float, noble := false) -> Dictionary:
-	var m := CharacterRig.spawn("Captain" if noble else "Sailor", "C" if noble else "S")
-	add_child(m.node)
-	m.node.global_position = pos
-	m.node.rotation.y = yaw
-	if not noble:
-		CharacterRig.dress(m, _rng, 0.3)
-	else:
-		var hat := m.node.find_child("C_Hat", true, false) as Node3D
-		if hat:
-			hat.visible = false
-	m["phase"] = _rng.randf() * TAU
-	return m
-
-
-func _blocker(pos: Vector3) -> void:
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.3
-	cyl.height = 1.6
-	shape.shape = cyl
-	shape.position.y = 0.8
-	body.add_child(shape)
-	add_child(body)
-	body.global_position = pos
+## The player's ship alongside the middle pier, and the other ships in port (stand-in models).
+func _moor_ships() -> void:
+	var berth := town.find_child("Ship_Berth", true, false) as Node3D
+	var type_id := Game.ship_type if Game.ship_type != "" else "lightCaravel"
+	var st: Dictionary = World.ships.get(type_id, World.ships.lightCaravel)
+	ship = _ship_model(type_id)
+	ship.position = Vector3(berth.global_position.x + 1.1 + float(st.beam) * 0.5, -0.3, berth.global_position.z + float(st.length) * 0.5)
+	ship.rotation.y = PI
+	ships.append({"node": ship, "phase": 0.0, "y": -0.3})
+	for m: Node3D in town.find_children("Moor_*", "", true, false):
+		var tid := String(m.name).get_slice("_", 2)
+		var s := _ship_model(tid)
+		s.position = Vector3(m.global_position.x, -0.3, m.global_position.z)
+		s.rotation.y = m.global_rotation.y
+		ships.append({"node": s, "phase": randf() * TAU, "y": -0.3})
 
 
 func _signs_and_lights() -> void:
@@ -287,7 +220,6 @@ func _signs_and_lights() -> void:
 		var z := town.find_child(key + "_Zone", true, false) as Node3D
 		if s == null or z == null:
 			continue
-		# a painted signboard flat against the facade, above the main door
 		var out := s.global_position - z.global_position
 		out.y = 0.0
 		out = Vector3(signf(out.x), 0, 0) if absf(out.x) > absf(out.z) else Vector3(0, 0, signf(out.z))
@@ -305,13 +237,86 @@ func _signs_and_lights() -> void:
 		l.global_basis = Basis.looking_at(-out, Vector3.UP)
 	for n: Node3D in town.find_children("*_Light_*", "", true, false):
 		var o := OmniLight3D.new()
-		o.light_color = Color(1.0, 0.80, 0.56)
-		o.light_energy = 1.4
-		o.omni_range = 15.0
+		var home := String(n.name).begins_with("Home")
+		o.light_color = Color(1.0, 0.78, 0.52)
+		o.omni_range = 7.0 if home else 15.0
 		o.omni_attenuation = 1.2
-		o.shadow_enabled = false
+		o.set_meta("base", 0.9 if home else 1.3)
 		add_child(o)
 		o.global_position = n.global_position
+		room_lights.append(o)
+	for n: Node3D in town.find_children("Lamp_*", "", true, false):
+		var o := OmniLight3D.new()
+		o.light_color = Color(1.0, 0.74, 0.42)
+		o.omni_range = 8.0
+		o.omni_attenuation = 1.5
+		add_child(o)
+		o.global_position = n.global_position
+		lamps.append(o)
+
+
+## Walkable areas for the townsfolk, baked from the town's collision (doors, stairs and railings included).
+func _bake_navigation() -> RID:
+	var t0 := Time.get_ticks_msec()
+	var region := NavigationRegion3D.new()
+	add_child(region)
+	var map := get_world_3d().navigation_map
+	NavigationServer3D.map_set_cell_size(map, 0.25)
+	NavigationServer3D.map_set_cell_height(map, 0.2)
+	var nm := NavigationMesh.new()
+	nm.cell_size = 0.25
+	nm.cell_height = 0.2
+	nm.agent_radius = 0.25
+	nm.agent_height = 1.6
+	nm.agent_max_climb = 0.4
+	nm.agent_max_slope = 40.0
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.filter_baking_aabb = AABB(Vector3(-118, 0.5, -90), Vector3(236, 12.5, 233))
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, self)
+	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	region.navigation_mesh = nm
+	if _debug.has("log"):
+		print("navmesh baked in %d ms, %d polygons" % [Time.get_ticks_msec() - t0, nm.get_polygon_count()])
+	return map
+
+
+# ------------------------------------------------------------------ day and night
+func _apply_time(force := false) -> void:
+	var h := Game.minutes / 60.0
+	var elev := -12.0
+	if h > 5.6 and h < 20.4:
+		elev = sin(PI * (h - 5.6) / 14.8) * 62.0
+	var day := smoothstep(-4.0, 10.0, elev)
+	var dusk := clampf(1.0 - absf(elev - 3.0) / 13.0, 0.0, 1.0)
+	if elev > -4.0:
+		sun.rotation_degrees = Vector3(-maxf(elev, 3.0), lerpf(105.0, -105.0, (h - 5.6) / 14.8), 0.0)
+		sun.light_color = Color(1.0, 0.97, 0.9).lerp(Color(1.0, 0.6, 0.36), dusk)
+		sun.light_energy = lerpf(0.15, 1.1, day)
+	else:
+		sun.rotation_degrees = Vector3(-48.0, 210.0, 0.0)             # moonlight
+		sun.light_color = Color(0.55, 0.66, 0.95)
+		sun.light_energy = 0.16
+	env.ambient_light_energy = lerpf(0.34, 0.95, day)
+	env.ambient_light_color = Color(0.36, 0.44, 0.66).lerp(Color(0.80, 0.80, 0.84), day)
+	var night := 1.0 - day
+	RenderingServer.global_shader_parameter_set("daylight", day)
+	for l in lamps:
+		l.light_energy = night * 1.7
+		l.visible = night > 0.05
+	for l in room_lights:
+		l.light_energy = float(l.get_meta("base")) * (0.7 + night * 0.9)
+	_sky_t -= 1.0
+	if force or _sky_t <= 0.0:
+		_sky_t = 30.0                                                    # the sky is re-rendered only every ~30 frames
+		var sm := env.sky.sky_material as ProceduralSkyMaterial
+		var top: Color = SKY_NIGHT[0].lerp(SKY_DAY[0], day).lerp(SKY_DUSK[0], dusk * 0.6)
+		var hor: Color = SKY_NIGHT[1].lerp(SKY_DAY[1], day).lerp(SKY_DUSK[1], dusk * 0.8)
+		sm.sky_top_color = top
+		sm.sky_horizon_color = hor
+		sm.ground_horizon_color = hor
+		sm.ground_bottom_color = top.darkened(0.3)
+		env.fog_light_color = hor
 
 
 # ------------------------------------------------------------------ play
@@ -329,10 +334,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _interact() -> void:
 	if hud.dialog_open():
 		hud.hide_dialog()
-	elif not _near_keeper.is_empty():
-		var info: Dictionary = BUILDINGS[_near_keeper.key]
-		hud.show_dialog(info.keeper, info.line)
-		_near_keeper["talking"] = 4.0
+	elif not _near.is_empty():
+		folk.talk(_near)
+		if _near_is_keeper:
+			hud.show_dialog("%s — %s" % [_near.name, _near.title], BUILDINGS[_near.key].line)
+		else:
+			hud.show_dialog("%s — %s" % [_near.name, _near.title], folk.line(_near, Game.minutes))
 	elif _at_exit and not _leaving:
 		_leaving = true
 		Game.port_id = "lisbon"
@@ -342,107 +349,95 @@ func _interact() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	cam_rig.yaw = cam_rig.yaw          # (camera input handled by the rig)
 	player.camera_yaw = cam_rig.yaw
 	player.input_enabled = not hud.dialog_open() and not _leaving
 	var p: Vector3 = player.global_position
-	# which building are we in?
+	# which room are we in, and on which storey?
 	var inside := ""
+	var zone: Dictionary = {}
 	for z in zones:
 		var local: Vector3 = (z.node as Node3D).global_transform.affine_inverse() * (p + Vector3(0, 1.0, 0))
 		if absf(local.x) <= 1.0 and absf(local.z) <= 1.0 and absf(local.y) <= 1.0:
 			inside = z.key
+			zone = z
 			break
-	if inside != _inside:
+	var level := 0
+	if not zone.is_empty():
+		level = clampi(int(floor((p.y - Z + 0.9) / SH)), 0, int(zone.floors) - 1)
+	if inside != _inside or level != _level:
 		for z in zones:
-			var cut: bool = z.key == inside
+			var here: bool = z.key == inside
 			for r: GeometryInstance3D in z.roofs:
-				r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if cut else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if inside != "":
-			hud.banner(BUILDINGS[inside].name)
+				r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			for lv in z.levels:
+				var hidden: bool = here and int(lv.level) > level
+				(lv.node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if hidden else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if inside != _inside and inside != "":
+			if zone.home:
+				hud.banner(folk.home_label(inside))
+			elif inside in BUILDINGS:
+				var open: bool = folk.keeper_present(inside) or inside == "Market" or inside == "Shipyard"
+				hud.banner(BUILDINGS[inside].name if open else "%s  ·  closed for now" % BUILDINGS[inside].name)
 		_inside = inside
+		_level = level
 	cam_rig.indoors = inside != ""
 	if inside != "":
-		for z in zones:
-			if z.key == inside:
-				cam_rig.room_height = (z.node as Node3D).global_transform.basis.y.length() * 2.0
-	# nearby keeper / pier exit
-	_near_keeper = {}
-	for k in keepers:
-		if (k.node as Node3D).global_position.distance_to(p) < 3.6:
-			_near_keeper = k
-			break
+		var zn: Node3D = zone.node
+		cam_rig.room_height = zn.global_position.y + zn.global_transform.basis.y.length() - p.y
+	# the cutaway cone keeps walls from hiding the captain indoors
+	var cam_pos: Vector3 = cam_rig.cam.global_position
+	RenderingServer.global_shader_parameter_set("cutaway_center", p + Vector3(0, 1.45, 0))
+	RenderingServer.global_shader_parameter_set("cutaway_camera", cam_pos)
+	RenderingServer.global_shader_parameter_set("cutaway_radius", 2.4 if inside != "" else 0.0)
+	# townsfolk, someone to talk to, the way back to the ship
+	folk.update(delta, Game.minutes, p)
+	_near = folk.nearest(p, 2.4)
+	_near_is_keeper = not _near.is_empty() and _near.role == "keeper" and _near.act == "work" and _near.arrived
+	if _near.is_empty():
+		# shopkeepers stand behind counters: allow a longer reach to them
+		for q in folk.people:
+			if q.role == "keeper" and q.act == "work" and q.arrived and (q.node as Node3D).global_position.distance_to(p) < 3.6:
+				_near = q
+				_near_is_keeper = true
+				break
 	var el: Vector3 = exit_zone.global_transform.affine_inverse() * p
 	_at_exit = absf(el.x) <= 1.0 and absf(el.z) <= 1.0
-	if not _near_keeper.is_empty():
-		hud.set_prompt("F  —  Talk to the %s" % BUILDINGS[_near_keeper.key].keeper)
+	if not _near.is_empty():
+		hud.set_prompt("F  —  Talk to %s (%s)" % [_near.name, _near.title])
 	elif _at_exit:
 		hud.set_prompt("F  —  Board your ship")
 	else:
 		hud.set_prompt("")
+	hud.set_place("Lisbon", "Ribeira district  ·  %s  %s" % [Game.clock_text(), Game.period()])
 	hud.minimap.player_pos = Vector2(p.x, p.z)
 	hud.minimap.player_dir = player.facing()
-	_animate_people(delta)
-	ship.position.y = -0.3 + sin(_t * 0.7) * 0.06
-	ship.rotation.z = sin(_t * 0.55) * 0.012
-	ship.rotation.x = sin(_t * 0.43 + 1.0) * 0.006
+	for s in ships:
+		var n: Node3D = s.node
+		n.position.y = float(s.y) + sin(_t * 0.7 + float(s.phase)) * 0.06
+		n.rotation.z = sin(_t * 0.55 + float(s.phase)) * 0.012
+	_apply_time()
 	_debug_tick()
 
 
-func _animate_people(delta: float) -> void:
-	var pp: Vector3 = player.global_position
-	for k in keepers:
-		var node: Node3D = k.node
-		var talking: float = k.get("talking", 0.0)
-		var yaw: float = k.home_yaw
-		if talking > 0.0 or node.global_position.distance_to(pp) < 4.0:
-			var d := pp - node.global_position
-			yaw = atan2(-d.x, -d.z)
-		k["talking"] = maxf(0.0, talking - delta)
-		node.rotation.y = lerp_angle(node.rotation.y, yaw, minf(1.0, delta * 4.0))
-		var g := sin(_t * 3.0) * 0.3 if talking > 0.0 else 0.0
-		CharacterRig.pose(k, Vector3(0.1 + g, 0, 0.12), Vector3(0.1 - g * 0.5, 0, -0.12), 0, 0, Vector3.ZERO, Vector3(0, sin(_t * 0.5 + k.phase) * 0.2, 0), sin(_t * 1.6 + k.phase) * 0.01)
-	for m in idlers:
-		var t: float = _t + m.phase * 3.0
-		match m.pose:
-			"sit":
-				CharacterRig.sit_pose(m, t, float(m.talk > 0.5))
-			"stand":
-				var g := sin(t * 1.7) * 0.25
-				CharacterRig.pose(m, Vector3(0.3 + g, 0, 0.15), Vector3(0.1, 0, -0.08), 0, 0, Vector3(0, sin(t * 0.3) * 0.2, 0), Vector3(-0.05, sin(t * 0.4) * 0.3, 0), sin(t * 1.5) * 0.01)
-			"work":
-				var hit := pow(maxf(0.0, sin(t * 4.0)), 3.0)
-				CharacterRig.pose(m, Vector3(1.0, 0, 0.25), Vector3(1.0 + hit * 1.1, 0, -0.1), 0.2, -0.05, Vector3(0.3, 0, 0), Vector3(0.35, 0, 0), -0.06)
-	for w in walkers:
-		var node: Node3D = w.node
-		var pts: Array = w.route
-		var nxt: Vector3 = pts[(int(w.seg) + 1) % pts.size()]
-		var to := nxt - node.global_position
-		to.y = 0.0
-		var step: float = w.speed * delta
-		if to.length() <= step:
-			w.seg = (int(w.seg) + 1) % pts.size()
-			node.global_position = Vector3(nxt.x, node.global_position.y, nxt.z)
-		else:
-			node.global_position += to.normalized() * step
-			node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 5.0))
-		w.phase += step * 2.4
-		CharacterRig.walk_pose(w, w.phase, 0.8, _t)
-		if w.carry:
-			(w.parts.ArmL as Node3D).rotation = Vector3(1.05, 0, 0.32)
-			(w.parts.ArmR as Node3D).rotation = Vector3(1.05, 0, -0.32)
-
-
 # ------------------------------------------------------------------ developer tools
-#   godot --path godot res://scenes/town.tscn -- --at=-81,-40 --cam=0.6,0.9,12 --frames=90 --shot=res://shot.png
-# --at uses the Blender town plan (x east, y north); --walk=x,y holds the move keys; --face=deg.
+#   godot --path godot res://scenes/town.tscn -- --at=-81,-40 --cam=0.6,0.9,12 --time=21:30 --frames=90 --shot=res://shot.png
+# --at uses the Blender town plan (x east, y north)[, height]; --walk=x,y holds the move keys; --face=deg;
+# --time=HH:MM sets the clock; --timescale=N speeds it up.
 func _parse_debug_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_debug[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if _debug.has("time"):
+		var hm: PackedStringArray = String(_debug.time).split(":")
+		Game.minutes = float(hm[0]) * 60.0 + (float(hm[1]) if hm.size() > 1 else 0.0)
+	if _debug.has("timescale"):
+		Game.time_scale = float(_debug.timescale)
+
+
+func _apply_debug_positions() -> void:
 	if _debug.has("at"):
 		var v: PackedStringArray = String(_debug.at).split(",")
-		player.global_position = Vector3(float(v[0]), 1.3, -float(v[1]))
+		player.global_position = Vector3(float(v[0]), (float(v[2]) if v.size() > 2 else Z) + 0.1, -float(v[1]))
 	if _debug.has("face"):
 		player.face(deg_to_rad(float(_debug.face)))
 	if _debug.has("cam"):
@@ -453,30 +448,43 @@ func _parse_debug_args() -> void:
 		player.auto_move = Vector2(float(w[0]), float(w[1]))
 	if _debug.has("hidehud"):
 		hud.visible = false
-	if _debug.has("talk"):
-		_near_keeper = keepers[0] if not keepers.is_empty() else {}
+	if _debug.has("zones"):
+		for z in zones:
+			if int(z.floors) > 2:
+				print("ZONE3 %s at %s" % [z.key, (z.node as Node3D).global_position])
+	if _debug.has("who"):
+		for q in folk.people:
+			if q.home == _debug.who:
+				print("RESIDENT %s (%s) act=%s at %s bed %s" % [q.name, q.title, q.act, (q.node as Node3D).global_position, q.bed.pos])
 
 
 func _debug_tick() -> void:
 	_frame += 1
-	if _debug.has("log") and _frame % 30 == 0:
+	if _debug.has("log") and _frame % 60 == 0:
 		var p: Vector3 = player.global_position
-		print("t=%.1f pos=(%.2f, %.2f, %.2f) plan=(%.1f, %.1f) inside=%s floor=%s exit=%s keeper=%s" % [_frame / 60.0, p.x, p.y, p.z, p.x, -p.z, _inside, player.is_on_floor(), _at_exit, _near_keeper.get("key", "")])
+		var walking := 0
+		var acts := {}
+		for q in folk.people:
+			acts[q.act] = acts.get(q.act, 0) + 1
+			if not q.arrived: walking += 1
+			elif q.act == "sleep" and (q.node as Node3D).global_position.distance_to(q.bed.pos) > 0.1: walking += 1000
+		print("%s pos=(%.1f, %.2f, %.1f) inside=%s L%d floor=%s | people %s walking=%d trips=%d stuck=%d" % [Game.clock_text(), p.x, p.y, -p.z, _inside, _level, player.is_on_floor(), acts, walking, folk.trips, folk.teleports])
 	if _debug.has("talkshot") and _frame == int(_debug.get("frames", "90")) - 5:
+		_interact()
+	if _debug.has("roundtrip") and _frame == 60:
+		print("ROUNDTRIP in town: people=%d ships=%d ship=%s" % [folk.people.size(), ships.size(), Game.ship_type])
+		player.global_position = exit_zone.global_position + Vector3(0, 0.1, 0)
+	if _debug.has("roundtrip") and _frame == 62:
 		_interact()
 	if _debug.has("shot") and _frame == int(_debug.get("frames", "90")):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_debug.shot)
 		print("SHOT ", _debug.shot)
 		get_tree().quit()
-	if _debug.has("dumpkeeper") and _frame == 60:
-		for k in keepers:
-			if k.key == "Tavern":
-				print("KEEPER ", k.node.global_transform, " hips ", k.parts.Hips.global_transform.basis, " torso ", k.parts.Torso.global_transform.basis)
-	if _debug.has("roundtrip") and _frame == 60:
-		print("ROUNDTRIP in town: keepers=%d townsfolk=%d walkers=%d ship=%s" % [keepers.size(), idlers.size(), walkers.size(), Game.ship_type])
-		player.global_position = exit_zone.global_position + Vector3(0, 0.1, 0)
-	if _debug.has("roundtrip") and _frame == 62:
-		_interact()
 	if _debug.has("quit") and _frame >= int(_debug.quit):
+		if _debug.has("log"):
+			for q in folk.people:
+				if not q.arrived:
+					var qp: Vector3 = (q.node as Node3D).global_position
+					print("  still walking: %s %s at (%.1f,%.2f,%.1f) -> (%.1f,%.2f,%.1f) step %d/%d" % [q.name, q.act, qp.x, qp.y, -qp.z, q.target.pos.x, q.target.pos.y, -q.target.pos.z, q.pi, q.path.size()])
 		get_tree().quit()

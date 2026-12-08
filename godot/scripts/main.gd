@@ -27,6 +27,8 @@ func _ready() -> void:
 	port_screen.set_sail.connect(_on_set_sail)
 	port_screen.ship_selected.connect(_on_ship_selected)
 	port_screen.go_ashore.connect(_on_go_ashore)
+	RenderingServer.global_shader_parameter_set("cutaway_radius", 0.0)    # the town's see-through cone is off at sea
+	RenderingServer.global_shader_parameter_set("daylight", 1.0)
 	var lisbon := World.port_by_id(Game.port_id)
 	if lisbon.is_empty():
 		lisbon = World.port_by_id("lisbon")

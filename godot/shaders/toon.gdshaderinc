@@ -8,8 +8,13 @@ uniform float normal_strength = 0.7;
 uniform bool use_vertex_color = false;
 uniform float tint_strength : hint_range(0.0, 1.0) = 0.0;   // multiplies by per-instance colour (MultiMesh)
 uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform bool sky_lit = false;         // window panes: their glow follows the daylight
+global uniform float daylight;
+
+#include "res://shaders/cutaway.gdshaderinc"
 
 void fragment() {
+	if (tw_cut_away((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, -0.1)) { discard; }
 	vec4 c = albedo;
 	if (use_texture) { c *= texture(albedo_texture, UV); }
 	if (use_vertex_color) { c *= COLOR; }
@@ -18,8 +23,11 @@ void fragment() {
 		NORMAL_MAP = texture(normal_map, UV).rgb;
 		NORMAL_MAP_DEPTH = normal_strength;
 	}
+#ifdef TW_SECTION
+	if (!FRONT_FACING) { c.rgb *= 0.72; }
+#endif
 	ALBEDO = c.rgb;
-	EMISSION = emission.rgb;
+	EMISSION = emission.rgb * (sky_lit ? mix(0.06, 1.0, daylight) : 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

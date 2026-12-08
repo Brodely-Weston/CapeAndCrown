@@ -3,7 +3,7 @@ extends Control
 ## Works in the town's ground plane (Godot x, z).
 
 var rects: Array = []        # {rect: Rect2 (x, z), color, label}
-var bounds := Rect2(-118, -90, 236, 205)   # x, z extents shown
+var bounds := Rect2(-118, -90, 236, 236)   # x, z extents shown
 var player_pos := Vector2.ZERO
 var player_dir := 0.0
 
@@ -21,7 +21,7 @@ func _to_map(p: Vector2) -> Vector2:
 func _draw() -> void:
 	var s := minf(size.x / bounds.size.x, size.y / bounds.size.y)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.58, 0.70))
-	var land := Rect2(_to_map(Vector2(bounds.position.x, bounds.position.y)), Vector2(bounds.size.x * s, (61.0 - bounds.position.y) * s))
+	var land := Rect2(_to_map(Vector2(bounds.position.x, bounds.position.y)), Vector2(bounds.size.x * s, (65.0 - bounds.position.y) * s))
 	draw_rect(land, Color(0.86, 0.82, 0.72))
 	for r in rects:
 		var rr: Rect2 = r.rect

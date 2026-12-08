@@ -28,10 +28,13 @@ Exports `godot/assets/models/crew.glb`: an anime-style sailor and the captain, b
 Exports `godot/assets/towns/lisbon.glb` at life scale (1 unit = 1 m, street level 1.2 m above the river).
 - **Windows:** double-click `blender/build_lisbon.bat`
 
-`godot/scripts/town.gd` reads these object names: `<Key>_Walls`, `_Floor`, `_Interior` (collide), `<Key>_Roof*` (hidden
-while you're inside), and empties `<Key>_Zone` (scale = half size of the room), `<Key>_Sign`, `<Key>_Keeper`, `<Key>_Light_n`,
-`<Key>_Patron_n_<sit|stand|work>`, `Fill_<House>_n` (houses from props.glb), `Walk_<route>_n`, `Spawn_Pier`, `Exit_Pier`, `Ship_Berth`.
-Keys: Palace, Shipyard, Guild, Market, Tavern, Inn, Church, Outfitter, Bank.
+`godot/scripts/town.gd` reads these object names (full list at the top of the script):
+`<Key>_Walls`, `_Floor`, `_Interior`, `_Level<n>` (collide), `<Key>_Roof*` (hidden while you're inside), `<Key>_Level<n>*`
+(hidden while you're on a lower storey), `<Key>_Stairs0` / `_Level<n>Stairs` (visual steps), `<Key>_Ramp<n>` (invisible walkable
+slope), and empties `<Key>_Zone` (scale = half size of the room), `<Key>_Sign`, `<Key>_Keeper`, `<Key>_Light_n`,
+`<Key>_Patron_n_<sit|stand|work>`, `Home<NN>_Bed_n`, `Home<NN>_Spot_n`, `Shop_n`, `Dock_n`, `Tavern_Serve_n`, `Lamp_n`,
+`Moor_n_<shipType>`, `Edge_n_A/B`, `Spawn_Pier`, `Exit_Pier`, `Ship_Berth`.
+Building keys: Palace, Shipyard, Guild, Market, Tavern, Inn, Church, Outfitter, Bank; townhouses are Home00…Home35.
 
 ## `terrain/build_terrain.py` — heightmap, coast distance and ports
 Turns the coastline polygons in `terrain/land.json` into `godot/data/terrain.dat` (height + coast distance)

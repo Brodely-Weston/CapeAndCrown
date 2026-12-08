@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 	var want_dist := dist
 	if indoors:
 		# high enough to look over the room's walls with the roof cut away
-		want_dist = maxf(clampf(dist, 8.0, 16.0), (room_height + 0.5) / sin(want_pitch))
+		want_dist = maxf(clampf(dist, 8.0, 14.0), (minf(room_height, 6.5) + 0.5) / sin(want_pitch))
 	_cur_pitch = lerpf(_cur_pitch, want_pitch, minf(1.0, delta * 4.0))
 	var cp := cos(_cur_pitch)
 	var dir := Vector3(sin(yaw) * cp, sin(_cur_pitch), cos(yaw) * cp)

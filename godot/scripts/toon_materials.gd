@@ -10,6 +10,7 @@ const OUTLINE := preload("res://shaders/outline.gdshader")
 
 static var _cache := {}
 static var _outline: ShaderMaterial
+static var _outline_char: ShaderMaterial
 
 
 static func outline_material() -> ShaderMaterial:
@@ -17,6 +18,15 @@ static func outline_material() -> ShaderMaterial:
 		_outline = ShaderMaterial.new()
 		_outline.shader = OUTLINE
 	return _outline
+
+
+## Outline for characters: exempt from the town's see-through cutaway.
+static func character_outline_material() -> ShaderMaterial:
+	if _outline_char == null:
+		_outline_char = ShaderMaterial.new()
+		_outline_char.shader = OUTLINE
+		_outline_char.set_shader_parameter("no_cutaway", true)
+	return _outline_char
 
 
 static func apply(root: Node) -> void:
@@ -52,6 +62,9 @@ static func convert_material(src: Material) -> Material:
 		outline = false
 	else:
 		m.shader = TOON
+	if name.begins_with("Window"):
+		m.set_shader_parameter("sky_lit", true)
+		outline = false
 	if name.begins_with("Rope") or name.begins_with("Glass") or name.begins_with("Bark") or name.begins_with("Rock") \
 			or name.begins_with("Iron") or name.begins_with("Dark") or name.begins_with("Shutter") or name.begins_with("Door"):
 		outline = false
@@ -59,7 +72,10 @@ static func convert_material(src: Material) -> Material:
 		m.set_shader_parameter("shade_softness", 0.4)
 		m.set_shader_parameter("wrap", 0.55)
 		m.set_shader_parameter("rim_amount", 0.08)
-	elif name.begins_with("Crew") or name.begins_with("Capt"):
+	var character := name.begins_with("Crew") or name.begins_with("Capt")
+	if character:
+		m.set_shader_parameter("no_cutaway", true)
+	if character and not name.ends_with("Face"):
 		m.set_shader_parameter("shade_softness", 0.06)
 		m.set_shader_parameter("wrap", 0.2)
 		m.set_shader_parameter("rim_amount", 0.22)
@@ -80,7 +96,7 @@ static func convert_material(src: Material) -> Material:
 		if b.metallic > 0.3:
 			m.set_shader_parameter("specular_amount", 0.7)
 	if outline:
-		m.next_pass = outline_material()
+		m.next_pass = character_outline_material() if character else outline_material()
 	_cache[src] = m
 	return m
 

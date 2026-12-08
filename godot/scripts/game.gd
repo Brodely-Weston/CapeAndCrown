@@ -4,7 +4,30 @@ extends Node
 var ship_type := ""            # the player's current ship type ("" = default)
 var port_id := "lisbon"        # the port the player is in or last visited
 var arrival := "start"
-var debug_trips := 0           # used by the --roundtrip test flag         # "start" = new game at sea, "from_town" = back aboard after going ashore
+var debug_trips := 0           # used by the --roundtrip test flag
+
+## Time of day, in minutes after midnight. One real second = one game minute (a day lasts 24 real minutes).
+var minutes := 8.0 * 60.0
+var time_scale := 1.0
+
+
+func _process(delta: float) -> void:
+	minutes = fposmod(minutes + delta * time_scale, 1440.0)
+
+
+func clock_text() -> String:
+	var m := int(minutes)
+	return "%02d:%02d" % [m / 60, m % 60]
+
+
+func period() -> String:
+	var h := minutes / 60.0
+	if h < 5.0: return "Night"
+	if h < 7.0: return "Dawn"
+	if h < 12.0: return "Morning"
+	if h < 17.0: return "Afternoon"
+	if h < 20.5: return "Evening"
+	return "Night"         # "start" = new game at sea, "from_town" = back aboard after going ashore
 
 const TOWN_SCENES := {"lisbon": "res://scenes/town.tscn"}
 

@@ -14,7 +14,7 @@ A new game starts at sea off Lisbon. Sail to the berth by the pier, press **F** 
 
 At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (galleys) · **F** dock at a port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
-In town: **WASD** walk · **Shift** run · **F** talk to a keeper / board your ship (at the end of the pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help.
+In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (on the middle pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes.
 
 ## Branches
 - `main` — the last working build you have approved. Never broken.
@@ -49,4 +49,11 @@ tools/            content generators (Blender model script, terrain builder)
     the Casa da Índia trade house, market hall, tavern, inn, cathedral, outfitter and money changer — all entered
     seamlessly through open doorways (roofs cut away while you're inside). Shopkeepers to talk to, townsfolk at
     tables and walking the streets, your ship moored at the pier; walk back to it to sail again.
+  - **1.5 — A living Lisbon:** 36 enterable townhouses of two or three storeys (stairs, bedrooms, kitchens;
+    upper storeys and roofs cut away as you go), richer buildings (balconies, flower boxes, lanterns, signs,
+    a palace portico, buttressed cathedral, crane on a new stone mole), a day/night cycle with lit lanterns,
+    and 44 named townsfolk who each live in a house and follow a daily round — sleep, breakfast at home,
+    work or market, Mass, the tavern in the evening (tavern and inn staff keep late hours). The harbour is
+    bigger: three piers and a mole with ships of every type moored or at anchor. Fixes: flicker at the quay
+    edge, and blocky shadow artifacts at the foot of walls.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

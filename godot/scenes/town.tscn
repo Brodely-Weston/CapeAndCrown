@@ -48,7 +48,10 @@ environment = SubResource("Env")
 light_color = Color(1, 0.97, 0.9, 1)
 light_energy = 1.1
 shadow_enabled = true
-directional_shadow_max_distance = 120.0
+directional_shadow_max_distance = 100.0
+shadow_bias = 0.06
+shadow_normal_bias = 2.0
+directional_shadow_blend_splits = true
 
 [node name="Player" type="CharacterBody3D" parent="."]
 script = ExtResource("2_player")
