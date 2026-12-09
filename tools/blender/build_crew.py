@@ -120,7 +120,7 @@ def hair(mb, c, r, m, m_hi, style, seed, covered=False):
     if not covered:
         mb.torus(tuple(C + Vector((0, -r * 0.02, r * 0.62))), r * 0.92, r * 0.07, m_hi, 24, 4, math.pi * 1.15, rot=(0.45, 0, math.pi * 0.42))
     # bangs: big swept locks over the forehead
-    n = 7
+    n = 0 if style == 'kerchief' else 7                              # hair tied back under a kerchief: no bangs
     for k in range(n):
         u = (k - (n - 1) / 2) / ((n - 1) / 2)
         root = C + Vector((u * r * (0.45 if style == 'kerchief' else 0.62), r * 0.55, r * (0.7 if style == 'kerchief' else 0.78)))
@@ -210,21 +210,24 @@ def build_character(prefix, M, look, captain=False):
         a.cyl((0, 0.01, -ARM_LEN * 0.88), (0, 0.01, -ARM_LEN * 0.93), 0.026, 0.026, hand_m, 8, False)
         a.blob((0, 0.012, -ARM_LEN * 0.975), (0.03, 0.02, 0.045), hand_m, 1, 13, 0.02)
         arm = a.build(prefix + '_Arm' + nm, M['_list'], torso); arm.location = (side * SHOULDER_X, 0, SHOULDER_Z - WAIST_Z)
-    # legs: long, small feet
+    # legs: thigh (<P>_Leg*) with the shin (<P>_Shin*, origin at the knee) as a child, so knees can bend
     for side, nm in ((-1, 'L'), (1, 'R')):
         g = MB(); knee = -LEG_LEN * 0.5
         g.blob((0, 0, 0), (0.07, 0.07, 0.065), M['Pants'], 1, 14, 0.0)
         g.cyl((0, 0, 0), (0, 0, knee), 0.066, 0.05, M['Pants'], 12, False)
-        g.blob((0, 0, knee), (0.05, 0.052, 0.05), M['Pants'], 1, 15, 0.0)
-        if captain:
-            g.cyl((0, 0, knee + 0.06), (0, 0, -LEG_LEN + 0.05), 0.056, 0.042, M['Boots'], 12, False)
-            g.cyl((0, 0, knee + 0.02), (0, 0, knee + 0.09), 0.062, 0.062, M['Boots'], 12)
-            g.blob((0, 0.04, -LEG_LEN + 0.03), (0.042, 0.1, 0.035), M['Boots'], 1, 16, 0.0)
-        else:
-            g.cyl((0, 0, knee), (0, 0, -LEG_LEN * 0.8), 0.05, 0.042, M['Pants'], 12, False)
-            g.cyl((0, 0, -LEG_LEN * 0.8), (0, 0, -LEG_LEN + 0.05), 0.032, 0.03, M['Skin'], 10, False)
-            g.blob((0, 0.04, -LEG_LEN + 0.03), (0.04, 0.095, 0.033), M['Shoes'], 1, 16, 0.0)
+        g.blob((0, 0, knee), (0.051, 0.053, 0.051), M['Pants'], 1, 15, 0.0)
         leg = g.build(prefix + '_Leg' + nm, M['_list'], hips); leg.location = (side * HIP_X, 0, HIP_Z - WAIST_Z)
+        sh = MB(); foot = -LEG_LEN - knee                       # shin geometry is relative to the knee
+        sh.blob((0, 0, 0), (0.049, 0.05, 0.049), M['Boots'] if captain else M['Pants'], 1, 17, 0.0)
+        if captain:
+            sh.cyl((0, 0, 0.04), (0, 0, foot + 0.05), 0.056, 0.042, M['Boots'], 12, False)
+            sh.cyl((0, 0, 0.0), (0, 0, 0.07), 0.062, 0.062, M['Boots'], 12)
+            sh.blob((0, 0.04, foot + 0.03), (0.042, 0.1, 0.035), M['Boots'], 1, 16, 0.0)
+        else:
+            sh.cyl((0, 0, 0), (0, 0, -LEG_LEN * 0.8 - knee), 0.05, 0.042, M['Pants'], 12, False)
+            sh.cyl((0, 0, -LEG_LEN * 0.8 - knee), (0, 0, foot + 0.05), 0.032, 0.03, M['Skin'], 10, False)
+            sh.blob((0, 0.04, foot + 0.03), (0.04, 0.095, 0.033), M['Shoes'], 1, 16, 0.0)
+        shin = sh.build(prefix + '_Shin' + nm, M['_list'], leg); shin.location = (0, 0, knee)
     return root
 
 
@@ -329,7 +332,18 @@ def build_townsfolk(k, M, look):
         sk.lathe((0, 0, 0), skirt, M['Cloth1'], 24, outward=True)
         partial_lathe(sk, [(r, z) for (r, z) in skirt[:4] if z > -0.62 * zs], math.radians(52), math.radians(128), 8, M['Linen'], grow=0.006 * g)   # apron
         ss.lathe((0, 0, 0), skirt[:2], M['Cloth1'], 24, outward=True)
-        lap_tube(ss, -0.19 * g, 0.36 * tz + 0.2 * g, hip_off, 0.245 * g, 0.12 * g, M['Cloth1'], droop=0.03 * g, hang_k=1.3)
+        thigh = leg_len * 0.5; shin_len = leg_len * 0.5
+        lap_tube(ss, -0.19 * g, thigh + 0.05 * g, hip_off, 0.245 * g, 0.12 * g, M['Cloth1'], droop=0.0, hang_k=0.3)
+        drape = [(1.0, hip_off + 0.11 * g), (1.04, hip_off - 0.1), (1.1, hip_off - shin_len * 0.6), (1.14, hip_off - shin_len + 0.07)]
+        base = len(ss.v); segd = 14; a0, a1 = math.radians(-25), math.radians(205)   # front and sides of the hanging skirt
+        for (f, z) in drape:
+            for i in range(segd + 1):
+                a = a0 + (a1 - a0) * i / segd
+                ss.v.append(Vector((math.cos(a) * 0.245 * g * f, thigh + math.sin(a) * 0.15 * g * f, z)))
+        for q in range(len(drape) - 1):
+            for i in range(segd):
+                o = base + q * (segd + 1)
+                ss.face([o + i + 1, o + i, o + segd + 1 + i, o + segd + 2 + i], [(0, 0), (1, 0), (1, 1), (0, 1)], M['Cloth1'])
         partial_lathe(ss, [(0.15 * g, -0.0), (0.2 * g, -0.12), (0.24 * g, -0.2)], math.radians(200), math.radians(340), 10, M['Cloth1'])   # skirt behind, over the bench
         for mb_ in (sk, ss):
             mb_.lathe((0, 0, 0), [(0.137 * g, -0.012), (0.141 * g, -0.008), (0.141 * g, 0.03), (0.137 * g, 0.034)], M['Cloth2'], 24)
@@ -392,16 +406,19 @@ def build_townsfolk(k, M, look):
         a.cyl((0, 0.01, -al * 0.87), (0, 0.01, -al * 0.93), 0.026 * g, 0.026 * g, M['Skin'], 8, False)
         a.blob((0, 0.012, -al * 0.975), (0.03 * g, 0.02 * g, 0.045 * g), M['Skin'], 1, 13, 0.02)
         arm = a.build(k + '_Arm' + nm, M['_list'], torso); arm.location = (side * B['sx'], 0, B['shoulder'] - B['waist'])
-    # ---- legs (hose for men and boys; stockings under the skirt for women and girls)
+    # ---- legs (hose for men and boys; stockings under the skirt for women and girls); shins bend at the knee
     for side, nm in ((-1, 'L'), (1, 'R')):
         lg = MB(); knee = -leg_len * 0.5
         hose = M['Cloth2']
         lg.blob((0, 0, 0), (0.07 * g, 0.07 * g, 0.065 * g), hose, 1, 14, 0.0)
         lg.cyl((0, 0, 0), (0, 0, knee), 0.064 * g, 0.049 * g, hose, 12, False)
-        lg.blob((0, 0, knee), (0.05 * g, 0.051 * g, 0.05 * g), hose, 1, 15, 0.0)
-        lg.cyl((0, 0, knee), (0, 0, -leg_len + 0.07), 0.049 * g, 0.034 * g, hose, 12, False)
-        lg.blob((0, 0.035 * g, -leg_len + 0.03), (0.045 * g, 0.1 * g, 0.034), M['Shoes'], 1, 16, 0.0)
+        lg.blob((0, 0, knee), (0.051 * g, 0.052 * g, 0.051 * g), hose, 1, 15, 0.0)
         leg = lg.build(k + '_Leg' + nm, M['_list'], hips); leg.location = (side * B['hx'], 0, hip_off)
+        sh = MB(); foot = -leg_len - knee
+        sh.blob((0, 0, 0), (0.049 * g, 0.05 * g, 0.049 * g), hose, 1, 17, 0.0)
+        sh.cyl((0, 0, 0), (0, 0, foot + 0.07), 0.049 * g, 0.034 * g, hose, 12, False)
+        sh.blob((0, 0.035 * g, foot + 0.03), (0.045 * g, 0.1 * g, 0.034), M['Shoes'], 1, 16, 0.0)
+        shin = sh.build(k + '_Shin' + nm, M['_list'], leg); shin.location = (0, 0, knee)
     return root
 
 

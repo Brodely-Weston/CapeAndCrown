@@ -7,6 +7,12 @@ const TOON := preload("res://shaders/toon.gdshader")
 const TOON_DOUBLE := preload("res://shaders/toon_double.gdshader")
 const FLAG := preload("res://shaders/flag.gdshader")
 const OUTLINE := preload("res://shaders/outline.gdshader")
+const FACE := preload("res://shaders/face.gdshader")
+## Starting face for each model's face material (townsfolk are re-randomised by CharacterRig).
+const FACE_DEFAULTS := {
+	"CrewFace": [Color(0.95, 0.82, 0.70), Color(0.35, 0.55, 0.75), Color(0.40, 0.25, 0.14)],
+	"CaptFace": [Color(0.97, 0.87, 0.78), Color(0.30, 0.60, 0.95), Color(0.15, 0.20, 0.42)],
+}
 
 static var _cache := {}
 static var _outline: ShaderMaterial
@@ -69,6 +75,12 @@ static func convert_material(src: Material) -> Material:
 			or name.begins_with("Iron") or name.begins_with("Dark") or name.begins_with("Shutter") or name.begins_with("Door"):
 		outline = false
 	if name.ends_with("Face"):
+		m.shader = FACE                                   # procedural, animatable anime face
+		var d: Array = FACE_DEFAULTS.get(name, [Color(0.95, 0.82, 0.70), Color(0.40, 0.30, 0.22), Color(0.30, 0.18, 0.11)])
+		m.set_shader_parameter("skin", d[0])
+		m.set_shader_parameter("eye_color", d[1])
+		m.set_shader_parameter("eye_color2", d[1])
+		m.set_shader_parameter("brow_color", (d[2] as Color).darkened(0.4))
 		m.set_shader_parameter("shade_softness", 0.4)
 		m.set_shader_parameter("wrap", 0.55)
 		m.set_shader_parameter("rim_amount", 0.08)
@@ -81,7 +93,7 @@ static func convert_material(src: Material) -> Material:
 		m.set_shader_parameter("rim_amount", 0.22)
 	if name.begins_with("Plaster"):
 		m.set_shader_parameter("tint_strength", 1.0)
-	if src is BaseMaterial3D:
+	if src is BaseMaterial3D and not name.ends_with("Face"):
 		var b := src as BaseMaterial3D
 		m.set_shader_parameter("albedo", b.albedo_color)
 		if b.albedo_texture:

@@ -61,4 +61,9 @@ tools/            content generators (Blender model script, terrain builder)
     40 adults (more women than men among the townsfolk) and 12 children who live with their families, play by the
     fountain and at the market, and go to bed earlier. Skirts and tunics swap to a seated drape when someone sits,
     and each body type holds its arms clear of its clothes, so limbs don't pass through cloth.
+  - **1.7 — Knees and faces:** every character's legs bend at the knee — people sit properly on benches, knees bend
+    as they walk, shipwrights and sailors kneel to hammer, boys squat at play. Faces are now drawn live by a shader:
+    each person gets their own (eye shape, size, tilt and colour, lashes, brows, mouth, blush, freckles, beauty
+    marks, fangs, from anime looks such as genki, gentle, cool, stern and sleepy), and faces blink, talk, smile,
+    laugh, look surprised or cross, and close in sleep.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

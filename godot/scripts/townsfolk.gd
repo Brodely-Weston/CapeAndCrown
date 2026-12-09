@@ -155,6 +155,8 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"B": CharacterRig.dress(m, rng, 0.5)
 		"S": CharacterRig.dress(m, rng, 0.3)
 		_: CharacterRig.dress(m, rng)
+	var looks := {"Palace Guard": "stern", "Clerk of the Casa": "cool"}
+	CharacterRig.randomize_face(m, rng, looks.get(job.title, ""))
 	var female: bool = job.sex in ["W", "G"]
 	var first: String = (FIRST_F if female else FIRST)[rng.randi() % (FIRST_F if female else FIRST).size()]
 	var p := m
@@ -353,20 +355,53 @@ func _pose(p: Dictionary, talking: bool) -> void:
 	var t: float = _t + p.phase * 3.0
 	if p.crate:
 		(p.crate as Node3D).visible = p.act == "work"
-	match p.target.pose if p.arrived else "walk":
+	var pose_name: String = p.target.pose if p.arrived else "walk"
+	# a few variations: some shipwrights work kneeling, boys at play squat down to look at things
+	if pose_name == "work" and int(p.id) % 2 == 1:
+		pose_name = "kneel"
+	if p.act == "play" and p.arrived and p.sex == "B" and sin(t * 0.37 + float(p.id)) > 0.2:
+		pose_name = "crouch"
+	match pose_name:
 		"sleep":
-			CharacterRig.pose(p, Vector3(0.1, 0, 0.15), Vector3(0.1, 0, -0.15), 0, 0, Vector3(sin(t * 0.8) * 0.02, 0, 0), Vector3(0, 0.3, 0), 0.0)
+			CharacterRig.pose(p, Vector3(0.1, 0, 0.15), Vector3(0.1, 0, -0.15), 0, 0, Vector3(sin(t * 0.8) * 0.02, 0, 0), Vector3(0, 0.3, 0), 0.0, -0.08, -0.15)
 		"sit":
 			CharacterRig.sit_pose(p, t, 1.0 if (talking or p.act == "tavern") else 0.0)
 		"work":
 			var hit := pow(maxf(0.0, sin(t * 4.0)), 3.0)
-			CharacterRig.pose(p, Vector3(1.0, 0, 0.25), Vector3(1.0 + hit * 1.1, 0, -0.1), 0.2, -0.05, Vector3(0.3, 0, 0), Vector3(0.35, 0, 0), -0.06)
+			CharacterRig.pose(p, Vector3(0.7, 0, 0.25), Vector3(0.6 + hit * 1.2, 0, -0.1), 0.25, -0.05, Vector3(-0.3, 0, 0), Vector3(-0.35, 0, 0), -0.06, -0.35, -0.12)
+		"kneel":
+			CharacterRig.kneel_pose(p, pow(maxf(0.0, sin(t * 4.0)), 3.0))
+		"crouch":
+			CharacterRig.crouch_pose(p, t)
 		"walk":
 			CharacterRig.walk_pose(p, p.phase, 0.0, t)
 		_:
 			var g := sin(t * 3.0) * 0.3 if talking else sin(t * 1.3) * 0.05
-			CharacterRig.pose(p, Vector3(0.12 + g, 0, 0.12), Vector3(0.1 - g * 0.5, 0, -0.12), 0, 0, Vector3(0, sin(t * 0.3) * 0.1, 0),
-				Vector3(-0.05 if p.target.pose != "browse" else 0.25, sin(t * 0.45) * 0.35, 0), sin(t * 1.6) * 0.01)
+			var shift := sin(t * 0.25) * 0.5 + 0.5                      # weight shifts from foot to foot
+			CharacterRig.pose(p, Vector3(0.12 + g, 0, 0.12), Vector3(0.1 - g * 0.5, 0, -0.12), 0.03 * shift, 0.03 * (1.0 - shift), Vector3(0, sin(t * 0.3) * 0.1, 0),
+				Vector3(-0.05 if p.target.pose != "browse" else -0.25, sin(t * 0.45) * 0.35, 0), sin(t * 1.6) * 0.01, -0.12 * shift, -0.12 * (1.0 - shift))
+	_face(p, t, talking)
+
+
+func _face(p: Dictionary, t: float, talking: bool) -> void:
+	var mood := ""
+	var chat := talking
+	if p.arrived and p.target.pose == "sleep":
+		mood = "sleep"
+	elif talking:
+		mood = "smile" if p.title != "Palace Guard" else "stern"
+	elif p.title == "Palace Guard":
+		mood = "stern"
+	elif p.act == "tavern":
+		var c := sin(t * 0.31 + float(p.id))
+		mood = "happy" if c > 0.55 else "smile"
+		chat = sin(t * 0.53 + float(p.id) * 1.7) > 0.25                      # chatting across the table
+	elif p.act == "play":
+		var c := sin(t * 0.43 + float(p.id) * 2.1)
+		mood = "happy" if c > 0.3 else ("surprised" if c < -0.75 else "smile")
+	elif p.act == "work" and p.role == "dock":
+		mood = "angry" if sin(t * 0.2 + float(p.id)) > 0.85 else ""          # the odd grumble under a heavy crate
+	CharacterRig.face_update(p, get_process_delta_time(), t, mood, chat)
 
 
 # ------------------------------------------------------------------ queries for the town scene

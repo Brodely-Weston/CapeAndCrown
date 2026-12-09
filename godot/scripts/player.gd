@@ -57,6 +57,7 @@ func _physics_process(delta: float) -> void:
 	_phase += _speed * delta * 2.4
 	var amount := clampf(_speed / WALK, 0.0, 1.0)
 	CharacterRig.walk_pose(rig, _phase, amount, _t, _speed > WALK + 0.5)
+	CharacterRig.face_update(rig, delta, _t)
 
 
 func facing() -> float:
