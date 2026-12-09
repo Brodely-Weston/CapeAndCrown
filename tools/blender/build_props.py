@@ -98,6 +98,10 @@ def make_materials():
         'FoliageOlive': material('FoliageOlive', img=leaf('leaf_olive', (0.50, 0.60, 0.40), 43)),
         'FoliagePalm': material('FoliagePalm', img=leaf('leaf_palm', (0.33, 0.56, 0.24), 44)),
         'FoliageBush': material('FoliageBush', img=leaf('leaf_bush', (0.32, 0.52, 0.25), 45)),
+        'Field': material('Field', img=flat_noise_tex('field', 256, (0.45, 0.62, 0.28), 0.3, 14, 46)),
+        'Salt': material('Salt', (0.97, 0.97, 0.95), rough=0.4),
+        'Brine': material('Brine', (0.62, 0.74, 0.78), rough=0.15),
+        'PaintRed': material('PaintRed', (0.62, 0.14, 0.10)),
     }
 
 
@@ -405,6 +409,99 @@ def rock(M, name, seed):
 
 
 # ======================================================================= main
+# ======================================================================= smaller Portuguese towns and villages
+NAMES_X = NAMES_BLD + ['Field', 'Salt', 'Brine', 'PaintRed']
+
+def chapel(M):
+    """Small whitewashed chapel (ermida) with a bell-gable over the door."""
+    p = Prop(M, NAMES_X); w, d, H = 6, 9, 5.2
+    walls(p, w, d, H)
+    door(p, 0, -d / 2, (0, -1), 1.4, 2.6)
+    for y in (-1.5, 1.8):
+        for sx in (-1, 1): window(p, sx * w / 2, y, 3.2, (sx, 0), 0.5, 1.0, None, arched=True)
+    roof(p, 0, 0, H, w, d, 2.4, 0.3, p.m('RoofTile'), p.m('Plaster'), 'y')
+    # bell gable rising above the front
+    p.mb.box((0, -d / 2 + 0.2, H + 2.2), (3.0, 0.6, 2.4), p.m('Plaster'), uv_scale=3)
+    p.mb.box((0, -d / 2 + 0.2, H + 2.2), (1.0, 0.7, 1.2), p.m('Dark'))
+    p.mb.lathe((0, -d / 2 + 0.2, H + 1.75), [(0.001, 0), (0.35, 0.05), (0.28, 0.5), (0.12, 0.7), (0.001, 0.75)], p.m('Iron'), 10)
+    p.mb.box((0, -d / 2 + 0.2, H + 3.55), (0.12, 0.12, 0.7), p.m('Iron')); p.mb.box((0, -d / 2 + 0.2, H + 3.7), (0.5, 0.12, 0.12), p.m('Iron'))
+    return p.build('Chapel')
+
+def castle_keep(M):
+    """Square stone keep (torre de menagem) with crenellations, arrow slits and corner turrets."""
+    p = Prop(M, NAMES_X); w, H = 10, 15
+    p.mb.box((0, 0, H / 2 - 1.5), (w, w, H + 3), p.m('Stone'), uv_scale=3)
+    for k in range(5):
+        for f in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+            c = (f[0] * w / 2 + f[1] * (-w / 2 + 1 + k * 2) * 0, 0, 0)
+    for f in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+        for k in range(5):
+            along = -w / 2 + 1 + k * 2
+            x = f[0] * (w / 2 + 0.15) + (along if f[0] == 0 else 0); y = f[1] * (w / 2 + 0.15) + (along if f[1] == 0 else 0)
+            p.mb.box((x, y, H + 0.6), (1.1 if f[0] == 0 else 0.6, 1.1 if f[1] == 0 else 0.6, 1.2), p.m('Stone'), uv_scale=2)
+        for z in (5.5, 10.0): p.mb.box((f[0] * (w / 2 + 0.02), f[1] * (w / 2 + 0.02), z), (0.25 if f[0] else 0.5, 0.25 if f[1] else 0.5, 1.6), p.m('Dark'))
+    p.mb.box((0, 0, H + 0.05), (w - 0.6, w - 0.6, 0.1), p.m('Paving'), uv_scale=3)
+    door(p, 0, -w / 2, (0, -1), 1.6, 3.0, 'Wood')
+    return p.build('Castle_Keep')
+
+def square_tower(M):
+    p = Prop(M, NAMES_X); w, H = 7, 11
+    p.mb.box((0, 0, H / 2 - 1.5), (w, w, H + 3), p.m('Stone'), uv_scale=3)
+    for f in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+        for k in range(3):
+            along = -w / 2 + 1.2 + k * 2.3
+            x = f[0] * (w / 2 + 0.1) + (along if f[0] == 0 else 0); y = f[1] * (w / 2 + 0.1) + (along if f[1] == 0 else 0)
+            p.mb.box((x, y, H + 0.55), (1.0 if f[0] == 0 else 0.5, 1.0 if f[1] == 0 else 0.5, 1.1), p.m('Stone'), uv_scale=2)
+    p.mb.box((0, 0, H + 0.05), (w - 0.5, w - 0.5, 0.1), p.m('Paving'), uv_scale=3)
+    return p.build('Tower_Square')
+
+def beach_boat(M):
+    """A crescent-shaped fishing boat hauled up on the sand (xávega style), painted, oars across the thwarts."""
+    p = Prop(M, NAMES_X); L, B = 7.5, 1.9
+    rows = []
+    for i in range(17):
+        t = i / 16; y = -L / 2 + t * L; hb = B / 2 * math.sin(math.pi * t) ** 0.6
+        sheer = 0.9 + 1.1 * (abs(t - 0.5) * 2) ** 2.5
+        rows.append([(hb * math.sin(a), y, sheer * (1 - math.cos(a)) * 0.5 + 0.25) for a in (math.pi / 2 * k / 4 for k in range(-4, 5))])
+    # outside of the hull (both sides in one grid, keel along the middle)
+    p.mb.grid(rows, p.m('Wood'))
+    for i in range(len(p.mb.f) - (16 * 8), len(p.mb.f)): pass
+    rows_in = [[(x * 0.92, y, z + 0.06) for (x, y, z) in reversed(r)] for r in rows]
+    p.mb.grid(rows_in, p.m('Wood'))
+    for i in range(17):
+        t = i / 16; y = -L / 2 + t * L; hb = B / 2 * math.sin(math.pi * t) ** 0.6; sheer = 0.9 + 1.1 * (abs(t - 0.5) * 2) ** 2.5
+        if 0 < i < 16:
+            for sx in (-1, 1): p.mb.box((sx * hb * 0.98, y, sheer * 0.5 + 0.2), (0.06, L / 16 + 0.02, 0.18), p.m('ShutterBlue'))
+    p.mb.box((0, 0.6, 0.85), (B * 0.85, 0.25, 0.08), p.m('Wood')); p.mb.box((0, -1.2, 0.85), (B * 0.8, 0.25, 0.08), p.m('Wood'))
+    for sx in (-0.3, 0.3): p.mb.cyl((sx, -2.8, 0.95), (sx, 2.6, 0.95), 0.05, 0.04, p.m('Wood'), 6)
+    p.mb.cyl((0, L / 2 - 0.1, 0.2), (0, L / 2 + 0.25, 2.3), 0.09, 0.07, p.m('PaintRed'), 6)       # tall painted stem post
+    p.mb.cyl((0, -L / 2 + 0.1, 0.2), (0, -L / 2 - 0.25, 2.3), 0.09, 0.07, p.m('PaintRed'), 6)
+    return p.build('Boat_Beach')
+
+def salt_pans(M):
+    """A block of shallow salt pans: brine-filled cells between low clay walls, white heaps on the bund."""
+    p = Prop(M, NAMES_X); w, d = 16, 10
+    p.mb.box((0, 0, -0.4), (w + 1, d + 1, 0.9), p.m('Paving'), uv_scale=4)
+    for i in range(4):
+        for j in range(2):
+            cx, cy = -w / 2 + 2 + i * 4, -d / 2 + 2.6 + j * 4.8
+            p.mb.box((cx, cy, 0.06), (3.6, 4.4, 0.04), p.m('Brine' if (i + j) % 3 else 'Salt'))
+    for i in range(5): p.mb.box((-w / 2 + i * 4, 0, 0.15), (0.35, d, 0.3), p.m('Stone'), uv_scale=2)
+    for j in range(3): p.mb.box((0, -d / 2 + j * 4.8 + 0.2, 0.15), (w, 0.35, 0.3), p.m('Stone'), uv_scale=2)
+    for k, x in enumerate((-5, 0, 5)): p.mb.lathe((x, d / 2 + 1.0, 0), [(1.1, 0), (0.6, 0.7), (0.001, 1.0 + 0.2 * k)], p.m('Salt'), 12)
+    return p.build('SaltPan')
+
+def terrace(M):
+    """A terraced field on a hillside (Madeira's sugar cane): stone retaining wall and a green strip."""
+    p = Prop(M, NAMES_X); w, d, H = 16, 5, 1.8
+    p.mb.box((0, -d / 2, (H - 5.0) / 2), (w, 0.6, H + 5.0), p.m('Stone'), uv_scale=2)          # retaining wall, deep enough for steep ground
+    p.mb.box((0, 0.3, (H - 4.0) / 2), (w - 0.2, d - 0.4, H + 4.0), p.m('Field'), uv_scale=4)
+    for k in range(14):
+        x = -w / 2 + 0.8 + k * 1.1
+        for r in range(3): p.mb.box((x, -1.2 + r * 1.2, H + 0.35), (0.25, 0.25, 0.8), p.m('Field'))
+    return p.build('Terrace')
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     terrain_textures()
@@ -415,6 +512,10 @@ def main():
     house(M, 'House_D', 11, 8, 2, 'gable', 'ShutterBlue', balcony=True)
     house(M, 'House_Flat_A', 8, 8, 1, 'flat', None, chimney=False)
     house(M, 'House_Flat_B', 9, 7, 2, 'flat', 'ShutterBlue', chimney=False)
+    house(M, 'Cottage_A', 6, 5, 1, 'hip', 'ShutterBlue')
+    house(M, 'Cottage_B', 5, 6, 1, 'gable', 'ShutterGreen')
+    house(M, 'House_Tall', 5, 7, 4, 'gable', 'ShutterGreen', balcony=True, chimney=False)
+    chapel(M); castle_keep(M); square_tower(M); beach_boat(M); salt_pans(M); terrace(M)
     church(M); minaret(M); round_tower(M); wall_segment(M); warehouse(M); windmill(M); quay(M); pier(M); cargo(M)
     stone_pine(M); cypress(M); olive(M); palm(M); bush(M); rock(M, 'Rock_A', 81); rock(M, 'Rock_B', 82)
     export_glb(OUT)

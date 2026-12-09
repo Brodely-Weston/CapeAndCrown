@@ -17,12 +17,16 @@
    "coral": 1.35
   },
   "ships": [
+   "barca",
+   "bergantim",
    "lightCaravel",
+   "barinel",
    "caravelaRedonda",
    "nau",
    "galleon"
   ],
   "big": true,
+  "kind": "capital",
   "town": [
    3258.0,
    -807.0
@@ -49,10 +53,13 @@
    "pepper": 1.3
   },
   "ships": [
+   "barca",
+   "bergantim",
    "lightCaravel",
-   "caravelaRedonda"
+   "barinel"
   ],
   "big": false,
+  "kind": "port",
   "town": [
    3402.0,
    -1545.0
@@ -80,12 +87,16 @@
    "orchil": 1.35
   },
   "ships": [
+   "barca",
+   "bergantim",
    "lightCaravel",
+   "barinel",
    "caravelaRedonda",
    "nau",
    "galleon"
   ],
   "big": true,
+  "kind": "capital",
   "town": [
    4098.0,
    -240.0
@@ -110,9 +121,13 @@
    "leather": 1.3
   },
   "ships": [
-   "lightCaravel"
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
   ],
   "big": false,
+  "kind": "port",
   "town": [
    4668.0,
    -210.0
@@ -126,7 +141,7 @@
   "id": "valencia",
   "name": "Valencia",
   "nation": "Aragon",
-  "blurb": "Silk merchants haggle in the new Lonja, the finest exchange in the Mediterranean.",
+  "blurb": "Capital of the Kingdom of Valencia, richest city of the Crown of Aragon: silk, sugar and the new Llotja of the merchants.",
   "sells": [
    "silk",
    "oil",
@@ -139,10 +154,16 @@
    "coral": 1.3
   },
   "ships": [
+   "barca",
+   "bergantim",
    "lightCaravel",
-   "caravelaRedonda"
+   "barinel",
+   "caravelaRedonda",
+   "nau",
+   "galleon"
   ],
-  "big": false,
+  "big": true,
+  "kind": "capital",
   "town": [
    5901.0,
    -1038.0
@@ -168,9 +189,13 @@
    "cloth": 1.4
   },
   "ships": [
-   "lightCaravel"
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
   ],
   "big": false,
+  "kind": "port",
   "town": [
    6786.0,
    -1038.0
@@ -197,9 +222,13 @@
    "oil": 1.3
   },
   "ships": [
-   "lightCaravel"
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
   ],
   "big": false,
+  "kind": "port",
   "town": [
    4394.8,
    94.2
@@ -226,9 +255,13 @@
    "silk": 1.4
   },
   "ships": [
-   "lightCaravel"
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
   ],
   "big": false,
+  "kind": "port",
   "town": [
    3216.0,
    1110.0
@@ -254,17 +287,20 @@
    "fish": 1.3
   },
   "ships": [
+   "barca",
+   "bergantim",
    "lightCaravel",
-   "caravelaRedonda"
+   "barinel"
   ],
   "big": false,
+  "kind": "port",
   "town": [
-   925.0,
-   1001.7
+   930.9,
+   1029.0
   ],
   "dock": [
-   957.0,
-   1057.1
+   952.3,
+   1080.7
   ]
  },
  {
@@ -284,10 +320,13 @@
    "wine": 1.3
   },
   "ships": [
+   "barca",
+   "bergantim",
    "lightCaravel",
-   "caravelaRedonda"
+   "barinel"
   ],
   "big": false,
+  "kind": "port",
   "town": [
    1380.9,
    2371.6
@@ -295,6 +334,395 @@
   "dock": [
    1393.3,
    2325.3
+  ]
+ },
+ {
+  "id": "lagos",
+  "name": "Lagos",
+  "nation": "Portugal",
+  "blurb": "Seat of the governor of the Algarve. Prince Henry's caravels sailed from this bay for Guinea.",
+  "sells": [
+   "fish",
+   "salt",
+   "sugar"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "cloth": 1.4,
+   "iron": 1.3,
+   "leather": 1.2
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau",
+   "galleon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "radius": 140,
+  "town": [
+   3399.0,
+   -330.0
+  ],
+  "dock": [
+   3423.5,
+   -270.9
+  ]
+ },
+ {
+  "id": "barcelona",
+  "name": "Barcelona",
+  "nation": "Aragon",
+  "blurb": "Capital of the Principality of Catalonia. Galleys are built in the great Drassanes by the sea.",
+  "sells": [
+   "cloth",
+   "coral",
+   "wine",
+   "iron"
+  ],
+  "demand": {
+   "wool": 1.5,
+   "wheat": 1.4,
+   "sugar": 1.3,
+   "pepper": 1.4
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau",
+   "galleon",
+   "fusta",
+   "galley"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   6647.1,
+   -1627.6
+  ],
+  "dock": [
+   6692.4,
+   -1582.4
+  ]
+ },
+ {
+  "id": "algiers",
+  "name": "Algiers",
+  "nation": "Tlemcen",
+  "blurb": "White city of the Zayyanid coast, its harbour sheltered behind the Peñón islet. Corsairs and grain merchants alike.",
+  "sells": [
+   "wheat",
+   "leather",
+   "wool",
+   "dates"
+  ],
+  "demand": {
+   "cloth": 1.6,
+   "iron": 1.5,
+   "oil": 1.2,
+   "silk": 1.4
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "fusta",
+   "galley"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   6923.9,
+   -232.8
+  ],
+  "dock": [
+   6891.9,
+   -288.3
+  ]
+ },
+ {
+  "id": "tavira",
+  "name": "Tavira",
+  "nation": "Portugal",
+  "blurb": "The largest town of the Algarve, its salt pans and tuna fisheries supplying the garrisons in Africa.",
+  "sells": [
+   "salt",
+   "fish",
+   "dates"
+  ],
+  "demand": {
+   "cloth": 1.4,
+   "wheat": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   3695.0,
+   -342.7
+  ],
+  "dock": [
+   3727.0,
+   -287.2
+  ]
+ },
+ {
+  "id": "asilah",
+  "name": "Asilah",
+  "nation": "Portugal",
+  "blurb": "Walled Portuguese outpost on the Atlantic shore of Morocco, taken in 1471.",
+  "sells": [
+   "wheat",
+   "leather"
+  ],
+  "demand": {
+   "cloth": 1.6,
+   "wine": 1.4,
+   "iron": 1.5,
+   "oil": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   4171.6,
+   186.9
+  ],
+  "dock": [
+   4112.5,
+   162.4
+  ]
+ },
+ {
+  "id": "cartagena",
+  "name": "Cartagena",
+  "nation": "Castile",
+  "blurb": "A deep natural harbour that Castile's galleys use as their base against the corsairs.",
+  "sells": [
+   "wool",
+   "oil",
+   "salt"
+  ],
+  "demand": {
+   "cloth": 1.3,
+   "pepper": 1.4,
+   "sugar": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   5706.0,
+   -480.0
+  ],
+  "dock": [
+   5761.4,
+   -448.0
+  ]
+ },
+ {
+  "id": "oran",
+  "name": "Oran",
+  "nation": "Tlemcen",
+  "blurb": "The Kingdom of Tlemcen's window on the sea; caravans bring gold and grain down from the interior.",
+  "sells": [
+   "wheat",
+   "leather",
+   "dates"
+  ],
+  "demand": {
+   "cloth": 1.5,
+   "iron": 1.4,
+   "coral": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   5820.7,
+   102.7
+  ],
+  "dock": [
+   5788.7,
+   47.3
+  ]
+ },
+ {
+  "id": "lacoruna",
+  "name": "La Coruña",
+  "nation": "Castile",
+  "blurb": "Galician harbour under the old Roman tower of Hercules; wool from Castile sails north from here.",
+  "sells": [
+   "fish",
+   "wool",
+   "iron"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "oil": 1.4,
+   "salt": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   3480.0,
+   -2211.0
+  ],
+  "dock": [
+   3432.0,
+   -2294.1
+  ]
+ },
+ {
+  "id": "bilbao",
+  "name": "Bilbao",
+  "nation": "Castile",
+  "blurb": "Basque ironworks and shipwrights at the head of the ria; wool for Flanders, iron for everyone.",
+  "sells": [
+   "iron",
+   "wool",
+   "fish"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "oil": 1.5,
+   "salt": 1.3,
+   "sugar": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   5121.0,
+   -2178.0
+  ],
+  "dock": [
+   5096.2,
+   -2270.7
+  ]
+ },
+ {
+  "id": "santacruz",
+  "name": "Santa Cruz",
+  "nation": "Castile",
+  "blurb": "New Castilian settlement on Tenerife, founded at the end of the conquest in 1494, beneath the snows of Teide.",
+  "sells": [
+   "sugar",
+   "orchil"
+  ],
+  "demand": {
+   "cloth": 1.6,
+   "wine": 1.4,
+   "iron": 1.5,
+   "wheat": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   1105.0,
+   2288.9
+  ],
+  "dock": [
+   1133.0,
+   2240.4
+  ]
+ },
+ {
+  "id": "nazare",
+  "name": "Nazaré",
+  "nation": "Portugal",
+  "blurb": "Fishing village under a high headland. Boats are hauled up the beach by oxen.",
+  "sells": [
+   "fish",
+   "salt"
+  ],
+  "demand": {
+   "wheat": 1.3,
+   "cloth": 1.2
+  },
+  "ships": [
+   "barca"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   3279.0,
+   -1080.0
+  ],
+  "dock": [
+   3197.7,
+   -1113.7
+  ]
+ },
+ {
+  "id": "sines",
+  "name": "Sines",
+  "nation": "Portugal",
+  "blurb": "Small fishing harbour under its castle, birthplace of Vasco da Gama.",
+  "sells": [
+   "fish"
+  ],
+  "demand": {
+   "wheat": 1.3,
+   "wine": 1.2,
+   "iron": 1.2
+  },
+  "ships": [
+   "barca"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   3357.0,
+   -540.0
+  ],
+  "dock": [
+   3310.6,
+   -527.6
   ]
  }
 ]

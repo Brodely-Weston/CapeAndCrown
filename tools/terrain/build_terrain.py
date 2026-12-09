@@ -75,6 +75,30 @@ def bump(lon, lat, r, peak):
     return np.where(land, peak * k ** 1.6, 0)
 hgt += bump(-16.64, 28.27, 85, 160) + bump(-5.355, 36.14, 22, 45)
 
+# local landforms around towns, where the real ground differs from the generic rolling coast (ports_src "terrain"):
+#   ramp  — lower the ground to a gentle rise from the shore (salt flats of Tavira, Asilah's plain, Funchal's
+#           amphitheatre of lower slopes under Madeira's peaks)
+#   scale — soften the hills (the low Algarve coast at Lagos)
+#   steep — raise a steep slope (Porto climbing the Douro's bank)
+#   bump  — a rounded rise (Sines' castle hill);  cliff — a sea-cliff headland (Nazaré's Sítio)
+for p in json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json'))):
+    for op in p.get('terrain', []):
+        cx = (p['lon'] + op.get('dlon', 0.0) + 20) * LAND['K']; cz = -(p['lat'] + op.get('dlat', 0.0) - 36) * LAND['K']
+        R = float(op['r']); d = np.hypot(GX - cx, GZ - cz)
+        w = np.clip((R - d) / (R * 0.45), 0, 1); w = w * w * (3 - 2 * w)
+        sdl = np.maximum(sd, 0)
+        if op['op'] == 'ramp':
+            target = np.minimum(hgt, 1.6 + sdl * op['slope'] + sdl * sdl * op.get('curve', 0.0))   # curve: steepening uphill
+        elif op['op'] == 'scale':
+            target = np.where(hgt > 1.6, 1.6 + (hgt - 1.6) * op['k'], hgt)
+        elif op['op'] == 'steep':
+            target = np.maximum(hgt, np.minimum(op['max'], 1.6 + sdl * op['slope']))
+        elif op['op'] == 'bump':
+            k = np.clip(1 - d / R, 0, 1); target = hgt + op['h'] * k ** 1.5; w = np.ones_like(w)
+        elif op['op'] == 'cliff':
+            k = np.clip(1 - d / R, 0, 1) ** 0.6; target = hgt + op['h'] * k * np.clip(sdl / 6.0, 0, 1); w = np.ones_like(w)
+        hgt = np.where(land, hgt * (1 - w) + target * w, hgt)
+
 hgt = hgt.astype('<f4')
 # channel 2: signed distance to the coastline (m, positive inland) — drives coastal waves and foam
 coast = np.clip(sd, -1500, 1500).astype('<f4')
@@ -113,7 +137,8 @@ for p in ports:
                and hat(px - sa * 35, pz + ca * 35) < -1.5 and hat(px + sa * 35, pz - ca * 35) < -1.5:
                 dock = (px + ca * 20, pz + sa * 20); break
         if dock: break
-    q = {k: p[k] for k in ('id', 'name', 'nation', 'blurb', 'sells', 'demand', 'ships', 'big')}
+    q = {k: p[k] for k in ('id', 'name', 'nation', 'blurb', 'sells', 'demand', 'ships', 'big', 'kind') }
+    if 'radius' in p: q['radius'] = p['radius']
     q.update(town=[round(tx, 1), round(tz, 1)], dock=[round(dock[0], 1), round(dock[1], 1)])
     out.append(q)
 json.dump(out, open(os.path.join(ROOT, 'godot/data/ports.json'), 'w'), indent=1, ensure_ascii=False)

@@ -185,7 +185,7 @@ func _on_ship_selected(id: String) -> void:
 	Game.ship_type = id
 	ship.dock_at_port(_current_port)
 	_make_lantern()
-	hud.message("Now commanding: %s%s" % [ship.stats.name, " (stand-in model)" if ship.placeholder else ""])
+	hud.message("Now commanding: %s (%s)" % [ship.stats.name, World.ship_class_name(id)])
 
 
 ## Day/night from the shared game clock, greyed by the weather where the ship is; lightning flashes.
@@ -293,6 +293,13 @@ func _debug_tick() -> void:
 		else:
 			print("ROUNDTRIP back at sea: docked=%s port_screen=%s type=%s" % [ship.docked, port_screen.visible, ship.type_id])
 			get_tree().quit()
+	if _debug.has("berthcheck") and _frame == 5:
+		# every port: a berth for the largest hull, clear water, near its docking ring
+		for p in World.ports:
+			var b: Dictionary = World.find_berth(p, 40.0, 9.0)
+			var ring := Vector2(p.ring[0], p.ring[1])
+			print("BERTH %-10s %-8s blocked=%s ring_dist=%.0f" % [p.id, p.get("kind", "?"), World.hull_blocked(b.pos, b.heading, 40.0, 9.0), (b.pos as Vector2).distance_to(ring)])
+		get_tree().quit()
 	if _debug.has("steer"):
 		var f := _frame / 60.0
 		ship.turn_input = 1.0 if f > 10.0 and f < 11.0 else 0.0

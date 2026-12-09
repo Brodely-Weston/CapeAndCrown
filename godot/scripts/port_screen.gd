@@ -8,6 +8,7 @@ signal go_ashore
 
 var _title: Label
 var _nation: Label
+var _ship_info: Label
 var _blurb: Label
 var _ships_row: HFlowContainer
 var _ashore: Button
@@ -44,7 +45,7 @@ func _ready() -> void:
 	_ashore.pressed.connect(func(): close(); go_ashore.emit())
 	v.add_child(_ashore)
 	v.add_child(HSeparator.new())
-	_label(v, 14, Color(0.17, 0.12, 0.07)).text = "Handling test — try each hull type (stand-in caravel model, scaled to size):"
+	_label(v, 14, Color(0.17, 0.12, 0.07)).text = "Handling test — try any hull type:"
 	_ships_row = HFlowContainer.new()
 	_ships_row.add_theme_constant_override("h_separation", 6)
 	_ships_row.add_theme_constant_override("v_separation", 6)
@@ -52,11 +53,13 @@ func _ready() -> void:
 	for id in World.ships:
 		var b := Button.new()
 		var st: Dictionary = World.ships[id]
-		b.text = "%s%s" % [st.name, "  (oars)" if float(st.oar_speed) > 0 else ""]
+		b.text = "%s  ·  %s%s" % [st.name, World.ship_class_name(id), "  (oars)" if float(st.oar_speed) > 0 else ""]
+		b.tooltip_text = World.ship_summary(id)
 		b.toggle_mode = true
 		b.set_meta("id", id)
 		b.pressed.connect(func(): _select(id))
 		_ships_row.add_child(b)
+	_ship_info = _label(v, 14, Color(0.17, 0.12, 0.07))
 	var btn := Button.new()
 	btn.text = "⚓  Set Sail"
 	btn.custom_minimum_size = Vector2(0, 48)
@@ -77,18 +80,21 @@ func _label(parent: Node, size: int, col: Color) -> Label:
 func _select(id: String) -> void:
 	for b in _ships_row.get_children():
 		b.button_pressed = b.get_meta("id") == id
+	_ship_info.text = World.ship_summary(id)
 	ship_selected.emit(id)
 
 
 func open(port: Dictionary, current_type: String) -> void:
 	_title.text = port.name
-	_nation.text = String(port.nation).to_upper()
+	var kind: String = port.get("kind", "port")
+	_nation.text = "%s  ·  %s" % [String(port.nation).to_upper(), {"capital": "capital city", "port": "port town", "village": "fishing village"}.get(kind, kind).to_upper()]
 	_blurb.text = port.blurb
 	var walkable: bool = Game.has_town(port.id)
 	_ashore.disabled = not walkable
 	_ashore.text = "Go Ashore" if walkable else "Go Ashore  (this town isn't built yet)"
 	for b in _ships_row.get_children():
 		b.button_pressed = b.get_meta("id") == current_type
+	_ship_info.text = World.ship_summary(current_type) if World.ships.has(current_type) else ""
 	visible = true
 
 

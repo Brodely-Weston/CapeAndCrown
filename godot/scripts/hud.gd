@@ -186,7 +186,7 @@ func _process(_delta: float) -> void:
 	for i in 3:
 		var fill := clampf(ship.sail_set * 3.0 - i, 0.0, 1.0)
 		_pips[i].color = Color(1, 1, 1, 0.15).lerp(INK, fill) if ship.sail > i else Color(1, 1, 1, 0.15).lerp(Color(INK, 0.6), fill)
-	_lbl_ship.text = ship.stats.name + ("  (stand-in model)" if ship.placeholder else "")
+	_lbl_ship.text = "%s  ·  %s" % [ship.stats.name, World.ship_class_name(ship.type_id)]
 	_oars_box.visible = ship.oar_speed > 0.0
 	_lbl_oars.text = ("Rowing" if ship.rowing else "Shipped") + ("  · tired" if ship.stamina < 0.25 else "")
 	_stamina.value = ship.stamina

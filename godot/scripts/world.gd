@@ -25,6 +25,7 @@ var z0 := 0.0
 var height_texture: ImageTexture       # RG float: height, coast distance (for shaders)
 var ports: Array = []
 var ships: Dictionary = {}
+var ship_classes: Dictionary = {}   # adventure / cargo / combat / courier (data/ship_classes.json)
 var wind_base := 0.0
 var obstacles: Array = []              # harbour structures: {c: Vector2, ax: Vector2, he: Vector2}
 
@@ -36,6 +37,7 @@ func _ready() -> void:
 	ports = JSON.parse_string(FileAccess.get_file_as_string("res://data/ports.json"))
 	ships = JSON.parse_string(FileAccess.get_file_as_string("res://data/ships.json"))
 	ships.erase("_doc")
+	ship_classes = JSON.parse_string(FileAccess.get_file_as_string("res://data/ship_classes.json"))
 
 
 func _process(delta: float) -> void:
@@ -168,6 +170,20 @@ static func compass_name(deg: float) -> String:
 
 func latitude(z: float) -> float:
 	return 36.0 - z / DEG
+
+
+## "Adventure", "Cargo", ... for a ship type.
+func ship_class_name(id: String) -> String:
+	var c: String = ships.get(id, {}).get("class", "adventure")
+	return ship_classes.get(c, {}).get("name", c.capitalize())
+
+
+## One line of a ship type's numbers, for menus.
+func ship_summary(id: String) -> String:
+	var st: Dictionary = ships[id]
+	return "%s  ·  %s\nDurability %d   Hold %d   Guns %d   Speed %.1f kn%s\nCrew %d–%d   Price %d ducats" % [st.name, ship_class_name(id),
+		int(st.hull_hp), int(st.cargo), int(st.cannons), float(st.speed) * 0.5,
+		("   Oars %.1f kn" % (float(st.oar_speed) * 0.5)) if float(st.oar_speed) > 0 else "", int(st.crew_min), int(st.crew_max), int(st.price)]
 
 
 func port_by_id(id: String) -> Dictionary:

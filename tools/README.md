@@ -58,6 +58,10 @@ Synthesises `godot/assets/audio/rain_loop.wav`, `wind_loop.wav` and `thunder_0..
 Draws `godot/assets/textures/flags/royal_arms.png`, `order_of_christ.png` and `pennant.png` (numpy + Pillow).
 Godot puts them on each ship's `Flag`, `Ensign` and `Pennant*` meshes.
 
+## `data/build_ship_stats.py` — ship classes and stats
+Writes `godot/data/ships.json` and `godot/data/ship_classes.json` from each hull's size and class
+(adventure, cargo, combat, courier). Edit the `HULLS` or `CLASSES` tables at the top and re-run.
+
 ## `terrain/build_terrain.py` — heightmap, coast distance and ports
 Turns the coastline polygons in `terrain/land.json` into `godot/data/terrain.dat` (height + coast distance)
 and places each port's town and dock (`godot/data/ports.json`, from `terrain/ports_src.json`).
