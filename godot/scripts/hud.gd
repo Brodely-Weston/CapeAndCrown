@@ -233,6 +233,14 @@ func _draw_minimap() -> void:
 		if Rect2(Vector2.ZERO, s).has_point(q):
 			_minimap.draw_circle(q, 5, Color(1, 0.88, 0.45))
 			_minimap.draw_string(ThemeDB.fallback_font, q + Vector2(8, 5), p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	# merchant fleets: a small sail mark per fleet, tinted by nation
+	for fl in Merchants.fleets:
+		var fq: Vector2 = to_px.call(fl.pos.x, fl.pos.y)
+		if Rect2(Vector2.ZERO, s).has_point(fq):
+			var col: Color = {"Portugal": Color(1, 1, 1), "Castile": Color(1.0, 0.75, 0.3), "Aragon": Color(1.0, 0.9, 0.3)}.get(fl.nation, Color(1.0, 0.45, 0.4))
+			var hd := Vector2(-sin(fl.heading), -cos(fl.heading))
+			var hr := Vector2(-hd.y, hd.x)
+			_minimap.draw_colored_polygon(PackedVector2Array([fq + hd * 5, fq - hd * 4 + hr * 3, fq - hd * 4 - hr * 3]), col)
 	var f := Vector2(-sin(ship.heading), -cos(ship.heading))
 	var r := Vector2(-f.y, f.x)
 	var c := s / 2

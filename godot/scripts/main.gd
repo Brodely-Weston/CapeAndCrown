@@ -17,6 +17,7 @@ var _stream_t := 0.0
 var _debug := {}
 var _frame := 0
 var fx: WeatherFX
+var npcs: Node3D
 var _env: Environment
 var _cloud_mat: ShaderMaterial
 var _lantern: OmniLight3D
@@ -38,6 +39,10 @@ func _ready() -> void:
 	fx = WeatherFX.new()
 	add_child(fx)
 	fx.setup(rig.cam, false)
+	npcs = preload("res://scripts/npc_ships.gd").new()
+	npcs.name = "NpcShips"
+	add_child(npcs)
+	npcs.camera = rig.cam
 	var lisbon := World.port_by_id(Game.port_id)
 	if lisbon.is_empty():
 		lisbon = World.port_by_id("lisbon")
@@ -293,6 +298,28 @@ func _debug_tick() -> void:
 		else:
 			print("ROUNDTRIP back at sea: docked=%s port_screen=%s type=%s" % [ship.docked, port_screen.visible, ship.type_id])
 			get_tree().quit()
+	if _debug.has("fleet") and _frame == 2:
+		# a merchant fleet weighing anchor next to us: --fleet=kind[,ships]
+		var fa: PackedStringArray = String(_debug.fleet).split(",")
+		var df: Dictionary = Merchants.debug_fleet_from(_current_port.id, fa[0], int(fa[1]) if fa.size() > 1 else 0)
+		if not df.is_empty() and _debug.has("fleetport"):
+			df.to = _current_port.id
+			Merchants._enter_port(df)
+		if not df.is_empty() and _debug.has("fleetahead"):
+			for k in int(_debug.fleetahead):
+				Merchants._sail(df, 0.25)
+		if not df.is_empty() and _debug.has("fleetfollow"):
+			# park our ship abeam of the fleet's middle, to look at it
+			var poses: Array = Merchants.ship_poses(df)
+			var mid: Vector2 = poses[poses.size() / 2][0]
+			var hd: float = poses[poses.size() / 2][1]
+			var abeam := Vector2(-cos(hd), sin(hd)) * float(_debug.fleetfollow)
+			ship.position = Vector3(mid.x + abeam.x, 0.0, mid.y + abeam.y)
+			ship.heading = hd
+			ship.rotation.y = hd
+	if _debug.has("npclog") and _frame % 120 == 1:
+		for f in Merchants.fleets:
+			print("FLEET %2d %-9s %-9s %d ships %-5s %-10s -> %-10s pos=(%.0f,%.0f) seg=%d/%d spd=%.1f" % [f.id, f.nation, f.kind, (f.types as Array).size(), f.state, f.from, f.to, f.pos.x, f.pos.y, f.seg, (f.path as PackedVector2Array).size(), f.speed])
 	if _debug.has("berthcheck") and _frame == 5:
 		# every port: a berth for the largest hull, clear water, near its docking ring
 		for p in World.ports:

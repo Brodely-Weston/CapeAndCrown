@@ -8,6 +8,8 @@ Tidewake — Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495–15
   order_of_christ.png  stern ensign: the red cross of the Order of Christ, with its white core, on white —
                        the flag of the Discoveries, flown as a naval flag and painted on the sails
   pennant.png          long masthead pennants: the Cross of Christ at the hoist, white fly edged in red
+  castile.png, aragon.png, maghreb.png   flags for foreign merchantmen (Castile quartered castles and lions;
+                       Aragon's red pales on gold; a plain red banner for the Maghrebi kingdoms)
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
 import os
@@ -122,4 +124,50 @@ def pennant():
     save('pennant.png', a, w, h)
 
 
-royal_arms(); order_of_christ(); pennant()
+def castile():
+    """Crown of Castile: quartered — gold castle on red, purple lion on white."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    PURPLE = np.array([0.45, 0.12, 0.40])
+    q = [(0, 0), (1, 1)]
+    for (qi, qj) in ((0, 0), (1, 1), (0, 1), (1, 0)):
+        x0, y0 = qi * w / 2, qj * h / 2
+        m = (xx >= x0) & (xx < x0 + w / 2) & (yy >= y0) & (yy < y0 + h / 2)
+        if qi == qj:
+            a[m] = RED
+            castle(a, xx, yy, x0 + w / 4, y0 + h / 4 + h * 0.04, h * 0.26)
+        else:
+            a[m] = WHITE
+            cx, cy = x0 + w / 4, y0 + h / 4
+            body = ((xx - cx) / (h * 0.16)) ** 2 + ((yy - cy - h * 0.02) / (h * 0.08)) ** 2 < 1
+            head = (xx - (cx + h * 0.12)) ** 2 + (yy - (cy - h * 0.08)) ** 2 < (h * 0.055) ** 2
+            legs = np.zeros_like(body)
+            for lx in (-0.1, -0.03, 0.06, 0.12):
+                legs |= (np.abs(xx - (cx + lx * h)) < h * 0.018) & (yy > cy) & (yy < cy + h * 0.14)
+            tail = (np.abs(xx - (cx - h * 0.2)) < h * 0.015) & (yy > cy - h * 0.14) & (yy < cy)
+            crown = (np.abs(xx - (cx + h * 0.12)) < h * 0.04) & (yy > cy - h * 0.16) & (yy < cy - h * 0.12)
+            a[body | head | legs | tail] = PURPLE
+            a[crown] = GOLD
+    save('castile.png', a, w, h)
+
+
+def aragon():
+    """Crown of Aragon: four red pales on gold."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = GOLD
+    for k in range(4):
+        y0 = h * (1 + 2 * k) / 9
+        a[(yy >= y0) & (yy < y0 + h / 9)] = RED
+    save('aragon.png', a, w, h)
+
+
+def maghreb():
+    """Plain red banner, as flown by the Maghrebi kingdoms' ships (Wattasid Morocco, Zayyanid Tlemcen)."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = RED * 0.95
+    save('maghreb.png', a, w, h)
+
+
+royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb()

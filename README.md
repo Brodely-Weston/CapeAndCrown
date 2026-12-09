@@ -159,4 +159,25 @@ tools/            content generators (Blender model script, terrain builder)
     | War Galley | Combat | 292 | 108 | 18 | 9.6 (oars 7.0) | 130–216 |
 
     The HUD and port screen show each ship's class, and the port screen lists its numbers.
+  - **1.14 — Merchant fleets:** sixteen merchant fleets (autoload `Merchants`, `scripts/merchants.gd`) sail between
+    the 22 ports, from a lone barca to five naus, the largest cargo hull. Fleet kinds follow the trade of c. 1500 —
+    mostly bulk staples in small hulls, with rarer sugar convoys and carrack fleets between the capitals:
+
+    | Kind | Share | Ships | Carries (picks routes by) |
+    |---|---|---|---|
+    | Coastal trader | 30 % | 1 barca / light caravel / barinel | fish, salt, wine, oil — short hops |
+    | Caravel convoy | 20 % | 2–3 caravels | wine, oil, cloth, wool, leather |
+    | Salt and grain coasters | 14 % | 1–2 barinels | salt, wheat, fish |
+    | Grain fleet | 12 % | 2–4 caravela redondas / naus | wheat from Morocco, Andalusia, Tlemcen |
+    | Biscay wool and iron fleet | 8 % | 1–3 naus, barinels, caravels | iron, wool |
+    | Sugar convoy | 8 % | 2–4 caravela redondas / naus | sugar and orchil from the islands |
+    | Carrack fleet | 8 % | 3–5 naus | pepper, cloth, silk, coral — capital to capital |
+
+    A fleet sails from a port that sells its goods to one that wants them (read from `data/ports.json`; nothing
+    about prices or stock changes), along a sea route found over the map and pulled taut, the other ships in line
+    astern on the leader's track. Speed follows the wind for the slowest hull (they tack rather than stop). In
+    port they lie at anchor in the roads, sails furled, then sail on. They keep sailing while you are ashore.
+    Ships fly their nation's colours (Castile, Aragon, the Maghrebi kingdoms; only Portuguese sails carry the
+    Cross of Christ). Near a fleet a label names it, its ships and destination; the minimap shows fleets as small
+    marks. `godot/tests/merchants_test.gd` runs an hour of traffic headlessly.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.
