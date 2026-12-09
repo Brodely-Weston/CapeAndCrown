@@ -21,6 +21,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tw_common import *
+from ship_rig import Rig
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 OUTDIR, ONLY, PREVIEW = 'ships', None, None
@@ -450,15 +451,27 @@ def build(key, sp):
             pr.lathe((x, H.y(0.0) - 0.3, H.sheer(0) + 1.6), [(0.001, 0), (0.12, 0), (0.15, 0.35), (0.001, 0.45)], GLASS, 6)
 
     # ---- masts and sails
-    flag_tops = []
-    lateens = [md for md in sp['masts'] if md['kind'] == 'lateen']
-    first_lateen = max(lateens, key=lambda m: m['t'])['name'] if lateens else None
-    for md in sp['masts']:
+    # Every yard is sized and every sail cut so that nothing can foul when braced round: a lateen yard never
+    # reaches the next mast, every sail's foot clears whatever deck it can swing over by head height, and the
+    # running rigging is live (ship_rig.py / scripts/ship_ropes.gd).
+    rg = Rig(root, M, ROPE, SPAR, DARK, IRON)
+    masts = sorted(sp['masts'], key=lambda m: m['t'])
+    flag_tops = []           # (world point, parent, local point)
+    lateens = [md for md in masts if md['kind'] == 'lateen']
+    first_lateen = lateens[-1]['name'] if lateens else None
+    squares = [md for md in masts if md['kind'] == 'square']
+    def max_deck(t0, t1):
+        return max(H.deck_z(min(0.999, max(0.001, t0 + (t1 - t0) * k / 24))) for k in range(25))
+    def rail_pt(t, sx, up=0.15, inset=0.12):
+        t = min(0.99, max(0.02, t)); z = H.sheer(t)
+        return Vector((sx * (H.edge_x(t, z - 0.01) - inset), H.y(t), z + up))
+    for md in masts:
         t = md['t']; y = H.y(t); foot = H.deck_z(t); h, r0, rake = md['h'], md['r0'], md['rake']
         top = Vector((0, y + h * math.sin(rake), foot + h * math.cos(rake)))
         axis = (top - Vector((0, y, foot))).normalized()
         hb.cyl((0, y, foot - 0.05), tuple(top), r0, r0 * 0.6, SPAR, 12)
         hb.cyl((0, y, foot), (0, y, foot + 0.18), r0 * 1.7, r0 * 1.5, DARK, 12)
+        rg.line((0, y, foot), top, r0 + 0.06, 'mast')
         for k in range(int(h / 2.8)):
             c = Vector((0, y, foot)) + axis * (1.2 + k * 0.55); rr = r0 * (1 - (c.z - foot) / h * 0.4) + 0.025
             hb.torus(tuple(c), rr, 0.03, ROPE, 12, 4, rot=(rake, 0, 0))
@@ -474,99 +487,105 @@ def build(key, sp):
             mast_top = Vector((0, ty, zt + md['topmast']))
             hb.cyl((0, ty, zt - 0.6), tuple(mast_top), r0 * 0.55, r0 * 0.35, SPAR, 10)
             hb.box((0, ty - 0.05, mast_top.z - 0.25), (r0 * 1.5, r0 * 1.5, 0.5), DARK)
-        flag_tops.append(mast_top)
-        # shrouds with deadeyes and ratlines
-        n_sh = 2 + int(h / 6)
+            rg.line((0, ty, zt - 0.6), mast_top, r0 * 0.55 + 0.06, 'mast')
+            rg.line((-rt, ty, zt + 0.3), (rt, ty, zt + 0.3), 0.32, 'top')          # the top itself, as two crossed bars
+            rg.line((0, ty - rt, zt + 0.3), (0, ty + rt, zt + 0.3), 0.32, 'top')
+        # shrouds with deadeyes and ratlines, one mesh per side
+        n_sh = 2 + int(h / 6); bottoms = {1: [], -1: []}
         for sd in (1, -1):
-            pts = []
             for k in range(n_sh):
                 tt = t - 0.012 - k * (0.5 / L * 1.2)
                 if galley:
                     bot = Vector((sd * (ap if 0.1 < tt < 0.88 else H.half_beam(tt) + 0.1), H.y(tt), zap if 0.1 < tt < 0.88 else H.sheer(tt)))
                 else:
                     hp_ = H.hull_pt(tt, 0.9); bot = Vector(((hp_.x + 0.38) * sd, hp_.y, hp_.z + 0.05))
-                hi = Vector((0.12 * sd, top.y - 0.1, top.z - 0.8))
-                mid = bot + (hi - bot) * 0.1
-                rig.cyl(tuple(hi), tuple(mid), 0.03, 0.03, ROPE, 5, False)
-                for o in (-0.05, 0.05): rig.cyl((mid.x + o, mid.y, mid.z), (bot.x + o, bot.y, bot.z), 0.012, 0.012, ROPE, 4, False)
-                pr.lathe(tuple(mid), [(0.001, -0.14), (0.08, -0.08), (0.09, 0), (0.08, 0.08), (0.001, 0.14)], DARK, 6)
-                pts.append((mid, hi))
-            if not galley and n_sh >= 3:                                # ratlines: rope steps across the shrouds
-                for q in range(1, int((top.z - pts[0][0].z) / 0.45)):
-                    f = q * 0.45 / (top.z - pts[0][0].z)
-                    if f > 0.85: break
-                    for k in range(n_sh - 1):
-                        a_ = pts[k][0] + (pts[k][1] - pts[k][0]) * f; b_ = pts[k + 1][0] + (pts[k + 1][1] - pts[k + 1][0]) * f
-                        rig.cyl(tuple(a_), tuple(b_), 0.01, 0.01, ROPE, 3, False)
-        # stays: forward to the next mast's foot, the stem or the bowsprit
-        ahead = [m for m in sp['masts'] if m['t'] > t]
-        if ahead:
-            m2 = min(ahead, key=lambda m: m['t']); sp_to = (0, H.y(m2['t']) + 0.3, H.deck_z(m2['t']) + 1.2)
-        elif 'bowsprit' in sp:
-            sp_to = (0, bow_y + sp['bowsprit']['len'] * 0.7 * math.cos(sp['bowsprit']['ang']), H.sheer(1) + sp['bowsprit']['len'] * 0.7 * math.sin(sp['bowsprit']['ang']))
-        else:
-            sp_to = (0, bow_y + 0.1, H.sheer(1) + 0.3)
-        rig.cyl(tuple(top - Vector((0, 0, 0.6))), sp_to, 0.035, 0.035, ROPE, 5, False)
+                bottoms[sd].append(bot)
+        rg.shrouds(md['name'], top, bottoms, ratlines=not galley)
+        # stays: square masts only (lateen masts were stayed by their shrouds and halyard), forward to the next
+        # square mast's foot, the bowsprit or the stem
+        if md['kind'] == 'square':
+            ahead_sq = [m for m in squares if m['t'] > t]
+            if ahead_sq:
+                m2 = ahead_sq[0]; st_to = Vector((0, H.y(m2['t']) + 0.3, H.deck_z(m2['t']) + 1.2))
+            elif 'bowsprit' in sp:
+                st_to = Vector((0, bow_y + sp['bowsprit']['len'] * 0.55 * math.cos(sp['bowsprit']['ang']) - 1.2, H.sheer(1) - 0.3 + sp['bowsprit']['len'] * 0.55 * math.sin(sp['bowsprit']['ang'])))
+            else:
+                st_to = Vector((0, bow_y + 0.1, H.sheer(1) + 0.3))
+            rg.stay(rig, top - Vector((0, 0, 0.6)), st_to)
+        others = [H.y(m['t']) for m in masts if m is not md]
+        ahead = min([yy - y for yy in others if yy > y], default=None)
+        behind = min([y - yy for yy in others if yy < y], default=None)
 
         if md['kind'] == 'lateen':
+            ang = 0.95; cosA = math.cos(ang)
             attach = Vector((0, y + h * 0.8 * math.sin(rake), foot + h * 0.8 * math.cos(rake)))
-            piv = empty('Pivot_' + md['name'], tuple(attach), root)
-            ang = 0.95; Rinv = Matrix.Rotation(ang, 3, 'X')
-            to_local = lambda p, attach=attach, Rinv=Rinv: Rinv @ (Vector(p) - attach)
-            Ly = md['yard']; yf, ya = Ly * 0.45, -Ly * 0.55
-            yd = MB()
-            yd.cyl((0, yf, 0), (0, yf - Ly * 0.62, 0), 0.05 + 0.002 * Ly, 0.1 + 0.002 * Ly, SPAR, 10)
-            yd.cyl((0.1, ya + Ly * 0.62, 0.05), (0.1, ya, 0.05), 0.09 + 0.002 * Ly, 0.04, SPAR, 10)
-            for i in range(9): yd.torus((0.05, yf - Ly * 0.38 - i * Ly * 0.028, 0.02), 0.15 + 0.003 * Ly, 0.03, ROPE, 10, 4, rot=(math.pi / 2, 0, 0))
-            yd.torus((-0.05, 0, 0.1), r0 * 1.3, 0.05, ROPE, 12, 5, rot=(0, math.pi / 2, 0))
-            tl = to_local(top)
-            for o in (-0.06, 0.06): yd.cyl((o, 0.4, 0.1), (tl.x + o, tl.y, tl.z - 0.4), 0.03, 0.03, ROPE, 5, False)
-            yd.lathe((0, 0.45, 0.25), [(0.001, -0.18), (0.1, -0.1), (0.11, 0), (0.1, 0.1), (0.001, 0.18)], DARK, 6)
-            tack = (0, bow_y + 0.15, H.sheer(1) + 0.4) if md['name'] == first_lateen else (0, y + Ly * 0.3, H.deck_z(min(0.99, H.t_of(y + Ly * 0.3))) + 1.0)
-            tk = to_local(tack); yd.cyl((0, yf - 0.1, -0.05), tuple(tk), 0.03, 0.03, ROPE, 5, False)
-            for sx in (-1, 1):
-                q = to_local((sx * B * 0.32, -L / 2 + 0.8, H.sheer(0.05) + 0.1)); yd.cyl((0, ya + 0.5, 0), tuple(q), 0.02, 0.02, ROPE, 4, False)
-            yo = yd.build('Yard_' + md['name'], M, piv); yo.rotation_euler = (-ang, 0, 0)
-            clew_y = y - Ly * 0.3; clew_z = H.deck_z(max(0.0, H.t_of(clew_y))) + 0.6
-            cl = to_local((0, clew_y, clew_z))
-            Tp, Pp, Cp = Vector((0, yf - 0.25, -0.12)), Vector((0, ya + 0.3, -0.12)), Vector((0, cl.y, cl.z))
-            N = 26; size = (Tp - Pp).length
-            ymin, ymax = min(Tp.y, Pp.y, Cp.y), max(Tp.y, Pp.y, Cp.y); span = max(ymax - ymin, -Cp.z + 0.2)
-            UV = lambda p: ((p.y - ymin) / span, 1 + p.z / span)
-            sm = MB(); idx = {}
-            for i in range(N + 1):
-                for j in range(N + 1 - i):
-                    a, b = i / N, j / N; c = 1 - a - b
-                    p = Tp * a + Pp * b + Cp * c
-                    p.x += 27 * a * b * c * size * 0.075 + math.sin(math.pi * (1 - c)) * c * 0.03 * size
-                    p.x += 0.04 * math.sin(a * 23 + b * 7) * (1 - c)
-                    idx[(i, j)] = sm.add_v(p)
-            for i in range(N):
-                for j in range(N - i):
-                    tri = [idx[(i, j)], idx[(i + 1, j)], idx[(i, j + 1)]]; sm.face(tri, [UV(sm.v[k]) for k in tri], 0)
-                    if j < N - i - 1:
-                        tri = [idx[(i + 1, j)], idx[(i + 1, j + 1)], idx[(i, j + 1)]]; sm.face(tri, [UV(sm.v[k]) for k in tri], 0)
-            img, nimg = lateen_tex('sail_' + md['name'].lower(), [UV(Tp), UV(Pp), UV(Cp)], cross=md['name'] == first_lateen or md['name'] == 'Main')
-            smat = material('Sail_' + md['name'], img=img, normal=nimg, normal_strength=0.5, rough=1)
-            for (p, q) in ((Tp, Cp), (Cp, Pp)): sm.cyl((0.02, p.y, p.z), (0.02, q.y, q.z), 0.025, 0.025, 1, 4, False)
-            sh = to_local((1.0, clew_y + 0.2, clew_z - 0.4)); sm.cyl((0.05, Cp.y, Cp.z), tuple(sh), 0.02, 0.02, 1, 4, False)
-            so = sm.build('Sail_' + md['name'], [smat, M[ROPE]], piv, smooth=True); so.rotation_euler = (-ang, 0, 0)
+            Ly = md['yard']
+            reach_f = (ahead - 1.4) if ahead is not None else (bow_y + 0.8 - attach.y)
+            reach_a = (behind - 1.4) if behind is not None else (attach.y + L / 2 + 0.8)
+            yf = min(Ly * 0.45, reach_f / cosA); ya = min(Ly * 0.55, reach_a / cosA)
+            Rm = Matrix.Rotation(-ang, 3, 'X'); off = r0 + 0.1 + 0.002 * (yf + ya) + 0.06; O = Vector((off, 0, 0))
+            Tp = attach + O + Rm @ Vector((0, yf - 0.25, -0.12))
+            if md['name'] == first_lateen:
+                tack = Vector((0, bow_y + 0.15, max(H.sheer(1) + 0.4, H.deck_z(0.97) + 2.0)))
+            else:
+                ty_ = attach.y + min(Ly * 0.3, (ahead or 99.0) - 1.6); tack = Vector((0, ty_, H.deck_z(H.t_of(ty_)) + 1.2))
+            cy = attach.y - min(Ly * 0.3, reach_a - 0.4)
+            # the foot must clear, by head height, every deck it can swing over
+            cz = H.deck_z(H.t_of(cy)) + 2.0
+            for k in range(1, 21):
+                f = k / 20; py = Tp.y + (cy - Tp.y) * f
+                r = abs(py - attach.y) + 0.5
+                req = max_deck(H.t_of(attach.y - r), H.t_of(attach.y + r)) + 2.0
+                cz = max(cz, (req - Tp.z * (1 - f)) / f)
+            clew = Vector((0, cy, cz))
+            qt = H.t_of(min(cy - 1.5, attach.y - 1.0))
+            sheets = [rail_pt(qt, sx) for sx in (-1, 1)]
+            vangs = [rail_pt(0.04, sx, 0.3) for sx in (-1, 1)]
+            cross = md['name'] == first_lateen or md['name'] == 'Main'
+            nm = md['name']
+            yo, so = rg.lateen(nm, attach, top, ang, yf, ya, r0, tack, clew, sheets, vangs,
+                               lambda corners, nm=nm, cross=cross: lateen_tex('sail_' + nm.lower(), corners, cross=cross))
+            peak_local = Vector((0.1, -ya + 0.35, 0.2))
+            stf = MB(); stf.cyl(tuple(peak_local), tuple(peak_local + Vector((0, 0, 1.4))), 0.03, 0.03, SPAR, 5)
+            stf.build('FlagStaff_' + nm, M, yo)
+            flag_tops.append((attach + O + Rm @ (peak_local + Vector((0, 0, 1.4))), yo, peak_local + Vector((0, 0, 1.0))))
         else:
-            sails = [(md['name'], foot + h * 0.82, md['course'], md['drop'], True)]
+            zy = foot + h * 0.82
+            yp = y + (zy - foot) * math.tan(rake) + r0 + 0.12
+            lim = 0.55
+            reach = md['course'] / 2 * math.sin(lim)
+            req = max_deck(H.t_of(yp - reach - 0.3), H.t_of(yp + reach + 0.9)) + max(sp['bulwark'] + 0.6, 2.0)
+            drop = min(md['drop'], zy - 0.12 - req)
+            tb = H.t_of(yp - md['course'] * 0.45)
+            braces = {sx: rail_pt(tb, sx, 0.25) for sx in (-1, 1)}
+            sheets = {sx: rail_pt(H.t_of(yp - 2.5), sx, 0.1) for sx in (-1, 1)}
+            key = (True, True)
+            if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_11', cross=True, bonnet=True)
+            cyo, cso = rg.square(md['name'], (0, yp, zy), md['course'], drop, True, top, braces, sheets, _SQ_TEX[key], lim)
             if md.get('top'):
-                zt = foot + h * 0.93
-                sails.append((md['name'] + 'Top', zt + md['topmast'] * 0.82, md['topsail'], md['topmast'] * 0.82 - 0.7, False))
-            for (nm, zy, w, drop, course) in sails:
-                yy_ = y + (zy - foot) * math.tan(rake) + r0 + 0.12
-                square_sail(nm, (0, yy_, zy), w, drop, course, M, root, ROPE, SPAR)
+                zt = foot + h * 0.93; zy2 = zt + md['topmast'] * 0.82
+                yp2 = y + (zy2 - foot) * math.tan(rake) + r0 + 0.12
+                key2 = (False, False)
+                if key2 not in _SQ_TEX: _SQ_TEX[key2] = square_tex('sail_sq_00', cross=False, bonnet=False)
+                tb2 = H.t_of(yp2 - md['topsail'] * 0.9)
+                braces2 = {sx: rail_pt(tb2, sx, 0.3) for sx in (-1, 1)}
+                csheets = {sx: Vector((sx * (md['course'] / 2 - 0.2), 0, 0.05)) for sx in (-1, 1)}
+                rg.square(md['name'] + 'Top', (0, yp2, zy2), md['topsail'], md['topmast'] * 0.82 - 0.95, False, mast_top, braces2, csheets,
+                          _SQ_TEX[key2], lim, sheet_parent=cyo)
+            flag_tops.append((mast_top + Vector((0, 0, 1.4)), root, mast_top + Vector((0, 0, 1.0))))
+            rig.cyl(tuple(mast_top + Vector((0, 0, -0.1))), tuple(mast_top + Vector((0, 0, 1.4))), 0.03, 0.03, SPAR, 5)
     # bowsprit and spritsail
     if 'bowsprit' in sp:
         bs = sp['bowsprit']; ba = bs['ang']; s0 = Vector((0, bow_y - 1.2, H.sheer(1) - 0.3))
         tip = s0 + Vector((0, math.cos(ba), math.sin(ba))) * bs['len']
         hb.cyl(tuple(s0), tuple(tip), 0.22, 0.1, SPAR, 10)
+        rg.line(s0, tip, 0.25, 'sprit')
         sp_pt = s0 + (tip - s0) * 0.78 + Vector((0, 0, -0.25))
-        square_sail('SqSprit', tuple(sp_pt), bs['sprit'], bs['sprit'] * 0.48, False, M, root, ROPE, SPAR, cross=False)
-        rig.cyl(tuple(tip), (0, bow_y + 0.2, H.keel_z(1) + 0.4), 0.03, 0.03, ROPE, 4, False)      # bobstay
+        key = (False, False)
+        if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_00', cross=False, bonnet=False)
+        braces = {sx: rail_pt(0.96, sx, 0.4) for sx in (-1, 1)}
+        sheets = {sx: rail_pt(0.92, sx, 0.2) for sx in (-1, 1)}
+        rg.square('SqSprit', sp_pt, bs['sprit'], bs['sprit'] * 0.48, False, None, braces, sheets, _SQ_TEX[key], 0.0)
     # flags: big flag and pennant at the tallest masthead, small flags on the others, ensign at the stern
     fmat = material('Flag', img=flag_tex(), rough=1); pmat = material('Pennant', img=pennant_tex(), rough=1)
     def flag_plane(name, w, h, mat, parent, taper=0.0, seg=12, z0=0.0):
@@ -576,11 +595,10 @@ def build(key, sp):
             rows.append([(x, 0, z0 - hh / 2), (x, 0, z0 + hh / 2)])
         f.grid(rows, 0, uvs=lambda i, j: [(i / seg, j), ((i + 1) / seg, j), ((i + 1) / seg, j + 1), (i / seg, j + 1)])
         return f.build(name, [mat], parent)
-    order = sorted(range(len(flag_tops)), key=lambda i: -flag_tops[i].z)
+    order = sorted(range(len(flag_tops)), key=lambda i: -flag_tops[i][0].z)
     for rank, i in enumerate(order):
-        tp_ = flag_tops[i]; sc = 0.6 + 0.03 * L
-        rig.cyl(tuple(tp_ + Vector((0, 0, -0.1))), tuple(tp_ + Vector((0, 0, 1.4))), 0.03, 0.03, SPAR, 5)
-        fp = empty('FlagPole' if rank == 0 else 'FlagPole%d' % rank, tuple(tp_ + Vector((0, 0, 1.0))), root)
+        _, parent, local = flag_tops[i]; sc = 0.6 + 0.03 * L
+        fp = empty('FlagPole' if rank == 0 else 'FlagPole%d' % rank, tuple(local), parent)
         if rank == 0:
             flag_plane('Flag', 1.6 * sc, 1.0 * sc, fmat, fp); flag_plane('Pennant', 4.0 * sc, 0.25 * sc, pmat, fp, taper=0.85, seg=24, z0=-0.8 * sc)
         else:
@@ -720,41 +738,6 @@ def build(key, sp):
 
 
 _SQ_TEX = {}
-
-
-def square_sail(name, pivot_pos, w, drop, course, M, root, ROPE, SPAR, cross=None):
-    """A square sail hanging from its yard. Pivot_<name> sits at the yard's centre; the sail hangs along -Z
-    (Godot furls it by scaling local Y toward the yard) and bellies forward (+Y)."""
-    piv = empty('Pivot_' + name, pivot_pos, root)
-    yd = MB()
-    yd.cyl((-w / 2 - 0.3, 0, 0), (0, 0, 0), 0.04 + 0.002 * w, 0.07 + 0.004 * w, 5, 10); yd.cyl((0, 0, 0), (w / 2 + 0.3, 0, 0), 0.07 + 0.004 * w, 0.04 + 0.002 * w, 5, 10)
-    yd.torus((0, -0.12, 0), 0.18 + 0.01 * w, 0.04, 6, 12, 4, rot=(math.pi / 2, 0, 0))
-    for sx in (-1, 1): yd.cyl((sx * w * 0.48, 0, 0.02), (sx * w * 0.3, -0.6, 1.2), 0.015, 0.015, 6, 4, False)   # lifts
-    yd.build('Yard_' + name, M, piv)
-    NX, NZ = 18, 12; sm = MB(); idx = {}
-    belly = 0.07 * drop
-    for i in range(NX + 1):
-        for j in range(NZ + 1):
-            u, v = i / NX, j / NZ
-            x = (u - 0.5) * w * (1.0 + 0.04 * v)
-            z = -0.12 - v * drop * (1 - 0.06 * math.sin(math.pi * u))
-            y = 0.06 + belly * math.sin(math.pi * u) ** 0.9 * math.sin(math.pi * (0.1 + 0.85 * v)) + 0.03 * math.sin(u * 19 + v * 5) * v
-            idx[(i, j)] = sm.add_v(Vector((x, y, z)))
-    for i in range(NX):
-        for j in range(NZ):
-            q = [idx[(i, j)], idx[(i + 1, j)], idx[(i + 1, j + 1)], idx[(i, j + 1)]]
-            sm.face(q, [(i / NX, 1 - j / NZ), ((i + 1) / NX, 1 - j / NZ), ((i + 1) / NX, 1 - (j + 1) / NZ), (i / NX, 1 - (j + 1) / NZ)], 0)
-    for (a, b) in (((0, 0), (0, NZ)), ((NX, 0), (NX, NZ)), ((0, NZ), (NX, NZ))):
-        for k in range(NZ if a[0] == b[0] else NX):
-            p0 = sm.v[idx[(a[0], k)] if a[0] == b[0] else idx[(k, NZ)]]; p1 = sm.v[idx[(a[0], k + 1)] if a[0] == b[0] else idx[(k + 1, NZ)]]
-            sm.cyl(tuple(p0), tuple(p1), 0.022, 0.022, 1, 4, False)          # bolt ropes
-    for sx in (0, NX):                                                    # clew lines
-        p = sm.v[idx[(sx, NZ)]]; sm.cyl(tuple(p), (p.x * 0.85, p.y - 0.4, p.z - 1.0), 0.018, 0.018, 1, 4, False)
-    key = (course if cross is None else cross, course)
-    if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_%d%d' % key, cross=key[0], bonnet=key[1])
-    img, nimg = _SQ_TEX[key]
-    smat = material('Sail_' + name, img=img, normal=nimg, normal_strength=0.5, rough=1)
-    sm.build('Sail_' + name, [smat, M[ROPE]], piv, smooth=True)
 
 
 def preview(path, sp):

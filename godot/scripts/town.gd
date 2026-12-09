@@ -200,11 +200,16 @@ func _ship_model(type_id: String) -> Node3D:
 	ToonMaterials.apply(s)
 	for sail: Node3D in s.find_children("Sail_*", "", true, false):
 		sail.scale.y = 0.12        # furled
+	for sh: Node3D in s.find_children("Shrouds_*", "", true, false):
+		sh.visible = true
 	for oar: Node3D in s.find_children("Oar_*", "", true, false):
 		# oars run in alongside the gunwale, blades aft, so they clear the pier
 		var g := oar.find_child("OarGrip_*", false, false) as Node3D
 		var side := -1.0 if String(oar.name).begins_with("Oar_L") else 1.0
 		oar.rotation = Vector3(0.0, oar.rotation.y - side * PI * 0.5, (atan2(g.position.y, -g.position.x) if g else 0.3))
+	var ropes := ShipRopes.new()
+	s.add_child(ropes)
+	ropes.setup(s, true)
 	return s
 
 

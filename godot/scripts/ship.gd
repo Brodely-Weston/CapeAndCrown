@@ -37,6 +37,10 @@ var _flag_pole: Node3D
 var _flag_poles: Array = []
 var _ensign_pole: Node3D
 var whipstaff: Node3D
+var _lines: Array = []        # {A, B (model space), r, group}: shrouds, stays, masts the cloth must clear
+var _shrouds := {}            # "Main_L" -> shroud mesh (lateen masts cast off the set on the sail's side)
+var _ropes: ShipRopes
+var _flag_yaw := {}
 var _belly := 1.0
 var _rudder: Node3D
 var _rudder_basis := Basis()
@@ -94,11 +98,48 @@ func configure(id: String) -> void:
 func _bind_model(model: Node3D) -> void:
 	ToonMaterials.apply(model)
 	_sails.clear()
+	_flag_yaw.clear()
+	_lines.clear()
+	_shrouds.clear()
+	# standing rigging and masts the sail cloth must stay clear of (Line_<n>_<radius mm>_<group>_A/_B)
+	var ends := {}
+	for e: Node3D in model.find_children("Line_*", "", true, false):
+		var parts := String(e.name).split("_")
+		if parts.size() < 5:
+			continue
+		var key := "_".join(parts.slice(0, 4))
+		var d: Dictionary = ends.get(key, {"r": float(parts[2]) / 1000.0, "group": parts[3]})
+		d[parts[4]] = model.to_local(e.global_position)
+		ends[key] = d
+	for key in ends:
+		var d: Dictionary = ends[key]
+		if d.has("A") and d.has("B"):
+			_lines.append(d)
+	for sh: Node3D in model.find_children("Shrouds_*", "", true, false):
+		_shrouds[String(sh.name).substr(8)] = sh                      # "Main_L"
 	for piv: Node3D in model.find_children("Pivot_*", "", true, false):
 		var n := String(piv.name).substr(6)
-		var s := piv.find_child("Sail_" + n, true, false) as Node3D
-		if s:
-			_sails.append({"pivot": piv, "sail": s, "square": n.begins_with("Sq"), "sprit": n == "SqSprit"})
+		var s := piv.find_child("Sail_" + n, false, false) as MeshInstance3D
+		if s == null:
+			continue
+		var square := n.begins_with("Sq")
+		var lim_node := piv.find_child("BraceLimit_" + n, false, false) as Node3D
+		var off_node := piv.find_child("SideOffset_" + n, false, false) as Node3D
+		var mat := s.get_surface_override_material(0)
+		if mat:
+			mat = mat.duplicate()          # each ship's sails fill on their own
+			s.set_surface_override_material(0, mat)
+			mat.set_shader_parameter("billow_axis", Vector3(0, 0, -1) if square else Vector3(1, 0, 0))
+		_sails.append({"pivot": piv, "sail": s, "yard": piv.find_child("Yard_" + n, false, false), "name": n,
+			"square": square, "sprit": n == "SqSprit", "mat": mat,
+			"limit": lim_node.position.x if lim_node else (0.55 if square else 1.05),
+			"offset": off_node.position.x if off_node else 0.0, "side": 1.0, "fill": 1.0, "flutter": 0.0,
+			"clew": s.find_child("Clew_" + n, false, false), "aabb": s.get_aabb()})
+	if _ropes:
+		_ropes.queue_free()
+	_ropes = ShipRopes.new()
+	model.add_child(_ropes)
+	_ropes.setup(model)
 	_flag_poles.clear()
 	for fp: Node3D in model.find_children("FlagPole*", "", true, false):
 		_flag_poles.append(fp)
@@ -241,35 +282,123 @@ func _update_rigging(delta: float) -> void:
 	var s_rel := sin(wind_rel)
 	if absf(s_rel) > 0.15:
 		_belly = signf(s_rel)
-	var square_brace := clampf(wind_rel * 0.55, -0.65, 0.65)
-	var aback := absf(wind_rel) > 2.35          # wind on the fore side of the square sails
+	var w := World.wind_at(position.x, position.z)
+	var strength := clampf(w.y, 0.3, 2.0)
+	var ar := absf(wind_rel)                       # 0 = wind dead astern, PI = dead ahead
+	var model := $Model as Node3D
+	var to_model := model.global_transform.affine_inverse()
 	for s in _sails:
-		var node: Node3D = s.sail
+		var node: MeshInstance3D = s.sail
 		var piv: Node3D = s.pivot
-		var sc := node.scale
-		sc.y = reef
+		node.scale = Vector3(1.0, reef, 1.0)
+		var lim: float = s.limit
+		var target_fill := 1.0
+		var target_flutter := 0.0
 		if s.square:
-			# square sails belly forward; braced round toward the wind; pressed back against the mast when aback
-			sc.x = 1.0
-			sc.z = move_toward(sc.z, -0.6 if aback else 1.0, delta * 1.2)
-			node.scale = sc
-			piv.rotation.y = lerp_angle(piv.rotation.y, 0.0 if s.sprit else square_brace, minf(1.0, delta * 1.2))
-			continue
-		sc.x = move_toward(sc.x, _belly, delta * 1.5)
-		if absf(sc.x) < 0.05:
-			sc.x = 0.05 * _belly
-		node.scale = sc
-		var brace := _belly * lerpf(0.12, 1.05, 1.0 - absf(wind_rel) / PI)
-		piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.5))
+			# square sails fill from astern and on the beam; with the wind coming ahead they shiver, then go aback
+			target_fill = 1.0 - smoothstep(1.85, 2.55, ar) * 1.7
+			target_flutter = clampf(1.0 - absf(ar - 2.2) / 0.45, 0.0, 1.0)
+			var brace := 0.0 if s.sprit else clampf(wind_rel * 0.55, -lim, lim)
+			piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.2))
+		else:
+			# lateens belly to leeward; in irons they luff and flap; going about, the yard swings across the mast
+			var luff := smoothstep(2.45, 2.9, ar)
+			target_fill = _belly * lerpf(0.75 + 0.25 * minf(1.0, strength), 0.12, luff)
+			target_flutter = luff
+			var brace: float = _belly * lerpf(0.12, minf(lim, 1.05), 1.0 - ar / PI)
+			piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.5))
+		if sail_set < 0.05:
+			target_fill *= 0.3
+			target_flutter = 0.0
+		var fill: float = move_toward(s.fill, target_fill, delta * 0.9)
+		# a sail passing through slack (going about, or coming aback) shakes
+		var crossing := clampf(1.0 - absf(fill) * 2.0, 0.0, 1.0) * (1.0 if absf(target_fill - fill) > 0.05 else 0.3)
+		s.fill = fill
+		s.flutter = lerpf(s.flutter, maxf(target_flutter, crossing) * (0.3 + 0.7 * sail_set), minf(1.0, delta * 3.0))
+		if s.mat:
+			var m: ShaderMaterial = s.mat
+			m.set_shader_parameter("fill", fill)
+			m.set_shader_parameter("flutter", s.flutter)
+			m.set_shader_parameter("wind", strength * (0.4 + 0.6 * sail_set))
+		if not s.square and s.offset > 0.0:
+			# the lateen yard hangs on the side of the mast the sail bellies to
+			s.side = move_toward(s.side, signf(fill) if absf(fill) > 0.08 else s.side, delta * 1.4)
+			var ox: float = s.offset * s.side
+			node.position.x = ox
+			if s.yard:
+				(s.yard as Node3D).position.x = ox
+		_push_caps(s, to_model)
+	_cast_off_shrouds(to_model)
+	if _ropes:
+		_ropes.wind_dir = Vector3(-sin(w.x), 0.0, -cos(w.x)) * strength
 	if _rudder:
 		# blade swings to port for a port turn; the tiller (same stock) swings the other way
 		_rudder.basis = _rudder_basis * Basis(Vector3.UP, -rudder * RUDDER_MAX)
 	if whipstaff:
 		# the whipstaff leans over to the side its tiller below is pushed
 		whipstaff.rotation.z = lerp_angle(whipstaff.rotation.z, rudder * 0.42, minf(1.0, delta * 6.0))
-	var flag_angle := -wind_rel + PI / 2.0
+	# flags stream downwind (set in world space: some flags fly from yards that brace round)
+	var flag_yaw := rotation.y - wind_rel + PI / 2.0
 	for fp: Node3D in _flag_poles:
-		fp.rotation.y = lerp_angle(fp.rotation.y, flag_angle, minf(1.0, delta * 3.0))
+		var cur: float = _flag_yaw.get(fp, flag_yaw)
+		cur = lerp_angle(cur, flag_yaw, minf(1.0, delta * 3.0))
+		_flag_yaw[fp] = cur
+		fp.global_basis = Basis(Vector3.UP, cur)
+
+
+## Hand the sail shader the shrouds, stays and masts near this sail, in the sail's own space, so the cloth is
+## pushed around them rather than letting them show through.
+func _push_caps(s: Dictionary, to_model: Transform3D) -> void:
+	var node: MeshInstance3D = s.sail
+	if s.mat == null:
+		return
+	var model_to_sail: Transform3D = node.global_transform.affine_inverse() * ($Model as Node3D).global_transform
+	var bb: AABB = s.aabb
+	var centre := bb.get_center()
+	var reach := bb.size.length() * 0.5
+	var picked: Array = []
+	for ln in _lines:
+		var grp: String = ln.group
+		if _shrouds.has(grp.substr(0, grp.length() - 1) + "_" + grp.right(1)):
+			var shm: Node3D = _shrouds[grp.substr(0, grp.length() - 1) + "_" + grp.right(1)]
+			if not shm.visible:
+				continue
+		var a: Vector3 = model_to_sail * (ln.A as Vector3)
+		var b: Vector3 = model_to_sail * (ln.B as Vector3)
+		var ab := b - a
+		var h := clampf((centre - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+		var dist := (a + ab * h).distance_to(centre)
+		if dist < reach + float(ln.r) + 0.5:
+			picked.append([dist, a, b, float(ln.r) + 0.06])
+	picked.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var ca := PackedVector4Array()
+	var cb := PackedVector4Array()
+	ca.resize(16)
+	cb.resize(16)
+	var n := mini(16, picked.size())
+	for i in n:
+		var pa: Vector3 = picked[i][1]
+		var pb: Vector3 = picked[i][2]
+		ca[i] = Vector4(pa.x, pa.y, pa.z, picked[i][3])
+		cb[i] = Vector4(pb.x, pb.y, pb.z, 0.0)
+	var m: ShaderMaterial = s.mat
+	m.set_shader_parameter("cap_a", ca)
+	m.set_shader_parameter("cap_b", cb)
+	m.set_shader_parameter("cap_count", n)
+
+
+## Lateen rigs: the shrouds on the side the sail lies are cast off, so the yard and sail swing clear of them.
+func _cast_off_shrouds(to_model: Transform3D) -> void:
+	for s in _sails:
+		if s.square or s.clew == null:
+			continue
+		var n: String = s.name
+		var x: float = (to_model * (s.clew as Node3D).global_position).x
+		var l: Node3D = _shrouds.get(n + "_L")
+		var r: Node3D = _shrouds.get(n + "_R")
+		if l and r:
+			l.visible = x > -0.4
+			r.visible = x < 0.4
 
 
 ## Berth beside a port's pier, bow to seaward, sails furled.

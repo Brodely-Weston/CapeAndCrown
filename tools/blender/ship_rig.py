@@ -1,0 +1,166 @@
+"""
+Tidewake — rigging shared by every ship generator (build_ships.py and build_caravel.py).
+
+Sails are built with their full belly and a second UV map Godot's sail shader reads (shaders/toon_sail.gdshader):
+    UV2.x = how much this point bellies and ripples (0 along every edge, 1 in the middle of the cloth)
+    UV2.y = how free it is to flap when the sail luffs (0 along the yard, 1 at the foot / clews)
+Running rigging (halyards, lifts, braces, sheets, tacks) is NOT baked into the meshes: each rope is a pair of
+markers that Godot joins every frame with a sagging, swaying line (scripts/ship_ropes.gd), so ropes stay attached
+to yards that brace round and sails that furl. Standing rigging (shrouds, stays) is baked, and also listed as
+Line_* marker pairs so the sail shader can push the cloth out of the way instead of letting a rope pass through it.
+
+Marker names (all under the model root unless noted):
+    Rope_<n>_<slack‰>_<radius mm>_A / _B   ends of a running rope (A and B can belong to different moving parts)
+    Line_<n>_<radius mm>_<group>_A / _B     a straight obstacle for the sail cloth (shroud, stay, mast)
+    Shrouds_<Mast>_<L|R>                    one side's shrouds as a separate mesh (lateen masts cast off the lee set)
+    Pivot_<Name> > Yard_<Name>, Sail_<Name> yard and sail; children SideOffset_<Name> (lateen: how far the yard
+                                            hangs beside the mast) and BraceLimit_<Name> (x = largest brace, rad)
+    Clew_<Name> (lateen) / ClewL_<Name>, ClewR_<Name> (square)   sail corners (children of the sail)
+"""
+import math
+from mathutils import Vector, Matrix
+from tw_common import MB, empty, material
+
+
+class Rig:
+    def __init__(s, root, M, ROPE, SPAR, DARK, IRON):
+        s.root, s.M = root, M
+        s.ROPE, s.SPAR, s.DARK, s.IRON = ROPE, SPAR, DARK, IRON
+        s.nrope = 0
+        s.nline = 0
+        s.lines = empty('StandingLines', (0, 0, 0), root)
+
+    # ------------------------------------------------------------------ markers
+    def rope(s, pa, a, pb, b, slack=0.03, r=0.022):
+        nm = 'Rope_%02d_%d_%d' % (s.nrope, round(slack * 1000), round(r * 1000))
+        s.nrope += 1
+        empty(nm + '_A', tuple(a), pa)
+        empty(nm + '_B', tuple(b), pb)
+
+    def line(s, a, b, r, group='x'):
+        nm = 'Line_%03d_%d_%s' % (s.nline, round(r * 1000), group)
+        s.nline += 1
+        empty(nm + '_A', tuple(a), s.lines)
+        empty(nm + '_B', tuple(b), s.lines)
+
+    # ------------------------------------------------------------------ standing rigging
+    def shrouds(s, mast, top, bottoms, ratlines=True, deadeyes_mb=None):
+        """bottoms: {+1: [Vector...], -1: [...]} chainplate ends per side (starboard +1, larboard -1)."""
+        for sd, tag in ((1, 'R'), (-1, 'L')):
+            mb = MB(); pts = []
+            for bot in bottoms[sd]:
+                hi = Vector((0.12 * sd, top.y - 0.1, top.z - 0.8))
+                mid = bot + (hi - bot) * 0.1
+                mb.cyl(tuple(hi), tuple(mid), 0.03, 0.03, s.ROPE, 5, False)
+                for o in (-0.05, 0.05): mb.cyl((mid.x + o, mid.y, mid.z), (bot.x + o, bot.y, bot.z), 0.012, 0.012, s.ROPE, 4, False)
+                mb.lathe(tuple(mid), [(0.001, -0.14), (0.08, -0.08), (0.09, 0), (0.08, 0.08), (0.001, 0.14)], s.DARK, 6)
+                s.line(hi, bot, 0.05, mast + tag)
+                pts.append((mid, hi))
+            if ratlines and len(pts) >= 3:
+                span = top.z - pts[0][0].z
+                for q in range(1, int(span / 0.45)):
+                    f = q * 0.45 / span
+                    if f > 0.85: break
+                    for k in range(len(pts) - 1):
+                        a_ = pts[k][0] + (pts[k][1] - pts[k][0]) * f; b_ = pts[k + 1][0] + (pts[k + 1][1] - pts[k + 1][0]) * f
+                        mb.cyl(tuple(a_), tuple(b_), 0.01, 0.01, s.ROPE, 3, False)
+            mb.build('Shrouds_%s_%s' % (mast, tag), s.M, s.root)
+
+    def stay(s, mb, a, b, r=0.035):
+        mb.cyl(tuple(a), tuple(b), r, r, s.ROPE, 5, False)
+        s.line(a, b, r + 0.03, 'stay')
+
+    # ------------------------------------------------------------------ lateen
+    def lateen(s, name, attach, top, ang, yf, ya, mast_r, tack, clew, sheets, vangs, tex, brace_limit=1.05):
+        """attach: where the yard hangs on the mast; yf / ya: yard length forward / aft of the mast;
+        tack, clew: world points for the tack rope's end and the sail's clew; sheets, vangs: two world points each."""
+        root = s.root
+        Ly = yf + ya
+        piv = empty('Pivot_' + name, tuple(attach), root)
+        off = mast_r + 0.1 + 0.002 * Ly + 0.06              # the yard hangs just beside the mast
+        empty('SideOffset_' + name, (off, 0, 0), piv)
+        empty('BraceLimit_' + name, (brace_limit, 0, 0), piv)
+        Rinv = Matrix.Rotation(ang, 3, 'X')
+        O = Vector((off, 0, 0))
+        to_local = lambda p: Rinv @ (Vector(p) - Vector(attach) - O)
+        yd = MB()
+        yd.cyl((0, yf, 0), (0, yf - Ly * 0.62, 0), 0.05 + 0.002 * Ly, 0.1 + 0.002 * Ly, s.SPAR, 10)
+        yd.cyl((0.1, -ya + Ly * 0.62, 0.05), (0.1, -ya, 0.05), 0.09 + 0.002 * Ly, 0.04, s.SPAR, 10)
+        for i in range(9): yd.torus((0.05, yf - Ly * 0.38 - i * Ly * 0.028, 0.02), 0.15 + 0.003 * Ly, 0.03, s.ROPE, 10, 4, rot=(math.pi / 2, 0, 0))
+        yd.lathe((0, 0.45, 0.25), [(0.001, -0.18), (0.1, -0.1), (0.11, 0), (0.1, 0.1), (0.001, 0.18)], s.DARK, 6)   # halyard block
+        yo = yd.build('Yard_' + name, s.M, piv); yo.location = O; yo.rotation_euler = (-ang, 0, 0)
+        # the sail, hanging from the yard with its full belly toward +x
+        cl = to_local(clew)
+        Tp, Pp, Cp = Vector((0, yf - 0.25, -0.12)), Vector((0, -ya + 0.3, -0.12)), Vector((0, cl.y, cl.z))
+        N = 26; size = (Tp - Pp).length
+        ymin, ymax = min(Tp.y, Pp.y, Cp.y), max(Tp.y, Pp.y, Cp.y); span = max(ymax - ymin, -Cp.z + 0.2)
+        UV = lambda p: ((p.y - ymin) / span, 1 + p.z / span)
+        sm = MB(); sm.w2 = []; idx = {}
+        for i in range(N + 1):
+            for j in range(N + 1 - i):
+                a, b = i / N, j / N; c = max(0.0, 1 - a - b)
+                p = Tp * a + Pp * b + Cp * c
+                inner = 27 * a * b * c
+                p.x += inner * size * 0.075 + math.sin(math.pi * (1 - c)) * c * 0.03 * size * (a * b * 4)
+                idx[(i, j)] = sm.add_v(p)
+                sm.w2.append((min(1.0, inner * 1.2), c ** 0.7 * (1.0 - c ** 6)))      # corners stay pinned (ropes are made fast there)
+        for i in range(N):
+            for j in range(N - i):
+                tri = [idx[(i, j)], idx[(i + 1, j)], idx[(i, j + 1)]]; sm.face(tri, [UV(sm.v[k]) for k in tri], 0)
+                if j < N - i - 1:
+                    tri = [idx[(i + 1, j)], idx[(i + 1, j + 1)], idx[(i, j + 1)]]; sm.face(tri, [UV(sm.v[k]) for k in tri], 0)
+        img, nimg = tex([UV(Tp), UV(Pp), UV(Cp)])
+        smat = material('Sail_' + name, img=img, normal=nimg, normal_strength=0.5, rough=1)
+        so = sm.build('Sail_' + name, [smat], piv, smooth=True); so.location = O; so.rotation_euler = (-ang, 0, 0)
+        empty('Clew_' + name, tuple(Cp), so)
+        # running rigging
+        s.rope(yo, (0, 0.45, 0.25), root, Vector(top) - Vector((0, 0, 0.45)), 0.005, 0.03)        # halyard
+        s.rope(yo, (0, yf - 0.1, -0.05), root, tack, 0.02, 0.028)                                 # tack
+        for v in vangs: s.rope(yo, (0.1, -ya + 0.5, 0.0), root, v, 0.03, 0.02)                    # vangs to the quarters
+        for q in sheets: s.rope(so, Cp, root, q, 0.04, 0.02)                                      # sheets
+        return yo, so
+
+    # ------------------------------------------------------------------ square
+    def square(s, name, pivot_pos, w, drop, course, mast_top, braces, sheets, tex, brace_limit=0.55, sheet_parent=None):
+        """A square sail hanging from its yard. Pivot_<name> sits at the yard's centre; the sail hangs along -Z
+        (Godot furls it by scaling local Y toward the yard) and bellies forward (+Y).
+        braces / sheets: {+1: world point, -1: world point} (sheets may be local to sheet_parent, e.g. the yard below)."""
+        root = s.root
+        piv = empty('Pivot_' + name, tuple(pivot_pos), root)
+        empty('BraceLimit_' + name, (brace_limit, 0, 0), piv)
+        yd = MB()
+        yd.cyl((-w / 2 - 0.3, 0, 0), (0, 0, 0), 0.04 + 0.002 * w, 0.07 + 0.004 * w, s.SPAR, 10); yd.cyl((0, 0, 0), (w / 2 + 0.3, 0, 0), 0.07 + 0.004 * w, 0.04 + 0.002 * w, s.SPAR, 10)
+        yd.torus((0, -0.12, 0), 0.18 + 0.01 * w, 0.04, s.ROPE, 12, 4, rot=(math.pi / 2, 0, 0))
+        for sx in (-1, 1): yd.lathe((sx * w * 0.48, 0, 0.12), [(0.001, -0.1), (0.06, -0.05), (0.065, 0), (0.06, 0.05), (0.001, 0.1)], s.DARK, 6)   # lift blocks
+        yo = yd.build('Yard_' + name, s.M, piv)
+        NX, NZ = 18, 12; sm = MB(); sm.w2 = []; idx = {}
+        belly = 0.07 * drop
+        for i in range(NX + 1):
+            for j in range(NZ + 1):
+                u, v = i / NX, j / NZ
+                x = (u - 0.5) * w * (1.0 + 0.04 * v)
+                z = -0.12 - v * drop * (1 - 0.06 * math.sin(math.pi * u))
+                prof = math.sin(math.pi * u) ** 0.9 * math.sin(math.pi * (0.1 + 0.85 * v))
+                y = 0.06 + belly * prof
+                idx[(i, j)] = sm.add_v(Vector((x, y, z)))
+                sm.w2.append((math.sin(math.pi * u) * math.sin(math.pi * v), v ** 0.8 * (1.0 - (abs(2 * u - 1) * v) ** 6)))
+        for i in range(NX):
+            for j in range(NZ):
+                q = [idx[(i, j)], idx[(i + 1, j)], idx[(i + 1, j + 1)], idx[(i, j + 1)]]
+                sm.face(q, [(i / NX, 1 - j / NZ), ((i + 1) / NX, 1 - j / NZ), ((i + 1) / NX, 1 - (j + 1) / NZ), (i / NX, 1 - (j + 1) / NZ)], 0)
+        img, nimg = tex
+        smat = material('Sail_' + name, img=img, normal=nimg, normal_strength=0.5, rough=1)
+        so = sm.build('Sail_' + name, [smat], piv, smooth=True)
+        clews = {}
+        for sx, tag in ((-1, 'L'), (1, 'R')):
+            p = sm.v[idx[(0 if sx < 0 else NX, NZ)]]
+            clews[sx] = p.copy()
+            empty('Clew%s_%s' % (tag, name), tuple(p), so)
+        # running rigging: lifts and tye to the masthead, braces aft to the rail, sheets from the clews
+        if mast_top is not None:
+            for sx in (-1, 1): s.rope(yo, (sx * w * 0.48, 0, 0.12), root, Vector(mast_top) + Vector((sx * 0.15, -0.1, -0.3)), 0.004, 0.02)
+            s.rope(yo, (0, -0.12, 0.15), root, Vector(mast_top) - Vector((0, 0.05, 0.5)), 0.004, 0.03)
+        for sx in (-1, 1):
+            if braces: s.rope(yo, (sx * (w / 2 + 0.15), 0, 0), root, braces[sx], 0.035, 0.02)
+            if sheets: s.rope(so, clews[sx], sheet_parent or root, sheets[sx], 0.05, 0.022)
+        return yo, so

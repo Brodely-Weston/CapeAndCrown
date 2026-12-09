@@ -4,6 +4,7 @@ class_name ToonMaterials
 ## ropes/sails/flags/foliage skip the outline, glass glows, metals get a highlight, plaster takes tints.
 
 const TOON := preload("res://shaders/toon.gdshader")
+const TOON_SAIL := preload("res://shaders/toon_sail.gdshader")
 const TOON_DOUBLE := preload("res://shaders/toon_double.gdshader")
 const FLAG := preload("res://shaders/flag.gdshader")
 const OUTLINE := preload("res://shaders/outline.gdshader")
@@ -42,6 +43,37 @@ static func apply(root: Node) -> void:
 			continue
 		for i in mesh.get_surface_count():
 			mi.set_surface_override_material(i, convert_material(mesh.surface_get_material(i)))
+		_dress_flag(mi)
+
+
+## Portuguese flags of c. 1500 (tools/flags/build_flags.py): the king's arms at the main masthead, the Cross of
+## the Order of Christ as the stern ensign, and Order of Christ pennants. Chosen by the flag mesh's name.
+const FLAG_TEXTURES := {
+	"Flag": preload("res://assets/textures/flags/royal_arms.png"),
+	"Ensign": preload("res://assets/textures/flags/order_of_christ.png"),
+	"Pennant": preload("res://assets/textures/flags/pennant.png"),
+}
+static var _flag_mats := {}
+
+static func _dress_flag(mi: MeshInstance3D) -> void:
+	var nm := String(mi.name)
+	var kind := ""
+	if nm == "Flag" or nm == "Ensign":
+		kind = nm
+	elif nm.begins_with("Pennant"):
+		kind = "Pennant"
+	if kind == "":
+		return
+	var base := mi.get_surface_override_material(0)
+	if base == null:
+		return
+	if not _flag_mats.has(kind):
+		var m := base.duplicate() as ShaderMaterial
+		m.set_shader_parameter("albedo_texture", FLAG_TEXTURES[kind])
+		m.set_shader_parameter("use_texture", true)
+		m.set_shader_parameter("albedo", Color(1, 1, 1))
+		_flag_mats[kind] = m
+	mi.set_surface_override_material(0, _flag_mats[kind])
 
 
 static func convert_material(src: Material) -> Material:
@@ -55,6 +87,11 @@ static func convert_material(src: Material) -> Material:
 	if name.begins_with("Flag") or name.begins_with("Pennant"):
 		m.shader = FLAG
 		m.set_shader_parameter("phase", randf() * TAU)
+		outline = false
+	elif name.begins_with("Sail_"):
+		m.shader = TOON_SAIL
+		m.set_shader_parameter("wrap", 0.4)
+		m.set_shader_parameter("phase", randf() * 20.0)
 		outline = false
 	elif name.begins_with("Sail") or name.begins_with("Canvas"):
 		m.shader = TOON_DOUBLE

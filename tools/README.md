@@ -21,6 +21,11 @@ Extra node names Godot reads: `Pivot_<Name>`/`Sail_<Name>` for every sail (names
 `FlagPole*`, `Whipstaff`, `Tiller` > `TillerGrip`, `Crew_<job>_<n>[_A|_B]` deck stations,
 `DeckProfile` (deck height every 0.25 m), `Rower_<L|R>_<n>` seats and `Oar_<L|R>_<n>` (with `OarGrip_*`).
 
+## `blender/ship_rig.py` — shared rigging
+Used by both ship scripts: lateen and square yards and sails (with the second UV map the sail shader reads),
+shrouds as one mesh per side, stays, and the marker pairs for live running rigging (`Rope_*`) and for the
+obstacles the sail cloth is pushed around (`Line_*`). See the docstring at the top for every marker name.
+
 ## `blender/build_props.py` — towns, harbours, nature, terrain & ocean textures
 Exports `godot/assets/models/props.glb` (houses incl. flat-roofed North African style, church, minaret,
 fort tower, wall, warehouse, windmill, quay, pier, cargo, stone pine, cypress, olive, palm, bush, rocks)
@@ -48,6 +53,10 @@ Building keys: Palace, Shipyard, Guild, Market, Tavern, Inn, Church, Outfitter, 
 
 ## `audio/build_weather_sounds.py` — rain, wind and thunder
 Synthesises `godot/assets/audio/rain_loop.wav`, `wind_loop.wav` and `thunder_0..2.wav` (plain Python + numpy).
+
+## `flags/build_flags.py` — Portuguese flags of c. 1500
+Draws `godot/assets/textures/flags/royal_arms.png`, `order_of_christ.png` and `pennant.png` (numpy + Pillow).
+Godot puts them on each ship's `Flag`, `Ensign` and `Pennant*` meshes.
 
 ## `terrain/build_terrain.py` — heightmap, coast distance and ports
 Turns the coastline polygons in `terrain/land.json` into `godot/data/terrain.dat` (height + coast distance)

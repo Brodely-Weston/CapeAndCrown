@@ -143,7 +143,7 @@ def rot_matrix(rot):
 
 class MB:
     """Collects geometry, then builds one Blender object. Each face has a material index and smooth flag."""
-    def __init__(s): s.v, s.f, s.uv, s.mat, s.sm = [], [], [], [], []; s.custom_normals = None
+    def __init__(s): s.v, s.f, s.uv, s.mat, s.sm = [], [], [], [], []; s.custom_normals = None; s.w2 = None   # w2: optional per-vertex (u, v) exported as a second UV map
     def face(s, idx, uvs, m, smooth=True): s.f.append(list(idx)); s.uv.append(list(uvs)); s.mat.append(m); s.sm.append(smooth)
     def add_v(s, p): s.v.append(Vector(p)); return len(s.v) - 1
 
@@ -258,6 +258,12 @@ class MB:
             for k, loop in enumerate(poly.loop_indices):
                 uvl.data[loop].uv = s.uv[fi][k] if k < len(s.uv[fi]) else (0, 0)
             poly.material_index = s.mat[fi]; poly.use_smooth = s.sm[fi] or smooth
+        if s.w2 is not None:
+            lv = [0] * len(me.loops); me.loops.foreach_get('vertex_index', lv)
+            flat = []
+            for vi in lv: flat.extend(s.w2[vi] if vi < len(s.w2) else (0.0, 0.0))
+            me.uv_layers.new(name='UV2')
+            me.uv_layers['UV2'].data.foreach_set('uv', flat)
         for m in mats: me.materials.append(m)
         me.validate(); me.update()
         if s.custom_normals is not None and len(s.custom_normals) == len(me.vertices):

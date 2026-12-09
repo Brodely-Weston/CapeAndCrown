@@ -11,7 +11,8 @@ glTF export converts to Godot's Y-up, so the bow faces -Z in Godot (Godot's "for
 
 Named nodes used by Godot (ship.gd):
     Pivot_Main / Pivot_Mizzen   yard pivots (rotate around Y to brace the yard)
-    Sail_Main / Sail_Mizzen     sails (scale local Y to furl toward the yard, scale X to flip the belly)
+    Sail_Main / Sail_Mizzen     sails (scale local Y to furl toward the yard; the sail shader sets the belly)
+    Rigging markers (Rope_*, Line_*, Shrouds_*) as described in ship_rig.py
     FlagPole / EnsignPole       rotate around Y to stream downwind
 """
 import bpy, math, os, sys
@@ -19,6 +20,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tw_common import *
+from ship_rig import Rig
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 OUT, PREVIEW = 'caravel.glb', None
@@ -204,6 +206,7 @@ def main():
 
     # ---- masts, rigging, props
     rig = MB(); pr = MB()
+    rg = Rig(root, M, ROPE, SPAR, DARK, IRON)
     masts = [dict(name='Main', y=2.9, foot=MAIN_DECK, h=14.2, r0=0.24, rake=0.13, yard=19.0, fore=0.45, ang=0.95, clew=(-2.2, 1.55), shrouds=(0.6, 0.63, 0.66), sheet=(1.2, -1.2, 2.0)),
              dict(name='Mizzen', y=-5.3, foot=TOLDA_DECK, h=9.0, r0=0.16, rake=0.10, yard=11.5, fore=0.45, ang=0.95, clew=(-8.4, 3.4), shrouds=(0.24, 0.27), sheet=(0.9, -8.3, 3.2))]
     main_top = None
@@ -223,64 +226,50 @@ def main():
         pr.box((0, y - 0.55, foot + 0.55), (1.6, 0.12, 0.1), DARK)
         for k in range(7): pr.cyl((-0.6 + k * 0.2, y - 0.55, foot + 0.45), (-0.6 + k * 0.2, y - 0.55, foot + 0.75), 0.022, 0.022, WOOD, 5)
         for sx in (-0.75, 0.75): pr.box((sx, y - 0.55, foot + 0.28), (0.1, 0.1, 0.56), DARK)
+        bottoms = {1: [], -1: []}
         for sd in (1, -1):
             for tt in md['shrouds']:
-                hp_ = hull_pt(tt, 0.9); bot = Vector(((hp_.x + 0.38) * sd, hp_.y, hp_.z + 0.05)); hi = Vector((0.12 * sd, top.y - 0.1, top.z - 0.8))
-                mid = bot + (hi - bot) * 0.13
-                rig.cyl(tuple(hi), tuple(mid), 0.03, 0.03, ROPE, 5, False)
-                for o in (-0.05, 0.05): rig.cyl((mid.x + o, mid.y, mid.z), (bot.x + o, bot.y, bot.z), 0.012, 0.012, ROPE, 4, False)
-                pr.lathe(tuple(mid), [(0.001, -0.14), (0.08, -0.08), (0.09, 0), (0.08, 0.08), (0.001, 0.14)], DARK, 6)
+                hp_ = hull_pt(tt, 0.9); bot = Vector(((hp_.x + 0.38) * sd, hp_.y, hp_.z + 0.05))
+                bottoms[sd].append(bot)
                 pr.lathe(tuple(bot + Vector((0, 0, 0.12))), [(0.001, -0.1), (0.07, -0.05), (0.075, 0), (0.07, 0.05), (0.001, 0.1)], DARK, 6)
-                a_, b_ = hull_pt(tt, 0.72), hull_pt(tt, 0.9)
+                a_ = hull_pt(tt, 0.72)
                 pr.cyl(((a_.x + 0.06) * sd, a_.y, a_.z), (bot.x, bot.y, bot.z + 0.05), 0.025, 0.025, IRON, 4)
-        # ---- yard pivot
+        rg.shrouds(md['name'], top, bottoms, ratlines=False)
+        rg.line((0, y, foot), top, r0 + 0.06, 'mast')
+        # ---- yard and sail (ship_rig.py): the yard hangs beside the mast, the foot clears the decks by head height
+        ang = md['ang']; cosA = math.cos(ang)
         attach = Vector((0, y + h * 0.8 * math.sin(rake), foot + h * 0.8 * math.cos(rake)))
-        piv = empty('Pivot_' + md['name'], tuple(attach), root)
-        ang = md['ang']; Rinv = Matrix.Rotation(ang, 3, 'X')
-        to_local = lambda p, attach=attach, Rinv=Rinv: Rinv @ (Vector(p) - attach)
-        Ly = md['yard']; yf, ya = Ly * md['fore'], -Ly * (1 - md['fore'])
-        yd = MB()
-        yd.cyl((0, yf, 0), (0, yf - Ly * 0.62, 0), 0.06, 0.14, SPAR, 10)
-        yd.cyl((0.1, ya + Ly * 0.62, 0.05), (0.1, ya, 0.05), 0.13, 0.05, SPAR, 10)
-        for i in range(9): yd.torus((0.05, yf - Ly * 0.38 - i * Ly * 0.028, 0.02), 0.2, 0.03, ROPE, 10, 4, rot=(math.pi / 2, 0, 0))
-        yd.torus((-0.05, 0, 0.1), r0 * 1.3, 0.05, ROPE, 12, 5, rot=(0, math.pi / 2, 0))
-        tl = to_local(top)
-        for o in (-0.06, 0.06): yd.cyl((o, 0.4, 0.1), (tl.x + o, tl.y, tl.z - 0.4), 0.03, 0.03, ROPE, 5, False)   # double halyard
-        yd.lathe((0, 0.45, 0.25), [(0.001, -0.18), (0.1, -0.1), (0.11, 0), (0.1, 0.1), (0.001, 0.18)], 4, 6)            # halyard block
-        tack = (0, hull_pt(1, 1).y + 0.15, sheer(1) + 0.4) if md['name'] == 'Main' else (0, -1.6, MAIN_DECK + 2.6)
-        tk = to_local(tack); yd.cyl((0, yf - 0.1, -0.05), tuple(tk), 0.03, 0.03, ROPE, 5, False)
-        # brace (vang) from the yard peak down to the quarter
-        for sx in (-1, 1):
-            q = to_local((sx * 1.6, -L / 2 + 0.8, sheer(0.05) + 0.1)); yd.cyl((0, ya + 0.5, 0), tuple(q), 0.02, 0.02, ROPE, 4, False)
-        yo = yd.build('Yard_' + md['name'], M, piv); yo.rotation_euler = (-ang, 0, 0)
-        # ---- sail
-        cl = to_local((0, md['clew'][0], md['clew'][1]))
-        Tp, Pp, Cp = Vector((0, yf - 0.25, -0.12)), Vector((0, ya + 0.3, -0.12)), Vector((0, cl.y, cl.z))
-        N = 26; size = (Tp - Pp).length
-        ymin, ymax = min(Tp.y, Pp.y, Cp.y), max(Tp.y, Pp.y, Cp.y); span = max(ymax - ymin, -Cp.z + 0.2)
-        UV = lambda p: ((p.y - ymin) / span, 1 + p.z / span)
-        sm = MB(); idx = {}
-        for i in range(N + 1):
-            for j in range(N + 1 - i):
-                a, b = i / N, j / N; c = 1 - a - b
-                p = Tp * a + Pp * b + Cp * c
-                p.x += 27 * a * b * c * size * 0.075 + math.sin(math.pi * (1 - c)) * c * 0.4
-                p.x += 0.04 * math.sin(a * 23 + b * 7) * (1 - c)    # slight cloth ripple
-                idx[(i, j)] = sm.add_v(p)
-        for i in range(N):
-            for j in range(N - i):
-                tri = [idx[(i, j)], idx[(i + 1, j)], idx[(i, j + 1)]]
-                sm.face(tri, [UV(sm.v[k]) for k in tri], 0)
-                if j < N - i - 1:
-                    tri = [idx[(i + 1, j)], idx[(i + 1, j + 1)], idx[(i, j + 1)]]
-                    sm.face(tri, [UV(sm.v[k]) for k in tri], 0)
-        img, nimg = sail_tex('sail_' + md['name'].lower(), [UV(Tp), UV(Pp), UV(Cp)])
-        smat = material('Sail_' + md['name'], img=img, normal=nimg, normal_strength=0.5, rough=1)
-        for (p, q) in ((Tp, Cp), (Cp, Pp)):
-            sm.cyl((0.02, p.y, p.z), (0.02, q.y, q.z), 0.025, 0.025, 1, 4, False)
-        sh = to_local(md['sheet']); sm.cyl((0.05, Cp.y, Cp.z), tuple(sh), 0.02, 0.02, 1, 4, False)   # sheet
-        sm.lathe((0.05, Cp.y, Cp.z - 0.15), [(0.001, -0.14), (0.08, -0.07), (0.09, 0), (0.08, 0.07), (0.001, 0.14)], 1, 6)
-        so = sm.build('Sail_' + md['name'], [smat, M[ROPE]], piv, smooth=True); so.rotation_euler = (-ang, 0, 0)
+        Ly = md['yard']
+        others = [m['y'] for m in masts if m is not md]
+        ahead = min([yy - y for yy in others if yy > y], default=None)
+        behind = min([y - yy for yy in others if yy < y], default=None)
+        bow_y = hull_pt(1, 1).y
+        reach_f = (ahead - 1.4) if ahead is not None else (bow_y + 0.8 - attach.y)
+        reach_a = (behind - 1.4) if behind is not None else (attach.y + L / 2 + 0.8)
+        yf = min(Ly * md['fore'], reach_f / cosA); ya = min(Ly * (1 - md['fore']), reach_a / cosA)
+        Rm = Matrix.Rotation(-ang, 3, 'X'); off = r0 + 0.1 + 0.002 * (yf + ya) + 0.06; O = Vector((off, 0, 0))
+        Tp = attach + O + Rm @ Vector((0, yf - 0.25, -0.12))
+        tack = Vector((0, bow_y + 0.15, max(sheer(1) + 0.4, deck_z(0.97) + 2.0))) if md['name'] == 'Main' else Vector((0, -1.6, MAIN_DECK + 2.6))
+        cy = md['clew'][0]
+        tt_ = lambda yy: (yy + L / 2) / L
+        def max_deck(t0, t1): return max(deck_z(min(0.999, max(0.001, t0 + (t1 - t0) * k / 24))) for k in range(25))
+        cz = max(md['clew'][1], deck_z(tt_(cy)) + 2.0)
+        for k in range(1, 21):
+            f = k / 20; py = Tp.y + (cy - Tp.y) * f; r = abs(py - attach.y) + 0.5
+            req = max_deck(tt_(attach.y - r), tt_(attach.y + r)) + 2.0
+            cz = max(cz, (req - Tp.z * (1 - f)) / f)
+        clew = Vector((0, cy, cz))
+        sx_ = md['sheet']
+        sheets = [Vector((sd * abs(sx_[0]), sx_[1], max(sx_[2], sheer(tt_(sx_[1])) + 0.15))) for sd in (-1, 1)]
+        vangs = [Vector((sd * 1.6, -L / 2 + 0.8, sheer(0.05) + 0.1)) for sd in (-1, 1)]
+        nm = md['name']
+        yo, so = rg.lateen(nm, attach, top, ang, yf, ya, r0, tack, clew, sheets, vangs,
+                           lambda corners, nm=nm: sail_tex('sail_' + nm.lower(), corners))
+        if nm == 'Main':
+            peak_local = Vector((0.1, -ya + 0.35, 0.2))
+            stf = MB(); stf.cyl(tuple(peak_local), tuple(peak_local + Vector((0, 0, 1.6))), 0.035, 0.035, SPAR, 5)
+            stf.build('FlagStaff_' + nm, M, yo)
+            main_flag = (yo, peak_local + Vector((0, 0, 1.15)))
 
     # ---- deck furniture
     pr.box((0, 0.4, MAIN_DECK + 0.11), (1.5, 2.0, 0.22), DARK)
@@ -337,7 +326,6 @@ def main():
             pr.torus(c + Vector((0, 0, 0.32)), 0.08, 0.02, IRON, 8, 4, math.pi, rot=(math.pi / 2, 0, 0))
             pr.lathe(c + Vector((-0.38 * sd, 0, 0.36)), [(0.001, 0), (0.08, 0), (0.085, 0.12), (0.075, 0.15), (0.06, 0.8), (0.07, 0.86), (0.07, 0.93), (0.03, 0.93)], BRONZE, 10, rot=(0, math.pi / 2 * sd, 0))
             pr.cyl(c + Vector((-0.38 * sd, 0, 0.36)), c + Vector((-0.85 * sd, 0, 0.36)), 0.015, 0.015, IRON, 4)
-    rig.cyl(tuple(main_top + Vector((0, 0, -0.1))), tuple(main_top + Vector((0, 0, 1.6))), 0.03, 0.03, SPAR, 5)
     rig.cyl((0, -L / 2 - 0.5, sheer(0)), (0, -L / 2 - 0.55, sheer(0) + 2.4), 0.03, 0.03, SPAR, 5)
 
     # ---- steering: rudder hung on the raked sternpost, its stock rising above the taffrail, and a tiller
@@ -382,7 +370,7 @@ def main():
             rows.append([(x, 0, z0 - hh / 2), (x, 0, z0 + hh / 2)])
         f.grid(rows, 0, uvs=lambda i, j: [(i / seg, j), ((i + 1) / seg, j), ((i + 1) / seg, j + 1), (i / seg, j + 1)])
         return f.build(name, [mat], parent)
-    fp = empty('FlagPole', tuple(main_top + Vector((0, 0, 1.15))), root)
+    fp = empty('FlagPole', tuple(main_flag[1]), main_flag[0])
     flag_plane('Flag', 2.4, 1.5, fmat, fp); flag_plane('Pennant', 6.0, 0.35, pmat, fp, taper=0.85, seg=24, z0=-1.1)
     ep = empty('EnsignPole', (0, -L / 2 - 0.55, sheer(0) + 1.9), root)
     flag_plane('Ensign', 1.6, 1.0, fmat, ep, seg=10)
