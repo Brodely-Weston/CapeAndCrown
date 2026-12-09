@@ -5,6 +5,7 @@ signal rescue_requested
 
 var ship: Ship
 var _wreck_panel: PanelContainer
+const MINIMAP_SPAN := 3600.0     # metres across the minimap
 var _lbl_crew: Label
 var _lbl_crew_state: Label
 var _guns := {}              # "port"/"starboard" -> [Label, ProgressBar]
@@ -27,7 +28,7 @@ var _log: VBoxContainer
 var _help: PanelContainer
 var _compass: Control
 var _minimap: Control
-var _map_tex: ImageTexture
+var _map_tex: Texture2D
 
 const NAVY := Color(0.09, 0.20, 0.32, 0.88)
 const GOLD := Color(0.79, 0.65, 0.35)
@@ -352,31 +353,23 @@ func _process(_delta: float) -> void:
 
 
 # ---------------------------------------------------------------- drawing
+## The chart: drawn by tools/terrain/build_terrain.py (one pixel per terrain cell), loaded once and kept.
+static var _chart: Texture2D
 func _build_map_texture() -> void:
-	var img := Image.create(World.tw, World.th, false, Image.FORMAT_RGB8)
-	for z in World.th:
-		for x in World.tw:
-			var h: float = World.heights[z * World.tw + x]
-			var c: Color
-			if h < -0.5:
-				c = Color(0.16, 0.42, 0.66).lerp(Color(0.30, 0.66, 0.78), clampf(1.0 + h / 10.0, 0.0, 1.0))
-			elif h < 2.0:
-				c = Color(0.90, 0.83, 0.60)
-			else:
-				c = Color(0.55, 0.72, 0.42).lerp(Color(0.62, 0.55, 0.42), clampf(h / 160.0, 0.0, 1.0))
-			img.set_pixel(x, z, c)
-	_map_tex = ImageTexture.create_from_image(img)
+	if _chart == null:
+		_chart = load("res://assets/textures/world_map.png")
+	_map_tex = _chart
 
 
 func _draw_minimap() -> void:
 	var s := _minimap.size
-	var span := 1800.0 / World.cell
+	var span := MINIMAP_SPAN / World.cell
 	var cx := (ship.position.x - World.x0) / World.cell
 	var cz := (ship.position.z - World.z0) / World.cell
 	_minimap.draw_rect(Rect2(Vector2.ZERO, s), Color(0.16, 0.42, 0.66))
 	_minimap.draw_texture_rect_region(_map_tex, Rect2(Vector2.ZERO, s), Rect2(cx - span / 2, cz - span / 2, span, span))
 	var to_px := func(x: float, z: float) -> Vector2:
-		return s / 2 + Vector2(x - ship.position.x, z - ship.position.z) * (s.x / 1800.0)
+		return s / 2 + Vector2(x - ship.position.x, z - ship.position.z) * (s.x / MINIMAP_SPAN)
 	for p in World.ports:
 		var q: Vector2 = to_px.call(p.dock[0], p.dock[1])
 		if Rect2(Vector2.ZERO, s).has_point(q):

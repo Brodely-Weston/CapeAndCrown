@@ -442,8 +442,9 @@ func _make_clouds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1502
 	var xforms := []
-	for i in 140:
-		var c := Vector3(rng.randf_range(0, 7500), rng.randf_range(420, 620), rng.randf_range(-2700, 3000))
+	var wr := World.terrain_rect()
+	for i in 420:
+		var c := Vector3(rng.randf_range(wr.x, wr.x + wr.z), rng.randf_range(420, 620), rng.randf_range(wr.y, wr.y + wr.w))
 		for j in rng.randi_range(4, 7):
 			var r := rng.randf_range(35, 75)
 			var b := Basis().scaled(Vector3(r * 1.5, r * 0.6, r))

@@ -18,9 +18,18 @@ var rings: Array = []
 var _sails: Array = []
 
 
+const VIEW_END := 3400.0          # towns further than this from the camera aren't drawn (fading out over 300 m)
+
+
 func build() -> void:
 	for p in World.ports:
 		_build_port(p)
+	# with 22 towns spread over a big map, only the near ones need drawing
+	for gi: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		if gi.visibility_range_end <= 0.0:
+			gi.visibility_range_end = VIEW_END
+			gi.visibility_range_end_margin = 300.0
+			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
 func _process(delta: float) -> void:

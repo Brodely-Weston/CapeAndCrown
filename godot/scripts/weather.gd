@@ -10,15 +10,15 @@ extends Node
 
 const KINDS := ["Clear", "Overcast", "Light showers", "Rain", "Heavy rain", "Storm"]
 const BANDS := [0.0, 0.14, 0.30, 0.46, 0.62, 0.80]     # lower edge of each band
-const MAX_CELLS := 6
-const MAP_MIN := Vector2(-600.0, -3200.0)
-const MAP_MAX := Vector2(8100.0, 3500.0)
+const MAX_CELLS := 10
+const MAP_MIN := Vector2(-1500.0, -8000.0)     # where weather may form (the world, Stage 1.19: 2.5x larger)
+const MAP_MAX := Vector2(20250.0, 8750.0)
 
 signal lightning(pos: Vector2, power: float)            # a strike at sea level (x, z)
 
 var cells: Array = []        # {id, pos: Vector2, vel: Vector2, radius, peak, age, life, bolt_t}
 var base := 0.1              # background cloud cover 0..~0.3
-var focus := Vector2(3200.0, -760.0)   # where the player is (set by the sea scene / town)
+var focus := Vector2(8150.0, -1950.0)   # where the player is (set by the sea scene / town)
 var local := 0.0             # smoothed intensity at the focus
 var local_kind := 0
 var _t := 0.0

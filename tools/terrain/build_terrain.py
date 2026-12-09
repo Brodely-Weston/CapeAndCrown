@@ -7,15 +7,22 @@ Reads tools/terrain/land.json and tools/terrain/ports_src.json, writes:
     godot/data/terrain.dat   float32 pairs (height, coast distance) per cell, row-major (z rows, x columns), little-endian
     godot/data/terrain.json  grid metadata
     godot/data/ports.json    ports with dock (water) and town (land) positions
+    godot/assets/textures/world_map.png   the minimap / chart image, one pixel per cell
 Heights are in metres; sea level is 0.
+
+SCALE stretches the whole map (coastlines and the distances between ports; land.json holds the coastlines at
+scale 1, K metres per degree). Local features — hills, beaches, the landforms round each town, the towns
+themselves — keep their size in metres, so a larger SCALE means more sea and coast between the same places.
 """
 import json, os, math
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAND = json.load(open(os.path.join(ROOT, 'tools/terrain/land.json')))
-CELL = 12.0
-X0, X1, Z0, Z1 = 0.0, 7500.0, -2700.0, 3000.0
+SCALE = 2.5                       # Stage 1.19: the world is 2.5x the size it was (ports 2.5x further apart)
+K = LAND['K'] * SCALE              # metres per degree of longitude / latitude
+CELL = 15.0
+X0, X1, Z0, Z1 = 0.0, 7500.0 * SCALE, -2700.0 * SCALE, 3000.0 * SCALE
 W, H = int((X1 - X0) / CELL) + 1, int((Z1 - Z0) / CELL) + 1
 xs = X0 + np.arange(W) * CELL; zs = Z0 + np.arange(H) * CELL
 GX, GZ = np.meshgrid(xs, zs)
@@ -23,7 +30,7 @@ GX, GZ = np.meshgrid(xs, zs)
 # ---- signed distance to coastlines (positive inland)
 dist = np.full(GX.shape, 1e9); inside = np.zeros(GX.shape, bool); islands = []
 for poly in LAND['land']:
-    P = np.array(poly['pts'], float); n = len(P)
+    P = np.array(poly['pts'], float) * SCALE; n = len(P)
     x0, z0 = P.min(0) - 600; x1, z1 = P.max(0) + 600
     m = (GX > x0) & (GX < x1) & (GZ > z0) & (GZ < z1)
     if not m.any(): continue
@@ -65,15 +72,16 @@ h_l += np.clip((s - 150) / 700, 0, 1) ** 1.5 * (np.maximum(0, n1[land] - 0.35) *
 hgt[land] = h_l
 # islands: volcanic profile so small islands still rise well above the sea
 for m, d in islands:
-    k = d / max(1.0, d.max()); add = np.zeros(GX.shape); add[m] = (40 + 1.2 * d.max()) * k ** 1.1 * (0.75 + 0.5 * n2[m])
+    # height from the island's size at scale 1 (a bigger map shouldn't make the islands proportionally taller)
+    k = d / max(1.0, d.max()); add = np.zeros(GX.shape); add[m] = (40 + 1.2 * d.max() / SCALE * 1.4) * k ** 1.1 * (0.75 + 0.5 * n2[m])
     hgt += add
 
 # Mount Teide (Tenerife) and the Rock of Gibraltar as landmark peaks
 def bump(lon, lat, r, peak):
-    cx, cz = (lon + 20) * LAND['K'], -(lat - 36) * LAND['K']
+    cx, cz = (lon + 20) * K, -(lat - 36) * K
     d = np.hypot(GX - cx, GZ - cz); k = np.clip(1 - d / r, 0, 1)
     return np.where(land, peak * k ** 1.6, 0)
-hgt += bump(-16.64, 28.27, 85, 160) + bump(-5.355, 36.14, 22, 45)
+hgt += bump(-16.64, 28.27, 85 * SCALE, 160 * 1.4) + bump(-5.355, 36.14, 22 * SCALE, 45 * 1.3)
 
 # local landforms around towns, where the real ground differs from the generic rolling coast (ports_src "terrain"):
 #   ramp  — lower the ground to a gentle rise from the shore (salt flats of Tavira, Asilah's plain, Funchal's
@@ -83,7 +91,7 @@ hgt += bump(-16.64, 28.27, 85, 160) + bump(-5.355, 36.14, 22, 45)
 #   bump  — a rounded rise (Sines' castle hill);  cliff — a sea-cliff headland (Nazaré's Sítio)
 for p in json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json'))):
     for op in p.get('terrain', []):
-        cx = (p['lon'] + op.get('dlon', 0.0) + 20) * LAND['K']; cz = -(p['lat'] + op.get('dlat', 0.0) - 36) * LAND['K']
+        cx = (p['lon'] + op.get('dlon', 0.0) + 20) * K; cz = -(p['lat'] + op.get('dlat', 0.0) - 36) * K
         R = float(op['r']); d = np.hypot(GX - cx, GZ - cz)
         w = np.clip((R - d) / (R * 0.45), 0, 1); w = w * w * (3 - 2 * w)
         sdl = np.maximum(sd, 0)
@@ -115,7 +123,7 @@ def hat(x, z):
 ports = json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json')))
 out = []
 for p in ports:
-    x, z = (p['lon'] + 20) * LAND['K'], -(p['lat'] - 36) * LAND['K']
+    x, z = (p['lon'] + 20) * K, -(p['lat'] - 36) * K
     # nearest land point for the town
     tx, tz = x, z
     if hat(x, z) <= 0.5:
@@ -143,6 +151,19 @@ for p in ports:
     out.append(q)
 json.dump(out, open(os.path.join(ROOT, 'godot/data/ports.json'), 'w'), indent=1, ensure_ascii=False)
 print('terrain', W, 'x', H, 'range', float(hgt.min()), float(hgt.max()), '| ports', len(out))
+
+# ---- the chart image for the minimap (one pixel per cell; was built pixel by pixel in game, slow on a big map)
+try:
+    from PIL import Image
+    deep, shallow = np.array([0.16, 0.42, 0.66]), np.array([0.30, 0.66, 0.78])
+    sand, grass, hill = np.array([0.90, 0.83, 0.60]), np.array([0.55, 0.72, 0.42]), np.array([0.62, 0.55, 0.42])
+    hh = hgt.astype(float)[..., None]
+    sea_c = deep + (shallow - deep) * np.clip(1.0 + hh / 10.0, 0, 1)
+    land_c = grass + (hill - grass) * np.clip(hh / 160.0, 0, 1)
+    img = np.where(hh < -0.5, sea_c, np.where(hh < 2.0, sand, land_c))
+    Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(ROOT, 'godot/assets/textures/world_map.png'))
+except ImportError:
+    print('PIL not found: world_map.png not written')
 
 if os.environ.get('PREVIEW'):
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt

@@ -3,7 +3,7 @@ extends Node
 ## harbour collision shapes, ship types and game time.
 ## Coordinates: x = east, z = south (so -Z is north), 1 unit ~ 1 metre, sea level y = 0.
 
-const DEG := 300.0  # world units per degree of longitude/latitude
+const DEG := 750.0  # world units per degree of longitude/latitude (tools/terrain/build_terrain.py K * SCALE)
 # Offshore swell: [dir_x, dir_z, wavelength, amplitude, speed]. Must match shaders/ocean.gdshader.
 const SWELL := [
 	[0.8, 0.6, 95.0, 0.75, 1.0],
@@ -32,8 +32,10 @@ var obstacles: Array = []              # harbour structures: {c: Vector2, ax: Ve
 
 func _ready() -> void:
 	randomize()
+	var t0 := Time.get_ticks_msec()
 	wind_base = randf() * TAU
 	_load_terrain()
+	if OS.has_environment("TW_PROFILE"): print("PROFILE world terrain %d ms" % (Time.get_ticks_msec() - t0))
 	ports = JSON.parse_string(FileAccess.get_file_as_string("res://data/ports.json"))
 	ships = JSON.parse_string(FileAccess.get_file_as_string("res://data/ships.json"))
 	ships.erase("_doc")
@@ -52,15 +54,18 @@ func _load_terrain() -> void:
 	x0 = float(meta.x0)
 	z0 = float(meta.z0)
 	var bytes := FileAccess.get_file_as_bytes("res://data/terrain.dat")
-	var both := bytes.to_float32_array()
-	var n := tw * th
-	heights.resize(n)
-	coast.resize(n)
-	for i in n:
-		heights[i] = both[i * 2]
-		coast[i] = both[i * 2 + 1]
 	var img := Image.create_from_data(tw, th, false, Image.FORMAT_RGF, bytes)
 	height_texture = ImageTexture.create_from_image(img)
+	# split the interleaved (height, coast) pairs without a per-cell script loop (the map is 1.2 M cells):
+	# the image's red channel is the height; shifting the bytes by one float makes the coast the red channel
+	var hi := img.duplicate() as Image
+	hi.convert(Image.FORMAT_RF)
+	heights = hi.get_data().to_float32_array()
+	var shifted := bytes.slice(4)
+	shifted.append_array(PackedByteArray([0, 0, 0, 0]))
+	var ci := Image.create_from_data(tw, th, false, Image.FORMAT_RGF, shifted)
+	ci.convert(Image.FORMAT_RF)
+	coast = ci.get_data().to_float32_array()
 
 
 func terrain_rect() -> Vector4:

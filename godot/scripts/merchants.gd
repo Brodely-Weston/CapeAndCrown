@@ -28,7 +28,8 @@ signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 
 const FLEET_COUNT := 16
-const CELL := 40.0                 # sea routing grid (m)
+const CELL := 50.0                 # sea routing grid (m)
+const WORLD_SCALE := 2.5           # Stage 1.19: distances between ports grew 2.5x (route lengths below scale with it)
 const ARRIVE := 30.0
 const MARGIN := 7.0                # clearance kept from other hulls when steering (m)
 const SAFE_CLOSING := 1.5          # closing speed below which a touch does no harm (world units/s ≈ 0.75 kn)
@@ -36,23 +37,23 @@ const DAMAGE_K := 0.7
 
 const KINDS := {
 	"coastal":  {"name": "Coastal trader", "weight": 30, "ships": ["barca", "barca", "lightCaravel", "barinel"], "size": [1, 1],
-		"goods": ["fish", "salt", "wine", "oil"], "dist": [150.0, 1800.0]},
+		"goods": ["fish", "salt", "wine", "oil"], "dist": [150.0 * WORLD_SCALE, 1800.0 * WORLD_SCALE]},
 	"caravels": {"name": "Caravel convoy", "weight": 20, "ships": ["lightCaravel", "lightCaravel", "caravelaRedonda"], "size": [2, 3],
-		"goods": ["wine", "oil", "cloth", "wool", "leather"], "dist": [400.0, 3600.0]},
+		"goods": ["wine", "oil", "cloth", "wool", "leather"], "dist": [400.0 * WORLD_SCALE, 3600.0 * WORLD_SCALE]},
 	"barinels": {"name": "Salt and grain coasters", "weight": 14, "ships": ["barinel"], "size": [1, 2],
-		"goods": ["salt", "wheat", "fish"], "dist": [150.0, 2600.0]},
+		"goods": ["salt", "wheat", "fish"], "dist": [150.0 * WORLD_SCALE, 2600.0 * WORLD_SCALE]},
 	"grain":    {"name": "Grain fleet", "weight": 12, "ships": ["caravelaRedonda", "nau", "nau"], "size": [2, 4],
-		"goods": ["wheat"], "dist": [600.0, 5000.0]},
+		"goods": ["wheat"], "dist": [600.0 * WORLD_SCALE, 5000.0 * WORLD_SCALE]},
 	"biscay":   {"name": "Biscay wool and iron fleet", "weight": 8, "ships": ["nau", "barinel", "caravelaRedonda"], "size": [1, 3],
-		"goods": ["iron", "wool"], "dist": [500.0, 6000.0]},
+		"goods": ["iron", "wool"], "dist": [500.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
 	"sugar":    {"name": "Sugar convoy", "weight": 8, "ships": ["caravelaRedonda", "nau"], "size": [2, 4],
-		"goods": ["sugar", "orchil"], "dist": [500.0, 7000.0]},
+		"goods": ["sugar", "orchil"], "dist": [500.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE]},
 	"carracks": {"name": "Carrack fleet", "weight": 8, "ships": ["nau"], "size": [3, 5],
-		"goods": ["pepper", "cloth", "silk", "coral", "sugar"], "dist": [800.0, 7000.0], "capitals": true},
+		"goods": ["pepper", "cloth", "silk", "coral", "sugar"], "dist": [800.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE], "capitals": true},
 }
 ## Some merchants keep a good offing: their routes stand well out from the coast between ports (longer, but
 ## clear of headlands and lee shores) — outside the patrols' watch, where corsairs may find them.
-const OFFING_CELLS := 30.0        # routing cells (40 m) from land within which an offshore route pays extra
+const OFFING_CELLS := 30.0        # routing cells (50 m) from land within which an offshore route pays extra
 const OFFING_WEIGHT := 1.6        # extra cost per step right at the coast, fading to nothing at OFFING_CELLS
 const OFFING_PORT_DIST := 800.0   # an offshore route's turning point lies outside every patrol's watch
 const MAX_OFFING_DETOUR := 1.7    # ...and the route is at most this much longer than the direct one
@@ -143,7 +144,9 @@ var backup_log := {}
 
 func _ready() -> void:
 	_rng.randomize()
+	var t0 := Time.get_ticks_msec()
 	_build_grid()
+	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants grid %d ms" % (Time.get_ticks_msec() - t0))
 	for i in FLEET_COUNT:
 		var f := _new_fleet()
 		if f.is_empty():
@@ -169,6 +172,7 @@ func _ready() -> void:
 		if not pt.is_empty():
 			fleets.append(pt)
 	ready_done = true
+	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants ready %d ms (astar %d calls, %.0f ms)" % [Time.get_ticks_msec() - t0, astar_calls, astar_ms])
 
 
 # ------------------------------------------------------------------ fleets and ships
@@ -447,9 +451,12 @@ func _vmax(s: Dictionary, w: Vector2, heading: float) -> float:
 
 ## How well an NPC ship is manned (Ship.crew_effect of her crew over her full complement).
 func manning(s: Dictionary) -> Dictionary:
+	if s.has("_eff"):
+		return s._eff                 # cached: crews don't change at sea (yet); clear _eff when they do
 	var st: Dictionary = World.ships[s.type]
 	if s.has("mix"):
-		return CrewTypes.effect(s.mix, float(st.crew_max))
+		s._eff = CrewTypes.effect(s.mix, float(st.crew_max))
+		return s._eff
 	return Ship.crew_effect(float(s.get("crew", st.crew_max)) / maxf(1.0, float(st.crew_max)))
 
 
@@ -1131,7 +1138,7 @@ func _build_grid() -> void:
 		for i in _gw:
 			var c := _cell_pos(i, j)
 			var open := 1
-			for o: Vector2 in [Vector2.ZERO, Vector2(11, 0), Vector2(-11, 0), Vector2(0, 11), Vector2(0, -11)]:
+			for o: Vector2 in [Vector2.ZERO, Vector2(14, 0), Vector2(-14, 0), Vector2(0, 14), Vector2(0, -14)]:
 				if World.height_at(c.x + o.x, c.y + o.y) > -1.6:
 					open = 0
 					break
@@ -1232,7 +1239,7 @@ func _offshore_route(sa: Vector2, sb: Vector2) -> PackedVector2Array:
 		var c2 := _cell_of(p - perp * 200.0)
 		if _coast[c2.y * _gw + c2.x] > _coast[c1.y * _gw + c1.x]:
 			side = -1.0
-		for off: float in [250.0, 400.0, 550.0, 700.0, 850.0, 1000.0]:
+		for off: float in [250.0, 400.0, 550.0, 700.0, 850.0, 1000.0, 1250.0, 1500.0]:
 			var c := p + perp * side * off
 			var cell := _cell_of(c)
 			var k := cell.y * _gw + cell.x

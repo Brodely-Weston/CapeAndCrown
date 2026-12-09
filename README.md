@@ -310,4 +310,13 @@ tools/            content generators (Blender model script, terrain builder)
       steps across only once the tiller has moved a little way, at a walking pace. Sailors now change tasks:
       after 25–70 s at one, each may walk (along the side of the deck) to a free station and take up that job,
       picking up its tool; with every station manned, two shipmates trade places. Crew types don't affect this.
+  - **1.19 — A bigger world:** the map is 2.5x larger (18.8 × 14.3 km; 750 m per degree), so ports are 2.5x
+    further apart: Lisbon–Sines ~640 m, Lisbon–Porto ~1.9 km, Lisbon–Seville ~2.5 km, Lisbon–Funchal ~7.4 km. Towns,
+    hills, beaches and the landforms round each town keep their size in metres; there is simply more sea and coast
+    between places. Built by tools/terrain/build_terrain.py (SCALE = 2.5; heightmap cells 15 m, mesh 7.5 m).
+    Merchant route lengths scaled to match; the sea routing grid is now 50 m. Performance: the heightmap loads
+    without a per-cell script loop, the minimap chart is a pre-drawn image (assets/textures/world_map.png) instead
+    of being painted cell by cell at every scene load, towns beyond 3.4 km are not drawn, and NPC crews' handling
+    is cached. View ranges are unchanged (terrain 2.3 km, ships 2.6 km), so the bigger world costs no more to
+    draw. The minimap now shows 3.6 km across. Weather can form anywhere on the larger map (up to 10 cells).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.
