@@ -1,0 +1,785 @@
+"""
+Tidewake — the Portuguese fleet c. 1502. A parametric generator for every ship type except the light caravel
+(which keeps its hand-tuned build_caravel.py), built the same way: lofted planked hull with castle steps,
+planked decks and bulkheads, wales and channels, masts with shrouds, ratlines and stays, lateen or square
+sails with the Cross of the Order of Christ, a hanging rudder with tiller (and a whipstaff on the big ships),
+guns, deck furniture, and markers for the crew and rowers.
+
+    blender --background --python tools/blender/build_ships.py -- --outdir godot/assets/models/ships [--only nau] [--preview DIR]
+
+Life scale (1 unit = 1 m). Blender axes: +X starboard, +Y bow, +Z up, waterline at Z = 0.
+Node names Godot reads (scripts/ship.gd, scripts/crew.gd):
+    Pivot_<Name> / Sail_<Name>     yard pivot and its sail; names beginning "Sq" are square sails, others lateen
+    FlagPole*, EnsignPole          stream downwind
+    Rudder > Tiller > TillerGrip   steering (the grip is where the helmsman's hands go); Whipstaff on whipstaff ships
+    HelmStand                      where the captain stands
+    Crew_<job>_<n>[_A|_B]          deck crew stations (walkers have two ends)
+    Rower_<L|R>_<n>, Oar_<L|R>_<n> rowers' seats (facing aft) and oars (pivot at the thole pin, blade along +X)
+"""
+import bpy, math, os, sys
+import numpy as np
+from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tw_common import *
+
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+OUTDIR, ONLY, PREVIEW = 'ships', None, None
+for i, a in enumerate(argv):
+    if a == '--outdir': OUTDIR = argv[i + 1]
+    if a == '--only': ONLY = argv[i + 1].split(',')
+    if a == '--preview': PREVIEW = argv[i + 1]
+OUTDIR = os.path.abspath(OUTDIR)
+
+# ============================================================================ the ship types
+# L, B: length and beam; D: keel depth below the waterline; FB: freeboard (sheer height) amidships;
+# bulwark: rail height above the main deck; aft/fore: castle tiers (t, rise); masts; oars per side; crew stations.
+SPECS = {
+    'bergantim': dict(  # small, fast oared craft with one lateen sail: dispatch boat and coastal raider
+        L=15.0, B=3.0, D=0.9, FB=1.0, bulwark=0.35, bow_rise=0.35, stern_rise=0.6, stern_w=0.35, bow_p=1.6, galley=True,
+        aft=[(0.14, 0.4)], fore=[(0.9, 0.3)], ram=1.6, oars=dict(n=6, t0=0.24, t1=0.78), band=(0.55, 0.12, 0.10), upper=(0.86, 0.80, 0.68),
+        masts=[dict(name='Main', kind='lateen', t=0.6, h=8.2, r0=0.13, rake=0.1, yard=10.5)],
+        guns=dict(bow=1), steering='tiller', tiller=1.7, awning=True,
+        crew=[('lookout', 0.93, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.07, 0.4, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.88, 0.5), ('barrel', 0.88, -0.5)]),
+    'barca': dict(  # the humble barca of the first voyages down the African coast: one square sail, half-decked
+        L=12.5, B=4.0, D=1.2, FB=1.35, bulwark=0.55, bow_rise=0.5, stern_rise=0.3, stern_w=0.55,
+        aft=[(0.2, 1.0)], fore=[], band=(0.22, 0.32, 0.45), upper=(0.62, 0.45, 0.28),
+        masts=[dict(name='SqMain', kind='square', t=0.56, h=8.6, r0=0.19, rake=0.04, course=6.4, drop=5.6)],
+        guns=dict(swivels=2), steering='tiller', tiller=2.0,
+        crew=[('haul', 0.5, 0.45, None, 0), ('lookout', 0.92, 0.0, None, 0), ('coil', 0.36, -0.8, None, 180)],
+        props=[('barrel', 0.78, 1.1), ('barrel', 0.78, 0.5), ('crate', 0.3, 1.0), ('sacks', 0.72, -0.9), ('grating', 0.66, 0.0), ('coil', 0.86, -0.6)]),
+    'barinel': dict(  # bigger cousin of the barca: square main, lateen mizzen, and sweeps for calms and rivers
+        L=17.0, B=5.0, D=1.5, FB=1.6, bulwark=0.55, bow_rise=0.6, stern_rise=0.4, stern_w=0.58,
+        aft=[(0.24, 1.2)], fore=[(0.88, 0.6)], oars=dict(n=5, t0=0.34, t1=0.78), band=(0.50, 0.30, 0.12), upper=(0.62, 0.45, 0.28),
+        masts=[dict(name='SqMain', kind='square', t=0.58, h=11.0, r0=0.22, rake=0.04, course=8.6, drop=7.6),
+               dict(name='Mizzen', kind='lateen', t=0.13, h=6.5, r0=0.13, rake=0.08, yard=7.5)],
+        guns=dict(swivels=3), steering='tiller', tiller=2.3,
+        crew=[('haul', 0.53, 0.45, None, 0), ('lookout', 0.93, 0.0, None, 0), ('repair', 0.3, 1.2, None, -90), ('coil', 0.15, -0.6, None, 180)],
+        props=[('grating', 0.66, 0.0), ('barrel', 0.84, 1.0), ('barrel', 0.84, 0.4), ('crate', 0.27, -1.1), ('coil', 0.83, -0.7), ('firebox', 0.8, -1.0)]),
+    'fusta': dict(  # light galley used in the Indian Ocean and off Morocco: one big lateen, 10 oars a side
+        L=24.0, B=4.0, D=1.1, FB=1.05, bulwark=0.35, bow_rise=0.35, stern_rise=0.75, stern_w=0.32, bow_p=1.6, galley=True,
+        aft=[(0.13, 0.45)], fore=[(0.88, 0.35)], ram=2.6, oars=dict(n=10, t0=0.18, t1=0.82), band=(0.12, 0.25, 0.45), upper=(0.86, 0.80, 0.68),
+        masts=[dict(name='Main', kind='lateen', t=0.62, h=11.5, r0=0.17, rake=0.1, yard=15.5)],
+        guns=dict(bow=3), steering='tiller', tiller=2.2, awning=True,
+        crew=[('lookout', 0.94, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('idle', 0.06, 0.5, None, 180), ('carry', 0.24, 0.0, 0.8, None)],
+        props=[('coil', 0.52, 0.0), ('barrel', 0.9, 0.6), ('barrel', 0.9, -0.6)]),
+    'caravelaRedonda': dict(  # the "round" caravel: square foremast for running, two lateens for the wind
+        L=22.0, B=6.2, D=2.0, FB=2.0, bulwark=0.55, bow_rise=0.7, stern_rise=0.3, stern_w=0.6,
+        aft=[(0.26, 1.45)], fore=[(0.9, 0.75)], band=(0.46, 0.17, 0.11), upper=(0.60, 0.42, 0.25),
+        masts=[dict(name='SqFore', kind='square', t=0.8, h=11.5, r0=0.2, rake=0.05, course=7.4, drop=6.6, top=True, topmast=4.5, topsail=4.4),
+               dict(name='Main', kind='lateen', t=0.55, h=16.5, r0=0.27, rake=0.12, yard=21.0),
+               dict(name='Mizzen', kind='lateen', t=0.16, h=9.5, r0=0.17, rake=0.1, yard=11.5)],
+        guns=dict(swivels=4), steering='tiller', tiller=2.5, boat=True,
+        crew=[('haul', 0.51, 0.5, None, 0), ('haul', 0.76, 0.5, None, 0), ('lookout', 0.95, 0.0, None, 0), ('swab', 0.32, -1.5, 0.7, None),
+              ('carry', 0.34, 1.6, 0.72, None), ('repair', 0.62, 2.1, None, -90), ('coil', 0.18, -0.8, None, 180), ('idle', 0.45, -2.2, None, 90)],
+        props=[('grating', 0.64, 0.0), ('barrel', 0.84, 1.8), ('barrel', 0.84, 1.2), ('crate', 0.71, -1.8), ('sacks', 0.69, 1.9),
+               ('windlass', 0.86, 0.0), ('firebox', 0.81, -1.6), ('coil', 0.88, -1.4), ('binnacle', 0.24, 0.0)]),
+    'galley': dict(  # the war galley: long, low, a beak and bow guns, 14 oars a side shown, poop with its awning
+        L=40.0, B=5.5, D=1.4, FB=1.15, bulwark=0.35, bow_rise=0.45, stern_rise=1.0, stern_w=0.3, bow_p=1.5, galley=True,
+        aft=[(0.12, 0.5)], fore=[(0.89, 0.45)], ram=5.0, oars=dict(n=14, t0=0.16, t1=0.84), band=(0.62, 0.10, 0.10), upper=(0.88, 0.84, 0.74),
+        masts=[dict(name='Main', kind='lateen', t=0.58, h=17.0, r0=0.24, rake=0.1, yard=26.0),
+               dict(name='Fore', kind='lateen', t=0.81, h=11.0, r0=0.17, rake=0.15, yard=15.0)],
+        guns=dict(bow=5), steering='tiller', tiller=2.6, awning=True,
+        crew=[('lookout', 0.95, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0), ('haul', 0.78, 0.0, None, 0),
+              ('idle', 0.05, 0.6, None, 180), ('carry', 0.22, 0.0, 0.84, None)],
+        props=[('coil', 0.5, 0.0), ('coil', 0.75, 0.0), ('barrel', 0.92, 0.9), ('barrel', 0.92, -0.9)]),
+    'nau': dict(  # the carrack of the India run: towering castles, square courses and topsails, whipstaff steering
+        L=28.0, B=8.5, D=2.6, FB=2.6, bulwark=0.9, bow_rise=0.5, stern_rise=0.3, stern_w=0.62,
+        aft=[(0.3, 2.2), (0.14, 2.0)], fore=[(0.83, 2.3)], overhang=2.4, band=(0.62, 0.48, 0.18), upper=(0.58, 0.40, 0.24),
+        masts=[dict(name='SqFore', kind='square', t=0.8, h=14.5, r0=0.3, rake=0.08, course=10.0, drop=8.5, top=True, topmast=6.5, topsail=6.2),
+               dict(name='SqMain', kind='square', t=0.51, h=19.0, r0=0.42, rake=0.03, course=14.5, drop=11.5, top=True, topmast=8.5, topsail=8.8),
+               dict(name='Mizzen', kind='lateen', t=0.22, h=11.5, r0=0.22, rake=0.08, yard=14.0)],
+        bowsprit=dict(len=10.0, ang=0.5, sprit=7.0), guns=dict(ports=4, swivels=4), steering='whipstaff', boat=True,
+        crew=[('haul', 0.48, 0.7, None, 0), ('haul', 0.77, 0.6, None, 0), ('lookout', 0.91, 0.0, None, 0), ('swab', 0.34, -2.3, 0.7, None),
+              ('carry', 0.35, 2.4, 0.72, None), ('repair', 0.6, 3.2, None, -90), ('coil', 0.25, -1.4, None, 180), ('idle', 0.08, 1.2, None, 90),
+              ('idle', 0.88, -1.6, None, 90), ('idle', 0.62, -3.1, None, 90)],
+        props=[('grating', 0.62, 0.0), ('capstan', 0.4, 0.0), ('barrel', 0.68, 3.0), ('barrel', 0.68, 2.4), ('crate', 0.44, -3.0), ('crate', 0.44, 3.0),
+               ('sacks', 0.66, -3.0), ('firebox', 0.71, -2.0), ('coil', 0.72, 1.6), ('binnacle', 0.27, 0.0), ('barrel', 0.9, 1.0)]),
+    'galleon': dict(  # the new galleon: lower forecastle set back, long beakhead, square transom with galleries, four masts
+        L=32.0, B=9.0, D=2.9, FB=2.6, bulwark=0.9, bow_rise=0.4, stern_rise=0.45, stern_w=0.82, tmax=0.42,
+        aft=[(0.3, 2.1), (0.16, 2.0)], fore=[(0.81, 1.9)], beak=4.6, band=(0.70, 0.14, 0.12), upper=(0.52, 0.36, 0.22), paint=(0.82, 0.62, 0.22),
+        masts=[dict(name='SqFore', kind='square', t=0.77, h=15.5, r0=0.32, rake=0.06, course=10.5, drop=9.0, top=True, topmast=7.0, topsail=6.8),
+               dict(name='SqMain', kind='square', t=0.5, h=20.5, r0=0.45, rake=0.03, course=15.0, drop=12.0, top=True, topmast=9.0, topsail=9.4),
+               dict(name='Mizzen', kind='lateen', t=0.255, h=12.5, r0=0.24, rake=0.08, yard=15.0),
+               dict(name='Bonaventure', kind='lateen', t=0.09, h=9.0, r0=0.17, rake=0.08, yard=10.0)],
+        bowsprit=dict(len=11.0, ang=0.42, sprit=7.6), guns=dict(ports=6, lower=7, swivels=4), steering='whipstaff', boat=True,
+        crew=[('haul', 0.47, 0.7, None, 0), ('haul', 0.74, 0.6, None, 0), ('lookout', 0.88, 0.0, None, 0), ('swab', 0.33, -2.5, 0.68, None),
+              ('carry', 0.34, 2.6, 0.7, None), ('repair', 0.58, 3.4, None, -90), ('coil', 0.26, -1.3, None, 180), ('idle', 0.06, 1.2, None, 90),
+              ('idle', 0.85, -1.8, None, 90), ('idle', 0.42, -3.4, None, 90), ('idle', 0.42, 3.4, None, -90), ('swab', 0.18, -1.6, 0.27, None)],
+        props=[('grating', 0.62, 0.0), ('grating', 0.38, 0.0), ('capstan', 0.55, 0.0), ('barrel', 0.7, 3.0), ('barrel', 0.7, 2.4), ('crate', 0.66, -3.2),
+               ('sacks', 0.68, -2.6), ('firebox', 0.72, 2.0), ('coil', 0.74, -1.4), ('binnacle', 0.27, 0.0)]),
+}
+
+
+def _ss(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+
+
+class Hull:
+    """Hull lines for a spec. t runs from the stern (0) to the bow (1); s from the keel (0) to the sheer (1)."""
+    def __init__(s, sp):
+        s.sp = sp; s.L, s.B = sp['L'], sp['B']; s.MD = sp['FB'] - sp['bulwark']
+        s.aft = sorted(sp.get('aft', []), key=lambda a: -a[0]); s.fore = sp.get('fore', [])
+    def half_beam(s, t):
+        tm = s.sp.get('tmax', 0.45); B = s.B
+        if t > tm: return B / 2 * max(0.0, 1 - ((t - tm) / (1 - tm)) ** s.sp.get('bow_p', 2.2)) ** 0.62
+        return B / 2 * (1 - (1 - s.sp['stern_w']) * ((tm - t) / tm) ** 1.8)
+    def keel_z(s, t):
+        D = s.sp['D']
+        if t < 0.5: return -D + 0.15 * D * ((0.5 - t) / 0.5) ** 2
+        return -D * max(0.0, 1 - ((t - 0.5) / 0.5) ** 3) ** 0.7
+    def sheer(s, t):
+        sp = s.sp
+        z = sp['FB'] + sp['bow_rise'] * (max(0.0, t - 0.72) / 0.28) ** 2 + sp['stern_rise'] * (max(0.0, 0.3 - t) / 0.3) ** 2
+        for (te, rise) in s.aft: z += rise * _ss(te + 0.03, te - 0.012, t)
+        for (ts, rise) in s.fore: z += rise * _ss(ts - 0.03, ts + 0.012, t)
+        return z
+    def main_deck(s, t): return s.MD + 0.1 * (max(0.0, t - 0.6) / 0.4) ** 2 + 0.06 * (max(0.0, 0.3 - t) / 0.3) ** 2
+    def deck_z(s, t):
+        z = s.main_deck(t)
+        for (te, rise) in s.aft:
+            if t < te: z += rise
+        for (ts, rise) in s.fore:
+            if t >= ts: z += rise
+        return z
+    def y(s, t): return -s.L / 2 + t * s.L
+    def t_of(s, y): return (y + s.L / 2) / s.L
+    def hull_pt(s, t, sv):
+        hb, zs, zk = s.half_beam(t), s.sheer(t), s.keel_z(t)
+        a = sv * math.pi / 2; p = 0.62 + 0.9 * abs(t - 0.45)
+        x = hb * math.sin(a) ** p
+        x *= 1 - 0.05 * max(0.0, (sv - 0.78) / 0.22) ** 2
+        z = zk + (zs - zk) * (1 - math.cos(a))
+        y = s.y(t); v = (z - zk) / max(0.01, zs - zk)
+        if t > 0.8: y += (t - 0.8) / 0.2 * 0.05 * s.L * v * v
+        if t < 0.04: y -= (1 - t / 0.04) * (0.012 if s.sp['stern_w'] > 0.75 else 0.022) * s.L * v
+        return Vector((x, y, z))
+    def edge_x(s, t, z):
+        best = 0.0
+        for j in range(41):
+            p = s.hull_pt(t, j / 40)
+            if p.z <= z: best = p.x
+        return best
+    def deck_half(s, t): return max(0.05, s.edge_x(t, s.deck_z(t) + 0.02) - 0.12)
+    def tier_bounds(s):
+        """Deck regions as (t0, t1, extra height)."""
+        cuts = [0.0] + sorted([te for te, _ in s.aft]) + sorted([ts for ts, _ in s.fore]) + [1.0]
+        return [(cuts[i], cuts[i + 1]) for i in range(len(cuts) - 1)]
+
+
+# ============================================================================ textures
+def lateen_tex(name, corners, cross=True):
+    S = 1024; yy, xx = np.mgrid[0:S, 0:S] / S
+    a = np.ones((S, S, 3)) * np.array([0.93, 0.89, 0.80]); hgt = np.zeros((S, S))
+    weave = periodic_noise(S, 64, 3, 2); a *= (0.97 + 0.05 * weave)[..., None]
+    seam = (np.abs(((xx * 26) % 1) - 0.5) > 0.47).astype(float)
+    a *= (1 - 0.13 * seam)[..., None]; hgt += seam * 0.5
+    (tu, tv), (pu, pv), (cu, cv) = [(u, 1 - v) for (u, v) in corners]
+    for (u0, v0, sz) in ((tu, tv, 0.05), (pu, pv, 0.05), (cu, cv, 0.06)):
+        m = np.hypot(xx - u0, yy - v0) < sz; a[m] *= 0.95; hgt[m] += 0.2
+    for (u0, v0) in ((tu, tv), (pu, pv)):
+        ang = np.arctan2(yy - v0, xx - u0); d = np.hypot(xx - u0, yy - v0)
+        w = (np.sin(ang * 34 + periodic_noise(S, 8, 11, 3) * 3.0) * 0.5 + 0.5) ** 8 * np.exp(-d * 9.0)
+        a *= (1 - 0.05 * w)[..., None]; hgt += w * 0.35
+    if cross: _cross(a, (tu + pu + cu) / 3 * S, (tv + pv + cv) / 3 * S, 180, weave, seam)
+    return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + weave * 0.05, 2.0), colorspace='Non-Color')
+
+def square_tex(name, cross=True, bonnet=True):
+    """Square sail: vertical cloths, a laced-on bonnet along the foot, reef points, the cross on courses."""
+    S = 1024; yy, xx = np.mgrid[0:S, 0:S] / S
+    a = np.ones((S, S, 3)) * np.array([0.93, 0.89, 0.80]); hgt = np.zeros((S, S))
+    weave = periodic_noise(S, 64, 5, 2); a *= (0.97 + 0.05 * weave)[..., None]
+    seam = (np.abs(((xx * 16) % 1) - 0.5) > 0.465).astype(float)
+    a *= (1 - 0.13 * seam)[..., None]; hgt += seam * 0.5
+    a[yy < 0.025] *= 0.82; a[yy > 0.975] *= 0.85; a[(xx < 0.02) | (xx > 0.98)] *= 0.85        # tablings
+    for r in (0.14, 0.22):
+        band = np.abs(yy - r) < 0.003; a[band] *= 0.8
+        a[band & ((xx * 50) % 1 < 0.2)] *= 0.6
+    if bonnet:
+        lace = np.abs(yy - 0.78) < 0.004; a[lace] *= 0.7; a[(np.abs(yy - 0.78) < 0.012) & ((xx * 70) % 1 < 0.25)] *= 0.75
+    sag = np.sin(np.pi * xx) * np.sin(np.pi * np.clip(yy, 0, 1)); a *= (1 - 0.06 * sag)[..., None]
+    if cross: _cross(a, 0.5 * S, 0.45 * S, 260, weave, seam)
+    return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + weave * 0.05, 2.0), colorspace='Non-Color')
+
+def _cross(a, cx, cy, A, weave, seam):
+    S = a.shape[0]; yy, xx = np.mgrid[0:S, 0:S]
+    X, Y = xx - cx, yy - cy; n, W = A * 0.19, A * 0.56
+    def arm(u, v):
+        half = n / 2 + (W - n) / 2 * np.clip(u / A, 0, 1) ** 1.6
+        return (u >= 0) & (u <= A - 10 * (1 - (np.abs(v) / (W / 2)) ** 2)) & (np.abs(v) <= half)
+    m = arm(-Y, X) | arm(Y, X) | arm(X, Y) | arm(-X, Y)
+    a[m] = np.array([0.60, 0.05, 0.09]) * (0.95 + 0.08 * weave[m])[:, None] * (1 - 0.12 * seam[m])[:, None]
+    inner = ((np.abs(X) < A * 0.035) & (np.abs(Y) < A * 0.8)) | ((np.abs(Y) < A * 0.035) & (np.abs(X) < A * 0.8))
+    a[inner] = [0.95, 0.92, 0.85]
+
+def flag_tex():
+    a = np.ones((80, 128, 3)) * np.array([0.95, 0.93, 0.88])
+    a[8:72, 54:74] = [0.70, 0.08, 0.12]; a[30:50, 20:108] = [0.70, 0.08, 0.12]
+    a[14:66, 61:67] = [0.95, 0.93, 0.88]; a[37:43, 26:102] = [0.95, 0.93, 0.88]
+    return save_png('flag_portugal', a)
+
+def pennant_tex():
+    a = np.ones((32, 256, 3)) * np.array([0.95, 0.93, 0.88]); a[:, :40] = [0.70, 0.08, 0.12]; a[13:19, 40:] = [0.70, 0.08, 0.12]
+    return save_png('pennant', a)
+
+
+# ============================================================================ the builder
+def build(key, sp):
+    bpy.ops.wm.read_factory_settings(use_empty=True); _SQ_TEX.clear()
+    H = Hull(sp); L, B = H.L, H.B
+    rng = np.random.default_rng(abs(hash(key)) % 9999)
+    up = sp.get('upper', (0.60, 0.42, 0.25)); bandc = sp['band']
+    hp, hpn = planks_tex('hull_planks', 1024, 20, list(up), 0.22, grime=0.25, seed=2)
+    hd, hdn = planks_tex('hull_tarred', 1024, 20, [0.30, 0.21, 0.14], 0.18, grime=0.15, seed=3)
+    hb_, hbn = planks_tex('hull_band', 512, 6, list(bandc), 0.12, nails=False, seed=4)
+    bt, btn = planks_tex('hull_bottom', 512, 10, [0.88, 0.84, 0.74], 0.08, 0.85, 0.03, grime=0.2, seed=5)
+    dk, dkn = planks_tex('deck_planks', 1024, 14, [0.80, 0.64, 0.43], 0.16, seed=6)
+    wd, wdn = planks_tex('wood_light', 512, 6, [0.64, 0.47, 0.29], 0.2, seed=7)
+    paint = sp.get('paint', bandc)
+    M = [material('Hull', img=hp, normal=hpn, normal_strength=0.8), material('HullBottom', img=bt, normal=btn, normal_strength=0.4),
+         material('Deck', img=dk, normal=dkn, normal_strength=0.7), material('Wood', img=wd, normal=wdn, normal_strength=0.5),
+         material('DarkWood', (0.24, 0.16, 0.10)), material('Spar', (0.66, 0.50, 0.32)), material('Rope', (0.47, 0.38, 0.25), rough=1),
+         material('Iron', (0.16, 0.16, 0.18), rough=0.5, metal=0.6), material('Bronze', (0.36, 0.21, 0.07), rough=0.4, metal=0.8),
+         material('Glass', (1.0, 0.85, 0.5), emit=(1.0, 0.65, 0.25)), material('Canvas', (0.82, 0.76, 0.60), rough=1),
+         material('HullTarred', img=hd, normal=hdn, normal_strength=0.8), material('HullBand', img=hb_, normal=hbn, normal_strength=0.5),
+         material('Paint', tuple(c ** 2.2 for c in paint)), material('Awning', (0.55, 0.06, 0.06), rough=1), material('Gold', (0.85, 0.62, 0.2), rough=0.4, metal=0.8)]
+    HULL, BOTTOM, DECK, WOOD, DARK, SPAR, ROPE, IRON, BRONZE, GLASS, CANVAS, TARRED, BAND, PAINT, AWNING, GOLD = range(16)
+    root = empty(key, (0, 0, 0))
+    galley = sp.get('galley', False)
+
+    # ---- hull shell
+    hb = MB(); NS, NJ = 110, 28
+    band_lo, band_hi = (0.70, 0.86) if galley else (0.80, 0.93)
+    for side in (1, -1):
+        rows = [[tuple(Vector((H.hull_pt(i / NS, j / NJ).x * side, H.hull_pt(i / NS, j / NJ).y, H.hull_pt(i / NS, j / NJ).z))) for j in range(NJ + 1)] for i in range(NS + 1)]
+        start = len(hb.f)
+        hb.grid(rows, HULL, uvs=lambda i, j: [(i / NS * L / 6, j / NJ), ((i + 1) / NS * L / 6, j / NJ), ((i + 1) / NS * L / 6, (j + 1) / NJ), (i / NS * L / 6, (j + 1) / NJ)])
+        for k, fi in enumerate(range(start, len(hb.f))):
+            j = k % NJ; sv = (j + 0.5) / NJ; i = k // NJ; t = (i + 0.5) / NS
+            zc = sum(hb.v[q].z for q in hb.f[fi]) / 4
+            m = BOTTOM if zc < -0.05 else TARRED if sv < (0.5 if galley else 0.62) else BAND if band_lo < sv < band_hi else HULL
+            if m == HULL and 'paint' in sp and sv > band_hi and int(t * 30) % 3 != 0: m = PAINT   # painted panels on the upperworks
+            hb.mat[fi] = m
+            if side < 0: hb.f[fi] = list(reversed(hb.f[fi])); hb.uv[fi] = list(reversed(hb.uv[fi]))
+    f0 = hb.f[NJ * (NS // 2) + NJ // 2]; nrm = (hb.v[f0[1]] - hb.v[f0[0]]).cross(hb.v[f0[2]] - hb.v[f0[0]])
+    if nrm.x < 0:
+        hb.f = [list(reversed(f)) for f in hb.f]; hb.uv = [list(reversed(u)) for u in hb.uv]
+
+    # ---- decks (one grid per level), inner bulwarks, bulkheads at each castle step
+    def deck_rows(t0, t1, n, z):
+        rows = []
+        for i in range(n + 1):
+            t = t0 + (t1 - t0) * i / n; zz = z(t); x = max(0.02, H.edge_x(t, zz) - 0.07); y = H.hull_pt(t, 0.9).y
+            rows.append([(-x, y, zz), (x, y, zz)])
+        return rows
+    for (t0, t1) in H.tier_bounds():
+        tm = (t0 + t1) / 2; extra = H.deck_z(tm) - H.main_deck(tm)
+        a0, a1 = max(0.006, t0), min(0.985, t1 + (0.004 if t1 < 1 else 0))
+        n = max(4, int((a1 - a0) * 60))
+        hb.grid(deck_rows(a0, a1, n, lambda t, e=extra: H.main_deck(t) + e), DECK,
+                uvs=lambda i, j, n=n, a0=a0, a1=a1: [(i / n * (a1 - a0) * L / 3, j), ((i + 1) / n * (a1 - a0) * L / 3, j), ((i + 1) / n * (a1 - a0) * L / 3, j + 1), (i / n * (a1 - a0) * L / 3, j + 1)])
+    for sd in (1, -1):
+        rows = []
+        for i in range(91):
+            t = i / 90; zs = H.sheer(t); zd = min(H.deck_z(t), zs - 0.05); x = (H.edge_x(t, zs - 0.01) - 0.07) * sd; y = H.hull_pt(t, 1).y
+            rows.append([(x, y, zd), (x, y, zs)])
+        st = len(hb.f); hb.grid(rows, WOOD, uvs=lambda i, j: [(i / 90 * L / 2, j * 0.3), ((i + 1) / 90 * L / 2, j * 0.3), ((i + 1) / 90 * L / 2, (j + 1) * 0.3), (i / 90 * L / 2, (j + 1) * 0.3)])
+        if sd > 0:
+            for fi in range(st, len(hb.f)): hb.f[fi] = list(reversed(hb.f[fi]))
+        # cap rail, wales, skids, scuppers, channels
+        hb.tube([(H.hull_pt(i / 80 * 0.995, 1).x * sd + 0.02 * sd, H.hull_pt(i / 80 * 0.995, 1).y, H.hull_pt(i / 80 * 0.995, 1).z + 0.04) for i in range(81)], 0.06 + 0.002 * L, DARK, 8)
+        for sv in ((0.55, 0.72) if galley else (0.62, 0.80)):
+            hb.tube([((H.hull_pt(0.02 + i / 80 * 0.95, sv).x + 0.045) * sd, H.hull_pt(0.02 + i / 80 * 0.95, sv).y, H.hull_pt(0.02 + i / 80 * 0.95, sv).z) for i in range(81)], 0.07 + 0.002 * L, DARK, 8)
+        if not galley:
+            for t in np.linspace(0.36, 0.68, max(2, int(L / 8))):
+                pts = [((H.hull_pt(t, s_).x + 0.07) * sd, H.hull_pt(t, s_).y, H.hull_pt(t, s_).z) for s_ in np.linspace(0.5, 0.98, 8)]
+                hb.tube(pts, 0.055, DARK, 6)
+            for i in range(int(L / 1.8)):
+                t = 0.3 + i * 0.4 / int(L / 1.8); p_ = H.hull_pt(t, 0.84)
+                hb.box(((p_.x + 0.02) * sd, p_.y, p_.z + 0.05), (0.06, 0.22, 0.09), DARK)
+            h_ = H.hull_pt(0.93, 0.83); hb.cyl(((h_.x - 0.02) * sd, h_.y, h_.z), ((h_.x + 0.08) * sd, h_.y, h_.z), 0.12, 0.12, IRON, 10)
+            c_ = H.hull_pt(0.88, 1.0); hb.box(((c_.x + 0.35) * sd, c_.y, c_.z + 0.05), (0.9, 0.22, 0.22), DARK, (0, 0, 0.35 * sd))
+        for md in sp['masts']:
+            t = md['t'] - 0.02
+            ca, cb = H.hull_pt(t - 0.035, 0.9), H.hull_pt(t + 0.02, 0.9)
+            if not galley:
+                hb.box((((ca.x + cb.x) / 2 + 0.22) * sd, (ca.y + cb.y) / 2, (ca.z + cb.z) / 2), (0.36, abs(cb.y - ca.y) + 0.4, 0.08), DARK)
+    # bulkheads at the castle steps: wall, door, windows, a balustrade along the top
+    def bulkhead(t, z_lo, z_hi, facing):
+        yb = H.hull_pt(t, 0.9).y + 0.02 * facing; w = H.edge_x(t, z_hi) - 0.08
+        hb.box((0, yb, (z_lo + z_hi) / 2), (w * 2, 0.08, z_hi - z_lo), WOOD, uv_scale=1.5)
+        if z_hi - z_lo > 1.2:
+            hb.box((0, yb + 0.03 * facing, z_lo + 0.53), (0.8, 0.1, 1.08), DARK); hb.box((0, yb + 0.06 * facing, z_lo + 0.53), (0.66, 0.06, 0.95), WOOD)
+            for x in (-w * 0.55, w * 0.55):
+                if z_hi - z_lo > 1.5: hb.box((x, yb + 0.03 * facing, z_lo + 0.95), (0.42, 0.1, 0.36), DARK); hb.box((x, yb + 0.06 * facing, z_lo + 0.95), (0.3, 0.06, 0.26), GLASS)
+        hb.box((0, yb, z_hi + 0.72), (w * 2, 0.12, 0.07), DARK)
+        for i in range(int(w * 2 / 0.32) + 1):
+            x = -w + i * 0.32
+            if abs(x) <= w: hb.lathe((x, yb, z_hi), [(0.045, 0), (0.055, 0.08), (0.032, 0.2), (0.05, 0.36), (0.032, 0.56), (0.045, 0.7)], WOOD, 6)
+        # ladder up the side of the bulkhead
+        lx = w * 0.62
+        for i in range(int((z_hi - z_lo) / 0.26)): hb.box((lx, yb + facing * (0.25 + i * 0.12), z_lo + 0.25 + i * 0.26), (0.6, 0.18, 0.05), WOOD)
+    for (te, rise) in H.aft:
+        bulkhead(te, H.deck_z(te + 0.005), H.deck_z(te - 0.005), 1)
+    for (ts, rise) in H.fore:
+        bulkhead(ts, H.deck_z(ts - 0.005), H.deck_z(ts + 0.005), -1)
+
+    # ---- stern: transom with windows and carved rail (square sterns get galleries); keel, stem, sternpost
+    tp = [H.hull_pt(0, j / 18) for j in range(19)]
+    loop = [(-p.x, p.y - 0.01, p.z) for p in reversed(tp)] + [(p.x, p.y - 0.01, p.z) for p in tp[1:]]
+    base = len(hb.v); hb.v += [Vector(p) for p in loop]
+    hb.face([base + i for i in range(len(loop))], [((p[0] + 2) / 2, p[2] / 1.5) for p in loop], HULL)
+    ys = tp[-1].y - 0.03; zs0 = H.sheer(0)
+    if not galley:
+        sw = tp[-1].x
+        rows_w = 2 if sp['stern_w'] > 0.75 else 1
+        for r in range(rows_w):
+            zw = zs0 - 0.75 - r * 1.25
+            for x in np.linspace(-sw * 0.55, sw * 0.55, 2 + int(sw)):
+                hb.box((x, ys - 0.03, zw), (0.62, 0.06, 0.5), DARK); hb.box((x, ys - 0.07, zw), (0.44, 0.06, 0.34), GLASS)
+                hb.box((x, ys - 0.1, zw), (0.04, 0.04, 0.34), DARK); hb.box((x, ys - 0.1, zw), (0.44, 0.04, 0.04), DARK)
+        hb.box((0, ys, zs0 - 0.3), (sw * 1.8, 0.12, 0.14), DARK); hb.box((0, ys - 0.04, zs0 + 0.35), (sw * 1.6, 0.1, 0.1), BAND)
+        if sp['stern_w'] > 0.75:                                    # galleon: stern gallery balcony and quarter galleries
+            zg = zs0 - 1.35
+            hb.box((0, ys - 0.55, zg - 0.45), (sw * 1.7, 1.1, 0.12), DARK)
+            hb.box((0, ys - 1.08, zg + 0.1), (sw * 1.7, 0.06, 0.06), DARK)
+            for x in np.linspace(-sw * 0.85, sw * 0.85, int(sw * 4)): hb.cyl((x, ys - 1.07, zg - 0.4), (x, ys - 1.07, zg + 0.1), 0.025, 0.025, WOOD, 5)
+            for sd in (1, -1):
+                q = H.hull_pt(0.05, 1.0); zq = H.sheer(0.05) - 1.6
+                hb.box(((q.x + 0.22) * sd, q.y, zq), (0.5, 1.7, 1.25), PAINT); hb.box(((q.x + 0.22) * sd, q.y, zq + 0.66), (0.62, 1.85, 0.08), DARK)
+                hb.box(((q.x + 0.22) * sd, q.y, zq - 0.66), (0.62, 1.85, 0.08), DARK)
+                for yy in (-0.45, 0.0, 0.45):
+                    hb.box(((q.x + 0.48) * sd, q.y + yy, zq + 0.05), (0.04, 0.34, 0.5), DARK); hb.box(((q.x + 0.5) * sd, q.y + yy, zq + 0.05), (0.03, 0.24, 0.38), GLASS)
+                hb.lathe(((q.x + 0.22) * sd, q.y, zq + 0.7), [(0.42, 0), (0.25, 0.25), (0.001, 0.4)], DARK, 8, scale=(1, 2.0, 1))
+            hb.lathe((0, ys - 0.1, zs0 + 0.5), [(0.001, 0), (0.25, 0.1), (0.2, 0.6), (0.001, 0.75)], GOLD, 10)   # carved crest
+    hb.tube([(0, -L / 2 + i / 50 * L, H.keel_z(i / 50) - 0.08) for i in range(51)], 0.1 + 0.003 * L, DARK, 6)
+    stem = [(0, H.hull_pt(1, j / 14).y + 0.06, H.hull_pt(1, j / 14).z) for j in range(15)] + [(0, H.hull_pt(1, 1).y + 0.25, H.sheer(1) + 0.5)]
+    hb.tube(stem, 0.1 + 0.002 * L, DARK, 8)
+    hb.cyl((0, -L / 2 - 0.02, H.keel_z(0)), (0, -L / 2 - 0.02 - 0.012 * L, zs0 + 0.1), 0.12, 0.12, DARK, 8)
+    for z in np.linspace(H.keel_z(0) * 0.6, H.MD * 0.8, 3): hb.torus((0, -L / 2 - 0.1 - z * 0.012 * L / 1.5 * 0.1, z), 0.12, 0.035, IRON, 10, 4)
+
+    # ---- forecastle overhang (nau) / beakhead (galleon) / ram, outriggers and benches (galleys)
+    bow_y = H.hull_pt(1, 1).y; pr = MB(); rig = MB()
+    if 'overhang' in sp:
+        ts = H.fore[0][0]; zf = H.deck_z(ts + 0.01); w = H.edge_x(ts, zf) + 0.1; y0 = H.y(ts) + 0.4; apex = bow_y + sp['overhang']
+        tri = [(-w, y0), (w, y0), (0, apex)]
+        for zz, flip in ((zf, False), (zf - 0.35, True)):
+            ids = [hb.add_v(Vector((x, y, zz))) for (x, y) in tri]
+            hb.face(list(reversed(ids)) if flip else ids, [(0, 0), (1, 0), (0.5, 1)], DECK if not flip else DARK, False)
+        for (x0, y0_), (x1, y1_) in ((tri[1], tri[2]), (tri[2], tri[0])):
+            ids = [hb.add_v(Vector(p)) for p in ((x0, y0_, zf - 0.35), (x1, y1_, zf - 0.35), (x1, y1_, zf + 0.85), (x0, y0_, zf + 0.85))]
+            hb.face(ids, [(0, 0), (1, 0), (1, 1), (0, 1)], HULL, False)
+            hb.tube([(x0, y0_, zf + 0.9), (x1, y1_, zf + 0.9)], 0.07, DARK, 6)
+            for k in range(1, 8):
+                f = k / 8; hb.box((x0 + (x1 - x0) * f, y0_ + (y1_ - y0_) * f, zf + 0.25), (0.08, 0.08, 0.5), BAND)
+        hb.tube([(0, bow_y - 0.2, H.sheer(1) - 0.6), (0, apex - 0.4, zf - 0.4), (0, apex, zf - 0.1)], 0.16, DARK, 8)
+    if 'beak' in sp:
+        zb = H.main_deck(1) + 0.2; apex = bow_y + sp['beak']
+        tri = [(-0.9, bow_y - 0.6), (0.9, bow_y - 0.6), (0, apex)]
+        ids = [hb.add_v(Vector((x, y, zb))) for (x, y) in tri]; hb.face(ids, [(0, 0), (1, 0), (0.5, 1)], DECK, False)
+        ids = [hb.add_v(Vector((x, y, zb - 0.15))) for (x, y) in tri]; hb.face(list(reversed(ids)), [(0, 0), (0.5, 1), (1, 0)], DARK, False)
+        hb.tube([(0, bow_y, H.keel_z(1) + 0.6), (0, bow_y + sp['beak'] * 0.45, zb - 1.1), (0, apex - 0.3, zb - 0.4), (0, apex + 0.2, zb + 0.1)], 0.22, DARK, 10)
+        for sd in (1, -1):
+            hb.tube([(0, apex, zb + 0.3), (sd * 0.9, bow_y - 0.6, zb + 0.7), (sd * (H.half_beam(0.95) + 0.06), H.y(0.95), H.sheer(0.95) - 0.3)], 0.06, DARK, 6)
+            hb.tube([(0, apex, zb), (sd * 0.95, bow_y - 0.6, zb)], 0.06, PAINT, 6)
+        hb.lathe((0, apex + 0.25, zb + 0.15), [(0.001, 0), (0.2, 0.1), (0.25, 0.4), (0.12, 0.7), (0.001, 0.8)], GOLD, 10, rot=(-0.6, 0, 0))   # lion figurehead
+    if 'ram' in sp:
+        zr = H.main_deck(1) + 0.05
+        hb.tube([(0, bow_y - 0.2, zr - 0.25), (0, bow_y + sp['ram'] * 0.5, zr - 0.05), (0, bow_y + sp['ram'], zr + 0.15)], [0.24, 0.16, 0.05], DARK, 8)
+        hb.tube([(0, bow_y + sp['ram'] * 0.5, zr - 0.05), (0, bow_y + sp['ram'] * 0.95, zr + 0.13)], 0.06, IRON, 6)
+    rowers, oars = [], []
+    if galley:
+        ap = max(H.half_beam(t) for t in np.linspace(0.3, 0.7, 9)) + 0.55     # the outrigger frame (apostis)
+        zap = H.main_deck(0.5) + 0.42
+        t_a0, t_a1 = 0.1, 0.88
+        for sd in (1, -1):
+            hb.tube([(sd * ap, H.y(t_a0), zap), (sd * ap, H.y(t_a1), zap)], 0.07, DARK, 8)
+            hb.tube([(sd * (H.half_beam(t_a0) + 0.05), H.y(t_a0 - 0.02), zap - 0.05), (sd * ap, H.y(t_a0), zap)], 0.06, DARK, 6)
+            hb.tube([(sd * (H.half_beam(t_a1) + 0.05), H.y(t_a1 + 0.02), zap - 0.05), (sd * ap, H.y(t_a1), zap)], 0.06, DARK, 6)
+            for t in np.arange(t_a0 + 0.04, t_a1, 2.0 / L):
+                hb.cyl((sd * (H.half_beam(t) - 0.05), H.y(t), zap - 0.12), (sd * ap, H.y(t), zap - 0.05), 0.045, 0.045, DARK, 6)
+        # central gangway (corsia) and rowing benches
+        t_c0, t_c1 = H.aft[0][0] if H.aft else 0.1, H.fore[0][0] if H.fore else 0.9
+        hb.box((0, (H.y(t_c0) + H.y(t_c1)) / 2, H.main_deck(0.5) + 0.15), (0.9, H.y(t_c1) - H.y(t_c0), 0.3), WOOD, uv_scale=1.5)
+    od = sp.get('oars')
+    if od:
+        n = od['n']
+        for k in range(n):
+            t = od['t0'] + (od['t1'] - od['t0']) * k / max(1, n - 1)
+            for sd, nm in ((1, 'R'), (-1, 'L')):
+                if galley:
+                    xt, zt = ap, zap + 0.06; xr = (0.45 + H.deck_half(t)) / 2 + 0.1
+                    zbench = H.main_deck(t) + 0.46
+                    pr.box((sd * xr, H.y(t) + 0.55, zbench - 0.02), (H.deck_half(t) - 0.5, 0.32, 0.06), WOOD)
+                    for xx in (0.55, H.deck_half(t) - 0.1): pr.box((sd * xx, H.y(t) + 0.55, zbench - 0.24), (0.06, 0.28, 0.44), DARK)
+                    pr.box((sd * xr, H.y(t) - 0.2, H.main_deck(t) + 0.12), (H.deck_half(t) - 0.5, 0.1, 0.1), DARK)   # foot-stretcher
+                else:
+                    zs_ = H.sheer(t); xt = H.edge_x(t, zs_ - 0.01) - 0.02; zt = zs_ + 0.08; xr = max(0.6, H.deck_half(t) - 0.9)
+                    zbench = H.main_deck(t) + 0.46
+                    pr.box((sd * xr, H.y(t) + 0.55, zbench - 0.02), (0.9, 0.32, 0.06), WOOD)
+                    pr.box((sd * xr, H.y(t) + 0.55, zbench - 0.24), (0.8, 0.06, 0.44), DARK)
+                    pr.cyl((sd * xt, H.y(t) - 0.08, zt - 0.1), (sd * xt, H.y(t) - 0.08, zt + 0.15), 0.025, 0.025, IRON, 5)
+                pr.cyl((sd * xt, H.y(t) + 0.08, zt - 0.1), (sd * xt, H.y(t) + 0.08, zt + 0.15), 0.025, 0.025, IRON, 5)       # thole pin
+                # the oar: handle inboard by the rower, blade in the water
+                reach = (4.0 if galley else 2.8) + 0.08 * B
+                drop = zt - 0.1; ang = math.atan2(drop, reach); outl = math.hypot(reach, drop); inl = abs(xt - xr) + 0.12
+                om = MB()
+                om.cyl((-inl * math.cos(ang), 0, inl * math.sin(ang)), (outl * math.cos(ang), 0, -outl * math.sin(ang)), 0.035, 0.03, SPAR, 6)
+                om.box((-inl * math.cos(ang) + 0.12, 0, inl * math.sin(ang)), (0.28, 0.05, 0.05), DARK)
+                bc = Vector(((outl - 0.45) * math.cos(ang), 0, -(outl - 0.45) * math.sin(ang)))
+                om.box(tuple(bc), (0.9, 0.04, 0.18), WOOD, (0, ang, 0))
+                oe = empty('Oar_%s_%d' % (nm, k), (sd * xt, H.y(t), zt), root)
+                if sd < 0: oe.rotation_euler = (0, 0, math.pi)
+                om.build('OarMesh_%s_%d' % (nm, k), M, oe)
+                gi = inl - 0.12; empty('OarGrip_%s_%d' % (nm, k), (-gi * math.cos(ang), 0, gi * math.sin(ang)), oe)
+                re_ = empty('Rower_%s_%d' % (nm, k), (sd * xr, H.y(t) + 0.55, H.main_deck(t)), root); re_.rotation_euler = (0, 0, math.pi)
+    if sp.get('awning'):                                              # the poop's arched awning (carroza)
+        te = H.aft[0][0]; zp = H.deck_z(0.01); w = H.edge_x(te * 0.6, zp) - 0.15
+        n_h = 5
+        for k in range(n_h):
+            t = 0.02 + (te - 0.02) * k / (n_h - 1); wk = min(w, H.edge_x(t, zp) - 0.15)
+            pr.torus((0, H.y(t), zp + 1.0), wk, 0.035, DARK, 18, 4, math.pi, rot=(math.pi / 2, 0, 0))
+        aw = MB(); rows = []
+        for k in range(n_h):
+            t = 0.02 + (te - 0.02) * k / (n_h - 1); wk = min(w, H.edge_x(t, zp) - 0.15)
+            rows.append([(math.cos(a) * wk, H.y(t), zp + 1.0 + math.sin(a) * wk) for a in np.linspace(0, math.pi, 13)])
+        aw.grid(rows, AWNING, uvs=lambda i, j: [(i / 4, j / 12), ((i + 1) / 4, j / 12), ((i + 1) / 4, (j + 1) / 12), (i / 4, (j + 1) / 12)])
+        aw.build('Awning', M, root)
+        for x in (-0.6, 0, 0.6):                                     # stern lanterns
+            pr.cyl((x, H.y(0.0) - 0.2, H.sheer(0)), (x, H.y(0.0) - 0.3, H.sheer(0) + 1.6), 0.04, 0.04, IRON, 5)
+            pr.lathe((x, H.y(0.0) - 0.3, H.sheer(0) + 1.6), [(0.001, 0), (0.12, 0), (0.15, 0.35), (0.001, 0.45)], GLASS, 6)
+
+    # ---- masts and sails
+    flag_tops = []
+    lateens = [md for md in sp['masts'] if md['kind'] == 'lateen']
+    first_lateen = max(lateens, key=lambda m: m['t'])['name'] if lateens else None
+    for md in sp['masts']:
+        t = md['t']; y = H.y(t); foot = H.deck_z(t); h, r0, rake = md['h'], md['r0'], md['rake']
+        top = Vector((0, y + h * math.sin(rake), foot + h * math.cos(rake)))
+        axis = (top - Vector((0, y, foot))).normalized()
+        hb.cyl((0, y, foot - 0.05), tuple(top), r0, r0 * 0.6, SPAR, 12)
+        hb.cyl((0, y, foot), (0, y, foot + 0.18), r0 * 1.7, r0 * 1.5, DARK, 12)
+        for k in range(int(h / 2.8)):
+            c = Vector((0, y, foot)) + axis * (1.2 + k * 0.55); rr = r0 * (1 - (c.z - foot) / h * 0.4) + 0.025
+            hb.torus(tuple(c), rr, 0.03, ROPE, 12, 4, rot=(rake, 0, 0))
+        hb.box((0, top.y - 0.05, top.z - 0.35), (r0 * 2.6, r0 * 2.6, 0.9), DARK, (rake, 0, 0))
+        pr.box((0, y - 0.55, foot + 0.55), (min(1.6, B * 0.3), 0.12, 0.1), DARK)
+        for k in range(7): pr.cyl((-0.6 + k * 0.2, y - 0.55, foot + 0.45), (-0.6 + k * 0.2, y - 0.55, foot + 0.75), 0.022, 0.022, WOOD, 5)
+        mast_top = top
+        if md.get('top'):                                               # fighting top and topmast
+            zt = foot + h * 0.93; ty = y + h * 0.93 * math.sin(rake); rt = 0.9 + 0.035 * h
+            hb.cyl((0, ty, zt - 0.08), (0, ty, zt + 0.06), rt, rt, DARK, 16)
+            hb.lathe((0, ty, zt + 0.06), [(rt, 0), (rt + 0.02, 0.5), (rt - 0.08, 0.55), (rt - 0.1, 0.06)], WOOD, 16)
+            hb.torus((0, ty, zt + 0.55), rt, 0.04, DARK, 16, 4)
+            mast_top = Vector((0, ty, zt + md['topmast']))
+            hb.cyl((0, ty, zt - 0.6), tuple(mast_top), r0 * 0.55, r0 * 0.35, SPAR, 10)
+            hb.box((0, ty - 0.05, mast_top.z - 0.25), (r0 * 1.5, r0 * 1.5, 0.5), DARK)
+        flag_tops.append(mast_top)
+        # shrouds with deadeyes and ratlines
+        n_sh = 2 + int(h / 6)
+        for sd in (1, -1):
+            pts = []
+            for k in range(n_sh):
+                tt = t - 0.012 - k * (0.5 / L * 1.2)
+                if galley:
+                    bot = Vector((sd * (ap if 0.1 < tt < 0.88 else H.half_beam(tt) + 0.1), H.y(tt), zap if 0.1 < tt < 0.88 else H.sheer(tt)))
+                else:
+                    hp_ = H.hull_pt(tt, 0.9); bot = Vector(((hp_.x + 0.38) * sd, hp_.y, hp_.z + 0.05))
+                hi = Vector((0.12 * sd, top.y - 0.1, top.z - 0.8))
+                mid = bot + (hi - bot) * 0.1
+                rig.cyl(tuple(hi), tuple(mid), 0.03, 0.03, ROPE, 5, False)
+                for o in (-0.05, 0.05): rig.cyl((mid.x + o, mid.y, mid.z), (bot.x + o, bot.y, bot.z), 0.012, 0.012, ROPE, 4, False)
+                pr.lathe(tuple(mid), [(0.001, -0.14), (0.08, -0.08), (0.09, 0), (0.08, 0.08), (0.001, 0.14)], DARK, 6)
+                pts.append((mid, hi))
+            if not galley and n_sh >= 3:                                # ratlines: rope steps across the shrouds
+                for q in range(1, int((top.z - pts[0][0].z) / 0.45)):
+                    f = q * 0.45 / (top.z - pts[0][0].z)
+                    if f > 0.85: break
+                    for k in range(n_sh - 1):
+                        a_ = pts[k][0] + (pts[k][1] - pts[k][0]) * f; b_ = pts[k + 1][0] + (pts[k + 1][1] - pts[k + 1][0]) * f
+                        rig.cyl(tuple(a_), tuple(b_), 0.01, 0.01, ROPE, 3, False)
+        # stays: forward to the next mast's foot, the stem or the bowsprit
+        ahead = [m for m in sp['masts'] if m['t'] > t]
+        if ahead:
+            m2 = min(ahead, key=lambda m: m['t']); sp_to = (0, H.y(m2['t']) + 0.3, H.deck_z(m2['t']) + 1.2)
+        elif 'bowsprit' in sp:
+            sp_to = (0, bow_y + sp['bowsprit']['len'] * 0.7 * math.cos(sp['bowsprit']['ang']), H.sheer(1) + sp['bowsprit']['len'] * 0.7 * math.sin(sp['bowsprit']['ang']))
+        else:
+            sp_to = (0, bow_y + 0.1, H.sheer(1) + 0.3)
+        rig.cyl(tuple(top - Vector((0, 0, 0.6))), sp_to, 0.035, 0.035, ROPE, 5, False)
+
+        if md['kind'] == 'lateen':
+            attach = Vector((0, y + h * 0.8 * math.sin(rake), foot + h * 0.8 * math.cos(rake)))
+            piv = empty('Pivot_' + md['name'], tuple(attach), root)
+            ang = 0.95; Rinv = Matrix.Rotation(ang, 3, 'X')
+            to_local = lambda p, attach=attach, Rinv=Rinv: Rinv @ (Vector(p) - attach)
+            Ly = md['yard']; yf, ya = Ly * 0.45, -Ly * 0.55
+            yd = MB()
+            yd.cyl((0, yf, 0), (0, yf - Ly * 0.62, 0), 0.05 + 0.002 * Ly, 0.1 + 0.002 * Ly, SPAR, 10)
+            yd.cyl((0.1, ya + Ly * 0.62, 0.05), (0.1, ya, 0.05), 0.09 + 0.002 * Ly, 0.04, SPAR, 10)
+            for i in range(9): yd.torus((0.05, yf - Ly * 0.38 - i * Ly * 0.028, 0.02), 0.15 + 0.003 * Ly, 0.03, ROPE, 10, 4, rot=(math.pi / 2, 0, 0))
+            yd.torus((-0.05, 0, 0.1), r0 * 1.3, 0.05, ROPE, 12, 5, rot=(0, math.pi / 2, 0))
+            tl = to_local(top)
+            for o in (-0.06, 0.06): yd.cyl((o, 0.4, 0.1), (tl.x + o, tl.y, tl.z - 0.4), 0.03, 0.03, ROPE, 5, False)
+            yd.lathe((0, 0.45, 0.25), [(0.001, -0.18), (0.1, -0.1), (0.11, 0), (0.1, 0.1), (0.001, 0.18)], DARK, 6)
+            tack = (0, bow_y + 0.15, H.sheer(1) + 0.4) if md['name'] == first_lateen else (0, y + Ly * 0.3, H.deck_z(min(0.99, H.t_of(y + Ly * 0.3))) + 1.0)
+            tk = to_local(tack); yd.cyl((0, yf - 0.1, -0.05), tuple(tk), 0.03, 0.03, ROPE, 5, False)
+            for sx in (-1, 1):
+                q = to_local((sx * B * 0.32, -L / 2 + 0.8, H.sheer(0.05) + 0.1)); yd.cyl((0, ya + 0.5, 0), tuple(q), 0.02, 0.02, ROPE, 4, False)
+            yo = yd.build('Yard_' + md['name'], M, piv); yo.rotation_euler = (-ang, 0, 0)
+            clew_y = y - Ly * 0.3; clew_z = H.deck_z(max(0.0, H.t_of(clew_y))) + 0.6
+            cl = to_local((0, clew_y, clew_z))
+            Tp, Pp, Cp = Vector((0, yf - 0.25, -0.12)), Vector((0, ya + 0.3, -0.12)), Vector((0, cl.y, cl.z))
+            N = 26; size = (Tp - Pp).length
+            ymin, ymax = min(Tp.y, Pp.y, Cp.y), max(Tp.y, Pp.y, Cp.y); span = max(ymax - ymin, -Cp.z + 0.2)
+            UV = lambda p: ((p.y - ymin) / span, 1 + p.z / span)
+            sm = MB(); idx = {}
+            for i in range(N + 1):
+                for j in range(N + 1 - i):
+                    a, b = i / N, j / N; c = 1 - a - b
+                    p = Tp * a + Pp * b + Cp * c
+                    p.x += 27 * a * b * c * size * 0.075 + math.sin(math.pi * (1 - c)) * c * 0.03 * size
+                    p.x += 0.04 * math.sin(a * 23 + b * 7) * (1 - c)
+                    idx[(i, j)] = sm.add_v(p)
+            for i in range(N):
+                for j in range(N - i):
+                    tri = [idx[(i, j)], idx[(i + 1, j)], idx[(i, j + 1)]]; sm.face(tri, [UV(sm.v[k]) for k in tri], 0)
+                    if j < N - i - 1:
+                        tri = [idx[(i + 1, j)], idx[(i + 1, j + 1)], idx[(i, j + 1)]]; sm.face(tri, [UV(sm.v[k]) for k in tri], 0)
+            img, nimg = lateen_tex('sail_' + md['name'].lower(), [UV(Tp), UV(Pp), UV(Cp)], cross=md['name'] == first_lateen or md['name'] == 'Main')
+            smat = material('Sail_' + md['name'], img=img, normal=nimg, normal_strength=0.5, rough=1)
+            for (p, q) in ((Tp, Cp), (Cp, Pp)): sm.cyl((0.02, p.y, p.z), (0.02, q.y, q.z), 0.025, 0.025, 1, 4, False)
+            sh = to_local((1.0, clew_y + 0.2, clew_z - 0.4)); sm.cyl((0.05, Cp.y, Cp.z), tuple(sh), 0.02, 0.02, 1, 4, False)
+            so = sm.build('Sail_' + md['name'], [smat, M[ROPE]], piv, smooth=True); so.rotation_euler = (-ang, 0, 0)
+        else:
+            sails = [(md['name'], foot + h * 0.82, md['course'], md['drop'], True)]
+            if md.get('top'):
+                zt = foot + h * 0.93
+                sails.append((md['name'] + 'Top', zt + md['topmast'] * 0.82, md['topsail'], md['topmast'] * 0.82 - 0.7, False))
+            for (nm, zy, w, drop, course) in sails:
+                yy_ = y + (zy - foot) * math.tan(rake) + r0 + 0.12
+                square_sail(nm, (0, yy_, zy), w, drop, course, M, root, ROPE, SPAR)
+    # bowsprit and spritsail
+    if 'bowsprit' in sp:
+        bs = sp['bowsprit']; ba = bs['ang']; s0 = Vector((0, bow_y - 1.2, H.sheer(1) - 0.3))
+        tip = s0 + Vector((0, math.cos(ba), math.sin(ba))) * bs['len']
+        hb.cyl(tuple(s0), tuple(tip), 0.22, 0.1, SPAR, 10)
+        sp_pt = s0 + (tip - s0) * 0.78 + Vector((0, 0, -0.25))
+        square_sail('SqSprit', tuple(sp_pt), bs['sprit'], bs['sprit'] * 0.48, False, M, root, ROPE, SPAR, cross=False)
+        rig.cyl(tuple(tip), (0, bow_y + 0.2, H.keel_z(1) + 0.4), 0.03, 0.03, ROPE, 4, False)      # bobstay
+    # flags: big flag and pennant at the tallest masthead, small flags on the others, ensign at the stern
+    fmat = material('Flag', img=flag_tex(), rough=1); pmat = material('Pennant', img=pennant_tex(), rough=1)
+    def flag_plane(name, w, h, mat, parent, taper=0.0, seg=12, z0=0.0):
+        f = MB(); rows = []
+        for i in range(seg + 1):
+            x = w * i / seg; hh = h * (1 - taper * i / seg)
+            rows.append([(x, 0, z0 - hh / 2), (x, 0, z0 + hh / 2)])
+        f.grid(rows, 0, uvs=lambda i, j: [(i / seg, j), ((i + 1) / seg, j), ((i + 1) / seg, j + 1), (i / seg, j + 1)])
+        return f.build(name, [mat], parent)
+    order = sorted(range(len(flag_tops)), key=lambda i: -flag_tops[i].z)
+    for rank, i in enumerate(order):
+        tp_ = flag_tops[i]; sc = 0.6 + 0.03 * L
+        rig.cyl(tuple(tp_ + Vector((0, 0, -0.1))), tuple(tp_ + Vector((0, 0, 1.4))), 0.03, 0.03, SPAR, 5)
+        fp = empty('FlagPole' if rank == 0 else 'FlagPole%d' % rank, tuple(tp_ + Vector((0, 0, 1.0))), root)
+        if rank == 0:
+            flag_plane('Flag', 1.6 * sc, 1.0 * sc, fmat, fp); flag_plane('Pennant', 4.0 * sc, 0.25 * sc, pmat, fp, taper=0.85, seg=24, z0=-0.8 * sc)
+        else:
+            flag_plane('Pennant%d' % rank, 2.6 * sc, 0.22 * sc, pmat, fp, taper=0.85, seg=16)
+    ys_e = H.hull_pt(0, 1).y - 0.5
+    rig.cyl((0, ys_e, H.sheer(0)), (0, ys_e - 0.05, H.sheer(0) + 2.2), 0.03, 0.03, SPAR, 5)
+    ep = empty('EnsignPole', (0, ys_e - 0.05, H.sheer(0) + 1.8), root)
+    flag_plane('Ensign', 0.8 + 0.035 * L, 0.5 + 0.022 * L, fmat, ep, seg=10)
+
+    # ---- guns
+    gd = sp.get('guns', {})
+    def swivel(c, sd):
+        pr.cyl(c, c + Vector((0, 0, 0.3)), 0.03, 0.03, IRON, 5)
+        pr.torus(c + Vector((0, 0, 0.32)), 0.08, 0.02, IRON, 8, 4, math.pi, rot=(math.pi / 2, 0, 0))
+        pr.lathe(c + Vector((-0.38 * sd, 0, 0.36)), [(0.001, 0), (0.08, 0), (0.085, 0.12), (0.075, 0.15), (0.06, 0.8), (0.07, 0.86), (0.07, 0.93), (0.03, 0.93)], BRONZE, 10, rot=(0, math.pi / 2 * sd, 0))
+    for sd in (1, -1):
+        for k in range(gd.get('swivels', 0)):
+            t = 0.28 + k * 0.5 / max(1, gd.get('swivels', 1))
+            zs_ = H.sheer(t); c = Vector(((H.edge_x(t, zs_) - 0.02) * sd, H.hull_pt(t, 1).y, zs_ + 0.08)); swivel(c, sd)
+    def carriage_gun(x, y, z, sd, size=1.0):
+        pr.box((x - sd * 0.1, y, z + 0.22 * size), (0.75 * size, 0.6 * size, 0.3 * size), DARK)
+        for yy in (-0.22, 0.22):
+            pr.cyl((x - sd * 0.3 * size, y + yy * size, z + 0.12 * size), (x - sd * 0.3 * size, y + yy * size, z + 0.13 * size), 0.15 * size, 0.15 * size, DARK, 8)
+        pr.lathe((x - sd * 0.45 * size, y, z + 0.5 * size), [(0.001, 0), (0.14, 0), (0.15, 0.2), (0.12, 0.3), (0.1, 1.5), (0.12, 1.6), (0.06, 1.62)], BRONZE, 10, scale=(size, size, size), rot=(0, math.pi / 2 * sd, 0))
+    if gd.get('ports') or gd.get('lower'):
+        for sd in (1, -1):
+            for tier, n, zf in (('main', gd.get('ports', 0), lambda t: H.main_deck(t) + 0.45), ('lower', gd.get('lower', 0), lambda t: H.main_deck(t) - 1.0)):
+                for k in range(n):
+                    t = 0.33 + k * 0.4 / max(1, n - 1) if n > 1 else 0.5
+                    zp = zf(t); xe = H.edge_x(t, zp + 0.3); yp = H.y(t)
+                    pr.box(((xe + 0.03) * sd, yp, zp), (0.08, 0.62, 0.55), DARK)                      # port frame
+                    pr.box(((xe + 0.06) * sd, yp, zp + 0.42), (0.06, 0.6, 0.5), PAINT, (0.0, -0.9 * sd, 0))   # open lid
+                    pr.lathe(((xe + 0.4) * sd, yp, zp), [(0.001, 0), (0.1, 0), (0.12, 0.08), (0.09, 0.4), (0.001, 0.4)], BRONZE, 8, rot=(0, -math.pi / 2 * sd, 0))  # muzzle
+                    if tier == 'main': carriage_gun((xe - 0.7) * sd, yp, H.main_deck(t), sd)
+    if gd.get('bow'):
+        ts = H.fore[0][0] if H.fore else 0.9; zf = H.deck_z(0.95)
+        for k in range(gd['bow']):
+            x = (k - (gd['bow'] - 1) / 2) * 0.55; size = 1.0 if abs(x) < 0.1 else 0.6
+            yb_ = H.y(0.93) - 0.3
+            pr.box((x, yb_, zf + 0.2 * size), (0.5 * size, 0.9 * size, 0.3 * size), DARK)
+            pr.lathe((x, yb_ - 0.2, zf + 0.42 * size), [(0.001, 0), (0.13, 0), (0.14, 0.2), (0.11, 0.3), (0.09, 1.4), (0.11, 1.5), (0.05, 1.52)], BRONZE, 10, scale=(size, size, size), rot=(-math.pi / 2, 0, 0))
+
+    # ---- deck furniture
+    bprof = [(0.001, 0)] + [(0.3 + 0.06 * math.sin(i / 8 * math.pi), i / 8 * 0.8) for i in range(9)] + [(0.001, 0.8)]
+    for kind, t, x in sp.get('props', []):
+        y = H.y(t); z = H.deck_z(t); x = max(-H.deck_half(t) + 0.4, min(H.deck_half(t) - 0.4, x))
+        if kind == 'barrel':
+            pr.lathe((x, y, z), bprof, WOOD, 14)
+            for hz in (0.12, 0.4, 0.68): pr.torus((x, y, z + hz), 0.335, 0.02, IRON, 16, 4)
+        elif kind == 'crate':
+            r = float(rng.uniform(-0.2, 0.2)); pr.box((x, y, z + 0.28), (0.7, 0.7, 0.55), WOOD, (0, 0, r), uv_scale=0.7); pr.box((x, y, z + 0.28), (0.72, 0.06, 0.57), DARK, (0, 0, r))
+        elif kind == 'sacks':
+            for k in range(3): pr.lathe((x + (k - 1) * 0.35, y + (k % 2) * 0.3, z), [(0.001, 0), (0.28, 0.02), (0.3, 0.2), (0.22, 0.42), (0.08, 0.5), (0.001, 0.5)], CANVAS, 10, scale=(1, 0.8, 1), rot=(0, 0, k))
+        elif kind == 'coil':
+            pr.torus((x, y, z + 0.06), 0.28, 0.06, ROPE, 18, 6); pr.torus((x, y, z + 0.16), 0.22, 0.055, ROPE, 16, 6)
+        elif kind == 'grating':
+            w_ = min(1.5, H.deck_half(t) * 0.7); pr.box((0, y, z + 0.11), (w_, 2.0, 0.22), DARK)
+            for i in range(-int(w_ / 0.22), int(w_ / 0.22) + 1): pr.box((i * 0.11, y, z + 0.23), (0.04, 1.9, 0.04), WOOD)
+            for i in range(-8, 9): pr.box((0, y + i * 0.11, z + 0.24), (w_ - 0.1, 0.04, 0.04), WOOD)
+        elif kind == 'windlass':
+            w_ = min(1.0, H.deck_half(t) - 0.3)
+            pr.cyl((-w_, y, z + 0.45), (w_, y, z + 0.45), 0.2, 0.2, WOOD, 12)
+            for xx in (-w_ - 0.05, w_ + 0.05): pr.box((xx, y, z + 0.4), (0.16, 0.4, 0.8), DARK)
+        elif kind == 'capstan':
+            pr.lathe((x, y, z), [(0.45, 0), (0.45, 0.12), (0.3, 0.18), (0.25, 0.8), (0.4, 0.9), (0.4, 1.05), (0.001, 1.1)], WOOD, 14)
+            for k in range(4):
+                a = k * math.pi / 4; pr.cyl((x - math.cos(a) * 1.3, y - math.sin(a) * 1.3, z + 0.95), (x + math.cos(a) * 1.3, y + math.sin(a) * 1.3, z + 0.95), 0.04, 0.04, DARK, 5)
+        elif kind == 'firebox':
+            pr.box((x, y, z + 0.35), (0.9, 0.8, 0.7), DARK); pr.box((x, y, z + 0.72), (0.95, 0.85, 0.06), IRON)
+            pr.cyl((x + 0.2, y + 0.2, z + 0.72), (x + 0.2, y + 0.2, z + 1.5), 0.1, 0.08, IRON, 8)
+        elif kind == 'binnacle':
+            pr.box((x, y, z + 0.45), (0.45, 0.45, 0.9), WOOD); pr.lathe((x, y, z + 0.9), [(0.2, 0), (0.18, 0.18), (0.001, 0.22)], BRONZE, 10)
+    if sp.get('boat'):                                                  # the ship's boat upside down on chocks
+        tb = 0.6; yb_ = H.y(tb); zb_ = H.deck_z(tb); bl = min(5.0, L * 0.17); bw = min(1.6, B * 0.2)
+        pr.lathe((0, yb_, zb_ + 0.5), [(1.0 * math.cos(a), 1.0 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 9)][::-1] + [(0.001, 0)], WOOD, 18, scale=(bw / 2, bl / 2, 0.45))
+        for yy in (-bl * 0.3, bl * 0.3): pr.box((0, yb_ + yy, zb_ + 0.25), (bw * 0.9, 0.16, 0.5), DARK)
+    # anchors at the bows
+    if not galley:
+        for sd in (1, -1):
+            p = H.hull_pt(0.86, 0.95); c = Vector(((p.x + 0.2) * sd, p.y, p.z - 0.55)); s_ = 0.6 + 0.02 * L
+            pr.cyl(c + Vector((0, 0, -0.85 * s_)), c + Vector((0, 0, 0.85 * s_)), 0.05, 0.05, IRON, 6)
+            pr.torus(c + Vector((0, 0, -0.85 * s_)), 0.42 * s_, 0.045, IRON, 10, 5, math.pi, rot=(math.pi / 2, math.pi, 0))
+            pr.box(c + Vector((0, 0, 0.75 * s_)), (0.08, 1.1 * s_, 0.08), WOOD)
+
+    # ---- steering: rudder on the sternpost, tiller on the stock; whipstaff ships add the vertical lever
+    RAKE = 0.1
+    hinge = Vector((0, -L / 2 - 0.12, 0.0))
+    rud = MB(); kz = H.keel_z(0)
+    whip = sp.get('steering') == 'whipstaff'
+    stock_top = (H.main_deck(0.02) + 1.0) if whip else (H.deck_z(0.01) + 1.25)
+    wdt = 0.8 + 0.03 * L
+    prof = [(0.05, kz + 0.1), (-wdt, kz + 0.1), (-wdt * 0.8, 0.4), (-wdt * 0.38, H.MD), (-0.12, H.MD + 0.4), (0.05, H.MD + 0.4)]
+    rb = len(rud.v)
+    for x in (-0.08, 0.08):
+        for (dy, z) in prof: rud.v.append(Vector((x, dy, z)))
+    n = len(prof)
+    rud.face([rb + i for i in range(n)], [((dy + 1) / 1.2, (z + 1.6) / 4.5) for dy, z in prof], WOOD, False)
+    rud.face([rb + n + i for i in reversed(range(n))], [((prof[i][0] + 1) / 1.2, (prof[i][1] + 1.6) / 4.5) for i in reversed(range(n))], WOOD, False)
+    for i in range(n):
+        j = (i + 1) % n; rud.face([rb + i, rb + n + i, rb + n + j, rb + j], [(0, 0), (1, 0), (1, 1), (0, 1)], DARK, False)
+    for z in np.linspace(kz * 0.7, H.MD * 0.7, 3):
+        for x in (-0.09, 0.09): rud.box((x, -0.35, z), (0.02, 0.7, 0.1), IRON)
+    rud.cyl((0, 0, H.MD + 0.3), (0, 0, stock_top), 0.11, 0.1, DARK, 10)
+    rud.box((0, 0, stock_top - 0.05), (0.26, 0.26, 0.16), DARK)
+    ro = rud.build('Rudder', M, root); ro.location = tuple(hinge); ro.rotation_euler = (RAKE, 0, 0)
+    til = MB(); TL = sp.get('tiller', 2.5) if not whip else 3.0
+    til.box((0, 0.1, 0), (0.12, 0.3, 0.14), DARK)
+    til.lathe((0, 0.15, 0), [(0.075, 0), (0.07, TL * 0.3), (0.055, TL * 0.7), (0.045, TL - 0.15), (0.05, TL - 0.1), (0.035, TL)], WOOD, 8, rot=(-math.pi / 2 - 0.06, 0, 0))
+    to = til.build('Tiller', M, ro); to.location = (0, 0, stock_top - 0.12); to.rotation_euler = (-RAKE, 0, 0)
+    g = empty('TillerGrip', (0, TL - 0.05, -0.17), to)                  # where the helmsman's hands go
+    if whip:
+        # the whipstaff: a vertical lever through the half-deck, worked from above; Godot tilts it with the rudder
+        tw = H.aft[-1][0] + 0.012 + 1.25 / L; yw = H.y(tw); zw = H.deck_z(tw)
+        wh = MB(); wh.cyl((0, 0, -0.3), (0, 0, 1.45), 0.05, 0.04, WOOD, 8); wh.lathe((0, 0, 1.4), [(0.05, 0), (0.06, 0.1), (0.001, 0.16)], DARK, 8)
+        pr.box((0, yw, zw + 0.06), (0.5, 0.5, 0.12), DARK); pr.torus((0, yw, zw + 0.14), 0.12, 0.03, IRON, 10, 4)
+        we = empty('Whipstaff', (0, yw, zw), root); wh.build('WhipstaffMesh', M, we)
+        empty('HelmStand', (0, yw - 0.6, zw), root)
+    else:
+        empty('HelmStand', (0.45, hinge.y + TL * 0.95, H.deck_z(0.01)), root)
+
+    hb.build('Hull', M, root); rig.build('Rigging', M, root); pr.build('Props', M, root)
+
+    # ---- deck height profile (Godot's crew walk on it): one marker every 0.25 m along the centreline
+    dp = empty('DeckProfile', (0, 0, 0), root)
+    for k in range(int(L / 0.25) + 1):
+        t = min(0.995, max(0.005, k * 0.25 / L)); empty('Deck_%03d' % k, (0, H.y(t), H.deck_z(t)), dp)
+
+    # ---- crew stations
+    for k, (job, t, x, tb, yaw) in enumerate(sp.get('crew', [])):
+        def pt(tt, xx):
+            xx = max(-H.deck_half(tt) + 0.45, min(H.deck_half(tt) - 0.45, xx)); return (xx, H.y(tt), H.deck_z(tt))
+        if tb is None:
+            e = empty('Crew_%s_%d' % (job, k), pt(t, x), root); e.rotation_euler = (0, 0, math.radians(yaw))
+        else:
+            empty('Crew_%s_%d_A' % (job, k), pt(t, x), root); empty('Crew_%s_%d_B' % (job, k), pt(tb, x), root)
+    return root
+
+
+_SQ_TEX = {}
+
+
+def square_sail(name, pivot_pos, w, drop, course, M, root, ROPE, SPAR, cross=None):
+    """A square sail hanging from its yard. Pivot_<name> sits at the yard's centre; the sail hangs along -Z
+    (Godot furls it by scaling local Y toward the yard) and bellies forward (+Y)."""
+    piv = empty('Pivot_' + name, pivot_pos, root)
+    yd = MB()
+    yd.cyl((-w / 2 - 0.3, 0, 0), (0, 0, 0), 0.04 + 0.002 * w, 0.07 + 0.004 * w, 5, 10); yd.cyl((0, 0, 0), (w / 2 + 0.3, 0, 0), 0.07 + 0.004 * w, 0.04 + 0.002 * w, 5, 10)
+    yd.torus((0, -0.12, 0), 0.18 + 0.01 * w, 0.04, 6, 12, 4, rot=(math.pi / 2, 0, 0))
+    for sx in (-1, 1): yd.cyl((sx * w * 0.48, 0, 0.02), (sx * w * 0.3, -0.6, 1.2), 0.015, 0.015, 6, 4, False)   # lifts
+    yd.build('Yard_' + name, M, piv)
+    NX, NZ = 18, 12; sm = MB(); idx = {}
+    belly = 0.07 * drop
+    for i in range(NX + 1):
+        for j in range(NZ + 1):
+            u, v = i / NX, j / NZ
+            x = (u - 0.5) * w * (1.0 + 0.04 * v)
+            z = -0.12 - v * drop * (1 - 0.06 * math.sin(math.pi * u))
+            y = 0.06 + belly * math.sin(math.pi * u) ** 0.9 * math.sin(math.pi * (0.1 + 0.85 * v)) + 0.03 * math.sin(u * 19 + v * 5) * v
+            idx[(i, j)] = sm.add_v(Vector((x, y, z)))
+    for i in range(NX):
+        for j in range(NZ):
+            q = [idx[(i, j)], idx[(i + 1, j)], idx[(i + 1, j + 1)], idx[(i, j + 1)]]
+            sm.face(q, [(i / NX, 1 - j / NZ), ((i + 1) / NX, 1 - j / NZ), ((i + 1) / NX, 1 - (j + 1) / NZ), (i / NX, 1 - (j + 1) / NZ)], 0)
+    for (a, b) in (((0, 0), (0, NZ)), ((NX, 0), (NX, NZ)), ((0, NZ), (NX, NZ))):
+        for k in range(NZ if a[0] == b[0] else NX):
+            p0 = sm.v[idx[(a[0], k)] if a[0] == b[0] else idx[(k, NZ)]]; p1 = sm.v[idx[(a[0], k + 1)] if a[0] == b[0] else idx[(k + 1, NZ)]]
+            sm.cyl(tuple(p0), tuple(p1), 0.022, 0.022, 1, 4, False)          # bolt ropes
+    for sx in (0, NX):                                                    # clew lines
+        p = sm.v[idx[(sx, NZ)]]; sm.cyl(tuple(p), (p.x * 0.85, p.y - 0.4, p.z - 1.0), 0.018, 0.018, 1, 4, False)
+    key = (course if cross is None else cross, course)
+    if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_%d%d' % key, cross=key[0], bonnet=key[1])
+    img, nimg = _SQ_TEX[key]
+    smat = material('Sail_' + name, img=img, normal=nimg, normal_strength=0.5, rough=1)
+    sm.build('Sail_' + name, [smat, M[ROPE]], piv, smooth=True)
+
+
+def preview(path, sp):
+    scn = bpy.context.scene; L = sp['L']; Hm = max(m['h'] + m.get('topmast', 0) for m in sp['masts'])
+    tgt = Vector((0, 0, Hm * 0.38))
+    cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
+    cam.data.lens = 35
+    sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); sun.data.energy = 3; sun.rotation_euler = (0.7, 0.2, 2.2); scn.collection.objects.link(sun)
+    w = bpy.data.worlds.new('W'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.55, 0.72, 0.9, 1); scn.world = w
+    sea = MB(); sea.box((0, 0, -0.02), (L * 6, L * 6, 0.02), 0); sea.build('Sea', [material('SeaP', (0.05, 0.2, 0.3), rough=0.3)])
+    man = MB(); man.cyl((0, 0, 0), (0, 0, 1.7), 0.22, 0.2, 0); man.build('Scale', [material('ManP', (0.9, 0.2, 0.1))]).location = (0.6, 0, Hull(sp).deck_z(0.5))
+    scn.render.engine = 'CYCLES'; scn.cycles.samples = 12; scn.cycles.device = 'CPU'
+    scn.render.resolution_x, scn.render.resolution_y = 1000, 640
+    d = max(L * 1.55, Hm * 2.1)
+    for tag, dirv in (('', Vector((0.8, 0.55, 0.3))), ('_b', Vector((-0.75, -0.6, 0.45)))):
+        cam.location = tgt + dirv.normalized() * d
+        cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        scn.render.filepath = path.replace('.png', tag + '.png'); bpy.ops.render.render(write_still=True)
+
+
+os.makedirs(OUTDIR, exist_ok=True)
+for key, sp in SPECS.items():
+    if ONLY and key not in ONLY: continue
+    build(key, sp)
+    export_glb(os.path.join(OUTDIR, key + '.glb'))
+    if PREVIEW:
+        os.makedirs(PREVIEW, exist_ok=True); preview(os.path.join(PREVIEW, key + '.png'), sp)
+    print('BUILT', key)

@@ -5,7 +5,6 @@ extends Node3D
 ## a day lasts 24 real minutes — with lanterns at night and townsfolk who follow their daily round.
 
 const TOWN_GLB := preload("res://assets/towns/lisbon.glb")
-const SHIP_GLB := preload("res://assets/models/caravel.glb")
 const WATER_SHADER := preload("res://shaders/town_water.gdshader")
 const Z := 1.2        # street level
 const SH := 3.4       # storey height
@@ -87,6 +86,10 @@ func _ready() -> void:
 	if _debug.has("walkfast"):
 		folk.speed_mul = float(_debug.walkfast)
 	hud.banner("Lisbon")
+	if Game.arrival == "start" and not _debug.has("hidehud"):
+		# a new game begins ashore in Lisbon, beside your ship
+		hud.show_dialog("Lisbon, 1502", "Your %s lies alongside the middle pier. Explore the town, then walk to the end of the pier and press F to board her and put to sea." % String(World.ships[Game.ship_type if Game.ship_type != "" else "barca"].name).to_lower())
+	Game.arrival = "in_town"
 	_apply_debug_positions()
 	_apply_time(true)
 
@@ -183,24 +186,23 @@ func _edge_walls() -> void:
 
 
 func _ship_model(type_id: String) -> Node3D:
-	var s := SHIP_GLB.instantiate() as Node3D
+	var s := (load(Ship.model_path(type_id)) as PackedScene).instantiate() as Node3D
 	add_child(s)
 	ToonMaterials.apply(s)
-	var st: Dictionary = World.ships.get(type_id, World.ships.lightCaravel)
-	var sx := float(st.beam) / 5.0
-	var sz := float(st.length) / 18.0
-	s.scale = Vector3(sx, minf(1.35, (sx + sz) * 0.5), sz)
-	for n in ["Sail_Main", "Sail_Mizzen"]:
-		var sail := s.find_child(n, true, false) as Node3D
-		if sail:
-			sail.scale.y = 0.12
+	for sail: Node3D in s.find_children("Sail_*", "", true, false):
+		sail.scale.y = 0.12        # furled
+	for oar: Node3D in s.find_children("Oar_*", "", true, false):
+		# oars run in alongside the gunwale, blades aft, so they clear the pier
+		var g := oar.find_child("OarGrip_*", false, false) as Node3D
+		var side := -1.0 if String(oar.name).begins_with("Oar_L") else 1.0
+		oar.rotation = Vector3(0.0, oar.rotation.y - side * PI * 0.5, (atan2(g.position.y, -g.position.x) if g else 0.3))
 	return s
 
 
-## The player's ship alongside the middle pier, and the other ships in port (stand-in models).
+## The player's ship alongside the middle pier, and the other ships in port.
 func _moor_ships() -> void:
 	var berth := town.find_child("Ship_Berth", true, false) as Node3D
-	var type_id := Game.ship_type if Game.ship_type != "" else "lightCaravel"
+	var type_id := Game.ship_type if Game.ship_type != "" else "barca"
 	var st: Dictionary = World.ships.get(type_id, World.ships.lightCaravel)
 	ship = _ship_model(type_id)
 	ship.position = Vector3(berth.global_position.x + 1.1 + float(st.beam) * 0.5, -0.3, berth.global_position.z + float(st.length) * 0.5)
@@ -484,6 +486,7 @@ func _debug_tick() -> void:
 	if _debug.has("roundtrip") and _frame == 60:
 		print("ROUNDTRIP in town: people=%d ships=%d ship=%s" % [folk.people.size(), ships.size(), Game.ship_type])
 		player.global_position = exit_zone.global_position + Vector3(0, 0.1, 0)
+		hud.hide_dialog()
 	if _debug.has("roundtrip") and _frame == 62:
 		_interact()
 	if _debug.has("shot") and _frame == int(_debug.get("frames", "90")):

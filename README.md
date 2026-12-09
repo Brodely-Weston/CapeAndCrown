@@ -10,9 +10,9 @@ A single-player, offline 3D age-of-sail trading and exploration RPG set around 1
 ## Play
 Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit** → press **F5**.
 
-A new game starts at sea off Lisbon. Sail to the berth by the pier, press **F** to dock, then **Go Ashore**.
+A new game starts ashore in Lisbon, on the middle pier beside your humble barca. Walk to the end of the pier and press **F** to board and put to sea (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
 
-At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (galleys) · **F** dock at a port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (on the middle pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes.
 
@@ -23,7 +23,7 @@ In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board y
 ## Folder layout
 ```
 godot/            Godot 4 project (open godot/project.godot)
-  assets/models/  caravel.glb, props.glb, crew.glb (generated — see tools/)
+  assets/models/  caravel.glb, props.glb, crew.glb, ships/<type>.glb (generated — see tools/)
   assets/towns/   lisbon.glb — the walkable town (generated — see tools/)
   assets/textures terrain, ocean and foam textures (generated)
   data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap
@@ -71,4 +71,25 @@ tools/            content generators (Blender model script, terrain builder)
     in sleep). Skirts, tunics, the captain's coat, hair, braids, kerchiefs and bandanas are pushed out of the way
     of the limbs every frame by a cloth shader, so fabric bulges round knees and resting hands and hair slides over
     shoulders and raised arms. Bangs are shorter so they no longer cover the brows and eyes.
+  - **1.9 — The fleet:** every hull type now has its own life-size model (no more scaled caravel stand-ins),
+    built by `tools/blender/build_ships.py` the same way as the caravel — planked hull with castle steps, decks
+    and bulkheads, wales and channels, shrouds with deadeyes and ratlines, stays, square or lateen sails with the
+    Cross of the Order of Christ, rudder and tiller (a whipstaff on the nau and galleon), guns, deck gear and
+    markers for the crew. Smallest to largest:
+    | Ship | Length × beam | Rig | Crew on deck |
+    |---|---|---|---|
+    | Barca (new starter) | 12.5 × 4.0 m | one square sail | captain + 3 |
+    | Bergantim (new) | 15 × 3.0 m | lateen + 6 oars a side | captain + 3, 12 rowers |
+    | Barinel (new) | 17 × 5.0 m | square main, lateen mizzen, 5 sweeps a side | captain + 4, 10 rowers |
+    | Light caravel | 18 × 5.0 m | two lateens | captain + 6 |
+    | Caravela redonda | 22 × 6.2 m | square fore course and topsail, two lateens | captain + 8 |
+    | Fusta | 24 × 4.0 m | big lateen, 10 oars a side, ram | captain + 4, 20 rowers |
+    | Nau | 28 × 8.5 m | courses, topsails, spritsail, lateen mizzen; towering castles | captain + 10 |
+    | Galleon | 32 × 9.0 m | as the nau plus a bonaventure mizzen; beakhead, stern galleries, two gun decks | captain + 12 |
+    | War galley | 40 × 5.5 m | two lateens, 14 oars a side shown, ram, poop awning | captain + 5, 28 rowers |
+
+    Square sails brace round to the wind and go aback when it comes ahead; lateens swing across as before.
+    Rowers sit facing aft with both hands on the loom and pull together when you press **R**, oars held level
+    between spells. The captain works the tiller, or stands behind the whipstaff on the big ships. Lisbon's harbour
+    now holds a barca, bergantim and barinel too, with their real models; oars are run in alongside at the pier.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

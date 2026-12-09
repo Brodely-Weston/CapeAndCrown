@@ -568,7 +568,7 @@ def home(M, N, idx, cx, cy, face, W, D, floors, wall, shut, seed):
 
 # ---- ships
 def moor(i, type_id, x, y, heading_deg):
-    """Visual ship moored or at anchor; Godot scales the stand-in model to the type's length and beam."""
+    """Visual ship moored or at anchor; Godot loads the type's model (data/ships.json)."""
     e = empty('Moor_%d_%s' % (i, type_id), (x, y, 0.0)); e.rotation_euler = (0, 0, math.radians(heading_deg))
 
 def berth_along(i, type_id, edge_x, side, start_y):
@@ -632,14 +632,18 @@ def main():
     empty('Ship_Berth', (13.0, -68.0, 0.0))                                   # player's ship: east side of the middle pier
     e = empty('Exit_Pier', (10.0, -97.0, Z)); e.scale = (3.2, 13.0, 2.0)
     spot('Spawn_Pier', 10.0, -88.0, 0)
-    # other ships in port (stand-in models; Godot scales them by type)
+    # other ships in port (Godot loads each type's own model)
     berth_along(0, 'caravelaRedonda', -57, 1, -68)
     berth_along(1, 'galley', -63, -1, -68)
     berth_along(2, 'fusta', 7, -1, -70)
     berth_along(3, 'nau', 50, -1, -69)
     berth_along(4, 'galleon', 58, 1, -68)
     berth_along(5, 'lightCaravel', 58, 1, -106)
+    berth_along(9, 'barca', -57, 1, -92)
+    berth_along(10, 'bergantim', 7, -1, -96)
+    berth_along(11, 'barinel', 50, -1, -99)
     moor(6, 'galleon', -30, -190, 75); moor(7, 'nau', 115, -185, -60); moor(8, 'lightCaravel', -160, -160, 20)
+    moor(12, 'barca', 70, -165, 140); moor(13, 'caravelaRedonda', -95, -150, -30)
     # invisible railings along every edge you could fall from
     edges = [((-116, -65), (-63, -65)), ((-57, -65), (7, -65)), ((13, -65), (50, -65)), ((58, -65), (116, -65)),
              ((-63, -65), (-63, -125)), ((-57, -65), (-57, -125)), ((-63, -125), (-57, -125)),

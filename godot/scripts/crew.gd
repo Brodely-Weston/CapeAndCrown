@@ -1,12 +1,15 @@
 extends Node3D
-## Placeholder crew aboard a ship: the captain (the player) at the helm and sailors doing simple deck
-## work. Characters come from assets/models/crew.glb via CharacterRig (jointed parts with knees, animated faces).
-## Positions are in the ship model's local space (Godot axes: +X starboard, -Z toward the bow).
+## The crew aboard a ship: the captain (the player) at the helm, sailors doing deck work and, on oared hulls,
+## a rower at every oar. Characters come from assets/models/crew.glb via CharacterRig (jointed parts with knees,
+## elbows, animated faces). Positions are in the ship model's local space (Godot axes: +X starboard, -Z toward the bow).
+## Each model built by tools/blender/build_ships.py carries markers: Crew_<job>_<n>[_A|_B] stations, a DeckProfile
+## (deck height every 0.25 m), Rower_<L|R>_<n> seats and Oar_<L|R>_<n> oars with an OarGrip. The light caravel
+## (build_caravel.py) has none, so it keeps the hand-placed stations below.
 
 const MAIN_DECK := 1.25
 const TOLDA_DECK := 2.55
 
-# job, start (x, z), end (x, z) for walkers, facing (rad) for stationary jobs
+# caravel: job, start (x, z), end (x, z) for walkers, facing (rad) for stationary jobs
 const STATIONS := [
 	{"job": "swab", "a": Vector2(-0.95, 2.3), "b": Vector2(-0.95, -1.7)},
 	{"job": "haul", "a": Vector2(0.3, -1.9), "face": 0.0},
@@ -19,31 +22,91 @@ const STATIONS := [
 var ship: Node3D
 var captain: Dictionary = {}
 var sailors: Array = []
+var rowers: Array = []
 var _t := 0.0
+var _row_phase := 0.0
+var _deck: PackedFloat32Array = PackedFloat32Array()   # deck heights from DeckProfile, every _deck_dz metres from _deck_z0
+var _deck_z0 := 0.0
+var _deck_dz := 0.25
+var _grip: Node3D
+var _stand_home := Vector3.ZERO
 
 
-static func deck_height(z: float) -> float:
+func deck_height(z: float) -> float:
+	if not _deck.is_empty():
+		var i := clampi(roundi((z - _deck_z0) / _deck_dz), 0, _deck.size() - 1)
+		return _deck[i]
 	var t := (-z + 9.0) / 18.0     # 0 = stern, 1 = bow (caravel hull parameter)
 	if t < 0.28:
 		return TOLDA_DECK
 	return MAIN_DECK + 0.12 * pow(maxf(0.0, t - 0.6) / 0.4, 2.0)
 
 
+func _model_pos(n: Node3D) -> Vector3:
+	return (get_parent() as Node3D).to_local(n.global_position)
+
+
+func _read_deck_profile(model: Node3D) -> void:
+	var dp := model.find_child("DeckProfile", true, false)
+	if dp == null:
+		return
+	var pts: Array = []
+	for c: Node3D in dp.get_children():
+		var p := _model_pos(c)
+		pts.append(Vector2(p.z, p.y))
+	if pts.size() < 2:
+		return
+	pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	_deck_z0 = pts[0].x
+	_deck_dz = (pts[-1].x - pts[0].x) / float(pts.size() - 1)
+	_deck.resize(pts.size())
+	for i in pts.size():
+		_deck[i] = pts[i].y
+
+
+## Crew stations from the model's Crew_* markers (falls back to the caravel's hand-placed list).
+func _read_stations(model: Node3D) -> Array:
+	var found := {}
+	var model_basis_inv := model.global_basis.orthonormalized().inverse()
+	for e: Node3D in model.find_children("Crew_*", "", true, false):
+		var parts := String(e.name).split("_")
+		if parts.size() < 3:
+			continue
+		var key := parts[1] + "_" + parts[2]
+		var st: Dictionary = found.get(key, {"job": parts[1], "n": int(parts[2])})
+		var p := _model_pos(e)
+		if parts.size() >= 4 and parts[3] == "B":
+			st["b"] = Vector2(p.x, p.z)
+		else:
+			st["a"] = Vector2(p.x, p.z)
+			st["face"] = (model_basis_inv * e.global_basis.orthonormalized()).get_euler().y
+		found[key] = st
+	if found.is_empty():
+		return STATIONS
+	var list := found.values()
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.n < b.n)
+	return list
+
+
 func setup(s: Node3D) -> void:
 	ship = s
-	var model := get_parent()
+	var model := get_parent() as Node3D
+	_read_deck_profile(model)
 	# captain at the helm
 	var stand := model.find_child("HelmStand", true, false) as Node3D
 	var pos := Vector3(0, TOLDA_DECK, 7.4)
 	if stand:
-		pos = model.to_local(stand.global_position)
+		pos = _model_pos(stand)
+	_stand_home = pos
 	captain = _spawn("Captain", "C")
 	captain.node.position = pos
-	# sailors
+	_grip = model.find_child("TillerGrip", true, false) as Node3D
+	# sailors at their stations
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1502
-	for i in STATIONS.size():
-		var st: Dictionary = STATIONS[i]
+	rng.seed = 1502 + hash(String(ship.get("type_id"))) % 1000
+	for st: Dictionary in _read_stations(model):
+		if not st.has("a"):
+			continue
 		var m := _spawn("Sailor", "S")
 		m["job"] = st.job
 		m["a"] = st.a
@@ -53,6 +116,7 @@ func setup(s: Node3D) -> void:
 		m["u"] = rng.randf()
 		m["yaw"] = st.get("face", 0.0)
 		m["node"].position = Vector3(st.a.x, deck_height(st.a.y), st.a.y)
+		m["node"].rotation.y = m.yaw
 		CharacterRig.dress(m, rng, 0.5)
 		CharacterRig.randomize_face(m, rng)
 		if st.job == "swab":
@@ -62,6 +126,26 @@ func setup(s: Node3D) -> void:
 		elif st.job == "carry":
 			m["crate"] = CharacterRig.attach(m, "Crate_Small", "Torso", Vector3(0, 0.22, -0.18), Vector3.ZERO)
 		sailors.append(m)
+	# a rower on every bench, hands on the loom of his oar
+	for seat: Node3D in model.find_children("Rower_*", "", true, false):
+		var tag := String(seat.name).substr(6)            # "L_3"
+		var oar := model.find_child("Oar_" + tag, true, false) as Node3D
+		if oar == null:
+			continue
+		var m := _spawn("Sailor", "S")
+		m["job"] = "row"
+		m["oar"] = oar
+		m["grip"] = oar.find_child("OarGrip_" + tag, true, false)
+		m["oar_rest"] = oar.rotation
+		var gp: Vector3 = (m.grip as Node3D).position if m.grip else Vector3(-1.5, 0.6, 0)
+		m["level"] = atan2(gp.y, -gp.x) + 0.05           # lift that brings the loom level, blade clear of the water
+		m["side"] = -1.0 if tag.begins_with("L") else 1.0
+		m["phase"] = rng.randf() * TAU
+		m["node"].position = _model_pos(seat)
+		m["node"].rotation.y = PI                          # rowers face aft
+		CharacterRig.dress(m, rng, 0.25)
+		CharacterRig.randomize_face(m, rng)
+		rowers.append(m)
 
 
 func _spawn(root_name: String, prefix: String) -> Dictionary:
@@ -83,6 +167,43 @@ func _process(delta: float) -> void:
 		_animate_sailor(m, delta)
 		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if m.job == "haul" else "")
+	if not rowers.is_empty():
+		_animate_rowers(delta)
+
+
+## All oars pull together to the stroke; between strokes (or with the oars not manned) they are held level, blades clear.
+func _animate_rowers(delta: float) -> void:
+	var rowing: bool = ship.get("rowing")
+	var stamina: float = ship.get("stamina")
+	if rowing:
+		_row_phase += delta * lerpf(1.6, 2.6, stamina)
+	for m in rowers:
+		var oar: Node3D = m.oar
+		var rest: Vector3 = m.oar_rest
+		var c := cos(_row_phase)
+		var s := sin(_row_phase)
+		var sweep := 0.0
+		var lift: float = m.level                  # oars held level between spells at the oar
+		var lean := 0.0
+		if rowing:
+			sweep = -s * 0.38                       # blade forward (toward the bow) on the catch, aft on the drive
+			lift = 0.0 if c < 0.0 else 0.16 * c     # buried on the drive, lifted on the recovery
+			lean = 0.25 * s                         # the rower leans forward to the catch, back on the pull
+		var target := rest + Vector3(0.0, sweep * m.side, lift)
+		oar.rotation = oar.rotation.lerp(target, minf(1.0, delta * 10.0))
+		CharacterRig.sit_pose(m, _t + float(m.phase))
+		var P: Dictionary = m.parts
+		P.Torso.rotation = Vector3(0.05 - lean, 0, 0)
+		P.Head.rotation = Vector3(lean * 0.5, 0, 0)
+		P.ForeL.rotation = Vector3.ZERO
+		P.ForeR.rotation = Vector3.ZERO
+		if m.grip:
+			var g := _model_pos(m.grip)
+			var axis := ((get_parent() as Node3D).global_basis.orthonormalized().inverse() * oar.global_basis.orthonormalized().x)
+			var across: Vector3 = axis * 0.16 * float(m.side)
+			_aim_arm(m, "ArmL", g + across)
+			_aim_arm(m, "ArmR", g - across)
+		CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if rowing else "")
 
 
 ## Aim a rigid arm (which hangs along -Y at rest) at a point given in the model's space.
@@ -99,20 +220,35 @@ func _animate_captain(delta: float) -> void:
 	var breathe := sin(_t * 1.6) * 0.02
 	var look := sin(_t * 0.35) * 0.45 + sin(_t * 0.9) * 0.1
 	var tiller: Node3D = ship.get("tiller")
+	var whip: Node3D = ship.get("whipstaff")
 	var model := get_parent() as Node3D
+	var node: Node3D = captain.node
+	if whip:
+		# whipstaff: stand behind the lever and work it from side to side with both hands
+		var top := _model_pos(whip) + (model.global_basis.orthonormalized().inverse() * whip.global_basis.orthonormalized()) * Vector3(0, 1.3, 0)
+		var stand_w := Vector3(lerpf(_stand_home.x, top.x * 0.6, 0.5), _stand_home.y, _stand_home.z)
+		node.position = node.position.lerp(stand_w, minf(1.0, delta * 4.0))
+		node.rotation.y = lerp_angle(node.rotation.y, 0.0, minf(1.0, delta * 3.0))
+		CharacterRig.pose(captain, Vector3.ZERO, Vector3.ZERO, 0.0, 0.0, Vector3(-0.1, 0, 0), Vector3(-0.05, look * 0.6, 0), breathe * 0.5, 0.0, 0.0, 0.0, 0.0)
+		_aim_arm(captain, "ArmL", top + Vector3(-0.07, 0.05, 0))
+		_aim_arm(captain, "ArmR", top + Vector3(0.07, -0.08, 0))
+		return
 	if tiller == null:
 		CharacterRig.pose(captain, Vector3(0.1, 0, 0.1), Vector3(0.1, 0, -0.1), 0.0, 0.0, Vector3.ZERO, Vector3(0, look, 0), breathe)
 		return
 	# the helmsman stands beside the tiller's end and steps sideways as it swings
-	var grip_end := model.to_local(tiller.to_global(Vector3(0.0, -0.18, -2.55)))
-	var grip_mid := model.to_local(tiller.to_global(Vector3(0.0, -0.15, -2.2)))
+	var end_local := Vector3(0.0, -0.18, -2.55)
+	if _grip:
+		end_local = _grip.position
+	var grip_end := model.to_local(tiller.to_global(end_local))
+	var grip_mid := model.to_local(tiller.to_global(end_local + Vector3(0.0, 0.03, 0.35)))
 	# stand on the inboard side of the tiller so the helmsman stays on deck when it is hard over
 	var side := -1.0 if grip_end.x > 0.15 else 1.0
 	captain["side"] = lerpf(captain.get("side", side), side, minf(1.0, delta * 2.0))
 	var stand := grip_end + Vector3(0.5 * captain.side, 0.0, 0.18)
-	stand.x = clampf(stand.x, -1.25, 1.25)
+	var half := clampf(ship.get("beam") * 0.25, 0.6, 1.25)
+	stand.x = clampf(stand.x, -half, half)
 	stand.y = deck_height(stand.z)
-	var node: Node3D = captain.node
 	var step := node.position.distance_to(stand)
 	node.position = node.position.lerp(stand, minf(1.0, delta * 6.0))
 	node.rotation.y = lerp_angle(node.rotation.y, 0.18, minf(1.0, delta * 3.0))
@@ -138,6 +274,12 @@ func _walk(m: Dictionary, delta: float, speed: float) -> float:
 
 
 func _animate_sailor(m: Dictionary, delta: float) -> void:
+	if m.job == "idle":
+		m.node.rotation.y = m.yaw
+		var t0: float = _t + float(m.phase) * 3.0
+		CharacterRig.pose(m, Vector3(0.1, 0, 0.05), Vector3(-0.15, 0, -0.05), 0.05, -0.05, Vector3(0, sin(t0 * 0.3) * 0.2, 0), Vector3(0, sin(t0 * 0.45) * 0.5, 0), sin(t0 * 1.5) * 0.01)
+		m.node.position.y = deck_height(m.node.position.z)
+		return
 	var t: float = _t + float(m.phase) * 3.0
 	match m.job:
 		"swab":

@@ -3,7 +3,7 @@ extends Node
 
 var ship_type := ""            # the player's current ship type ("" = default)
 var port_id := "lisbon"        # the port the player is in or last visited
-var arrival := "start"
+var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
 var debug_trips := 0           # used by the --roundtrip test flag
 
 ## Time of day, in minutes after midnight. One real second = one game minute (a day lasts 24 real minutes).
@@ -27,7 +27,7 @@ func period() -> String:
 	if h < 12.0: return "Morning"
 	if h < 17.0: return "Afternoon"
 	if h < 20.5: return "Evening"
-	return "Night"         # "start" = new game at sea, "from_town" = back aboard after going ashore
+	return "Night"
 
 const TOWN_SCENES := {"lisbon": "res://scenes/town.tscn"}
 

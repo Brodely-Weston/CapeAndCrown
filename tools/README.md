@@ -11,6 +11,16 @@ Builds the Caravela Latina and exports `godot/assets/models/caravel.glb`.
 Node names Godot relies on: `Pivot_Main`, `Pivot_Mizzen`, `Sail_Main`, `Sail_Mizzen`, `FlagPole`, `EnsignPole`,
 `Rudder` (turns about the sternpost) with child `Tiller`, and `HelmStand`.
 
+## `blender/build_ships.py` — the rest of the fleet
+Builds every other hull type at life size from the parameters in its `SPECS` table and exports
+`godot/assets/models/ships/<type>.glb` (barca, bergantim, barinel, fusta, caravelaRedonda, galley, nau, galleon).
+- **Windows:** double-click `blender/build_ships.bat`
+- **Any OS:** `blender --background --python tools/blender/build_ships.py -- --outdir godot/assets/models/ships [--only nau,galleon] [--preview previews/]`
+
+Extra node names Godot reads: `Pivot_<Name>`/`Sail_<Name>` for every sail (names starting `Sq` are square sails),
+`FlagPole*`, `Whipstaff`, `Tiller` > `TillerGrip`, `Crew_<job>_<n>[_A|_B]` deck stations,
+`DeckProfile` (deck height every 0.25 m), `Rower_<L|R>_<n>` seats and `Oar_<L|R>_<n>` (with `OarGrip_*`).
+
 ## `blender/build_props.py` — towns, harbours, nature, terrain & ocean textures
 Exports `godot/assets/models/props.glb` (houses incl. flat-roofed North African style, church, minaret,
 fort tower, wall, warehouse, windmill, quay, pier, cargo, stone pine, cypress, olive, palm, bush, rocks)

@@ -6,7 +6,7 @@ extends Node3D
 
 signal ran_aground
 
-var type_id := "lightCaravel"
+var type_id := "barca"           # the starter ship
 var stats: Dictionary = {}
 var length := 18.0
 var beam := 5.0
@@ -28,13 +28,15 @@ var stamina := 1.0            # rowers' strength 0..1
 var efficiency := 0.0
 var wind_rel := 0.0
 var docked := false
-var placeholder := false      # true when the model is a stand-in for this hull type
+var placeholder := false      # every hull type has its own model now; kept for the HUD
 
 var _heel := 0.0
 var _bump_cd := 0.0
 var _sails: Array = []
 var _flag_pole: Node3D
+var _flag_poles: Array = []
 var _ensign_pole: Node3D
+var whipstaff: Node3D
 var _belly := 1.0
 var _rudder: Node3D
 var _rudder_basis := Basis()
@@ -53,30 +55,16 @@ const POINTS_OF_SAIL := {
 
 
 func _ready() -> void:
-	var model := $Model
-	ToonMaterials.apply(model)
-	for n in ["Main", "Mizzen"]:
-		var piv := model.find_child("Pivot_" + n, true, false) as Node3D
-		var s := model.find_child("Sail_" + n, true, false) as Node3D
-		if piv and s:
-			_sails.append({"pivot": piv, "sail": s})
-	_flag_pole = model.find_child("FlagPole", true, false)
-	_rudder = model.find_child("Rudder", true, false)
-	if _rudder:
-		_rudder_basis = _rudder.basis
-	tiller = model.find_child("Tiller", true, false)
-	_ensign_pole = model.find_child("EnsignPole", true, false)
-	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var nm := String(mi.name)
-		if nm.begins_with("Sail") or nm.begins_with("Flag") or nm.begins_with("Pennant") or nm.begins_with("Ensign"):
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	crew = preload("res://scripts/crew.gd").new()
-	model.add_child(crew)
-	crew.setup(self)
 	configure(type_id)
 
 
-## Apply a ship type from data/ships.json. Types without their own model use the caravel scaled to size.
+## The glb for a ship type (data/ships.json "model"): the caravel's own, or one from assets/models/ships/.
+static func model_path(id: String) -> String:
+	var st: Dictionary = World.ships.get(id, World.ships.lightCaravel)
+	return "res://assets/models/%s.glb" % st.get("model", "caravel")
+
+
+## Apply a ship type from data/ships.json, swapping in that hull's model (and its crew) when it changes.
 func configure(id: String) -> void:
 	type_id = id
 	stats = World.ships[id]
@@ -88,12 +76,48 @@ func configure(id: String) -> void:
 	steering = stats.get("steering", "tiller")
 	if oar_speed <= 0.0:
 		rowing = false
-	placeholder = id != "lightCaravel"
-	var sx := beam / 5.0
-	var sz := length / 18.0
-	$Model.scale = Vector3(sx, minf(1.35, (sx + sz) * 0.5), sz)
-	if crew:
-		crew.scale = Vector3.ONE / $Model.scale  # keep people life-size on stand-in hulls
+	placeholder = false
+	var path := model_path(id)
+	var model := get_node_or_null("Model") as Node3D
+	if model == null or model.scene_file_path != path or crew == null:
+		if model and model.scene_file_path != path:
+			remove_child(model)
+			model.queue_free()
+			model = null
+		if model == null:
+			model = (load(path) as PackedScene).instantiate() as Node3D
+			model.name = "Model"
+			add_child(model)
+		_bind_model(model)
+
+
+func _bind_model(model: Node3D) -> void:
+	ToonMaterials.apply(model)
+	_sails.clear()
+	for piv: Node3D in model.find_children("Pivot_*", "", true, false):
+		var n := String(piv.name).substr(6)
+		var s := piv.find_child("Sail_" + n, true, false) as Node3D
+		if s:
+			_sails.append({"pivot": piv, "sail": s, "square": n.begins_with("Sq"), "sprit": n == "SqSprit"})
+	_flag_poles.clear()
+	for fp: Node3D in model.find_children("FlagPole*", "", true, false):
+		_flag_poles.append(fp)
+	_ensign_pole = model.find_child("EnsignPole", true, false)
+	if _ensign_pole:
+		_flag_poles.append(_ensign_pole)
+	_flag_pole = model.find_child("FlagPole", true, false)
+	_rudder = model.find_child("Rudder", true, false)
+	if _rudder:
+		_rudder_basis = _rudder.basis
+	tiller = model.find_child("Tiller", true, false)
+	whipstaff = model.find_child("Whipstaff", true, false)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(mi.name)
+		if nm.begins_with("Sail") or nm.begins_with("Flag") or nm.begins_with("Pennant") or nm.begins_with("Ensign") or nm.begins_with("Awning"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	crew = preload("res://scripts/crew.gd").new()
+	model.add_child(crew)
+	crew.setup(self)
 
 
 static func sail_efficiency(rig_type: String, rel: float) -> float:
@@ -217,25 +241,35 @@ func _update_rigging(delta: float) -> void:
 	var s_rel := sin(wind_rel)
 	if absf(s_rel) > 0.15:
 		_belly = signf(s_rel)
+	var square_brace := clampf(wind_rel * 0.55, -0.65, 0.65)
+	var aback := absf(wind_rel) > 2.35          # wind on the fore side of the square sails
 	for s in _sails:
 		var node: Node3D = s.sail
+		var piv: Node3D = s.pivot
 		var sc := node.scale
 		sc.y = reef
+		if s.square:
+			# square sails belly forward; braced round toward the wind; pressed back against the mast when aback
+			sc.x = 1.0
+			sc.z = move_toward(sc.z, -0.6 if aback else 1.0, delta * 1.2)
+			node.scale = sc
+			piv.rotation.y = lerp_angle(piv.rotation.y, 0.0 if s.sprit else square_brace, minf(1.0, delta * 1.2))
+			continue
 		sc.x = move_toward(sc.x, _belly, delta * 1.5)
 		if absf(sc.x) < 0.05:
 			sc.x = 0.05 * _belly
 		node.scale = sc
 		var brace := _belly * lerpf(0.12, 1.05, 1.0 - absf(wind_rel) / PI)
-		var piv: Node3D = s.pivot
 		piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.5))
 	if _rudder:
 		# blade swings to port for a port turn; the tiller (same stock) swings the other way
 		_rudder.basis = _rudder_basis * Basis(Vector3.UP, -rudder * RUDDER_MAX)
+	if whipstaff:
+		# the whipstaff leans over to the side its tiller below is pushed
+		whipstaff.rotation.z = lerp_angle(whipstaff.rotation.z, rudder * 0.42, minf(1.0, delta * 6.0))
 	var flag_angle := -wind_rel + PI / 2.0
-	if _flag_pole:
-		_flag_pole.rotation.y = lerp_angle(_flag_pole.rotation.y, flag_angle, minf(1.0, delta * 3.0))
-	if _ensign_pole:
-		_ensign_pole.rotation.y = lerp_angle(_ensign_pole.rotation.y, flag_angle, minf(1.0, delta * 3.0))
+	for fp: Node3D in _flag_poles:
+		fp.rotation.y = lerp_angle(fp.rotation.y, flag_angle, minf(1.0, delta * 3.0))
 
 
 ## Berth beside a port's pier, bow to seaward, sails furled.
