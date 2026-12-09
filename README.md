@@ -180,4 +180,27 @@ tools/            content generators (Blender model script, terrain builder)
     Ships fly their nation's colours (Castile, Aragon, the Maghrebi kingdoms; only Portuguese sails carry the
     Cross of Christ). Near a fleet a label names it, its ships and destination; the minimap shows fleets as small
     marks. `godot/tests/merchants_test.gd` runs an hour of traffic headlessly.
+  - **1.15 — Collisions and seamanship:** hulls collide as capsules along the keel and are pushed apart by
+    mass. Damage scales with the square of the closing speed above about 0.75 kn: a brush alongside does nothing,
+    a 2–3 kn bump scrapes paint and planking, and ramming at speed can sink a ship outright. The heavier hull takes
+    less of the blow. Your ship now has hull points (shown on the HUD), repaired when you dock; if she sinks you
+    are towed back to Lisbon. Merchant ships look ahead along their course for land and shipping and bear away,
+    starboard first, if the way is foul; they slow so they can always stop in the clear water ahead, ease off for
+    hard turns, and follow the rule of the road at close quarters (the give-way ship stops and turns away). With
+    nowhere to go they heave to until the way clears, and a ship held up for long edges on at a crawl, slow enough
+    that any touch is harmless. A fleet leader held up by you for about 6 s (or by other shipping for longer)
+    works a detour round the obstruction; the rest of the fleet scatters to loose stations while it does, then
+    closes up into line again. Fleets leaving port weigh anchor one ship at a time, each when the ship ahead is
+    clear. Stragglers find their own way round headlands. `godot/tests/block_test.gd` checks the departure,
+    blocking and regroup; `merchants_test.gd` now also reports collisions by severity.
+  - **1.15b — Crashes, foundering and rescue:** impacts now show: splinters and planks thrown up, a burst of
+    spray (grit and spray against rocks), a spreading ring of foam, a jolt through the hull and a shaking camera,
+    all scaled by the speed of the blow. Striking land or a quay at speed now damages the hull too. A ship pinned
+    against another loses the headway driving into it, so pushing on can't later turn into a "phantom" ram, and
+    collision damage was rescaled (a 2 kn bump scratches, a 4 kn hit badly hurts a barca, 6 kn and up sinks
+    one). A foundered ship no longer vanishes: she settles low in the water, listing and down by the bow, and
+    lies there dead in the water. **Call for Rescue** (or F) fades out and lands the crew at the nearest
+    settlement with a barca; the old ship stays where she sank (marked with a red cross on the minimap; merchant
+    ships steer round her) and is recorded in `Game.wreck` for salvage later. Debug flags: `--wreck=frame`,
+    `--rescue=frame`, `--ram=dist` (with `--fleet`), `--crashfx=speed [--crashland]`, `--hplog`, `--quitat=frame`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

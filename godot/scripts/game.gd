@@ -2,6 +2,8 @@ extends Node
 ## Game-wide state that survives scene changes (sea <-> town), plus the loading overlay used between them.
 
 var ship_type := ""            # the player's current ship type ("" = default)
+var ship_hp := -1.0            # the player's hull durability, carried between scenes (-1 = undamaged)
+var wreck: Dictionary = {}     # the player's foundered ship, left where she sank: {type, pos, heading, port}
 var port_id := "lisbon"        # the port the player is in or last visited
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
 var debug_trips := 0           # used by the --roundtrip test flag

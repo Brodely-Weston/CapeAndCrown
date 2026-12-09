@@ -1,12 +1,18 @@
 extends CanvasLayer
 ## Sailing HUD: heading, speed, sails, wind and point of sail, compass, minimap, prompts, messages, help.
 
+signal rescue_requested
+
 var ship: Ship
+var _wreck_panel: PanelContainer
+var _wreck_text: Label
 var _lbl_heading: Label
 var _lbl_speed: Label
 var _lbl_wind: Label
 var _lbl_pos: Label
 var _lbl_ship: Label
+var _lbl_hull: Label
+var _hull_bar: ProgressBar
 var _lbl_weather: Label
 var _helm: Control
 var _oars_box: VBoxContainer
@@ -43,6 +49,15 @@ func _ready() -> void:
 	bottom.add_child(row)
 	_lbl_heading = _stat(row, "HEADING")
 	_lbl_speed = _stat(row, "SPEED")
+	var hull_box := _stat_box(row, "HULL")
+	_lbl_hull = Label.new()
+	_lbl_hull.add_theme_font_size_override("font_size", 15)
+	_lbl_hull.add_theme_color_override("font_color", INK)
+	hull_box.add_child(_lbl_hull)
+	_hull_bar = ProgressBar.new()
+	_hull_bar.custom_minimum_size = Vector2(80, 8)
+	_hull_bar.show_percentage = false
+	hull_box.add_child(_hull_bar)
 	var helm_box := _stat_box(row, "HELM  A / D")
 	_helm = Control.new()
 	_helm.custom_minimum_size = Vector2(120, 44)
@@ -135,6 +150,35 @@ func _ready() -> void:
 	_log.custom_minimum_size = Vector2(420, 0)
 	root.add_child(_log)
 
+	# foundered: the ship lies low in the water; one button to be taken off and landed at the nearest port
+	_wreck_panel = _panel()
+	_wreck_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_wreck_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_wreck_panel.position.y += 110
+	_wreck_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var wv := VBoxContainer.new()
+	wv.add_theme_constant_override("separation", 10)
+	_wreck_panel.add_child(wv)
+	var wt := Label.new()
+	wt.text = "YOUR SHIP HAS FOUNDERED"
+	wt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wt.add_theme_font_size_override("font_size", 22)
+	wt.add_theme_color_override("font_color", Color(1.0, 0.62, 0.5))
+	wv.add_child(wt)
+	_wreck_text = Label.new()
+	_wreck_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wreck_text.add_theme_font_size_override("font_size", 15)
+	_wreck_text.add_theme_color_override("font_color", INK)
+	wv.add_child(_wreck_text)
+	var rb := Button.new()
+	rb.text = "  Call for Rescue  (F)  "
+	rb.add_theme_font_size_override("font_size", 18)
+	rb.pressed.connect(func(): rescue_requested.emit())
+	rb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	wv.add_child(rb)
+	_wreck_panel.visible = false
+	root.add_child(_wreck_panel)
+
 	# help overlay
 	_help = _panel()
 	_help.set_anchors_preset(Control.PRESET_CENTER)
@@ -155,6 +199,37 @@ func toggle_help() -> void:
 
 func set_weather(text: String) -> void:
 	_lbl_weather.text = text
+
+
+## Show or hide the foundered panel; `port_name` is where a rescue would land the crew.
+func show_wreck(on: bool, port_name := "") -> void:
+	_wreck_panel.visible = on
+	if on:
+		_wreck_text.text = "She lies awash and will not answer the helm.\nSignal for rescue and the crew will be taken off\nand landed at %s, where a barca can be found for you." % port_name
+
+
+## Fade to a card and back, running `mid` while the screen is dark.
+func fade_through(text: String, mid: Callable) -> void:
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.09, 0.14)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_font_size_override("font_size", 24)
+	lbl.add_theme_color_override("font_color", Color(0.96, 0.9, 0.76))
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bg.add_child(lbl)
+	bg.modulate.a = 0.0
+	add_child(bg)
+	var t := create_tween()
+	t.tween_property(bg, "modulate:a", 1.0, 0.6)
+	t.tween_callback(mid)
+	t.tween_interval(1.6)
+	t.tween_property(bg, "modulate:a", 0.0, 0.8)
+	t.tween_callback(bg.queue_free)
 
 
 func set_prompt(text: String) -> void:
@@ -187,6 +262,9 @@ func _process(_delta: float) -> void:
 		var fill := clampf(ship.sail_set * 3.0 - i, 0.0, 1.0)
 		_pips[i].color = Color(1, 1, 1, 0.15).lerp(INK, fill) if ship.sail > i else Color(1, 1, 1, 0.15).lerp(Color(INK, 0.6), fill)
 	_lbl_ship.text = "%s  ·  %s" % [ship.stats.name, World.ship_class_name(ship.type_id)]
+	_lbl_hull.text = "%d / %d" % [int(ceil(ship.hp)), int(ship.max_hp)]
+	_hull_bar.max_value = ship.max_hp
+	_hull_bar.value = ship.hp
 	_oars_box.visible = ship.oar_speed > 0.0
 	_lbl_oars.text = ("Rowing" if ship.rowing else "Shipped") + ("  · tired" if ship.stamina < 0.25 else "")
 	_stamina.value = ship.stamina
@@ -235,12 +313,22 @@ func _draw_minimap() -> void:
 			_minimap.draw_string(ThemeDB.fallback_font, q + Vector2(8, 5), p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	# merchant fleets: a small sail mark per fleet, tinted by nation
 	for fl in Merchants.fleets:
-		var fq: Vector2 = to_px.call(fl.pos.x, fl.pos.y)
+		var flp: Vector2 = Merchants.lead_pos(fl)
+		var fq: Vector2 = to_px.call(flp.x, flp.y)
 		if Rect2(Vector2.ZERO, s).has_point(fq):
 			var col: Color = {"Portugal": Color(1, 1, 1), "Castile": Color(1.0, 0.75, 0.3), "Aragon": Color(1.0, 0.9, 0.3)}.get(fl.nation, Color(1.0, 0.45, 0.4))
-			var hd := Vector2(-sin(fl.heading), -cos(fl.heading))
+			var flh := Merchants.lead_heading(fl)
+			var hd := Vector2(-sin(flh), -cos(flh))
 			var hr := Vector2(-hd.y, hd.x)
 			_minimap.draw_colored_polygon(PackedVector2Array([fq + hd * 5, fq - hd * 4 + hr * 3, fq - hd * 4 - hr * 3]), col)
+	# where our old ship foundered
+	if not Game.wreck.is_empty():
+		var wp: Vector2 = Game.wreck.pos
+		var wq: Vector2 = to_px.call(wp.x, wp.y)
+		if Rect2(Vector2.ZERO, s).has_point(wq):
+			var wc := Color(1.0, 0.4, 0.3)
+			_minimap.draw_line(wq + Vector2(-4, -4), wq + Vector2(4, 4), wc, 2.0)
+			_minimap.draw_line(wq + Vector2(-4, 4), wq + Vector2(4, -4), wc, 2.0)
 	var f := Vector2(-sin(ship.heading), -cos(ship.heading))
 	var r := Vector2(-f.y, f.x)
 	var c := s / 2

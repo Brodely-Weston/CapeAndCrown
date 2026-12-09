@@ -14,7 +14,8 @@ const FLAGS := {
 }
 
 var camera: Camera3D
-var _vis := {}           # fleet id -> {ships: [ {node, model, type, sails, ropes} ], label}
+var _ships := {}         # ship uid -> visual {node, model, sails, ropes, ...}
+var _labels := {}        # fleet id -> Label3D
 var _t := 0.0
 
 
@@ -23,40 +24,42 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var cam := camera.global_position
+	var cam2 := Vector2(cam.x, cam.z)
 	var seen := {}
+	var seen_f := {}
 	for f in Merchants.fleets:
-		var poses: Array = Merchants.ship_poses(f)
-		var lead: Vector2 = poses[0][0]
-		var near := lead.distance_to(Vector2(cam.x, cam.z)) < DRAW_DIST
-		if not near:
+		var lead: Vector2 = Merchants.lead_pos(f)
+		if lead.distance_to(cam2) > DRAW_DIST + 300.0:
 			continue
-		seen[f.id] = true
-		if not _vis.has(f.id):
-			_vis[f.id] = _make_fleet(f)
-		var v: Dictionary = _vis[f.id]
 		var w := World.wind_at(lead.x, lead.y)
-		for i in (v.ships as Array).size():
-			var s: Dictionary = v.ships[i]
-			var pose: Array = poses[i]
-			_pose_ship(s, pose[0], pose[1], f.state == "sail", w, delta, cam)
-		var lbl: Label3D = v.label
-		var lead_node: Node3D = v.ships[0].node
-		lbl.global_position = lead_node.global_position + Vector3(0, float(World.ships[f.types[0]].length) * 0.9 + 6.0, 0)
-		lbl.visible = lead.distance_to(Vector2(cam.x, cam.z)) < LABEL_DIST
+		for pose in Merchants.ship_poses(f):
+			var p: Vector2 = pose[0]
+			if p.distance_to(cam2) > DRAW_DIST:
+				continue
+			var uid: int = pose[3]
+			seen[uid] = true
+			if not _ships.has(uid):
+				_ships[uid] = _make_ship(pose[4], f.nation)
+			_pose_ship(_ships[uid], p, pose[1], pose[5], float(pose[2]), w, delta, cam)
+		seen_f[f.id] = true
+		if not _labels.has(f.id):
+			_labels[f.id] = _make_label()
+		var lbl: Label3D = _labels[f.id]
+		lbl.visible = lead.distance_to(cam2) < LABEL_DIST
 		if lbl.visible:
+			lbl.global_position = Vector3(lead.x, float(World.ships[f.ships[0].type].length) * 0.9 + 6.0, lead.y)
 			lbl.text = Merchants.describe(f)
-	for id in _vis.keys():
-		if not seen.has(id):
-			for s in _vis[id].ships:
-				(s.node as Node3D).queue_free()
-			(_vis[id].label as Node3D).queue_free()
-			_vis.erase(id)
+	for uid in _ships.keys():
+		if not seen.has(uid):
+			(_ships[uid].node as Node3D).queue_free()
+			_ships.erase(uid)
+	for id in _labels.keys():
+		if not seen_f.has(id):
+			(_labels[id] as Node3D).queue_free()
+			_labels.erase(id)
 
 
-func _make_fleet(f: Dictionary) -> Dictionary:
-	var ships: Array = []
-	for t in f.types:
-		ships.append(_make_ship(t, f.nation))
+func _make_label() -> Label3D:
 	var lbl := Label3D.new()
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.font_size = 64
@@ -66,7 +69,7 @@ func _make_fleet(f: Dictionary) -> Dictionary:
 	lbl.outline_modulate = Color(0.12, 0.08, 0.04)
 	lbl.no_depth_test = true
 	add_child(lbl)
-	return {"ships": ships, "label": lbl}
+	return lbl
 
 
 func _make_ship(type_id: String, nation: String) -> Dictionary:
@@ -121,7 +124,7 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 		"length": float(World.ships[type_id].length), "beam": float(World.ships[type_id].beam), "reef": 0.12}
 
 
-func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, w: Vector2, delta: float, cam: Vector3) -> void:
+func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: float, w: Vector2, delta: float, cam: Vector3) -> void:
 	var node: Node3D = s.node
 	var L: float = s.length
 	var B: float = s.beam
@@ -133,8 +136,11 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, w: Vec
 	var hl := World.wave_height(p.x + lft.x * B, p.y + lft.y * B, t)
 	var hr := World.wave_height(p.x - lft.x * B, p.y - lft.y * B, t)
 	var wh := World.wave_height(p.x, p.y, t)
-	node.position = Vector3(p.x, wh * 0.8 - 0.3, p.y)
-	node.rotation = Vector3(atan2(hf - hb, L * 0.8) * 0.8, heading, atan2(hr - hl, B * 2.0) * 0.5)
+	# a ship that is going down settles by the stern and heels over before she goes
+	var settle := sink * sink
+	node.position = Vector3(p.x, wh * 0.8 - 0.3 - settle * (L * 0.45 + 6.0), p.y)
+	node.rotation = Vector3(atan2(hf - hb, L * 0.8) * 0.8 - settle * 0.35, heading, atan2(hr - hl, B * 2.0) * 0.5 + settle * 0.6)
+	node.visible = sink < 0.999
 	# sails: set while under way, furled at anchor; braced and filled by the wind like the player's ship
 	s.reef = move_toward(float(s.reef), 1.0 if sailing else 0.12, delta * 0.3)
 	var rel := angle_difference(w.x, heading)

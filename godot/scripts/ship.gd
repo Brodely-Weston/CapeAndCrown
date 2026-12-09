@@ -5,6 +5,9 @@ extends Node3D
 ## Heading convention: rotation.y; forward is -Z, i.e. Vector3(-sin(h), 0, -cos(h)).
 
 signal ran_aground
+signal damaged(amount: float)
+signal sank
+signal struck(at: Vector3, impact: float, damage: float)   # hull hit land or a harbour structure
 
 var type_id := "barca"           # the starter ship
 var stats: Dictionary = {}
@@ -28,9 +31,14 @@ var stamina := 1.0            # rowers' strength 0..1
 var efficiency := 0.0
 var wind_rel := 0.0
 var docked := false
+var hp := 100.0               # hull durability left (data/ships.json hull_hp); repaired in port
+var max_hp := 100.0
+var wrecked := false          # hull stove in: she wallows low in the water, dead in the water, until rescued
 var placeholder := false      # every hull type has its own model now; kept for the HUD
 
 var _heel := 0.0
+var _sink := 0.0              # 0 = afloat .. 1 = settled as a wreck
+var _jolt := Vector2.ZERO     # pitch, roll kick from an impact, dying away
 var _bump_cd := 0.0
 var _sails: Array = []
 var _flag_pole: Node3D
@@ -47,6 +55,8 @@ var _rudder_basis := Basis()
 var tiller: Node3D
 var crew: Node3D
 
+const LAND_DAMAGE_K := 1.3    # hull points per (m/s over 3)^2 when striking land
+const SINK_TIME := 9.0        # seconds for a stove-in hull to settle
 const HELM_RATE := 0.75       # helm travel per second while A/D is held (full over in ~1.3 s)
 const HELM_RETURN := 0.45     # helm drifts back amidships this fast when released
 const RUDDER_RATE := 0.8      # rudder follows the helm this fast
@@ -81,6 +91,10 @@ func configure(id: String) -> void:
 	if oar_speed <= 0.0:
 		rowing = false
 	placeholder = false
+	max_hp = float(stats.hull_hp)
+	hp = Game.ship_hp if Game.ship_hp > 0.0 and Game.ship_type == id else max_hp
+	wrecked = false
+	_sink = 0.0
 	var path := model_path(id)
 	var model := get_node_or_null("Model") as Node3D
 	if model == null or model.scene_file_path != path or crew == null:
@@ -205,6 +219,21 @@ func _physics_process(delta: float) -> void:
 	if docked:
 		speed = 0.0
 		sail_set = 0.0
+	elif wrecked:
+		# dead in the water: way comes off her, the canvas hangs in rags, the helm is useless
+		speed = move_toward(speed, 0.0, delta * 1.5)
+		sail = 0
+		sail_set = move_toward(sail_set, 0.0, delta * 0.2)
+		rowing = false
+		yaw_rate = lerpf(yaw_rate, 0.0, 1.0 - exp(-0.6 * delta))
+		heading = wrapf(heading + yaw_rate * delta, -PI, PI)
+		var f := forward()
+		var nx := Vector2(position.x + f.x * speed * delta, position.z + f.z * speed * delta)
+		if not World.hull_blocked(nx, heading, length, beam):
+			position.x = nx.x
+			position.z = nx.y
+		else:
+			speed = 0.0
 	else:
 		_move(delta, w)
 	_update_pose(delta)
@@ -245,9 +274,18 @@ func _move(delta: float, w: Vector2) -> void:
 	var next := Vector2(position.x + fwd.x * speed * delta, position.z + fwd.z * speed * delta)
 	_bump_cd -= delta
 	if World.hull_blocked(next, heading, length, beam):
-		if absf(speed) > 6.0 and _bump_cd <= 0.0:
-			_bump_cd = 2.0
-			ran_aground.emit()
+		if absf(speed) > 1.5 and _bump_cd <= 0.0:
+			_bump_cd = 1.5
+			var impact := absf(speed)
+			var bow := position + fwd * signf(speed) * length * 0.5
+			# running onto rocks or a quay: nothing at a crawl, real damage at speed (less than ramming a ship)
+			var dmg := LAND_DAMAGE_K * pow(maxf(0.0, impact - 3.0), 2.0)
+			jolt(Vector3(fwd.x, 0, fwd.z) * signf(speed), impact)
+			struck.emit(bow, impact, dmg)
+			if impact > 6.0:
+				ran_aground.emit()
+			if dmg > 0.0:
+				apply_damage(dmg)
 		speed = -signf(speed) * minf(absf(speed) * 0.2, 1.5)
 		# ease out of the obstacle if we are already touching it
 		var back := Vector2(position.x - fwd.x * 0.4, position.z - fwd.z * 0.4)
@@ -271,9 +309,13 @@ func _update_pose(delta: float) -> void:
 	var hl := World.wave_height(x + lft.x * beam, z + lft.z * beam, t)
 	var hr := World.wave_height(x - lft.x * beam, z - lft.z * beam, t)
 	_heel = lerpf(_heel, clampf(-yaw_rate * speed * 0.04, -0.12, 0.12), minf(1.0, delta * 1.5))
-	position.y = lerpf(position.y, wh * 0.8 - 0.3, minf(1.0, delta * 4.0))
-	var pitch := atan2(hf - hb, length * 0.8) * 0.8
-	var roll := atan2(hr - hl, beam * 2.0) * 0.5 + _heel
+	_sink = move_toward(_sink, 1.0 if wrecked else 0.0, delta / SINK_TIME)
+	var settle := _sink * _sink * (3.0 - 2.0 * _sink)              # eases in and out
+	_jolt = _jolt * exp(-3.5 * delta)
+	var bob := 0.8 - 0.45 * settle                                     # waterlogged: she rides the swell sluggishly
+	position.y = lerpf(position.y, wh * bob - 0.3 - settle * sink_depth(), minf(1.0, delta * 4.0))
+	var pitch := atan2(hf - hb, length * 0.8) * 0.8 - settle * 0.07 + _jolt.x
+	var roll := atan2(hr - hl, beam * 2.0) * 0.5 + _heel + settle * 0.2 + _jolt.y
 	rotation = Vector3(lerp_angle(rotation.x, pitch, minf(1.0, delta * 3.0)), heading, lerp_angle(rotation.z, roll, minf(1.0, delta * 3.0)))
 
 
@@ -401,6 +443,37 @@ func _cast_off_shrouds(to_model: Transform3D) -> void:
 			r.visible = x < 0.4
 
 
+func apply_damage(amount: float) -> void:
+	if hp <= 0.0:
+		return
+	hp = maxf(0.0, hp - amount)
+	Game.ship_hp = hp
+	damaged.emit(amount)
+	if hp <= 0.0:
+		wrecked = true
+		sank.emit()
+
+
+func repair() -> void:
+	hp = max_hp
+	Game.ship_hp = hp
+	wrecked = false
+	_sink = 0.0
+
+
+## How far a wreck settles: deck awash, the hull well under, masts and upperworks still showing.
+func sink_depth() -> float:
+	return clampf(beam * 0.42 + length * 0.03, 1.8, 4.2)
+
+
+## A knock from an impact: `push` is the direction the blow drives the hull (world space), `impact` its speed.
+func jolt(push: Vector3, impact: float) -> void:
+	var f := forward()
+	var l := left()
+	var k := clampf(impact * 0.012, 0.0, 0.16)
+	_jolt += Vector2(-push.dot(f) * k, push.dot(l) * k * 1.4)
+
+
 ## Berth beside a port's pier, bow to seaward, sails furled.
 func dock_at_port(port: Dictionary) -> void:
 	var b: Dictionary = World.find_berth(port, length, beam)
@@ -411,6 +484,7 @@ func dock_at_port(port: Dictionary) -> void:
 	sail = 0
 	sail_set = 0.0
 	rowing = false
+	repair()                  # the shipwrights see to her while she lies alongside
 	helm = 0.0
 	rudder = 0.0
 	yaw_rate = 0.0

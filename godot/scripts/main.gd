@@ -23,6 +23,8 @@ var _cloud_mat: ShaderMaterial
 var _lantern: OmniLight3D
 var _sky_t := 0.0
 var _flashing := false
+var _shake := 0.0
+var _wreck_node: Node3D
 
 
 func _ready() -> void:
@@ -43,6 +45,12 @@ func _ready() -> void:
 	npcs.name = "NpcShips"
 	add_child(npcs)
 	npcs.camera = rig.cam
+	Merchants.player = ship
+	Merchants.collision.connect(_on_collision)
+	Merchants.impact.connect(_on_impact)
+	ship.sank.connect(_on_sank)
+	ship.struck.connect(_on_struck)
+	hud.rescue_requested.connect(_rescue)
 	var lisbon := World.port_by_id(Game.port_id)
 	if lisbon.is_empty():
 		lisbon = World.port_by_id("lisbon")
@@ -60,6 +68,7 @@ func _ready() -> void:
 	if _debug.has("wind"):
 		World.wind_base = ship.heading + float(_debug.wind)
 	_make_lantern()
+	_place_wreck()
 	Weather.focus = Vector2(ship.position.x, ship.position.z)
 	if _debug.has("weather"):
 		Weather.force(int(_debug.weather))
@@ -126,6 +135,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		rig.reset_view()
 	if port_screen.visible:
 		return
+	if ship.wrecked:
+		if event.is_action_pressed("interact"):
+			_rescue()
+		return
 	if event.is_action_pressed("sail_up"):
 		ship.sail = mini(3, ship.sail + 1)
 	elif event.is_action_pressed("sail_down"):
@@ -143,7 +156,7 @@ func _process(delta: float) -> void:
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer"):
-		ship.turn_input = 0.0 if port_screen.visible else Input.get_axis("turn_right", "turn_left")
+		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	Weather.focus = Vector2(ship.position.x, ship.position.z)
 	World.storm = Weather.sea_state(Weather.local)
@@ -153,8 +166,12 @@ func _process(delta: float) -> void:
 	if _stream_t <= 0.0:
 		_stream_t = 0.4
 		terrain.update_around(ship.position)
+	# camera shake after a crash
+	_shake = maxf(0.0, _shake - delta * 1.8)
+	cam.h_offset = randf_range(-1.0, 1.0) * _shake * _shake * 1.2
+	cam.v_offset = randf_range(-1.0, 1.0) * _shake * _shake * 0.8
 	_near_port = {}
-	if not ship.docked:
+	if not ship.docked and not ship.wrecked:
 		for p in World.ports:
 			if Vector2(p.ring[0], p.ring[1]).distance_to(Vector2(ship.position.x, ship.position.z)) < 70.0:
 				_near_port = p
@@ -180,6 +197,7 @@ func _on_set_sail() -> void:
 
 
 func _on_go_ashore() -> void:
+	Merchants.player = null
 	Game.ship_type = ship.type_id
 	Game.port_id = _current_port.id
 	Game.travel(Game.TOWN_SCENES[_current_port.id], "Going ashore in %s…" % _current_port.name)
@@ -220,6 +238,114 @@ func _update_sky(delta: float, force := false) -> void:
 
 
 ## The stern lantern is lit after dark and in foul weather.
+## Ships meeting: a bump, a hard knock, or a disaster, said in the log when it is our ship.
+func _on_collision(a: String, b: String, closing: float, da: float, db: float, involves_player: bool) -> void:
+	if not involves_player:
+		return
+	var other := b if a == "your ship" else a
+	var ours := da if a == "your ship" else db
+	var theirs := db if a == "your ship" else da
+	if ours < 1.0 and theirs < 1.0:
+		hud.message("Brushed against a %s." % other)
+	elif closing < 7.0:
+		hud.message("Collided with a %s! Hull damaged (−%d)." % [other, int(round(ours))])
+	else:
+		hud.message("Rammed a %s at speed! Timbers stove in (−%d); theirs took %d." % [other, int(round(ours)), int(round(theirs))])
+
+
+## Hulls struck somewhere: splinters and spray where it happened (if it is near enough to see); a jolt and a
+## shaking camera when one of them is ours.
+func _on_impact(at: Vector2, _normal: Vector2, closing: float, involves_player: bool) -> void:
+	var cam_pos: Vector3 = rig.cam.global_position
+	if Vector2(cam_pos.x, cam_pos.z).distance_to(at) < 900.0:
+		ImpactFX.spawn(self, Vector3(at.x, World.wave_height(at.x, at.y) + 0.8, at.y), closing)
+	if involves_player:
+		var away := Vector2(ship.position.x, ship.position.z) - at
+		var push := Vector3(away.x, 0, away.y).normalized() if away.length() > 0.1 else -ship.forward()
+		ship.jolt(push, closing * 2.0)
+		_shake = maxf(_shake, clampf(closing / 8.0, 0.15, 1.2))
+
+
+## Our hull struck land or a quay.
+func _on_struck(at: Vector3, impact: float, damage: float) -> void:
+	ImpactFX.spawn(self, Vector3(at.x, World.wave_height(at.x, at.z) + 0.6, at.z), impact, true)
+	_shake = maxf(_shake, clampf(impact / 8.0, 0.1, 1.2))
+	if damage >= 1.0 and not ship.wrecked:
+		hud.message("Struck the shore! Planking sprung (−%d)." % int(round(damage)))
+
+
+## Our ship foundered: she settles low in the water and lies there until the crew signal for rescue.
+func _on_sank() -> void:
+	ship.sail = 0
+	ship.rowing = false
+	var p := _nearest_settlement()
+	hud.message("Your ship is foundering! Her hull is stove in and she settles in the water.")
+	hud.show_wreck(true, p.name)
+
+
+func _nearest_settlement() -> Dictionary:
+	var best: Dictionary = {}
+	var bd := INF
+	var here := Vector2(ship.position.x, ship.position.z)
+	for p in World.ports:
+		var d := Vector2(p.ring[0], p.ring[1]).distance_to(here)
+		if d < bd:
+			bd = d
+			best = p
+	return best
+
+
+## Rescued: the crew are taken off and landed at the nearest port, where they are given a barca. The wreck is
+## left where she lies (Game.wreck), to be recovered one day.
+func _rescue() -> void:
+	if not ship.wrecked:
+		return
+	var p := _nearest_settlement()
+	Game.wreck = {"type": ship.type_id, "pos": Vector2(ship.position.x, ship.position.z), "heading": ship.heading, "port": p.id}
+	hud.show_wreck(false)
+	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
+		_place_wreck()
+		Game.ship_hp = -1.0
+		Game.ship_type = "barca"
+		ship.configure("barca")
+		_make_lantern()
+		_current_port = p
+		Game.port_id = p.id
+		ship.dock_at_port(p)
+		terrain.update_around(ship.position, true)
+		rig.reset_view()
+		port_screen.open(p, ship.type_id)
+		hud.message("Rescued and landed at %s. Until you recover your ship or buy another, a barca is yours." % p.name))
+
+
+## The player's abandoned wreck, lying low in the water where she foundered; merchant ships steer round her.
+func _place_wreck() -> void:
+	if _wreck_node:
+		_wreck_node.queue_free()
+		_wreck_node = null
+	Merchants.wrecks.clear()
+	if Game.wreck.is_empty():
+		return
+	var st: Dictionary = World.ships[Game.wreck.type]
+	var pos: Vector2 = Game.wreck.pos
+	var h: float = Game.wreck.heading
+	Merchants.wrecks.append([pos, h, float(st.length), float(st.beam)])
+	var m := (load(Ship.model_path(Game.wreck.type)) as PackedScene).instantiate() as Node3D
+	ToonMaterials.apply(m)
+	_wreck_node = Node3D.new()
+	_wreck_node.name = "Wreck"
+	_wreck_node.add_child(m)
+	add_child(_wreck_node)
+	var depth := clampf(float(st.beam) * 0.42 + float(st.length) * 0.03, 1.8, 4.2)
+	_wreck_node.position = Vector3(pos.x, -0.3 - depth, pos.y)
+	_wreck_node.rotation = Vector3(-0.07, h, 0.2)
+	# her canvas is gone: furl what the model carries
+	for n in m.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(n.name).to_lower()
+		if "sail" in nm or "flag" in nm or "pennant" in nm:
+			n.visible = false
+
+
 func _make_lantern() -> void:
 	if _lantern:
 		_lantern.queue_free()
@@ -288,6 +414,19 @@ func _parse_debug_args() -> void:
 
 
 func _debug_tick() -> void:
+	if _debug.has("wreck") and _frame == int(_debug.wreck):
+		ship.apply_damage(ship.hp + 1.0)
+	if _debug.has("hplog") and _frame % 20 == 0:
+		print("HP p=(%.0f,%.0f) t=%d hp=%.0f/%.0f wrecked=%s y=%.2f spd=%.1f type=%s port=%s shake=%.2f" % [ship.position.x, ship.position.z, _frame, ship.hp, ship.max_hp, ship.wrecked, ship.position.y, ship.speed, ship.type_id, _current_port.get("id", ""), _shake])
+	if _debug.has("quitat") and _frame == int(_debug.quitat):
+		get_tree().quit()
+	if _debug.has("rescue") and _frame == int(_debug.rescue):
+		_rescue()
+	if _debug.has("crashfx") and _frame == int(_debug.get("frames", "90")) - int(_debug.get("fxlead", "3")):
+		# a crash effect off the bow, to look at: --crashfx=closing speed (m/s)
+		var f := ship.forward()
+		var at := ship.position + f * (ship.length * 0.5 + 3.0)
+		ImpactFX.spawn(self, Vector3(at.x, 0.8, at.z), float(_debug.crashfx), _debug.has("crashland"))
 	_frame += 1
 	if _debug.has("log") and _frame % 60 == 0:
 		print("t=%ds speed=%.1fkn sail_set=%.2f eff=%.2f stamina=%.2f helm=%.2f rudder=%.2f yaw=%.3f hdg=%.1f" % [_frame / 60, ship.speed * 0.5, ship.sail_set, ship.efficiency, ship.stamina, ship.helm, ship.rudder, ship.yaw_rate, rad_to_deg(ship.heading)])
@@ -299,15 +438,12 @@ func _debug_tick() -> void:
 			print("ROUNDTRIP back at sea: docked=%s port_screen=%s type=%s" % [ship.docked, port_screen.visible, ship.type_id])
 			get_tree().quit()
 	if _debug.has("fleet") and _frame == 2:
-		# a merchant fleet weighing anchor next to us: --fleet=kind[,ships]
+		# a merchant fleet weighing anchor next to us: --fleet=kind[,ships]  (--fleetport: leave it at anchor)
 		var fa: PackedStringArray = String(_debug.fleet).split(",")
-		var df: Dictionary = Merchants.debug_fleet_from(_current_port.id, fa[0], int(fa[1]) if fa.size() > 1 else 0)
-		if not df.is_empty() and _debug.has("fleetport"):
-			df.to = _current_port.id
-			Merchants._enter_port(df)
+		var df: Dictionary = Merchants.debug_fleet_from(_current_port.id, fa[0], int(fa[1]) if fa.size() > 1 else 0, not _debug.has("fleetport"))
 		if not df.is_empty() and _debug.has("fleetahead"):
 			for k in int(_debug.fleetahead):
-				Merchants._sail(df, 0.25)
+				Merchants._process(0.25)
 		if not df.is_empty() and _debug.has("fleetfollow"):
 			# park our ship abeam of the fleet's middle, to look at it
 			var poses: Array = Merchants.ship_poses(df)
@@ -317,9 +453,33 @@ func _debug_tick() -> void:
 			ship.position = Vector3(mid.x + abeam.x, 0.0, mid.y + abeam.y)
 			ship.heading = hd
 			ship.rotation.y = hd
+		if not df.is_empty() and _debug.has("ram"):
+			# bear down on the fleet leader's beam at full speed: --ram=distance
+			var lp3: Vector2 = Merchants.lead_pos(df)
+			var lh3: float = Merchants.lead_heading(df)
+			var side := Vector2(-cos(lh3), sin(lh3))
+			var st := lp3 + side * float(_debug.ram)
+			ship.position = Vector3(st.x, 0.0, st.y)
+			ship.heading = atan2(side.x, side.y)
+			ship.rotation.y = ship.heading
+			ship.docked = false
+			ship.sail = 3
+			ship.sail_set = 1.0
+			ship.speed = ship.max_speed * 0.8
+		if not df.is_empty() and _debug.has("blockfleet"):
+			# put our ship square across the fleet leader's bows, to watch it go round
+			var lp: Vector2 = Merchants.lead_pos(df)
+			var lh: float = Merchants.lead_heading(df)
+			var fw := Vector2(-sin(lh), -cos(lh))
+			var at := lp + fw * float(_debug.blockfleet)
+			ship.position = Vector3(at.x, 0.0, at.y)
+			ship.heading = lh + PI / 2.0
+			ship.rotation.y = ship.heading
 	if _debug.has("npclog") and _frame % 120 == 1:
+		print("MERCHANTS fleets=%d arrivals=%d collisions=%d sunk=%d" % [Merchants.fleets.size(), Merchants.arrivals, Merchants.collisions, Merchants.sunk])
 		for f in Merchants.fleets:
-			print("FLEET %2d %-9s %-9s %d ships %-5s %-10s -> %-10s pos=(%.0f,%.0f) seg=%d/%d spd=%.1f" % [f.id, f.nation, f.kind, (f.types as Array).size(), f.state, f.from, f.to, f.pos.x, f.pos.y, f.seg, (f.path as PackedVector2Array).size(), f.speed])
+			var lp2: Vector2 = Merchants.lead_pos(f)
+			print("FLEET %2d %-9s %-9s %d ships %-5s %-10s -> %-10s lead=(%.0f,%.0f) seg=%d/%d spd=%.1f scatter=%.0f blocked=%.1f detours=%d" % [f.id, f.nation, f.kind, (f.ships as Array).size(), f.state, f.from, f.to, lp2.x, lp2.y, f.seg, (f.path as PackedVector2Array).size(), float(f.ships[0].speed), f.scatter, f.blocked, f.detours])
 	if _debug.has("berthcheck") and _frame == 5:
 		# every port: a berth for the largest hull, clear water, near its docking ring
 		for p in World.ports:

@@ -63,6 +63,7 @@ var _leaving := false
 
 
 func _ready() -> void:
+	Merchants.player = null
 	_parse_debug_args()
 	_setup_input()
 	town = TOWN_GLB.instantiate()
