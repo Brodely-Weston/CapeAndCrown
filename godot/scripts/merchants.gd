@@ -11,10 +11,20 @@ extends Node
 ## sails round it by a detour waypoint while its fleet scatters, then the fleet closes up again. Leaving port, the
 ## ships weigh anchor one after another, each once the one ahead has made room.
 ##
+## Pirate fleets (role "pirate") are small and quick: most often a lone corsair barca, at most three fustas.
+## They prowl the waters off their lairs and size up every sail they sight: a lone ship or a weaker fleet they
+## hunt down and attack; a fleet that outguns them they leave alone. Once engaged they fight it out (fleeing is
+## A pirate fleet that is losing, or that finds a stronger ship or patrol bearing down on it, runs for open sea
+## (PIRATES_MAY_FLEE). A fleet fired on fires back (Combat autoload does the gunnery).
+##
 ## Ships that touch collide: they are pushed apart and lose way, and take damage by how hard they hit — a brush at
 ## a knot or two does nothing, a full-speed ramming can sink either ship (this includes the player's ship).
 
 signal impact(at: Vector2, normal: Vector2, closing: float, involves_player: bool)   # where hulls struck, for effects
+signal pirates_hunting(f: Dictionary)
+signal pirates_fleeing(f: Dictionary)           # a pirate fleet is running from the player
+signal backup_called(patrol: Dictionary, reinforcements: Dictionary)          # a pirate fleet has turned to chase the player
+signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 
 const FLEET_COUNT := 16
@@ -40,7 +50,70 @@ const KINDS := {
 	"carracks": {"name": "Carrack fleet", "weight": 8, "ships": ["nau"], "size": [3, 5],
 		"goods": ["pepper", "cloth", "silk", "coral", "sugar"], "dist": [800.0, 7000.0], "capitals": true},
 }
-const NATION_ADJ := {"Portugal": "Portuguese", "Castile": "Castilian", "Aragon": "Aragonese", "Morocco": "Moroccan", "Tlemcen": "Zayyanid"}
+## Some merchants keep a good offing: their routes stand well out from the coast between ports (longer, but
+## clear of headlands and lee shores) — outside the patrols' watch, where corsairs may find them.
+const OFFING_CELLS := 30.0        # routing cells (40 m) from land within which an offshore route pays extra
+const OFFING_WEIGHT := 1.6        # extra cost per step right at the coast, fading to nothing at OFFING_CELLS
+const OFFING_PORT_DIST := 800.0   # an offshore route's turning point lies outside every patrol's watch
+const MAX_OFFING_DETOUR := 1.7    # ...and the route is at most this much longer than the direct one
+const MERCHANT_GUNNERY := 0.5    # how much a merchantman's guns count in a pirate's reckoning (thin crews)
+const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
+const OFFSHORE_CHANCE := {"coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6}
+
+const PIRATE_COUNT := 8
+## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
+## 3 the rare pirate galleon (a bounty prize). Stronger tiers keep further out to sea and chase harder.
+const PIRATE_KINDS := {
+	"skiff":      {"name": "Corsair barca", "weight": 38, "tier": 0, "ships": ["barca"]},
+	"pair":       {"name": "Corsair barcas", "weight": 14, "tier": 1, "ships": ["barca", "barca"]},
+	"raider":     {"name": "Corsair bergantim", "weight": 13, "tier": 1, "ships": ["bergantim"]},
+	"raiders":    {"name": "Corsair raiders", "weight": 10, "tier": 1, "ships": ["bergantim", "barca"]},
+	"bergantins": {"name": "Corsair bergantins", "weight": 7, "tier": 1, "ships": ["bergantim", "bergantim"]},
+	"fusta":      {"name": "Corsair fusta", "weight": 8, "tier": 2, "ships": ["fusta"]},
+	"fusta_pack": {"name": "Corsair fusta and consort", "weight": 6, "tier": 2, "ships": ["fusta", "bergantim"]},
+	"squadron":   {"name": "Corsair squadron", "weight": 3, "tier": 2, "ships": ["fusta", "fusta", "fusta"]},
+	"galleon":    {"name": "Pirate galleon", "weight": 1, "tier": 3, "ships": ["galleon"], "bounty": true},
+}
+## How far out from the nearest port each tier keeps (m): [nearest, typical].
+const TIER_OFFSHORE := [[800.0, 1050.0], [900.0, 1200.0], [1000.0, 1400.0], [1300.0, 1800.0]]
+## How far each tier follows a quarry that runs (m): the strong press the chase harder.
+const CHASE_LIMIT := [950.0, 1100.0, 1350.0, 1500.0]
+## Waters the corsairs haunt: off these ports (weight), well out to sea.
+const LAIRS := {"algiers": 4, "oran": 4, "safi": 3, "asilah": 2, "cartagena": 2, "malaga": 2, "lagos": 2, "palma": 2, "laspalmas": 1}
+const SAFE_RADIUS := 750.0        # round a port's roads: only a lone corsair barca starts a chase in here
+const HARBOUR_RADIUS := 350.0     # nobody starts one this close in
+const SIGHT := 800.0              # how far a pirate looks for prey (m)
+const ENGAGE_RANGE := 300.0       # a hunt turns into a fight this close
+const ENGAGE_RATIO := 1.0         # attack a fleet at least this outmatched by us...
+const LONE_RATIO := 0.7           # ...or a lone ship even a little stronger than us
+const OUTCLASSED := 0.4           # leave alone anything that makes us look this weak
+const PIRATES_MAY_FLEE := true    # pirates run from a losing fight or a stronger pursuer
+const FLEE_RATIO := 0.5           # in a fight, run when the odds fall below this
+const THREAT_RANGE := 350.0       # a stronger ship this close (or a patrol coming for us) sets them running
+const FLEE_SAFE := 650.0          # ...until it is this far astern
+
+## Coastal patrols: every port (not villages, not the corsair havens) keeps one on a round off its roads.
+const PATROL_KINDS := {
+	"barcas":  {"name": "Coastal patrol", "weight": 5, "ships": ["barca", "barca"]},
+	"caravel": {"name": "Coastal patrol caravel", "weight": 3, "ships": ["lightCaravel"]},
+	"redonda": {"name": "Coastal patrol caravel", "weight": 2, "ships": ["caravelaRedonda"]},
+	"fusta":   {"name": "Coastal patrol fusta", "weight": 2, "ships": ["fusta"]},
+}
+const BACKUP_KINDS := {
+	"light_port":    {"name": "Harbour reinforcements", "ships": ["barca", "barca"]},
+	"light_capital": {"name": "Harbour reinforcements", "ships": ["lightCaravel", "barca"]},
+	"heavy_port":    {"name": "Harbour reinforcements", "ships": ["caravelaRedonda"]},
+	"heavy_capital": {"name": "Royal war galley", "ships": ["galley"]},
+}
+const PATROL_RADIUS := 600.0      # the round a patrol sails off its port
+const WATCH_RADIUS := 750.0       # corsairs inside this (from the roads: the safe zone) are engaged
+const BACKUP_ODDS := 0.8          # a patrol this outmatched (or badly hurt) signals for help
+const BACKUP_COOLDOWN := 240.0    # seconds before a port sends another wave
+const BACKUP_HEAVY_COOLDOWN := 900.0   # ...and before it risks its heavier ship again
+const BACKUP_WAVES := 2           # waves per alarm
+const BACKUP_RESET := 900.0       # quiet seconds after which a new alarm may draw fresh waves
+
+const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile": "Castilian", "Aragon": "Aragonese", "Morocco": "Moroccan", "Tlemcen": "Zayyanid"}
 
 var fleets: Array = []
 var wrecks: Array = []        # [pos, heading, L, B]: abandoned hulls lying low in the water, to be steered round
@@ -52,6 +125,7 @@ var sunk := 0
 var detour_log := {}
 var collision_log := {}          # what met what, for the tests
 var _grid := PackedByteArray()     # 1 = open water
+var _coast := PackedFloat32Array() # cells from the nearest land (capped at OFFING_CELLS)
 var _gw := 0
 var _gh := 0
 var _paths := {}                   # "a>b" -> PackedVector2Array
@@ -60,6 +134,11 @@ var _next_id := 0
 var _next_uid := 0
 var _respawn: Array = []           # seconds until a lost fleet is replaced
 var _contact := {}                 # "uidA:uidB" -> cooldown, so one touch counts once
+var pirate_log := {}               # for tests: hunts, fights, wins, losses, passed over (outclassed)
+var _lairs: Array = []             # [port id, roads, seaward direction, weight]
+var _port_roads: Array = []        # [port id, roads point]
+var _backup := {}                  # port id -> {cd, heavy_cd, waves, quiet}
+var backup_log := {}
 
 
 func _ready() -> void:
@@ -80,6 +159,15 @@ func _ready() -> void:
 			f.seg = k
 			var lead: Vector2 = path[k - 1].lerp(path[k], _rng.randf())
 			_place_line(f, lead, _heading_to(lead, path[k]))
+	_find_lairs()
+	for i in PIRATE_COUNT:
+		var pf := _new_pirate_fleet()
+		if not pf.is_empty():
+			fleets.append(pf)
+	for pid in _patrol_ports():
+		var pt := _new_patrol(pid)
+		if not pt.is_empty():
+			fleets.append(pt)
 	ready_done = true
 
 
@@ -111,10 +199,14 @@ func _make_fleet(kind: String, route: Array, n: int) -> Dictionary:
 	types.sort_custom(func(a: String, b: String) -> bool: return float(World.ships[a].tons) > float(World.ships[b].tons))
 	var ships: Array = []
 	for t in types:
-		ships.append(_new_ship(t))
+		var sh := _new_ship(t)
+		sh.laden = LADEN
+		var stt: Dictionary = World.ships[t]
+		sh.crew = roundf(float(stt.crew_min) + (float(stt.crew_max) - float(stt.crew_min)) * _rng.randf_range(0.1, 0.45))   # thin crews
+		ships.append(sh)
 	var f := {"id": _next_id, "kind": kind, "nation": World.port_by_id(route[0]).nation, "from": route[0], "to": route[1],
 		"path": route[2], "seg": 1, "state": "sail", "wait": 0.0, "trail": [], "ships": ships, "scatter": 0.0,
-		"blocked": 0.0, "stuck": 0.0, "detours": 0}
+		"blocked": 0.0, "stuck": 0.0, "detours": 0, "role": "trade", "foes": {}, "offshore": route.size() > 3 and bool(route[3])}
 	_next_id += 1
 	return f
 
@@ -158,6 +250,9 @@ func _place_line(f: Dictionary, lead: Vector2, heading: float) -> void:
 
 
 func _enter_port(f: Dictionary, instant := false) -> void:
+	if f.get("role", "") == "pirate" or f.get("role", "") == "patrol":
+		_patrol(f)
+		return
 	arrivals += 1
 	var p := World.port_by_id(f.to)
 	f.state = "port"
@@ -194,6 +289,7 @@ func _depart(f: Dictionary) -> void:
 		return
 	f.from = route[0]
 	f.to = route[1]
+	f.offshore = route.size() > 3 and bool(route[3])
 	f.state = "sail"
 	var lead: Dictionary = f.ships[0]
 	# the route out starts from where the leader lies
@@ -230,6 +326,15 @@ func _process(delta: float) -> void:
 			if f.wait <= 0.0 and all_anchored:
 				_depart(f)
 		f.scatter = maxf(0.0, float(f.scatter) - delta)
+		_hand_over_lead(f)
+		if f.role == "pirate":
+			_pirate_think(f, delta)
+		elif f.role == "patrol":
+			_patrol_think(f, delta)
+	_tick_backup(delta)
+	for f in fleets.duplicate():
+		if f.get("remove", false):
+			fleets.erase(f)
 	# neighbours: ships bucketed on a coarse grid, so each only looks at the ones near it
 	var buckets := {}
 	var all: Array = []
@@ -250,11 +355,28 @@ func _process(delta: float) -> void:
 			if s.state != "sinking" or float(s.sink) < 1.0: alive += 1
 		if alive == 0:
 			fleets.erase(f)
-			_respawn.append(_rng.randf_range(90.0, 240.0))
+			if f.role == "pirate":
+				_respawn.append([_rng.randf_range(150.0, 360.0), "pirate"])
+			elif f.role == "patrol":
+				if not f.get("reinforce", false):
+					_respawn.append([_rng.randf_range(240.0, 420.0), "patrol:" + String(f.from)])
+			else:
+				_respawn.append([_rng.randf_range(90.0, 240.0), "trade"])
 	for k in range(_respawn.size() - 1, -1, -1):
-		_respawn[k] -= delta
-		if _respawn[k] <= 0.0:
+		_respawn[k][0] = float(_respawn[k][0]) - delta
+		if float(_respawn[k][0]) <= 0.0:
+			var role: String = _respawn[k][1]
 			_respawn.remove_at(k)
+			if role == "pirate":
+				var pf := _new_pirate_fleet()
+				if not pf.is_empty():
+					fleets.append(pf)
+				continue
+			if role.begins_with("patrol:"):
+				var pt := _new_patrol(role.substr(7))
+				if not pt.is_empty():
+					fleets.append(pt)
+				continue
 			var nf := _new_fleet()
 			if not nf.is_empty():
 				fleets.append(nf)
@@ -319,7 +441,7 @@ func _vmax(s: Dictionary, w: Vector2, heading: float) -> float:
 	var rel := angle_difference(w.x, heading)
 	var eff := maxf(0.32, Ship.sail_efficiency(st.rig, rel))
 	var hurt := clampf(float(s.hp) / float(s.max_hp), 0.5, 1.0)
-	return float(st.speed) * eff * w.y * 0.82 * hurt
+	return float(st.speed) * eff * w.y * 0.82 * hurt * float(s.get("laden", 1.0))
 
 
 func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
@@ -344,14 +466,25 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 	var w := World.wind_at(pos.x, pos.y)
 	var goal := pos
 	var want_speed := 0.0
-	if f.state == "sail":
+	var face := NAN
+	var fighter: bool = f.role == "pirate" or f.role == "patrol"
+	var pirate_chase: bool = fighter and (f.mode == "hunt" or f.mode == "fight" or f.mode == "flee") and (i == 0 or f.mode == "fight")
+	if pirate_chase:
+		var pg := _pirate_goal(f, i, s, w)
+		goal = pg[0]
+		want_speed = pg[1]
+		face = pg[2]
+	elif f.state == "sail":
 		if i == 0:
 			var path: PackedVector2Array = f.path
+			if fighter and (f.seg >= path.size() or (f.seg == path.size() - 1 and pos.distance_to(path[f.seg]) < 60.0)):
+				_patrol(f)
+				return
 			if f.seg >= path.size():
 				_enter_port(f)
 				return
 			goal = path[f.seg]
-			if f.seg == path.size() - 1 and pos.distance_to(goal) < 220.0:
+			if not fighter and f.seg == path.size() - 1 and pos.distance_to(goal) < 220.0:
 				_enter_port(f)
 				return
 			if pos.distance_to(goal) < ARRIVE:
@@ -389,9 +522,11 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 			s.speed = 0.0
 			s.heading = s.get("anchor_heading", s.heading)
 			return
-	if i > 0 or f.state == "port":
+	if i > 0 or f.state == "port" or pirate_chase:
 		goal = _nav(s, goal, delta)
 	var want_heading := _heading_to(pos, goal) if pos.distance_to(goal) > 0.5 else float(s.heading)
+	if not is_nan(face):
+		want_heading = face
 	# look ahead for shoals and shipping; bear away to whichever side is clear, or heave to
 	s.avoid_t = float(s.avoid_t) - delta
 	if s.avoid_t <= 0.0:
@@ -421,7 +556,7 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 	if room < INF:
 		want_speed = minf(want_speed, maxf(0.6, (room - float(s.L) * 0.5 - 6.0) * 0.35))
 	# leader held up: by the player for a while, or by anything for longer -> sail round it
-	if i == 0 and f.state == "sail":
+	if i == 0 and f.state == "sail" and not pirate_chase:
 		var held: bool = float(s.throttle) < 0.75 and (s.blocker == "player" or String(s.blocker).begins_with("npc"))
 		f.blocked = (float(f.blocked) + delta) if held else maxf(0.0, float(f.blocked) - delta * 0.5)
 		var limit := 6.0 if s.blocker == "player" else 14.0
@@ -640,6 +775,9 @@ func _detour(f: Dictionary, s: Dictionary) -> void:
 ## Stuck for good (beating against a lee shore, boxed in): find a fresh sea route from where the fleet is.
 func _reroute(f: Dictionary) -> void:
 	f.stuck = 0.0
+	if f.role == "pirate" or f.role == "patrol":
+		_patrol(f)
+		return
 	var lead: Dictionary = f.ships[0]
 	var b := World.port_by_id(f.to)
 	var goal := _nearest_open(_cell_of(roads(b)))
@@ -794,7 +932,10 @@ func _shift(H: Array, v: Vector2) -> void:
 	if ref is Dictionary:
 		if (ref as Dictionary).state == "anchor":
 			v *= 0.3
-		ref.pos = (ref.pos as Vector2) + v
+		var np: Vector2 = (ref.pos as Vector2) + v
+		if World.height_at(np.x, np.y) > -1.4:
+			return          # never shoved up onto the shore
+		ref.pos = np
 	else:
 		var n3 := ref as Node3D
 		n3.position += Vector3(v.x, 0.0, v.y)
@@ -827,10 +968,7 @@ func _hurt(H: Array, dmg: float) -> void:
 		return
 	var ref = H[6]
 	if ref is Dictionary:
-		ref.hp = float(ref.hp) - dmg
-		if float(ref.hp) <= 0.0 and ref.state != "sinking":
-			ref.state = "sinking"
-			sunk += 1
+		damage_ship(ref, dmg, "collision")
 	elif ref.has_method("apply_damage"):
 		ref.apply_damage(dmg)
 
@@ -860,6 +998,19 @@ func describe(f: Dictionary) -> String:
 	for t in counts:
 		var nm: String = World.ships[t].name
 		parts.append(("%d %ss" % [counts[t], nm]) if counts[t] > 1 else nm)
+	if f.role == "pirate":
+		var doing := "prowling"
+		if f.mode == "hunt": doing = "giving chase to " + _target_name(f.target)
+		elif f.mode == "fight": doing = "attacking " + _target_name(f.target)
+		elif f.mode == "flee": doing = "fleeing"
+		return "%s · Pirates%s\n%s · %s" % [PIRATE_KINDS[f.kind].name, "  · BOUNTY" if f.get("bounty", false) else "", ", ".join(parts), doing]
+	if f.role == "patrol":
+		var home_name: String = World.port_by_id(f.from).name
+		var doing2 := "on patrol off " + home_name
+		if f.mode == "hunt": doing2 = "giving chase to " + _target_name(f.target)
+		elif f.mode == "fight": doing2 = "engaging " + _target_name(f.target)
+		elif f.mode == "return": doing2 = "returning to " + home_name
+		return "%s · %s\n%s · %s" % [short_name(f), NATION_ADJ.get(f.nation, f.nation), ", ".join(parts), doing2]
 	var dest := World.port_by_id(f.to)
 	var where := ("bound for %s" % dest.name) if f.state == "sail" else ("at anchor off %s" % dest.name)
 	if f.state == "sail" and float(f.scatter) > 0.0:
@@ -954,9 +1105,10 @@ func _pick_route(kind: String, from: String) -> Array:
 	for c in cands:
 		r -= float(c[2])
 		if r <= 0.0:
-			var path := route_path(c[0], c[1])
+			var offshore := _rng.randf() < float(OFFSHORE_CHANCE.get(kind, 0.3))
+			var path := route_path(c[0], c[1], offshore)
 			if path.size() >= 2:
-				return [c[0], c[1], path]
+				return [c[0], c[1], path, offshore]
 	return []
 
 
@@ -975,6 +1127,30 @@ func _build_grid() -> void:
 					open = 0
 					break
 			_grid[j * _gw + i] = open
+	# how far each open cell is from land (in cells), for offshore routes
+	_coast.resize(_gw * _gh)
+	_coast.fill(1e6)
+	var front: Array = []
+	for k in _gw * _gh:
+		if _grid[k] == 0:
+			_coast[k] = 0.0
+			front.append(k)
+	var head := 0
+	while head < front.size():
+		var ci: int = front[head]
+		head += 1
+		var cd := _coast[ci]
+		if cd >= OFFING_CELLS: continue
+		var cx := ci % _gw
+		var cy := ci / _gw
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx := cx + d.x
+			var ny := cy + d.y
+			if nx < 0 or ny < 0 or nx >= _gw or ny >= _gh: continue
+			var ni := ny * _gw + nx
+			if _coast[ni] > cd + 1.0:
+				_coast[ni] = cd + 1.0
+				front.append(ni)
 
 
 func _cell_pos(i: int, j: int) -> Vector2:
@@ -999,8 +1175,8 @@ func _nearest_open(c: Vector2i) -> Vector2i:
 
 
 ## A sea route between two ports' roads: A* over the routing grid, then pulled taut where the water is clear.
-func route_path(a_id: String, b_id: String) -> PackedVector2Array:
-	var key := a_id + ">" + b_id
+func route_path(a_id: String, b_id: String, offshore := false) -> PackedVector2Array:
+	var key := a_id + (">>" if offshore else ">") + b_id
 	if _paths.has(key):
 		return _paths[key]
 	var a := World.port_by_id(a_id)
@@ -1009,6 +1185,10 @@ func route_path(a_id: String, b_id: String) -> PackedVector2Array:
 	var sb: Vector2 = roads(b)
 	var start := _nearest_open(_cell_of(sa))
 	var goal := _nearest_open(_cell_of(sb))
+	if offshore:
+		var op := _offshore_route(sa, sb)
+		_paths[key] = op
+		return op
 	var cells := _astar(start, goal)
 	var pts := PackedVector2Array()
 	if cells.is_empty():
@@ -1023,7 +1203,98 @@ func route_path(a_id: String, b_id: String) -> PackedVector2Array:
 	return pts
 
 
-func _astar(start: Vector2i, goal: Vector2i) -> Array:
+## A route with a good offing: out from the coast to a turning point well clear of the ports' waters (beyond the
+## patrols' watch), then in again. Falls back to the ordinary route where there is no such water between them.
+func _offshore_route(sa: Vector2, sb: Vector2) -> PackedVector2Array:
+	var plain := _leg(sa, sb, 0.0)
+	var total := _path_len(plain)
+	if total < 700.0:
+		return plain
+	var n_turns := 2 if total > 2200.0 else 1
+	var turns: Array = []
+	for t in n_turns:
+		# a point part-way along the ordinary route, pushed out to sea across it
+		var at := _point_along(plain, total * float(t + 1) / (n_turns + 1))
+		var p: Vector2 = at[0]
+		var perp := Vector2(-(at[1] as Vector2).y, (at[1] as Vector2).x)
+		# which side is the sea: the one further from land
+		var side := 1.0
+		var c1 := _cell_of(p + perp * 200.0)
+		var c2 := _cell_of(p - perp * 200.0)
+		if _coast[c2.y * _gw + c2.x] > _coast[c1.y * _gw + c1.x]:
+			side = -1.0
+		for off: float in [250.0, 400.0, 550.0, 700.0, 850.0, 1000.0]:
+			var c := p + perp * side * off
+			var cell := _cell_of(c)
+			var k := cell.y * _gw + cell.x
+			if _grid[k] != 1 or _coast[k] < 5.0: continue
+			if _patrolled_dist(c) < OFFING_PORT_DIST: continue
+			turns.append(c)
+			break
+	if turns.is_empty():
+		return plain
+	var pts := PackedVector2Array([sa])
+	var prev := sa
+	for c: Vector2 in turns + [sb]:
+		var leg := _leg(prev, c, OFFING_WEIGHT)
+		if leg.size() < 2:
+			return plain
+		for k in range(1, leg.size()): pts.append(leg[k])
+		prev = c
+	# only "slightly" less direct: past this it isn't worth it
+	if _path_len(pts) > total * MAX_OFFING_DETOUR:
+		return plain
+	return pts
+
+
+## Distance to the nearest port that keeps a patrol (villages and corsair havens don't).
+func _patrolled_dist(p: Vector2) -> float:
+	var best := INF
+	for r in _port_roads:
+		var port := World.port_by_id(r[0])
+		if port.get("kind", "") == "village" or int(LAIRS.get(r[0], 0)) >= 3: continue
+		best = minf(best, (r[1] as Vector2).distance_to(p))
+	return best
+
+
+func _path_len(p: PackedVector2Array) -> float:
+	var d := 0.0
+	for k in range(1, p.size()): d += p[k - 1].distance_to(p[k])
+	return d
+
+
+## [point, direction] at distance `d` along a path.
+func _point_along(p: PackedVector2Array, d: float) -> Array:
+	for k in range(1, p.size()):
+		var seg := p[k - 1].distance_to(p[k])
+		if d <= seg or k == p.size() - 1:
+			var dir := (p[k] - p[k - 1]).normalized()
+			return [p[k - 1] + dir * minf(d, seg), dir]
+		d -= seg
+	return [p[0], Vector2.RIGHT]
+
+
+func _leg(a: Vector2, b: Vector2, offing: float) -> PackedVector2Array:
+	var cells := _astar(_nearest_open(_cell_of(a)), _nearest_open(_cell_of(b)), offing)
+	if cells.is_empty():
+		return PackedVector2Array()
+	var pts := PackedVector2Array([a])
+	for c in cells: pts.append(_cell_pos(c.x, c.y))
+	pts.append(b)
+	return _smooth(pts)
+
+
+var astar_calls := 0
+var astar_ms := 0.0
+func _astar(start: Vector2i, goal: Vector2i, offing := 0.0) -> Array:
+	astar_calls += 1
+	var t0 := Time.get_ticks_usec()
+	var r := _astar_impl(start, goal, offing)
+	astar_ms += (Time.get_ticks_usec() - t0) / 1000.0
+	return r
+
+
+func _astar_impl(start: Vector2i, goal: Vector2i, offing := 0.0) -> Array:
 	var n := _gw * _gh
 	var g := PackedFloat32Array()
 	g.resize(n)
@@ -1054,7 +1325,10 @@ func _astar(start: Vector2i, goal: Vector2i) -> Array:
 			var ni := ny * _gw + nx
 			if _grid[ni] == 0 or closed[ni] == 1: continue
 			if d.x != 0 and d.y != 0 and (_grid[cy * _gw + nx] == 0 or _grid[ny * _gw + cx] == 0): continue
-			var ng := g[ci] + (1.4142 if d.x != 0 and d.y != 0 else 1.0)
+			var step := 1.4142 if d.x != 0 and d.y != 0 else 1.0
+			if offing > 0.0:
+				step *= 1.0 + offing * maxf(0.0, 1.0 - _coast[ni] / OFFING_CELLS)
+			var ng := g[ci] + step
 			if ng < g[ni]:
 				g[ni] = ng
 				came[ni] = ci
@@ -1126,3 +1400,733 @@ func _smooth(pts: PackedVector2Array) -> PackedVector2Array:
 		out.append(pts[j])
 		i = j
 	return out
+
+
+# ------------------------------------------------------------------ pirates and coastal patrols
+## Lairs: the port each corsair haunt lies off, and the seaward direction from it.
+func _find_lairs() -> void:
+	_lairs.clear()
+	_port_roads.clear()
+	for p in World.ports:
+		_port_roads.append([p.id, roads(p)])
+	for pid in LAIRS:
+		var p := World.port_by_id(pid)
+		if p.is_empty(): continue
+		var out := (Vector2(p.dock[0], p.dock[1]) - Vector2(p.town[0], p.town[1])).normalized()
+		_lairs.append([pid, roads(p), out, int(LAIRS[pid])])
+
+
+## Distance from a point to the nearest port's roads (the middle of its safe zone).
+func coast_dist(p: Vector2) -> float:
+	var best := INF
+	for r in _port_roads:
+		best = minf(best, (r[1] as Vector2).distance_to(p))
+	return best
+
+
+func in_safe_zone(p: Vector2) -> bool:
+	return coast_dist(p) < SAFE_RADIUS
+
+
+func _tier_of(f: Dictionary) -> int:
+	return int(PIRATE_KINDS[f.kind].tier) if f.role == "pirate" else 0
+
+
+## A haunt off a lair port: open water out to sea at the tier's distance from every port.
+func _offshore_point(lair: Array, tier: int) -> Vector2:
+	var band: Array = TIER_OFFSHORE[tier]
+	var best := Vector2.INF
+	var best_d := -1.0
+	for attempt in 40:
+		var out: Vector2 = (lair[2] as Vector2).rotated(_rng.randf_range(-1.3, 1.3))
+		var p: Vector2 = (lair[1] as Vector2) + out * _rng.randf_range(float(band[0]), float(band[1]) + 300.0)
+		var cell := _cell_of(p)
+		if _grid[cell.y * _gw + cell.x] != 1 or World.height_at(p.x, p.y) > -4.0: continue
+		var cd := coast_dist(p)
+		if cd >= float(band[0]):
+			return p
+		if cd > best_d:
+			best_d = cd
+			best = p
+	if best != Vector2.INF:
+		return best
+	return _sea_point_near(lair[1], 600.0)
+
+
+## Open water for a pirate of `tier`: near `c`, at least the tier's distance out from every port.
+func _pirate_water(c: Vector2, radius: float, tier: int) -> Vector2:
+	var min_d: float = TIER_OFFSHORE[tier][0]
+	for attempt in 40:
+		var p := _sea_point_near(c, radius)
+		if coast_dist(p) >= min_d:
+			return p
+	return _sea_point_near(c, radius)
+
+
+func _pick_pirate_kind() -> String:
+	var total := 0
+	for k in PIRATE_KINDS: total += int(PIRATE_KINDS[k].weight)
+	var r := _rng.randi_range(1, total)
+	for k in PIRATE_KINDS:
+		r -= int(PIRATE_KINDS[k].weight)
+		if r <= 0: return k
+	return "skiff"
+
+
+func _new_pirate_fleet(kind := "") -> Dictionary:
+	if _lairs.is_empty():
+		return {}
+	if kind == "":
+		kind = _pick_pirate_kind()
+	var tier := int(PIRATE_KINDS[kind].tier)
+	# a haunt out of the player's sight, as far out to sea as the fleet's strength demands
+	var lair: Array = []
+	var centre := Vector2.ZERO
+	for attempt in 12:
+		var lt := 0
+		for l in _lairs: lt += int(l[3])
+		var q := _rng.randi_range(1, lt)
+		for l in _lairs:
+			q -= int(l[3])
+			if q <= 0:
+				lair = l
+				break
+		centre = _offshore_point(lair, tier)
+		if player == null or not is_instance_valid(player) or centre.distance_to(Vector2(player.position.x, player.position.z)) > 1500.0:
+			break
+	var types: Array = (PIRATE_KINDS[kind].ships as Array).duplicate()
+	types.sort_custom(func(a: String, b: String) -> bool: return float(World.ships[a].tons) > float(World.ships[b].tons))
+	var ships: Array = []
+	for t in types:
+		var sh := _new_ship(t)
+		sh.crew = roundf(float(World.ships[t].crew_max) * _rng.randf_range(0.7, 1.0))
+		ships.append(sh)
+	var f := {"id": _next_id, "kind": kind, "nation": "Corsairs", "from": lair[0], "to": lair[0], "path": PackedVector2Array([centre, centre]),
+		"seg": 1, "state": "sail", "wait": 0.0, "trail": [], "ships": ships, "scatter": 0.0, "blocked": 0.0, "stuck": 0.0,
+		"detours": 0, "role": "pirate", "foes": {}, "mode": "prowl", "target": null, "lair": centre, "think": _rng.randf(),
+		"rest": 30.0, "hunt_t": 0.0, "orbit": 1.0 if _rng.randf() < 0.5 else -1.0, "bounty": bool(PIRATE_KINDS[kind].get("bounty", false))}
+	_next_id += 1
+	_place_line(f, centre, _rng.randf_range(-PI, PI))
+	_patrol(f)
+	return f
+
+
+func _sea_point_near(c: Vector2, radius: float) -> Vector2:
+	for attempt in 30:
+		var p := c + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, radius)
+		var cell := _cell_of(p)
+		if _grid[cell.y * _gw + cell.x] == 1 and World.height_at(p.x, p.y) < -4.0:
+			return p
+	var cc := _nearest_open(_cell_of(c))
+	if _grid[cc.y * _gw + cc.x] != 1:
+		# far inland: widen the search
+		var c0 := _cell_of(c)
+		for r in range(12, 80, 2):
+			for k in 16:
+				var q := c0 + Vector2i(Vector2.from_angle(k * TAU / 16.0) * r)
+				if q.x >= 0 and q.y >= 0 and q.x < _gw and q.y < _gh and _grid[q.y * _gw + q.x] == 1:
+					return _cell_pos(q.x, q.y)
+	return _cell_pos(cc.x, cc.y)
+
+
+## A fresh beat: pirates across their hunting ground (kept as far out as their tier demands), patrols on their
+## round off the home port, reinforcements back to the roads they came from.
+func _patrol(f: Dictionary) -> void:
+	var lead: Dictionary = f.ships[0]
+	var pos: Vector2 = lead.pos
+	var goal: Vector2
+	if f.role == "patrol":
+		var home: Vector2 = f.home
+		if f.get("reinforce", false):
+			goal = home
+		else:
+			# the next point of a ring round the roads
+			f.leg = int(f.get("leg", 0)) + 1
+			var a := float(f.leg) * TAU / 5.0 + float(f.id)
+			goal = _sea_point_near(home + Vector2.from_angle(a) * PATROL_RADIUS, 120.0)
+	else:
+		goal = _lurk_point(f)
+		for attempt in 4:
+			if goal.distance_to(pos) >= 300.0: break
+			goal = _pirate_water(f.lair, 700.0, _tier_of(f))
+	f.replans = int(f.get("replans", 0)) + 1
+	var cells := _astar(_nearest_open(_cell_of(pos)), _nearest_open(_cell_of(goal)))
+	var pts := PackedVector2Array([pos])
+	for c in cells: pts.append(_cell_pos(c.x, c.y))
+	pts.append(goal)
+	f.path = _smooth(pts) if pts.size() > 2 else pts
+	f.seg = 1
+	f.trail = [pos]
+	f.stuck = 0.0
+
+
+## Where a corsair beats next: often out on a sea lane near its haunt, somewhere ahead of a merchant fleet that is
+## passing (out of every safe zone, at the tier's distance from the coast); otherwise anywhere on its ground.
+func _lurk_point(f: Dictionary) -> Vector2:
+	var tier := _tier_of(f)
+	# a lone barca will lie in wait closer in (still clear of the roads); the rest keep their distance
+	var min_d: float = HARBOUR_RADIUS + 200.0 if tier == 0 else float(TIER_OFFSHORE[tier][0])
+	if _rng.randf() < 0.7:
+		var cands: Array = []
+		var mine := power_of(_units_of_fleet(f))
+		for o in fleets:
+			if o.role != "trade" or o.state != "sail": continue
+			# only the lanes of ships we could take
+			var theirs := _units_of_fleet(o)
+			var odds := mine / maxf(1.0, power_of(theirs))
+			if odds < ENGAGE_RATIO and not (theirs.size() == 1 and odds >= LONE_RATIO): continue
+			var path: PackedVector2Array = o.path
+			for k in range(int(o.seg), path.size()):
+				var q: Vector2 = path[k]
+				if q.distance_to(f.lair) < 1800.0 and coast_dist(q) >= min_d:
+					cands.append(q)
+		if not cands.is_empty():
+			var q2: Vector2 = cands[_rng.randi() % cands.size()]
+			return _pirate_water(q2, 150.0, tier)
+	return _pirate_water(f.lair, 700.0, tier)
+
+
+## When the leader goes down, the next ship still afloat takes the lead (sinking ships drop to the back).
+func _hand_over_lead(f: Dictionary) -> void:
+	var ships: Array = f.ships
+	if ships.size() < 2 or (ships[0] as Dictionary).state != "sinking":
+		return
+	var alive: Array = []
+	var dead: Array = []
+	for s in ships:
+		(dead if s.state == "sinking" else alive).append(s)
+	if alive.is_empty():
+		return
+	f.ships = alive + dead
+	f.trail = [(alive[0] as Dictionary).pos]
+	f.scatter = 15.0
+
+
+## Fighting strength: firepower and fighting men against hull to soak up the blows (a Lanchester-style product).
+## Merchant crews are thin; corsairs and patrols are fully manned.
+static func power_of(units: Array) -> float:
+	var fire := 0.0
+	var hp := 0.0
+	for u in units:
+		fire += float(u.guns) + float(u.crew) / 8.0
+		hp += maxf(0.0, float(u.hp))
+	return fire * hp
+
+
+## How dangerous a ship looks in a fight. A merchantman's few guns are poorly served by a thin crew of sailors,
+## so it counts for less than its gun deck suggests (MERCHANT_GUNNERY); corsairs and patrols are fully manned.
+func _unit_from_stats(st: Dictionary, role: String, hp: float, crew := -1.0) -> Dictionary:
+	if role == "trade":
+		return {"guns": float(st.cannons) * MERCHANT_GUNNERY, "crew": crew if crew >= 0.0 else float(st.crew_min) + (float(st.crew_max) - float(st.crew_min)) * 0.25, "hp": hp}
+	return {"guns": float(st.cannons), "crew": crew if crew >= 0.0 else float(st.crew_max), "hp": hp}
+
+
+func _units_of_fleet(f: Dictionary) -> Array:
+	var out: Array = []
+	for s in f.ships:
+		if s.state == "sinking": continue
+		var u := _unit_from_stats(World.ships[s.type], f.get("role", "trade"), float(s.hp), float(s.get("crew", -1.0)))
+		u.merge({"pos": s.pos, "heading": float(s.heading), "speed": float(s.speed), "L": float(s.L), "ref": s})
+		out.append(u)
+	return out
+
+
+func _player_units() -> Array:
+	if player == null or not is_instance_valid(player) or player.wrecked or player.docked:
+		return []
+	var st: Dictionary = player.stats
+	return [{"guns": float(st.cannons), "crew": float(st.crew_min) + (float(st.crew_max) - float(st.crew_min)) * 0.5,
+		"hp": float(player.hp), "pos": Vector2(player.position.x, player.position.z), "heading": float(player.heading),
+		"speed": float(player.speed), "L": float(player.length), "ref": player}]
+
+
+## The ships of a target that are still afloat and at sea: "player" or a fleet id.
+func _prey(target) -> Array:
+	if target == null:
+		return []
+	if target is String:
+		return _player_units()
+	var tf := fleet_by_id(int(target))
+	if tf.is_empty() or tf.state == "port":
+		return []
+	return _units_of_fleet(tf)
+
+
+func _target_name(target) -> String:
+	if target == null: return "?"
+	if target is String: return "you"
+	var tf := fleet_by_id(int(target))
+	if tf.is_empty(): return "?"
+	return short_name(tf).to_lower()
+
+
+## The odds a fleet sees: our strength over theirs.
+func pirate_odds(f: Dictionary, prey: Array) -> float:
+	var them := power_of(prey)
+	if them <= 0.0:
+		return INF
+	return power_of(_units_of_fleet(f)) / them
+
+
+func _nearest(units: Array, to: Vector2) -> float:
+	var near := INF
+	for u in units: near = minf(near, (u.pos as Vector2).distance_to(to))
+	return near
+
+
+## Once a second: look about, choose prey, decide when to close and when to give up the chase.
+func _pirate_think(f: Dictionary, delta: float) -> void:
+	f.rest = maxf(0.0, float(f.rest) - delta)
+	f.hunt_t = float(f.hunt_t) + delta
+	f.think = float(f.think) - delta
+	if float(f.think) > 0.0:
+		return
+	f.think = 1.0
+	var me := _units_of_fleet(f)
+	if me.is_empty():
+		return
+	var lead: Vector2 = (me[0].pos as Vector2)
+	var tier := _tier_of(f)
+	match String(f.mode):
+		"prowl":
+			# something stronger coming for us (a patrol, or a ship that outclasses us closing in): run
+			var threat = _threat(f, lead)
+			if threat != null:
+				_flee(f, threat)
+				return
+			# attacked by someone we can take on: turn and fight
+			for key in (f.foes as Dictionary):
+				if key is int and not _prey(key).is_empty():
+					_start(f, key, "fight")
+					return
+			if float(f.rest) > 0.0:
+				return
+			var best = null
+			var best_score := 0.0
+			var cands: Array = []
+			if not _player_units().is_empty():
+				cands.append(["player", _player_units()])
+			for o in fleets:
+				if o == f or o.role != "trade" or o.state != "sail": continue
+				if (lead_pos(o)).distance_to(lead) > SIGHT: continue
+				cands.append([o.id, _units_of_fleet(o)])
+			var avoid: Dictionary = f.get("avoid", {})
+			for k in avoid.keys():
+				avoid[k] = float(avoid[k]) - 1.0
+				if float(avoid[k]) <= 0.0: avoid.erase(k)
+			for c in cands:
+				var prey: Array = c[1]
+				if prey.is_empty() or avoid.has(str(c[0])): continue
+				var pp: Vector2 = prey[0].pos
+				var d := pp.distance_to(lead)
+				if d > SIGHT: continue
+				# the coast is watched: only a lone barca chances its luck inside a port's safe zone, and never in
+				# the roads themselves
+				var cd := coast_dist(pp)
+				if cd < HARBOUR_RADIUS or (tier > 0 and cd < SAFE_RADIUS):
+					continue
+				var odds := pirate_odds(f, prey)
+				var lone := prey.size() == 1
+				if odds < OUTCLASSED or (odds < ENGAGE_RATIO and not (lone and odds >= LONE_RATIO)):
+					var seen: Dictionary = f.get("passed", {})
+					f.passed = seen
+					if not seen.has(str(c[0])):
+						seen[str(c[0])] = true
+						pirate_log.passed_over = int(pirate_log.get("passed_over", 0)) + 1
+					continue
+				var score := minf(odds, 3.0) * (1.5 if lone else 1.0) / (1.0 + d / 300.0)
+				if score > best_score:
+					best_score = score
+					best = c[0]
+			if best != null:
+				_start(f, best, "hunt")
+		"hunt", "fight":
+			var prey := _prey(f.target)
+			if prey.is_empty():
+				_end_fight(f, _why_over(f))
+				return
+			var near := _nearest(prey, lead)
+			# how far they will follow: the strong ones press the chase harder (even towards a port)
+			var give_up: float = CHASE_LIMIT[tier]
+			var threat2 = _threat(f, lead)
+			if threat2 != null and PIRATES_MAY_FLEE:
+				_flee(f, threat2)
+				return
+			if f.mode == "hunt":
+				var odds := pirate_odds(f, prey)
+				# before the first shot the odds may still be weighed again (an escort came into view, say)
+				if odds < OUTCLASSED or near > give_up or float(f.hunt_t) > 300.0 + 100.0 * tier:
+					_end_fight(f, "gave up")
+					return
+				if near < ENGAGE_RANGE:
+					f.mode = "fight"
+					f.hunt_t = 0.0
+					pirate_log.fights = int(pirate_log.get("fights", 0)) + 1
+			else:
+				if near > give_up * 1.3:
+					_end_fight(f, "lost them")
+					return
+				if PIRATES_MAY_FLEE and pirate_odds(f, prey) < FLEE_RATIO:
+					_flee(f, f.target)
+					return
+				_guns_out(f)
+		"flee":
+			var prey2 := _prey(f.target)
+			if prey2.is_empty() or _nearest(prey2, lead) > FLEE_SAFE or float(f.hunt_t) > 240.0:
+				# shaken off: keep clear of that one for a while
+				var av: Dictionary = f.get("avoid", {})
+				f.avoid = av
+				av[str(f.target)] = 240.0
+				_end_fight(f, "escaped")
+				f.rest = 60.0
+
+
+## Who is bearing down on us that we cannot fight: a patrol hunting us, or any ship (the player included) that
+## outclasses us and is already close. Returns its target key, or null.
+func _threat(f: Dictionary, lead: Vector2):
+	if not PIRATES_MAY_FLEE:
+		return null
+	for o in fleets:
+		if o.role != "patrol" or o.mode == "patrol" or o.mode == "return": continue
+		if not (o.target is int and int(o.target) == int(f.id)): continue
+		var units := _units_of_fleet(o)
+		if units.is_empty() or _nearest(units, lead) > THREAT_RANGE * 2.0: continue
+		if pirate_odds(f, units) < 1.2:
+			return o.id
+	var pu := _player_units()
+	if not pu.is_empty() and _nearest(pu, lead) < THREAT_RANGE and pirate_odds(f, pu) < OUTCLASSED:
+		return "player"
+	return null
+
+
+func _flee(f: Dictionary, from) -> void:
+	if f.target != null and str(f.target) != str(from):
+		f.foes.erase(f.target)
+	f.mode = "flee"
+	f.target = from
+	f.hunt_t = 0.0
+	f.scatter = 20.0
+	pirate_log.fled = int(pirate_log.get("fled", 0)) + 1
+	if from is String:
+		pirates_fleeing.emit(f)
+
+
+func _start(f: Dictionary, target, mode: String) -> void:
+	f.mode = mode
+	f.target = target
+	f.hunt_t = 0.0
+	f.scatter = 0.0
+	var key := ("%s hunts" % f.role) if mode == "hunt" else ("%s fights" % f.role)
+	pirate_log[key] = int(pirate_log.get(key, 0)) + 1
+	if f.role == "pirate" and mode == "hunt":
+		pirate_log.hunts = int(pirate_log.get("hunts", 0)) + 1
+	if target is String and f.role == "pirate":
+		pirates_hunting.emit(f)
+
+
+## Guns out: we fire on them, and they on us.
+func _guns_out(f: Dictionary) -> void:
+	var foes: Dictionary = f.foes
+	foes[f.target] = maxf(float(foes.get(f.target, 0.0)), 20.0)
+	if not (f.target is String):
+		var tf := fleet_by_id(int(f.target))
+		var tfoes: Dictionary = tf.get("foes", {})
+		tf.foes = tfoes
+		tfoes[f.id] = maxf(float(tfoes.get(f.id, 0.0)), 60.0)
+
+
+func _why_over(f: Dictionary) -> String:
+	if f.mode != "fight":
+		return "lost sight"
+	if f.target is String:
+		if player != null and is_instance_valid(player) and not player.wrecked: return "prey escaped"
+		return "won"
+	var tf0 := fleet_by_id(int(f.target))
+	if not tf0.is_empty() and tf0.state == "port": return "prey reached port"
+	return "won"
+
+
+func _end_fight(f: Dictionary, why: String) -> void:
+	f.last_target = f.target
+	pirate_log["%s %s" % [f.role, why]] = int(pirate_log.get("%s %s" % [f.role, why], 0)) + 1
+	if f.role == "pirate":
+		pirate_log[why] = int(pirate_log.get(why, 0)) + 1
+	if f.target != null:
+		f.foes.erase(f.target)
+	f.target = null
+	f.scatter = 20.0
+	if f.role == "patrol":
+		f.mode = "return" if f.get("reinforce", false) else "patrol"
+	else:
+		f.mode = "prowl"
+		f.rest = 45.0 if why == "won" else 20.0
+	_patrol(f)
+
+
+## Where a fighting ship steers while hunting or fighting: [goal, speed, heading to face (or NAN)].
+func _pirate_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2) -> Array:
+	var pos: Vector2 = s.pos
+	var vmax := _vmax(s, w, float(s.heading))
+	var prey := _prey(f.target)
+	if prey.is_empty():
+		return [pos + Vector2(-sin(s.heading), -cos(s.heading)) * 50.0, vmax * 0.5, NAN]
+	# the nearest of them (each of our ships picks its own)
+	var t: Dictionary = prey[0]
+	var bd := INF
+	for u in prey:
+		var d := (u.pos as Vector2).distance_to(pos)
+		if d < bd:
+			bd = d
+			t = u
+	var tp: Vector2 = t.pos
+	var tvel := Vector2(-sin(t.heading), -cos(t.heading)) * float(t.speed)
+	var rel := pos - tp
+	var d0 := rel.length()
+	if f.mode == "flee":
+		# away from the pursuer, bending towards open water away from the coast
+		var away := rel.normalized() if d0 > 1.0 else Vector2.UP
+		var best_p := pos + away * 300.0
+		var best_score := -INF
+		for k in 7:
+			var dir := away.rotated((k - 3) * 0.35)
+			var c := pos + dir * 300.0
+			if World.height_at(c.x, c.y) > -4.0: continue
+			var sc := coast_dist(c) * 0.004 + dir.dot(away) * 2.0
+			if sc > best_score:
+				best_score = sc
+				best_p = c
+		return [best_p, vmax, NAN]
+	var lead_t := clampf(d0 / maxf(vmax, 4.0), 0.0, 40.0)
+	var intercept := tp + tvel * lead_t
+	if f.mode == "hunt":
+		return [intercept, vmax, NAN]
+	var bat: Dictionary = Combat.batteries(s.type)
+	var R := 55.0 + float(t.L) * 0.5 + float(s.L) * 0.5
+	if bat.has("bow"):
+		# a galley points her bow guns at the prey and holds off at gun range
+		if d0 > R + 40.0:
+			return [intercept, vmax, NAN]
+		var closing := (rel.normalized() if d0 > 1.0 else Vector2.UP).dot(tvel)
+		var spd := clampf(-closing + (d0 - R) * 0.3, 0.0, vmax)
+		return [tp, spd, _heading_to(pos, tp)]
+	# a sailing ship circles her prey, broadside on
+	if d0 > R + 120.0:
+		return [intercept, vmax, NAN]
+	var ang := rel.angle() + float(f.orbit) * 0.6
+	var goal := tp + tvel * 2.5 + Vector2.from_angle(ang) * R
+	return [goal, vmax * 0.85, NAN]
+
+
+# ------------------------------------------------------------------ coastal patrols
+func _new_patrol(pid: String, kind := "", reinforce := false) -> Dictionary:
+	var p := World.port_by_id(pid)
+	if p.is_empty():
+		return {}
+	if kind == "":
+		var total := 0
+		for k in PATROL_KINDS: total += int(PATROL_KINDS[k].weight)
+		var r := _rng.randi_range(1, total)
+		for k in PATROL_KINDS:
+			r -= int(PATROL_KINDS[k].weight)
+			if r <= 0:
+				kind = k
+				break
+	var K: Dictionary = PATROL_KINDS[kind] if PATROL_KINDS.has(kind) else BACKUP_KINDS[kind]
+	var ships: Array = []
+	for t in K.ships:
+		var sh := _new_ship(t)
+		sh.crew = roundf(float(World.ships[t].crew_max) * _rng.randf_range(0.8, 1.0))
+		ships.append(sh)
+	var home := roads(p)
+	var f := {"id": _next_id, "kind": kind, "nation": p.nation, "from": pid, "to": pid, "path": PackedVector2Array([home, home]),
+		"seg": 1, "state": "sail", "wait": 0.0, "trail": [], "ships": ships, "scatter": 0.0, "blocked": 0.0, "stuck": 0.0,
+		"detours": 0, "role": "patrol", "foes": {}, "mode": "hunt" if reinforce else "patrol", "target": null, "home": home,
+		"think": _rng.randf(), "rest": 0.0, "hunt_t": 0.0, "orbit": 1.0 if _rng.randf() < 0.5 else -1.0, "leg": _rng.randi() % 5,
+		"reinforce": reinforce, "called": false}
+	_next_id += 1
+	var start := home if reinforce else _sea_point_near(home + Vector2.from_angle(_rng.randf() * TAU) * PATROL_RADIUS, 120.0)
+	var out := (Vector2(p.dock[0], p.dock[1]) - Vector2(p.town[0], p.town[1])).normalized()
+	_place_line(f, start, atan2(-out.x, -out.y))
+	_patrol(f)
+	return f
+
+
+func _patrol_ports() -> Array:
+	var out: Array = []
+	for p in World.ports:
+		if p.get("kind", "") == "village": continue
+		if int(LAIRS.get(p.id, 0)) >= 3: continue      # the corsairs' own havens keep no patrol against them
+		out.append(p.id)
+	return out
+
+
+## Once a second: a patrol keeps watch over the waters off its port and goes for any corsair inside them;
+## losing, it signals the port for help (see _call_backup).
+func _patrol_think(f: Dictionary, delta: float) -> void:
+	f.think = float(f.think) - delta
+	f.hunt_t = float(f.hunt_t) + delta
+	if float(f.think) > 0.0:
+		return
+	f.think = 1.0
+	var me := _units_of_fleet(f)
+	if me.is_empty():
+		return
+	var lead: Vector2 = me[0].pos
+	var home: Vector2 = f.home
+	match String(f.mode):
+		"patrol", "return":
+			# corsairs inside the watched waters
+			var best = null
+			var bd := INF
+			var ign: Dictionary = f.get("ignore", {})
+			for k in ign.keys():
+				ign[k] = float(ign[k]) - 1.0
+				if float(ign[k]) <= 0.0: ign.erase(k)
+			for o in fleets:
+				if o.role != "pirate" or ign.has(o.id): continue
+				# a lone barca minding its own business is left for others (the player) to deal with; patrols go
+				# for corsairs that are attacking someone, or stronger ones inside the safe zone
+				if _tier_of(o) == 0 and o.mode != "hunt" and o.mode != "fight": continue
+				var units := _units_of_fleet(o)
+				if units.is_empty(): continue
+				var op: Vector2 = units[0].pos
+				if op.distance_to(home) > WATCH_RADIUS: continue
+				var d := op.distance_to(lead)
+				if d < bd:
+					bd = d
+					best = o.id
+			# or anyone who fired on us
+			for key in (f.foes as Dictionary):
+				if best == null and not _prey(key).is_empty():
+					best = key
+			if best != null:
+				_start(f, best, "hunt")
+				return
+			if f.mode == "return" and lead.distance_to(home) < 120.0:
+				f.remove = true          # reinforcements stand down in port
+		"hunt", "fight":
+			var prey := _prey(f.target)
+			if prey.is_empty():
+				_end_fight(f, "won" if f.mode == "fight" else "lost sight")
+				return
+			var pp: Vector2 = prey[0].pos
+			var near := _nearest(prey, lead)
+			# a patrol guards its own waters; it does not chase far out to sea
+			if pp.distance_to(home) > WATCH_RADIUS * 1.4:
+				_end_fight(f, "chased off")
+				var ign: Dictionary = f.get("ignore", {})
+				f.ignore = ign
+				ign[f.get("last_target", -1)] = 90.0
+				return
+			if f.mode == "hunt" and near < ENGAGE_RANGE:
+				f.mode = "fight"
+				f.hunt_t = 0.0
+			if f.mode == "fight":
+				_guns_out(f)
+				if not f.reinforce and not f.called:
+					var odds := pirate_odds(f, prey)
+					var hp_left := 0.0
+					var hp_max := 0.0
+					for s in f.ships:
+						hp_max += float(s.max_hp)
+						if s.state != "sinking": hp_left += float(s.hp)
+					if odds < BACKUP_ODDS or hp_left < hp_max * 0.55:
+						_call_backup(f, odds)
+
+
+## A patrol losing its fight signals its port. The port answers with what it can spare: a light squadron, or at
+## a capital (or for a desperate fight) a heavier ship — each kind only so often, and only a couple of waves per
+## alarm. Reinforcements join the fight, then sail home and stand down.
+func _call_backup(f: Dictionary, odds: float) -> void:
+	var pid: String = f.from
+	var p := World.port_by_id(pid)
+	var b: Dictionary = _backup.get(pid, {"cd": 0.0, "heavy_cd": 0.0, "waves": 0, "quiet": 0.0})
+	_backup[pid] = b
+	if float(b.cd) > 0.0 or int(b.waves) >= BACKUP_WAVES:
+		backup_log.refused = int(backup_log.get("refused", 0)) + 1
+		return
+	var capital: bool = p.get("kind", "") == "capital"   # a capital sends better ships
+	# the first wave is the light squadron; the heavier ship comes for a second call, or at once if desperate
+	var heavy: bool = float(b.heavy_cd) <= 0.0 and (int(b.waves) >= 1 or odds < 0.3)
+	var kind: String
+	if heavy:
+		kind = "heavy_capital" if capital else "heavy_port"
+		b.heavy_cd = BACKUP_HEAVY_COOLDOWN
+	else:
+		kind = "light_capital" if capital else "light_port"
+	b.cd = BACKUP_COOLDOWN
+	b.waves = int(b.waves) + 1
+	b.quiet = 0.0
+	f.called = true
+	var nf := _new_patrol(pid, kind, true)
+	if nf.is_empty():
+		return
+	nf.target = f.target
+	fleets.append(nf)
+	backup_log[kind] = int(backup_log.get(kind, 0)) + 1
+	backup_called.emit(f, nf)
+
+
+func _tick_backup(delta: float) -> void:
+	for pid in _backup:
+		var b: Dictionary = _backup[pid]
+		b.cd = maxf(0.0, float(b.cd) - delta)
+		b.heavy_cd = maxf(0.0, float(b.heavy_cd) - delta)
+		b.quiet = float(b.quiet) + delta
+		if float(b.quiet) > BACKUP_RESET:      # the alarm is over: the port may answer afresh next time
+			b.waves = 0
+
+
+# ------------------------------------------------------------------ damage and queries used by Combat
+func fleet_by_id(id: int) -> Dictionary:
+	for f in fleets:
+		if int(f.id) == id: return f
+	return {}
+
+
+func short_name(f: Dictionary) -> String:
+	if f.is_empty(): return ""
+	match String(f.get("role", "trade")):
+		"pirate": return PIRATE_KINDS[f.kind].name
+		"patrol": return (BACKUP_KINDS[f.kind].name if BACKUP_KINDS.has(f.kind) else PATROL_KINDS[f.kind].name)
+	return KINDS[f.kind].name
+
+
+func damage_ship(s: Dictionary, dmg: float, cause: String) -> void:
+	if s.state == "sinking" or dmg <= 0.0:
+		return
+	s.hp = float(s.hp) - dmg
+	if float(s.hp) <= 0.0:
+		s.state = "sinking"
+		sunk += 1
+		var f: Dictionary = {}
+		for o in fleets:
+			if (o.ships as Array).has(s): f = o
+		var key := "%s %s by %s" % [f.get("role", "?"), s.type, cause]
+		pirate_log[key] = int(pirate_log.get(key, 0)) + 1
+		ship_sunk.emit(f, s, cause)
+
+
+## The player fired on this fleet: pirates and patrols turn on the player; merchants answer fire (Combat).
+func provoked_by_player(f: Dictionary) -> void:
+	var role: String = f.get("role", "")
+	if (role == "pirate" or role == "patrol") and not (f.target is String and f.target == "player"):
+		_start(f, "player", "fight")
+
+
+## Developer tool: a pirate fleet of `kind` placed at `at`, heading `heading`, already after the player if `hunt`.
+func debug_pirates_at(kind: String, at: Vector2, heading: float, hunt := true) -> Dictionary:
+	var f := _new_pirate_fleet(kind)
+	if f.is_empty():
+		return f
+	f.path = PackedVector2Array([at, at])
+	f.seg = 1
+	f.lair = at
+	_place_line(f, at, heading)
+	for s in f.ships: s.speed = 8.0
+	f.rest = 0.0
+	if hunt:
+		f.mode = "hunt"
+		f.target = "player"
+	fleets.append(f)
+	return f

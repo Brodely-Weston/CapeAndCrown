@@ -1,0 +1,225 @@
+class_name CombatFX
+extends Node3D
+## Draws the gunnery of the Combat autoload near the camera: a flash and a gout of white powder smoke at every
+## muzzle, the boom (heard later the further off it is, like the thunder), each ball arcing to where it falls, a
+## tall splash for a miss and splinters for a hit. Effects farther than FX_DIST from the camera are skipped.
+
+const FX_DIST := 1600.0
+const CANNON := [preload("res://assets/audio/cannon_0.wav"), preload("res://assets/audio/cannon_1.wav"), preload("res://assets/audio/cannon_2.wav")]
+const SPLASH := preload("res://assets/audio/splash.wav")
+const SOUND_SPEED := 340.0
+
+var camera: Camera3D
+var _balls: Array = []        # {node, from, to, t, T}
+var _sounds: Array = []       # {t, stream, pos, db}
+var _smoke_mat: StandardMaterial3D
+var _ball_mesh: SphereMesh
+var _flash_mat: StandardMaterial3D
+
+
+func _ready() -> void:
+	Combat.fired.connect(_on_fired)
+	Combat.ball.connect(_on_ball)
+	Combat.landed.connect(_on_landed)
+	_smoke_mat = StandardMaterial3D.new()
+	_smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_smoke_mat.vertex_color_use_as_albedo = true
+	_smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_smoke_mat.billboard_keep_scale = true
+	# a soft round puff, not a square
+	var puff := GradientTexture2D.new()
+	puff.width = 64
+	puff.height = 64
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(0.5, 0.0)
+	var pg := Gradient.new()
+	pg.set_color(0, Color(1, 1, 1, 1))
+	pg.set_color(1, Color(1, 1, 1, 0))
+	pg.add_point(0.55, Color(1, 1, 1, 0.55))
+	puff.gradient = pg
+	_smoke_mat.albedo_texture = puff
+	_ball_mesh = SphereMesh.new()
+	_ball_mesh.radius = 0.35
+	_ball_mesh.height = 0.7
+	_ball_mesh.radial_segments = 8
+	_ball_mesh.rings = 4
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.08, 0.08, 0.08)
+	_ball_mesh.material = bm
+	_flash_mat = StandardMaterial3D.new()
+	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash_mat.albedo_color = Color(1.0, 0.8, 0.4)
+	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+
+func _near(p: Vector3) -> float:
+	if camera == null:
+		return 0.0
+	return camera.global_position.distance_to(p)
+
+
+func _on_fired(muzzles: PackedVector3Array, dir: Vector3, _by_player: bool) -> void:
+	if muzzles.is_empty():
+		return
+	var mid := Vector3.ZERO
+	for m in muzzles: mid += m
+	mid /= muzzles.size()
+	var d := _near(mid)
+	if d > FX_DIST:
+		return
+	for m in muzzles:
+		_muzzle(m, dir)
+	_play_later(CANNON[randi() % CANNON.size()], mid, d, 4.0 + minf(6.0, muzzles.size() * 0.8))
+
+
+func _muzzle(at: Vector3, dir: Vector3) -> void:
+	# flash
+	var flash := MeshInstance3D.new()
+	var fm := SphereMesh.new()
+	fm.radius = 0.9
+	fm.height = 1.8
+	flash.mesh = fm
+	flash.material_override = _flash_mat
+	add_child(flash)
+	flash.global_position = at + dir * 1.0
+	var tw := flash.create_tween()
+	tw.tween_property(flash, "scale", Vector3.ONE * 2.2, 0.12)
+	tw.parallel().tween_property(flash, "transparency", 1.0, 0.12)
+	tw.tween_callback(flash.queue_free)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.75, 0.4)
+	light.light_energy = 6.0
+	light.omni_range = 18.0
+	add_child(light)
+	light.global_position = at + dir * 2.0
+	var lt := light.create_tween()
+	lt.tween_property(light, "light_energy", 0.0, 0.18)
+	lt.tween_callback(light.queue_free)
+	# powder smoke: a white cloud blown out from the gun port, drifting and spreading
+	var p := CPUParticles3D.new()
+	p.amount = 22
+	p.lifetime = 4.5
+	p.one_shot = true
+	p.explosiveness = 0.85
+	p.direction = dir + Vector3(0, 0.25, 0)
+	p.spread = 18.0
+	p.initial_velocity_min = 4.0
+	p.initial_velocity_max = 11.0
+	p.damping_min = 2.5
+	p.damping_max = 4.0
+	p.gravity = Vector3(0, 0.35, 0)
+	var q := QuadMesh.new()
+	q.size = Vector2(2.6, 2.6)
+	q.material = _smoke_mat
+	p.mesh = q
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.6
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.6))
+	sc.add_point(Vector2(1, 2.6))
+	p.scale_amount_curve = sc
+	var g := Gradient.new()
+	g.set_color(0, Color(0.95, 0.94, 0.9, 0.85))
+	g.set_color(1, Color(0.85, 0.85, 0.85, 0.0))
+	p.color_ramp = g
+	p.emitting = true
+	add_child(p)
+	p.global_position = at
+	get_tree().create_timer(5.0).timeout.connect(p.queue_free)
+
+
+func _on_ball(from: Vector3, to: Vector3, time: float) -> void:
+	if _near(from) > FX_DIST and _near(to) > FX_DIST:
+		return
+	var b := MeshInstance3D.new()
+	b.mesh = _ball_mesh
+	b.visible = false
+	add_child(b)
+	_balls.append({"node": b, "from": from, "to": to, "t": 0.0, "T": maxf(0.05, time), "delay": 0.0})
+
+
+func _on_landed(at: Vector3, hit: bool, _on_player: bool, _damage: float) -> void:
+	var d := _near(at)
+	if d > FX_DIST:
+		return
+	if hit:
+		ImpactFX.spawn(self, at, 5.0)
+	else:
+		_splash(at)
+		if d < 500.0:
+			_play_later(SPLASH, at, d, 0.0)
+
+
+func _splash(at: Vector3) -> void:
+	var y := World.wave_height(at.x, at.z)
+	var p := CPUParticles3D.new()
+	p.amount = 26
+	p.lifetime = 1.4
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.initial_velocity_min = 5.0
+	p.initial_velocity_max = 12.0
+	p.gravity = Vector3(0, -9.8, 0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.6
+	var m := SphereMesh.new()
+	m.radius = 0.4
+	m.height = 0.8
+	m.radial_segments = 6
+	m.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	m.material = mat
+	p.mesh = m
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.95))
+	g.set_color(1, Color(0.85, 0.92, 1, 0.0))
+	p.color_ramp = g
+	p.emitting = true
+	add_child(p)
+	p.global_position = Vector3(at.x, y + 0.2, at.z)
+	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+
+
+## Sound from `pos`, arriving after the time sound takes to cross the distance.
+func _play_later(stream: AudioStream, pos: Vector3, dist: float, loud: float) -> void:
+	_sounds.append({"t": dist / SOUND_SPEED, "stream": stream, "pos": pos, "db": loud})
+
+
+func _process(delta: float) -> void:
+	for k in range(_balls.size() - 1, -1, -1):
+		var b: Dictionary = _balls[k]
+		b.t = float(b.t) + delta
+		var u := float(b.t) / float(b.T)
+		var n: MeshInstance3D = b.node
+		if u >= 1.0:
+			n.queue_free()
+			_balls.remove_at(k)
+			continue
+		var from: Vector3 = b.from
+		var to: Vector3 = b.to
+		var p := from.lerp(to, u)
+		p.y += sin(u * PI) * from.distance_to(to) * 0.04
+		n.global_position = p
+		n.visible = true
+	for k in range(_sounds.size() - 1, -1, -1):
+		var s: Dictionary = _sounds[k]
+		s.t = float(s.t) - delta
+		if float(s.t) <= 0.0:
+			_sounds.remove_at(k)
+			var pl := AudioStreamPlayer3D.new()
+			pl.stream = s.stream
+			pl.unit_size = 45.0
+			pl.max_distance = FX_DIST + 400.0
+			pl.volume_db = float(s.db)
+			pl.pitch_scale = randf_range(0.9, 1.08)
+			add_child(pl)
+			pl.global_position = s.pos
+			pl.play()
+			pl.finished.connect(pl.queue_free)

@@ -8,8 +8,9 @@ voluminous hair locks with a highlight band, slim torso, long legs, small hands 
 Characters face +Y in Blender (Godot's -Z "forward"), feet at Z = 0.
 Each character is a hierarchy of rigid parts with joint origins, animated procedurally in Godot:
     <P>_Hips > <P>_Torso > <P>_Head (+ hair, hat/bandana), <P>_ArmL, <P>_ArmR ;  <P>_Hips > <P>_LegL, <P>_LegR
-P = S (sailor), C (captain); arms are <P>_Arm* > <P>_Fore* (elbow), legs <P>_Leg* > <P>_Shin* (knee); townsfolk M (Townsman), W (Woman), B (Boy), G (Girl), with <P>_Skirt/_SkirtSit and a hat part. "Left" is the character's own left (-X).
-Hand props: Mop, Crate_Small, Hammer (origin at the grip).
+P = S (sailor), C (captain), X (corsair), K (corsair captain); arms are <P>_Arm* > <P>_Fore* (elbow), legs <P>_Leg* > <P>_Shin* (knee); townsfolk M (Townsman), W (Woman), B (Boy), G (Girl), with <P>_Skirt/_SkirtSit and a hat part. "Left" is the character's own left (-X).
+Hand props: Mop, Crate_Small, Hammer (origin at the grip). Parrot (with Parrot_Head, Parrot_WingL/R, origin at its
+feet) rides the corsair captain's shoulder.
 """
 import bpy, math, os, sys
 import numpy as np
@@ -152,13 +153,40 @@ def hair(mb, c, r, m, m_hi, style, seed, covered=False):
 
 
 # ----------------------------------------------------------------------------- body
-def build_character(prefix, M, look, captain=False):
-    root = empty('Sailor' if prefix == 'S' else 'Captain', (0, 0, 0))
-    # hips (+ the captain's long coat skirt)
+def head_point(c, r, lon_deg, lat_deg, out=1.0):
+    """A point on the anime head surface (same shaping as head()), pushed `out` times the radius."""
+    lat, lon = math.radians(lat_deg), math.radians(lon_deg)
+    x, y, z = math.cos(lat) * math.cos(lon), math.cos(lat) * math.sin(lon), math.sin(lat)
+    if z < 0:
+        k = (-z) ** 1.5
+        x *= 1 - 0.50 * k; y *= 1 - 0.30 * k
+        if y > 0: y += 0.10 * k * max(0.0, 1 - abs(x) * 3)
+        z *= 1.18
+    else:
+        z *= 1.06
+    y *= 0.95
+    return Vector(c) + Vector((x, y, z)) * r * out
+
+
+ROOT_NAMES = {'S': 'Sailor', 'C': 'Captain', 'X': 'Corsair', 'K': 'CorsairCaptain'}
+
+
+def build_character(prefix, M, look, captain=False, corsair=False):
+    root = empty(ROOT_NAMES[prefix], (0, 0, 0))
+    # hips (+ the captain's long coat skirt; a corsair's baggy breeches and sash)
     h = MB()
-    h.lathe((0, 0, 0), [(0.115, -0.13), (0.135, -0.07), (0.125, 0.04)], M['Pants'], 16, scale=(1, 0.75, 1))
+    if corsair and not captain:
+        h.lathe((0, 0, 0), [(0.13, -0.15), (0.155, -0.08), (0.135, 0.04)], M['Pants'], 16, scale=(1, 0.8, 1))
+    else:
+        h.lathe((0, 0, 0), [(0.115, -0.13), (0.135, -0.07), (0.125, 0.04)], M['Pants'], 16, scale=(1, 0.75, 1))
     h.torus((0, 0, 0.0), 0.127, 0.02, M['Belt'], 18, 5, rot=(0, 0, 0))
     h.box((0.0, 0.098, 0.0), (0.06, 0.02, 0.05), M['Trim'])
+    if corsair:
+        # a broad sash knotted at the left hip, its ends hanging
+        h.lathe((0, 0, 0), [(0.14, -0.035), (0.148, 0.0), (0.14, 0.04)], M['Sash'], 18, scale=(1, 0.8, 1), outward=True)
+        h.blob((-0.12, 0.06, -0.01), (0.035, 0.03, 0.035), M['Sash'], 1, 31, 0.1)
+        lock(h, (-0.12, 0.07, -0.03), (-0.15, 0.25, -1.0), 0.26, 0.04, M['Sash'], curl=0.1, flat=0.3)
+        lock(h, (-0.13, 0.05, -0.03), (-0.3, 0.1, -1.0), 0.2, 0.035, M['Sash'], curl=-0.1, flat=0.3)
     if captain:
         h.lathe((0, 0, 0), [(0.14, 0.03), (0.17, -0.18), (0.22, -0.48), (0.235, -0.56), (0.22, -0.565)], M['Coat'], 18, scale=(1, 0.92, 1), outward=True)
         h.lathe((0, 0, 0), [(0.233, -0.555), (0.24, -0.59), (0.225, -0.59)], M['Trim'], 18, scale=(1, 0.92, 1), outward=True)
@@ -168,6 +196,9 @@ def build_character(prefix, M, look, captain=False):
     top = M['Coat'] if captain else M['Shirt']
     t.lathe((0, 0, 0), [(0.115, 0), (0.12, 0.1), (0.145, 0.22), (0.16, 0.31), (0.1, 0.355), (0.04, 0.375)], top, 18, scale=(1, 0.64, 1))
     t.cyl((0, 0, 0.35), (0, 0, 0.43), 0.034, 0.034, M['Skin'], 10)
+    if corsair and not captain:
+        # an open sleeveless vest over the loose shirt
+        partial_lathe(t, [(0.119, 0.02), (0.126, 0.1), (0.151, 0.22), (0.166, 0.31), (0.11, 0.352)], math.radians(128), math.radians(412), 16, M['Coat'], scale=(1, 0.66, 1))
     if captain:
         t.lathe((0, 0, 0.33), [(0.075, 0), (0.085, 0.07), (0.09, 0.075)], M['Coat'], 14, scale=(1, 0.8, 1))   # high collar
         for s in (-1, 1): t.box((s * 0.045, 0.098, 0.18), (0.022, 0.012, 0.33), M['Trim'])
@@ -182,7 +213,41 @@ def build_character(prefix, M, look, captain=False):
     head(hd, hc, HEAD_R, M['Face'], M['Skin'])
     hair(hd, hc, HEAD_R, M['Hair'], M['HairHi'], look['style'], look['seed'], covered=True)
     head_o = hd.build(prefix + '_Head', M['_list'], torso); head_o.location = (0, 0, NECK_Z - WAIST_Z)
-    if captain:
+    if corsair:
+        hb = MB()
+        if captain:
+            # an eye patch over the right eye on a cord round the head, and a pointed beard
+            eye = head_point(hc, HEAD_R, 69, -11, 1.0)
+            nrm = (eye - Vector(hc)).normalized()
+            hb.cyl(tuple(eye - nrm * 0.004), tuple(eye + nrm * 0.016), HEAD_R * 0.24, HEAD_R * 0.22, M['Patch'], 14)
+            cord = [head_point(hc, HEAD_R, lo, la, 1.035) for lo, la in ((60, 4), (35, 14), (5, 22), (-40, 24), (-90, 24), (-140, 24), (-185, 22), (-215, 18), (-235, 14))]
+            hb.tube([eye + nrm * 0.008] + cord, 0.0045, M['Patch'], 6)
+            chin = head_point(hc, HEAD_R, 90, -78, 1.0)
+            hb.blob(tuple(chin + Vector((0, 0.012, -0.018))), (0.038, 0.03, 0.05), M['Hair'], 1, 33, 0.08)
+            lock(hb, tuple(chin + Vector((0, 0.02, -0.05))), (0, 0.25, -1.0), 0.07, 0.02, M['Hair'], curl=0.1, flat=0.5)
+            for sd in (-1, 1):   # moustache
+                lock(hb, tuple(head_point(hc, HEAD_R, 90 + sd * 4, -42, 1.02)), (sd * 1.0, 0.25, -0.35), 0.06, 0.011, M['Hair'], curl=0.3, flat=0.5)
+        # a gold earring in the left ear
+        ear = (hc[0] - HEAD_R * 0.95, hc[1] - HEAD_R * 0.08, hc[2] - HEAD_R * 0.3)
+        hb.torus((ear[0] - 0.004, ear[1], ear[2] - 0.02), 0.016, 0.0045, M['Gold'], 14, 5, rot=(0, math.pi / 2, 0))
+        hb.build(prefix + '_Trappings', M['_list'], head_o)
+    if captain and corsair:
+        # a wide slouch hat with its brim turned up on one side and a great plume
+        ht = MB(); c = (0, -0.01, hc[2] + 0.11)
+        ht.lathe(c, [(0.001, 0.0), (0.37, 0.0), (0.36, 0.024), (0.165, 0.03), (0.16, 0.12), (0.13, 0.17), (0.001, 0.18)], M['Hat'], 28, rot=(-0.12, 0.22, 0))
+        ht.torus((c[0], c[1], c[2] + 0.04), 0.163, 0.018, M['Sash'], 22, 4, rot=(-0.12, 0.22, 0))
+        lock(ht, (c[0] + 0.12, c[1] - 0.04, c[2] + 0.07), (0.45, -1.0, 0.3), 0.4, 0.075, M['Feather'], curl=0.45, flat=0.25)
+        lock(ht, (c[0] + 0.11, c[1] - 0.02, c[2] + 0.06), (0.6, -0.8, 0.35), 0.3, 0.05, M['Gold'], curl=0.45, flat=0.25)
+        ht.build('K_Hat', M['_list'], head_o)
+    elif corsair:
+        # a knotted head scarf with long tails
+        bd = MB(); c = (0, -0.015, hc[2] + 0.07)
+        bd.blob(c, (HEAD_R * 1.2, HEAD_R * 1.17, HEAD_R * 0.74), M['Bandana'], 2, 9, 0.025)
+        bd.blob((c[0] - 0.06, c[1] - HEAD_R * 1.05, c[2] - 0.03), (0.035, 0.03, 0.03), M['Bandana'], 1, 10, 0.1)
+        lock(bd, (c[0] - 0.05, c[1] - HEAD_R * 1.1, c[2] - 0.04), (0.2, -0.5, -0.9), 0.26, 0.04, M['Bandana'], curl=0.15, flat=0.3)
+        lock(bd, (c[0] - 0.08, c[1] - HEAD_R * 1.08, c[2] - 0.04), (-0.4, -0.5, -0.9), 0.22, 0.04, M['Bandana'], curl=-0.1, flat=0.3)
+        bd.build('X_Headscarf', M['_list'], head_o)
+    elif captain:
         ht = MB(); c = (0, -0.01, hc[2] + 0.115)
         ht.lathe(c, [(0.001, 0.0), (0.33, 0.0), (0.32, 0.022), (0.16, 0.03), (0.155, 0.15), (0.11, 0.2), (0.001, 0.21)], M['Hat'], 28, rot=(-0.14, 0, 0))
         ht.torus((c[0], c[1], c[2] + 0.045), 0.158, 0.016, M['Trim'], 22, 4, rot=(-0.14, 0, 0))
@@ -228,9 +293,10 @@ def build_character(prefix, M, look, captain=False):
             sh.cyl((0, 0, 0.0), (0, 0, 0.07), 0.062, 0.062, M['Boots'], 12)
             sh.blob((0, 0.04, foot + 0.03), (0.042, 0.1, 0.035), M['Boots'], 1, 16, 0.0)
         else:
-            sh.cyl((0, 0, 0), (0, 0, -LEG_LEN * 0.8 - knee), 0.05, 0.042, M['Pants'], 12, False)
-            sh.cyl((0, 0, -LEG_LEN * 0.8 - knee), (0, 0, foot + 0.05), 0.032, 0.03, M['Skin'], 10, False)
-            sh.blob((0, 0.04, foot + 0.03), (0.04, 0.095, 0.033), M['Shoes'], 1, 16, 0.0)
+            cut = 0.55 if corsair else 0.8                    # corsairs' breeches end below the knee, bare legs and feet
+            sh.cyl((0, 0, 0), (0, 0, -LEG_LEN * cut - knee), 0.054 if corsair else 0.05, 0.05 if corsair else 0.042, M['Pants'], 12, False)
+            sh.cyl((0, 0, -LEG_LEN * cut - knee), (0, 0, foot + 0.05), 0.034, 0.03, M['Skin'], 10, False)
+            sh.blob((0, 0.04, foot + 0.03), (0.04, 0.095, 0.033), M['Skin'] if corsair else M['Shoes'], 1, 16, 0.0)
         shin = sh.build(prefix + '_Shin' + nm, M['_list'], leg); shin.location = (0, 0, knee)
     return root
 
@@ -429,13 +495,14 @@ def build_townsfolk(k, M, look):
     return root
 
 
-def mats(look, captain):
-    names = ['Skin', 'Face', 'Hair', 'HairHi', 'Shirt', 'Pants', 'Shoes', 'Belt', 'Bandana', 'Coat', 'Trim', 'Hat', 'Feather', 'Glove', 'Boots', 'Sash']
+def mats(look, captain, pre=None, over=None):
+    names = ['Skin', 'Face', 'Hair', 'HairHi', 'Shirt', 'Pants', 'Shoes', 'Belt', 'Bandana', 'Coat', 'Trim', 'Hat', 'Feather', 'Glove', 'Boots', 'Sash', 'Patch', 'Gold']
     hi = tuple(min(1.0, c * 1.6 + 0.12) for c in look['hair'])
     cols = dict(Skin=look['skin'], Hair=look['hair'], HairHi=hi, Shirt=look['shirt'], Pants=look['pants'], Shoes=(0.25, 0.17, 0.11), Belt=(0.30, 0.20, 0.12),
                 Bandana=(0.72, 0.16, 0.14), Coat=(0.12, 0.20, 0.42), Trim=(0.85, 0.66, 0.25), Hat=(0.14, 0.12, 0.13), Feather=(0.80, 0.14, 0.14),
-                Glove=(0.55, 0.40, 0.26), Boots=(0.20, 0.13, 0.09), Sash=(0.70, 0.12, 0.14))
-    pre = 'Capt' if captain else 'Crew'
+                Glove=(0.55, 0.40, 0.26), Boots=(0.20, 0.13, 0.09), Sash=(0.70, 0.12, 0.14), Patch=(0.06, 0.05, 0.05), Gold=(0.95, 0.75, 0.25))
+    cols.update(over or {})
+    pre = pre or ('Capt' if captain else 'Crew')
     M = {}
     for n in names:
         if n == 'Face':
@@ -455,12 +522,53 @@ def props():
     k = MB(); k.cyl((0, 0, 0.05), (0, 0, -0.26), 0.014, 0.014, 0, 6); k.box((0, 0, -0.28), (0.045, 0.13, 0.045), 2); k.build('Hammer', L_)
 
 
+def parrot():
+    """A green parrot with red and blue wings, standing; origin between its feet. Parts: Parrot (body) >
+    Parrot_Head (neck pivot), Parrot_WingL / Parrot_WingR (shoulder pivots). Faces +Y like the characters."""
+    pm = {n: material('Parrot' + n, tuple(x ** 2.2 for x in c), rough=0.8) for n, c in (
+        ('Green', (0.22, 0.66, 0.24)), ('Red', (0.85, 0.16, 0.12)), ('Blue', (0.20, 0.38, 0.85)), ('Beak', (0.95, 0.85, 0.55)),
+        ('Eye', (0.05, 0.05, 0.06)), ('White', (0.97, 0.97, 0.95)), ('Feet', (0.45, 0.45, 0.48)))}
+    L_ = [pm[k] for k in ('Green', 'Red', 'Blue', 'Beak', 'Eye', 'White', 'Feet')]
+    G, R, B, K, E, W, F = range(7)
+    b = MB()
+    b.blob((0, 0, 0.085), (0.042, 0.045, 0.065), G, 2, 41, 0.02)                 # body, upright
+    b.blob((0, 0.018, 0.07), (0.034, 0.03, 0.045), R, 1, 42, 0.02)               # red breast
+    lock(b, (0, -0.03, 0.04), (0, -0.35, -1.0), 0.13, 0.03, B, curl=0.05, flat=0.3)   # tail
+    lock(b, (0, -0.028, 0.045), (0, -0.25, -1.0), 0.11, 0.022, R, curl=0.05, flat=0.3)
+    for sd in (-1, 1):
+        b.cyl((sd * 0.014, 0.005, 0.03), (sd * 0.014, 0.012, 0.0), 0.006, 0.005, F, 6)
+        b.box((sd * 0.014, 0.018, 0.002), (0.012, 0.03, 0.006), F)
+    body = b.build('Parrot', L_)
+    hd = MB()
+    hd.blob((0, 0.006, 0.035), (0.034, 0.036, 0.036), G, 2, 43, 0.02)
+    hd.cyl((0, 0.034, 0.032), (0, 0.062, 0.012), 0.014, 0.002, K, 8)               # hooked beak
+    hd.blob((0, 0.04, 0.026), (0.012, 0.016, 0.012), K, 1, 44, 0.0)
+    for sd in (-1, 1):
+        hd.blob((sd * 0.026, 0.02, 0.042), (0.01, 0.006, 0.011), W, 1, 45, 0.0)
+        hd.blob((sd * 0.031, 0.022, 0.043), (0.005, 0.004, 0.006), E, 1, 46, 0.0)
+    head_o = hd.build('Parrot_Head', L_, body); head_o.location = (0, 0.004, 0.14)
+    for sd, nm in ((-1, 'L'), (1, 'R')):
+        w = MB()
+        w.blob((sd * 0.006, -0.012, -0.03), (0.012, 0.03, 0.055), R, 1, 47 + sd, 0.03)
+        lock(w, (sd * 0.008, -0.025, -0.06), (sd * 0.1, -0.35, -1.0), 0.06, 0.018, B, curl=0.05, flat=0.3)
+        wing = w.build('Parrot_Wing' + nm, L_, body); wing.location = (sd * 0.04, 0.0, 0.12)
+    return body
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sailor = dict(skin=(0.95, 0.82, 0.70), hair=(0.40, 0.25, 0.14), eye=(0.35, 0.55, 0.75), shirt=(0.93, 0.91, 0.86), pants=(0.36, 0.38, 0.50), style='spiky', seed=3)
     captain = dict(skin=(0.97, 0.87, 0.78), hair=(0.15, 0.20, 0.42), eye=(0.30, 0.60, 0.95), shirt=(0.97, 0.96, 0.93), pants=(0.85, 0.80, 0.68), style='swept', seed=8)
     build_character('S', mats(sailor, False), sailor, False)
     build_character('C', mats(captain, True), captain, True)
+    # corsairs: a sailor with a head scarf, open vest, sash, earring and bare feet; their captain in a long
+    # crimson coat, slouch hat and plume, eye patch and beard (the parrot is a separate prop)
+    corsair = dict(skin=(0.82, 0.62, 0.46), hair=(0.12, 0.10, 0.10), eye=(0.40, 0.28, 0.16), shirt=(0.88, 0.84, 0.74), pants=(0.40, 0.34, 0.26), style='spiky', seed=5)
+    rover = dict(skin=(0.90, 0.74, 0.60), hair=(0.34, 0.20, 0.11), eye=(0.30, 0.22, 0.14), shirt=(0.95, 0.93, 0.88), pants=(0.18, 0.16, 0.16), style='swept', seed=11)
+    build_character('X', mats(corsair, False, 'Pir', dict(Coat=(0.30, 0.22, 0.16), Bandana=(0.20, 0.20, 0.24), Sash=(0.72, 0.18, 0.14), Belt=(0.22, 0.15, 0.10))), corsair, False, True)
+    build_character('K', mats(rover, True, 'PirCapt', dict(Coat=(0.48, 0.08, 0.10), Trim=(0.88, 0.70, 0.28), Hat=(0.10, 0.09, 0.10), Feather=(0.95, 0.95, 0.92),
+        Sash=(0.12, 0.10, 0.12), Glove=rover['skin'], Boots=(0.12, 0.09, 0.08), Patch=(0.04, 0.03, 0.03))), rover, True, True)
+    parrot()
     towns = {
         'M': dict(skin=(0.93, 0.78, 0.64), hair=(0.22, 0.15, 0.10), eye=(0.45, 0.32, 0.20), c1=(0.55, 0.30, 0.20), c2=(0.30, 0.25, 0.22), c3=(0.20, 0.18, 0.18), seed=21),
         'W': dict(skin=(0.96, 0.84, 0.74), hair=(0.30, 0.18, 0.11), eye=(0.40, 0.30, 0.22), c1=(0.62, 0.18, 0.15), c2=(0.22, 0.20, 0.24), c3=(0.95, 0.94, 0.90), seed=22),
@@ -472,13 +580,14 @@ def main():
     props()
     export_glb(OUT)
     if PREVIEW:
-        for nm, x in (('Sailor', -1.5), ('Captain', -0.9), ('Townsman', -0.3), ('Woman', 0.3), ('Boy', 0.85), ('Girl', 1.35)):
+        for nm, x in (('Sailor', -1.5), ('Captain', -0.9), ('Townsman', -0.3), ('Woman', 0.3), ('Boy', 0.85), ('Girl', 1.35), ('Corsair', 2.0), ('CorsairCaptain', 2.65)):
             bpy.data.objects[nm].location.x = x
         for nm in ('W_SkirtSit', 'M_SkirtSit', 'B_SkirtSit', 'G_SkirtSit'):
             bpy.data.objects[nm].hide_render = True
         scn = bpy.context.scene
         cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
-        cam.location = (0.0, 5.2, 1.0); cam.rotation_euler = (math.radians(90), 0, math.radians(180)); cam.data.lens = 50
+        bpy.data.objects['Parrot'].location = (2.65 + 0.16, 0.0, 1.38)
+        cam.location = (0.55, 6.2, 1.0); cam.rotation_euler = (math.radians(90), 0, math.radians(180)); cam.data.lens = 50
         sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); sun.data.energy = 3.5; sun.rotation_euler = (0.9, 0.2, 2.8); scn.collection.objects.link(sun)
         w = bpy.data.worlds.new('W'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.6, 0.72, 0.85, 1); scn.world = w
         for o in [o for o in bpy.data.objects if o.name in ('Mop', 'Crate_Small', 'Hammer')]: o.location.x = -3

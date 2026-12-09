@@ -24,6 +24,8 @@ var _lantern: OmniLight3D
 var _sky_t := 0.0
 var _flashing := false
 var _shake := 0.0
+var gunfx: CombatFX
+var _hit_msg_t := 0.0
 var _wreck_node: Node3D
 
 
@@ -45,7 +47,16 @@ func _ready() -> void:
 	npcs.name = "NpcShips"
 	add_child(npcs)
 	npcs.camera = rig.cam
+	gunfx = CombatFX.new()
+	gunfx.name = "CombatFX"
+	add_child(gunfx)
+	gunfx.camera = rig.cam
 	Merchants.player = ship
+	Merchants.pirates_hunting.connect(_on_pirates_hunting)
+	Merchants.ship_sunk.connect(_on_npc_sunk)
+	Merchants.backup_called.connect(_on_backup_called)
+	Merchants.pirates_fleeing.connect(func(f: Dictionary): hud.message("%s %s running for open sea!" % [Merchants.short_name(f), "are" if (f.ships as Array).size() > 1 else "is"]))
+	Combat.player_hit.connect(_on_player_hit)
 	Merchants.collision.connect(_on_collision)
 	Merchants.impact.connect(_on_impact)
 	ship.sank.connect(_on_sank)
@@ -117,7 +128,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -145,6 +156,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		ship.sail = maxi(0, ship.sail - 1)
 	elif event.is_action_pressed("interact") and not _near_port.is_empty():
 		_enter_port(_near_port)
+	elif event.is_action_pressed("fire_port") or event.is_action_pressed("fire_starboard"):
+		var side := "port" if event.is_action_pressed("fire_port") else "starboard"
+		var r := Combat.player_fire(side)
+		if r == "loading":
+			hud.message("The %s guns are still loading." % ("bow" if Combat.batteries(ship.type_id).has("bow") else side))
+		elif r == "no guns":
+			hud.message("This ship carries no guns.")
 	elif event.is_action_pressed("oars"):
 		if ship.toggle_oars():
 			hud.message("Oars out — row, row!" if ship.rowing else "Oars shipped.")
@@ -253,6 +271,42 @@ func _on_collision(a: String, b: String, closing: float, da: float, db: float, i
 		hud.message("Rammed a %s at speed! Timbers stove in (−%d); theirs took %d." % [other, int(round(ours)), int(round(theirs))])
 
 
+## A pirate fleet has turned on us.
+func _on_pirates_hunting(f: Dictionary) -> void:
+	var n := 0
+	for s in f.ships:
+		if s.state != "sinking": n += 1
+	hud.message("Pirates! %s %s bearing down on you!" % [Merchants.short_name(f), "is" if n == 1 else "are"])
+
+
+func _on_player_hit(damage: float, by: String) -> void:
+	_shake = maxf(_shake, 0.25)
+	ship.jolt(-ship.left() * (1.0 if randf() < 0.5 else -1.0), 4.0)
+	if Time.get_ticks_msec() / 1000.0 - _hit_msg_t > 4.0:
+		_hit_msg_t = Time.get_ticks_msec() / 1000.0
+		hud.message("Hit by %s! (−%d)" % [by if by != "" else "gunfire", int(round(damage))])
+
+
+## A coastal patrol near us signalled its port, which sent help.
+func _on_backup_called(patrol: Dictionary, help: Dictionary) -> void:
+	if (Merchants.lead_pos(patrol) as Vector2).distance_to(Vector2(ship.position.x, ship.position.z)) > 1500.0:
+		return
+	hud.message("The %s patrol signals for help — %s puts out %s." % [World.port_by_id(patrol.from).name, World.port_by_id(patrol.from).name, Merchants.short_name(help).to_lower()])
+
+
+## An NPC ship went down near us.
+func _on_npc_sunk(f: Dictionary, s: Dictionary, cause: String) -> void:
+	if (s.pos as Vector2).distance_to(Vector2(ship.position.x, ship.position.z)) > 900.0:
+		return
+	var role: String = f.get("role", "")
+	var who := "A merchant %s" % World.ships[s.type].name.to_lower()
+	if role == "pirate":
+		who = ("The pirate galleon" if f.get("bounty", false) else "A corsair %s" % World.ships[s.type].name.to_lower())
+	elif role == "patrol":
+		who = "A patrol %s" % World.ships[s.type].name.to_lower()
+	hud.message("%s goes down%s!" % [who, " under the guns" if cause == "gunfire" else ""])
+
+
 ## Hulls struck somewhere: splinters and spray where it happened (if it is near enough to see); a jolt and a
 ## shaking camera when one of them is ours.
 func _on_impact(at: Vector2, _normal: Vector2, closing: float, involves_player: bool) -> void:
@@ -279,7 +333,7 @@ func _on_sank() -> void:
 	ship.sail = 0
 	ship.rowing = false
 	var p := _nearest_settlement()
-	hud.message("Your ship is foundering! Her hull is stove in and she settles in the water.")
+	hud.message("Your ship has sunk! Her hull is stove in and she settles low in the water.")
 	hud.show_wreck(true, p.name)
 
 
@@ -306,6 +360,7 @@ func _rescue() -> void:
 	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
 		_place_wreck()
 		Game.ship_hp = -1.0
+		Game.crew_count = -1
 		Game.ship_type = "barca"
 		ship.configure("barca")
 		_make_lantern()
@@ -420,6 +475,44 @@ func _debug_tick() -> void:
 		print("HP p=(%.0f,%.0f) t=%d hp=%.0f/%.0f wrecked=%s y=%.2f spd=%.1f type=%s port=%s shake=%.2f" % [ship.position.x, ship.position.z, _frame, ship.hp, ship.max_hp, ship.wrecked, ship.position.y, ship.speed, ship.type_id, _current_port.get("id", ""), _shake])
 	if _debug.has("quitat") and _frame == int(_debug.quitat):
 		get_tree().quit()
+	if _debug.has("crew") and _frame == 2:
+		# --crew=N hands aboard (or N% with a trailing %)
+		var cs: String = _debug.crew
+		ship.set_crew_count(int(float(cs.trim_suffix("%")) * float(ship.stats.crew_max) / 100.0) if cs.ends_with("%") else int(cs))
+		print("CREW ", ship.crew_count, "/", ship.stats.crew_max, " shown ", ship.crew.sailors.filter(func(m): return m.get("aboard", true)).size(), "/", ship.crew.sailors.size(), " sailors, ", ship.crew.rowers.filter(func(m): return m.get("aboard", true)).size(), "/", ship.crew.rowers.size(), " rowers")
+	if _debug.has("crewkind") and _frame == 1:
+		# dress our own crew as corsairs (or merchants), to look at them up close: --crewkind=pirate|merchant
+		var o := {"rowers": true}
+		if _debug.crewkind == "pirate":
+			o.merge({"sailor": ["Corsair", "X"], "captain": ["CorsairCaptain", "K"], "parrot": true})
+		else:
+			o.merchant = true
+		var model: Node3D = ship.crew.get_parent()
+		ship.crew.queue_free()
+		ship.crew = preload("res://scripts/crew.gd").new()
+		model.add_child(ship.crew)
+		ship.crew.setup(ship, o)
+		ship.set_crew_count(ship.crew_count)
+	if _debug.has("pirate") and _frame == int(_debug.get("pirateat", "2")):
+		# --pirate=kind[,dist[,bearing]]: corsairs that many metres off (bearing from our bow, radians), after us
+		var pa := String(_debug.pirate).split(",")
+		var dist := float(pa[1]) if pa.size() > 1 else 260.0
+		var brg := float(pa[2]) if pa.size() > 2 else PI * 0.5
+		var hh := ship.heading + brg
+		var at := Vector2(ship.position.x, ship.position.z) + Vector2(-sin(hh), -cos(hh)) * dist
+		var ph := ship.heading + (float(pa[3]) if pa.size() > 3 else 0.0)
+		var pf := Merchants.debug_pirates_at(pa[0], at, ph, not _debug.has("pirateidle"))
+		print("PIRATES ", pa[0], " at ", at, " id ", pf.get("id", -1))
+	if _debug.has("fire") and _frame >= int(_debug.fire) and _frame % 60 == int(_debug.fire) % 60:
+		print("FIRE port ", Combat.player_fire("port"), " starboard ", Combat.player_fire("starboard"))
+	if _debug.has("combatlog") and _frame % 60 == 0:
+		var line := "COMBAT t=%d hp=%.0f shots=%s" % [_frame, ship.hp, str(Combat.log_counts)]
+		for f in Merchants.fleets:
+			if f.get("role", "") == "pirate" and f.mode != "prowl":
+				var hps := []
+				for sh in f.ships: hps.append("%s %.0f %s" % [sh.type, sh.hp, sh.state])
+				line += " | %s %s d=%.0f %s" % [f.kind, f.mode, (Merchants.lead_pos(f) as Vector2).distance_to(Vector2(ship.position.x, ship.position.z)), hps]
+		print(line)
 	if _debug.has("rescue") and _frame == int(_debug.rescue):
 		_rescue()
 	if _debug.has("crashfx") and _frame == int(_debug.get("frames", "90")) - int(_debug.get("fxlead", "3")):

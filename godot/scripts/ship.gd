@@ -33,6 +33,7 @@ var wind_rel := 0.0
 var docked := false
 var hp := 100.0               # hull durability left (data/ships.json hull_hp); repaired in port
 var max_hp := 100.0
+var crew_count := 0           # hands aboard (crew_min..crew_max in data/ships.json); the deck shows that share
 var wrecked := false          # hull stove in: she wallows low in the water, dead in the water, until rescued
 var placeholder := false      # every hull type has its own model now; kept for the HUD
 
@@ -95,6 +96,9 @@ func configure(id: String) -> void:
 	hp = Game.ship_hp if Game.ship_hp > 0.0 and Game.ship_type == id else max_hp
 	wrecked = false
 	_sink = 0.0
+	# a full complement for a new ship; the same hands if she is the ship we had
+	crew_count = Game.crew_count if Game.crew_count >= 0 and Game.ship_type == id else int(stats.crew_max)
+	Game.crew_count = crew_count
 	var path := model_path(id)
 	var model := get_node_or_null("Model") as Node3D
 	if model == null or model.scene_file_path != path or crew == null:
@@ -173,6 +177,15 @@ func _bind_model(model: Node3D) -> void:
 	crew = preload("res://scripts/crew.gd").new()
 	model.add_child(crew)
 	crew.setup(self)
+	set_crew_count(crew_count)
+
+
+## Set the number of hands aboard; the deck shows that share of the ship's full complement.
+func set_crew_count(n: int) -> void:
+	crew_count = clampi(n, 0, int(stats.crew_max))
+	Game.crew_count = crew_count
+	if crew:
+		crew.set_manning(float(crew_count) / maxf(1.0, float(stats.crew_max)))
 
 
 static func sail_efficiency(rig_type: String, rel: float) -> float:

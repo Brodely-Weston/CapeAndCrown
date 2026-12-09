@@ -203,4 +203,68 @@ tools/            content generators (Blender model script, terrain builder)
     settlement with a barca; the old ship stays where she sank (marked with a red cross on the minimap; merchant
     ships steer round her) and is recorded in `Game.wreck` for salvage later. Debug flags: `--wreck=frame`,
     `--rescue=frame`, `--ram=dist` (with `--fleet`), `--crashfx=speed [--crashland]`, `--hplog`, `--quitat=frame`.
+  - **1.16 — Pirates and gunnery:** six corsair fleets haunt the waters off Algiers, Oran, Safi, Asilah,
+    Cartagena, Málaga, Lagos, Palma and Las Palmas. They are small and quick: most often a lone barca, then barca pairs, bergantins and raiding pairs, a fusta alone or
+    with a consort, and rarely a squadron of three fustas. They prowl, size up every sail within 900 m by a
+    strength score (guns plus fighting men, times hull — corsairs carry full crews, merchants thin ones), and hunt
+    a lone ship or a weaker fleet, leaving alone anything that clearly outclasses them. Once engaged they fight to
+    the end (changed in 1.16c: they now flee). Galleys point
+    their bow guns at the prey and hold at gun range; sailing ships circle broadside-on. Merchants fire back, and
+    anyone you fire on fires back (pirates turn on you whatever the odds). **Gunnery** (Combat autoload): broadsides
+    for sailing hulls, bow guns for galleys, 210 m range, 9 s reload, hit chance by range and target size, 5 hull
+    points per ball. You fire with **Q** (port) and **E** (starboard); a galley fires her bow guns on either. The
+    HUD shows each battery loading. Smoke, muzzle flashes, balls in flight, splashes, splinters and procedural
+    cannon sounds (`tools/audio/build_combat_sounds.py`, delayed by distance). Corsairs fly a black flag with a red
+    hoist band (a game marking, not a period flag) and show on the minimap as black marks ringed in red, pulsing
+    while they chase. `godot/tests/pirates_test.gd` checks the fleet mix, odds and half an hour of sea. Debug:
+    `--pirate=kind[,dist[,bearing[,heading]]]`, `--pirateat=frame`, `--pirateidle`, `--fire=frame`, `--combatlog`.
+  - **1.16b — Safe coasts, coastal patrols, the pirate galleon:** pirates spotted prey at 500 m (800 m from 1.16d). Every port's
+    roads have a 900 m safe zone (750 m from 1.16d): only a lone corsair barca will start a chase inside it (never within 350 m of
+    the roads); stronger fleets won't, though once a chase is on they will follow a quarry that runs for the
+    coast. Corsairs keep out to sea by tier — lone barcas 950–1250 m from the nearest port, small raiders
+    1250–1600, fustas 1600–2000, the pirate galleon 2100–2600 — and give up a quarry that gets far enough ahead
+    (650 m for a barca up to 1300 m for the galleon). New: a rare **pirate galleon** (about 1 fleet in 100),
+    marked BOUNTY on its label and ringed in gold on the minimap, for the bounty system to come. **Coastal
+    patrols**: every port except villages and the corsair havens (Algiers, Oran, Safi) keeps one — two barcas, a
+    light caravel, a caravela redonda or a fusta — sailing a 600 m round off its roads and engaging any corsair
+    inside its 900 m watch; it won't chase beyond about 1.3 km. A patrol that is losing (odds under 0.8, or hull
+    under 55 %) signals its port once: the first wave is light (two barcas; a light caravel and barca from a
+    capital), a second or a desperate call brings a heavier ship (a caravela redonda; a royal war galley from a
+    capital). A port sends at most two waves per alarm, one every 4 minutes, its heavy ship at most every 15
+    minutes; the alarm resets after 15 quiet minutes. Reinforcements sail home and stand down afterwards; lost
+    patrols are replaced after a few minutes. Patrols treat you as a foe only if you fire on them. Knobs are at the
+    top of merchants.gd (SIGHT, SAFE_RADIUS, TIER_OFFSHORE, CHASE_LIMIT, PATROL_*, BACKUP_*).
+  - **1.16c — Pirates run, patrols pick their fights:** pirates now flee (PIRATES_MAY_FLEE on): in a fight when
+    the odds drop below 0.5, and at any time when a patrol is coming for them that they can't comfortably beat,
+    or a ship that outclasses them (you in a big ship, say) closes within 350 m. They run for open water away from
+    the coast until the pursuer is 650 m astern, then steer clear of it for four minutes. You get a message when
+    pirates run from you. The pirates' speed bonus is gone: they sail as fast as the same hull in anyone's hands,
+    so you and the patrols can run them down. Patrols no longer go after a lone corsair barca that is minding its
+    own business; they engage corsairs that are attacking someone, or stronger ones inside the safe zone.
+  - **1.16d — Sea lanes and raids:** pirates see 800 m again and chase up to 950–1500 m (by tier), and there are
+    now eight corsair fleets. Many merchant routes now keep a good offing: about half the routes have an offshore
+    variant that turns out to sea, beyond every patrol's watch, at most 70 % longer than the direct course (19 %
+    on average); long-haul fleets take it more often (60 %) than coastal traders (35 %). Corsairs lie in wait on
+    the lanes of fleets they could take (lone barcas may lurk closer in, but not within 550 m of a port).
+    Merchantmen sail deep-laden (12 % slower than the same hull in ballast), and their guns count for half in a
+    pirate's reckoning and reload 60 % slower in a fight — thin crews, no trained gunners. The safe zone and patrol
+    watch are now 750 m. In half an hour of simulated sea: 12 pirate attacks on merchants, 3 merchant ships taken,
+    patrols answering most raids near the coast.
+  - **1.17 — Crews for NPC ships:** every merchant, patrol and corsair ship within about 220 m of the camera now
+    carries a crew at its stations and a helmsman at the tiller or whipstaff, with the same animations as yours
+    (crews are taken off again past ~280 m, so distant traffic costs nothing). Merchant masters wear plain
+    coats in varied colours; patrols look like your own crew. Corsairs (crew.glb "Corsair", prefix X) have head
+    scarves, open vests, sashes, gold earrings, knee breeches and bare feet, in varied colours; the corsair
+    captain ("CorsairCaptain", K) commands each pirate fleet's flagship in a long crimson coat, plumed slouch
+    hat, eye patch and beard, with a green parrot on his right shoulder that cocks its head about and flaps now
+    and then (prop "Parrot" with Parrot_Head and wings). NPC galleys keep their oars run in, so they carry no
+    rowers. Rebuild the models with tools/blender/build_crew.py. Debug: `--crewkind=pirate|merchant` dresses
+    your own crew that way, for a close look.
+  - **1.17b — Crew numbers on deck:** ships now carry a number of hands (data/ships.json crew_min..crew_max): you
+    start with a full complement (`Ship.crew_count`, kept in `Game.crew_count`); merchantmen sail with thin crews
+    (10–45 % of the way from minimum to full), corsairs with 70–100 % of full, patrols 80–100 %. The deck shows
+    the same share of its people: with half the complement aboard, half the sailors and half the rowers, the
+    rowers on benches picked at random along the ship (empty benches hold their oars level, out of the stroke).
+    The captain is always aboard, and ships showing five people or fewer (the barca) always show them all.
+    Merchant crews now also count in the pirates' reckoning. Debug: `--crew=N` or `--crew=N%`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

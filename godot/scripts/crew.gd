@@ -19,7 +19,7 @@ const STATIONS := [
 	{"job": "coil", "a": Vector2(-0.9, 8.0), "face": PI},
 ]
 
-var ship: Node3D
+var ship: Object          # the player's Ship, or an NPC hull description (npc_ships.gd Hull)
 var captain: Dictionary = {}
 var sailors: Array = []
 var rowers: Array = []
@@ -30,6 +30,10 @@ var _deck_z0 := 0.0
 var _deck_dz := 0.25
 var _grip: Node3D
 var _stand_home := Vector3.ZERO
+var opts := {}            # NPC crews: {"captain": [root, prefix], "sailor": [root, prefix], "rowers": bool, "parrot": bool, "merchant": bool, "seed": int}
+var parrot: Dictionary = {}
+var manning := 1.0        # share of the ship's full complement aboard (see set_manning)
+const FULL_DECK := 5      # a ship showing this many people or fewer always shows them all
 
 
 func deck_height(z: float) -> float:
@@ -88,8 +92,11 @@ func _read_stations(model: Node3D) -> Array:
 	return list
 
 
-func setup(s: Node3D) -> void:
+## Man the ship. `s` is the player's Ship, or for NPC ships any object with type_id, tiller, whipstaff, beam,
+## rowing and stamina. `o` picks the outfits (see `opts`); the player's ship takes the defaults.
+func setup(s: Object, o := {}) -> void:
 	ship = s
+	opts = o
 	var model := get_parent() as Node3D
 	_read_deck_profile(model)
 	# captain at the helm
@@ -98,16 +105,26 @@ func setup(s: Node3D) -> void:
 	if stand:
 		pos = _model_pos(stand)
 	_stand_home = pos
-	captain = _spawn("Captain", "C")
+	var cap_kind: Array = opts.get("captain", ["Captain", "C"])
+	var sail_kind: Array = opts.get("sailor", ["Sailor", "S"])
+	captain = _spawn(cap_kind[0], cap_kind[1])
 	captain.node.position = pos
 	_grip = model.find_child("TillerGrip", true, false) as Node3D
 	# sailors at their stations
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1502 + hash(String(ship.get("type_id"))) % 1000
+	rng.seed = 1502 + hash(String(ship.get("type_id"))) % 1000 + int(opts.get("seed", 0))
+	if not opts.is_empty():
+		CharacterRig.dress(captain, rng, 1.0, opts.get("merchant", false))
+		CharacterRig.randomize_face(captain, rng)
+	if opts.get("parrot", false):
+		# the corsair captain's parrot, on his right shoulder
+		var pb := CharacterRig.attach(captain, "Parrot", "Torso", Vector3(0.155, 0.355, 0.015), Vector3(0, -0.2, 0))
+		parrot = {"body": pb, "head": pb.find_child("Parrot_Head", true, false), "wl": pb.find_child("Parrot_WingL", true, false),
+			"wr": pb.find_child("Parrot_WingR", true, false), "look": 0.0, "look_t": 0.0, "flap": 0.0, "flap_t": randf_range(3.0, 9.0)}
 	for st: Dictionary in _read_stations(model):
 		if not st.has("a"):
 			continue
-		var m := _spawn("Sailor", "S")
+		var m := _spawn(sail_kind[0], sail_kind[1])
 		m["job"] = st.job
 		m["a"] = st.a
 		m["b"] = st.get("b", st.a)
@@ -125,14 +142,17 @@ func setup(s: Node3D) -> void:
 			CharacterRig.attach(m, "Hammer", "ArmR", Vector3(0, -0.6, -0.02), Vector3(-1.2, 0, 0))
 		elif st.job == "carry":
 			m["crate"] = CharacterRig.attach(m, "Crate_Small", "Torso", Vector3(0, 0.22, -0.18), Vector3.ZERO)
+		m["rank"] = rng.randf()                            # who stays aboard when the crew is short (lowest first)
 		sailors.append(m)
 	# a rower on every bench, hands on the loom of his oar
+	if not opts.get("rowers", true):
+		return
 	for seat: Node3D in model.find_children("Rower_*", "", true, false):
 		var tag := String(seat.name).substr(6)            # "L_3"
 		var oar := model.find_child("Oar_" + tag, true, false) as Node3D
 		if oar == null:
 			continue
-		var m := _spawn("Sailor", "S")
+		var m := _spawn(sail_kind[0], sail_kind[1])
 		m["job"] = "row"
 		m["oar"] = oar
 		m["grip"] = oar.find_child("OarGrip_" + tag, true, false)
@@ -145,7 +165,30 @@ func setup(s: Node3D) -> void:
 		m["node"].rotation.y = PI                          # rowers face aft
 		CharacterRig.dress(m, rng, 0.25)
 		CharacterRig.randomize_face(m, rng)
+		m["rank"] = rng.randf()
 		rowers.append(m)
+
+
+## Show as many of the people aboard as the ship's crew can fill: with half her complement, half the sailors and
+## half the rowers (on benches picked at random along the ship). The captain is always aboard; a small ship
+## (FULL_DECK people or fewer) always shows everyone.
+func set_manning(frac: float) -> void:
+	manning = clampf(frac, 0.0, 1.0)
+	var total := 1 + sailors.size() + rowers.size()
+	var keep_s := sailors.size()
+	var keep_r := rowers.size()
+	if total > FULL_DECK:
+		var keep := clampi(roundi(total * manning), 1, total) - 1
+		keep_r = mini(roundi(rowers.size() * manning), keep)
+		keep_s = mini(keep - keep_r, sailors.size())
+		keep_r = mini(keep - keep_s, rowers.size())
+	for group: Array in [[sailors, keep_s], [rowers, keep_r]]:
+		var list: Array = (group[0] as Array).duplicate()
+		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.rank) < float(b.rank))
+		for k in list.size():
+			var m: Dictionary = list[k]
+			m.aboard = k < int(group[1])
+			(m.node as Node3D).visible = m.aboard
 
 
 func _spawn(root_name: String, prefix: String) -> Dictionary:
@@ -161,9 +204,12 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_animate_captain(delta)
+	if not parrot.is_empty():
+		_animate_parrot(delta)
 	CharacterRig.face_update(captain, delta, _t)
 	CharacterRig.cloth_update(captain)
 	for m in sailors:
+		if not m.get("aboard", true): continue
 		_animate_sailor(m, delta)
 		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if m.job == "haul" else "")
@@ -185,6 +231,10 @@ func _animate_rowers(delta: float) -> void:
 		var sweep := 0.0
 		var lift: float = m.level                  # oars held level between spells at the oar
 		var lean := 0.0
+		if not m.get("aboard", true):
+			# an empty bench: its oar is held level, out of the stroke
+			oar.rotation = oar.rotation.lerp(rest + Vector3(0.0, 0.0, lift), minf(1.0, delta * 10.0))
+			continue
 		if rowing:
 			sweep = -s * 0.38                       # blade forward (toward the bow) on the catch, aft on the drive
 			lift = 0.0 if c < 0.0 else 0.16 * c     # buried on the drive, lifted on the recovery
@@ -257,6 +307,29 @@ func _animate_captain(delta: float) -> void:
 	CharacterRig.pose(captain, Vector3.ZERO, Vector3.ZERO, s, -s, Vector3(0.08, -0.15, 0), Vector3(-0.05, look, 0), breathe * 0.5, 0.0, 0.0, 0.0, 0.0)
 	_aim_arm(captain, "ArmL", grip_end)
 	_aim_arm(captain, "ArmR", grip_mid)
+
+
+## The parrot bobs, cocks its head this way and that in sudden jerks, and now and then flaps to keep its balance.
+func _animate_parrot(delta: float) -> void:
+	var P := parrot
+	P.look_t = float(P.look_t) - delta
+	if float(P.look_t) <= 0.0:
+		P.look_t = randf_range(0.4, 2.2)
+		P.look = randf_range(-1.1, 1.1)
+		P.tilt = randf_range(-0.35, 0.35)
+	var head: Node3D = P.head
+	head.rotation.y = lerp_angle(head.rotation.y, float(P.look), minf(1.0, delta * 14.0))
+	head.rotation.z = lerp_angle(head.rotation.z, float(P.get("tilt", 0.0)), minf(1.0, delta * 10.0))
+	head.rotation.x = sin(_t * 3.1) * 0.08
+	P.flap_t = float(P.flap_t) - delta
+	if float(P.flap_t) <= 0.0:
+		P.flap_t = randf_range(4.0, 11.0)
+		P.flap = 1.2
+	P.flap = maxf(0.0, float(P.flap) - delta)
+	var beat := sin(_t * 28.0) * 0.9 * minf(1.0, float(P.flap)) if float(P.flap) > 0.0 else 0.0
+	(P.wl as Node3D).rotation.z = -0.15 - maxf(0.0, beat) - (0.5 if float(P.flap) > 0.0 else 0.0)
+	(P.wr as Node3D).rotation.z = 0.15 + maxf(0.0, beat) + (0.5 if float(P.flap) > 0.0 else 0.0)
+	(P.body as Node3D).position.y = 0.355 + absf(sin(_t * 1.6)) * 0.006
 
 
 func _walk(m: Dictionary, delta: float, speed: float) -> float:

@@ -2,7 +2,7 @@ class_name CharacterRig
 ## Shared helpers for the placeholder anime characters in crew.glb (rigid jointed parts, posed procedurally).
 ## Characters face -Z in Godot. Arms hang along -Y from the shoulder; rotation.x > 0 swings a limb forward,
 ## while for the torso and head rotation.x > 0 leans back / looks up (< 0 leans forward / looks down).
-## Models (root name / part prefix): Sailor S, Captain C, and the townsfolk Townsman M, Woman W, Boy B, Girl G.
+## Models (root name / part prefix): Sailor S, Captain C, Corsair X, CorsairCaptain K, and the townsfolk Townsman M, Woman W, Boy B, Girl G.
 ## Townsfolk have a <P>_Skirt (standing) and <P>_SkirtSit (draped over the thighs) that swap when they sit,
 ## so the legs never pass through a skirt or tunic. Legs bend at the knee (<P>_Shin* under <P>_Leg*), arms at the
 ## elbow (<P>_Fore* under <P>_Arm*). Garments and hair use a cloth shader that pushes them out of the way of
@@ -13,12 +13,12 @@ const CREW_SCENE := preload("res://assets/models/crew.glb")
 const PARTS := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR"]
 const TOON_CLOTH := preload("res://shaders/toon_cloth.gdshader")
 const OUTLINE_CLOTH := preload("res://shaders/outline_cloth.gdshader")
-const GIRTH := {"S": 1.0, "C": 1.0, "M": 1.0, "W": 0.9, "B": 0.74, "G": 0.72}
+const GIRTH := {"S": 1.0, "C": 1.0, "X": 1.0, "K": 1.0, "M": 1.0, "W": 0.9, "B": 0.74, "G": 0.72}
 
 ## How far each body type holds its arms away from its sides (radians), so hands clear skirts, coats and
 ## thighs, and how long a stride it takes relative to a man in hose (skirts take shorter steps).
-const ARM_OUT := {"S": 0.2, "C": 0.26, "M": 0.32, "B": 0.32, "W": 0.4, "G": 0.4}
-const STRIDE := {"S": 1.0, "C": 0.55, "M": 1.0, "B": 1.0, "W": 0.55, "G": 0.55}
+const ARM_OUT := {"S": 0.2, "C": 0.26, "X": 0.22, "K": 0.26, "M": 0.32, "B": 0.32, "W": 0.4, "G": 0.4}
+const STRIDE := {"S": 1.0, "X": 1.0, "K": 0.55, "C": 0.55, "M": 1.0, "B": 1.0, "W": 0.55, "G": 0.55}
 
 # sailors (ship crew and stevedores)
 const SHIRTS := [Color(0.92, 0.9, 0.84), Color(0.62, 0.30, 0.25), Color(0.30, 0.42, 0.55), Color(0.80, 0.72, 0.50), Color(0.45, 0.55, 0.40), Color(0.85, 0.85, 0.88), Color(0.55, 0.35, 0.55), Color(0.78, 0.55, 0.30)]
@@ -35,6 +35,13 @@ const T_SKIRT := [Color(0.62, 0.18, 0.15), Color(0.45, 0.30, 0.20), Color(0.25, 
 const T_BODICE := [Color(0.22, 0.20, 0.24), Color(0.40, 0.24, 0.18), Color(0.55, 0.16, 0.14), Color(0.30, 0.30, 0.36), Color(0.36, 0.30, 0.22)]
 const T_KERCHIEF := [Color(0.95, 0.94, 0.90), Color(0.93, 0.89, 0.78), Color(0.95, 0.94, 0.90), Color(0.80, 0.84, 0.90), Color(0.70, 0.30, 0.22)]
 const T_RIBBON := [Color(0.80, 0.20, 0.25), Color(0.25, 0.40, 0.70), Color(0.90, 0.75, 0.30), Color(0.40, 0.60, 0.35)]
+# corsairs and merchant captains
+const P_SHIRTS := [Color(0.88, 0.84, 0.74), Color(0.80, 0.72, 0.55), Color(0.70, 0.30, 0.25), Color(0.30, 0.30, 0.34), Color(0.92, 0.90, 0.86)]
+const P_VESTS := [Color(0.30, 0.22, 0.16), Color(0.18, 0.16, 0.16), Color(0.40, 0.12, 0.12), Color(0.22, 0.28, 0.22), Color(0.45, 0.35, 0.22)]
+const P_SCARVES := [Color(0.20, 0.20, 0.24), Color(0.72, 0.16, 0.14), Color(0.85, 0.70, 0.30), Color(0.25, 0.40, 0.62), Color(0.92, 0.90, 0.85)]
+const P_SASHES := [Color(0.72, 0.18, 0.14), Color(0.20, 0.30, 0.55), Color(0.85, 0.65, 0.25), Color(0.15, 0.14, 0.16)]
+const P_PANTS := [Color(0.40, 0.34, 0.26), Color(0.30, 0.28, 0.28), Color(0.55, 0.48, 0.38), Color(0.25, 0.22, 0.30)]
+const MERCHANT_COATS := [Color(0.30, 0.22, 0.16), Color(0.20, 0.28, 0.22), Color(0.40, 0.14, 0.14), Color(0.22, 0.22, 0.26), Color(0.45, 0.36, 0.22)]
 const T_SHOES := [Color(0.30, 0.20, 0.12), Color(0.22, 0.15, 0.10), Color(0.40, 0.28, 0.16)]
 
 
@@ -63,13 +70,13 @@ static func spawn(root_name: String, prefix: String) -> Dictionary:
 		(m.skirt_sit as Node3D).visible = false
 	# garments and hair that give way to the body (each character gets its own copies)
 	var legs_cloth: Array = [prefix + "_Skirt", prefix + "_SkirtSit"]
-	if prefix == "C":
-		legs_cloth.append("C_Hips")                      # the captain's long coat skirt
+	if prefix == "C" or prefix == "K":
+		legs_cloth.append(prefix + "_Hips")              # the captains' long coat skirts
 	for nm in legs_cloth:
 		var mi := node.find_child(nm, true, false) as MeshInstance3D
 		if mi:
 			_clothify(m, mi, range(mi.mesh.get_surface_count()), "legs")
-	for nm in ["W_Kerchief", "S_Bandana", "G_Ribbons"]:
+	for nm in ["W_Kerchief", "S_Bandana", "G_Ribbons", "X_Headscarf"]:
 		var mi := node.find_child(nm, true, false) as MeshInstance3D
 		if mi:
 			_clothify(m, mi, range(mi.mesh.get_surface_count()), "hair")
@@ -179,14 +186,23 @@ static func _pick(a: Array, rng: RandomNumberGenerator) -> Color:
 	return a[rng.randi() % a.size()]
 
 
-## Recolour a character so townsfolk look different from one another.
-static func dress(m: Dictionary, rng: RandomNumberGenerator, hat_chance := 0.5) -> void:
+## Recolour a character so townsfolk look different from one another. `merchant` gives a captain (C) a
+## merchant master's plain coat instead of the player's blue and gold.
+static func dress(m: Dictionary, rng: RandomNumberGenerator, hat_chance := 0.5, merchant := false) -> void:
 	var chosen := {}
 	match m.prefix:
 		"S", "C":
 			var pal := {"CrewShirt": SHIRTS, "CrewPants": PANTS, "CrewHair": HAIRS, "CrewBandana": BANDANAS, "CrewSkin": SKINS}
+			if m.prefix == "C" and merchant:
+				pal = {"CaptCoat": MERCHANT_COATS, "CaptHair": HAIRS, "CaptSkin": SKINS, "CaptSash": P_SASHES}
 			for key in pal:
 				chosen[key] = _pick(pal[key], rng)
+		"X":
+			var pal := {"PirShirt": P_SHIRTS, "PirCoat": P_VESTS, "PirPants": P_PANTS, "PirHair": HAIRS, "PirBandana": P_SCARVES, "PirSash": P_SASHES, "PirSkin": SKINS}
+			for key in pal:
+				chosen[key] = _pick(pal[key], rng)
+		"K":
+			chosen["PirCaptSkin"] = _pick(SKINS, rng)
 		_:
 			var k: String = m.prefix
 			var female := k == "W" or k == "G"
@@ -213,6 +229,8 @@ static func dress(m: Dictionary, rng: RandomNumberGenerator, hat_chance := 0.5) 
 	var hat := m.node.find_child(String(m.prefix) + "_Cap", true, false) as Node3D
 	if hat == null:
 		hat = m.node.find_child("S_Bandana", true, false) as Node3D
+	if hat == null:
+		hat = m.node.find_child("X_Headscarf", true, false) as Node3D
 	if hat:
 		hat.visible = rng.randf() < hat_chance
 

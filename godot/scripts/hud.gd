@@ -5,6 +5,7 @@ signal rescue_requested
 
 var ship: Ship
 var _wreck_panel: PanelContainer
+var _guns := {}              # "port"/"starboard" -> [Label, ProgressBar]
 var _wreck_text: Label
 var _lbl_heading: Label
 var _lbl_speed: Label
@@ -72,6 +73,23 @@ func _ready() -> void:
 		p.custom_minimum_size = Vector2(14, 22)
 		pips.add_child(p)
 		_pips.append(p)
+	var guns_box := _stat_box(row, "GUNS  Q / E")
+	var gh := HBoxContainer.new()
+	gh.add_theme_constant_override("separation", 6)
+	guns_box.add_child(gh)
+	for side in ["port", "starboard"]:
+		var gv := VBoxContainer.new()
+		gh.add_child(gv)
+		var gl := Label.new()
+		gl.add_theme_font_size_override("font_size", 12)
+		gl.add_theme_color_override("font_color", INK)
+		gv.add_child(gl)
+		var gb := ProgressBar.new()
+		gb.custom_minimum_size = Vector2(52, 8)
+		gb.show_percentage = false
+		gb.max_value = 1.0
+		gv.add_child(gb)
+		_guns[side] = [gl, gb]
 	_oars_box = _stat_box(row, "OARS  R")
 	_lbl_oars = Label.new()
 	_lbl_oars.add_theme_font_size_override("font_size", 15)
@@ -160,7 +178,7 @@ func _ready() -> void:
 	wv.add_theme_constant_override("separation", 10)
 	_wreck_panel.add_child(wv)
 	var wt := Label.new()
-	wt.text = "YOUR SHIP HAS FOUNDERED"
+	wt.text = "YOUR SHIP HAS SUNK"
 	wt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wt.add_theme_font_size_override("font_size", 22)
 	wt.add_theme_color_override("font_color", Color(1.0, 0.62, 0.5))
@@ -185,7 +203,7 @@ func _ready() -> void:
 	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var hl := Label.new()
-	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nF                    Enter port (inside the gold ring)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
 	hl.add_theme_font_size_override("font_size", 16)
 	hl.add_theme_color_override("font_color", INK)
 	_help.add_child(hl)
@@ -263,6 +281,20 @@ func _process(_delta: float) -> void:
 		_pips[i].color = Color(1, 1, 1, 0.15).lerp(INK, fill) if ship.sail > i else Color(1, 1, 1, 0.15).lerp(Color(INK, 0.6), fill)
 	_lbl_ship.text = "%s  ·  %s" % [ship.stats.name, World.ship_class_name(ship.type_id)]
 	_lbl_hull.text = "%d / %d" % [int(ceil(ship.hp)), int(ship.max_hp)]
+	var bat := Combat.batteries(ship.type_id)
+	for side in _guns:
+		var battery: String = "bow" if bat.has("bow") else side
+		var n := int(bat.get(battery, 0))
+		var gl: Label = _guns[side][0]
+		var gb: ProgressBar = _guns[side][1]
+		if n == 0:
+			gl.text = "—"
+			gb.value = 0.0
+			continue
+		var r := Combat.player_ready(battery)
+		var nm := "Bow" if battery == "bow" else ("Port" if side == "port" else "Stbd")
+		gl.text = "%s %d%s" % [nm, n, " ✓" if r >= 1.0 else ""]
+		gb.value = r
 	_hull_bar.max_value = ship.max_hp
 	_hull_bar.value = ship.hp
 	_oars_box.visible = ship.oar_speed > 0.0
@@ -320,7 +352,23 @@ func _draw_minimap() -> void:
 			var flh := Merchants.lead_heading(fl)
 			var hd := Vector2(-sin(flh), -cos(flh))
 			var hr := Vector2(-hd.y, hd.x)
-			_minimap.draw_colored_polygon(PackedVector2Array([fq + hd * 5, fq - hd * 4 + hr * 3, fq - hd * 4 - hr * 3]), col)
+			var tri := PackedVector2Array([fq + hd * 5, fq - hd * 4 + hr * 3, fq - hd * 4 - hr * 3])
+			if fl.get("role", "") == "pirate":
+				# corsairs: a black mark ringed in red, larger, and pulsing while they chase or fight
+				var big := 1.5 + (0.35 * sin(Time.get_ticks_msec() / 150.0) if fl.mode != "prowl" else 0.0)
+				tri = PackedVector2Array([fq + hd * 5 * big, fq - hd * 4 * big + hr * 3 * big, fq - hd * 4 * big - hr * 3 * big])
+				_minimap.draw_colored_polygon(tri, Color(0.08, 0.07, 0.07))
+				tri.append(tri[0])
+				_minimap.draw_polyline(tri, Color(1.0, 0.25, 0.2), 1.5)
+				if fl.get("bounty", false):
+					_minimap.draw_arc(fq, 9.0, 0.0, TAU, 20, Color(1.0, 0.8, 0.25), 1.5)
+			elif fl.get("role", "") == "patrol":
+				# coastal patrols: a small diamond in their nation's colour, outlined in blue
+				var dia := PackedVector2Array([fq + hd * 5, fq + hr * 4, fq - hd * 5, fq - hr * 4, fq + hd * 5])
+				_minimap.draw_colored_polygon(dia.slice(0, 4), col)
+				_minimap.draw_polyline(dia, Color(0.35, 0.6, 1.0), 1.2)
+			else:
+				_minimap.draw_colored_polygon(tri, col)
 	# where our old ship foundered
 	if not Game.wreck.is_empty():
 		var wp: Vector2 = Game.wreck.pos

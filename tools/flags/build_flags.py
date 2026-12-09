@@ -170,4 +170,14 @@ def maghreb():
     save('maghreb.png', a, w, h)
 
 
-royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb()
+def pirate():
+    """Corsairs (game marking, not a period flag): a black field with a red band at the hoist, so a rover's sails
+    read differently at a glance from the plain red of the Maghrebi kingdoms' honest ships."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.07, 0.06, 0.06])
+    a[xx < w * 0.28] = RED * 0.9
+    save('pirate.png', a, w, h)
+
+
+royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()

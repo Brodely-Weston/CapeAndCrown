@@ -1,16 +1,28 @@
 extends Node3D
-## Draws the merchant fleets simulated by the Merchants autoload: a ship model for every ship of each fleet near
+## Draws the NPC fleets (merchants and pirates) simulated by the Merchants autoload: a ship model for every ship of each fleet near
 ## the camera, riding the waves, sails set and braced to the wind (furled at anchor), flying its nation's colours,
 ## with a label over the leader when you come close. Ships far away are not drawn.
 
 const DRAW_DIST := 2600.0
 const ROPE_DIST := 350.0
 const LABEL_DIST := 420.0
+const CREW_DIST := 220.0         # crews are put aboard ships this close to the camera (and taken off beyond +60 m)
+
+
+## What the crew script needs to know of an NPC ship (the player's Ship has the same properties).
+class Hull extends RefCounted:
+	var type_id := ""
+	var tiller: Node3D
+	var whipstaff: Node3D
+	var beam := 4.0
+	var rowing := false
+	var stamina := 1.0
 const FLAGS := {
 	"Castile": preload("res://assets/textures/flags/castile.png"),
 	"Aragon": preload("res://assets/textures/flags/aragon.png"),
 	"Morocco": preload("res://assets/textures/flags/maghreb.png"),
 	"Tlemcen": preload("res://assets/textures/flags/maghreb.png"),
+	"Corsairs": preload("res://assets/textures/flags/pirate.png"),
 }
 
 var camera: Camera3D
@@ -41,6 +53,7 @@ func _process(delta: float) -> void:
 			if not _ships.has(uid):
 				_ships[uid] = _make_ship(pose[4], f.nation)
 			_pose_ship(_ships[uid], p, pose[1], pose[5], float(pose[2]), w, delta, cam)
+			_man(_ships[uid], f, uid, p.distance_to(cam2))
 		seen_f[f.id] = true
 		if not _labels.has(f.id):
 			_labels[f.id] = _make_label()
@@ -57,6 +70,43 @@ func _process(delta: float) -> void:
 		if not seen_f.has(id):
 			(_labels[id] as Node3D).queue_free()
 			_labels.erase(id)
+
+
+## Put a crew aboard a ship near the camera, or take it off one that has drawn away: merchant masters in plain
+## coats with sailors, patrols like the player's own, and corsairs (the fleet's flagship carrying their captain
+## with his parrot).
+func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
+	var crew: Node3D = v.get("crew")
+	if crew and dist > CREW_DIST + 60.0:
+		crew.queue_free()
+		v.crew = null
+		return
+	if crew or dist > CREW_DIST:
+		return
+	var role: String = f.get("role", "trade")
+	var flagship: bool = not (f.ships as Array).is_empty() and int(f.ships[0].uid) == uid
+	var o := {"rowers": false, "seed": uid}
+	match role:
+		"pirate":
+			o.sailor = ["Corsair", "X"]
+			o.captain = ["CorsairCaptain", "K"] if flagship else ["Corsair", "X"]
+			o.parrot = flagship
+		"trade":
+			o.merchant = true
+	var h := Hull.new()
+	h.type_id = v.type
+	h.tiller = (v.model as Node3D).find_child("Tiller", true, false)
+	h.whipstaff = (v.model as Node3D).find_child("Whipstaff", true, false)
+	h.beam = float(v.beam)
+	crew = preload("res://scripts/crew.gd").new()
+	(v.model as Node3D).add_child(crew)
+	crew.setup(h, o)
+	v.crew = crew
+	# as many hands on deck as she has aboard
+	var st: Dictionary = World.ships[v.type]
+	for s in f.ships:
+		if int(s.uid) == uid:
+			crew.set_manning(float(s.get("crew", st.crew_max)) / maxf(1.0, float(st.crew_max)))
 
 
 func _make_label() -> Label3D:

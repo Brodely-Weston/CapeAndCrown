@@ -15,6 +15,7 @@ func _initialize() -> void:
 	var hits: Array = []
 	M.collision.connect(func(a, b, closing, da, db, pl): hits.append([a, b, closing, da, db]))
 	var aground := 0
+	var land_by := {}
 	var overlaps := 0
 	var routes := {}
 	var t0 := Time.get_ticks_msec()
@@ -26,7 +27,10 @@ func _initialize() -> void:
 				routes[f.from + ">" + f.to] = true
 				for s in f.ships:
 					if s.state == "sinking": continue
-					if W.height_at(s.pos.x, s.pos.y) > -0.5: aground += 1
+					if W.height_at(s.pos.x, s.pos.y) > -0.5:
+						aground += 1
+						var lk := "%s %s %s @%d,%d" % [f.get("role", "trade"), f.get("kind"), f.get("mode", f.state), int(s.pos.x / 100) * 100, int(s.pos.y / 100) * 100]
+						land_by[lk] = land_by.get(lk, 0) + 1
 					all.append(s)
 			for a in all.size():
 				for b in range(a + 1, all.size()):
@@ -37,6 +41,10 @@ func _initialize() -> void:
 	for f in M.fleets: detours += int(f.detours)
 	print("after 3600 s: arrivals %d, routes %d, collisions %d, sunk %d, detours %d, samples over land %d, overlapping hulls %d (sim %.2f ms/step)" % [M.arrivals, routes.size(), M.collisions, M.sunk, detours, aground, overlaps, float(ms) / 7200.0])
 	print("collisions by kind: ", M.collision_log)
+	print("over land by: ", land_by)
+	var dets := {}
+	for f in M.fleets: dets[f.get("role", "trade")] = dets.get(f.get("role", "trade"), 0) + int(f.detours)
+	print("detours by role: ", dets)
 	print("detours by cause: ", M.detour_log)
 	var hard := 0
 	var mx := 0.0

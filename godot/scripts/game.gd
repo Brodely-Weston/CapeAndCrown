@@ -3,6 +3,7 @@ extends Node
 
 var ship_type := ""            # the player's current ship type ("" = default)
 var ship_hp := -1.0            # the player's hull durability, carried between scenes (-1 = undamaged)
+var crew_count := -1           # hands aboard the player's ship (-1: not set yet, a full complement)
 var wreck: Dictionary = {}     # the player's foundered ship, left where she sank: {type, pos, heading, port}
 var port_id := "lisbon"        # the port the player is in or last visited
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
