@@ -46,6 +46,9 @@ slope), and empties `<Key>_Zone` (scale = half size of the room), `<Key>_Sign`, 
 `Moor_n_<shipType>`, `Edge_n_A/B`, `Spawn_Pier`, `Exit_Pier`, `Ship_Berth`.
 Building keys: Palace, Shipyard, Guild, Market, Tavern, Inn, Church, Outfitter, Bank; townhouses are Home00…Home35.
 
+## `audio/build_weather_sounds.py` — rain, wind and thunder
+Synthesises `godot/assets/audio/rain_loop.wav`, `wind_loop.wav` and `thunder_0..2.wav` (plain Python + numpy).
+
 ## `terrain/build_terrain.py` — heightmap, coast distance and ports
 Turns the coastline polygons in `terrain/land.json` into `godot/data/terrain.dat` (height + coast distance)
 and places each port's town and dock (`godot/data/ports.json`, from `terrain/ports_src.json`).

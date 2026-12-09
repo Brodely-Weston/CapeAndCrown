@@ -32,9 +32,6 @@ const BUILDINGS := {
 }
 const NO_OUTLINE := ["Ground", "Water", "Quay", "Pier", "Backdrop", "CityWall"]
 
-const SKY_DAY := [Color(0.22, 0.48, 0.86), Color(0.74, 0.86, 0.95)]
-const SKY_DUSK := [Color(0.28, 0.32, 0.60), Color(0.98, 0.62, 0.40)]
-const SKY_NIGHT := [Color(0.02, 0.04, 0.10), Color(0.07, 0.10, 0.18)]
 
 @onready var player: CharacterBody3D = $Player
 @onready var cam_rig := $CameraRig
@@ -57,6 +54,9 @@ var _near_is_keeper := false
 var _at_exit := false
 var _t := 0.0
 var _sky_t := 0.0
+var _flashing := false
+var fx: WeatherFX
+var _water_mats: Array = []
 var _debug := {}
 var _frame := 0
 var _leaving := false
@@ -85,6 +85,14 @@ func _ready() -> void:
 	folk.setup(town, nav, keeper_titles, Game.minutes)
 	if _debug.has("walkfast"):
 		folk.speed_mul = float(_debug.walkfast)
+	var port := World.port_by_id(Game.port_id if Game.port_id != "" else "lisbon")
+	var port_pos := Vector2(port.dock[0], port.dock[1]) if port.has("dock") else Weather.focus
+	Weather.focus = port_pos
+	fx = WeatherFX.new()
+	add_child(fx)
+	fx.setup(cam_rig.cam, true, port_pos)
+	if _debug.has("weather"):
+		Weather.force(int(_debug.weather))
 	hud.banner("Lisbon")
 	if Game.arrival == "start" and not _debug.has("hidehud"):
 		# a new game begins ashore in Lisbon, beside your ship
@@ -120,6 +128,7 @@ func _prepare_model() -> void:
 			wm.set_shader_parameter("normal_tex", load("res://assets/textures/ocean_normal.png"))
 			mi.material_override = wm
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_water_mats.append(wm)
 			continue
 		for prefix in NO_OUTLINE:
 			if nm.begins_with(prefix):
@@ -284,41 +293,28 @@ func _bake_navigation() -> RID:
 
 
 # ------------------------------------------------------------------ day and night
+## Day/night from the shared game clock and the weather over this port (the same Weather the sea uses).
 func _apply_time(force := false) -> void:
-	var h := Game.minutes / 60.0
-	var elev := -12.0
-	if h > 5.6 and h < 20.4:
-		elev = sin(PI * (h - 5.6) / 14.8) * 62.0
-	var day := smoothstep(-4.0, 10.0, elev)
-	var dusk := clampf(1.0 - absf(elev - 3.0) / 13.0, 0.0, 1.0)
-	if elev > -4.0:
-		sun.rotation_degrees = Vector3(-maxf(elev, 3.0), lerpf(105.0, -105.0, (h - 5.6) / 14.8), 0.0)
-		sun.light_color = Color(1.0, 0.97, 0.9).lerp(Color(1.0, 0.6, 0.36), dusk)
-		sun.light_energy = lerpf(0.15, 1.1, day)
-	else:
-		sun.rotation_degrees = Vector3(-48.0, 210.0, 0.0)             # moonlight
-		sun.light_color = Color(0.55, 0.66, 0.95)
-		sun.light_energy = 0.16
-	env.ambient_light_energy = lerpf(0.34, 0.95, day)
-	env.ambient_light_color = Color(0.36, 0.44, 0.66).lerp(Color(0.80, 0.80, 0.84), day)
-	var night := 1.0 - day
-	RenderingServer.global_shader_parameter_set("daylight", day)
+	var w := Weather.local
+	var gloom := Weather.gloom(w)
+	_sky_t -= 1.0
+	var flashing := fx.flash > 0.01
+	var sky_now := force or _sky_t <= 0.0 or flashing != _flashing
+	if sky_now:
+		_sky_t = 30.0                                                    # the sky is re-rendered only every ~30 frames
+	_flashing = flashing
+	var L := SkyCycle.apply(sun, env, Game.minutes, gloom, fx.flash, sky_now)
+	var day: float = L.day
+	fx.day = day
+	for wm: ShaderMaterial in _water_mats:
+		wm.set_shader_parameter("chop", Weather.sea_state(w))
+	env.fog_density = 0.0005 * (1.0 + 6.0 * Weather.rain_amount(w) + 1.5 * gloom)
+	var night := clampf(1.0 - day + gloom * 0.35, 0.0, 1.0)
 	for l in lamps:
 		l.light_energy = night * 1.7
 		l.visible = night > 0.05
 	for l in room_lights:
 		l.light_energy = float(l.get_meta("base")) * (0.7 + night * 0.9)
-	_sky_t -= 1.0
-	if force or _sky_t <= 0.0:
-		_sky_t = 30.0                                                    # the sky is re-rendered only every ~30 frames
-		var sm := env.sky.sky_material as ProceduralSkyMaterial
-		var top: Color = SKY_NIGHT[0].lerp(SKY_DAY[0], day).lerp(SKY_DUSK[0], dusk * 0.6)
-		var hor: Color = SKY_NIGHT[1].lerp(SKY_DAY[1], day).lerp(SKY_DUSK[1], dusk * 0.8)
-		sm.sky_top_color = top
-		sm.sky_horizon_color = hor
-		sm.ground_horizon_color = hor
-		sm.ground_bottom_color = top.darkened(0.3)
-		env.fog_light_color = hor
 
 
 # ------------------------------------------------------------------ play
@@ -410,7 +406,8 @@ func _process(delta: float) -> void:
 		hud.set_prompt("F  —  Board your ship")
 	else:
 		hud.set_prompt("")
-	hud.set_place("Lisbon", "Ribeira district  ·  %s  %s" % [Game.clock_text(), Game.period()])
+	hud.set_place("Lisbon", "Ribeira district  ·  %s  %s  ·  %s" % [Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
+	fx.indoors = inside != ""
 	hud.minimap.player_pos = Vector2(p.x, p.z)
 	hud.minimap.player_dir = player.facing()
 	for s in ships:

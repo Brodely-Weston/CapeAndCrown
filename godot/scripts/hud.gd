@@ -7,6 +7,7 @@ var _lbl_speed: Label
 var _lbl_wind: Label
 var _lbl_pos: Label
 var _lbl_ship: Label
+var _lbl_weather: Label
 var _helm: Control
 var _oars_box: VBoxContainer
 var _lbl_oars: Label
@@ -108,6 +109,10 @@ func _ready() -> void:
 	_lbl_pos.add_theme_font_size_override("font_size", 13)
 	_lbl_pos.add_theme_color_override("font_color", GOLD)
 	tlv.add_child(_lbl_pos)
+	_lbl_weather = Label.new()
+	_lbl_weather.add_theme_font_size_override("font_size", 13)
+	_lbl_weather.add_theme_color_override("font_color", INK)
+	tlv.add_child(_lbl_weather)
 	var hint := Label.new()
 	hint.text = "H — controls"
 	hint.add_theme_font_size_override("font_size", 13)
@@ -146,6 +151,10 @@ func _ready() -> void:
 
 func toggle_help() -> void:
 	_help.visible = not _help.visible
+
+
+func set_weather(text: String) -> void:
+	_lbl_weather.text = text
 
 
 func set_prompt(text: String) -> void:

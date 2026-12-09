@@ -14,7 +14,7 @@ const SHORE_K := TAU / 36.0
 const SHORE_W := 1.15
 
 var time := 0.0
-var storm := 0.0                       # 0 = fair weather ... 1 = full storm
+var storm := 0.0                       # sea state where the player is: 0 = calm ... 1 = full storm (set from Weather)
 var heights := PackedFloat32Array()    # terrain height per cell
 var coast := PackedFloat32Array()      # signed distance to coastline per cell (positive inland)
 var tw := 0
@@ -154,7 +154,7 @@ func wind_at(x: float, z: float) -> Vector2:
 		var trade := 0.75 * PI + sin(time * 0.01) * 0.4
 		dir = drift + angle_difference(drift, trade) * k
 		strength += 0.15 * k
-	return Vector2(dir, strength)
+	return Weather.modify_wind(Vector2(x, z), dir, strength - storm * 0.5)
 
 
 static func bearing_deg(angle: float) -> float:

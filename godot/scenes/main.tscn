@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ship.tscn" id="2_ship"]
@@ -44,6 +44,9 @@ fog_sky_affect = 0.25
 adjustment_enabled = true
 adjustment_saturation = 1.08
 
+[sub_resource type="PlaneMesh" id="EditorPlaceholder"]
+size = Vector2(0.01, 0.01)
+
 [sub_resource type="ShaderMaterial" id="OceanMat"]
 shader = ExtResource("8_ocean")
 
@@ -61,6 +64,7 @@ directional_shadow_mode = 1
 directional_shadow_max_distance = 260.0
 
 [node name="Ocean" type="MeshInstance3D" parent="."]
+mesh = SubResource("EditorPlaceholder")
 material_override = SubResource("OceanMat")
 script = ExtResource("9_oceanscript")
 cast_shadow = 0
@@ -75,6 +79,7 @@ script = ExtResource("7_towns")
 [node name="PlayerShip" parent="." instance=ExtResource("2_ship")]
 
 [node name="Wake" type="MeshInstance3D" parent="."]
+mesh = SubResource("EditorPlaceholder")
 script = ExtResource("10_wake")
 ship_path = NodePath("../PlayerShip")
 

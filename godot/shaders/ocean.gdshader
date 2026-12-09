@@ -16,6 +16,8 @@ uniform float wave_time = 0.0;
 uniform float storm : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 terrain_rect = vec4(0.0, -2700.0, 7512.0, 5712.0);
 uniform vec3 sun_dir = vec3(0.4, 0.8, 0.3);
+uniform float light_level = 1.0;      // day/night and cloud cover (the surface is unshaded, so it is lit here)
+uniform float glint = 1.0;            // sun glitter: none at night or under cloud
 uniform vec4 deep_color : source_color = vec4(0.04, 0.22, 0.45, 1.0);
 uniform vec4 mid_color : source_color = vec4(0.07, 0.40, 0.64, 1.0);
 uniform vec4 shallow_color : source_color = vec4(0.18, 0.70, 0.74, 1.0);
@@ -112,7 +114,7 @@ void fragment() {
 	col = mix(col, sky_color.rgb, fr * 0.6);
 	vec3 R = reflect(-normalize(sun_dir), n);
 	float sp = pow(max(dot(R, V), 0.0), 220.0);
-	col += vec3(1.0, 0.97, 0.9) * (smoothstep(0.25, 0.6, sp) * 0.8 + sp * 0.3);
+	col += vec3(1.0, 0.97, 0.9) * (smoothstep(0.25, 0.6, sp) * 0.8 + sp * 0.3) * glint;
 
 	// foam: breaking shore waves, swash at the waterline, storm whitecaps
 	float ft = texture(foam_tex, world_pos.xz / 7.0 + wave_time * vec2(0.012, 0.007)).r;
@@ -128,6 +130,9 @@ void fragment() {
 	foam *= on_map ? 1.0 : 0.0;
 	col = mix(col, foam_color.rgb, smoothstep(0.35, 0.65, foam) * 0.9);
 
-	ALBEDO = col;
+	// storms grey the sea: lower saturation as well as light
+	float g = 1.0 - glint;
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))), clamp(storm * 0.6 + g * 0.25, 0.0, 0.6));
+	ALBEDO = col * light_level;
 	ALPHA = 1.0;
 }

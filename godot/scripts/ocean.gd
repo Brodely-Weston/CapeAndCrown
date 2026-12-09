@@ -18,6 +18,13 @@ func _ready() -> void:
 	m.set_shader_parameter("foam_tex", load("res://assets/textures/foam_noise.png"))
 
 
+func set_light(level: float, sky: Color, glint: float) -> void:
+	var m: ShaderMaterial = material_override
+	m.set_shader_parameter("light_level", level)
+	m.set_shader_parameter("sky_color", sky)
+	m.set_shader_parameter("glint", glint)
+
+
 func follow(cam_pos: Vector3, sun_dir: Vector3) -> void:
 	global_position = Vector3(snappedf(cam_pos.x, SNAP), 0.0, snappedf(cam_pos.z, SNAP))
 	var m: ShaderMaterial = material_override

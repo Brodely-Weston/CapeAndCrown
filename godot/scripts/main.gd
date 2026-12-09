@@ -1,5 +1,6 @@
 extends Node3D
-## Sea game loop: a new game starts at sea off Lisbon; sail the coast, dock at ports, go ashore in Lisbon.
+## Sea game loop: sail the coast, dock at ports, go ashore in Lisbon. Day and night follow the shared game clock
+## (Game.minutes) and the weather (Weather autoload) is sampled where the ship is.
 
 @onready var ship: Ship = $PlayerShip
 @onready var rig := $CameraRig
@@ -15,11 +16,17 @@ var _current_port: Dictionary = {}
 var _stream_t := 0.0
 var _debug := {}
 var _frame := 0
+var fx: WeatherFX
+var _env: Environment
+var _cloud_mat: ShaderMaterial
+var _lantern: OmniLight3D
+var _sky_t := 0.0
+var _flashing := false
 
 
 func _ready() -> void:
 	_setup_input()
-	sun.rotation_degrees = Vector3(-46.0, 35.0, 0.0)
+	_env = $WorldEnvironment.environment
 	_make_clouds()
 	towns.build()
 	hud.ship = ship
@@ -28,7 +35,9 @@ func _ready() -> void:
 	port_screen.ship_selected.connect(_on_ship_selected)
 	port_screen.go_ashore.connect(_on_go_ashore)
 	RenderingServer.global_shader_parameter_set("cutaway_radius", 0.0)    # the town's see-through cone is off at sea
-	RenderingServer.global_shader_parameter_set("daylight", 1.0)
+	fx = WeatherFX.new()
+	add_child(fx)
+	fx.setup(rig.cam, false)
 	var lisbon := World.port_by_id(Game.port_id)
 	if lisbon.is_empty():
 		lisbon = World.port_by_id("lisbon")
@@ -45,6 +54,17 @@ func _ready() -> void:
 		ship.heading = float(v[2]) if v.size() > 2 else ship.heading
 	if _debug.has("wind"):
 		World.wind_base = ship.heading + float(_debug.wind)
+	_make_lantern()
+	Weather.focus = Vector2(ship.position.x, ship.position.z)
+	if _debug.has("weather"):
+		Weather.force(int(_debug.weather))
+		if _debug.has("stormahead") and not Weather.cells.is_empty():
+			# park the cell some way ahead of the bow, to look at it from outside
+			var f := ship.forward()
+			Weather.cells[0].pos = Weather.focus + Vector2(f.x, f.z) * float(_debug.stormahead)
+			Weather.local = Weather.intensity_at(Weather.focus)
+	World.storm = Weather.sea_state(Weather.local)
+	_update_sky(0.0, true)
 	terrain.update_around(ship.position, true)
 	if _debug.has("undock"):
 		ship.docked = false
@@ -120,6 +140,9 @@ func _process(delta: float) -> void:
 	elif not _debug.has("steer"):
 		ship.turn_input = 0.0 if port_screen.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
+	Weather.focus = Vector2(ship.position.x, ship.position.z)
+	World.storm = Weather.sea_state(Weather.local)
+	_update_sky(delta)
 	ocean.follow(cam.global_position, sun.global_transform.basis.z)
 	_stream_t -= delta
 	if _stream_t <= 0.0:
@@ -132,6 +155,7 @@ func _process(delta: float) -> void:
 				_near_port = p
 				break
 	hud.set_prompt("" if _near_port.is_empty() else "F  —  Dock at %s" % _near_port.name)
+	hud.set_weather("%s  %s  ·  %s" % [Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	_debug_tick()
 
 
@@ -160,7 +184,50 @@ func _on_ship_selected(id: String) -> void:
 	ship.configure(id)
 	Game.ship_type = id
 	ship.dock_at_port(_current_port)
+	_make_lantern()
 	hud.message("Now commanding: %s%s" % [ship.stats.name, " (stand-in model)" if ship.placeholder else ""])
+
+
+## Day/night from the shared game clock, greyed by the weather where the ship is; lightning flashes.
+func _update_sky(delta: float, force := false) -> void:
+	var w := Weather.local
+	var gloom := Weather.gloom(w)
+	_sky_t -= 1.0
+	var flashing := fx.flash > 0.01
+	var sky_now := force or _sky_t <= 0.0 or flashing != _flashing
+	if sky_now:
+		_sky_t = 20.0                 # the sky is re-rendered only every ~20 frames (and at each flash)
+	_flashing = flashing
+	var L := SkyCycle.apply(sun, _env, Game.minutes, gloom, fx.flash, sky_now, 35.0, 1.1)
+	var day: float = L.day
+	fx.day = day
+	var rain := Weather.rain_amount(w)
+	_env.fog_density = 0.0002 * (1.0 + 14.0 * rain + 3.0 * gloom)
+	ocean.set_light(lerpf(0.34, 1.0, day) * lerpf(1.0, 0.62, gloom) + fx.flash * 0.6, L.horizon, day * (1.0 - gloom))
+	var cc := Color(1, 1, 1).lerp(Color(0.36, 0.38, 0.42), gloom)
+	_cloud_mat.set_shader_parameter("albedo", cc)
+	_cloud_mat.set_shader_parameter("emission", Color(0.32, 0.36, 0.42) * lerpf(0.08, 1.0, day) * lerpf(1.0, 0.15, gloom) + Color(0.5, 0.55, 0.65) * fx.flash)
+	if _lantern:
+		var night := 1.0 - day
+		var dark := clampf(night + gloom * 0.6, 0.0, 1.0)
+		_lantern.visible = dark > 0.15
+		_lantern.light_energy = dark * 2.2
+
+
+## The stern lantern is lit after dark and in foul weather.
+func _make_lantern() -> void:
+	if _lantern:
+		_lantern.queue_free()
+	_lantern = OmniLight3D.new()
+	_lantern.light_color = Color(1.0, 0.72, 0.4)
+	_lantern.omni_range = 16.0
+	_lantern.shadow_enabled = false
+	ship.add_child(_lantern)
+	var stand := ship.find_child("HelmStand", true, false) as Node3D
+	var p := Vector3(0, 4.0, ship.length * 0.45)
+	if stand:
+		p = ship.to_local(stand.global_position) + Vector3(0, 2.6, 1.0)
+	_lantern.position = p
 
 
 func _make_clouds() -> void:
@@ -190,6 +257,7 @@ func _make_clouds() -> void:
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
+	_cloud_mat = mat
 
 
 # ---------------------------------------------------------------- developer tools
@@ -205,8 +273,11 @@ func _parse_debug_args() -> void:
 	if _debug.has("focus"):
 		var fo: PackedStringArray = String(_debug.focus).split(",")
 		rig.focus_offset = Vector3(float(fo[0]), float(fo[1]), float(fo[2]))
-	if _debug.has("storm"):
-		World.storm = float(_debug.storm)
+	if _debug.has("time"):
+		var hm: PackedStringArray = String(_debug.time).split(":")
+		Game.minutes = float(hm[0]) * 60.0 + (float(hm[1]) if hm.size() > 1 else 0.0)
+	if _debug.has("timescale"):
+		Game.time_scale = float(_debug.timescale)
 	if _debug.has("hidehud"):
 		hud.visible = false
 
@@ -226,6 +297,8 @@ func _debug_tick() -> void:
 		var f := _frame / 60.0
 		ship.turn_input = 1.0 if f > 10.0 and f < 11.0 else 0.0
 
+	if _debug.has("bolt") and _frame == int(_debug.get("frames", "90")) and not Weather.cells.is_empty():
+		Weather.lightning.emit(Weather.cells[0].pos + Vector2(420, 60), 1.0)
 	if _debug.has("shot") and _frame == int(_debug.get("frames", "90")):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_debug.shot)
