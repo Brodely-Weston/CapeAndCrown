@@ -267,4 +267,28 @@ tools/            content generators (Blender model script, terrain builder)
     rowers on benches picked at random along the ship (empty benches hold their oars level, out of the stroke).
     The captain is always aboard, and ships showing five people or fewer (the barca) always show them all.
     Merchant crews now also count in the pirates' reckoning. Debug: `--crew=N` or `--crew=N%`.
+  - **1.17c — Manning:** a ship needs at least 20 % of her full complement to make sail or man the oars (the
+    data's crew_min is now never below that). Between 20 % and 60 % she is short-handed: 75 % of her speed at
+    20 % rising to full at 60 %, and her guns take up to 1.5x as long to reload. From 60 % to 80 % she sails as
+    designed. Above 80 % hands to spare give up to +5 % speed and 10 % quicker reloads at a full complement. The
+    same rules apply to NPC ships (merchantmen now carry 30–75 % of the way from minimum to full crew). The HUD
+    shows your crew and whether you are short-handed, manned or well manned; trying to make sail or row with too
+    few hands tells you how many you need. Tuning: Ship.crew_effect.
+  - **1.18 — Crew types:** a crew is now a mix of hands (data/crew_types.json, scripts/crew_types.gd). Slaves are
+    bought cheaply (25 ducats) at the slave markets of the African settlements (Ceuta, Asilah, Safi, Algiers, Oran,
+    Las Palmas, Santa Cruz), never in taverns; they eat 60 % and drink 70 % of a sailor's rations but handle the
+    ship worst (−4 % speed, −15 % sail handling, −5 % turning, +15 % reload time, half a hand in a fight).
+    Novice sailors (60) are on the quay of every settlement in the largest numbers, with small penalties
+    (−1.5 % speed, −8 % sail handling, −2 % turning, +6 % reload). Experienced sailors (150) are the baseline;
+    veterans (320) give +3 % speed, +12 % sail handling, +4 % turning and 10 % quicker reloads. Both are hired only
+    in a capital's tavern, a few at a time (veterans 0–3). Stock changes daily. The ship's handling is the
+    head-weighted average of her crew's factors on top of the manning curve. Corsairs have their own grades
+    (recruits, corsairs, veterans: seamanship like novice / experienced / veteran sailors but better fighters),
+    not for hire — they will be taken by boarding later. Merchantmen carry mostly novices and experienced hands
+    with a few veterans and slaves (oared merchantmen mostly slaves at the oars); patrols are mostly
+    experienced; corsairs a mix of their grades (the stronger fleets more veterans). Crew quality also counts in
+    the pirates' reckoning. The port screen lists your crew by type with their daily rations and what they do to
+    the ship, lets you dismiss hands, and shows who can be signed on here today (free for now: no money yet).
+    New games start with 60 % novices and 40 % experienced. No wages yet; provisions come later.
+    `godot/tests/crew_test.gd` tabulates the effects (see the stage notes).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

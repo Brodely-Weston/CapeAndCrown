@@ -5,6 +5,8 @@ signal rescue_requested
 
 var ship: Ship
 var _wreck_panel: PanelContainer
+var _lbl_crew: Label
+var _lbl_crew_state: Label
 var _guns := {}              # "port"/"starboard" -> [Label, ProgressBar]
 var _wreck_text: Label
 var _lbl_heading: Label
@@ -59,6 +61,14 @@ func _ready() -> void:
 	_hull_bar.custom_minimum_size = Vector2(80, 8)
 	_hull_bar.show_percentage = false
 	hull_box.add_child(_hull_bar)
+	var crew_box := _stat_box(row, "CREW")
+	_lbl_crew = Label.new()
+	_lbl_crew.add_theme_font_size_override("font_size", 15)
+	_lbl_crew.add_theme_color_override("font_color", INK)
+	crew_box.add_child(_lbl_crew)
+	_lbl_crew_state = Label.new()
+	_lbl_crew_state.add_theme_font_size_override("font_size", 11)
+	crew_box.add_child(_lbl_crew_state)
 	var helm_box := _stat_box(row, "HELM  A / D")
 	_helm = Control.new()
 	_helm.custom_minimum_size = Vector2(120, 44)
@@ -281,6 +291,21 @@ func _process(_delta: float) -> void:
 		_pips[i].color = Color(1, 1, 1, 0.15).lerp(INK, fill) if ship.sail > i else Color(1, 1, 1, 0.15).lerp(Color(INK, 0.6), fill)
 	_lbl_ship.text = "%s  ·  %s" % [ship.stats.name, World.ship_class_name(ship.type_id)]
 	_lbl_hull.text = "%d / %d" % [int(ceil(ship.hp)), int(ship.max_hp)]
+	_lbl_crew.text = "%d / %d" % [ship.crew_count, int(ship.stats.crew_max)]
+	var frac := float(ship.crew_count) / maxf(1.0, float(ship.stats.crew_max))
+	var state := "Well manned +%d%%" % roundi((ship.crew_speed - 1.0) * 100.0)
+	var col := Color(0.55, 0.9, 0.55)
+	if ship.undermanned:
+		state = "Too few to sail"
+		col = Color(1.0, 0.45, 0.4)
+	elif frac < Ship.CREW_FULL:
+		state = "Short-handed −%d%%" % roundi((1.0 - ship.crew_speed) * 100.0)
+		col = Color(1.0, 0.75, 0.35)
+	elif frac <= Ship.CREW_WELL:
+		state = "Manned"
+		col = INK
+	_lbl_crew_state.text = state
+	_lbl_crew_state.add_theme_color_override("font_color", col)
 	var bat := Combat.batteries(ship.type_id)
 	for side in _guns:
 		var battery: String = "bow" if bat.has("bow") else side

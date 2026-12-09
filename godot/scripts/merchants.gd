@@ -202,7 +202,8 @@ func _make_fleet(kind: String, route: Array, n: int) -> Dictionary:
 		var sh := _new_ship(t)
 		sh.laden = LADEN
 		var stt: Dictionary = World.ships[t]
-		sh.crew = roundf(float(stt.crew_min) + (float(stt.crew_max) - float(stt.crew_min)) * _rng.randf_range(0.1, 0.45))   # thin crews
+		sh.crew = roundf(float(stt.crew_min) + (float(stt.crew_max) - float(stt.crew_min)) * _rng.randf_range(0.3, 0.75))   # thinner crews than a warship's
+		sh.mix = CrewTypes.make_mix(int(sh.crew), "trade_galley" if float(stt.oar_speed) > 0.0 and float(stt.crew_min) > 20.0 else "trade", _rng)
 		ships.append(sh)
 	var f := {"id": _next_id, "kind": kind, "nation": World.port_by_id(route[0]).nation, "from": route[0], "to": route[1],
 		"path": route[2], "seg": 1, "state": "sail", "wait": 0.0, "trail": [], "ships": ships, "scatter": 0.0,
@@ -441,7 +442,15 @@ func _vmax(s: Dictionary, w: Vector2, heading: float) -> float:
 	var rel := angle_difference(w.x, heading)
 	var eff := maxf(0.32, Ship.sail_efficiency(st.rig, rel))
 	var hurt := clampf(float(s.hp) / float(s.max_hp), 0.5, 1.0)
-	return float(st.speed) * eff * w.y * 0.82 * hurt * float(s.get("laden", 1.0))
+	return float(st.speed) * eff * w.y * 0.82 * hurt * float(s.get("laden", 1.0)) * float(manning(s).speed)
+
+
+## How well an NPC ship is manned (Ship.crew_effect of her crew over her full complement).
+func manning(s: Dictionary) -> Dictionary:
+	var st: Dictionary = World.ships[s.type]
+	if s.has("mix"):
+		return CrewTypes.effect(s.mix, float(st.crew_max))
+	return Ship.crew_effect(float(s.get("crew", st.crew_max)) / maxf(1.0, float(st.crew_max)))
 
 
 func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
@@ -1500,6 +1509,7 @@ func _new_pirate_fleet(kind := "") -> Dictionary:
 	for t in types:
 		var sh := _new_ship(t)
 		sh.crew = roundf(float(World.ships[t].crew_max) * _rng.randf_range(0.7, 1.0))
+		sh.mix = CrewTypes.make_mix(int(sh.crew), "pirate_strong" if int(PIRATE_KINDS[kind].tier) >= 2 else "pirate", _rng)
 		ships.append(sh)
 	var f := {"id": _next_id, "kind": kind, "nation": "Corsairs", "from": lair[0], "to": lair[0], "path": PackedVector2Array([centre, centre]),
 		"seg": 1, "state": "sail", "wait": 0.0, "trail": [], "ships": ships, "scatter": 0.0, "blocked": 0.0, "stuck": 0.0,
@@ -1625,7 +1635,10 @@ func _units_of_fleet(f: Dictionary) -> Array:
 	var out: Array = []
 	for s in f.ships:
 		if s.state == "sinking": continue
-		var u := _unit_from_stats(World.ships[s.type], f.get("role", "trade"), float(s.hp), float(s.get("crew", -1.0)))
+		var hands := float(s.get("crew", -1.0))
+		if hands >= 0.0 and s.has("mix"):
+			hands *= float(CrewTypes.mix_factors(s.mix).fight)      # corsairs and veterans count for more in a fight
+		var u := _unit_from_stats(World.ships[s.type], f.get("role", "trade"), float(s.hp), hands)
 		u.merge({"pos": s.pos, "heading": float(s.heading), "speed": float(s.speed), "L": float(s.L), "ref": s})
 		out.append(u)
 	return out
@@ -1635,7 +1648,7 @@ func _player_units() -> Array:
 	if player == null or not is_instance_valid(player) or player.wrecked or player.docked:
 		return []
 	var st: Dictionary = player.stats
-	return [{"guns": float(st.cannons), "crew": float(st.crew_min) + (float(st.crew_max) - float(st.crew_min)) * 0.5,
+	return [{"guns": float(st.cannons), "crew": float(player.crew_count) * float(CrewTypes.mix_factors(player.crew_mix).fight),
 		"hp": float(player.hp), "pos": Vector2(player.position.x, player.position.z), "heading": float(player.heading),
 		"speed": float(player.speed), "L": float(player.length), "ref": player}]
 
@@ -1936,6 +1949,7 @@ func _new_patrol(pid: String, kind := "", reinforce := false) -> Dictionary:
 	for t in K.ships:
 		var sh := _new_ship(t)
 		sh.crew = roundf(float(World.ships[t].crew_max) * _rng.randf_range(0.8, 1.0))
+		sh.mix = CrewTypes.make_mix(int(sh.crew), "patrol", _rng)
 		ships.append(sh)
 	var home := roads(p)
 	var f := {"id": _next_id, "kind": kind, "nation": p.nation, "from": pid, "to": pid, "path": PackedVector2Array([home, home]),

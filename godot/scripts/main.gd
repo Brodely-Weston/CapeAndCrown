@@ -36,6 +36,7 @@ func _ready() -> void:
 	towns.build()
 	hud.ship = ship
 	ship.ran_aground.connect(func(): hud.message("Ran aground! The hull grinds against the shallows."))
+	port_screen.ship = ship
 	port_screen.set_sail.connect(_on_set_sail)
 	port_screen.ship_selected.connect(_on_ship_selected)
 	port_screen.go_ashore.connect(_on_go_ashore)
@@ -151,6 +152,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_rescue()
 		return
 	if event.is_action_pressed("sail_up"):
+		if ship.undermanned:
+			hud.message("Too few hands to make sail: %d aboard, at least %d needed." % [ship.crew_count, ship.crew_to_sail()])
+			return
 		ship.sail = mini(3, ship.sail + 1)
 	elif event.is_action_pressed("sail_down"):
 		ship.sail = maxi(0, ship.sail - 1)
@@ -168,6 +172,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.message("Oars out — row, row!" if ship.rowing else "Oars shipped.")
 		elif ship.oar_speed <= 0.0:
 			hud.message("This ship has no oars.")
+		elif ship.undermanned:
+			hud.message("Too few hands to man the oars: %d aboard, at least %d needed." % [ship.crew_count, ship.crew_to_sail()])
 
 
 func _process(delta: float) -> void:
@@ -360,7 +366,7 @@ func _rescue() -> void:
 	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
 		_place_wreck()
 		Game.ship_hp = -1.0
-		Game.crew_count = -1
+		Game.crew_mix = {}
 		Game.ship_type = "barca"
 		ship.configure("barca")
 		_make_lantern()

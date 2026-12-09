@@ -34,6 +34,12 @@ var docked := false
 var hp := 100.0               # hull durability left (data/ships.json hull_hp); repaired in port
 var max_hp := 100.0
 var crew_count := 0           # hands aboard (crew_min..crew_max in data/ships.json); the deck shows that share
+var crew_mix: Dictionary = {}  # who they are: crew type id -> hands (data/crew_types.json); crew_count is their sum
+var crew_sail := 1.0          # how quickly sail is set or furled (crew skill)
+var crew_turn := 1.0          # how smartly she is put about (crew skill)
+var crew_speed := 1.0         # speed multiplier from how well she is manned (crew_effect)
+var crew_reload := 1.0        # gun reload time multiplier from manning and skill
+var undermanned := false      # fewer than CREW_TO_SAIL of her complement: she cannot make sail or row
 var wrecked := false          # hull stove in: she wallows low in the water, dead in the water, until rescued
 var placeholder := false      # every hull type has its own model now; kept for the HUD
 
@@ -97,8 +103,13 @@ func configure(id: String) -> void:
 	wrecked = false
 	_sink = 0.0
 	# a full complement for a new ship; the same hands if she is the ship we had
-	crew_count = Game.crew_count if Game.crew_count >= 0 and Game.ship_type == id else int(stats.crew_max)
-	Game.crew_count = crew_count
+	# a full complement (the starting mix) for a new ship; the same hands if she is the ship we had
+	if not Game.crew_mix.is_empty() and Game.ship_type == id:
+		crew_mix = Game.crew_mix.duplicate()
+	else:
+		crew_mix = CrewTypes.make_mix(int(stats.crew_max), "start")
+	crew_count = CrewTypes.count(crew_mix)
+	Game.crew_mix = crew_mix.duplicate()
 	var path := model_path(id)
 	var model := get_node_or_null("Model") as Node3D
 	if model == null or model.scene_file_path != path or crew == null:
@@ -177,15 +188,69 @@ func _bind_model(model: Node3D) -> void:
 	crew = preload("res://scripts/crew.gd").new()
 	model.add_child(crew)
 	crew.setup(self)
-	set_crew_count(crew_count)
+	set_crew_mix(crew_mix)
 
 
-## Set the number of hands aboard; the deck shows that share of the ship's full complement.
-func set_crew_count(n: int) -> void:
-	crew_count = clampi(n, 0, int(stats.crew_max))
-	Game.crew_count = crew_count
+## Manning, as a share of the full complement -> {speed, reload, can_sail}.
+## Under 20 % she cannot be sailed or rowed at all. From 20 % to 60 % she is short-handed: slower (75 % of her
+## speed at 20 %, rising to full at 60 %) and slow at the guns (reloads take 1.5x as long at 20 %). From 60 % to
+## 80 % she is properly manned. Above 80 % hands to spare make her a little smarter: up to +5 % speed and
+## reloads 10 % quicker with a full complement.
+const CREW_TO_SAIL := 0.2
+const CREW_FULL := 0.6
+const CREW_WELL := 0.8
+static func crew_effect(frac: float) -> Dictionary:
+	frac = clampf(frac, 0.0, 1.0)
+	if frac < CREW_TO_SAIL:
+		return {"speed": 0.0, "reload": 1.8, "can_sail": false}
+	if frac < CREW_FULL:
+		var u := (frac - CREW_TO_SAIL) / (CREW_FULL - CREW_TO_SAIL)
+		return {"speed": lerpf(0.75, 1.0, u), "reload": lerpf(1.5, 1.0, u), "can_sail": true}
+	if frac <= CREW_WELL:
+		return {"speed": 1.0, "reload": 1.0, "can_sail": true}
+	var v := (frac - CREW_WELL) / (1.0 - CREW_WELL)
+	return {"speed": lerpf(1.0, 1.05, v), "reload": lerpf(1.0, 0.9, v), "can_sail": true}
+
+
+## Hands needed to sail at all.
+func crew_to_sail() -> int:
+	return int(ceil(float(stats.crew_max) * CREW_TO_SAIL))
+
+
+## Set the hands aboard by type (crew type id -> number); capped at the full complement, least skilled dropped.
+## Manning (how many) and skill (who) together set speed, reloads, sail handling and turning (CrewTypes.effect);
+## the deck shows that share of the ship's full complement.
+func set_crew_mix(mix: Dictionary) -> void:
+	var m := mix.duplicate()
+	var over := CrewTypes.count(m) - int(stats.crew_max)
+	if over > 0:
+		m = CrewTypes.trim(m, over)
+	crew_mix = m
+	crew_count = CrewTypes.count(m)
+	Game.crew_mix = m.duplicate()
+	var e := CrewTypes.effect(m, float(stats.crew_max))
+	crew_speed = e.speed
+	crew_reload = e.reload
+	crew_sail = e.sail
+	crew_turn = e.turn
+	undermanned = not e.can_sail
+	if undermanned:
+		sail = 0
+		rowing = false
 	if crew:
 		crew.set_manning(float(crew_count) / maxf(1.0, float(stats.crew_max)))
+
+
+## Set the number of hands aboard (dropping the least skilled, or signing on novices, to reach it).
+func set_crew_count(n: int) -> void:
+	n = clampi(n, 0, int(stats.crew_max))
+	var cur := CrewTypes.count(crew_mix)
+	var m := crew_mix.duplicate()
+	if n < cur:
+		m = CrewTypes.trim(m, cur - n)
+	elif n > cur:
+		m["novice"] = int(m.get("novice", 0)) + n - cur
+	set_crew_mix(m)
 
 
 static func sail_efficiency(rig_type: String, rel: float) -> float:
@@ -219,7 +284,7 @@ func left() -> Vector3:
 
 
 func toggle_oars() -> bool:
-	if oar_speed <= 0.0 or docked:
+	if oar_speed <= 0.0 or docked or undermanned:
 		return false
 	rowing = not rowing
 	return true
@@ -255,7 +320,10 @@ func _physics_process(delta: float) -> void:
 
 func _move(delta: float, w: Vector2) -> void:
 	# the crew sets or furls sail gradually
-	sail_set = move_toward(sail_set, sail / 3.0, delta * float(stats.sail_rate))
+	if undermanned:
+		sail = 0
+		rowing = false
+	sail_set = move_toward(sail_set, sail / 3.0, delta * float(stats.sail_rate) * crew_sail)
 	var v_sail := max_speed * efficiency * sail_set * w.y
 	var v_oar := 0.0
 	if rowing:
@@ -263,7 +331,7 @@ func _move(delta: float, w: Vector2) -> void:
 		stamina = maxf(0.0, stamina - delta / float(stats.oar_endurance))
 	elif oar_speed > 0.0:
 		stamina = minf(1.0, stamina + delta / (float(stats.oar_endurance) * 0.6))
-	var target := maxf(v_sail, v_oar) + 0.25 * minf(v_sail, v_oar)
+	var target := (maxf(v_sail, v_oar) + 0.25 * minf(v_sail, v_oar)) * crew_speed
 	# momentum: heavier hulls gain and lose way more slowly
 	var rate := float(stats.accel) if target > speed else float(stats.accel) * 0.55
 	speed = lerpf(speed, target, 1.0 - exp(-rate * delta))
@@ -277,7 +345,7 @@ func _move(delta: float, w: Vector2) -> void:
 	var authority := clampf(absf(speed) / (0.35 * max_speed), 0.15, 1.0)
 	if rowing:
 		authority = maxf(authority, 0.8) * 1.25
-	var target_rate := rudder * float(stats.turn) * 0.45 * authority
+	var target_rate := rudder * float(stats.turn) * crew_turn * 0.45 * authority
 	var inertia := 1.5 / (1.0 + float(stats.tons) / 120.0)   # heavy hulls are slow to start (and stop) turning
 	if rowing:
 		inertia *= 1.6

@@ -60,7 +60,11 @@ static func battery_dir(battery: String, heading: float) -> Vector2:
 
 ## Fraction loaded (0..1) of one of the player's batteries.
 func player_ready(battery: String) -> float:
-	return clampf(1.0 - float(player_reload.get(battery, 0.0)) / RELOAD, 0.0, 1.0)
+	var full := RELOAD
+	var ship: Node3D = Merchants.player
+	if ship and is_instance_valid(ship):
+		full *= float(ship.crew_reload)
+	return clampf(1.0 - float(player_reload.get(battery, 0.0)) / full, 0.0, 1.0)
 
 
 ## The player fires a battery: "port" / "starboard" (a galley fires her bow guns on either). Returns a status word:
@@ -75,7 +79,7 @@ func player_fire(side: String) -> String:
 	var battery := "bow" if bat.has("bow") else side
 	if float(player_reload[battery]) > 0.0:
 		return "loading"
-	player_reload[battery] = RELOAD
+	player_reload[battery] = RELOAD * float(ship.crew_reload)
 	var me := _player_unit()
 	# aim: the nearest ship of anyone's inside the arc and range; otherwise the balls fly out to full range
 	var best: Dictionary = {}
@@ -135,7 +139,7 @@ func _process(delta: float) -> void:
 						best = e
 				if best.is_empty(): continue
 				# merchant crews are thin and no gunners: they load slowly
-				rl[battery] = RELOAD * _rng.randf_range(0.9, 1.25) * (MERCHANT_RELOAD if f.get("role", "trade") == "trade" else 1.0)
+				rl[battery] = RELOAD * _rng.randf_range(0.9, 1.25) * (MERCHANT_RELOAD if f.get("role", "trade") == "trade" else 1.0) * float(Merchants.manning(s).reload)
 				_fire(me, battery, int(bat[battery]), best)
 	# balls in flight
 	for k in range(shots.size() - 1, -1, -1):
