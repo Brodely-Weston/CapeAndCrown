@@ -214,6 +214,7 @@ func _process(delta: float) -> void:
 		if float(s.t) <= 0.0:
 			_sounds.remove_at(k)
 			var pl := AudioStreamPlayer3D.new()
+			pl.bus = "SFX"
 			pl.stream = s.stream
 			pl.unit_size = 45.0
 			pl.max_distance = FX_DIST + 400.0

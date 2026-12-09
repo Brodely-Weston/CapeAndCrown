@@ -60,6 +60,7 @@ var _water_mats: Array = []
 var _debug := {}
 var _frame := 0
 var _leaving := false
+var pause: CanvasLayer
 
 
 func _ready() -> void:
@@ -98,7 +99,22 @@ func _ready() -> void:
 	if Game.arrival == "start" and not _debug.has("hidehud"):
 		# a new game begins ashore in Lisbon, beside your ship
 		hud.show_dialog("Lisbon, 1502", "Your %s lies alongside the middle pier. Explore the town, then walk to the end of the pier and press F to board her and put to sea." % String(World.ships[Game.ship_type if Game.ship_type != "" else "barca"].name).to_lower())
+	if Game.arrival == "load" and Game.pending_load.has("pos"):
+		var lp: Array = Game.pending_load.pos
+		player.global_position = Vector3(float(lp[0]), float(lp[1]), float(lp[2]))
+		player.face(float(Game.pending_load.get("facing", 0.0)))
+		cam_rig.reset_view(player.facing())
+		if OS.has_environment("TW_PROFILE"):
+			print("TOWNLOAD at ", player.global_position, " facing ", player.facing())
+			if OS.has_environment("TW_QUIT_ON_LOAD"):
+				get_tree().quit.call_deferred()
 	Game.arrival = "in_town"
+	Game.pending_load = {}
+	pause = preload("res://scripts/ui/pause_menu.gd").new()
+	pause.host = self
+	add_child(pause)
+	Settings.changed.connect(_apply_settings)
+	_apply_settings()
 	_apply_debug_positions()
 	_apply_time(true)
 
@@ -331,8 +347,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		cam_rig.reset_view(player.facing())
 	elif event.is_action_pressed("cancel") and hud.dialog_open():
 		hud.hide_dialog()
+	elif event.is_action_pressed("cancel"):
+		pause.toggle()
 	elif event.is_action_pressed("interact"):
 		_interact()
+
+
+func save_state() -> Dictionary:
+	var p := player.global_position
+	return {"scene": "town", "pos": [p.x, p.y, p.z], "facing": player.facing()}
+
+
+func save_label() -> String:
+	return "Ashore in %s" % World.port_by_id(Game.port_id).get("name", "Lisbon")
+
+
+func notify(text: String) -> void:
+	hud.banner(text)
+
+
+func _apply_settings() -> void:
+	Settings.apply_lighting(env, sun, 100.0)
 
 
 func _interact() -> void:

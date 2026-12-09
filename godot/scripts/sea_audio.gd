@@ -18,6 +18,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	_bed = AudioStreamPlayer.new()
+	_bed.bus = "Ambience"
 	_bed.stream = Looping.loop(BED)
 	_bed.volume_db = -14.0
 	add_child(_bed)
@@ -46,6 +47,7 @@ func _process(delta: float) -> void:
 		k = (k + 1 + _rng.randi() % (WAVES.size() - 1)) % WAVES.size()
 	_last = k
 	var p := AudioStreamPlayer3D.new()
+	p.bus = "Ambience"
 	p.stream = WAVES[k]
 	p.unit_size = 18.0
 	p.max_distance = 400.0

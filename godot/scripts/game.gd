@@ -8,6 +8,8 @@ var crew_mix: Dictionary = {}  # the player's crew by type (data/crew_types.json
 var wreck: Dictionary = {}     # the player's foundered ship, left where she sank: {type, pos, heading, port}
 var port_id := "lisbon"        # the port the player is in or last visited
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
+var play_time := 0.0           # seconds played (saved with the game)
+var pending_load: Dictionary = {}  # the scene state of a save being loaded (read by the scene on arrival "load")
 var debug_trips := 0           # used by the --roundtrip test flag
 
 ## Time of day, in minutes after midnight. One real second = one game minute (a day lasts 24 real minutes).
@@ -17,6 +19,21 @@ var time_scale := 1.0
 
 func _process(delta: float) -> void:
 	minutes = fposmod(minutes + delta * time_scale, 1440.0)
+	play_time += delta
+
+
+## A fresh game: the player's own state back to the start (the sea's traffic carries on as it is).
+func new_game() -> void:
+	ship_type = ""
+	ship_hp = -1.0
+	crew_mix = {}
+	crew_taken = {}
+	wreck = {}
+	port_id = "lisbon"
+	arrival = "start"
+	minutes = 8.0 * 60.0
+	play_time = 0.0
+	pending_load = {}
 
 
 func clock_text() -> String:

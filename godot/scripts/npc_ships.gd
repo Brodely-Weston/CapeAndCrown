@@ -3,7 +3,7 @@ extends Node3D
 ## the camera, riding the waves, sails set and braced to the wind (furled at anchor), flying its nation's colours,
 ## with a label over the leader when you come close. Ships far away are not drawn.
 
-const DRAW_DIST := 2600.0
+var DRAW_DIST := 2600.0       # from the view-distance setting (Settings.view("ships"))
 const ROPE_DIST := 350.0
 const LABEL_DIST := 420.0
 const CREW_DIST := 220.0         # crews are put aboard ships this close to the camera (and taken off beyond +60 m)
@@ -32,6 +32,7 @@ var _t := 0.0
 
 
 func _process(delta: float) -> void:
+	DRAW_DIST = Settings.view("ships")
 	if camera == null or not Merchants.ready_done:
 		return
 	_t += delta

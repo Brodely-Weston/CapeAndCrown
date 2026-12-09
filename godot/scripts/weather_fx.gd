@@ -52,6 +52,7 @@ func setup(cam: Camera3D, in_town: bool, world_origin := Vector2.ZERO) -> void:
 
 func _loop(stream: AudioStreamWAV) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
+	p.bus = "Ambience"
 	p.stream = Looping.loop(stream)
 	p.volume_db = -80.0
 	add_child(p)
@@ -123,7 +124,7 @@ func _process(delta: float) -> void:
 	_rain_mat.direction = Vector3(wv.x * 0.18, -1.0, wv.y * 0.18).normalized()
 	var show := rain > 0.01 and not (indoors and town_mode)
 	_rain.emitting = show
-	_rain.amount_ratio = clampf(rain, 0.05, 1.0)
+	_rain.amount_ratio = clampf(rain, 0.05, 1.0) * Settings.weather_particles()
 	_rain_snd.volume_db = linear_to_db(maxf(0.0001, rain * (0.35 if indoors else 1.0))) - 4.0
 	wind_level = wind.y
 	var gale := smoothstep(0.9, 1.9, wind.y)
@@ -333,6 +334,7 @@ func _update_lightning(delta: float, _cam: Vector3) -> void:
 		th.t -= delta
 		if th.t <= 0.0:
 			var p := AudioStreamPlayer.new()
+			p.bus = "SFX"
 			var far: float = float(th.dist)
 			# a sharp crack only close by; distant thunder is the soft rolling rumble, deeper in pitch
 			p.stream = THUNDER[_rng.randi() % 2] if far < 1500.0 else THUNDER[2]

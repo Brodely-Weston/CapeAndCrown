@@ -54,6 +54,15 @@ func update_around(p: Vector3, sync := false) -> void:
 			_chunks.erase(key)
 
 
+## Rebuild every chunk (after a quality setting that changes them).
+func rebuild(p: Vector3) -> void:
+	for key in _chunks.keys():
+		if _chunks[key]:
+			_chunks[key].queue_free()
+	_chunks.clear()
+	update_around(p, true)
+
+
 func _h(ix: int, iz: int) -> float:
 	return World.heights[clampi(iz, 0, World.th - 1) * World.tw + clampi(ix, 0, World.tw - 1)]
 
@@ -176,6 +185,8 @@ func _scatter(node: Node3D, ix0: int, iz0: int) -> void:
 					name = "Tree_StonePine" if pick < 0.36 else ("Tree_Olive" if pick < 0.66 else ("Tree_Cypress" if pick < 0.8 else "Bush"))
 			if name == "":
 				continue
+			if not name.begins_with("Rock") and _rand(gx, gz, 7) > Settings.vegetation():
+				continue                       # thinned out at lower quality settings
 			var s := 0.75 + _rand(gx, gz, 6) * 0.6
 			var b := Basis().rotated(Vector3.UP, r * 60.0).scaled(Vector3(s, s * (0.9 + cluster * 0.25), s))
 			if name.begins_with("Rock"):

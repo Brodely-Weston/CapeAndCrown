@@ -24,6 +24,8 @@ var _lantern: OmniLight3D
 var _sky_t := 0.0
 var _flashing := false
 var _shake := 0.0
+var pause: CanvasLayer
+var _veg := -1.0
 var gunfx: CombatFX
 var _hit_msg_t := 0.0
 var _wreck_node: Node3D
@@ -67,6 +69,10 @@ func _ready() -> void:
 	ship.sank.connect(_on_sank)
 	ship.struck.connect(_on_struck)
 	hud.rescue_requested.connect(_rescue)
+	pause = preload("res://scripts/ui/pause_menu.gd").new()
+	pause.host = self
+	add_child(pause)
+	Settings.changed.connect(_apply_settings)
 	var lisbon := World.port_by_id(Game.port_id)
 	if lisbon.is_empty():
 		lisbon = World.port_by_id("lisbon")
@@ -105,6 +111,8 @@ func _ready() -> void:
 			ship.sail = int(_debug.order)
 		if _debug.has("row"):
 			ship.toggle_oars()
+	elif Game.arrival == "load" and not Game.pending_load.is_empty():
+		_restore(Game.pending_load)
 	elif Game.arrival == "from_town" or _debug.has("docked"):
 		port_screen.open(lisbon, ship.type_id)
 		hud.message("Back aboard, Captain.")
@@ -112,6 +120,8 @@ func _ready() -> void:
 		_start_at_sea(lisbon)
 		hud.message("Welcome aboard, Captain. The year is 1502. Lisbon lies ahead — sail in and press F at the berth to dock.")
 	Game.arrival = "at_sea"
+	Game.pending_load = {}
+	_apply_settings()
 
 
 ## New game: lying a couple of hundred metres off the port, sails furled, bow toward the berth.
@@ -133,7 +143,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -145,6 +155,10 @@ func _setup_input() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		pause.toggle()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("help"):
 		hud.toggle_help()
 	elif event.is_action_pressed("camera_reset"):
@@ -213,6 +227,8 @@ func _enter_port(p: Dictionary) -> void:
 	_current_port = p
 	ship.dock_at_port(p)
 	port_screen.open(p, ship.type_id)
+	Game.port_id = p.id
+	SaveGame.write(0, save_state(), save_label())        # autosave on docking
 
 
 func _on_set_sail() -> void:
@@ -228,6 +244,7 @@ func _on_go_ashore() -> void:
 	Merchants.player = null
 	Game.ship_type = ship.type_id
 	Game.port_id = _current_port.id
+	SaveGame.write(0, {"scene": "town"}, "Ashore in %s" % _current_port.name)     # autosave on going ashore
 	Game.travel(Game.TOWN_SCENES[_current_port.id], "Going ashore in %s…" % _current_port.name)
 
 
@@ -279,6 +296,61 @@ func _on_collision(a: String, b: String, closing: float, da: float, db: float, i
 		hud.message("Collided with a %s! Hull damaged (−%d)." % [other, int(round(ours))])
 	else:
 		hud.message("Rammed a %s at speed! Timbers stove in (−%d); theirs took %d." % [other, int(round(ours)), int(round(theirs))])
+
+
+func _exit_tree() -> void:
+	# leaving the sea (ashore, a loaded game, the main menu): the traffic stops tracking our ship
+	if Merchants.player == ship:
+		Merchants.player = null
+	get_tree().paused = false
+
+
+## Saving: where we are and how the ship lies (the rest of the player's state is in Game).
+func save_state() -> Dictionary:
+	return {"scene": "sea", "pos": [ship.position.x, ship.position.z], "heading": ship.heading, "speed": ship.speed,
+		"sail": ship.sail, "sail_set": ship.sail_set, "docked": ship.docked, "port": _current_port.get("id", "lisbon"),
+		"wrecked": ship.wrecked}
+
+
+func save_label() -> String:
+	var where := "Docked at %s" % _current_port.get("name", "?") if ship.docked else "At sea near %s" % _nearest_settlement().get("name", "?")
+	return "%s  ·  %s" % [where, ship.stats.name]
+
+
+func notify(text: String) -> void:
+	hud.message(text)
+
+
+func _restore(st: Dictionary) -> void:
+	var p := World.port_by_id(String(st.get("port", Game.port_id)))
+	if not p.is_empty():
+		_current_port = p
+	if bool(st.get("docked", false)):
+		ship.dock_at_port(_current_port)
+		port_screen.open(_current_port, ship.type_id)
+	else:
+		ship.docked = false
+		var pos: Array = st.get("pos", [ship.position.x, ship.position.z])
+		ship.position = Vector3(float(pos[0]), 0.0, float(pos[1]))
+		ship.heading = float(st.get("heading", ship.heading))
+		ship.rotation.y = ship.heading
+		ship.speed = float(st.get("speed", 0.0))
+		ship.sail = int(st.get("sail", 0))
+		ship.sail_set = float(st.get("sail_set", 0.0))
+		terrain.update_around(ship.position, true)
+		if bool(st.get("wrecked", false)):
+			ship.apply_damage(ship.hp + 1.0)
+	hud.message("Game loaded.")
+
+
+## Quality settings that live in this scene: shadows, ambient occlusion, glow, view distance, vegetation.
+func _apply_settings() -> void:
+	Settings.apply_lighting(_env, sun, 260.0)
+	terrain.view_radius = Settings.view("terrain")
+	terrain.tree_range = Settings.view("trees")
+	if _veg >= 0.0 and (absf(_veg - Settings.vegetation()) > 0.001):
+		terrain.rebuild(ship.position)
+	_veg = Settings.vegetation()
 
 
 ## A pirate fleet has turned on us.
@@ -487,6 +559,28 @@ func _parse_debug_args() -> void:
 func _debug_tick() -> void:
 	if _debug.has("wreck") and _frame == int(_debug.wreck):
 		ship.apply_damage(ship.hp + 1.0)
+	if _debug.has("savetown") and _frame == 20:
+		SaveGame.write(4, {"scene": "town", "pos": [3.0, 1.2, -6.0], "facing": 1.0}, "Ashore in Lisbon")
+		SaveGame.load_slot(4)
+	if _debug.has("savetest"):
+		# save at sea, load it back, and check we come back where we were
+		if Game.debug_trips == 0 and _frame == 20:
+			ship.docked = false
+			ship.position = Vector3(ship.position.x - 300.0, 0.0, ship.position.z + 120.0)
+			ship.heading = 1.1
+			ship.sail = 2
+			ship.set_crew_count(13)
+			Game.minutes = 15.0 * 60.0
+			print("SAVETEST saving at ", ship.position, " heading ", ship.heading, " crew ", ship.crew_mix, " ok=", SaveGame.write(5, save_state(), save_label()))
+			print("SAVETEST header ", SaveGame.describe(SaveGame.peek(5)))
+			Game.debug_trips = 1
+			ship.position = Vector3.ZERO
+			Game.minutes = 0.0
+			SaveGame.load_slot(5)
+		elif Game.debug_trips == 1 and _frame == 20:
+			print("SAVETEST loaded at ", ship.position, " heading ", ship.heading, " sail ", ship.sail, " docked ", ship.docked, " crew ", ship.crew_mix, " time ", Game.clock_text())
+			SaveGame.delete(5)
+			get_tree().quit()
 	if _debug.has("firespam") and _frame == 30:
 		# hammer the fire keys (and other keys) the way an impatient player would
 		for i in 200:

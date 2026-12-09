@@ -14,6 +14,8 @@ A new game starts ashore in Lisbon, on the middle pier beside your humble barca.
 
 At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
+The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
+
 In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (on the middle pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes.
 
 ## Branches
@@ -319,4 +321,15 @@ tools/            content generators (Blender model script, terrain builder)
     of being painted cell by cell at every scene load, towns beyond 3.4 km are not drawn, and NPC crews' handling
     is cached. View ranges are unchanged (terrain 2.3 km, ships 2.6 km), so the bigger world costs no more to
     draw. The minimap now shows 3.6 km across. Weather can form anywhere on the larger map (up to 10 cells).
-- **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.
+  - **1.20 — Start menu, saving, settings:** the game opens on a start menu (scenes/menu.tscn) over the chart of
+    the known world. Saves: an autosave (written on docking and on going ashore) and five slots, kept as JSON in
+    the user folder (user://saves; on Windows %APPDATA%\Godot\app_userdata\Tidewake\saves). A save holds your
+    ship, its hull, crew by type, a wreck if you have one, the port, the time of day, play time and where you are
+    (at sea: position, heading, speed, sails; in town: where you stand). NPC traffic and weather are not saved;
+    they carry on as generated. Settings (user://settings.cfg, applied at once): master / music / sound effects /
+    ambience volumes on separate audio buses (there is no music yet; its bus is ready); window mode, vertical
+    sync, frame-rate cap (30–240 or none) and 3D render scale (50–100%); a Low/Medium/High preset plus shadows
+    (off/low/high), MSAA, ambient occlusion, glow, view distance (near/normal/far for terrain, trees, ships and
+    towns), tree and bush density, and rain particles. Low is meant for weak hardware: no shadows, no AA/SSAO/glow,
+    near view, 30% vegetation, 67% render scale.
+- **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

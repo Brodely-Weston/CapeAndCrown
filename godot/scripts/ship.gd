@@ -110,6 +110,7 @@ func configure(id: String) -> void:
 		crew_mix = CrewTypes.make_mix(int(stats.crew_max), "start")
 	crew_count = CrewTypes.count(crew_mix)
 	Game.crew_mix = crew_mix.duplicate()
+	Game.ship_type = id            # the player's ship (this is the only Ship in a game)
 	var path := model_path(id)
 	var model := get_node_or_null("Model") as Node3D
 	if model == null or model.scene_file_path != path or crew == null:
