@@ -291,4 +291,23 @@ tools/            content generators (Blender model script, terrain builder)
     the ship, lets you dismiss hands, and shows who can be signed on here today (free for now: no money yet).
     New games start with 60 % novices and 40 % experienced. No wages yet; provisions come later.
     `godot/tests/crew_test.gd` tabulates the effects (see the stage notes).
+  - **1.18b — Fixes and polish:**
+    - *Freeze on repeated firing fixed.* Pressing fire again while a battery reloaded showed a "still loading"
+      message each time; the sixth message on screen sent the HUD's message trimming into an endless loop
+      (queue_free doesn't remove a node until the frame ends). Messages are now removed at once, repeats of
+      the same message within a second are dropped, and message fades die with their message. Other rapid
+      inputs were hardened too: calling for rescue twice, travelling ashore/aboard twice. A key-hammering test
+      (`--firespam`) runs clean.
+    - *Sea sound.* A new seamless bed of distant surf (24 s, every swell in it repeats exactly within the loop,
+      tail crossfaded into the head) plus five separate waves that wash and break round the camera at random
+      times, distances, pitches and loudness, never the same one twice running; bigger and more frequent in
+      rough weather and wind (scripts/sea_audio.gd, tools/audio/build_sea_sounds.py). The old wind and rain loops
+      also cut off part-way: their loop end was taken from the byte size of a compressed import. Fixed for
+      all loops (scripts/looping.gd); the calm-weather wind is quieter now the sea carries the ambience.
+    - *Crew animation.* Sailors' work rhythms ran several times too fast whenever they walked (their walking
+      phase was also their time offset); fixed, and the swabbing, hammering and coiling paces slowed to a
+      natural rate. Legs everywhere are now paced by the distance covered (a step every ~0.6 m). The helmsman
+      steps across only once the tiller has moved a little way, at a walking pace. Sailors now change tasks:
+      after 25–70 s at one, each may walk (along the side of the deck) to a free station and take up that job,
+      picking up its tool; with every station manned, two shipmates trade places. Crew types don't affect this.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.

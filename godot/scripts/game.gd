@@ -41,7 +41,13 @@ func has_town(id: String) -> bool:
 
 
 ## Swap scenes behind a short "loading" card so the change isn't a hard cut.
+var _travelling := false
+
+
 func travel(path: String, text: String) -> void:
+	if _travelling:
+		return          # a second press while the screen is already fading: one trip only
+	_travelling = true
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	var bg := ColorRect.new()
@@ -72,3 +78,4 @@ func travel(path: String, text: String) -> void:
 	t2.tween_property(lbl, "modulate:a", 0.0, 0.5)
 	await t2.finished
 	layer.queue_free()
+	_travelling = false

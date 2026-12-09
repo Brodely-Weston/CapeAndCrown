@@ -51,12 +51,8 @@ func setup(cam: Camera3D, in_town: bool, world_origin := Vector2.ZERO) -> void:
 
 
 func _loop(stream: AudioStreamWAV) -> AudioStreamPlayer:
-	var s := stream.duplicate() as AudioStreamWAV
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_begin = 0
-	s.loop_end = s.data.size() / 2
 	var p := AudioStreamPlayer.new()
-	p.stream = s
+	p.stream = Looping.loop(stream)
 	p.volume_db = -80.0
 	add_child(p)
 	p.play()
@@ -131,7 +127,7 @@ func _process(delta: float) -> void:
 	_rain_snd.volume_db = linear_to_db(maxf(0.0001, rain * (0.35 if indoors else 1.0))) - 4.0
 	wind_level = wind.y
 	var gale := smoothstep(0.9, 1.9, wind.y)
-	_wind_snd.volume_db = linear_to_db(maxf(0.0001, 0.12 + gale * 0.9) * (0.4 if indoors else 1.0)) - 8.0
+	_wind_snd.volume_db = linear_to_db(maxf(0.0001, 0.05 + gale * 0.9) * (0.4 if indoors else 1.0)) - 8.0
 	_wind_snd.pitch_scale = 0.9 + gale * 0.25
 	if town_mode:
 		_update_deck(cam, w)

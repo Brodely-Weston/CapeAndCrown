@@ -48,6 +48,10 @@ func _ready() -> void:
 	npcs.name = "NpcShips"
 	add_child(npcs)
 	npcs.camera = rig.cam
+	var sea := preload("res://scripts/sea_audio.gd").new()
+	sea.name = "SeaAudio"
+	sea.camera = rig.cam
+	add_child(sea)
 	gunfx = CombatFX.new()
 	gunfx.name = "CombatFX"
 	add_child(gunfx)
@@ -357,9 +361,11 @@ func _nearest_settlement() -> Dictionary:
 
 ## Rescued: the crew are taken off and landed at the nearest port, where they are given a barca. The wreck is
 ## left where she lies (Game.wreck), to be recovered one day.
+var _rescuing := false
 func _rescue() -> void:
-	if not ship.wrecked:
-		return
+	if not ship.wrecked or _rescuing:
+		return          # F pressed again while the rescue is fading in
+	_rescuing = true
 	var p := _nearest_settlement()
 	Game.wreck = {"type": ship.type_id, "pos": Vector2(ship.position.x, ship.position.z), "heading": ship.heading, "port": p.id}
 	hud.show_wreck(false)
@@ -376,7 +382,8 @@ func _rescue() -> void:
 		terrain.update_around(ship.position, true)
 		rig.reset_view()
 		port_screen.open(p, ship.type_id)
-		hud.message("Rescued and landed at %s. Until you recover your ship or buy another, a barca is yours." % p.name))
+		hud.message("Rescued and landed at %s. Until you recover your ship or buy another, a barca is yours." % p.name)
+		_rescuing = false)
 
 
 ## The player's abandoned wreck, lying low in the water where she foundered; merchant ships steer round her.
@@ -470,6 +477,8 @@ func _parse_debug_args() -> void:
 		Game.minutes = float(hm[0]) * 60.0 + (float(hm[1]) if hm.size() > 1 else 0.0)
 	if _debug.has("timescale"):
 		Game.time_scale = float(_debug.timescale)
+	if _debug.has("enginescale"):
+		Engine.time_scale = float(_debug.enginescale)       # developer tool: run the whole game faster
 	if _debug.has("hidehud"):
 		hud.visible = false
 
@@ -477,6 +486,28 @@ func _parse_debug_args() -> void:
 func _debug_tick() -> void:
 	if _debug.has("wreck") and _frame == int(_debug.wreck):
 		ship.apply_damage(ship.hp + 1.0)
+	if _debug.has("firespam") and _frame == 30:
+		# hammer the fire keys (and other keys) the way an impatient player would
+		for i in 200:
+			for key in [KEY_Q, KEY_E, KEY_W, KEY_S, KEY_R, KEY_F]:
+				var ev := InputEventKey.new()
+				ev.physical_keycode = key
+				ev.pressed = true
+				Input.parse_input_event(ev)
+				var up := InputEventKey.new()
+				up.physical_keycode = key
+				up.pressed = false
+				Input.parse_input_event(up)
+				if key == KEY_Q or key == KEY_E:
+					var r := Combat.player_fire("port" if key == KEY_Q else "starboard")
+					if r == "loading":
+						hud.message("The %s guns are still loading." % ("port" if key == KEY_Q else "starboard"))
+		print("FIRESPAM done, messages on screen: ", hud._log.get_child_count())
+	if _debug.has("crewlog") and _frame % 120 == 0:
+		var modes := []
+		for m in ship.crew.sailors:
+			if m.get("aboard", true): modes.append("%s/%s" % [m.job, m.get("mode", "work")])
+		print("CREWLOG t=%.0f %s" % [Time.get_ticks_msec() / 1000.0 * Engine.time_scale, modes])
 	if _debug.has("hplog") and _frame % 20 == 0:
 		print("HP p=(%.0f,%.0f) t=%d hp=%.0f/%.0f wrecked=%s y=%.2f spd=%.1f type=%s port=%s shake=%.2f" % [ship.position.x, ship.position.z, _frame, ship.hp, ship.max_hp, ship.wrecked, ship.position.y, ship.speed, ship.type_id, _current_port.get("id", ""), _shake])
 	if _debug.has("quitat") and _frame == int(_debug.quitat):

@@ -32,6 +32,11 @@ var _grip: Node3D
 var _stand_home := Vector3.ZERO
 var opts := {}            # NPC crews: {"captain": [root, prefix], "sailor": [root, prefix], "rowers": bool, "parrot": bool, "merchant": bool, "seed": int}
 var parrot: Dictionary = {}
+var stations: Array = []  # work stations {job, a, b, face, who (sailor or null)}
+const WORK_MIN := 25.0    # seconds a sailor keeps at one task before he may go to another
+const WORK_MAX := 70.0
+const WALK_SPEED := 0.85  # m/s along the deck between tasks
+const STRIDE := 0.62      # metres per step: legs are paced by the distance covered, never faster
 var manning := 1.0        # share of the ship's full complement aboard (see set_manning)
 const FULL_DECK := 5      # a ship showing this many people or fewer always shows them all
 
@@ -124,24 +129,20 @@ func setup(s: Object, o := {}) -> void:
 	for st: Dictionary in _read_stations(model):
 		if not st.has("a"):
 			continue
+		var station := {"job": st.job, "a": st.a, "b": st.get("b", st.a), "face": st.get("face", 0.0), "who": null}
+		stations.append(station)
 		var m := _spawn(sail_kind[0], sail_kind[1])
-		m["job"] = st.job
-		m["a"] = st.a
-		m["b"] = st.get("b", st.a)
-		m["phase"] = rng.randf() * TAU
+		m["offset"] = rng.randf() * 40.0                  # each sailor's own place in the work rhythm
+		m["wphase"] = 0.0                                  # stride phase, advanced by distance walked
 		m["dir"] = 1.0
 		m["u"] = rng.randf()
-		m["yaw"] = st.get("face", 0.0)
-		m["node"].position = Vector3(st.a.x, deck_height(st.a.y), st.a.y)
-		m["node"].rotation.y = m.yaw
+		m["props"] = {}
 		CharacterRig.dress(m, rng, 0.5)
 		CharacterRig.randomize_face(m, rng)
-		if st.job == "swab":
-			CharacterRig.attach(m, "Mop", "ArmR", Vector3(0, -0.6, 0.0), Vector3(0.0, 0, 0))
-		elif st.job == "repair":
-			CharacterRig.attach(m, "Hammer", "ArmR", Vector3(0, -0.6, -0.02), Vector3(-1.2, 0, 0))
-		elif st.job == "carry":
-			m["crate"] = CharacterRig.attach(m, "Crate_Small", "Torso", Vector3(0, 0.22, -0.18), Vector3.ZERO)
+		_take_station(m, station)
+		m["node"].position = Vector3(st.a.x, deck_height(st.a.y), st.a.y)
+		m["node"].rotation.y = m.yaw
+		m["work_t"] = rng.randf_range(10.0, WORK_MAX)      # first change of task comes at a different time for each
 		m["rank"] = rng.randf()                            # who stays aboard when the crew is short (lowest first)
 		sailors.append(m)
 	# a rower on every bench, hands on the loom of his oar
@@ -189,6 +190,8 @@ func set_manning(frac: float) -> void:
 			var m: Dictionary = list[k]
 			m.aboard = k < int(group[1])
 			(m.node as Node3D).visible = m.aboard
+			if not m.aboard and m.has("station") and m.station and m.station.who == m:
+				m.station.who = null
 
 
 func _spawn(root_name: String, prefix: String) -> Dictionary:
@@ -212,7 +215,7 @@ func _process(delta: float) -> void:
 		if not m.get("aboard", true): continue
 		_animate_sailor(m, delta)
 		CharacterRig.cloth_update(m)
-		CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if m.job == "haul" else "")
+		CharacterRig.face_update(m, delta, _t + float(m.offset), "stern" if m.job == "haul" else "")
 	if not rowers.is_empty():
 		_animate_rowers(delta)
 
@@ -299,11 +302,27 @@ func _animate_captain(delta: float) -> void:
 	var half := clampf(ship.get("beam") * 0.25, 0.6, 1.25)
 	stand.x = clampf(stand.x, -half, half)
 	stand.y = deck_height(stand.z)
-	var step := node.position.distance_to(stand)
-	node.position = node.position.lerp(stand, minf(1.0, delta * 6.0))
+	# he steps across at a walking pace (not a sprint) and only once the tiller has moved a little way from him;
+	# his legs keep time with the ground covered
+	var off := Vector2(stand.x - node.position.x, stand.z - node.position.z)
+	var moving: bool = captain.get("stepping", false)
+	if off.length() > 0.12:
+		moving = true
+	elif off.length() < 0.02:
+		moving = false
+	captain.stepping = moving
+	var moved := 0.0
+	if moving:
+		var go := minf(off.length(), 0.9 * delta)
+		var d := off.normalized() * go
+		node.position.x += d.x
+		node.position.z += d.y
+		moved = go
+	node.position.y = lerpf(node.position.y, stand.y, minf(1.0, delta * 8.0))
 	node.rotation.y = lerp_angle(node.rotation.y, 0.18, minf(1.0, delta * 3.0))
-	captain["walk"] = captain.get("walk", 0.0) + step * 9.0
-	var s := sin(captain.walk) * clampf(step * 20.0, 0.0, 0.35)
+	captain["walk"] = float(captain.get("walk", 0.0)) + moved / 0.4 * PI
+	captain["stride_amt"] = lerpf(float(captain.get("stride_amt", 0.0)), 1.0 if moving else 0.0, minf(1.0, delta * 6.0))
+	var s := sin(float(captain.walk)) * 0.28 * float(captain.stride_amt)
 	CharacterRig.pose(captain, Vector3.ZERO, Vector3.ZERO, s, -s, Vector3(0.08, -0.15, 0), Vector3(-0.05, look, 0), breathe * 0.5, 0.0, 0.0, 0.0, 0.0)
 	_aim_arm(captain, "ArmL", grip_end)
 	_aim_arm(captain, "ArmR", grip_mid)
@@ -332,60 +351,171 @@ func _animate_parrot(delta: float) -> void:
 	(P.body as Node3D).position.y = 0.355 + absf(sin(_t * 1.6)) * 0.006
 
 
-func _walk(m: Dictionary, delta: float, speed: float) -> float:
+## Sailors at work and changing tasks.
+func _take_station(m: Dictionary, st: Dictionary) -> void:
+	if m.has("station") and m.station and m.station.who == m:
+		m.station.who = null
+	st.who = m
+	m.station = st
+	m.job = st.job
+	m.a = st.a
+	m.b = st.b
+	m.yaw = st.face
+	m.u = 0.0
+	m.dir = 1.0
+	m.mode = "work"
+	_show_prop(m)
+
+
+## The tool for the job in his hand (made the first time it is needed), the others put away.
+func _show_prop(m: Dictionary) -> void:
+	var want: String = {"swab": "Mop", "repair": "Hammer", "carry": "Crate_Small"}.get(m.job, "")
+	if want != "" and not (m.props as Dictionary).has(want):
+		match want:
+			"Mop": m.props[want] = CharacterRig.attach(m, "Mop", "ArmR", Vector3(0, -0.6, 0.0), Vector3.ZERO)
+			"Hammer": m.props[want] = CharacterRig.attach(m, "Hammer", "ArmR", Vector3(0, -0.6, -0.02), Vector3(-1.2, 0, 0))
+			"Crate_Small": m.props[want] = CharacterRig.attach(m, "Crate_Small", "Torso", Vector3(0, 0.22, -0.18), Vector3.ZERO)
+	for k in m.props:
+		(m.props[k] as Node3D).visible = k == want and m.get("mode", "work") == "work"
+	m.crate = m.props.get("Crate_Small")
+
+
+## Done with this task for now: go and take up another one that nobody is doing (or carry on, now and then).
+func _change_task(m: Dictionary) -> void:
+	m.work_t = randf_range(WORK_MIN, WORK_MAX)
+	if randf() < 0.25:
+		return
+	var free: Array = []
+	for st in stations:
+		if st.who == null and st != m.station:
+			free.append(st)
+	if free.is_empty():
+		# every task is taken: trade places with a shipmate who is at work (both walk over)
+		var mates: Array = []
+		for o in sailors:
+			if o != m and o.get("aboard", true) and o.get("mode", "work") == "work" and o.station:
+				mates.append(o)
+		if mates.is_empty():
+			return
+		var o: Dictionary = mates[randi() % mates.size()]
+		var mine: Dictionary = m.station
+		var theirs: Dictionary = o.station
+		_walk_to(m, theirs)
+		_walk_to(o, mine)
+		o.work_t = randf_range(WORK_MIN, WORK_MAX)
+		return
+	_walk_to(m, free[randi() % free.size()])
+
+
+## Release the old station and walk to the new one by the side of the deck (clear of masts and hatches).
+func _walk_to(m: Dictionary, st: Dictionary) -> void:
+	var here := Vector2(m.node.position.x, m.node.position.z)
+	var there: Vector2 = st.a
+	var lane := clampf(float(ship.get("beam")) * 0.22, 0.55, 1.6) * (1.0 if (there.x + here.x) >= 0.0 else -1.0)
+	m.path = [Vector2(lane, here.y), Vector2(lane, there.y), there]
+	if m.station and m.station.who == m:
+		m.station.who = null
+	st.who = m                     # reserved on the way
+	m.next_station = st
+	m.mode = "walk"
+	_show_prop(m)
+
+
+## Walk along a path at a steady pace; returns true on arrival.
+func _walk_path(m: Dictionary, delta: float) -> bool:
+	var node: Node3D = m.node
+	var budget := WALK_SPEED * delta
+	while budget > 0.0 and not (m.path as Array).is_empty():
+		var p := Vector2(node.position.x, node.position.z)
+		var goal: Vector2 = m.path[0]
+		var d := p.distance_to(goal)
+		if d <= budget:
+			node.position.x = goal.x
+			node.position.z = goal.y
+			(m.path as Array).pop_front()
+			budget -= d
+			_stride(m, d)
+			continue
+		var dir := (goal - p) / d
+		node.position.x += dir.x * budget
+		node.position.z += dir.y * budget
+		node.rotation.y = lerp_angle(node.rotation.y, atan2(-dir.x, -dir.y), minf(1.0, delta * 5.0))
+		_stride(m, budget)
+		budget = 0.0
+	node.position.y = deck_height(node.position.z)
+	CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset))
+	return (m.path as Array).is_empty()
+
+
+func _stride(m: Dictionary, dist: float) -> void:
+	m.wphase = float(m.wphase) + dist / STRIDE * PI
+
+
+## Back and forth between a station's two ends (swabbing, carrying), paced by distance.
+func _pace(m: Dictionary, delta: float, speed: float) -> float:
 	var a: Vector2 = m.a
 	var b: Vector2 = m.b
-	m.u = clampf(m.u + m.dir * speed * delta / maxf(0.1, a.distance_to(b)), 0.0, 1.0)
+	var length := a.distance_to(b)
+	if length < 0.3:
+		return float(m.wphase)       # a station without a second end: work on the spot
+	m.u = clampf(m.u + m.dir * speed * delta / length, 0.0, 1.0)
 	if m.u >= 1.0 or m.u <= 0.0:
 		m.dir = -m.dir
 	var p: Vector2 = a.lerp(b, float(m.u))
 	var d: Vector2 = (b - a).normalized() * float(m.dir)
 	m.node.position = Vector3(p.x, deck_height(p.y), p.y)
-	m.node.rotation.y = lerp_angle(m.node.rotation.y, atan2(-d.x, -d.y), minf(1.0, delta * 6.0))
-	m.phase += delta * speed * 7.0
-	return m.phase
+	m.node.rotation.y = lerp_angle(m.node.rotation.y, atan2(-d.x, -d.y), minf(1.0, delta * 4.0))
+	_stride(m, speed * delta)
+	return float(m.wphase)
 
 
 func _animate_sailor(m: Dictionary, delta: float) -> void:
-	if m.job == "idle":
-		m.node.rotation.y = m.yaw
-		var t0: float = _t + float(m.phase) * 3.0
-		CharacterRig.pose(m, Vector3(0.1, 0, 0.05), Vector3(-0.15, 0, -0.05), 0.05, -0.05, Vector3(0, sin(t0 * 0.3) * 0.2, 0), Vector3(0, sin(t0 * 0.45) * 0.5, 0), sin(t0 * 1.5) * 0.01)
-		m.node.position.y = deck_height(m.node.position.z)
+	if m.get("mode", "work") == "walk":
+		if _walk_path(m, delta):
+			_take_station(m, m.next_station)
 		return
-	var t: float = _t + float(m.phase) * 3.0
+	m.work_t = float(m.get("work_t", WORK_MAX)) - delta
+	if float(m.work_t) <= 0.0:
+		_change_task(m)
+		if m.mode == "walk":
+			return
+	# turn to face the work, at a natural rate
+	var t: float = _t + float(m.offset)
 	match m.job:
+		"idle":
+			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
+			CharacterRig.pose(m, Vector3(0.1, 0, 0.05), Vector3(-0.15, 0, -0.05), 0.05, -0.05, Vector3(0, sin(t * 0.3) * 0.2, 0), Vector3(0, sin(t * 0.45) * 0.5, 0), sin(t * 1.5) * 0.01)
 		"swab":
-			var ph: float = _walk(m, delta, 0.35)
+			var ph: float = _pace(m, delta, 0.3)
 			var s: float = sin(ph)
-			var sweep: float = sin(t * 2.2) * 0.35
+			var sweep: float = sin(t * 1.5) * 0.35        # an unhurried sweep, about once every four seconds
 			CharacterRig.pose(m, Vector3(0.45, 0, 0.35), Vector3(0.3, 0, 0.1), s * 0.3, -s * 0.3, Vector3(-0.25, sweep, 0), Vector3(-0.2, -sweep * 0.5, 0), absf(s) * 0.015 - 0.05, -0.3 * maxf(0.0, cos(ph)) - 0.15, -0.3 * maxf(0.0, -cos(ph)) - 0.15, 0.6 + sweep * 0.4, 0.9 - sweep * 0.4)
 		"carry":
-			var ph: float = _walk(m, delta, 0.9)
+			var ph: float = _pace(m, delta, 0.75)
 			var s: float = sin(ph)
 			var loaded: bool = m.dir > 0.0
-			m.crate.visible = loaded
+			if m.crate: (m.crate as Node3D).visible = loaded
 			if loaded:
-				CharacterRig.pose(m, Vector3(0.4, 0, 0.45), Vector3(0.4, 0, -0.45), s * 0.45, -s * 0.45, Vector3(-0.05, 0, 0), Vector3.ZERO, absf(s) * 0.025 - 0.02, -0.5 * maxf(0.0, cos(ph)), -0.5 * maxf(0.0, -cos(ph)), 1.2, 1.2)
+				CharacterRig.pose(m, Vector3(0.4, 0, 0.45), Vector3(0.4, 0, -0.45), s * 0.4, -s * 0.4, Vector3(-0.05, 0, 0), Vector3.ZERO, absf(s) * 0.025 - 0.02, -0.5 * maxf(0.0, cos(ph)), -0.5 * maxf(0.0, -cos(ph)), 1.2, 1.2)
 			else:
-				CharacterRig.pose(m, Vector3(-s * 0.35, 0, 0.05), Vector3(s * 0.35, 0, -0.05), s * 0.5, -s * 0.5, Vector3.ZERO, Vector3(0, sin(t * 0.7) * 0.3, 0), absf(s) * 0.03 - 0.02, -0.55 * maxf(0.0, cos(ph)), -0.55 * maxf(0.0, -cos(ph)))
+				CharacterRig.pose(m, Vector3(-s * 0.35, 0, 0.05), Vector3(s * 0.35, 0, -0.05), s * 0.45, -s * 0.45, Vector3.ZERO, Vector3(0, sin(t * 0.7) * 0.3, 0), absf(s) * 0.03 - 0.02, -0.55 * maxf(0.0, cos(ph)), -0.55 * maxf(0.0, -cos(ph)))
 		"haul":
-			m.node.rotation.y = m.yaw
-			# hand over hand on a halyard: reach high, then pull down to the chest
+			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
+			# hand over hand on a halyard: reach high, then pull down to the chest (about a pull every 3.5 s)
 			var c: float = t * 1.8
 			var l: float = 0.5 + 0.5 * sin(c)
 			var r: float = 0.5 + 0.5 * sin(c + PI)
 			CharacterRig.pose(m, Vector3(1.3 + l * 1.5, 0, 0.12), Vector3(1.3 + r * 1.5, 0, -0.12), 0.25, -0.15, Vector3(-0.18 + (l + r) * 0.05, 0, 0), Vector3(-0.35, 0, 0), -0.03, -0.25, -0.1, 0.2 + (1.0 - l) * 1.1, 0.2 + (1.0 - r) * 1.1)
 		"lookout":
-			m.node.rotation.y = m.yaw
+			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
 			var scan: float = sin(t * 0.5) * 0.7
 			CharacterRig.pose(m, Vector3(0.05, 0, 0.08), Vector3(1.5, 0, -0.45), 0.0, 0.0, Vector3(0, scan * 0.3, 0), Vector3(-0.1, scan * 0.6, 0), sin(t * 1.3) * 0.01, 0.0, 0.0, 0.15, 1.9)   # shading his eyes
 		"repair":
-			m.node.rotation.y = m.yaw
-			var hit: float = pow(maxf(0.0, sin(t * 5.0)), 3.0)
+			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
+			var hit: float = pow(maxf(0.0, sin(t * 3.2)), 3.0)      # about one blow every two seconds
 			CharacterRig.kneel_pose(m, hit)
 		"coil":
-			m.node.rotation.y = m.yaw
-			var c: float = t * 2.0
-			CharacterRig.pose(m, Vector3(0.5 + sin(c) * 0.25, cos(c) * 0.2, 0.2), Vector3(0.5 + sin(c + 1.2) * 0.25, cos(c + 1.2) * 0.2, -0.2), 0.0, 0.0, Vector3(-0.35, 0, 0), Vector3(-0.4, 0, 0), -0.08, -0.25, -0.25, 0.9 + sin(c) * 0.4, 0.9 + sin(c + 1.2) * 0.4)
+			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
+			var c2: float = t * 1.6
+			CharacterRig.pose(m, Vector3(0.5 + sin(c2) * 0.25, cos(c2) * 0.2, 0.2), Vector3(0.5 + sin(c2 + 1.2) * 0.25, cos(c2 + 1.2) * 0.2, -0.2), 0.0, 0.0, Vector3(-0.35, 0, 0), Vector3(-0.4, 0, 0), -0.08, -0.25, -0.25, 0.9 + sin(c2) * 0.4, 0.9 + sin(c2 + 1.2) * 0.4)
 	m.node.position.y = deck_height(m.node.position.z)

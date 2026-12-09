@@ -264,7 +264,17 @@ func set_prompt(text: String) -> void:
 	_prompt.text = text
 
 
+var _last_msg := ""
+var _last_msg_t := -10.0
+
+
 func message(text: String) -> void:
+	# the same message again within a second (a key held or hammered) is not repeated
+	var now := Time.get_ticks_msec() / 1000.0
+	if text == _last_msg and now - _last_msg_t < 1.0:
+		return
+	_last_msg = text
+	_last_msg_t = now
 	var p := _panel()
 	var l := Label.new()
 	l.text = text
@@ -272,9 +282,13 @@ func message(text: String) -> void:
 	l.add_theme_color_override("font_color", INK)
 	p.add_child(l)
 	_log.add_child(p)
+	# keep the last five (remove at once: queue_free alone leaves the count unchanged until the frame ends,
+	# which made this loop spin forever once a sixth message arrived — the freeze on repeated "still loading")
 	while _log.get_child_count() > 5:
-		_log.get_child(0).queue_free()
-	var tw := create_tween()
+		var old := _log.get_child(0)
+		_log.remove_child(old)
+		old.queue_free()
+	var tw := p.create_tween()          # bound to the message, so it dies with it if it is pushed out early
 	tw.tween_interval(6.0)
 	tw.tween_property(p, "modulate:a", 0.0, 1.5)
 	tw.tween_callback(p.queue_free)
