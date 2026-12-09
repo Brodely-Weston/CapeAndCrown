@@ -339,8 +339,12 @@ func update(delta: float, minutes: float, player_pos: Vector3) -> void:
 			p.phase += step * 2.4
 			CharacterRig.walk_pose(p, p.phase, 0.85, _t)
 			if p.crate:
-				(p.parts.ArmL as Node3D).rotation = Vector3(1.05, 0, 0.32)
-				(p.parts.ArmR as Node3D).rotation = Vector3(1.05, 0, -0.32)
+				(p.parts.ArmL as Node3D).rotation = Vector3(0.4, 0, 0.25)
+				(p.parts.ArmR as Node3D).rotation = Vector3(0.4, 0, -0.25)
+				(p.parts.ForeL as Node3D).rotation = Vector3(1.2, 0, 0)
+				(p.parts.ForeR as Node3D).rotation = Vector3(1.2, 0, 0)
+			_face(p, _t + p.phase * 3.0, false)
+			CharacterRig.cloth_update(p)
 			continue
 		# arrived: roaming activities pick somewhere new after a while
 		if p.act in ["home", "shop", "play"] or (p.act == "work" and p.role in ["dock", "serve"]):
@@ -363,12 +367,12 @@ func _pose(p: Dictionary, talking: bool) -> void:
 		pose_name = "crouch"
 	match pose_name:
 		"sleep":
-			CharacterRig.pose(p, Vector3(0.1, 0, 0.15), Vector3(0.1, 0, -0.15), 0, 0, Vector3(sin(t * 0.8) * 0.02, 0, 0), Vector3(0, 0.3, 0), 0.0, -0.08, -0.15)
+			CharacterRig.pose(p, Vector3(0.2, 0, 0.3), Vector3(0.2, 0, -0.3), 0, 0, Vector3(sin(t * 0.8) * 0.02, 0, 0), Vector3(0, 0.3, 0), 0.0, -0.08, -0.15, 1.35, 1.3)   # hands folded on the belly
 		"sit":
 			CharacterRig.sit_pose(p, t, 1.0 if (talking or p.act == "tavern") else 0.0)
 		"work":
 			var hit := pow(maxf(0.0, sin(t * 4.0)), 3.0)
-			CharacterRig.pose(p, Vector3(0.7, 0, 0.25), Vector3(0.6 + hit * 1.2, 0, -0.1), 0.25, -0.05, Vector3(-0.3, 0, 0), Vector3(-0.35, 0, 0), -0.06, -0.35, -0.12)
+			CharacterRig.pose(p, Vector3(0.55, 0, 0.25), Vector3(0.4 + hit * 0.8, 0, -0.1), 0.25, -0.05, Vector3(-0.3, 0, 0), Vector3(-0.35, 0, 0), -0.06, -0.35, -0.12, 0.8, 0.6 + hit * 1.1)
 		"kneel":
 			CharacterRig.kneel_pose(p, pow(maxf(0.0, sin(t * 4.0)), 3.0))
 		"crouch":
@@ -376,11 +380,17 @@ func _pose(p: Dictionary, talking: bool) -> void:
 		"walk":
 			CharacterRig.walk_pose(p, p.phase, 0.0, t)
 		_:
-			var g := sin(t * 3.0) * 0.3 if talking else sin(t * 1.3) * 0.05
+			# standing about: keepers and vendors keep their hands together in front, others let them hang;
+			# talking gestures come from the forearms
+			var g := maxf(0.0, sin(t * 3.0)) * 0.8 if talking else 0.0
+			var front: bool = p.target.pose in ["keeper", "stand", "browse"]
 			var shift := sin(t * 0.25) * 0.5 + 0.5                      # weight shifts from foot to foot
-			CharacterRig.pose(p, Vector3(0.12 + g, 0, 0.12), Vector3(0.1 - g * 0.5, 0, -0.12), 0.03 * shift, 0.03 * (1.0 - shift), Vector3(0, sin(t * 0.3) * 0.1, 0),
-				Vector3(-0.05 if p.target.pose != "browse" else -0.25, sin(t * 0.45) * 0.35, 0), sin(t * 1.6) * 0.01, -0.12 * shift, -0.12 * (1.0 - shift))
+			CharacterRig.pose(p, Vector3(0.18 if front else 0.08, 0, 0.32 if front else 0.12), Vector3(0.18 if front else 0.08 + g * 0.3, 0, -0.32 if front else -0.12),
+				0.03 * shift, 0.03 * (1.0 - shift), Vector3(0, sin(t * 0.3) * 0.1, 0),
+				Vector3(-0.05 if p.target.pose != "browse" else -0.25, sin(t * 0.45) * 0.35, 0), sin(t * 1.6) * 0.01, -0.12 * shift, -0.12 * (1.0 - shift),
+				(1.25 if front else 0.2), (1.25 if front else 0.2) + g)
 	_face(p, t, talking)
+	CharacterRig.cloth_update(p)
 
 
 func _face(p: Dictionary, t: float, talking: bool) -> void:

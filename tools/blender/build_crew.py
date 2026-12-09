@@ -8,7 +8,7 @@ voluminous hair locks with a highlight band, slim torso, long legs, small hands 
 Characters face +Y in Blender (Godot's -Z "forward"), feet at Z = 0.
 Each character is a hierarchy of rigid parts with joint origins, animated procedurally in Godot:
     <P>_Hips > <P>_Torso > <P>_Head (+ hair, hat/bandana), <P>_ArmL, <P>_ArmR ;  <P>_Hips > <P>_LegL, <P>_LegR
-P = S (sailor), C (captain); townsfolk M (Townsman), W (Woman), B (Boy), G (Girl), with <P>_Skirt/_SkirtSit and a hat part. "Left" is the character's own left (-X).
+P = S (sailor), C (captain); arms are <P>_Arm* > <P>_Fore* (elbow), legs <P>_Leg* > <P>_Shin* (knee); townsfolk M (Townsman), W (Woman), B (Boy), G (Girl), with <P>_Skirt/_SkirtSit and a hat part. "Left" is the character's own left (-X).
 Hand props: Mop, Crate_Small, Hammer (origin at the grip).
 """
 import bpy, math, os, sys
@@ -125,7 +125,7 @@ def hair(mb, c, r, m, m_hi, style, seed, covered=False):
         u = (k - (n - 1) / 2) / ((n - 1) / 2)
         root = C + Vector((u * r * (0.45 if style == 'kerchief' else 0.62), r * 0.55, r * (0.7 if style == 'kerchief' else 0.78)))
         dirv = Vector((u * 0.35 + (0.25 if style == 'swept' else 0.0), 0.55, -1.0))
-        lock(mb, tuple(root), tuple(dirv), r * (0.62 + 0.18 * rr.random()) * (1.0 - 0.2 * abs(u)), r * 0.22, m, curl=0.22)
+        lock(mb, tuple(root), tuple(dirv), r * (0.48 + 0.12 * rr.random()) * (1.0 - 0.2 * abs(u)), r * 0.22, m, curl=0.22)   # ends above the brows
     # side locks framing the face down to the jaw
     for s in (-1, 1):
         for k in range(2):
@@ -180,7 +180,7 @@ def build_character(prefix, M, look, captain=False):
     # head
     hd = MB(); hc = (0, 0.0, HEAD_C - NECK_Z)
     head(hd, hc, HEAD_R, M['Face'], M['Skin'])
-    hair(hd, hc, HEAD_R, M['Hair'], M['HairHi'], look['style'], look['seed'], covered=not captain)
+    hair(hd, hc, HEAD_R, M['Hair'], M['HairHi'], look['style'], look['seed'], covered=True)
     head_o = hd.build(prefix + '_Head', M['_list'], torso); head_o.location = (0, 0, NECK_Z - WAIST_Z)
     if captain:
         ht = MB(); c = (0, -0.01, hc[2] + 0.115)
@@ -194,22 +194,26 @@ def build_character(prefix, M, look, captain=False):
         lock(bd, (c[0] + 0.04, c[1] - HEAD_R * 1.05, c[2] - 0.02), (0.3, -0.6, -0.8), 0.16, 0.035, M['Bandana'], curl=0.0, flat=0.3)
         lock(bd, (c[0] - 0.04, c[1] - HEAD_R * 1.05, c[2] - 0.02), (-0.3, -0.6, -0.9), 0.14, 0.035, M['Bandana'], flat=0.3)
         bd.build('S_Bandana', M['_list'], head_o)
-    # arms: slim, small hands
+    # arms: upper arm (<P>_Arm*) with the forearm (<P>_Fore*, origin at the elbow) as a child, so elbows can bend
     for side, nm in ((-1, 'L'), (1, 'R')):
         a = MB(); sleeve = M['Coat'] if captain else M['Shirt']; elbow = -ARM_LEN * 0.47
         a.blob((0, 0, -0.01), (0.05, 0.05, 0.05), sleeve, 1, 11, 0.0)
         a.cyl((0, 0, 0), (0, 0, elbow), 0.045, 0.038, sleeve, 12, False)
+        a.blob((0, 0, elbow), (0.04, 0.04, 0.04), sleeve, 1, 12, 0.0)
+        arm = a.build(prefix + '_Arm' + nm, M['_list'], torso); arm.location = (side * SHOULDER_X, 0, SHOULDER_Z - WAIST_Z)
+        f = MB(); Z0 = -elbow                                  # forearm geometry relative to the elbow
+        f.blob((0, 0, 0), (0.039, 0.039, 0.039), sleeve, 1, 18, 0.0)
         if captain:
-            a.cyl((0, 0, elbow), (0, 0.01, -ARM_LEN * 0.85), 0.038, 0.042, sleeve, 12, False)
-            a.cyl((0, 0.01, -ARM_LEN * 0.78), (0, 0.01, -ARM_LEN * 0.88), 0.052, 0.054, M['Trim'], 12)
+            f.cyl((0, 0, 0), (0, 0.01, -ARM_LEN * 0.85 + Z0), 0.038, 0.042, sleeve, 12, False)
+            f.cyl((0, 0.01, -ARM_LEN * 0.78 + Z0), (0, 0.01, -ARM_LEN * 0.88 + Z0), 0.052, 0.054, M['Trim'], 12)
             hand_m = M['Glove']
         else:
-            a.blob((0, 0, elbow), (0.04, 0.04, 0.04), sleeve, 1, 12, 0.0)                  # rolled sleeve
-            a.cyl((0, 0, elbow), (0, 0.01, -ARM_LEN * 0.9), 0.034, 0.026, M['Skin'], 12, False)
+            f.blob((0, 0, -0.01), (0.041, 0.041, 0.04), sleeve, 1, 12, 0.0)              # rolled sleeve
+            f.cyl((0, 0, 0), (0, 0.01, -ARM_LEN * 0.9 + Z0), 0.034, 0.026, M['Skin'], 12, False)
             hand_m = M['Skin']
-        a.cyl((0, 0.01, -ARM_LEN * 0.88), (0, 0.01, -ARM_LEN * 0.93), 0.026, 0.026, hand_m, 8, False)
-        a.blob((0, 0.012, -ARM_LEN * 0.975), (0.03, 0.02, 0.045), hand_m, 1, 13, 0.02)
-        arm = a.build(prefix + '_Arm' + nm, M['_list'], torso); arm.location = (side * SHOULDER_X, 0, SHOULDER_Z - WAIST_Z)
+        f.cyl((0, 0.01, -ARM_LEN * 0.88 + Z0), (0, 0.01, -ARM_LEN * 0.93 + Z0), 0.026, 0.026, hand_m, 8, False)
+        f.blob((0, 0.012, -ARM_LEN * 0.975 + Z0), (0.03, 0.02, 0.045), hand_m, 1, 13, 0.02)
+        fore = f.build(prefix + '_Fore' + nm, M['_list'], arm); fore.location = (0, 0, elbow)
     # legs: thigh (<P>_Leg*) with the shin (<P>_Shin*, origin at the knee) as a child, so knees can bend
     for side, nm in ((-1, 'L'), (1, 'R')):
         g = MB(); knee = -LEG_LEN * 0.5
@@ -391,7 +395,7 @@ def build_townsfolk(k, M, look):
         cp = MB(); cz = r * 0.74
         cp.lathe(tuple(C + Vector((0, -r * 0.08, cz))), [(0.001, -0.002), (r * 1.08, -0.002), (r * 1.12, r * 0.12), (r * 1.0, r * 0.42), (r * 0.6, r * 0.62), (0.001, r * 0.66)], M['Cloth3'], 24)
         cp.build(k + '_Cap', M['_list'], head_o)
-    # ---- arms
+    # ---- arms (upper arm + forearm hinged at the elbow)
     al = B['arm']
     for side, nm in ((-1, 'L'), (1, 'R')):
         a = MB(); elbow = -al * 0.47
@@ -400,12 +404,15 @@ def build_townsfolk(k, M, look):
         if female:
             a.blob((0, 0, -0.04 * tz), (0.055 * g, 0.055 * g, 0.06 * tz), M['Linen'], 1, 12, 0.0)     # puffed chemise sleeve
         a.cyl((0, 0, 0), (0, 0, elbow), 0.046 * g, 0.039 * g, sleeve, 12, False)
-        a.blob((0, 0, elbow), (0.04 * g, 0.04 * g, 0.04 * g), sleeve, 1, 12, 0.0)
-        a.cyl((0, 0, elbow), (0, 0.01, -al * 0.86), 0.039 * g, 0.034 * g, sleeve, 12, False)
-        a.cyl((0, 0.01, -al * 0.82), (0, 0.01, -al * 0.875), 0.04 * g, 0.041 * g, M['Linen'], 12)    # cuff
-        a.cyl((0, 0.01, -al * 0.87), (0, 0.01, -al * 0.93), 0.026 * g, 0.026 * g, M['Skin'], 8, False)
-        a.blob((0, 0.012, -al * 0.975), (0.03 * g, 0.02 * g, 0.045 * g), M['Skin'], 1, 13, 0.02)
+        a.blob((0, 0, elbow), (0.041 * g, 0.041 * g, 0.041 * g), sleeve, 1, 12, 0.0)
         arm = a.build(k + '_Arm' + nm, M['_list'], torso); arm.location = (side * B['sx'], 0, B['shoulder'] - B['waist'])
+        f = MB(); Z0 = -elbow
+        f.blob((0, 0, 0), (0.039 * g, 0.039 * g, 0.039 * g), sleeve, 1, 18, 0.0)
+        f.cyl((0, 0, 0), (0, 0.01, -al * 0.86 + Z0), 0.039 * g, 0.034 * g, sleeve, 12, False)
+        f.cyl((0, 0.01, -al * 0.82 + Z0), (0, 0.01, -al * 0.875 + Z0), 0.04 * g, 0.041 * g, M['Linen'], 12)    # cuff
+        f.cyl((0, 0.01, -al * 0.87 + Z0), (0, 0.01, -al * 0.93 + Z0), 0.026 * g, 0.026 * g, M['Skin'], 8, False)
+        f.blob((0, 0.012, -al * 0.975 + Z0), (0.03 * g, 0.02 * g, 0.045 * g), M['Skin'], 1, 13, 0.02)
+        fore = f.build(k + '_Fore' + nm, M['_list'], arm); fore.location = (0, 0, elbow)
     # ---- legs (hose for men and boys; stockings under the skirt for women and girls); shins bend at the knee
     for side, nm in ((-1, 'L'), (1, 'R')):
         lg = MB(); knee = -leg_len * 0.5

@@ -1,5 +1,10 @@
 ; Engine configuration file.
-; Tidewake — Godot 4.7 project
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
@@ -29,9 +34,8 @@ export/convert_text_resources_to_binary=false
 
 [rendering]
 
-anti_aliasing/quality/msaa_3d=2
-lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+anti_aliasing/quality/msaa_3d=2
 
 [shader_globals]
 

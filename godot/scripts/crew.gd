@@ -78,8 +78,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	_animate_captain(delta)
 	CharacterRig.face_update(captain, delta, _t)
+	CharacterRig.cloth_update(captain)
 	for m in sailors:
 		_animate_sailor(m, delta)
+		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if m.job == "haul" else "")
 
 
@@ -116,7 +118,7 @@ func _animate_captain(delta: float) -> void:
 	node.rotation.y = lerp_angle(node.rotation.y, 0.18, minf(1.0, delta * 3.0))
 	captain["walk"] = captain.get("walk", 0.0) + step * 9.0
 	var s := sin(captain.walk) * clampf(step * 20.0, 0.0, 0.35)
-	CharacterRig.pose(captain, Vector3.ZERO, Vector3.ZERO, s, -s, Vector3(0.08, -0.15, 0), Vector3(-0.05, look, 0), breathe * 0.5)
+	CharacterRig.pose(captain, Vector3.ZERO, Vector3.ZERO, s, -s, Vector3(0.08, -0.15, 0), Vector3(-0.05, look, 0), breathe * 0.5, 0.0, 0.0, 0.0, 0.0)
 	_aim_arm(captain, "ArmL", grip_end)
 	_aim_arm(captain, "ArmR", grip_mid)
 
@@ -142,14 +144,14 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 			var ph: float = _walk(m, delta, 0.35)
 			var s: float = sin(ph)
 			var sweep: float = sin(t * 2.2) * 0.35
-			CharacterRig.pose(m, Vector3(0.6, 0, 0.35), Vector3(0.4, 0, 0.1), s * 0.3, -s * 0.3, Vector3(-0.25, sweep, 0), Vector3(-0.2, -sweep * 0.5, 0), absf(s) * 0.015 - 0.05, -0.3 * maxf(0.0, cos(ph)) - 0.15, -0.3 * maxf(0.0, -cos(ph)) - 0.15)
+			CharacterRig.pose(m, Vector3(0.45, 0, 0.35), Vector3(0.3, 0, 0.1), s * 0.3, -s * 0.3, Vector3(-0.25, sweep, 0), Vector3(-0.2, -sweep * 0.5, 0), absf(s) * 0.015 - 0.05, -0.3 * maxf(0.0, cos(ph)) - 0.15, -0.3 * maxf(0.0, -cos(ph)) - 0.15, 0.6 + sweep * 0.4, 0.9 - sweep * 0.4)
 		"carry":
 			var ph: float = _walk(m, delta, 0.9)
 			var s: float = sin(ph)
 			var loaded: bool = m.dir > 0.0
 			m.crate.visible = loaded
 			if loaded:
-				CharacterRig.pose(m, Vector3(1.05, 0, 0.52), Vector3(1.05, 0, -0.52), s * 0.45, -s * 0.45, Vector3(-0.05, 0, 0), Vector3.ZERO, absf(s) * 0.025 - 0.02, -0.5 * maxf(0.0, cos(ph)), -0.5 * maxf(0.0, -cos(ph)))
+				CharacterRig.pose(m, Vector3(0.4, 0, 0.45), Vector3(0.4, 0, -0.45), s * 0.45, -s * 0.45, Vector3(-0.05, 0, 0), Vector3.ZERO, absf(s) * 0.025 - 0.02, -0.5 * maxf(0.0, cos(ph)), -0.5 * maxf(0.0, -cos(ph)), 1.2, 1.2)
 			else:
 				CharacterRig.pose(m, Vector3(-s * 0.35, 0, 0.05), Vector3(s * 0.35, 0, -0.05), s * 0.5, -s * 0.5, Vector3.ZERO, Vector3(0, sin(t * 0.7) * 0.3, 0), absf(s) * 0.03 - 0.02, -0.55 * maxf(0.0, cos(ph)), -0.55 * maxf(0.0, -cos(ph)))
 		"haul":
@@ -158,11 +160,11 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 			var c: float = t * 1.8
 			var l: float = 0.5 + 0.5 * sin(c)
 			var r: float = 0.5 + 0.5 * sin(c + PI)
-			CharacterRig.pose(m, Vector3(1.3 + l * 1.5, 0, 0.12), Vector3(1.3 + r * 1.5, 0, -0.12), 0.25, -0.15, Vector3(-0.18 + (l + r) * 0.05, 0, 0), Vector3(-0.35, 0, 0), -0.03)
+			CharacterRig.pose(m, Vector3(1.3 + l * 1.5, 0, 0.12), Vector3(1.3 + r * 1.5, 0, -0.12), 0.25, -0.15, Vector3(-0.18 + (l + r) * 0.05, 0, 0), Vector3(-0.35, 0, 0), -0.03, -0.25, -0.1, 0.2 + (1.0 - l) * 1.1, 0.2 + (1.0 - r) * 1.1)
 		"lookout":
 			m.node.rotation.y = m.yaw
 			var scan: float = sin(t * 0.5) * 0.7
-			CharacterRig.pose(m, Vector3(0.05, 0, 0.08), Vector3(2.55, 0, -0.55), 0.0, 0.0, Vector3(0, scan * 0.3, 0), Vector3(-0.1, scan * 0.6, 0), sin(t * 1.3) * 0.01)
+			CharacterRig.pose(m, Vector3(0.05, 0, 0.08), Vector3(1.5, 0, -0.45), 0.0, 0.0, Vector3(0, scan * 0.3, 0), Vector3(-0.1, scan * 0.6, 0), sin(t * 1.3) * 0.01, 0.0, 0.0, 0.15, 1.9)   # shading his eyes
 		"repair":
 			m.node.rotation.y = m.yaw
 			var hit: float = pow(maxf(0.0, sin(t * 5.0)), 3.0)
@@ -170,5 +172,5 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 		"coil":
 			m.node.rotation.y = m.yaw
 			var c: float = t * 2.0
-			CharacterRig.pose(m, Vector3(0.9 + sin(c) * 0.35, cos(c) * 0.2, 0.2), Vector3(0.9 + sin(c + 1.2) * 0.35, cos(c + 1.2) * 0.2, -0.2), 0.0, 0.0, Vector3(-0.35, 0, 0), Vector3(-0.4, 0, 0), -0.08, -0.25, -0.25)
+			CharacterRig.pose(m, Vector3(0.5 + sin(c) * 0.25, cos(c) * 0.2, 0.2), Vector3(0.5 + sin(c + 1.2) * 0.25, cos(c + 1.2) * 0.2, -0.2), 0.0, 0.0, Vector3(-0.35, 0, 0), Vector3(-0.4, 0, 0), -0.08, -0.25, -0.25, 0.9 + sin(c) * 0.4, 0.9 + sin(c + 1.2) * 0.4)
 	m.node.position.y = deck_height(m.node.position.z)

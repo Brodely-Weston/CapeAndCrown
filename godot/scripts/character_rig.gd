@@ -4,11 +4,16 @@ class_name CharacterRig
 ## while for the torso and head rotation.x > 0 leans back / looks up (< 0 leans forward / looks down).
 ## Models (root name / part prefix): Sailor S, Captain C, and the townsfolk Townsman M, Woman W, Boy B, Girl G.
 ## Townsfolk have a <P>_Skirt (standing) and <P>_SkirtSit (draped over the thighs) that swap when they sit,
-## so the legs never pass through a skirt or tunic. Legs bend at the knee (<P>_Shin* under <P>_Leg*).
+## so the legs never pass through a skirt or tunic. Legs bend at the knee (<P>_Shin* under <P>_Leg*), arms at the
+## elbow (<P>_Fore* under <P>_Arm*). Garments and hair use a cloth shader that pushes them out of the way of
+## the limbs each frame (cloth_update), so skirts bulge round knees and hair slides over shoulders.
 ## Faces are drawn by shaders/face.gdshader: randomised per person, with blinking and expressions.
 
 const CREW_SCENE := preload("res://assets/models/crew.glb")
-const PARTS := ["Hips", "Torso", "Head", "ArmL", "ArmR", "LegL", "LegR", "ShinL", "ShinR"]
+const PARTS := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR"]
+const TOON_CLOTH := preload("res://shaders/toon_cloth.gdshader")
+const OUTLINE_CLOTH := preload("res://shaders/outline_cloth.gdshader")
+const GIRTH := {"S": 1.0, "C": 1.0, "M": 1.0, "W": 0.9, "B": 0.74, "G": 0.72}
 
 ## How far each body type holds its arms away from its sides (radians), so hands clear skirts, coats and
 ## thighs, and how long a stride it takes relative to a man in hose (skirts take shorter steps).
@@ -50,10 +55,31 @@ static func spawn(root_name: String, prefix: String) -> Dictionary:
 		"arm_out": ARM_OUT.get(prefix, 0.2), "stride": STRIDE.get(prefix, 1.0),
 		"hip_z": float(rest.Hips.y + rest.LegL.y),          # height of the leg joints when standing
 		"thigh": -float(rest.ShinL.y),                     # hip-to-knee length
+		"fore": -float(rest.ForeL.y) / 0.47 * 0.5,         # elbow-to-fingertip length
+		"girth": GIRTH.get(prefix, 1.0), "cloth": [],
 		"blink_t": randf_range(0.5, 4.0), "blink_a": 1.0, "face": null,
 		"skirt": node.find_child(prefix + "_Skirt", true, false), "skirt_sit": node.find_child(prefix + "_SkirtSit", true, false)}
 	if m.skirt_sit:
 		(m.skirt_sit as Node3D).visible = false
+	# garments and hair that give way to the body (each character gets its own copies)
+	var legs_cloth: Array = [prefix + "_Skirt", prefix + "_SkirtSit"]
+	if prefix == "C":
+		legs_cloth.append("C_Hips")                      # the captain's long coat skirt
+	for nm in legs_cloth:
+		var mi := node.find_child(nm, true, false) as MeshInstance3D
+		if mi:
+			_clothify(m, mi, range(mi.mesh.get_surface_count()), "legs")
+	for nm in ["W_Kerchief", "S_Bandana", "G_Ribbons"]:
+		var mi := node.find_child(nm, true, false) as MeshInstance3D
+		if mi:
+			_clothify(m, mi, range(mi.mesh.get_surface_count()), "hair")
+	var head := parts.Head as MeshInstance3D
+	var hair_s: Array = []
+	for i in head.mesh.get_surface_count():
+		var src := head.mesh.surface_get_material(i)
+		if src and (src.resource_name.ends_with("Hair") or src.resource_name.ends_with("HairHi")):
+			hair_s.append(i)
+	_clothify(m, head, hair_s, "hair")
 	# each character gets its own copy of the face material, so faces can differ and animate separately
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
@@ -65,7 +91,25 @@ static func spawn(root_name: String, prefix: String) -> Dictionary:
 	return m
 
 
-static func pose(m: Dictionary, arm_l: Vector3, arm_r: Vector3, leg_l := 0.0, leg_r := 0.0, torso := Vector3.ZERO, head := Vector3.ZERO, bob := 0.0, knee_l := 0.0, knee_r := 0.0) -> void:
+static func _clothify(m: Dictionary, mi: MeshInstance3D, surfaces: Array, kind: String) -> void:
+	for i in surfaces:
+		var src := mi.get_surface_override_material(i) as ShaderMaterial
+		if src == null:
+			continue
+		var cm := src.duplicate() as ShaderMaterial
+		cm.shader = TOON_CLOTH
+		if src.next_pass:
+			var o := ShaderMaterial.new()
+			o.shader = OUTLINE_CLOTH
+			o.set_shader_parameter("no_cutaway", true)
+			cm.next_pass = o
+		mi.set_surface_override_material(i, cm)
+	if not surfaces.is_empty():
+		m.cloth.append({"mi": mi, "surfaces": surfaces, "kind": kind})
+
+
+## Elbows: rotation.x > 0 bends the forearm forward/up (0 = straight arm).
+static func pose(m: Dictionary, arm_l: Vector3, arm_r: Vector3, leg_l := 0.0, leg_r := 0.0, torso := Vector3.ZERO, head := Vector3.ZERO, bob := 0.0, knee_l := 0.0, knee_r := 0.0, elbow_l := 0.15, elbow_r := 0.15) -> void:
 	var P: Dictionary = m.parts
 	var out: float = m.arm_out
 	P.ArmL.rotation = arm_l - Vector3(0, 0, out)
@@ -74,6 +118,8 @@ static func pose(m: Dictionary, arm_l: Vector3, arm_r: Vector3, leg_l := 0.0, le
 	P.LegR.rotation = Vector3(leg_r, 0, 0)
 	P.ShinL.rotation = Vector3(knee_l, 0, 0)            # negative bends the knee
 	P.ShinR.rotation = Vector3(knee_r, 0, 0)
+	P.ForeL.rotation = Vector3(elbow_l, 0, 0)
+	P.ForeR.rotation = Vector3(elbow_r, 0, 0)
 	P.Torso.rotation = torso
 	P.Head.rotation = head
 	P.Hips.position = m.rest.Hips + Vector3(0, bob, 0)
@@ -103,29 +149,30 @@ static func walk_pose(m: Dictionary, phase: float, amount: float, t: float, run 
 	var bend := (1.1 if run else 0.65) * amount * k
 	pose(m, Vector3(-s * arm, 0, 0.06 + (0.25 if run else 0.0) * amount), Vector3(s * arm, 0, -0.06 - (0.25 if run else 0.0) * amount),
 		s * stride, -s * stride, Vector3(-lean, 0, 0), Vector3(lean * 0.5, 0, 0), absf(c) * 0.04 * amount * k + breathe - 0.03 * amount,
-		-bend * maxf(0.0, c) - 0.08 * amount, -bend * maxf(0.0, -c) - 0.08 * amount)
+		-bend * maxf(0.0, c) - 0.08 * amount, -bend * maxf(0.0, -c) - 0.08 * amount,
+		(1.3 if run else 0.25) * amount + 0.15 + 0.3 * amount * maxf(0.0, -s), (1.3 if run else 0.25) * amount + 0.15 + 0.3 * amount * maxf(0.0, s))
 
 
-## Seated on a bench (seat top ~0.49 m): thighs level, knees bent, hands resting on the bench beside the hips.
+## Seated on a bench (seat top ~0.49 m): thighs level, knees bent, hands resting on the lap (talk gestures with them).
 static func sit_pose(m: Dictionary, t: float, talk := 0.0) -> void:
-	var gest := sin(t * 2.3) * 0.25 * talk
-	pose(m, Vector3(0.75 + gest, 0, 0.1), Vector3(0.75 - gest * 0.6, 0, -0.1), 1.5, 1.5, Vector3(0.05, 0, 0),
-		Vector3(-0.05 + sin(t * 0.7) * 0.05, sin(t * 0.4) * 0.3, 0), 0.51 - float(m.hip_z), -1.5, -1.5)
+	var gest := maxf(0.0, sin(t * 2.3)) * 0.9 * talk
+	pose(m, Vector3(0.3, 0, 0.18), Vector3(0.3 + gest * 0.3, 0, -0.18), 1.5, 1.5, Vector3(0.05, 0, 0),
+		Vector3(-0.05 + sin(t * 0.7) * 0.05, sin(t * 0.4) * 0.3, 0), 0.51 - float(m.hip_z), -1.5, -1.5, 1.05, 1.05 + gest)
 
 
 ## Down on one knee (right knee on the ground), e.g. hammering low; hit 0..1 swings the right arm.
 static func kneel_pose(m: Dictionary, hit: float) -> void:
 	# between the planted front foot and the back knee resting on the ground
 	var h := (hip_height(m, 1.45, -1.45) + float(m.thigh) * cos(0.12) + 0.05) * 0.5
-	pose(m, Vector3(0.35, 0, 0.25), Vector3(0.2 + hit * 1.4, 0, -0.1), 1.45, -0.12, Vector3(-0.3, 0, 0), Vector3(-0.3, 0, 0),
-		h - float(m.hip_z), -1.45, -1.42)
+	pose(m, Vector3(0.5, 0, 0.3), Vector3(0.45 + hit * 0.7, 0, -0.1), 1.45, -0.12, Vector3(-0.3, 0, 0), Vector3(-0.3, 0, 0),
+		h - float(m.hip_z), -1.45, -1.42, 0.7, 0.5 + hit * 1.1)
 
 
 ## Squatting on the heels (children at play, looking at something on the ground).
 static func crouch_pose(m: Dictionary, t: float) -> void:
 	var h := hip_height(m, 1.35, -2.35) + 0.02
-	pose(m, Vector3(0.55 + sin(t * 2.0) * 0.1, 0, 0.2), Vector3(0.6, 0, -0.2), 1.35, 1.35, Vector3(-0.45, 0, 0), Vector3(-0.2, sin(t * 0.8) * 0.3, 0),
-		h - float(m.hip_z), -2.35, -2.35)
+	pose(m, Vector3(0.45 + sin(t * 2.0) * 0.1, 0, 0.2), Vector3(0.5, 0, -0.2), 1.35, 1.35, Vector3(-0.45, 0, 0), Vector3(-0.2, sin(t * 0.8) * 0.3, 0),
+		h - float(m.hip_z), -2.35, -2.35, 0.8 + sin(t * 2.0) * 0.3, 0.9)
 
 
 static func _pick(a: Array, rng: RandomNumberGenerator) -> Color:
@@ -275,3 +322,51 @@ static func face_update(m: Dictionary, delta: float, t: float, mood := "", talki
 	if talking:
 		mo = clampf(0.2 + 0.6 * absf(sin(t * 11.0)) * (0.6 + 0.4 * sin(t * 3.7)), 0.0, 1.0)
 	f.set_shader_parameter("mouth_open", mo)
+
+
+# ------------------------------------------------------------------ cloth
+## Feed each garment and the hair the current limb capsules (in the mesh's own space), so the cloth shader can
+## push the cloth out of their way. Call after posing, every frame.
+static func cloth_update(m: Dictionary) -> void:
+	if m.cloth.is_empty():
+		return
+	var P: Dictionary = m.parts
+	var g: float = m.girth
+	var shin_len: float = float(m.hip_z) - float(m.thigh)
+	var legs: Array = []
+	var arms: Array = []
+	for s in ["L", "R"]:
+		var th: Node3D = P["Leg" + s]
+		var sh: Node3D = P["Shin" + s]
+		var knee := sh.global_position
+		var ankle := sh.global_transform * Vector3(0, -(shin_len - 0.07), 0)
+		legs.append([th.global_position, knee, 0.085 * g])
+		legs.append([knee, ankle, 0.066 * g])
+		legs.append([ankle, sh.global_transform * Vector3(0, -(shin_len - 0.04), -0.11 * g), 0.056 * g])
+		var up: Node3D = P["Arm" + s]
+		var fo: Node3D = P["Fore" + s]
+		arms.append([up.global_position, fo.global_position, 0.066 * g])
+		arms.append([fo.global_position, fo.global_transform * Vector3(0, -float(m.fore), 0), 0.06 * g])
+	var tor: Node3D = P.Torso
+	var sh_y: float = float(m.rest.ArmL.y)
+	var body: Array = [[tor.global_transform * Vector3(0, 0.08, 0), tor.global_transform * Vector3(0, sh_y - 0.06, 0), 0.115 * g],
+		[tor.global_transform * Vector3(0, sh_y - 0.02, 0), (P.ArmL as Node3D).global_position, 0.068 * g],
+		[tor.global_transform * Vector3(0, sh_y - 0.02, 0), (P.ArmR as Node3D).global_position, 0.068 * g]]
+	for c in m.cloth:
+		var caps: Array = (legs + [arms[1], arms[3]]) if c.kind == "legs" else (body + arms)
+		var mi: MeshInstance3D = c.mi
+		var inv := mi.global_transform.affine_inverse()
+		var ca := PackedVector4Array()
+		var cb := PackedVector4Array()
+		for cap in caps:
+			var a: Vector3 = inv * (cap[0] as Vector3)
+			var b: Vector3 = inv * (cap[1] as Vector3)
+			ca.append(Vector4(a.x, a.y, a.z, cap[2]))
+			cb.append(Vector4(b.x, b.y, b.z, 0.0))
+		for i in c.surfaces:
+			var mat := mi.get_surface_override_material(i) as ShaderMaterial
+			for target in [mat, mat.next_pass]:
+				if target:
+					target.set_shader_parameter("cap_a", ca)
+					target.set_shader_parameter("cap_b", cb)
+					target.set_shader_parameter("cap_count", caps.size())

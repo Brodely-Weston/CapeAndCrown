@@ -66,4 +66,9 @@ tools/            content generators (Blender model script, terrain builder)
     each person gets their own (eye shape, size, tilt and colour, lashes, brows, mouth, blush, freckles, beauty
     marks, fangs, from anime looks such as genki, gentle, cool, stern and sleepy), and faces blink, talk, smile,
     laugh, look surprised or cross, and close in sleep.
+  - **1.8 — Elbows and cloth that gives way:** arms bend at the elbow (hands on the lap when seated, crates carried
+    in bent arms, forearm gestures when talking, hammering, hauling, the lookout shading his eyes, hands folded
+    in sleep). Skirts, tunics, the captain's coat, hair, braids, kerchiefs and bandanas are pushed out of the way
+    of the limbs every frame by a cloth shader, so fabric bulges round knees and resting hands and hair slides over
+    shoulders and raised arms. Bangs are shorter so they no longer cover the brows and eyes.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map, saving.
