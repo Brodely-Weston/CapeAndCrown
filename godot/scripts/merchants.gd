@@ -2,7 +2,10 @@ extends Node
 ## Merchant fleets (autoload "Merchants"). Fleets of one to five merchantmen sail between ports with goods to
 ## sell and ports that want them, lie at anchor a while, then sail on. They are simulated everywhere, all the
 ## time (also while the player is ashore); the sea scene draws the ones near the camera (scripts/npc_ships.gd).
-## Nothing here touches prices or stock — routes only read what each port sells and wants (data/ports.json).
+## Trade (Stage 1.21): each trading fleet carries a wallet (ducats; BUDGETS below). Leaving port it buys food and
+## water for the passage and then whatever goods its wallet and hold allow that should fetch more where it is bound,
+## from the port's stock (Economy autoload) — so its buying raises prices there and its selling lowers them at the
+## other end. Routes are chosen by the live price gap between ports. Merchant crews draw no wages.
 ##
 ## Every ship is steered on its own: the leader along the fleet's sea route, the others to their place in line
 ## astern on the leader's track. Each looks ahead along its course for shoal water and other ships (where they
@@ -27,7 +30,7 @@ signal backup_called(patrol: Dictionary, reinforcements: Dictionary)          # 
 signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 
-const FLEET_COUNT := 16
+const FLEET_COUNT := 24
 const CELL := 50.0                 # sea routing grid (m)
 const WORLD_SCALE := 2.5           # Stage 1.19: distances between ports grew 2.5x (route lengths below scale with it)
 const ARRIVE := 30.0
@@ -35,22 +38,37 @@ const MARGIN := 7.0                # clearance kept from other hulls when steeri
 const SAFE_CLOSING := 1.5          # closing speed below which a touch does no harm (world units/s ≈ 0.75 kn)
 const DAMAGE_K := 0.7
 
+## Most traders sail alone (Stage 1.21); fleets of several ships are the exception and big carrack fleets rare.
 const KINDS := {
-	"coastal":  {"name": "Coastal trader", "weight": 30, "ships": ["barca", "barca", "lightCaravel", "barinel"], "size": [1, 1],
+	"coastal":  {"name": "Coastal trader", "weight": 34, "ships": ["barca", "barca", "lightCaravel", "barinel"], "size": [1, 1],
 		"goods": ["fish", "salt", "wine", "oil"], "dist": [150.0 * WORLD_SCALE, 1800.0 * WORLD_SCALE]},
-	"caravels": {"name": "Caravel convoy", "weight": 20, "ships": ["lightCaravel", "lightCaravel", "caravelaRedonda"], "size": [2, 3],
+	"caravels": {"name": "Caravel trader", "weight": 16, "ships": ["lightCaravel", "lightCaravel", "caravelaRedonda"], "size": [1, 2],
 		"goods": ["wine", "oil", "cloth", "wool", "leather"], "dist": [400.0 * WORLD_SCALE, 3600.0 * WORLD_SCALE]},
-	"barinels": {"name": "Salt and grain coasters", "weight": 14, "ships": ["barinel"], "size": [1, 2],
+	"barinels": {"name": "Salt and grain coaster", "weight": 18, "ships": ["barinel"], "size": [1, 1],
 		"goods": ["salt", "wheat", "fish"], "dist": [150.0 * WORLD_SCALE, 2600.0 * WORLD_SCALE]},
-	"grain":    {"name": "Grain fleet", "weight": 12, "ships": ["caravelaRedonda", "nau", "nau"], "size": [2, 4],
+	"grain":    {"name": "Grain ship", "weight": 10, "ships": ["caravelaRedonda", "nau", "nau"], "size": [1, 2],
 		"goods": ["wheat"], "dist": [600.0 * WORLD_SCALE, 5000.0 * WORLD_SCALE]},
-	"biscay":   {"name": "Biscay wool and iron fleet", "weight": 8, "ships": ["nau", "barinel", "caravelaRedonda"], "size": [1, 3],
+	"biscay":   {"name": "Biscay wool and iron trader", "weight": 9, "ships": ["nau", "barinel", "caravelaRedonda"], "size": [1, 2],
 		"goods": ["iron", "wool"], "dist": [500.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
-	"sugar":    {"name": "Sugar convoy", "weight": 8, "ships": ["caravelaRedonda", "nau"], "size": [2, 4],
+	"sugar":    {"name": "Sugar convoy", "weight": 8, "ships": ["caravelaRedonda", "nau"], "size": [1, 3],
 		"goods": ["sugar", "orchil"], "dist": [500.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE]},
-	"carracks": {"name": "Carrack fleet", "weight": 8, "ships": ["nau"], "size": [3, 5],
+	"carracks": {"name": "Carrack fleet", "weight": 5, "ships": ["nau"], "size": [2, 3],
 		"goods": ["pepper", "cloth", "silk", "coral", "sugar"], "dist": [800.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE], "capitals": true},
 }
+## Budget table: a trading fleet's wallet (ducats) per ship at the outset, [low, high]. Profits are kept up to
+## WALLET_CAP times the high figure (the rest is sent home to the owners); a fleet that has lost most of its money
+## is refinanced to the low figure when it next sails, so traffic never dies out.
+const BUDGETS := {
+	"coastal": [600.0, 2500.0], "barinels": [1200.0, 4000.0], "caravels": [2500.0, 7000.0], "grain": [2500.0, 9000.0],
+	"biscay": [4000.0, 12000.0], "sugar": [6000.0, 18000.0], "carracks": [15000.0, 40000.0],
+}
+const WALLET_CAP := 1.5
+const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
+const STOCK_SHARE := 0.35          # buy at most this share of a port's stock of any one good
+const MIN_MARGIN := 0.08           # ...and only goods expected to sell for this much more where bound
+const SUPPLY_DAYS := [2.0, 10.0]   # provisions bought: twice the passage plus a day, within these bounds
+const PASSAGE_SPEED := 9.0         # world units/s a laden merchantman averages over a passage (for provisioning)
+
 ## Some merchants keep a good offing: their routes stand well out from the coast between ports (longer, but
 ## clear of headlands and lee shores) — outside the patrols' watch, where corsairs may find them.
 const OFFING_CELLS := 30.0        # routing cells (50 m) from land within which an offshore route pays extra
@@ -140,6 +158,7 @@ var _lairs: Array = []             # [port id, roads, seaward direction, weight]
 var _port_roads: Array = []        # [port id, roads point]
 var _backup := {}                  # port id -> {cd, heavy_cd, waves, quiet}
 var backup_log := {}
+var trade_log := {"loads": 0, "ballast": 0, "sales": 0, "refinanced": 0, "spent_goods": 0, "spent_supplies": 0, "revenue": 0}
 
 
 func _ready() -> void:
@@ -157,6 +176,7 @@ func _ready() -> void:
 			_enter_port(f, true)
 			f.wait = _rng.randf_range(10.0, 200.0)
 		else:
+			_load_cargo(f)
 			var path: PackedVector2Array = f.path
 			var k := _rng.randi_range(1, maxi(1, path.size() - 2))
 			f.seg = k
@@ -211,7 +231,9 @@ func _make_fleet(kind: String, route: Array, n: int) -> Dictionary:
 		ships.append(sh)
 	var f := {"id": _next_id, "kind": kind, "nation": World.port_by_id(route[0]).nation, "from": route[0], "to": route[1],
 		"path": route[2], "seg": 1, "state": "sail", "wait": 0.0, "trail": [], "ships": ships, "scatter": 0.0,
-		"blocked": 0.0, "stuck": 0.0, "detours": 0, "role": "trade", "foes": {}, "offshore": route.size() > 3 and bool(route[3])}
+		"blocked": 0.0, "stuck": 0.0, "detours": 0, "role": "trade", "foes": {}, "offshore": route.size() > 3 and bool(route[3]),
+		"wallet": _rng.randf_range(float(BUDGETS[kind][0]), float(BUDGETS[kind][1])) * n, "cargo": {}, "loaded_cap": 0.0,
+		"spent": 0, "last_profit": 0}
 	_next_id += 1
 	return f
 
@@ -259,6 +281,8 @@ func _enter_port(f: Dictionary, instant := false) -> void:
 		_patrol(f)
 		return
 	arrivals += 1
+	if not instant:
+		_sell_cargo(f)
 	var p := World.port_by_id(f.to)
 	f.state = "port"
 	f.wait = _rng.randf_range(90.0, 260.0)
@@ -308,6 +332,7 @@ func _depart(f: Dictionary) -> void:
 		if World.height_at(lane.x, lane.y) < -3.0:
 			path[1] = lane
 	f.path = path
+	_load_cargo(f)
 	f.seg = 1
 	f.trail = [lead.pos]
 	f.blocked = 0.0
@@ -1029,6 +1054,8 @@ func describe(f: Dictionary) -> String:
 		return "%s · %s\n%s · %s" % [short_name(f), NATION_ADJ.get(f.nation, f.nation), ", ".join(parts), doing2]
 	var dest := World.port_by_id(f.to)
 	var where := ("bound for %s" % dest.name) if f.state == "sail" else ("at anchor off %s" % dest.name)
+	if f.state == "sail":
+		where += " · " + cargo_text(f)
 	if f.state == "sail" and float(f.scatter) > 0.0:
 		where += " · keeping clear"
 	return "%s · %s\n%s · %s" % [KINDS[f.kind].name, NATION_ADJ.get(f.nation, f.nation), ", ".join(parts), where]
@@ -1094,6 +1121,17 @@ func _pick_route(kind: String, from: String) -> Array:
 	var goods: Array = K.goods
 	var cands: Array = []
 	var total := 0.0
+	# live prices: what each port charges, and pays, for each good just now
+	var buy := {}
+	var sell := {}
+	for p in World.ports:
+		var bp := {}
+		var sp := {}
+		for g in Economy.order:
+			bp[g] = float(Economy.buy_price(p.id, g)) if Economy.stock(p.id, g) >= 20.0 else INF
+			sp[g] = float(Economy.sell_price(p.id, g))
+		buy[p.id] = bp
+		sell[p.id] = sp
 	for a in World.ports:
 		if from != "" and a.id != from: continue
 		if K.get("capitals", false) and a.get("kind", "") != "capital": continue
@@ -1107,10 +1145,15 @@ func _pick_route(kind: String, from: String) -> Array:
 			if K.get("capitals", false) and b.get("kind", "") != "capital": continue
 			var d := Vector2(a.dock[0], a.dock[1]).distance_to(Vector2(b.dock[0], b.dock[1]))
 			if d < float(K.dist[0]) or d > float(K.dist[1]): continue
-			var demand: Dictionary = b.demand
 			var w := 0.05
-			for g in sells:
-				w += maxf(0.0, float(demand.get(g, 1.0)) - 1.0) * (2.0 if g in goods else 0.6)
+			var ba: Dictionary = buy[a.id]
+			var sb: Dictionary = sell[b.id]
+			for g in Economy.order:
+				var c: float = ba[g]
+				if c == INF: continue
+				var m := float(sb[g]) / c - 1.0 - MIN_MARGIN
+				if m > 0.0:
+					w += m * (2.0 if g in goods else 0.6)
 			if b.get("kind", "") == "village": w *= 0.4
 			if b.get("kind", "") == "capital": w *= 1.4
 			cands.append([a.id, b.id, w])
@@ -2151,3 +2194,119 @@ func debug_pirates_at(kind: String, at: Vector2, heading: float, hunt := true) -
 		f.target = "player"
 	fleets.append(f)
 	return f
+
+
+# ------------------------------------------------------------------ trade
+## Hold space of a fleet's ships still afloat (cargo units).
+func fleet_capacity(f: Dictionary) -> float:
+	var c := 0.0
+	for s in f.ships:
+		if s.state != "sinking":
+			c += float(World.ships[s.type].cargo)
+	return c
+
+
+## Leaving port: buy provisions for the passage, then goods that should sell for more where the fleet is bound.
+func _load_cargo(f: Dictionary) -> void:
+	if f.get("role", "trade") != "trade":
+		return
+	var from: String = f.from
+	var to: String = f.to
+	var K: Dictionary = KINDS[f.kind]
+	var n_ships := 0
+	for s in f.ships:
+		if s.state != "sinking": n_ships += 1
+	var lo := float(BUDGETS[f.kind][0]) * n_ships
+	var hi := float(BUDGETS[f.kind][1]) * n_ships
+	if float(f.wallet) < lo * REFINANCE:
+		f.wallet = lo
+		trade_log.refinanced += 1
+	var cap := fleet_capacity(f)
+	f.cargo = {}
+	f.loaded_cap = cap
+	f.spent = 0
+	# provisions for the passage (eaten on the way: they leave the port's stock and the fleet's purse)
+	var length := 0.0
+	var path: PackedVector2Array = f.path
+	for i in range(1, path.size()):
+		length += path[i - 1].distance_to(path[i])
+	var passage_days := length / PASSAGE_SPEED / 1440.0
+	var days := clampf(passage_days * 2.0 + 1.0, SUPPLY_DAYS[0], SUPPLY_DAYS[1])
+	var food := 0.0
+	var water := 0.0
+	for s in f.ships:
+		if s.state == "sinking": continue
+		var mix: Dictionary = s.get("mix", {})
+		if mix.is_empty():
+			mix = {"experienced": int(s.get("crew", World.ships[s.type].crew_min))}
+		var r := Economy.daily_rations(mix)
+		food += float(r.food)
+		water += float(r.water)
+	var supply_cost := 0
+	for pair: Array in [["food", food], ["water", water]]:
+		var want := int(ceil(float(pair[1]) * days))
+		var nb := Economy.affordable(from, pair[0], float(f.wallet), want)
+		var c := Economy.take(from, pair[0], nb)
+		f.wallet = float(f.wallet) - c
+		supply_cost += c
+		cap -= nb
+	trade_log.spent_supplies += supply_cost
+	# goods, best expected return first
+	var reserve := float(supply_cost) * 1.5           # keep enough to provision the next passage
+	var cands: Array = []
+	for g in Economy.order:
+		if Economy.stock(from, g) < 5.0: continue
+		var margin := float(Economy.sell_price(to, g)) / float(Economy.buy_price(from, g)) - 1.0
+		if g in K.goods: margin = margin * 1.15 + 0.02
+		if margin > MIN_MARGIN:
+			cands.append([margin, g])
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var total_cap := cap
+	for c in cands:
+		if cap < 1.0: break
+		var g: String = c[1]
+		var n_max := mini(int(floor(Economy.stock(from, g) * STOCK_SHARE)), int(floor(cap)))
+		if cands.size() > 1:
+			n_max = mini(n_max, int(ceil(total_cap * 0.6)))      # spread the risk over more than one good
+		var n := Economy.affordable(from, g, float(f.wallet) - reserve, n_max)
+		if n <= 0: continue
+		var cost := Economy.take(from, g, n)
+		f.wallet = float(f.wallet) - cost
+		f.spent = int(f.spent) + cost
+		f.cargo[g] = n
+		cap -= n
+	trade_log.spent_goods += int(f.spent)
+	if f.cargo.is_empty():
+		trade_log.ballast += 1
+	else:
+		trade_log.loads += 1
+
+
+## Arriving: sell the hold (what went down with ships lost on the way is gone).
+func _sell_cargo(f: Dictionary) -> void:
+	if f.get("role", "trade") != "trade" or (f.get("cargo", {}) as Dictionary).is_empty():
+		return
+	var frac := 1.0
+	if float(f.loaded_cap) > 0.0:
+		frac = clampf(fleet_capacity(f) / float(f.loaded_cap), 0.0, 1.0)
+	var revenue := 0
+	for g in f.cargo:
+		var n := int(floor(float(f.cargo[g]) * frac))
+		if n > 0:
+			revenue += Economy.give(f.to, g, n)
+	f.cargo = {}
+	f.last_profit = revenue - int(f.spent)
+	f.wallet = minf(float(f.wallet) + revenue, float(BUDGETS[f.kind][1]) * (f.ships as Array).size() * WALLET_CAP)
+	trade_log.sales += 1
+	trade_log.revenue += revenue
+
+
+## "salt 30, wine 4" or "in ballast".
+func cargo_text(f: Dictionary) -> String:
+	var c: Dictionary = f.get("cargo", {})
+	if c.is_empty():
+		return "in ballast"
+	var parts: Array = []
+	for g in c:
+		parts.append("%s %d" % [Economy.good_name(g).to_lower(), int(c[g])])
+	return "laden with " + ", ".join(parts)

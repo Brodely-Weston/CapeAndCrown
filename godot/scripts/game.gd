@@ -1,4 +1,6 @@
 extends Node
+
+signal day_changed(day: int)
 ## Game-wide state that survives scene changes (sea <-> town), plus the loading overlay used between them.
 
 var ship_type := ""            # the player's current ship type ("" = default)
@@ -8,6 +10,10 @@ var crew_mix: Dictionary = {}  # the player's crew by type (data/crew_types.json
 var wreck: Dictionary = {}     # the player's foundered ship, left where she sank: {type, pos, heading, port}
 var port_id := "lisbon"        # the port the player is in or last visited
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
+var gold := 3000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
+var cargo: Dictionary = {}     # the player's hold: good id -> units (food and water may be part-eaten)
+var arrears := 0.0             # wages owed and unpaid
+var day := 0                   # days since the game began
 var play_time := 0.0           # seconds played (saved with the game)
 var pending_load: Dictionary = {}  # the scene state of a save being loaded (read by the scene on arrival "load")
 var debug_trips := 0           # used by the --roundtrip test flag
@@ -18,8 +24,17 @@ var time_scale := 1.0
 
 
 func _process(delta: float) -> void:
-	minutes = fposmod(minutes + delta * time_scale, 1440.0)
+	minutes += delta * time_scale
+	while minutes >= 1440.0:
+		minutes -= 1440.0
+		day += 1
+		day_changed.emit(day)
 	play_time += delta
+
+
+## Game minutes since the game began.
+func total_minutes() -> float:
+	return day * 1440.0 + minutes
 
 
 ## A fresh game: the player's own state back to the start (the sea's traffic carries on as it is).
@@ -32,8 +47,10 @@ func new_game() -> void:
 	port_id = "lisbon"
 	arrival = "start"
 	minutes = 8.0 * 60.0
+	day = 0
 	play_time = 0.0
 	pending_load = {}
+	Economy.new_game()
 
 
 func clock_text() -> String:

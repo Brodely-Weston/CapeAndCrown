@@ -115,6 +115,8 @@ func _ready() -> void:
 	add_child(pause)
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
+	Economy.wages_paid.connect(func(paid: int, owed: float):
+		hud.banner(("Payday: %d ducats in wages." % paid) if owed <= 0.0 else "Payday: %d ducats owed to the crew!" % int(owed)))
 	_apply_debug_positions()
 	_apply_time(true)
 

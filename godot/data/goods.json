@@ -1,77 +1,20 @@
 {
- "wine": {
-  "name": "Wine",
-  "base": 60,
-  "icon": "🍷"
- },
- "oil": {
-  "name": "Olive Oil",
-  "base": 55,
-  "icon": "🫒"
- },
- "wool": {
-  "name": "Wool",
-  "base": 70,
-  "icon": "🧶"
- },
- "salt": {
-  "name": "Salt",
-  "base": 25,
-  "icon": "🧂"
- },
- "fish": {
-  "name": "Salt Fish",
-  "base": 35,
-  "icon": "🐟"
- },
- "sugar": {
-  "name": "Sugar",
-  "base": 120,
-  "icon": "🍬"
- },
- "dates": {
-  "name": "Dates",
-  "base": 50,
-  "icon": "🌴"
- },
- "leather": {
-  "name": "Leather",
-  "base": 80,
-  "icon": "🟫"
- },
- "wheat": {
-  "name": "Wheat",
-  "base": 30,
-  "icon": "🌾"
- },
- "iron": {
-  "name": "Ironware",
-  "base": 90,
-  "icon": "⚒️"
- },
- "pepper": {
-  "name": "Pepper",
-  "base": 260,
-  "icon": "🌶️"
- },
- "orchil": {
-  "name": "Orchil Dye",
-  "base": 140,
-  "icon": "🟣"
- },
- "coral": {
-  "name": "Red Coral",
-  "base": 180,
-  "icon": "🪸"
- },
- "cloth": {
-  "name": "Woolen Cloth",
-  "base": 110,
-  "icon": "🧵"
- },
- "silk": {
-  "name": "Silk",
-  "base": 200,
-  "icon": "🎀"
- }
+ "_doc": "Trade goods and provisions (Stage 1.21). base = the price in ducats of one cargo unit at a port holding a normal stock; the price at a port rises as its stock falls and falls as it fills (scripts/economy.gd). Every good, food and water included, takes one cargo unit per unit. supply: provisions, sold at every port; rations = hands fed for a day by one unit (food and water each: a hand eats one ration of each a day, slaves less, see crew_types.json). Ports make what they sell (data/ports.json 'sells': large stock, cheap) and want what is in their 'demand' (small stock, dear).",
+ "food": {"name": "Food", "base": 14, "icon": "🍞", "supply": true, "rations": 30, "blurb": "Ship's biscuit, salt meat, beans and oil: one unit feeds a hand for thirty days."},
+ "water": {"name": "Water", "base": 5, "icon": "💧", "supply": true, "rations": 30, "blurb": "Fresh water in casks: one unit waters a hand for thirty days."},
+ "wine": {"name": "Wine", "base": 60, "icon": "🍷"},
+ "oil": {"name": "Olive Oil", "base": 55, "icon": "🫒"},
+ "wool": {"name": "Wool", "base": 70, "icon": "🧶"},
+ "salt": {"name": "Salt", "base": 25, "icon": "🧂"},
+ "fish": {"name": "Salt Fish", "base": 35, "icon": "🐟"},
+ "sugar": {"name": "Sugar", "base": 120, "icon": "🍬"},
+ "dates": {"name": "Dates", "base": 50, "icon": "🌴"},
+ "leather": {"name": "Leather", "base": 80, "icon": "🟫"},
+ "wheat": {"name": "Wheat", "base": 30, "icon": "🌾"},
+ "iron": {"name": "Ironware", "base": 90, "icon": "⚒️"},
+ "pepper": {"name": "Pepper", "base": 260, "icon": "🌶️"},
+ "orchil": {"name": "Orchil Dye", "base": 140, "icon": "🟣"},
+ "coral": {"name": "Red Coral", "base": 180, "icon": "🪸"},
+ "cloth": {"name": "Woolen Cloth", "base": 110, "icon": "🧵"},
+ "silk": {"name": "Silk", "base": 200, "icon": "🎀"}
 }

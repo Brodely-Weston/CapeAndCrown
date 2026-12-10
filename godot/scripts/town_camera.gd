@@ -22,6 +22,8 @@ func reset_view(facing := 0.0) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if UIKit.modal_open(get_tree()):
+		return          # a menu or the port screen is up: its scrolling and dragging aren't for the camera
 	if event is InputEventMouseMotion and (event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)):
 		yaw -= event.relative.x * 0.005
 		pitch = clampf(pitch + event.relative.y * 0.004, 0.05, 1.4)

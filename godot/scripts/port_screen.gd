@@ -1,29 +1,43 @@
 extends CanvasLayer
-## Placeholder port screen. Trading, shipyard and tavern arrive in the next stage.
-## Crew: who is aboard (by type, with their daily rations and what they do to the ship), and who can be signed on
-## here today — novices on any quay, experienced and veteran sailors in a capital's tavern, slaves at the African
-## markets (data/crew_types.json). There is no money yet: prices are shown but signing on is free.
-## Includes a temporary "handling test" to try each hull type (stand-in model for now).
+## The port screen, shown while docked (Stage 1.21: tabs). Across the top: the port, your purse, your hold and
+## your daily wages. Tabs:
+##   Harbour     — the town, and going ashore where the town is built
+##   Market      — buy and sell trade goods from the port's own stock (prices follow the stock; Economy autoload)
+##   Provisions  — food and water for the voyage (eaten at sea; a unit of either keeps one hand for 30 days)
+##   Crew        — who is aboard, their wages, and who can be signed on here today (data/crew_types.json)
+##   Ships       — a temporary handling test to try each hull type (shipyard trading comes later)
 
 signal set_sail
 signal ship_selected(type_id: String)
 signal go_ashore
 
+const INK := Color(0.17, 0.12, 0.07)
+const NAVY := Color(0.09, 0.2, 0.32)
+const GOLD := Color(0.6, 0.45, 0.15)
+const GREEN := Color(0.15, 0.42, 0.18)
+const RED := Color(0.62, 0.16, 0.1)
+const PROVISION_DAYS := 10.0
+
+var ship: Node3D               # the player's Ship (set by the sea scene)
+var _port: Dictionary = {}
 var _title: Label
 var _nation: Label
-var _ship_info: Label
+var _purse: Label
+var _tabs: TabContainer
 var _blurb: Label
-var _ships_row: HFlowContainer
 var _ashore: Button
+var _market: GridContainer
+var _prov: VBoxContainer
 var _crew_box: VBoxContainer
-var _port: Dictionary = {}
-var ship: Node3D               # the player's Ship (set by the sea scene)
+var _ships_row: HFlowContainer
+var _ship_info: Label
 
 
 func _ready() -> void:
+	add_to_group("modal_ui")
 	var dim := ColorRect.new()
 	dim.color = Color(0.03, 0.08, 0.14, 0.4)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -31,52 +45,100 @@ func _ready() -> void:
 	sb.border_color = Color(0.54, 0.41, 0.23)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(14)
-	sb.content_margin_left = 36; sb.content_margin_right = 36; sb.content_margin_top = 26; sb.content_margin_bottom = 26
+	sb.content_margin_left = 28; sb.content_margin_right = 28; sb.content_margin_top = 18; sb.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", sb)
-	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(900, 0)
+	add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(620, 0)
-	add_child(panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 6)
 	panel.add_child(v)
-	_title = _label(v, 40, Color(0.09, 0.2, 0.32))
-	_nation = _label(v, 14, Color(0.6, 0.45, 0.15))
-	_blurb = _label(v, 17, Color(0.17, 0.12, 0.07))
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var names := VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(names)
+	_title = _label(names, 34, NAVY)
+	_nation = _label(names, 13, GOLD)
+	_purse = _label(head, 15, INK)
+	_purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_purse.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tabs = TabContainer.new()
+	_tabs.custom_minimum_size = Vector2(0, 430)
+	var page := StyleBoxFlat.new()
+	page.bg_color = Color(0.99, 0.96, 0.88)
+	page.border_color = Color(0.54, 0.41, 0.23)
+	page.set_border_width_all(1)
+	page.set_corner_radius_all(6)
+	page.content_margin_left = 14; page.content_margin_right = 14; page.content_margin_top = 10; page.content_margin_bottom = 10
+	_tabs.add_theme_stylebox_override("panel", page)
+	_tabs.add_theme_font_size_override("font_size", 16)
+	v.add_child(_tabs)
+	# --- harbour
+	var h := _page("Harbour")
+	_blurb = _label(h, 17, INK)
 	_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ashore = Button.new()
-	_ashore.custom_minimum_size = Vector2(0, 48)
-	_ashore.add_theme_font_size_override("font_size", 20)
+	_ashore.custom_minimum_size = Vector2(0, 46)
+	_ashore.add_theme_font_size_override("font_size", 19)
 	_ashore.pressed.connect(func(): close(); go_ashore.emit())
-	v.add_child(_ashore)
-	v.add_child(HSeparator.new())
-	_crew_box = VBoxContainer.new()
-	_crew_box.add_theme_constant_override("separation", 4)
-	v.add_child(_crew_box)
-	v.add_child(HSeparator.new())
-	_label(v, 14, Color(0.17, 0.12, 0.07)).text = "Handling test — try any hull type:"
+	h.add_child(_ashore)
+	# --- market
+	var m := _page("Market", true)
+	_label(m, 13, GOLD).text = "Prices follow each port's stock: what a town makes is plentiful and cheap, what it wants is scarce and dear. Every unit you buy costs a little more, every unit you sell fetches a little less."
+	(m.get_child(m.get_child_count() - 1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_market = GridContainer.new()
+	_market.columns = 7
+	_market.add_theme_constant_override("h_separation", 10)
+	_market.add_theme_constant_override("v_separation", 3)
+	m.add_child(_market)
+	# --- provisions
+	_prov = _page("Provisions")
+	# --- crew
+	_crew_box = _page("Crew", true)
+	# --- ships
+	var s := _page("Ships")
+	_label(s, 14, INK).text = "Handling test — try any hull type (free for now; the shipyard comes later):"
 	_ships_row = HFlowContainer.new()
 	_ships_row.add_theme_constant_override("h_separation", 6)
 	_ships_row.add_theme_constant_override("v_separation", 6)
-	v.add_child(_ships_row)
+	s.add_child(_ships_row)
 	for id in World.ships:
 		var b := Button.new()
 		var st: Dictionary = World.ships[id]
 		b.text = "%s  ·  %s%s" % [st.name, World.ship_class_name(id), "  (oars)" if float(st.oar_speed) > 0 else ""]
-		b.tooltip_text = World.ship_summary(id)
 		b.toggle_mode = true
 		b.set_meta("id", id)
 		b.pressed.connect(func(): _select(id))
 		_ships_row.add_child(b)
-	_ship_info = _label(v, 14, Color(0.17, 0.12, 0.07))
+	_ship_info = _label(s, 14, INK)
 	var btn := Button.new()
 	btn.text = "⚓  Set Sail"
-	btn.custom_minimum_size = Vector2(0, 48)
+	btn.custom_minimum_size = Vector2(0, 46)
 	btn.add_theme_font_size_override("font_size", 20)
 	btn.pressed.connect(func(): close(); set_sail.emit())
 	v.add_child(btn)
+	_tabs.tab_changed.connect(func(_i: int): _refresh())
+	Economy.player_money_changed.connect(func(): if visible: _refresh())
 	visible = false
+
+
+func _page(title: String, scroll := false) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	if scroll:
+		var sc := ScrollContainer.new()
+		sc.name = title
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(box)
+		_tabs.add_child(sc)
+	else:
+		box.name = title
+		_tabs.add_child(box)
+	return box
 
 
 func _label(parent: Node, size: int, col: Color) -> Label:
@@ -87,15 +149,19 @@ func _label(parent: Node, size: int, col: Color) -> Label:
 	return l
 
 
-func _select(id: String) -> void:
-	for b in _ships_row.get_children():
-		b.button_pressed = b.get_meta("id") == id
-	_ship_info.text = World.ship_summary(id)
-	ship_selected.emit(id)
-	_refresh_crew()
+func _button(parent: Node, text: String, cb: Callable, disabled := false, tip := "") -> Button:
+	var b := Button.new()
+	b.text = text
+	b.disabled = disabled
+	b.tooltip_text = tip
+	b.add_theme_font_size_override("font_size", 13)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
 
 
 func open(port: Dictionary, current_type: String) -> void:
+	_port = port
 	_title.text = port.name
 	var kind: String = port.get("kind", "port")
 	_nation.text = "%s  ·  %s" % [String(port.nation).to_upper(), {"capital": "capital city", "port": "port town", "village": "fishing village"}.get(kind, kind).to_upper()]
@@ -106,24 +172,148 @@ func open(port: Dictionary, current_type: String) -> void:
 	for b in _ships_row.get_children():
 		b.button_pressed = b.get_meta("id") == current_type
 	_ship_info.text = World.ship_summary(current_type) if World.ships.has(current_type) else ""
-	_port = port
-	_refresh_crew()
 	visible = true
+	_refresh()
 
 
-## Rebuild the crew panel: aboard (with dismiss buttons) and on offer here today (with sign-on buttons).
-func _refresh_crew() -> void:
-	if _crew_box == null or ship == null or _port.is_empty():
+func close() -> void:
+	visible = false
+
+
+func _refresh() -> void:
+	if _port.is_empty() or ship == null:
 		return
+	var cap := Economy.hold_capacity()
+	_purse.text = "%s ducats\nHold %d / %d   ·   wages %d a day%s" % [_thousands(Game.gold), int(ceil(Economy.hold_used() - 0.001)), cap,
+		Economy.daily_wages(ship.crew_mix), ("\n%d owed!" % int(Game.arrears)) if Game.arrears > 0.0 else ""]
+	match _tabs.current_tab:
+		1: _refresh_market()
+		2: _refresh_provisions()
+		3: _refresh_crew()
+		4: _refresh_ships()
+
+
+static func _thousands(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
+
+
+# ------------------------------------------------------------------ market
+func _refresh_market() -> void:
+	for c in _market.get_children():
+		c.queue_free()
+	for t in ["Good", "In port", "Buy at", "Sell at", "Aboard", "Buy", "Sell"]:
+		_label(_market, 13, GOLD).text = t
+	var sells: Array = _port.sells
+	var demand: Dictionary = _port.demand
+	var pid: String = _port.id
+	for g in Economy.order:
+		var name := _label(_market, 14, INK)
+		name.text = "%s %s" % [Economy.goods[g].get("icon", ""), Economy.good_name(g)]
+		if g in sells:
+			name.text += "   · made here"
+			name.add_theme_color_override("font_color", GREEN)
+		elif demand.has(g):
+			name.text += "   · wanted"
+			name.add_theme_color_override("font_color", RED)
+		var st := Economy.stock(pid, g)
+		_label(_market, 14, INK).text = "%d" % int(st)
+		_label(_market, 14, INK).text = ("%d" % Economy.buy_price(pid, g)) if st >= 1.0 else "—"
+		_label(_market, 14, INK).text = "%d" % Economy.sell_price(pid, g)
+		var have := int(floor(Economy.carried(g) + 0.001))
+		_label(_market, 14, INK).text = str(have) if have > 0 else ""
+		var free := int(floor(Economy.hold_free() + 0.001))
+		var can := mini(free, Economy.affordable(pid, g, Game.gold, free))
+		var bb := HBoxContainer.new()
+		_market.add_child(bb)
+		for k: int in [1, 10]:
+			_button(bb, "+%d" % k, func(): _buy(g, k), can < k, "%d ducats" % Economy.quote_buy(pid, g, k))
+		_button(bb, "Max", func(): _buy(g, can), can <= 0, "%d units for %d ducats" % [can, Economy.quote_buy(pid, g, can)])
+		var sb := HBoxContainer.new()
+		_market.add_child(sb)
+		for k2: int in [1, 10]:
+			_button(sb, "−%d" % k2, func(): _sell(g, k2), have < k2, "%d ducats" % Economy.quote_sell(pid, g, k2))
+		_button(sb, "All", func(): _sell(g, have), have <= 0, "%d units for %d ducats" % [have, Economy.quote_sell(pid, g, have)])
+
+
+func _buy(g: String, n: int) -> void:
+	Economy.player_buy(_port.id, g, n)
+	_refresh()
+
+
+func _sell(g: String, n: int) -> void:
+	Economy.player_sell(_port.id, g, n)
+	_refresh()
+
+
+# ------------------------------------------------------------------ provisions
+func _refresh_provisions() -> void:
+	for c in _prov.get_children():
+		c.queue_free()
+	var r := Economy.daily_rations(ship.crew_mix)
+	var pid: String = _port.id
+	_label(_prov, 14, INK).text = "Your %d hands eat %.2f units of food and drink %.2f units of water a day at sea (in port they are fed ashore)." % [
+		ship.crew_count, r.food, r.water]
+	_label(_prov, 13, GOLD).text = "One unit of either keeps one hand for 30 days and takes one unit of hold space."
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 6)
+	_prov.add_child(grid)
+	for t in ["", "Aboard", "Lasts", "Buy at", "Buy", "Sell"]:
+		_label(grid, 13, GOLD).text = t
+	for g in ["food", "water"]:
+		_label(grid, 16, NAVY).text = "%s %s" % [Economy.goods[g].icon, Economy.good_name(g)]
+		_label(grid, 15, INK).text = "%.1f" % Economy.carried(g)
+		var d := Economy.days_left(g, ship.crew_mix)
+		var dl := _label(grid, 15, RED if d < 3.0 else INK)
+		dl.text = "∞" if d == INF else "%.1f days" % d
+		_label(grid, 15, INK).text = "%d" % Economy.buy_price(pid, g)
+		var free := int(floor(Economy.hold_free() + 0.001))
+		var can := mini(free, Economy.affordable(pid, g, Game.gold, free))
+		var bb := HBoxContainer.new()
+		grid.add_child(bb)
+		for k: int in [1, 5]:
+			_button(bb, "+%d" % k, func(): _buy(g, k), can < k, "%d ducats" % Economy.quote_buy(pid, g, k))
+		var have := int(floor(Economy.carried(g) + 0.001))
+		var sb := HBoxContainer.new()
+		grid.add_child(sb)
+		_button(sb, "−1", func(): _sell(g, 1), have < 1)
+	var need_f := Economy.provision_need("food", PROVISION_DAYS, ship.crew_mix)
+	var need_w := Economy.provision_need("water", PROVISION_DAYS, ship.crew_mix)
+	var cost := Economy.quote_buy(pid, "food", need_f) + Economy.quote_buy(pid, "water", need_w)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 42)
+	b.add_theme_font_size_override("font_size", 16)
+	if need_f + need_w == 0:
+		b.text = "Provisioned for %d days" % int(PROVISION_DAYS)
+		b.disabled = true
+	else:
+		b.text = "Provision for %d days:  %d food, %d water  ·  %d ducats" % [int(PROVISION_DAYS), need_f, need_w, cost]
+		b.disabled = cost > Game.gold or need_f + need_w > int(floor(Economy.hold_free() + 0.001))
+	b.pressed.connect(func():
+		Economy.player_buy(pid, "food", need_f)
+		Economy.player_buy(pid, "water", need_w)
+		_refresh())
+	_prov.add_child(b)
+	if b.disabled and need_f + need_w > 0:
+		_label(_prov, 13, RED).text = "Not enough ducats or hold space for that — buy what you can above."
+
+
+# ------------------------------------------------------------------ crew
+func _refresh_crew() -> void:
 	for c in _crew_box.get_children():
 		c.queue_free()
-	var ink := Color(0.17, 0.12, 0.07)
 	var e := CrewTypes.effect(ship.crew_mix, float(ship.stats.crew_max))
-	var head := _label(_crew_box, 16, Color(0.09, 0.2, 0.32))
-	head.text = "Crew  %d / %d   (need %d to sail)" % [ship.crew_count, int(ship.stats.crew_max), ship.crew_to_sail()]
-	var eff := _label(_crew_box, 13, ink)
-	eff.text = "Speed %+.1f%%   Reload %+.0f%%   Sail handling %+.0f%%   Turning %+.0f%%   ·   Rations a day: %.1f food, %.1f water" % [
-		(float(e.speed) - 1.0) * 100.0, (float(e.reload) - 1.0) * 100.0, (float(e.sail) - 1.0) * 100.0, (float(e.turn) - 1.0) * 100.0, e.food, e.water]
+	var head := _label(_crew_box, 16, NAVY)
+	head.text = "Crew  %d / %d   (need %d to sail)   ·   wages %d ducats a day" % [ship.crew_count, int(ship.stats.crew_max), ship.crew_to_sail(), Economy.daily_wages(ship.crew_mix)]
+	var eff := _label(_crew_box, 13, INK)
+	eff.text = "Speed %+.1f%%   Reload %+.0f%%   Sail handling %+.0f%%   Turning %+.0f%%   ·   At sea a day: %.2f food, %.2f water" % [
+		(float(e.speed) - 1.0) * 100.0, (float(e.reload) - 1.0) * 100.0, (float(e.sail) - 1.0) * 100.0, (float(e.turn) - 1.0) * 100.0, float(e.food) / Economy.RATIONS, float(e.water) / Economy.RATIONS]
 	if not e.can_sail:
 		eff.text = "Too few hands to sail!   " + eff.text
 	for t in CrewTypes.order():
@@ -131,56 +321,54 @@ func _refresh_crew() -> void:
 		if n <= 0: continue
 		var row := HBoxContainer.new()
 		_crew_box.add_child(row)
-		var l := _label(row, 13, ink)
-		l.text = "  %d %s" % [n, String(CrewTypes.info(t).name).to_lower()]
+		var l := _label(row, 13, INK)
+		var wage := int(CrewTypes.info(t).get("wage", 0))
+		l.text = "  %d %s  ·  %s" % [n, String(CrewTypes.info(t).name).to_lower(), ("%d a day each" % wage) if wage > 0 else "no wages"]
 		l.tooltip_text = CrewTypes.info(t).blurb
-		l.custom_minimum_size = Vector2(260, 0)
+		l.custom_minimum_size = Vector2(380, 0)
 		for k: int in [1, 5]:
-			var b := Button.new()
-			b.text = "Dismiss %d" % k
-			b.disabled = n < k
-			b.pressed.connect(func(): _dismiss(t, k))
-			row.add_child(b)
+			_button(row, "Dismiss %d" % k, func(): _dismiss(t, k), n < k)
 	var offers := _offers()
-	var sub := _label(_crew_box, 14, Color(0.6, 0.45, 0.15))
-	sub.text = "Signing on here today (prices for later — free for now):" if not offers.is_empty() else "Nobody is looking for a berth here today."
+	var sub := _label(_crew_box, 14, GOLD)
+	sub.text = "Signing on here today:" if not offers.is_empty() else "Nobody is looking for a berth here today."
 	for o in offers:
 		var row2 := HBoxContainer.new()
 		_crew_box.add_child(row2)
-		var l2 := _label(row2, 13, ink)
+		var l2 := _label(row2, 13, INK)
 		var where: String = {"port": "on the quay", "tavern_large": "in the tavern", "market": "at the slave market"}.get(o.where, "")
-		l2.text = "  %d %s %s  ·  %d ducats each" % [o.left, String(CrewTypes.info(o.type).name).to_lower(), where, o.price]
+		var wage2 := int(CrewTypes.info(o.type).get("wage", 0))
+		l2.text = "  %d %s %s  ·  %d ducats each%s" % [o.left, String(CrewTypes.info(o.type).name).to_lower(), where, o.price,
+			(", then %d a day" % wage2) if wage2 > 0 else ""]
 		l2.tooltip_text = CrewTypes.info(o.type).blurb
-		l2.custom_minimum_size = Vector2(380, 0)
+		l2.custom_minimum_size = Vector2(520, 0)
 		var room: int = int(ship.stats.crew_max) - int(ship.crew_count)
 		for k: int in [1, 5]:
-			var b2 := Button.new()
-			b2.text = "+%d" % k
-			b2.disabled = int(o.left) < k or room < k
-			b2.pressed.connect(func(): _sign_on(o.type, k))
-			row2.add_child(b2)
+			_button(row2, "+%d" % k, func(): _sign_on(o.type, k, int(o.price)), int(o.left) < k or room < k or Game.gold < int(o.price) * k,
+				"%d ducats" % (int(o.price) * k))
 
 
 ## Today's offers here, less whoever the player has already taken today.
 func _offers() -> Array:
-	var day := int(Game.minutes / 1440.0)
-	var taken: Dictionary = Game.crew_taken.get("%s:%d" % [_port.id, day], {})
+	var taken: Dictionary = Game.crew_taken.get("%s:%d" % [_port.id, Game.day], {})
 	var out: Array = []
-	for o in CrewTypes.market(_port, day):
+	for o in CrewTypes.market(_port, Game.day):
 		o["left"] = int(o.count) - int(taken.get(o.type, 0))
 		if int(o.left) > 0: out.append(o)
 	return out
 
 
-func _sign_on(t: String, k: int) -> void:
-	var key := "%s:%d" % [_port.id, int(Game.minutes / 1440.0)]
+func _sign_on(t: String, k: int, price: int) -> void:
+	if Game.gold < price * k:
+		return
+	Game.gold -= price * k
+	var key := "%s:%d" % [_port.id, Game.day]
 	var taken: Dictionary = Game.crew_taken.get(key, {})
 	taken[t] = int(taken.get(t, 0)) + k
 	Game.crew_taken[key] = taken
 	var m: Dictionary = ship.crew_mix.duplicate()
 	m[t] = int(m.get(t, 0)) + k
 	ship.set_crew_mix(m)
-	_refresh_crew()
+	Economy.player_money_changed.emit()
 
 
 func _dismiss(t: String, k: int) -> void:
@@ -188,8 +376,22 @@ func _dismiss(t: String, k: int) -> void:
 	m[t] = maxi(0, int(m.get(t, 0)) - k)
 	if int(m[t]) == 0: m.erase(t)
 	ship.set_crew_mix(m)
-	_refresh_crew()
+	_refresh()
 
 
-func close() -> void:
-	visible = false
+# ------------------------------------------------------------------ ships (handling test)
+func _refresh_ships() -> void:
+	var used := Economy.hold_used()
+	for b in _ships_row.get_children():
+		var id: String = b.get_meta("id")
+		var fits := float(World.ships[id].cargo) + 0.001 >= used
+		b.disabled = not fits
+		b.tooltip_text = World.ship_summary(id) + ("" if fits else "\nYour cargo (%d units) won't fit in her hold." % int(ceil(used)))
+
+
+func _select(id: String) -> void:
+	for b in _ships_row.get_children():
+		b.button_pressed = b.get_meta("id") == id
+	_ship_info.text = World.ship_summary(id)
+	ship_selected.emit(id)
+	_refresh()

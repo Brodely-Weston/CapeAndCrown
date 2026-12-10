@@ -73,6 +73,13 @@ func _ready() -> void:
 	pause.host = self
 	add_child(pause)
 	Settings.changed.connect(_apply_settings)
+	Economy.supplies_low.connect(func(g: String, d: float): hud.message("%s is running low: %.1f days left." % [Economy.good_name(g), d]))
+	Economy.supplies_out.connect(func(g: String, n: int):
+		if n <= 0:
+			hud.message("Out of %s! The crew is going %s." % [Economy.good_name(g).to_lower(), "hungry" if g == "food" else "thirsty"])
+		else:
+			hud.message("Out of %s! %d hand%s lost to %s." % [Economy.good_name(g).to_lower(), n, "" if n == 1 else "s", "hunger" if g == "food" else "thirst"]))
+	Economy.wages_paid.connect(_on_wages)
 	var lisbon := World.port_by_id(Game.port_id)
 	if lisbon.is_empty():
 		lisbon = World.port_by_id("lisbon")
@@ -220,12 +227,29 @@ func _process(delta: float) -> void:
 				break
 	hud.set_prompt("" if _near_port.is_empty() else "F  —  Dock at %s" % _near_port.name)
 	hud.set_weather("%s  %s  ·  %s" % [Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
+	# the crew eats and drinks at sea (in port they are fed ashore)
+	if not ship.docked and not ship.wrecked and not get_tree().paused:
+		var lost := Economy.consume(delta * Game.time_scale, ship.crew_mix)
+		if lost > 0:
+			ship.set_crew_mix(CrewTypes.trim(ship.crew_mix, lost))
 	_debug_tick()
+
+
+func _on_wages(paid: int, owed: float) -> void:
+	if owed > 0.0:
+		hud.message("Payday: only %d ducats to pay the crew; %d owed. Unpaid hands will leave at the next port." % [paid, int(owed)])
+	else:
+		hud.message("Payday: %d ducats in wages." % paid)
 
 
 func _enter_port(p: Dictionary) -> void:
 	_current_port = p
 	ship.dock_at_port(p)
+	if Game.arrears > 0.0:
+		var before := ship.crew_count
+		ship.set_crew_mix(Economy.settle_arrears(ship.crew_mix))
+		if before > ship.crew_count:
+			hud.message("%d unpaid hand%s left the ship at %s." % [before - ship.crew_count, "" if before - ship.crew_count == 1 else "s", p.name])
 	port_screen.open(p, ship.type_id)
 	Game.port_id = p.id
 	SaveGame.write(0, save_state(), save_label())        # autosave on docking
@@ -439,7 +463,8 @@ func _rescue() -> void:
 		return          # F pressed again while the rescue is fading in
 	_rescuing = true
 	var p := _nearest_settlement()
-	Game.wreck = {"type": ship.type_id, "pos": Vector2(ship.position.x, ship.position.z), "heading": ship.heading, "port": p.id}
+	Game.wreck = {"type": ship.type_id, "pos": Vector2(ship.position.x, ship.position.z), "heading": ship.heading, "port": p.id,
+		"cargo": Game.cargo.duplicate()}      # her hold goes down with her (kept for salvage in a later stage)
 	hud.show_wreck(false)
 	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
 		_place_wreck()
@@ -447,6 +472,8 @@ func _rescue() -> void:
 		Game.crew_mix = {}
 		Game.ship_type = "barca"
 		ship.configure("barca")
+		Game.cargo = {}
+		Game.arrears = 0.0
 		_make_lantern()
 		_current_port = p
 		Game.port_id = p.id
@@ -557,6 +584,12 @@ func _parse_debug_args() -> void:
 
 
 func _debug_tick() -> void:
+	if _debug.has("porttab") and _frame == 3:
+		# e.g. --porttab=1 (market) after buying a little, to show a laden hold
+		if _debug.has("buysome"):
+			Economy.player_buy(_current_port.id, "salt", 8)
+			Economy.player_buy(_current_port.id, "pepper", 3)
+		port_screen._tabs.current_tab = int(_debug.porttab)
 	if _debug.has("wreck") and _frame == int(_debug.wreck):
 		ship.apply_damage(ship.hp + 1.0)
 	if _debug.has("savetown") and _frame == 20:

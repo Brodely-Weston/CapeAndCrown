@@ -1,0 +1,359 @@
+extends Node
+## The economy (autoload "Economy", Stage 1.21). One currency everywhere for now: the ducat.
+##
+## Every settlement — walkable or not yet — keeps a stock of every good (data/goods.json), food and water included.
+## A port's stock drifts back toward its own equilibrium hour by hour: high for what it makes ("sells" in
+## data/ports.json), low for what it wants ("demand"), middling for the rest; capitals hold the most, villages the
+## least. Prices follow the stock: a full warehouse sells cheap, an empty one dear. Selling to a port fills its
+## stock (each unit fetches a little less); buying empties it (each unit costs a little more). Merchant fleets
+## (Merchants autoload) trade through the same stocks, so their traffic moves prices too.
+##
+## The player: ducats in Game.gold, cargo (goods and provisions) in Game.cargo, by good id -> units (food and water
+## may be fractional: they are eaten at sea). Wages are paid at midnight (Game.day_changed); wages that cannot be
+## paid are owed (Game.arrears), and some of the unpaid hands leave at the next port.
+
+signal stocks_changed(port_id: String)
+signal player_money_changed
+signal supplies_low(what: String, days: float)      # under SUPPLY_WARN days of food or water left at sea
+signal supplies_out(what: String, lost: int)        # out at sea: hands lost this hour
+signal wages_paid(paid: int, owed: float)
+
+const RATIONS := 30.0              # hands fed for a day by one unit of food (or watered by one of water)
+const SIZE := {"capital": 1.0, "port": 0.6, "village": 0.3}
+const MADE_STOCK := 800.0          # equilibrium stock of a good a capital makes (x SIZE)
+const OTHER_STOCK := 200.0         # ...of a good it neither makes nor especially wants
+const REF_STOCK := 300.0           # the stock at which a good sells at its base price (x SIZE)
+const SUPPLY_STOCK := {"food": 900.0, "water": 1400.0}
+const PRICE_EXP := 0.4             # how strongly price answers stock
+const PRICE_MIN := 0.45
+const PRICE_MAX := 2.6
+const SELL_SPREAD := 0.85          # a port pays this share of its own selling price
+const RELAX_PER_HOUR := 1.0 / 36.0 # fraction of the gap to equilibrium closed each game hour
+const SUPPLY_WARN := 2.0           # days of provisions left at sea before the crew grumbles
+const STARVE_SHARE := 0.01         # with no food or no water, this share of the crew is lost each game hour (~a fifth a day)
+const START_GOLD := 3000
+const START_SUPPLY_DAYS := 10.0    # a new game's provisions: this many days for a full crew of the barca
+
+var goods: Dictionary = {}         # id -> data/goods.json entry
+var order: Array = []              # trade goods (not provisions), in data order
+var stocks: Dictionary = {}        # port id -> {good id: units}
+var _eq: Dictionary = {}           # port id -> {good id: equilibrium units}
+var _hour_acc := 0.0
+var _last_warn := {}               # "food"/"water" -> game minute last warned
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/goods.json"))
+	for k in g:
+		if k.begins_with("_"): continue
+		goods[k] = g[k]
+		if not g[k].get("supply", false):
+			order.append(k)
+	for p in World.ports:
+		_eq[p.id] = _equilibrium(p)
+	reset_stocks()
+	Game.day_changed.connect(_on_new_day)
+	if Game.cargo.is_empty():          # launched straight into a scene (editor / debug): a new game's provisions
+		var units := ceilf(float(World.ships.barca.crew_max) * START_SUPPLY_DAYS / RATIONS)
+		Game.cargo = {"food": units, "water": units}
+
+
+## A fresh world economy: every port at its equilibrium, give or take a little.
+func reset_stocks() -> void:
+	stocks.clear()
+	for p in World.ports:
+		var s := {}
+		for g in goods:
+			s[g] = roundf(float(_eq[p.id][g]) * _rng.randf_range(0.8, 1.2))
+		stocks[p.id] = s
+
+
+func _equilibrium(p: Dictionary) -> Dictionary:
+	var size: float = SIZE.get(p.get("kind", "port"), 0.6)
+	var sells: Array = p.sells
+	var demand: Dictionary = p.demand
+	var out := {}
+	for g in goods:
+		var e := OTHER_STOCK
+		if goods[g].get("supply", false):
+			e = float(SUPPLY_STOCK[g])
+			if g == "food" and "fish" in sells: e *= 1.25
+		elif g in sells:
+			e = MADE_STOCK
+		elif demand.has(g):
+			e = OTHER_STOCK / maxf(1.0, float(demand[g])) / maxf(1.0, float(demand[g]))   # wanted: little on hand
+		out[g] = e * size
+	return out
+
+
+func _process(delta: float) -> void:
+	# stocks drift back toward equilibrium once a game hour (one real second = one game minute)
+	_hour_acc += delta * Game.time_scale
+	while _hour_acc >= 60.0:
+		_hour_acc -= 60.0
+		for pid in stocks:
+			var s: Dictionary = stocks[pid]
+			var e: Dictionary = _eq[pid]
+			for g in s:
+				var target := float(e[g])
+				var cur := float(s[g])
+				s[g] = maxf(0.0, cur + (target - cur) * RELAX_PER_HOUR * _rng.randf_range(0.7, 1.3))
+
+
+# ------------------------------------------------------------------ prices
+func good_name(g: String) -> String:
+	return String(goods.get(g, {}).get("name", g))
+
+
+func is_supply(g: String) -> bool:
+	return bool(goods.get(g, {}).get("supply", false))
+
+
+func stock(port_id: String, g: String) -> float:
+	return float(stocks.get(port_id, {}).get(g, 0.0))
+
+
+func _factor(port_id: String, g: String, st: float) -> float:
+	var p := World.port_by_id(port_id)
+	var size: float = SIZE.get(p.get("kind", "port"), 0.6)
+	var ref := REF_STOCK * size
+	if is_supply(g):
+		ref = float(SUPPLY_STOCK[g]) * size
+	return clampf(pow(ref / maxf(1.0, st), PRICE_EXP), PRICE_MIN, PRICE_MAX)
+
+
+## What the port charges for its next unit.
+func buy_price(port_id: String, g: String) -> int:
+	return maxi(1, roundi(float(goods[g].base) * _factor(port_id, g, stock(port_id, g))))
+
+
+## What the port pays for the next unit brought to it.
+func sell_price(port_id: String, g: String) -> int:
+	return maxi(1, roundi(float(goods[g].base) * _factor(port_id, g, stock(port_id, g) + 1.0) * SELL_SPREAD))
+
+
+## Total cost of buying n units here now (each unit dearer than the last). n is capped by the stock.
+func quote_buy(port_id: String, g: String, n: int) -> int:
+	var st := stock(port_id, g)
+	n = mini(n, int(floor(st)))
+	var total := 0
+	for i in n:
+		total += maxi(1, roundi(float(goods[g].base) * _factor(port_id, g, st - i)))
+	return total
+
+
+## Total paid for selling n units here now (each unit fetches a little less).
+func quote_sell(port_id: String, g: String, n: int) -> int:
+	var st := stock(port_id, g)
+	var total := 0
+	for i in n:
+		total += maxi(1, roundi(float(goods[g].base) * _factor(port_id, g, st + 1.0 + i) * SELL_SPREAD))
+	return total
+
+
+## The most units affordable with `money` (and in stock).
+func affordable(port_id: String, g: String, money: float, cap: int) -> int:
+	var st := stock(port_id, g)
+	var total := 0
+	var n := 0
+	while n < cap and n < int(floor(st)):
+		var c := maxi(1, roundi(float(goods[g].base) * _factor(port_id, g, st - n)))
+		if total + c > money: break
+		total += c
+		n += 1
+	return n
+
+
+## Take n units out of a port's stock for `cost` (merchants and the player both trade through these).
+func take(port_id: String, g: String, n: int) -> int:
+	var cost := quote_buy(port_id, g, n)
+	n = mini(n, int(floor(stock(port_id, g))))
+	stocks[port_id][g] = stock(port_id, g) - n
+	stocks_changed.emit(port_id)
+	return cost
+
+
+func give(port_id: String, g: String, n: int) -> int:
+	var pay := quote_sell(port_id, g, n)
+	stocks[port_id][g] = stock(port_id, g) + n
+	stocks_changed.emit(port_id)
+	return pay
+
+
+# ------------------------------------------------------------------ the player's hold and purse
+func hold_capacity() -> int:
+	var t: String = Game.ship_type if World.ships.has(Game.ship_type) else "barca"
+	return int(World.ships[t].cargo)
+
+
+func hold_used() -> float:
+	var u := 0.0
+	for g in Game.cargo:
+		u += float(Game.cargo[g])
+	return u
+
+
+func hold_free() -> float:
+	return float(hold_capacity()) - hold_used()
+
+
+func carried(g: String) -> float:
+	return float(Game.cargo.get(g, 0.0))
+
+
+## Player buys n units of g at a port. Returns the number actually bought.
+func player_buy(port_id: String, g: String, n: int) -> int:
+	n = mini(n, int(floor(hold_free() + 0.001)))
+	n = mini(n, affordable(port_id, g, Game.gold, n))
+	if n <= 0:
+		return 0
+	var cost := take(port_id, g, n)
+	Game.gold -= cost
+	Game.cargo[g] = carried(g) + n
+	player_money_changed.emit()
+	return n
+
+
+## Player sells n units of g (whole units only; a part-eaten unit of food stays aboard). Returns units sold.
+func player_sell(port_id: String, g: String, n: int) -> int:
+	n = mini(n, int(floor(carried(g) + 0.001)))
+	if n <= 0:
+		return 0
+	Game.gold += give(port_id, g, n)
+	_set_cargo(g, carried(g) - n)
+	player_money_changed.emit()
+	return n
+
+
+func _set_cargo(g: String, v: float) -> void:
+	if v <= 0.0001:
+		Game.cargo.erase(g)
+	else:
+		Game.cargo[g] = v
+
+
+## Food and water the crew eats in a day (cargo units).
+func daily_rations(mix: Dictionary = Game.crew_mix) -> Dictionary:
+	var f := CrewTypes.mix_factors(mix)
+	return {"food": float(f.food) / RATIONS, "water": float(f.water) / RATIONS}
+
+
+## Days the provisions aboard last at the present crew (INF with no crew).
+func days_left(g: String, mix: Dictionary = Game.crew_mix) -> float:
+	var r: float = daily_rations(mix)[g]
+	return INF if r <= 0.0 else carried(g) / r
+
+
+## Units of food and water to buy here to have `days` of each aboard (whole units, at least 0).
+func provision_need(g: String, days: float, mix: Dictionary = Game.crew_mix) -> int:
+	return maxi(0, int(ceil(float(daily_rations(mix)[g]) * days - carried(g) - 0.001)))
+
+
+## The crew eats and drinks at sea: `minutes` game minutes. Returns hands lost to hunger or thirst (the caller
+## takes them off the ship). Warns once a game hour when under SUPPLY_WARN days.
+var _starve_acc := 0.0
+var _starve_frac := 0.0
+func consume(minutes: float, mix: Dictionary) -> int:
+	var r := daily_rations(mix)
+	var out := false
+	for g in ["food", "water"]:
+		var left := carried(g) - float(r[g]) * minutes / 1440.0
+		_set_cargo(g, maxf(0.0, left))
+		if left <= 0.0:
+			out = true
+		else:
+			var d := left / maxf(0.0001, float(r[g]))
+			if d < SUPPLY_WARN and Game.total_minutes() - float(_last_warn.get(g, -1e9)) > 60.0:
+				_last_warn[g] = Game.total_minutes()
+				supplies_low.emit(g, d)
+	if not out:
+		_starve_acc = 0.0
+		_starve_frac = 0.0
+		return 0
+	_starve_acc += minutes
+	if _starve_acc < 60.0:
+		return 0
+	_starve_acc -= 60.0
+	var n := CrewTypes.count(mix)
+	if n <= 0:
+		return 0
+	_starve_frac += n * STARVE_SHARE
+	var lost := int(floor(_starve_frac))
+	_starve_frac -= lost
+	supplies_out.emit("food" if carried("food") <= 0.0 else "water", lost)
+	return lost
+
+
+## Ducats the crew draws a day.
+func daily_wages(mix: Dictionary = Game.crew_mix) -> int:
+	var w := 0
+	for t in mix:
+		w += int(CrewTypes.info(t).get("wage", 0)) * int(mix[t])
+	return w
+
+
+func _on_new_day(_day: int) -> void:
+	var due := daily_wages()
+	if due <= 0:
+		return
+	var total := float(due) + Game.arrears
+	var paid := int(minf(float(Game.gold), total))
+	Game.gold -= paid
+	Game.arrears = total - paid
+	player_money_changed.emit()
+	wages_paid.emit(paid, Game.arrears)
+
+
+## Unpaid hands leave when the ship comes into port: a quarter of the crew at most, by how many days are owed.
+## Returns the crew mix after they go (the arrears are cleared either way).
+func settle_arrears(mix: Dictionary) -> Dictionary:
+	if Game.arrears <= 0.0:
+		return mix
+	var daily := float(daily_wages(mix))
+	var n := CrewTypes.count(mix)
+	var share := 1.0 if daily <= 0.0 else minf(1.0, Game.arrears / daily)
+	var leave := mini(n, int(ceil(0.25 * n * share)))
+	Game.arrears = 0.0
+	if leave <= 0:
+		return mix
+	return _remove_paid_hands(mix, leave)
+
+
+## Paid hands leave (slaves don't), the least skilled first.
+func _remove_paid_hands(mix: Dictionary, n: int) -> Dictionary:
+	var out := mix.duplicate()
+	for t in CrewTypes.order():
+		if int(CrewTypes.info(t).get("wage", 0)) <= 0: continue
+		while n > 0 and int(out.get(t, 0)) > 0:
+			out[t] -= 1
+			n -= 1
+		if out.has(t) and int(out[t]) <= 0: out.erase(t)
+	return out
+
+
+## A new game's purse and hold.
+func new_game() -> void:
+	Game.gold = START_GOLD
+	Game.arrears = 0.0
+	var crew := float(World.ships.barca.crew_max)
+	var units := ceilf(crew * START_SUPPLY_DAYS / RATIONS)
+	Game.cargo = {"food": units, "water": units}
+	reset_stocks()
+	player_money_changed.emit()
+
+
+## Save / load (port stocks; the player's purse and hold are saved with Game's fields).
+func save_state() -> Dictionary:
+	return stocks.duplicate(true)
+
+
+func load_state(d: Dictionary) -> void:
+	if d.is_empty():
+		return
+	for pid in d:
+		if stocks.has(pid):
+			for g in d[pid]:
+				if goods.has(g):
+					stocks[pid][g] = float(d[pid][g])

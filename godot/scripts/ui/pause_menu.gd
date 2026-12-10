@@ -26,6 +26,7 @@ func _ready() -> void:
 	UIKit.button(_box, "Main Menu", _to_menu)
 	UIKit.button(_box, "Quit to Desktop", func(): get_tree().quit())
 	_root.visible = false
+	_root.add_to_group("modal_ui")
 
 
 func is_open() -> bool:

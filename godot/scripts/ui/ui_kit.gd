@@ -8,6 +8,15 @@ const NAVY := Color(0.09, 0.2, 0.32)
 const GOLD := Color(0.6, 0.45, 0.15)
 
 
+## Screens that take the mouse while shown (port screen, pause menu) join the group "modal_ui"; the cameras
+## ignore the mouse wheel and drags while any of them is visible.
+static func modal_open(tree: SceneTree) -> bool:
+	for n in tree.get_nodes_in_group("modal_ui"):
+		if (n is CanvasItem or n is CanvasLayer) and n.visible:
+			return true
+	return false
+
+
 static func panel(min_w := 520.0) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()

@@ -6,7 +6,7 @@ class_name SaveGame
 
 const DIR := "user://saves"
 const SLOTS := 6              # 0 = autosave, 1..5 manual
-const VERSION := 1
+const VERSION := 2
 
 
 static func path(slot: int) -> String:
@@ -49,7 +49,9 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"version": VERSION, "saved_at": Time.get_unix_time_from_system(), "label": label, "play_time": Game.play_time,
 		"scene": scene_state.get("scene", "sea"), "state": scene_state,
 		"game": {"ship_type": Game.ship_type, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
-			"wreck": wreck, "port_id": Game.port_id, "minutes": Game.minutes},
+			"wreck": wreck, "port_id": Game.port_id, "minutes": Game.minutes, "day": Game.day,
+			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears},
+		"economy": Economy.save_state(),
 	}
 	var f := FileAccess.open(path(slot), FileAccess.WRITE)
 	if f == null:
@@ -70,6 +72,18 @@ static func load_slot(slot: int) -> bool:
 	Game.crew_taken = g.get("crew_taken", {})
 	Game.port_id = String(g.get("port_id", "lisbon"))
 	Game.minutes = float(g.get("minutes", 480.0))
+	Game.day = int(g.get("day", 0))
+	Game.gold = int(g.get("gold", Economy.START_GOLD))
+	Game.arrears = float(g.get("arrears", 0.0))
+	Game.cargo = {}
+	var cg: Dictionary = g.get("cargo", {})
+	for k in cg:
+		Game.cargo[k] = float(cg[k])
+	if not g.has("cargo"):           # a save from before the economy (1.20): a fresh purse and provisions
+		var keep_gold := Game.gold
+		Economy.new_game()
+		Game.gold = keep_gold
+	Economy.load_state(d.get("economy", {}))
 	Game.play_time = float(d.get("play_time", 0.0))
 	Game.wreck = {}
 	var w: Dictionary = g.get("wreck", {})

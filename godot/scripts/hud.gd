@@ -7,6 +7,9 @@ var ship: Ship
 var _wreck_panel: PanelContainer
 const MINIMAP_SPAN := 3600.0     # metres across the minimap
 var _lbl_crew: Label
+var _lbl_stores: Label
+var _lbl_purse: Label
+var _stores_t := 0
 var _lbl_crew_state: Label
 var _guns := {}              # "port"/"starboard" -> [Label, ProgressBar]
 var _wreck_text: Label
@@ -70,6 +73,15 @@ func _ready() -> void:
 	_lbl_crew_state = Label.new()
 	_lbl_crew_state.add_theme_font_size_override("font_size", 11)
 	crew_box.add_child(_lbl_crew_state)
+	var stores_box := _stat_box(row, "STORES")
+	_lbl_stores = Label.new()
+	_lbl_stores.add_theme_font_size_override("font_size", 13)
+	_lbl_stores.add_theme_color_override("font_color", INK)
+	stores_box.add_child(_lbl_stores)
+	_lbl_purse = Label.new()
+	_lbl_purse.add_theme_font_size_override("font_size", 11)
+	_lbl_purse.add_theme_color_override("font_color", INK)
+	stores_box.add_child(_lbl_purse)
 	var helm_box := _stat_box(row, "HELM  A / D")
 	_helm = Control.new()
 	_helm.custom_minimum_size = Vector2(120, 44)
@@ -319,6 +331,15 @@ func _process(_delta: float) -> void:
 	elif frac <= Ship.CREW_WELL:
 		state = "Manned"
 		col = INK
+	_stores_t -= 1
+	if _stores_t <= 0:
+		_stores_t = 15
+		var df := Economy.days_left("food", ship.crew_mix)
+		var dw := Economy.days_left("water", ship.crew_mix)
+		var low := minf(df, dw)
+		_lbl_stores.text = "Food %s · Water %s" % ["∞" if df == INF else "%.1fd" % df, "∞" if dw == INF else "%.1fd" % dw]
+		_lbl_stores.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if low < 1.0 else (Color(1.0, 0.75, 0.35) if low < 3.0 else INK))
+		_lbl_purse.text = "%d ducats · hold %d/%d" % [Game.gold, int(ceil(Economy.hold_used() - 0.001)), Economy.hold_capacity()]
 	_lbl_crew_state.text = state
 	_lbl_crew_state.add_theme_color_override("font_color", col)
 	var bat := Combat.batteries(ship.type_id)

@@ -332,4 +332,24 @@ tools/            content generators (Blender model script, terrain builder)
     (off/low/high), MSAA, ambient occlusion, glow, view distance (near/normal/far for terrain, trees, ships and
     towns), tree and bush density, and rain particles. Low is meant for weak hardware: no shadows, no AA/SSAO/glow,
     near view, 30% vegetation, 67% render scale.
+  - **1.21 — Economy, wages and provisions:** one currency everywhere for now, the ducat. Every settlement (also
+    the ones you can't walk yet) keeps a stock of every good, food and water included (scripts/economy.gd). Stocks
+    drift back toward each port's equilibrium hour by hour — plentiful for what it makes, scarce for what it
+    wants, more in capitals, less in villages — and prices follow the stock. Buying and selling move the stock
+    (each unit dearer / cheaper than the last), and merchant fleets trade through the same stocks, so traffic
+    moves prices too. The port screen now has tabs: Harbour, Market, Provisions, Crew, Ships (handling test).
+    Player: a new game starts with 3,000 ducats and 10 days of food and water. Crews draw daily wages at midnight
+    (novice 5, experienced 10, veteran 18 ducats; slaves none); signing on now costs the listed price. Wages you
+    can't pay are owed, and at the next port up to a quarter of the paid hands walk off (by how much is owed).
+    At sea the crew eats and drinks (one unit of either feeds a hand 30 days; slaves less); warnings under two
+    days; with none left about 1% of the crew is lost each game hour. A sunk ship's hold goes down with her.
+    Merchants: each trading fleet has a wallet from a budget table by kind (BUDGETS in merchants.gd); leaving port
+    it buys provisions for the passage, then the goods its wallet and hold allow that should sell for more where
+    it's bound (at most 35% of a port's stock of one good); arriving it sells. Routes follow live price gaps.
+    Profits are kept up to 1.5x the top budget; a fleet that goes broke is refinanced. Merchant crews draw no
+    wages. Fleet mix: 24 trading fleets, now about two thirds lone ships; carrack fleets are rare and 2–3 strong.
+    Cargo pass: holds are measured in cargo units (one unit of a good, or of food or water); every hull now takes
+    10 days' food and water for 60% of her crew in at most half her hold (build_ship_stats.py: bergantim 8 -> 20,
+    fusta 38 -> 69, war galley 108 -> 173; the rest already had room). Saves (version 2) hold the purse, the hold,
+    wages owed, the day count and every port's stock; 1.20 saves load with a fresh purse and provisions.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
