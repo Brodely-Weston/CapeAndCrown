@@ -1,24 +1,252 @@
 {
- "_doc": "Trade goods and provisions (Stage 1.21). base = the price in ducats of one cargo unit at a port holding a normal stock; the price at a port rises as its stock falls and falls as it fills (scripts/economy.gd). Every good, food and water included, takes one cargo unit per unit. supply: provisions, sold at every port; rations = hands fed for a day by one unit (food and water each: a hand eats one ration of each a day, slaves less, see crew_types.json). Ports make what they sell (data/ports.json 'sells': large stock, cheap) and want what is in their 'demand' (small stock, dear).",
- "food": {"name": "Food", "base": 14, "icon": "🍞", "supply": true, "rations": 30, "blurb": "Ship's biscuit, salt meat, beans and oil: one unit feeds a hand for thirty days."},
- "water": {"name": "Water", "base": 5, "icon": "💧", "supply": true, "rations": 30, "blurb": "Fresh water in casks: one unit waters a hand for thirty days."},
- "wine": {"name": "Wine", "base": 60, "icon": "🍷"},
- "oil": {"name": "Olive Oil", "base": 55, "icon": "🫒"},
- "wool": {"name": "Wool", "base": 70, "icon": "🧶"},
- "salt": {"name": "Salt", "base": 25, "icon": "🧂"},
- "fish": {"name": "Salt Fish", "base": 35, "icon": "🐟"},
- "sugar": {"name": "Sugar", "base": 120, "icon": "🍬"},
- "dates": {"name": "Dates", "base": 50, "icon": "🌴"},
- "leather": {"name": "Leather", "base": 80, "icon": "🟫"},
- "wheat": {"name": "Wheat", "base": 30, "icon": "🌾"},
- "iron": {"name": "Ironware", "base": 90, "icon": "⚒️"},
- "pepper": {"name": "Pepper", "base": 260, "icon": "🌶️"},
- "orchil": {"name": "Orchil Dye", "base": 140, "icon": "🟣"},
- "coral": {"name": "Red Coral", "base": 180, "icon": "🪸"},
- "cloth": {"name": "Woolen Cloth", "base": 110, "icon": "🧵"},
- "silk": {"name": "Silk", "base": 200, "icon": "🎀"},
- "tin": {"name": "Tin", "base": 95, "icon": "🪙"},
- "timber": {"name": "Timber", "base": 35, "icon": "🪵"},
- "furs": {"name": "Furs", "base": 230, "icon": "🦊"},
- "beer": {"name": "Beer", "base": 30, "icon": "🍺"}
+ "_doc": "Trade goods (Stage 1.27, written by tools/data/build_trade.py). base = the price in ducats of one cargo unit at a port holding a normal stock. kind: supply (provisions, sold everywhere), general (every market deals in them) or specialty (only where made or wanted). Every good takes one cargo unit per unit.",
+ "food": {
+  "name": "Food",
+  "base": 14,
+  "icon": "🍞",
+  "kind": "supply",
+  "blurb": "Ship's biscuit, salt meat, beans and oil: one unit feeds a hand for thirty days.",
+  "supply": true,
+  "rations": 30
+ },
+ "water": {
+  "name": "Water",
+  "base": 5,
+  "icon": "💧",
+  "kind": "supply",
+  "blurb": "Fresh water in casks: one unit waters a hand for thirty days.",
+  "supply": true,
+  "rations": 30
+ },
+ "wheat": {
+  "name": "Grain",
+  "base": 30,
+  "icon": "🌾",
+  "kind": "general",
+  "blurb": "Wheat, rye and barley. Towns that can't feed themselves pay well for it."
+ },
+ "salt": {
+  "name": "Salt",
+  "base": 25,
+  "icon": "🧂",
+  "kind": "general",
+  "blurb": "Sea salt from the pans, for the fisheries and every larder."
+ },
+ "fish": {
+  "name": "Salt Fish",
+  "base": 35,
+  "icon": "🐟",
+  "kind": "general",
+  "blurb": "Salted herring, pilchards, hake and tunny in barrels."
+ },
+ "wine": {
+  "name": "Wine",
+  "base": 60,
+  "icon": "🍷",
+  "kind": "general",
+  "blurb": "Casks of wine from the vineyards of the south and of France."
+ },
+ "oil": {
+  "name": "Olive Oil",
+  "base": 55,
+  "icon": "🫒",
+  "kind": "general",
+  "blurb": "For lamps and kitchens, and for the clothworkers who grease the wool."
+ },
+ "beer": {
+  "name": "Beer",
+  "base": 30,
+  "icon": "🍺",
+  "kind": "general",
+  "blurb": "Hopped beer of Holland and the Hanse, which keeps at sea."
+ },
+ "timber": {
+  "name": "Timber",
+  "base": 35,
+  "icon": "🪵",
+  "kind": "general",
+  "blurb": "Oak, pine and fir: planks, beams and masts."
+ },
+ "tar": {
+  "name": "Pitch & Tar",
+  "base": 40,
+  "icon": "🛢️",
+  "kind": "general",
+  "blurb": "Naval stores from the northern pine forests, for every ship's seams and rigging."
+ },
+ "wool": {
+  "name": "Wool",
+  "base": 70,
+  "icon": "🧶",
+  "kind": "general",
+  "blurb": "Raw fleeces, sorted and baled for the looms."
+ },
+ "leather": {
+  "name": "Hides",
+  "base": 80,
+  "icon": "🟫",
+  "kind": "general",
+  "blurb": "Ox and goat hides, raw and tanned."
+ },
+ "iron": {
+  "name": "Iron",
+  "base": 90,
+  "icon": "⚒️",
+  "kind": "general",
+  "blurb": "Bar iron and ironware: nails, anchors, tools."
+ },
+ "pepper": {
+  "name": "Pepper",
+  "base": 260,
+  "icon": "🌶️",
+  "kind": "specialty",
+  "blurb": "Black pepper from Malabar, landed at Lisbon by the India fleets."
+ },
+ "sugar": {
+  "name": "Sugar",
+  "base": 120,
+  "icon": "🍬",
+  "kind": "specialty",
+  "blurb": "Loaf sugar from the mills of Madeira, the Canaries and Valencia."
+ },
+ "silk": {
+  "name": "Silk",
+  "base": 200,
+  "icon": "🎀",
+  "kind": "specialty",
+  "blurb": "Raw and woven silk of Valencia and Granada."
+ },
+ "coral": {
+  "name": "Red Coral",
+  "base": 180,
+  "icon": "🪸",
+  "kind": "specialty",
+  "blurb": "Fished off Catalonia and the Strait; wanted for rosaries and for the India trade."
+ },
+ "orchil": {
+  "name": "Orchil Dye",
+  "base": 140,
+  "icon": "🟣",
+  "kind": "specialty",
+  "blurb": "A purple dye made from lichen gathered on the cliffs of the Canaries."
+ },
+ "kermes": {
+  "name": "Kermes Grain",
+  "base": 210,
+  "icon": "🔴",
+  "kind": "specialty",
+  "blurb": "The scarlet 'grain' dye, gathered from the oak scrub of Andalusia."
+ },
+ "woad": {
+  "name": "Woad",
+  "base": 65,
+  "icon": "🔵",
+  "kind": "specialty",
+  "blurb": "Blue dye balls from the woad fields of Picardy."
+ },
+ "alum": {
+  "name": "Alum",
+  "base": 75,
+  "icon": "🧊",
+  "kind": "specialty",
+  "blurb": "From the new mines of Mazarrón: the mordant every dyer needs to fix a colour."
+ },
+ "cloth": {
+  "name": "Woollen Cloth",
+  "base": 110,
+  "icon": "🧵",
+  "kind": "specialty",
+  "blurb": "Broadcloth and kerseys from the looms of England and Flanders."
+ },
+ "linen": {
+  "name": "Linen & Canvas",
+  "base": 85,
+  "icon": "⛵",
+  "kind": "specialty",
+  "blurb": "Breton canvas and Holland linen: sailcloth, sheets and shirts."
+ },
+ "tin": {
+  "name": "Tin",
+  "base": 95,
+  "icon": "🪙",
+  "kind": "specialty",
+  "blurb": "Ingots from the stannaries of Cornwall and Devon, for bronze and pewter."
+ },
+ "lead": {
+  "name": "Lead",
+  "base": 50,
+  "icon": "🔘",
+  "kind": "specialty",
+  "blurb": "Pigs of lead from the Mendips and the Pennines, for roofs, pipes and shot."
+ },
+ "copper": {
+  "name": "Copper",
+  "base": 120,
+  "icon": "🟠",
+  "kind": "specialty",
+  "blurb": "German and Hungarian copper, sold at Antwerp; the Portuguese ship it to India."
+ },
+ "coal": {
+  "name": "Sea Coal",
+  "base": 15,
+  "icon": "⚫",
+  "kind": "specialty",
+  "blurb": "Coal from the Tyne and the Forth, shipped by sea to fire forges and hearths."
+ },
+ "furs": {
+  "name": "Furs",
+  "base": 230,
+  "icon": "🦊",
+  "kind": "specialty",
+  "blurb": "Sable, marten and squirrel from the Baltic and Norway."
+ },
+ "stockfish": {
+  "name": "Stockfish",
+  "base": 45,
+  "icon": "🎣",
+  "kind": "specialty",
+  "blurb": "Cod dried hard on the racks of Norway and the Faroes; it keeps for years."
+ },
+ "wax": {
+  "name": "Beeswax",
+  "base": 130,
+  "icon": "🕯️",
+  "kind": "specialty",
+  "blurb": "For church candles and seals, from Barbary and the Baltic."
+ },
+ "soap": {
+  "name": "Castile Soap",
+  "base": 55,
+  "icon": "🧼",
+  "kind": "specialty",
+  "blurb": "The white olive-oil soap of Seville."
+ },
+ "cork": {
+  "name": "Cork",
+  "base": 22,
+  "icon": "🪹",
+  "kind": "specialty",
+  "blurb": "Bark of the Alentejo cork oaks: floats, stoppers and soles."
+ },
+ "fruit": {
+  "name": "Figs & Raisins",
+  "base": 45,
+  "icon": "🍇",
+  "kind": "specialty",
+  "blurb": "Dried figs, raisins and almonds of Málaga and the Algarve."
+ },
+ "dates": {
+  "name": "Dates",
+  "base": 50,
+  "icon": "🌴",
+  "kind": "specialty",
+  "blurb": "From the oases beyond the Atlas, by caravan to the Barbary ports."
+ },
+ "saffron": {
+  "name": "Saffron",
+  "base": 320,
+  "icon": "🌼",
+  "kind": "specialty",
+  "blurb": "Hand-picked from the crocus fields of Aragon; worth more than pepper by weight."
+ }
 }

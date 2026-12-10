@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless check of the economy (Stage 1.21): merchant traffic trading through port stocks for a few simulated
-## hours. Reports fleet sizes, trade totals, wallets, and how prices of a few goods moved.
+## hours (Stage 1.27: ports deal only in general goods and their own specialties). Reports fleet sizes, trade totals, wallets, and how prices of a few goods moved.
 ##   godot --headless -s tests/economy_test.gd          (QUICK=1: one hour instead of three)
 func _initialize() -> void:
 	await process_frame
@@ -50,7 +50,7 @@ func _initialize() -> void:
 		ships += n
 		sizes[n] = sizes.get(n, 0) + 1
 	print("trading fleets %d, ships %d, by size %s" % [trade, ships, sizes])
-	var watch := [["lisbon", "salt"], ["lisbon", "pepper"], ["porto", "salt"], ["seville", "pepper"], ["funchal", "sugar"], ["lisbon", "sugar"], ["palma", "wheat"], ["safi", "wheat"], ["lisbon", "food"], ["lisbon", "water"]]
+	var watch := [["lisbon", "salt"], ["lisbon", "pepper"], ["porto", "salt"], ["seville", "pepper"], ["funchal", "sugar"], ["antwerp", "pepper"], ["cartagena", "alum"], ["london", "alum"], ["bergen", "stockfish"], ["palma", "wheat"], ["safi", "wheat"], ["lisbon", "food"], ["lisbon", "water"]]
 	var before := {}
 	for w in watch:
 		before[w] = [E.stock(w[0], w[1]), E.buy_price(w[0], w[1]), E.sell_price(w[0], w[1])]

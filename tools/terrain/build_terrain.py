@@ -148,6 +148,7 @@ for p in ports:
         if dock: break
     q = {k: p[k] for k in ('id', 'name', 'nation', 'blurb', 'sells', 'demand', 'ships', 'big', 'kind') }
     if 'radius' in p: q['radius'] = p['radius']
+    if 'shuns' in p: q['shuns'] = p['shuns']          # general goods a market won't deal in (tools/data/build_trade.py)
     q.update(town=[round(tx, 1), round(tz, 1)], dock=[round(dock[0], 1), round(dock[1], 1)])
     out.append(q)
 json.dump(out, open(os.path.join(ROOT, 'godot/data/ports.json'), 'w'), indent=1, ensure_ascii=False)

@@ -41,26 +41,26 @@ const DAMAGE_K := 0.7
 ## Most traders sail alone (Stage 1.21); fleets of several ships are the exception and big carrack fleets rare.
 const KINDS := {
 	"coastal":  {"name": "Coastal trader", "weight": 34, "ships": ["barca", "barca", "lightCaravel", "barinel"], "size": [1, 1],
-		"goods": ["fish", "salt", "wine", "oil"], "dist": [150.0 * WORLD_SCALE, 1800.0 * WORLD_SCALE]},
+		"goods": ["fish", "salt", "wine", "oil", "wheat", "fruit", "cork"], "dist": [150.0 * WORLD_SCALE, 1800.0 * WORLD_SCALE]},
 	"caravels": {"name": "Caravel trader", "weight": 16, "ships": ["lightCaravel", "lightCaravel", "caravelaRedonda"], "size": [1, 2],
-		"goods": ["wine", "oil", "cloth", "wool", "leather"], "dist": [400.0 * WORLD_SCALE, 3600.0 * WORLD_SCALE]},
+		"goods": ["wine", "oil", "cloth", "linen", "wool", "leather", "wax", "dates", "soap"], "dist": [400.0 * WORLD_SCALE, 3600.0 * WORLD_SCALE]},
 	"barinels": {"name": "Salt and grain coaster", "weight": 18, "ships": ["barinel"], "size": [1, 1],
 		"goods": ["salt", "wheat", "fish"], "dist": [150.0 * WORLD_SCALE, 2600.0 * WORLD_SCALE]},
 	"grain":    {"name": "Grain ship", "weight": 10, "ships": ["caravelaRedonda", "nau", "nau"], "size": [1, 2],
 		"goods": ["wheat"], "dist": [600.0 * WORLD_SCALE, 5000.0 * WORLD_SCALE]},
 	"biscay":   {"name": "Biscay wool and iron trader", "weight": 9, "ships": ["nau", "barinel", "caravelaRedonda"], "size": [1, 2],
-		"goods": ["iron", "wool"], "dist": [500.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
+		"goods": ["iron", "wool", "alum", "tar"], "dist": [500.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
 	"sugar":    {"name": "Sugar convoy", "weight": 8, "ships": ["caravelaRedonda", "nau"], "size": [1, 3],
-		"goods": ["sugar", "orchil"], "dist": [500.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE]},
+		"goods": ["sugar", "orchil", "kermes", "silk"], "dist": [500.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE]},
 	# the North (Stage 1.22): Channel and North Sea coasters, Hanseatic traders, and the long-haul wine-and-salt trade
 	"northsea": {"name": "North Sea coaster", "weight": 22, "ships": ["barca", "barinel", "lightCaravel"], "size": [1, 1],
-		"goods": ["wool", "cloth", "fish", "beer", "timber", "tin", "leather"], "dist": [150.0 * WORLD_SCALE, 2600.0 * WORLD_SCALE], "region": "north"},
+		"goods": ["wool", "cloth", "fish", "beer", "timber", "tin", "lead", "coal", "linen", "woad", "leather"], "dist": [150.0 * WORLD_SCALE, 2600.0 * WORLD_SCALE], "region": "north"},
 	"hanse":    {"name": "Hanseatic trader", "weight": 9, "ships": ["nau", "caravelaRedonda", "barinel"], "size": [1, 2],
-		"goods": ["timber", "furs", "beer", "wheat", "iron", "fish"], "dist": [500.0 * WORLD_SCALE, 5000.0 * WORLD_SCALE], "region": "north"},
+		"goods": ["timber", "tar", "furs", "wax", "stockfish", "beer", "wheat", "iron"], "dist": [500.0 * WORLD_SCALE, 5000.0 * WORLD_SCALE], "region": "north"},
 	"wine":     {"name": "Wine and salt ship", "weight": 7, "ships": ["caravelaRedonda", "nau", "barinel"], "size": [1, 2],
-		"goods": ["wine", "oil", "salt", "sugar", "fish", "wool", "cloth", "tin"], "dist": [2500.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
+		"goods": ["wine", "oil", "salt", "sugar", "fruit", "alum", "soap", "cork", "wool", "cloth", "tin", "lead"], "dist": [2500.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
 	"carracks": {"name": "Carrack fleet", "weight": 5, "ships": ["nau"], "size": [2, 3],
-		"goods": ["pepper", "cloth", "silk", "coral", "sugar"], "dist": [800.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE], "capitals": true},
+		"goods": ["pepper", "copper", "cloth", "silk", "coral", "sugar", "saffron"], "dist": [800.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE], "capitals": true},
 }
 ## Budget table: a trading fleet's wallet (ducats) per ship at the outset, [low, high]. Profits are kept up to
 ## WALLET_CAP times the high figure (the rest is sent home to the owners); a fleet that has lost most of its money
@@ -1215,7 +1215,7 @@ func _pick_route_impl(kind: String, from: String) -> Array:
 	var goods: Array = K.goods
 	var cands: Array = []
 	var total := 0.0
-	# live prices (refreshed every couple of seconds: 53 ports x 19 goods is too many to reprice every pick)
+	# live prices (refreshed every couple of seconds: 53 ports x 33 goods is too many to reprice every pick)
 	if _clock - _prices_t > 2.0 or _buy_tab.is_empty():
 		_prices_t = _clock
 		_buy_tab = {}

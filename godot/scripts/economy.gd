@@ -1,8 +1,9 @@
 extends Node
 ## The economy (autoload "Economy", Stage 1.21). One currency everywhere for now: the ducat.
 ##
-## Every settlement — walkable or not yet — keeps a stock of every good (data/goods.json), food and water included.
-## A port's stock drifts back toward its own equilibrium hour by hour: high for what it makes ("sells" in
+## Every settlement — walkable or not yet — has a market (Stage 1.27: tools/data/build_trade.py). It deals in food and
+## water, in every general good (grain, salt, fish, timber...; data/goods.json kind "general") bar any it shuns (wine
+## and beer in the Muslim ports), and in the specialties it makes or wants — no others. A port's stock drifts back toward its own equilibrium hour by hour: high for what it makes ("sells" in
 ## data/ports.json), low for what it wants ("demand"), middling for the rest; capitals hold the most, villages the
 ## least. Prices follow the stock: a full warehouse sells cheap, an empty one dear. Selling to a port fills its
 ## stock (each unit fetches a little less); buying empties it (each unit costs a little more). Merchant fleets
@@ -36,6 +37,7 @@ const START_SUPPLY_DAYS := 10.0    # a new game's provisions: this many days for
 
 var goods: Dictionary = {}         # id -> data/goods.json entry
 var order: Array = []              # trade goods (not provisions), in data order
+var _traded: Dictionary = {}       # port id -> {good id: true} for every good its market deals in
 var stocks: Dictionary = {}        # port id -> {good id: units}
 var _eq: Dictionary = {}           # port id -> {good id: equilibrium units}
 var _hour_acc := 0.0
@@ -52,6 +54,10 @@ func _ready() -> void:
 		if not g[k].get("supply", false):
 			order.append(k)
 	for p in World.ports:
+		var t := {}
+		for gid in goods:
+			if _deals_in(p, gid): t[gid] = true
+		_traded[p.id] = t
 		_eq[p.id] = _equilibrium(p)
 	reset_stocks()
 	Game.day_changed.connect(_on_new_day)
@@ -70,6 +76,22 @@ func reset_stocks() -> void:
 		stocks[p.id] = s
 
 
+func _deals_in(p: Dictionary, g: String) -> bool:
+	match String(goods[g].get("kind", "general")):
+		"supply": return true
+		"specialty": return g in p.sells or (p.demand as Dictionary).has(g)
+	return not (g in p.get("shuns", []))
+
+
+## Does this port's market buy and sell this good?
+func trades(port_id: String, g: String) -> bool:
+	return _traded.get(port_id, {}).has(g)
+
+
+func is_specialty(g: String) -> bool:
+	return String(goods.get(g, {}).get("kind", "")) == "specialty"
+
+
 func _equilibrium(p: Dictionary) -> Dictionary:
 	var size: float = SIZE.get(p.get("kind", "port"), 0.6)
 	var sells: Array = p.sells
@@ -77,7 +99,9 @@ func _equilibrium(p: Dictionary) -> Dictionary:
 	var out := {}
 	for g in goods:
 		var e := OTHER_STOCK
-		if goods[g].get("supply", false):
+		if not _deals_in(p, g):
+			e = 0.0
+		elif goods[g].get("supply", false):
 			e = float(SUPPLY_STOCK[g])
 			if g == "food" and "fish" in sells: e *= 1.25
 		elif g in sells:
@@ -129,8 +153,10 @@ func buy_price(port_id: String, g: String) -> int:
 	return maxi(1, roundi(float(goods[g].base) * _factor(port_id, g, stock(port_id, g))))
 
 
-## What the port pays for the next unit brought to it.
+## What the port pays for the next unit brought to it (0: it doesn't deal in that good).
 func sell_price(port_id: String, g: String) -> int:
+	if not trades(port_id, g):
+		return 0
 	return maxi(1, roundi(float(goods[g].base) * _factor(port_id, g, stock(port_id, g) + 1.0) * SELL_SPREAD))
 
 
@@ -146,6 +172,8 @@ func quote_buy(port_id: String, g: String, n: int) -> int:
 
 ## Total paid for selling n units here now (each unit fetches a little less).
 func quote_sell(port_id: String, g: String, n: int) -> int:
+	if not trades(port_id, g):
+		return 0
 	var st := stock(port_id, g)
 	var total := 0
 	for i in n:
@@ -176,6 +204,8 @@ func take(port_id: String, g: String, n: int) -> int:
 
 
 func give(port_id: String, g: String, n: int) -> int:
+	if not trades(port_id, g):
+		return 0
 	var pay := quote_sell(port_id, g, n)
 	stocks[port_id][g] = stock(port_id, g) + n
 	stocks_changed.emit(port_id)
@@ -218,6 +248,8 @@ func player_buy(port_id: String, g: String, n: int) -> int:
 
 ## Player sells n units of g (whole units only; a part-eaten unit of food stays aboard). Returns units sold.
 func player_sell(port_id: String, g: String, n: int) -> int:
+	if not trades(port_id, g):
+		return 0
 	n = mini(n, int(floor(carried(g) + 0.001)))
 	if n <= 0:
 		return 0
@@ -355,5 +387,5 @@ func load_state(d: Dictionary) -> void:
 	for pid in d:
 		if stocks.has(pid):
 			for g in d[pid]:
-				if goods.has(g):
+				if goods.has(g) and trades(pid, g):      # a good this market no longer deals in stays at 0
 					stocks[pid][g] = float(d[pid][g])

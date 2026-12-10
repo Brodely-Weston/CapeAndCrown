@@ -7,18 +7,19 @@
   "lat": 38.69,
   "blurb": "Capital of the Portuguese crown. Since da Gama’s return, the quays smell of pepper.",
   "sells": [
-   "salt",
-   "fish",
    "pepper",
-   "cloth"
+   "salt"
   ],
   "demand": {
-   "sugar": 1.4,
+   "copper": 1.6,
+   "linen": 1.4,
+   "cloth": 1.4,
+   "coral": 1.4,
+   "tin": 1.25,
+   "lead": 1.25,
    "wheat": 1.5,
-   "silk": 1.3,
-   "coral": 1.35,
-   "timber": 1.4,
-   "tin": 1.2
+   "tar": 1.3,
+   "timber": 1.3
   },
   "ships": [
    "rowboat",
@@ -43,14 +44,13 @@
   "sells": [
    "wine",
    "fish",
-   "iron"
+   "timber"
   ],
   "demand": {
-   "oil": 1.4,
-   "sugar": 1.5,
+   "iron": 1.4,
+   "wheat": 1.4,
    "salt": 1.3,
-   "pepper": 1.3,
-   "timber": 1.2
+   "tar": 1.25
   },
   "ships": [
    "rowboat",
@@ -78,18 +78,22 @@
   "lat": 36.8,
   "blurb": "Gateway to the Indies via the Guadalquivir. Every captain in Castile passes through here.",
   "sells": [
+   "soap",
+   "kermes",
    "oil",
-   "wool",
-   "wheat",
-   "cloth"
+   "wine"
   ],
   "demand": {
-   "pepper": 1.5,
-   "iron": 1.4,
-   "sugar": 1.3,
-   "orchil": 1.35,
-   "timber": 1.3,
-   "furs": 1.3
+   "cloth": 1.45,
+   "linen": 1.4,
+   "pepper": 1.4,
+   "wax": 1.35,
+   "lead": 1.25,
+   "dates": 1.2,
+   "timber": 1.35,
+   "tar": 1.35,
+   "iron": 1.3,
+   "fish": 1.3
   },
   "ships": [
    "rowboat",
@@ -112,13 +116,16 @@
   "lat": 36.7,
   "blurb": "Sweet wines and raisins under the shadow of the Alcazaba.",
   "sells": [
+   "fruit",
    "wine",
+   "silk",
    "oil"
   ],
   "demand": {
-   "iron": 1.3,
-   "fish": 1.5,
-   "leather": 1.3
+   "iron": 1.35,
+   "fish": 1.3,
+   "wheat": 1.3,
+   "timber": 1.2
   },
   "ships": [
    "rowboat",
@@ -139,15 +146,17 @@
   "blurb": "Capital of the Kingdom of Valencia, richest city of the Crown of Aragon: silk, sugar and the new Llotja of the merchants.",
   "sells": [
    "silk",
-   "oil",
-   "salt"
+   "sugar"
   ],
   "demand": {
-   "pepper": 1.6,
-   "fish": 1.4,
-   "sugar": 1.3,
-   "coral": 1.3,
-   "tin": 1.3
+   "pepper": 1.35,
+   "cloth": 1.3,
+   "alum": 1.35,
+   "wax": 1.3,
+   "tin": 1.2,
+   "dates": 1.25,
+   "wheat": 1.5,
+   "fish": 1.3
   },
   "ships": [
    "rowboat",
@@ -176,9 +185,10 @@
    "wool"
   ],
   "demand": {
-   "wheat": 1.6,
-   "iron": 1.4,
-   "cloth": 1.4
+   "wheat": 1.45,
+   "iron": 1.3,
+   "timber": 1.3,
+   "fish": 1.25
   },
   "ships": [
    "rowboat",
@@ -200,14 +210,14 @@
   "blurb": "A Portuguese stronghold guarding the southern pillar of the strait.",
   "sells": [
    "coral",
-   "wheat",
-   "leather"
+   "fish"
   ],
   "demand": {
-   "cloth": 1.6,
-   "iron": 1.5,
-   "wine": 1.3,
-   "oil": 1.3
+   "wheat": 1.6,
+   "wine": 1.35,
+   "oil": 1.3,
+   "iron": 1.3,
+   "timber": 1.25
   },
   "ships": [
    "rowboat",
@@ -229,13 +239,13 @@
   "sells": [
    "wheat",
    "leather",
-   "dates"
+   "wax"
   ],
   "demand": {
-   "cloth": 1.7,
-   "iron": 1.4,
-   "salt": 1.2,
-   "silk": 1.4
+   "cloth": 1.4,
+   "linen": 1.3,
+   "iron": 1.35,
+   "timber": 1.2
   },
   "ships": [
    "rowboat",
@@ -246,7 +256,11 @@
    "galiot"
   ],
   "big": false,
-  "kind": "port"
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "funchal",
@@ -257,14 +271,15 @@
   "blurb": "Sugar mills hum along the terraces. Madeira’s “white gold” fills the warehouses.",
   "sells": [
    "sugar",
-   "wine"
+   "wine",
+   "timber"
   ],
   "demand": {
-   "wheat": 1.7,
-   "iron": 1.5,
-   "cloth": 1.4,
+   "wheat": 1.6,
+   "cloth": 1.3,
+   "iron": 1.35,
    "fish": 1.3,
-   "timber": 1.5
+   "salt": 1.2
   },
   "ships": [
    "rowboat",
@@ -297,11 +312,11 @@
    "fish"
   ],
   "demand": {
-   "wheat": 1.6,
-   "iron": 1.6,
-   "cloth": 1.5,
-   "wine": 1.3,
-   "timber": 1.4
+   "wheat": 1.45,
+   "cloth": 1.3,
+   "iron": 1.3,
+   "wine": 1.25,
+   "timber": 1.25
   },
   "ships": [
    "rowboat",
@@ -321,15 +336,15 @@
   "lat": 37.1,
   "blurb": "Seat of the governor of the Algarve. Prince Henry's caravels sailed from this bay for Guinea.",
   "sells": [
-   "fish",
-   "salt",
-   "sugar"
+   "fruit",
+   "fish"
   ],
   "demand": {
+   "cloth": 1.45,
+   "copper": 1.4,
+   "linen": 1.3,
    "wheat": 1.4,
-   "cloth": 1.4,
-   "iron": 1.3,
-   "leather": 1.2
+   "iron": 1.3
   },
   "ships": [
    "rowboat",
@@ -360,18 +375,19 @@
   "lat": 41.37,
   "blurb": "Capital of the Principality of Catalonia. Galleys are built in the great Drassanes by the sea.",
   "sells": [
-   "cloth",
    "coral",
-   "wine",
-   "iron"
+   "saffron"
   ],
   "demand": {
-   "wool": 1.5,
+   "sugar": 1.35,
+   "pepper": 1.35,
+   "alum": 1.4,
+   "orchil": 1.3,
+   "kermes": 1.3,
+   "silk": 1.25,
+   "wool": 1.4,
    "wheat": 1.4,
-   "sugar": 1.3,
-   "pepper": 1.4,
-   "tin": 1.3,
-   "furs": 1.2
+   "leather": 1.25
   },
   "ships": [
    "rowboat",
@@ -397,17 +413,16 @@
   "lat": 36.78,
   "blurb": "White city of the Zayyanid coast, its harbour sheltered behind the Peñón islet. Corsairs and grain merchants alike.",
   "sells": [
-   "wheat",
-   "leather",
-   "wool",
-   "dates"
+   "wax",
+   "dates",
+   "leather"
   ],
   "demand": {
-   "cloth": 1.6,
-   "iron": 1.5,
-   "oil": 1.2,
-   "silk": 1.4,
-   "timber": 1.4
+   "cloth": 1.4,
+   "silk": 1.3,
+   "linen": 1.3,
+   "iron": 1.4,
+   "timber": 1.35
   },
   "ships": [
    "rowboat",
@@ -418,7 +433,11 @@
    "galiot"
   ],
   "big": true,
-  "kind": "capital"
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "tavira",
@@ -428,14 +447,14 @@
   "lat": 37.12,
   "blurb": "The largest town of the Algarve, its salt pans and tuna fisheries supplying the garrisons in Africa.",
   "sells": [
+   "fruit",
    "salt",
-   "fish",
-   "dates"
+   "fish"
   ],
   "demand": {
-   "cloth": 1.4,
-   "wheat": 1.3,
-   "iron": 1.3
+   "wheat": 1.4,
+   "iron": 1.3,
+   "timber": 1.25
   },
   "ships": [
    "rowboat",
@@ -463,13 +482,14 @@
   "blurb": "Walled Portuguese outpost on the Atlantic shore of Morocco, taken in 1471.",
   "sells": [
    "wheat",
-   "leather"
+   "leather",
+   "wax"
   ],
   "demand": {
-   "cloth": 1.6,
-   "wine": 1.4,
-   "iron": 1.5,
-   "oil": 1.3
+   "cloth": 1.35,
+   "iron": 1.3,
+   "oil": 1.25,
+   "wine": 1.25
   },
   "ships": [
    "rowboat",
@@ -496,14 +516,15 @@
   "lat": 37.6,
   "blurb": "A deep natural harbour that Castile's galleys use as their base against the corsairs.",
   "sells": [
+   "alum",
    "wool",
-   "oil",
    "salt"
   ],
   "demand": {
-   "cloth": 1.3,
-   "pepper": 1.4,
-   "sugar": 1.3
+   "wheat": 1.4,
+   "iron": 1.3,
+   "wine": 1.2,
+   "fish": 1.2
   },
   "ships": [
    "rowboat",
@@ -524,13 +545,13 @@
   "blurb": "The Kingdom of Tlemcen's window on the sea; caravans bring gold and grain down from the interior.",
   "sells": [
    "wheat",
-   "leather",
+   "wool",
    "dates"
   ],
   "demand": {
-   "cloth": 1.5,
-   "iron": 1.4,
-   "coral": 1.3
+   "cloth": 1.35,
+   "linen": 1.25,
+   "iron": 1.35
   },
   "ships": [
    "rowboat",
@@ -541,7 +562,11 @@
    "galiot"
   ],
   "big": false,
-  "kind": "port"
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "lacoruna",
@@ -552,14 +577,14 @@
   "blurb": "Galician harbour under the old Roman tower of Hercules; wool from Castile sails north from here.",
   "sells": [
    "fish",
-   "wool",
-   "iron"
+   "timber",
+   "wine"
   ],
   "demand": {
-   "wine": 1.4,
-   "oil": 1.4,
-   "salt": 1.3,
-   "tin": 1.2
+   "salt": 1.4,
+   "oil": 1.3,
+   "wheat": 1.3,
+   "iron": 1.25
   },
   "ships": [
    "rowboat",
@@ -584,11 +609,11 @@
    "fish"
   ],
   "demand": {
-   "wine": 1.4,
-   "oil": 1.5,
-   "salt": 1.3,
-   "sugar": 1.3,
-   "beer": 1.2
+   "wheat": 1.45,
+   "wine": 1.35,
+   "oil": 1.3,
+   "salt": 1.25,
+   "tar": 1.25
   },
   "ships": [
    "rowboat",
@@ -612,10 +637,10 @@
    "orchil"
   ],
   "demand": {
-   "cloth": 1.6,
-   "wine": 1.4,
-   "iron": 1.5,
-   "wheat": 1.3
+   "wheat": 1.45,
+   "cloth": 1.3,
+   "iron": 1.3,
+   "wine": 1.25
   },
   "ships": [
    "rowboat",
@@ -639,8 +664,9 @@
    "salt"
   ],
   "demand": {
-   "wheat": 1.3,
-   "cloth": 1.2
+   "wheat": 1.35,
+   "timber": 1.3,
+   "iron": 1.25
   },
   "ships": [
    "rowboat",
@@ -671,12 +697,13 @@
   "lat": 37.8,
   "blurb": "Small fishing harbour under its castle, birthplace of Vasco da Gama.",
   "sells": [
+   "cork",
    "fish"
   ],
   "demand": {
-   "wheat": 1.3,
-   "wine": 1.2,
-   "iron": 1.2
+   "wheat": 1.4,
+   "wine": 1.25,
+   "iron": 1.3
   },
   "ships": [
    "rowboat",
@@ -708,16 +735,20 @@
   "blurb": "King Henry VII's capital on the Thames. Placeholder town: broadcloth and wool for the Continent, a thirst for wine and spice.",
   "sells": [
    "cloth",
-   "wool",
-   "tin",
    "beer"
   ],
   "demand": {
-   "wine": 1.5,
+   "pepper": 1.45,
    "sugar": 1.4,
-   "pepper": 1.5,
-   "oil": 1.3,
-   "silk": 1.4
+   "alum": 1.4,
+   "woad": 1.35,
+   "fruit": 1.35,
+   "coal": 1.3,
+   "soap": 1.25,
+   "silk": 1.3,
+   "furs": 1.25,
+   "wine": 1.45,
+   "oil": 1.35
   },
   "ships": [
    "rowboat",
@@ -739,16 +770,17 @@
   "lat": 51.46,
   "blurb": "Placeholder: the West Country's great port on the Severn, trading cloth for Iberian wine and oil; its fishermen go far west.",
   "sells": [
-   "wool",
    "cloth",
-   "fish",
+   "lead",
    "leather"
   ],
   "demand": {
    "wine": 1.5,
-   "oil": 1.4,
-   "salt": 1.3,
-   "iron": 1.2
+   "oil": 1.35,
+   "woad": 1.35,
+   "cork": 1.25,
+   "stockfish": 1.3,
+   "iron": 1.3
   },
   "ships": [
    "rowboat",
@@ -770,13 +802,13 @@
   "blurb": "Placeholder: a Devon harbour on the Sound, shipping Cornish and Devon tin.",
   "sells": [
    "tin",
-   "fish",
-   "wool"
+   "fish"
   ],
   "demand": {
-   "wine": 1.4,
+   "wine": 1.35,
+   "linen": 1.3,
    "salt": 1.3,
-   "oil": 1.3
+   "wheat": 1.25
   },
   "ships": [
    "rowboat",
@@ -798,14 +830,15 @@
   "blurb": "Placeholder: the Solent port where the Italian galleys once came for English wool.",
   "sells": [
    "wool",
-   "cloth",
-   "tin"
+   "cloth"
   ],
   "demand": {
-   "wine": 1.5,
-   "silk": 1.3,
-   "sugar": 1.3,
-   "pepper": 1.3
+   "wine": 1.4,
+   "alum": 1.35,
+   "woad": 1.3,
+   "soap": 1.2,
+   "cork": 1.2,
+   "oil": 1.3
   },
   "ships": [
    "rowboat",
@@ -826,15 +859,15 @@
   "lat": 53.72,
   "blurb": "Placeholder: Kingston upon Hull on the Humber, England's door to the Baltic trade.",
   "sells": [
+   "lead",
    "wool",
-   "leather",
-   "fish"
+   "cloth"
   ],
   "demand": {
-   "timber": 1.3,
-   "wine": 1.4,
-   "iron": 1.3,
-   "furs": 1.2
+   "timber": 1.4,
+   "tar": 1.4,
+   "wine": 1.35,
+   "iron": 1.3
   },
   "ships": [
    "rowboat",
@@ -859,9 +892,10 @@
    "leather"
   ],
   "demand": {
-   "wine": 1.3,
-   "wheat": 1.3,
-   "beer": 1.2
+   "wheat": 1.4,
+   "beer": 1.3,
+   "wine": 1.25,
+   "coal": 1.25
   },
   "ships": [
    "rowboat",
@@ -882,12 +916,13 @@
   "lat": 55.0,
   "blurb": "Placeholder: a small port on the Tyne.",
   "sells": [
-   "wool",
-   "leather"
+   "coal",
+   "wool"
   ],
   "demand": {
-   "wheat": 1.3,
-   "wine": 1.3
+   "wheat": 1.35,
+   "wine": 1.25,
+   "timber": 1.3
   },
   "ships": [
    "rowboat",
@@ -906,11 +941,12 @@
   "lat": 52.6,
   "blurb": "Placeholder: the herring town of the East Anglian coast.",
   "sells": [
-   "fish"
+   "fish",
+   "wheat"
   ],
   "demand": {
    "salt": 1.4,
-   "timber": 1.2
+   "timber": 1.3
   },
   "ships": [
    "rowboat",
@@ -929,11 +965,11 @@
   "lat": 50.15,
   "blurb": "Placeholder: a Cornish anchorage in the Fal estuary.",
   "sells": [
-   "fish",
-   "tin"
+   "tin",
+   "fish"
   ],
   "demand": {
-   "wheat": 1.3,
+   "wheat": 1.35,
    "salt": 1.3
   },
   "ships": [
@@ -954,12 +990,13 @@
   "blurb": "Placeholder: Wales — the deep haven of Milford in Pembrokeshire, where Henry Tudor landed in 1485.",
   "sells": [
    "wool",
-   "fish"
+   "fish",
+   "leather"
   ],
   "demand": {
-   "wine": 1.4,
+   "wine": 1.35,
    "salt": 1.3,
-   "iron": 1.2
+   "iron": 1.3
   },
   "ships": [
    "rowboat",
@@ -985,7 +1022,8 @@
   ],
   "demand": {
    "salt": 1.3,
-   "wine": 1.2
+   "wine": 1.25,
+   "wheat": 1.3
   },
   "ships": [
    "rowboat",
@@ -1004,16 +1042,17 @@
   "lat": 55.96,
   "blurb": "Placeholder: King James IV's capital, its harbour at Leith on the Firth of Forth.",
   "sells": [
-   "wool",
-   "fish",
-   "leather"
+   "coal",
+   "wool"
   ],
   "demand": {
-   "wine": 1.6,
-   "salt": 1.3,
-   "cloth": 1.3,
-   "iron": 1.3,
-   "sugar": 1.3
+   "cloth": 1.4,
+   "pepper": 1.3,
+   "sugar": 1.3,
+   "linen": 1.25,
+   "wine": 1.45,
+   "iron": 1.35,
+   "timber": 1.35
   },
   "ships": [
    "rowboat",
@@ -1040,10 +1079,9 @@
    "leather"
   ],
   "demand": {
-   "wine": 1.4,
-   "salt": 1.4,
-   "timber": 1.2,
-   "cloth": 1.2
+   "wine": 1.35,
+   "timber": 1.3,
+   "iron": 1.3
   },
   "ships": [
    "rowboat",
@@ -1068,8 +1106,8 @@
    "wool"
   ],
   "demand": {
-   "salt": 1.3,
-   "wine": 1.3
+   "wine": 1.3,
+   "timber": 1.3
   },
   "ships": [
    "rowboat",
@@ -1113,11 +1151,11 @@
   "blurb": "Placeholder: Orkney's town under St Magnus' cathedral, Scottish since 1468.",
   "sells": [
    "fish",
-   "wool"
+   "wheat"
   ],
   "demand": {
-   "wheat": 1.4,
-   "timber": 1.3,
+   "timber": 1.45,
+   "salt": 1.3,
    "beer": 1.2
   },
   "ships": [
@@ -1145,7 +1183,7 @@
    "wine": 1.4,
    "salt": 1.3,
    "iron": 1.3,
-   "cloth": 1.3
+   "cloth": 1.2
   },
   "ships": [
    "rowboat",
@@ -1170,7 +1208,7 @@
    "leather"
   ],
   "demand": {
-   "wine": 1.4,
+   "wine": 1.35,
    "salt": 1.3
   },
   "ships": [
@@ -1194,7 +1232,7 @@
    "leather"
   ],
   "demand": {
-   "wine": 1.5,
+   "wine": 1.45,
    "salt": 1.3,
    "iron": 1.3
   },
@@ -1217,18 +1255,22 @@
   "lat": 51.2,
   "blurb": "Placeholder: the rising mart of the Habsburg Netherlands on the Scheldt; the Portuguese spice staple arrived in 1501.",
   "sells": [
-   "cloth",
-   "pepper",
-   "iron",
-   "silk"
+   "copper",
+   "cloth"
   ],
   "demand": {
+   "pepper": 1.45,
    "sugar": 1.4,
-   "wine": 1.3,
-   "salt": 1.3,
-   "oil": 1.3,
-   "wool": 1.4,
-   "tin": 1.3
+   "alum": 1.4,
+   "tin": 1.3,
+   "orchil": 1.3,
+   "woad": 1.25,
+   "saffron": 1.3,
+   "coral": 1.2,
+   "kermes": 1.3,
+   "furs": 1.25,
+   "wine": 1.35,
+   "wool": 1.4
   },
   "ships": [
    "rowboat",
@@ -1249,16 +1291,17 @@
   "lat": 52.38,
   "blurb": "Placeholder: a Holland town on the IJ, grown on Baltic grain and herring.",
   "sells": [
-   "beer",
+   "wheat",
    "fish",
-   "timber",
-   "wheat"
+   "beer",
+   "tar"
   ],
   "demand": {
-   "salt": 1.5,
+   "salt": 1.4,
    "wine": 1.3,
-   "cloth": 1.2,
-   "oil": 1.2
+   "wool": 1.25,
+   "leather": 1.2,
+   "stockfish": 1.2
   },
   "ships": [
    "rowboat",
@@ -1279,12 +1322,13 @@
   "blurb": "Placeholder: Zeeland's market town on Walcheren, staple of the French wine trade.",
   "sells": [
    "wine",
-   "cloth"
+   "salt"
   ],
   "demand": {
-   "wool": 1.3,
-   "salt": 1.3,
-   "fish": 1.2
+   "wool": 1.35,
+   "leather": 1.3,
+   "wheat": 1.3,
+   "timber": 1.25
   },
   "ships": [
    "rowboat",
@@ -1307,8 +1351,9 @@
    "fish"
   ],
   "demand": {
-   "salt": 1.5,
-   "timber": 1.3
+   "salt": 1.4,
+   "timber": 1.3,
+   "wheat": 1.25
   },
   "ships": [
    "rowboat",
@@ -1327,14 +1372,14 @@
   "lat": 48.66,
   "blurb": "Placeholder: a walled island port of Brittany, newly joined to the French crown.",
   "sells": [
-   "cloth",
-   "fish",
-   "salt"
+   "linen",
+   "salt",
+   "fish"
   ],
   "demand": {
    "wine": 1.3,
    "iron": 1.3,
-   "timber": 1.3
+   "timber": 1.25
   },
   "ships": [
    "rowboat",
@@ -1355,13 +1400,14 @@
   "lat": 49.93,
   "blurb": "Placeholder: a Norman port of bold seamen on the Channel.",
   "sells": [
-   "fish",
-   "cloth"
+   "woad",
+   "fish"
   ],
   "demand": {
-   "salt": 1.4,
-   "wine": 1.2,
-   "pepper": 1.3
+   "salt": 1.35,
+   "wine": 1.3,
+   "timber": 1.2,
+   "coal": 1.2
   },
   "ships": [
    "rowboat",
@@ -1382,12 +1428,13 @@
   "lat": 48.4,
   "blurb": "Placeholder: a castle over a great roadstead at Brittany's western tip.",
   "sells": [
-   "fish",
-   "leather"
+   "linen",
+   "fish"
   ],
   "demand": {
-   "wheat": 1.3,
-   "wine": 1.3
+   "wine": 1.3,
+   "iron": 1.3,
+   "wheat": 1.2
   },
   "ships": [
    "rowboat",
@@ -1406,18 +1453,21 @@
   "lat": 53.5,
   "blurb": "Placeholder: a free city of the Hanseatic League on the Elbe, brewing beer for half the North.",
   "sells": [
-   "beer",
-   "timber",
-   "wheat",
    "furs",
+   "wax",
+   "beer",
    "iron"
   ],
   "demand": {
+   "cloth": 1.4,
+   "stockfish": 1.3,
+   "pepper": 1.35,
+   "sugar": 1.3,
+   "saffron": 1.3,
+   "fruit": 1.25,
    "wine": 1.4,
-   "salt": 1.4,
-   "cloth": 1.3,
-   "oil": 1.3,
-   "sugar": 1.3
+   "salt": 1.35,
+   "oil": 1.3
   },
   "ships": [
    "rowboat",
@@ -1437,16 +1487,16 @@
   "lat": 60.39,
   "blurb": "Placeholder: Norway's stockfish port under the crown of Denmark, where the Hanse keeps its Kontor on the Bryggen.",
   "sells": [
-   "fish",
-   "timber",
-   "furs"
+   "stockfish",
+   "furs",
+   "timber"
   ],
   "demand": {
-   "wheat": 1.6,
+   "wheat": 1.55,
    "beer": 1.4,
-   "cloth": 1.4,
-   "salt": 1.4,
-   "wine": 1.3
+   "cloth": 1.3,
+   "salt": 1.3,
+   "wine": 1.2
   },
   "ships": [
    "rowboat",
@@ -1466,12 +1516,14 @@
   "lat": 58.97,
   "blurb": "Placeholder: a cathedral town of south-western Norway.",
   "sells": [
+   "timber",
    "fish",
-   "timber"
+   "tar"
   ],
   "demand": {
-   "wheat": 1.4,
-   "salt": 1.3
+   "wheat": 1.45,
+   "salt": 1.3,
+   "beer": 1.25
   },
   "ships": [
    "rowboat",
@@ -1495,7 +1547,8 @@
   ],
   "demand": {
    "salt": 1.3,
-   "cloth": 1.2
+   "wine": 1.25,
+   "iron": 1.25
   },
   "ships": [
    "rowboat",
@@ -1514,13 +1567,14 @@
   "lat": 62.01,
   "blurb": "Placeholder: the Faroes' meeting place and harbour.",
   "sells": [
-   "fish",
+   "stockfish",
    "wool"
   ],
   "demand": {
-   "wheat": 1.6,
-   "timber": 1.4,
-   "beer": 1.3
+   "wheat": 1.5,
+   "timber": 1.45,
+   "salt": 1.3,
+   "beer": 1.25
   },
   "ships": [
    "rowboat",

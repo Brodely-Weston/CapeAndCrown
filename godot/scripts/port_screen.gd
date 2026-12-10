@@ -87,7 +87,7 @@ func _ready() -> void:
 	h.add_child(_ashore)
 	# --- market
 	var m := _page("Market", true)
-	_label(m, 13, GOLD).text = "Prices follow each port's stock: what a town makes is plentiful and cheap, what it wants is scarce and dear. Every unit you buy costs a little more, every unit you sell fetches a little less."
+	_label(m, 13, GOLD).text = "Prices follow each port's stock: what a town makes is plentiful and cheap, what it wants is scarce and dear. Every unit you buy costs a little more, every unit you sell fetches a little less. Everyday goods are traded everywhere; specialties (★) only where they are made or wanted."
 	(m.get_child(m.get_child_count() - 1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_market = GridContainer.new()
 	_market.columns = 7
@@ -205,41 +205,64 @@ static func _thousands(n: int) -> String:
 
 
 # ------------------------------------------------------------------ market
+## Rows in four groups: the specialties and everyday goods the town makes (cheap), what it wants (dear), the other
+## everyday goods every market deals in, and anything in your hold this market won't touch.
 func _refresh_market() -> void:
 	for c in _market.get_children():
 		c.queue_free()
-	for t in ["Good", "In port", "Buy at", "Sell at", "Aboard", "Buy", "Sell"]:
-		_label(_market, 13, GOLD).text = t
 	var sells: Array = _port.sells
 	var demand: Dictionary = _port.demand
 	var pid: String = _port.id
+	var made: Array = []
+	var wanted: Array = []
+	var everyday: Array = []
+	var foreign: Array = []
 	for g in Economy.order:
-		var name := _label(_market, 14, INK)
-		name.text = "%s %s" % [Economy.goods[g].get("icon", ""), Economy.good_name(g)]
-		if g in sells:
-			name.text += "   · made here"
-			name.add_theme_color_override("font_color", GREEN)
-		elif demand.has(g):
-			name.text += "   · wanted"
-			name.add_theme_color_override("font_color", RED)
-		var st := Economy.stock(pid, g)
-		_label(_market, 14, INK).text = "%d" % int(st)
-		_label(_market, 14, INK).text = ("%d" % Economy.buy_price(pid, g)) if st >= 1.0 else "—"
-		_label(_market, 14, INK).text = "%d" % Economy.sell_price(pid, g)
-		var have := int(floor(Economy.carried(g) + 0.001))
-		_label(_market, 14, INK).text = str(have) if have > 0 else ""
-		var free := int(floor(Economy.hold_free() + 0.001))
-		var can := mini(free, Economy.affordable(pid, g, Game.gold, free))
-		var bb := HBoxContainer.new()
-		_market.add_child(bb)
-		for k: int in [1, 10]:
-			_button(bb, "+%d" % k, func(): _buy(g, k), can < k, "%d ducats" % Economy.quote_buy(pid, g, k))
-		_button(bb, "Max", func(): _buy(g, can), can <= 0, "%d units for %d ducats" % [can, Economy.quote_buy(pid, g, can)])
-		var sb := HBoxContainer.new()
-		_market.add_child(sb)
-		for k2: int in [1, 10]:
-			_button(sb, "−%d" % k2, func(): _sell(g, k2), have < k2, "%d ducats" % Economy.quote_sell(pid, g, k2))
-		_button(sb, "All", func(): _sell(g, have), have <= 0, "%d units for %d ducats" % [have, Economy.quote_sell(pid, g, have)])
+		if not Economy.trades(pid, g):
+			if Economy.carried(g) >= 1.0: foreign.append(g)
+		elif g in sells: made.append(g)
+		elif demand.has(g): wanted.append(g)
+		else: everyday.append(g)
+	wanted.sort_custom(func(a: String, b: String) -> bool: return float(demand[a]) > float(demand[b]))
+	for t in ["Good", "In port", "Buy at", "Sell at", "Aboard", "Buy", "Sell"]:
+		_label(_market, 13, GOLD).text = t
+	for grp: Array in [[made, "Made here — plentiful and cheap", GREEN], [wanted, "Wanted here — scarce, and well paid for", RED],
+			[everyday, "Everyday goods", NAVY], [foreign, "In your hold — not traded here", INK]]:
+		if (grp[0] as Array).is_empty(): continue
+		var h := _label(_market, 15, grp[2])
+		h.text = grp[1]
+		for i in 6: _market.add_child(Control.new())
+		for g: String in grp[0]:
+			_market_row(pid, g, grp[2])
+	if made.is_empty() and wanted.is_empty():
+		_label(_market, 13, INK).text = "(nothing special is made or wanted here)"
+
+
+func _market_row(pid: String, g: String, col: Color) -> void:
+	var traded := Economy.trades(pid, g)
+	var name := _label(_market, 14, col if col != NAVY else INK)
+	name.text = "  %s %s%s" % [Economy.goods[g].get("icon", ""), Economy.good_name(g), "  ★" if Economy.is_specialty(g) else ""]
+	name.tooltip_text = String(Economy.goods[g].get("blurb", "")) + ("\n★ A specialty: only traded where it is made or wanted." if Economy.is_specialty(g) else "\nAn everyday good: every market deals in it.")
+	name.mouse_filter = Control.MOUSE_FILTER_PASS
+	var st := Economy.stock(pid, g)
+	_label(_market, 14, INK).text = "%d" % int(st) if traded else "—"
+	_label(_market, 14, INK).text = ("%d" % Economy.buy_price(pid, g)) if traded and st >= 1.0 else "—"
+	_label(_market, 14, INK).text = ("%d" % Economy.sell_price(pid, g)) if traded else "—"
+	var have := int(floor(Economy.carried(g) + 0.001))
+	_label(_market, 14, INK).text = str(have) if have > 0 else ""
+	var free := int(floor(Economy.hold_free() + 0.001))
+	var can := mini(free, Economy.affordable(pid, g, Game.gold, free)) if traded else 0
+	var bb := HBoxContainer.new()
+	_market.add_child(bb)
+	for k: int in [1, 10]:
+		_button(bb, "+%d" % k, func(): _buy(g, k), can < k, "%d ducats" % Economy.quote_buy(pid, g, k))
+	_button(bb, "Max", func(): _buy(g, can), can <= 0, "%d units for %d ducats" % [can, Economy.quote_buy(pid, g, can)])
+	var sb := HBoxContainer.new()
+	_market.add_child(sb)
+	var sellable := have if traded else 0
+	for k2: int in [1, 10]:
+		_button(sb, "−%d" % k2, func(): _sell(g, k2), sellable < k2, "%d ducats" % Economy.quote_sell(pid, g, k2))
+	_button(sb, "All", func(): _sell(g, have), sellable <= 0, "%d units for %d ducats" % [have, Economy.quote_sell(pid, g, have)])
 
 
 func _buy(g: String, n: int) -> void:
