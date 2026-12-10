@@ -29,7 +29,7 @@ var _ashore: Button
 var _market: GridContainer
 var _prov: VBoxContainer
 var _crew_box: VBoxContainer
-var _ships_row: HFlowContainer
+var _ship_buttons: Array = []    # the Ships tab's buttons, by class and size
 var _ship_info: Label
 
 
@@ -99,22 +99,40 @@ func _ready() -> void:
 	# --- crew
 	_crew_box = _page("Crew", true)
 	# --- ships
-	var s := _page("Ships")
-	_label(s, 14, INK).text = "Handling test — try any hull type (free for now; the shipyard comes later):"
-	_ships_row = HFlowContainer.new()
-	_ships_row.add_theme_constant_override("h_separation", 6)
-	_ships_row.add_theme_constant_override("v_separation", 6)
-	s.add_child(_ships_row)
-	for id in World.ships:
-		if World.ships[id].get("hidden", false):
-			continue                     # easter eggs (the tubeboat) aren't offered
-		var b := Button.new()
-		var st: Dictionary = World.ships[id]
-		b.text = "%s  ·  %s%s" % [st.name, World.ship_class_name(id), "  (oars)" if float(st.oar_speed) > 0 else ""]
-		b.toggle_mode = true
-		b.set_meta("id", id)
-		b.pressed.connect(func(): _select(id))
-		_ships_row.add_child(b)
+	var s := _page("Ships", true)
+	_label(s, 14, INK).text = "Handling test — try any hull type (free for now; the shipyard comes later). Grouped by class, smallest first:"
+	# one row per class (data/ship_classes.json order), each from the smallest hull to the largest
+	for cls in World.ship_classes:
+		var ids: Array = []
+		for id in World.ships:
+			var st: Dictionary = World.ships[id]
+			if st.get("hidden", false) or String(st.get("class", "adventure")) != cls:
+				continue                 # easter eggs (the tubeboat) aren't offered
+			ids.append(id)
+		if ids.is_empty(): continue
+		ids.sort_custom(func(ia: String, ib: String) -> bool:
+			var wa: Dictionary = World.ships[ia]
+			var wb: Dictionary = World.ships[ib]
+			if float(wa.tons) != float(wb.tons): return float(wa.tons) < float(wb.tons)
+			if float(wa.length) != float(wb.length): return float(wa.length) < float(wb.length)
+			return String(wa.name) < String(wb.name))
+		var cls_head := _label(s, 15, NAVY)
+		cls_head.text = String(World.ship_classes[cls].name)
+		var cls_sub := _label(s, 12, GOLD)
+		cls_sub.text = String(World.ship_classes[cls].get("blurb", ""))
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 6)
+		row.add_theme_constant_override("v_separation", 6)
+		s.add_child(row)
+		for id in ids:
+			var st: Dictionary = World.ships[id]
+			var sbtn := Button.new()
+			sbtn.text = "%s  ·  %d t%s" % [st.name, int(st.tons), "  (oars)" if float(st.oar_speed) > 0 else ""]
+			sbtn.toggle_mode = true
+			sbtn.set_meta("id", id)
+			sbtn.pressed.connect(func(): _select(id))
+			row.add_child(sbtn)
+			_ship_buttons.append(sbtn)
 	_ship_info = _label(s, 14, INK)
 	var btn := Button.new()
 	btn.text = "⚓  Set Sail"
@@ -171,7 +189,7 @@ func open(port: Dictionary, current_type: String) -> void:
 	var walkable: bool = Game.has_town(port.id)
 	_ashore.disabled = not walkable
 	_ashore.text = "Go Ashore" if walkable else "Go Ashore  (this town isn't built yet)"
-	for b in _ships_row.get_children():
+	for b in _ship_buttons:
 		b.button_pressed = b.get_meta("id") == current_type
 	_ship_info.text = World.ship_summary(current_type) if World.ships.has(current_type) else ""
 	visible = true
@@ -407,7 +425,7 @@ func _dismiss(t: String, k: int) -> void:
 # ------------------------------------------------------------------ ships (handling test)
 func _refresh_ships() -> void:
 	var used := Economy.hold_used()
-	for b in _ships_row.get_children():
+	for b in _ship_buttons:
 		var id: String = b.get_meta("id")
 		var fits := float(World.ships[id].cargo) + 0.001 >= used
 		b.disabled = not fits
@@ -415,7 +433,7 @@ func _refresh_ships() -> void:
 
 
 func _select(id: String) -> void:
-	for b in _ships_row.get_children():
+	for b in _ship_buttons:
 		b.button_pressed = b.get_meta("id") == id
 	_ship_info.text = World.ship_summary(id)
 	ship_selected.emit(id)
