@@ -256,11 +256,7 @@ SPECS = {
         crew=[('lookout', 0.94, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('haul', 0.8, 0.0, None, 0), ('idle', 0.06, 0.5, None, 180),
               ('carry', 0.24, 0.0, 0.8, None)],
         props=[('coil', 0.52, 0.0), ('barrel', 0.9, 0.6), ('barrel', 0.9, -0.6)]),
-    'rowboat': dict(  # a ship's boat: the captain alone at the oars
-        L=5.0, B=1.7, D=0.45, FB=0.62, bulwark=0.22, bow_rise=0.28, stern_rise=0.18, stern_w=0.5,
-        aft=[], fore=[], oars=dict(n=1, t0=0.5, t1=0.5), band=(0.32, 0.42, 0.50), upper=(0.62, 0.47, 0.30), sail_cross='none',
-        masts=[], guns=dict(), steering='tiller', tiller=0.8,
-        crew=[], props=[('barrel', 0.8, 0.0)]),
+    # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 
 

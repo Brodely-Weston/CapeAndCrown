@@ -21,6 +21,7 @@ const STATIONS := [
 
 var ship: Object          # the player's Ship, or an NPC hull description (npc_ships.gd Hull)
 var captain: Dictionary = {}
+var _tube: Node3D             # the tubeboat's red tube (see setup)
 var sailors: Array = []
 var rowers: Array = []
 var _t := 0.0
@@ -131,6 +132,9 @@ func setup(s: Object, o := {}) -> void:
 	var solo := int(World.ships.get(String(ship.get("type_id")), {}).get("crew_max", 2)) <= 1
 	if solo:
 		captain.node.visible = false
+	# the tubeboat (an easter egg): the captain rows from inside the red tube, so nobody is seen at all
+	var hidden_rower := bool(World.ships.get(String(ship.get("type_id")), {}).get("crew_hidden", false))
+	_tube = model.find_child("Tube", true, false) as Node3D
 	for st: Dictionary in ([] if solo else _read_stations(model)):
 		if not st.has("a"):
 			continue
@@ -158,7 +162,7 @@ func setup(s: Object, o := {}) -> void:
 		var oar := model.find_child("Oar_" + tag, true, false) as Node3D
 		if oar == null:
 			continue
-		var ghost := solo and not tag.begins_with("L")
+		var ghost := solo and (not tag.begins_with("L") or hidden_rower)
 		var m := _spawn(cap_kind[0], cap_kind[1]) if solo and not ghost else _spawn(sail_kind[0], sail_kind[1])
 		m["ghost"] = ghost                                 # pulls the other oar of a one-man boat, unseen
 		m["job"] = "row"
@@ -233,6 +237,10 @@ func _animate_rowers(delta: float) -> void:
 	var stamina: float = ship.get("stamina")
 	if rowing:
 		_row_phase += delta * lerpf(1.6, 2.6, stamina)
+	if _tube:
+		# the tube leans into every stroke, as the man inside it would
+		var lean_t := (-0.16 * sin(_row_phase)) if rowing else 0.0
+		_tube.rotation.x = lerpf(_tube.rotation.x, lean_t, minf(1.0, delta * 8.0))
 	for m in rowers:
 		var oar: Node3D = m.oar
 		var rest: Vector3 = m.oar_rest

@@ -59,21 +59,25 @@ HULLS = {
     "fragata":         ("Fragata", "courier", "galley", "lateen", 12.0, 2.8, 12, 6, 1, "tiller", "ships/fragata"),
     "galiot":          ("Galiot", "combat", "galley", "lateen", 28.0, 4.2, 70, 13, 1, "tiller", "ships/galiot"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
+    # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
+    "tubeboat":        ("Tubeboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/tubeboat"),
 }
 ## Hand-set values where the size formulas don't fit (the rowboat: one man, no guns, oars only, free).
 OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4, "cannons": 0, "hull_hp": 15, "price": 0, "turn": 1.8,
                          "accel": 0.5, "sail_rate": 0.5},
              "knarr": {"cannons": 0}}
+TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
+OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
 SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatShip": "george", "cog": "stripes", "knarr": "stripes",
              "nef": "none", "barque": "none", "pinasse": "none", "carraque": "none", "hulk": "none", "buss": "none", "birlinn": "none",
-             "fragata": "none", "galiot": "none", "rowboat": "none"}
+             "fragata": "none", "galiot": "none", "rowboat": "none", "tubeboat": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
-             "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600)}   # (speed, endurance s)
+             "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600)}   # (speed, endurance s)
 NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatShip": "England",
           "nef": "France", "barque": "France", "pinasse": "France", "carraque": "France",
           "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Denmark", "birlinn": "Scotland",
-          "fragata": "Aragon", "galiot": "Morocco", "rowboat": "any"}   # where built; the rest Portuguese/Iberian
+          "fragata": "Aragon", "galiot": "Morocco", "rowboat": "any", "tubeboat": "any"}   # where built; the rest Portuguese/Iberian
 ERA = {"cog": "13th–14th c.", "knarr": "Norse, 9th–14th c.", "nef": "13th–15th c.", "hulk": "15th c.", "balinger": "14th–15th c.",
        "birlinn": "12th–17th c."}       # older designs still to be met with (shown in the ship summary)
 

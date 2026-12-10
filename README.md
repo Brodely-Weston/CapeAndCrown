@@ -413,4 +413,15 @@ tools/            content generators (Blender model script, terrain builder)
     way: steering no longer divides by a sailing speed of zero; crew markers fall back to the light caravel's
     hand-placed stations only for the light caravel. tests/swap_test.gd now covers every hull (all sail or row at
     their expected speed); tests/sail_clearance.gd covers the new rigs.
+  - **1.26 — The rowboat's own model:** the rowboat is now modelled by hand (tools/blender/build_rowboat.py, or
+    build_rowboat.bat) instead of by the ship generator, whose fittings were too heavy for a 5 m boat: a
+    clinker-built ship's boat with overlapping strakes, tarred bottom and painted sheer strake, ribs, bottom
+    boards above the waterline, three thwarts and the stern sheets, thole pins, a small hung rudder and tiller,
+    a water cask, a coil of line, a grapnel and a little ensign. The captain sits amidships and pulls both oars.
+    build_ships.py no longer builds the rowboat (so a full regeneration won't overwrite it).
+  - **1.26b — The tubeboat (easter egg):** a joke variant of the rowboat: the red 1.7 m scale tube from the model
+    previews is part of the boat, and the captain rows from inside it (no one is seen; the oars still pull and the
+    tube leans into each stroke). Built with build_rowboat.py --tube; in ships.json as "tubeboat" with
+    "hidden": true, so it is in no shipyard and not in the port screen's Ships list — for now only reachable with
+    the debug flag --ship=tubeboat.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

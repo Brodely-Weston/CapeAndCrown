@@ -106,6 +106,8 @@ func _ready() -> void:
 	_ships_row.add_theme_constant_override("v_separation", 6)
 	s.add_child(_ships_row)
 	for id in World.ships:
+		if World.ships[id].get("hidden", false):
+			continue                     # easter eggs (the tubeboat) aren't offered
 		var b := Button.new()
 		var st: Dictionary = World.ships[id]
 		b.text = "%s  ·  %s%s" % [st.name, World.ship_class_name(id), "  (oars)" if float(st.oar_speed) > 0 else ""]
