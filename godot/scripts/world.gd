@@ -186,9 +186,12 @@ func ship_class_name(id: String) -> String:
 ## One line of a ship type's numbers, for menus.
 func ship_summary(id: String) -> String:
 	var st: Dictionary = ships[id]
-	return "%s  ·  %s\nDurability %d   Hold %d   Guns %d   Speed %.1f kn%s\nCrew %d–%d   Price %d ducats" % [st.name, ship_class_name(id),
-		int(st.hull_hp), int(st.cargo), int(st.cannons), float(st.speed) * 0.5,
-		("   Oars %.1f kn" % (float(st.oar_speed) * 0.5)) if float(st.oar_speed) > 0 else "", int(st.crew_min), int(st.crew_max), int(st.price)]
+	var sail := ("Speed %.1f kn" % (float(st.speed) * 0.5)) if float(st.speed) > 0.0 else "No sail"
+	var era := ("   ·   an older design (%s)" % st.era) if st.has("era") else ""
+	return "%s  ·  %s%s\nDurability %d   Hold %d   Guns %d   %s%s\nCrew %d–%d   Price %s" % [st.name, ship_class_name(id), era,
+		int(st.hull_hp), int(st.cargo), int(st.cannons), sail,
+		("   Oars %.1f kn" % (float(st.oar_speed) * 0.5)) if float(st.oar_speed) > 0 else "", int(st.crew_min), int(st.crew_max),
+		"free" if int(st.price) == 0 else "%d ducats" % int(st.price)]
 
 
 func port_by_id(id: String) -> Dictionary:

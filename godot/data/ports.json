@@ -19,6 +19,7 @@
    "tin": 1.2
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -56,6 +57,7 @@
    "timber": 1.2
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -92,6 +94,7 @@
    "furs": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -126,6 +129,7 @@
    "leather": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -160,7 +164,9 @@
    "tin": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
+   "fragata",
    "bergantim",
    "lightCaravel",
    "barinel",
@@ -195,7 +201,9 @@
    "cloth": 1.4
   },
   "ships": [
+   "rowboat",
    "barca",
+   "fragata",
    "bergantim",
    "lightCaravel",
    "barinel"
@@ -228,6 +236,7 @@
    "oil": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -261,10 +270,12 @@
    "silk": 1.4
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
-   "barinel"
+   "barinel",
+   "galiot"
   ],
   "big": false,
   "kind": "port",
@@ -294,6 +305,7 @@
    "timber": 1.5
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -328,6 +340,7 @@
    "timber": 1.4
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -361,6 +374,7 @@
    "leather": 1.2
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -401,7 +415,9 @@
    "furs": 1.2
   },
   "ships": [
+   "rowboat",
    "barca",
+   "fragata",
    "bergantim",
    "lightCaravel",
    "barinel",
@@ -441,10 +457,12 @@
    "timber": 1.4
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "fusta",
-   "galley"
+   "galley",
+   "galiot"
   ],
   "big": true,
   "kind": "capital",
@@ -473,6 +491,7 @@
    "iron": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -505,6 +524,7 @@
    "oil": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -537,6 +557,7 @@
    "sugar": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -569,10 +590,12 @@
    "coral": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
-   "barinel"
+   "barinel",
+   "galiot"
   ],
   "big": false,
   "kind": "port",
@@ -602,6 +625,7 @@
    "tin": 1.2
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -636,6 +660,7 @@
    "beer": 1.2
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -668,6 +693,7 @@
    "wheat": 1.3
   },
   "ships": [
+   "rowboat",
    "barca",
    "bergantim",
    "lightCaravel",
@@ -698,6 +724,7 @@
    "cloth": 1.2
   },
   "ships": [
+   "rowboat",
    "barca"
   ],
   "big": false,
@@ -725,6 +752,7 @@
    "iron": 1.2
   },
   "ships": [
+   "rowboat",
    "barca"
   ],
   "big": false,
@@ -757,10 +785,12 @@
    "silk": 1.4
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
    "bark",
-   "greatShip"
+   "greatShip",
+   "cog"
   ],
   "big": true,
   "kind": "capital",
@@ -791,9 +821,11 @@
    "iron": 1.2
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
-   "bark"
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -822,9 +854,11 @@
    "oil": 1.3
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
-   "bark"
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -854,9 +888,11 @@
    "pepper": 1.3
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
-   "bark"
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -886,9 +922,11 @@
    "furs": 1.2
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
-   "bark"
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -916,9 +954,11 @@
    "beer": 1.2
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
-   "bark"
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -945,6 +985,7 @@
    "wine": 1.3
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger"
   ],
@@ -972,6 +1013,7 @@
    "timber": 1.2
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger"
   ],
@@ -1000,6 +1042,7 @@
    "salt": 1.3
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger"
   ],
@@ -1029,9 +1072,11 @@
    "iron": 1.2
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
-   "bark"
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -1058,6 +1103,7 @@
    "wine": 1.2
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger"
   ],
@@ -1090,13 +1136,12 @@
    "sugar": 1.3
   },
   "ships": [
-   "barca",
-   "bergantim",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau",
-   "galleon"
+   "rowboat",
+   "birlinn",
+   "crayer",
+   "bark",
+   "cog",
+   "greatShip"
   ],
   "big": true,
   "kind": "capital",
@@ -1126,11 +1171,11 @@
    "cloth": 1.2
   },
   "ships": [
-   "barca",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau"
+   "rowboat",
+   "birlinn",
+   "crayer",
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -1157,8 +1202,9 @@
    "wine": 1.3
   },
   "ships": [
-   "barca",
-   "barinel"
+   "rowboat",
+   "birlinn",
+   "crayer"
   ],
   "big": false,
   "kind": "village",
@@ -1185,8 +1231,9 @@
    "wine": 1.3
   },
   "ships": [
-   "barca",
-   "barinel"
+   "rowboat",
+   "birlinn",
+   "crayer"
   ],
   "big": false,
   "kind": "village",
@@ -1214,8 +1261,9 @@
    "beer": 1.2
   },
   "ships": [
-   "barca",
-   "barinel"
+   "rowboat",
+   "birlinn",
+   "crayer"
   ],
   "big": false,
   "kind": "village",
@@ -1245,9 +1293,11 @@
    "cloth": 1.3
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
-   "bark"
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -1274,6 +1324,7 @@
    "salt": 1.3
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger"
   ],
@@ -1303,9 +1354,11 @@
    "iron": 1.3
   },
   "ships": [
+   "rowboat",
    "crayer",
    "balinger",
-   "bark"
+   "bark",
+   "cog"
   ],
   "big": false,
   "kind": "port",
@@ -1338,13 +1391,11 @@
    "tin": 1.3
   },
   "ships": [
-   "barca",
-   "bergantim",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau",
-   "galleon"
+   "rowboat",
+   "buss",
+   "cog",
+   "hulk",
+   "caravelaRedonda"
   ],
   "big": true,
   "kind": "capital",
@@ -1375,11 +1426,10 @@
    "oil": 1.2
   },
   "ships": [
-   "barca",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau"
+   "rowboat",
+   "buss",
+   "cog",
+   "hulk"
   ],
   "big": false,
   "kind": "port",
@@ -1407,11 +1457,10 @@
    "fish": 1.2
   },
   "ships": [
-   "barca",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau"
+   "rowboat",
+   "buss",
+   "cog",
+   "hulk"
   ],
   "big": false,
   "kind": "port",
@@ -1437,8 +1486,9 @@
    "timber": 1.3
   },
   "ships": [
-   "barca",
-   "barinel"
+   "rowboat",
+   "buss",
+   "cog"
   ],
   "big": false,
   "kind": "village",
@@ -1467,11 +1517,11 @@
    "timber": 1.3
   },
   "ships": [
-   "barca",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau"
+   "rowboat",
+   "barque",
+   "pinasse",
+   "nef",
+   "carraque"
   ],
   "big": false,
   "kind": "port",
@@ -1499,11 +1549,11 @@
    "pepper": 1.3
   },
   "ships": [
-   "barca",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau"
+   "rowboat",
+   "barque",
+   "pinasse",
+   "nef",
+   "carraque"
   ],
   "big": false,
   "kind": "port",
@@ -1530,8 +1580,9 @@
    "wine": 1.3
   },
   "ships": [
-   "barca",
-   "barinel"
+   "rowboat",
+   "barque",
+   "pinasse"
   ],
   "big": false,
   "kind": "village",
@@ -1564,13 +1615,10 @@
    "sugar": 1.3
   },
   "ships": [
-   "barca",
-   "bergantim",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau",
-   "galleon"
+   "rowboat",
+   "cog",
+   "hulk",
+   "knarr"
   ],
   "big": true,
   "kind": "capital",
@@ -1601,11 +1649,10 @@
    "wine": 1.3
   },
   "ships": [
-   "barca",
-   "lightCaravel",
-   "barinel",
-   "caravelaRedonda",
-   "nau"
+   "rowboat",
+   "knarr",
+   "cog",
+   "hulk"
   ],
   "big": false,
   "kind": "port",
@@ -1632,8 +1679,9 @@
    "salt": 1.3
   },
   "ships": [
-   "barca",
-   "barinel"
+   "rowboat",
+   "knarr",
+   "cog"
   ],
   "big": false,
   "kind": "village",
@@ -1660,8 +1708,9 @@
    "cloth": 1.2
   },
   "ships": [
-   "barca",
-   "barinel"
+   "rowboat",
+   "knarr",
+   "cog"
   ],
   "big": false,
   "kind": "village",
@@ -1689,8 +1738,9 @@
    "beer": 1.3
   },
   "ships": [
-   "barca",
-   "barinel"
+   "rowboat",
+   "knarr",
+   "cog"
   ],
   "big": false,
   "kind": "village",

@@ -99,6 +99,7 @@ const PIRATE_KINDS := {
 	"fusta":      {"name": "Corsair fusta", "weight": 8, "tier": 2, "ships": ["fusta"]},
 	"fusta_pack": {"name": "Corsair fusta and consort", "weight": 6, "tier": 2, "ships": ["fusta", "bergantim"]},
 	"squadron":   {"name": "Corsair squadron", "weight": 3, "tier": 2, "ships": ["fusta", "fusta", "fusta"]},
+	"galiot":     {"name": "Corsair galiot", "weight": 5, "tier": 2, "ships": ["galiot"]},
 	"galleon":    {"name": "Pirate galleon", "weight": 1, "tier": 3, "ships": ["galleon"], "bounty": true},
 }
 ## How far out from the nearest port each tier keeps (m): [nearest, typical].
@@ -149,6 +150,25 @@ const LOCAL_SHIPS := {
 	"England": {"barca": ["crayer", "balinger"], "barinel": ["crayer", "balinger"], "lightCaravel": ["bark", "bark"],
 		"caravelaRedonda": ["bark", "bark"], "nau": ["bark", "greatShip"], "fusta": ["balinger", "balinger"],
 		"galley": ["greatShip", "greatShip"], "bergantim": ["balinger", "balinger"]},
+	# Stage 1.25
+	"Scotland": {"barca": ["crayer", "birlinn"], "barinel": ["crayer", "birlinn"], "lightCaravel": ["bark", "bark"],
+		"caravelaRedonda": ["bark", "bark"], "nau": ["bark", "bark"], "fusta": ["birlinn", "birlinn"],
+		"galley": ["bark", "greatShip"], "bergantim": ["birlinn", "birlinn"]},
+	"France": {"barca": ["barque", "pinasse"], "barinel": ["barque", "pinasse"], "lightCaravel": ["barque", "barque"],
+		"caravelaRedonda": ["nef", "nef"], "nau": ["nef", "carraque"], "fusta": ["pinasse", "pinasse"],
+		"galley": ["carraque", "carraque"], "bergantim": ["pinasse", "pinasse"]},
+	"Netherlands": {"barca": ["buss", "cog"], "barinel": ["buss", "cog"], "lightCaravel": ["buss", "cog"],
+		"caravelaRedonda": ["hulk", "hulk"], "nau": ["hulk", "hulk"], "fusta": ["cog", "cog"],
+		"galley": ["hulk", "hulk"], "bergantim": ["cog", "cog"]},
+	"Hanse": {"barca": ["cog", "cog"], "barinel": ["cog", "cog"], "lightCaravel": ["cog", "cog"],
+		"caravelaRedonda": ["hulk", "hulk"], "nau": ["hulk", "hulk"], "fusta": ["cog", "cog"],
+		"galley": ["hulk", "hulk"], "bergantim": ["cog", "cog"]},
+	"Denmark": {"barca": ["knarr", "cog"], "barinel": ["knarr", "cog"], "lightCaravel": ["cog", "cog"],
+		"caravelaRedonda": ["hulk", "hulk"], "nau": ["hulk", "hulk"], "fusta": ["cog", "cog"],
+		"galley": ["hulk", "hulk"], "bergantim": ["cog", "cog"]},
+	"Aragon": {"bergantim": ["fragata", "fragata"]},
+	"Morocco": {"fusta": ["fusta", "galiot"], "galley": ["galiot", "galiot"]},
+	"Tlemcen": {"fusta": ["fusta", "galiot"], "galley": ["galiot", "galiot"]},
 }
 
 

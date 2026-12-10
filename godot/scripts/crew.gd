@@ -91,7 +91,8 @@ func _read_stations(model: Node3D) -> Array:
 			st["face"] = (model_basis_inv * e.global_basis.orthonormalized()).get_euler().y
 		found[key] = st
 	if found.is_empty():
-		return STATIONS
+		# only the light caravel's model has no markers of its own (a boat with no deck crew has none either)
+		return STATIONS if String(ship.get("type_id")) == "lightCaravel" else []
 	var list := found.values()
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.n < b.n)
 	return list
@@ -126,7 +127,11 @@ func setup(s: Object, o := {}) -> void:
 		var pb := CharacterRig.attach(captain, "Parrot", "Torso", Vector3(0.155, 0.355, 0.015), Vector3(0, -0.2, 0))
 		parrot = {"body": pb, "head": pb.find_child("Parrot_Head", true, false), "wl": pb.find_child("Parrot_WingL", true, false),
 			"wr": pb.find_child("Parrot_WingR", true, false), "look": 0.0, "look_t": 0.0, "flap": 0.0, "flap_t": randf_range(3.0, 9.0)}
-	for st: Dictionary in _read_stations(model):
+	# Stage 1.25: a one-man boat (the rowboat): no deck crew; the captain himself sits at the oars
+	var solo := int(World.ships.get(String(ship.get("type_id")), {}).get("crew_max", 2)) <= 1
+	if solo:
+		captain.node.visible = false
+	for st: Dictionary in ([] if solo else _read_stations(model)):
 		if not st.has("a"):
 			continue
 		var station := {"job": st.job, "a": st.a, "b": st.get("b", st.a), "face": st.get("face", 0.0), "who": null}
@@ -153,7 +158,9 @@ func setup(s: Object, o := {}) -> void:
 		var oar := model.find_child("Oar_" + tag, true, false) as Node3D
 		if oar == null:
 			continue
-		var m := _spawn(sail_kind[0], sail_kind[1])
+		var ghost := solo and not tag.begins_with("L")
+		var m := _spawn(cap_kind[0], cap_kind[1]) if solo and not ghost else _spawn(sail_kind[0], sail_kind[1])
+		m["ghost"] = ghost                                 # pulls the other oar of a one-man boat, unseen
 		m["job"] = "row"
 		m["oar"] = oar
 		m["grip"] = oar.find_child("OarGrip_" + tag, true, false)
@@ -188,8 +195,8 @@ func set_manning(frac: float) -> void:
 		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.rank) < float(b.rank))
 		for k in list.size():
 			var m: Dictionary = list[k]
-			m.aboard = k < int(group[1])
-			(m.node as Node3D).visible = m.aboard
+			m.aboard = k < int(group[1]) or m.get("ghost", false)
+			(m.node as Node3D).visible = m.aboard and not m.get("ghost", false)
 			if not m.aboard and m.has("station") and m.station and m.station.who == m:
 				m.station.who = null
 

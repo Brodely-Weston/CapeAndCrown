@@ -154,6 +154,113 @@ SPECS = {
               ('idle', 0.86, -2.0, None, 90), ('idle', 0.42, -3.9, None, 90), ('idle', 0.42, 3.9, None, -90), ('swab', 0.18, -1.8, 0.27, None)],
         props=[('grating', 0.62, 0.0), ('grating', 0.38, 0.0), ('capstan', 0.55, 0.0), ('barrel', 0.7, 3.4), ('barrel', 0.7, 2.7), ('crate', 0.66, -3.6),
                ('sacks', 0.68, -3.0), ('firebox', 0.72, 2.3), ('coil', 0.74, -1.6), ('binnacle', 0.27, 0.0)]),
+
+    # ---- France, c. 1502 (Stage 1.25): royal blue upper works, plain canvas
+    'nef': dict(  # the old French and Mediterranean nef: a deep round ship, one great square sail, castles fore and aft
+        L=20.0, B=7.0, D=2.0, FB=2.0, bulwark=0.7, bow_rise=0.75, stern_rise=0.45, stern_w=0.66,
+        aft=[(0.25, 1.6)], fore=[(0.86, 1.3)], band=(0.14, 0.22, 0.52), upper=(0.60, 0.44, 0.27), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.55, h=14.0, r0=0.3, rake=0.04, course=11.0, drop=9.0, top=True, topmast=3.5, topsail=4.0),
+               dict(name='Mizzen', kind='lateen', t=0.15, h=8.0, r0=0.15, rake=0.08, yard=9.5)],
+        guns=dict(swivels=3), steering='tiller', tiller=2.4, boat=True,
+        crew=[('haul', 0.52, 0.6, None, 0), ('lookout', 0.93, 0.0, None, 0), ('carry', 0.35, 1.5, 0.7, None), ('coil', 0.2, -0.9, None, 180),
+              ('repair', 0.6, 2.0, None, -90)],
+        props=[('grating', 0.64, 0.0), ('barrel', 0.8, 1.7), ('barrel', 0.8, 1.1), ('crate', 0.7, -1.8), ('sacks', 0.68, 1.9), ('windlass', 0.86, 0.0)]),
+    'barque': dict(  # the French barque of the Breton and Norman coasts: square fore and main, a lateen mizzen
+        L=15.0, B=4.8, D=1.4, FB=1.5, bulwark=0.6, bow_rise=0.6, stern_rise=0.35, stern_w=0.56,
+        aft=[(0.2, 1.0)], fore=[(0.9, 0.5)], band=(0.14, 0.22, 0.52), upper=(0.86, 0.82, 0.70), sail_cross='none',
+        masts=[dict(name='SqFore', kind='square', t=0.8, h=7.5, r0=0.15, rake=0.08, course=5.0, drop=4.4),
+               dict(name='SqMain', kind='square', t=0.52, h=10.0, r0=0.21, rake=0.04, course=7.4, drop=6.4),
+               dict(name='Mizzen', kind='lateen', t=0.13, h=6.0, r0=0.12, rake=0.08, yard=6.6)],
+        guns=dict(swivels=2), steering='tiller', tiller=2.0,
+        crew=[('haul', 0.5, 0.45, None, 0), ('lookout', 0.93, 0.0, None, 0), ('coil', 0.33, -0.8, None, 180)],
+        props=[('barrel', 0.7, 1.1), ('barrel', 0.7, 0.5), ('crate', 0.3, 1.0), ('sacks', 0.66, -0.9), ('coil', 0.88, -0.6)]),
+    'pinasse': dict(  # the pinasse of Bayonne and Brittany: long, light and quick, two lateens and sweeps
+        L=17.0, B=3.8, D=1.0, FB=1.1, bulwark=0.4, bow_rise=0.45, stern_rise=0.45, stern_w=0.4,
+        aft=[(0.13, 0.5)], fore=[(0.9, 0.35)], oars=dict(n=7, t0=0.24, t1=0.8), band=(0.14, 0.22, 0.52), upper=(0.86, 0.82, 0.70),
+        sail_cross='none',
+        masts=[dict(name='Main', kind='lateen', t=0.56, h=9.5, r0=0.15, rake=0.1, yard=12.0),
+               dict(name='Fore', kind='lateen', t=0.82, h=7.0, r0=0.12, rake=0.14, yard=8.5)],
+        guns=dict(swivels=2), steering='tiller', tiller=2.0,
+        crew=[('lookout', 0.94, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('idle', 0.06, 0.4, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.9, 0.5), ('barrel', 0.9, -0.5)]),
+    'carraque': dict(  # the French grande nef (La Cordelière, La Charente): a towering four-masted carrack of war
+        L=34.0, B=10.0, D=3.1, FB=2.8, bulwark=1.0, bow_rise=0.55, stern_rise=0.4, stern_w=0.64,
+        aft=[(0.3, 2.3), (0.15, 2.2)], fore=[(0.82, 2.6)], overhang=2.8, band=(0.14, 0.22, 0.52), upper=(0.56, 0.40, 0.24),
+        paint=(0.85, 0.72, 0.30), sail_cross='none',
+        masts=[dict(name='SqFore', kind='square', t=0.8, h=16.0, r0=0.33, rake=0.07, course=11.5, drop=9.5, top=True, topmast=7.0, topsail=7.0),
+               dict(name='SqMain', kind='square', t=0.5, h=22.0, r0=0.48, rake=0.03, course=16.0, drop=13.0, top=True, topmast=9.5, topsail=10.0),
+               dict(name='Mizzen', kind='lateen', t=0.25, h=13.5, r0=0.25, rake=0.08, yard=16.0),
+               dict(name='Bonaventure', kind='lateen', t=0.1, h=9.5, r0=0.18, rake=0.08, yard=11.0)],
+        bowsprit=dict(len=11.0, ang=0.5, sprit=7.6), guns=dict(ports=6, lower=7, swivels=6), steering='whipstaff', boat=True,
+        crew=[('haul', 0.47, 0.8, None, 0), ('haul', 0.76, 0.7, None, 0), ('lookout', 0.9, 0.0, None, 0), ('swab', 0.33, -2.7, 0.68, None),
+              ('carry', 0.34, 2.8, 0.7, None), ('repair', 0.58, 3.7, None, -90), ('coil', 0.26, -1.5, None, 180), ('idle', 0.07, 1.3, None, 90),
+              ('idle', 0.86, -2.0, None, 90), ('idle', 0.42, -3.7, None, 90), ('idle', 0.42, 3.7, None, -90)],
+        props=[('grating', 0.62, 0.0), ('grating', 0.38, 0.0), ('capstan', 0.55, 0.0), ('barrel', 0.7, 3.3), ('barrel', 0.7, 2.6), ('crate', 0.66, -3.4),
+               ('sacks', 0.68, -2.9), ('firebox', 0.72, 2.2), ('coil', 0.74, -1.6), ('binnacle', 0.27, 0.0)]),
+
+    # ---- older designs still met with in 1502, and the North's own (Stage 1.25)
+    'cog': dict(  # the cog of the Hanse and the North (13th-14th c., a few still trading): one square sail, straight stems
+        L=22.0, B=7.2, D=2.2, FB=2.4, bulwark=0.9, bow_rise=0.95, stern_rise=0.85, stern_w=0.72,
+        aft=[(0.2, 1.5)], fore=[(0.9, 1.3)], band=(0.55, 0.15, 0.12), upper=(0.56, 0.40, 0.25), sail_cross='stripes',
+        masts=[dict(name='SqMain', kind='square', t=0.55, h=15.0, r0=0.32, rake=0.03, course=11.5, drop=10.0)],
+        guns=dict(swivels=2), steering='tiller', tiller=2.6,
+        crew=[('haul', 0.52, 0.6, None, 0), ('lookout', 0.93, 0.0, None, 0), ('carry', 0.36, 1.6, 0.7, None), ('coil', 0.22, -0.9, None, 180)],
+        props=[('grating', 0.62, 0.0), ('barrel', 0.78, 1.8), ('barrel', 0.78, 1.2), ('crate', 0.7, -1.9), ('sacks', 0.68, 2.0), ('windlass', 0.84, 0.0)]),
+    'hulk': dict(  # the hulk (holk) that replaced the cog in the 15th c.: a deep, round, banana-curved hull, main and mizzen
+        L=26.0, B=8.0, D=2.4, FB=2.4, bulwark=0.9, bow_rise=0.85, stern_rise=0.75, stern_w=0.55,
+        aft=[(0.26, 1.8)], fore=[(0.86, 1.5)], band=(0.30, 0.22, 0.15), upper=(0.54, 0.39, 0.24), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.55, h=17.0, r0=0.36, rake=0.03, course=13.0, drop=11.0, top=True, topmast=5.0, topsail=5.6),
+               dict(name='Mizzen', kind='lateen', t=0.18, h=10.0, r0=0.2, rake=0.08, yard=12.0)],
+        guns=dict(ports=2, swivels=2), steering='tiller', tiller=2.8, boat=True,
+        crew=[('haul', 0.5, 0.7, None, 0), ('lookout', 0.92, 0.0, None, 0), ('carry', 0.36, 2.0, 0.7, None), ('repair', 0.62, 2.6, None, -90),
+              ('coil', 0.24, -1.0, None, 180), ('idle', 0.45, -2.6, None, 90)],
+        props=[('grating', 0.64, 0.0), ('barrel', 0.8, 2.2), ('barrel', 0.8, 1.6), ('crate', 0.7, -2.2), ('sacks', 0.68, 2.3), ('windlass', 0.86, 0.0)]),
+    'buss': dict(  # the Dutch herring buss: a long, low fishing and cargo ship with three square-rigged masts
+        L=18.0, B=5.2, D=1.8, FB=1.7, bulwark=0.6, bow_rise=0.6, stern_rise=0.35, stern_w=0.6,
+        aft=[(0.18, 0.8)], fore=[], band=(0.18, 0.36, 0.26), upper=(0.62, 0.46, 0.28), sail_cross='none',
+        masts=[dict(name='SqFore', kind='square', t=0.82, h=9.0, r0=0.17, rake=0.05, course=6.2, drop=5.4),
+               dict(name='SqMain', kind='square', t=0.52, h=11.5, r0=0.22, rake=0.03, course=8.0, drop=7.0),
+               dict(name='SqMizzen', kind='square', t=0.2, h=7.0, r0=0.14, rake=0.04, course=4.6, drop=4.0)],
+        guns=dict(swivels=1), steering='tiller', tiller=2.2,
+        crew=[('haul', 0.5, 0.5, None, 0), ('lookout', 0.94, 0.0, None, 0), ('carry', 0.36, 1.2, 0.72, None), ('coil', 0.3, -0.9, None, 180)],
+        props=[('barrel', 0.68, 1.5), ('barrel', 0.68, 0.9), ('barrel', 0.62, -1.4), ('barrel', 0.4, 1.4), ('grating', 0.62, 0.0), ('coil', 0.88, -0.6)]),
+    'knarr': dict(  # the Norse knarr (and its heirs on the Norwegian coast): an open, double-ended trader, one striped sail
+        L=16.0, B=4.6, D=1.3, FB=1.2, bulwark=0.35, bow_rise=1.0, stern_rise=1.0, stern_w=0.22,
+        aft=[], fore=[], band=(0.20, 0.18, 0.16), upper=(0.55, 0.40, 0.25), sail_cross='stripes',
+        masts=[dict(name='SqMain', kind='square', t=0.5, h=10.5, r0=0.2, rake=0.02, course=8.4, drop=7.2)],
+        guns=dict(), steering='tiller', tiller=1.8,
+        crew=[('haul', 0.5, 0.4, None, 0), ('lookout', 0.9, 0.0, None, 0), ('coil', 0.3, -0.6, None, 180)],
+        props=[('barrel', 0.68, 0.9), ('barrel', 0.68, 0.3), ('sacks', 0.36, 0.8), ('crate', 0.34, -0.8), ('coil', 0.82, -0.4)]),
+    'birlinn': dict(  # the birlinn of the Isles: a West Highland galley, clinker-built, a square sail and oars
+        L=16.0, B=3.6, D=0.9, FB=0.95, bulwark=0.35, bow_rise=0.95, stern_rise=0.9, stern_w=0.22,
+        aft=[], fore=[], oars=dict(n=9, t0=0.2, t1=0.82), band=(0.22, 0.20, 0.18), upper=(0.55, 0.40, 0.25), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.55, h=9.0, r0=0.16, rake=0.02, course=6.6, drop=5.6)],
+        guns=dict(swivels=1), steering='tiller', tiller=1.7,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0)],
+        props=[('coil', 0.48, 0.0), ('barrel', 0.9, 0.4)]),
+    'fragata': dict(  # the Mediterranean fragata: a small, fast open boat with oars and one lateen, for dispatches
+        L=12.0, B=2.8, D=0.8, FB=0.9, bulwark=0.3, bow_rise=0.35, stern_rise=0.5, stern_w=0.35, bow_p=1.6, galley=True,
+        aft=[(0.12, 0.35)], fore=[], oars=dict(n=6, t0=0.25, t1=0.78), band=(0.62, 0.50, 0.14), upper=(0.86, 0.80, 0.68),
+        sail_cross='none',
+        masts=[dict(name='Main', kind='lateen', t=0.62, h=6.8, r0=0.11, rake=0.1, yard=8.5)],
+        guns=dict(), steering='tiller', tiller=1.5,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.88, 0.3)]),
+    'galiot': dict(  # the galiot (galeota) of the Barbary coast: a light galley, bigger than a fusta, with a fore lateen
+        L=28.0, B=4.2, D=1.1, FB=1.05, bulwark=0.35, bow_rise=0.35, stern_rise=0.75, stern_w=0.32, bow_p=1.6, galley=True,
+        aft=[(0.12, 0.45)], fore=[(0.89, 0.35)], ram=3.0, oars=dict(n=13, t0=0.17, t1=0.83), band=(0.10, 0.40, 0.28), upper=(0.86, 0.80, 0.68),
+        sail_cross='none',
+        masts=[dict(name='Main', kind='lateen', t=0.6, h=12.5, r0=0.18, rake=0.1, yard=17.0),
+               dict(name='Fore', kind='lateen', t=0.82, h=8.0, r0=0.13, rake=0.15, yard=10.0)],
+        guns=dict(bow=3), steering='tiller', tiller=2.3, awning=True,
+        crew=[('lookout', 0.94, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('haul', 0.8, 0.0, None, 0), ('idle', 0.06, 0.5, None, 180),
+              ('carry', 0.24, 0.0, 0.8, None)],
+        props=[('coil', 0.52, 0.0), ('barrel', 0.9, 0.6), ('barrel', 0.9, -0.6)]),
+    'rowboat': dict(  # a ship's boat: the captain alone at the oars
+        L=5.0, B=1.7, D=0.45, FB=0.62, bulwark=0.22, bow_rise=0.28, stern_rise=0.18, stern_w=0.5,
+        aft=[], fore=[], oars=dict(n=1, t0=0.5, t1=0.5), band=(0.32, 0.42, 0.50), upper=(0.62, 0.47, 0.30), sail_cross='none',
+        masts=[], guns=dict(), steering='tiller', tiller=0.8,
+        crew=[], props=[('barrel', 0.8, 0.0)]),
 }
 
 
@@ -250,6 +357,13 @@ def square_tex(name, cross=True, bonnet=True, style='christ'):
 def _cross(a, cx, cy, A, weave, seam, style='christ'):
     S = a.shape[0]; yy, xx = np.mgrid[0:S, 0:S]
     X, Y = xx - cx, yy - cy; n, W = A * 0.19, A * 0.56
+    if style == 'none':
+        return
+    if style == 'stripes':
+        # broad vertical stripes, red and white, right across the sail (cogs and Norse ships)
+        m = ((xx / S * 7.0) % 1.0) < 0.5
+        a[m] = np.array([0.66, 0.12, 0.10]) * (0.95 + 0.08 * weave[m])[:, None] * (1 - 0.12 * seam[m])[:, None]
+        return
     if style == 'george':
         # the plain red cross of St George, right across the sail (English ships, Stage 1.24)
         m = (np.abs(X) < A * 0.14) | (np.abs(Y) < A * 0.14)
@@ -794,7 +908,7 @@ XSTYLE = 'christ'
 
 
 def preview(path, sp):
-    scn = bpy.context.scene; L = sp['L']; Hm = max(m['h'] + m.get('topmast', 0) for m in sp['masts'])
+    scn = bpy.context.scene; L = sp['L']; Hm = max([m['h'] + m.get('topmast', 0) for m in sp['masts']] or [2.0])
     tgt = Vector((0, 0, Hm * 0.38))
     cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
     cam.data.lens = 35

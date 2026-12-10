@@ -346,7 +346,7 @@ func _move(delta: float, w: Vector2) -> void:
 		helm = move_toward(helm, 0.0, HELM_RETURN * delta)
 	rudder = move_toward(rudder, helm, RUDDER_RATE * delta)
 	# steering needs water flowing past the rudder; oars let galleys pivot at low speed
-	var authority := clampf(absf(speed) / (0.35 * max_speed), 0.15, 1.0)
+	var authority := clampf(absf(speed) / (0.35 * maxf(max_speed, oar_speed)), 0.15, 1.0)   # (a rowboat has no sail)
 	if rowing:
 		authority = maxf(authority, 0.8) * 1.25
 	var target_rate := rudder * float(stats.turn) * crew_turn * 0.45 * authority

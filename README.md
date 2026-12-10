@@ -396,4 +396,21 @@ tools/            content generators (Blender model script, terrain builder)
     slowly, as a 600-ton carrack should; no other ship changed. Also, swapping hulls now refreshes the crew's
     handling factors for the new ship (they were kept from the old one). tests/swap_test.gd swaps from the barca
     to each hull and sails her before the wind for a minute: all reach their expected speed with full crews.
+  - **1.25 — French ships, older designs, and a rowboat:** twelve more hulls (25 in all), from the same generator:
+    France — *Nef* (90 t cargo; the old deep round ship, one great square sail and a mizzen), *Barque* (50 t
+    coaster, three small masts), *Pinasse* (30 t, two lateens and 7 sweeps a side), *Carraque* (500 t, the
+    grande nef of war like La Cordelière). Older designs still met with in 1502, and the North's own — *Cog*
+    (120 t, 13th–14th c., the Hanse's single-masted trader, striped sail), *Hulk* (220 t, the cog's 15th-c.
+    successor), *Herring Buss* (70 t, Dutch, three square-rigged masts), *Knarr* (25 t, Norse, open and
+    double-ended, striped sail, unarmed), *Birlinn* (25 t, the West Highland galley: square sail, 9 oars a
+    side), *Fragata* (12 t, the small Mediterranean oared dispatch boat), *Galiot* (70 t, the Barbary light
+    galley, 13 oars a side). And a *Rowboat*: oars only, one man (the captain rows it himself), free, offered at
+    every port. Ship summaries note older designs and their era. Each nation's merchantmen, patrols and harbour
+    reinforcements use its own ships (Merchants.LOCAL_SHIPS: Scotland, France, the Netherlands, the Hanse,
+    Denmark–Norway, Aragon's fragatas, the Barbary galiots); corsairs may now come in a galiot; every port's
+    shipyard list (ports.json "ships") is updated. Sails: plain canvas for French and most northern ships,
+    red-and-white stripes for cogs and knarrs; a painted mark is only shown under its own colours. Fixes on the
+    way: steering no longer divides by a sailing speed of zero; crew markers fall back to the light caravel's
+    hand-placed stations only for the light caravel. tests/swap_test.gd now covers every hull (all sail or row at
+    their expected speed); tests/sail_clearance.gd covers the new rigs.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

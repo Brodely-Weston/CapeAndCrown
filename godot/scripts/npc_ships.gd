@@ -147,7 +147,7 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 			mat = mat.duplicate()
 			sm.set_surface_override_material(0, mat)
 			mat.set_shader_parameter("billow_axis", Vector3(0, 0, -1) if square else Vector3(1, 0, 0))
-			if nation != "Portugal" and not (nation == "England" and String(World.ships[type_id].get("origin", "")) == "England"):
+			if not _shows_mark(type_id, nation):
 				# plain canvas: the Cross of the Order of Christ is for Portuguese sails only (English-built ships
 				# under English colours keep their cross of St George)
 				mat.set_shader_parameter("use_texture", false)
@@ -229,3 +229,12 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	var ropes: ShipRopes = s.ropes
 	ropes.visible = node.global_position.distance_to(cam) < ROPE_DIST
 	ropes.set_process(ropes.visible)
+
+
+## Whether a ship's sails keep their painted mark under these colours (Stage 1.25): the Cross of the Order of Christ
+## only under Portugal's, St George's only under England's; plain and striped canvas show anywhere.
+func _shows_mark(type_id: String, nation: String) -> bool:
+	match String(World.ships[type_id].get("sail_mark", "christ")):
+		"christ": return nation == "Portugal"
+		"george": return nation == "England"
+	return true
