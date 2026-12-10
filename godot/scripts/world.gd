@@ -110,6 +110,17 @@ func is_blocked(x: float, z: float) -> bool:
 	return false
 
 
+## True where a harbour structure stands (the obstacles only, not the shallows).
+func obstacle_at(x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	for o in _ob_grid.get(Vector2i(floori(x / OB_CELL), floori(z / OB_CELL)), []):
+		var d: Vector2 = p - o.c
+		var ax: Vector2 = o.ax
+		if absf(d.dot(ax)) <= o.he.x and absf(d.dot(Vector2(-ax.y, ax.x))) <= o.he.y:
+			return true
+	return false
+
+
 ## Register an oriented rectangle (centre, axis direction, half extents along axis / across).
 func add_obstacle(center: Vector2, axis: Vector2, half_along: float, half_across: float) -> void:
 	var o := {"c": center, "ax": axis.normalized(), "he": Vector2(half_along, half_across)}

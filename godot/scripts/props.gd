@@ -12,6 +12,7 @@ const NAMES := ["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "Hou
 
 static var _meshes := {}
 static var _offsets := {}
+static var _boxes := {}          # name -> AABB in the prop's own space (for footprints)
 
 
 static func _load() -> void:
@@ -26,6 +27,7 @@ static func _load() -> void:
 			m.surface_set_material(i, ToonMaterials.convert_material(m.surface_get_material(i)))
 		_meshes[n] = m
 		_offsets[n] = mi.transform
+		_boxes[n] = mi.transform * mi.mesh.get_aabb()
 	scene.free()
 
 
@@ -40,6 +42,14 @@ static func local_transform(name: String) -> Transform3D:
 	if _meshes.is_empty():
 		_load()
 	return _offsets.get(name, Transform3D.IDENTITY)
+
+
+## The prop's footprint on the ground (x, z in its own space), from its bounding box.
+static func footprint(name: String) -> Rect2:
+	if _meshes.is_empty():
+		_load()
+	var b: AABB = _boxes.get(name, AABB(Vector3(-3, 0, -3), Vector3(6, 6, 6)))
+	return Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
 
 
 ## Build a MultiMeshInstance3D for a list of transforms (optional per-instance colours).

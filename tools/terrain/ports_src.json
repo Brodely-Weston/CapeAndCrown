@@ -326,7 +326,15 @@
    "barinel"
   ],
   "big": false,
-  "kind": "port"
+  "kind": "port",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 320,
+    "slope": 0.045,
+    "curve": 0.0004
+   }
+  ]
  },
  {
   "id": "lagos",
@@ -650,7 +658,15 @@
    "barinel"
   ],
   "big": false,
-  "kind": "port"
+  "kind": "port",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.06,
+    "curve": 0.0006
+   }
+  ]
  },
  {
   "id": "nazare",
