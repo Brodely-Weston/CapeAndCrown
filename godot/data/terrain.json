@@ -1,9 +1,9 @@
 {
- "width": 1251,
- "height": 951,
+ "width": 1551,
+ "height": 1851,
  "cell": 15.0,
  "x0": 0.0,
- "z0": -6750.0,
+ "z0": -20250.0,
  "sea_level": 0.0,
  "channels": [
   "height",

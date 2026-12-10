@@ -10,6 +10,9 @@ Tidewake — Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495–15
   pennant.png          long masthead pennants: the Cross of Christ at the hoist, white fly edged in red
   castile.png, aragon.png, maghreb.png   flags for foreign merchantmen (Castile quartered castles and lions;
                        Aragon's red pales on gold; a plain red banner for the Maghrebi kingdoms)
+  england.png, scotland.png, burgundy.png, france.png, hanse.png, denmark.png   the North (Stage 1.22): the
+                       cross of St George; the saltire of St Andrew; the ragged red Cross of Burgundy of the
+                       Habsburg Netherlands; gold lilies on blue; the Hanse's white over red; the Dannebrog
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
 import os
@@ -180,4 +183,71 @@ def pirate():
     save('pirate.png', a, w, h)
 
 
+def england():
+    """Cross of St George: a red cross on white."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[(np.abs(xx - w / 2) < h * 0.1) | (np.abs(yy - h / 2) < h * 0.1)] = RED
+    save('england.png', a, w, h)
+
+
+def scotland():
+    """Saltire of St Andrew: a white diagonal cross on blue."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.08, 0.26, 0.62])
+    u, v = xx / w, yy / h
+    a[(np.abs(u - v) < 0.1) | (np.abs(u - (1 - v)) < 0.1)] = WHITE
+    save('scotland.png', a, w, h)
+
+
+def burgundy():
+    """Cross of Burgundy: a red saltire of two knotty staves (the ragged cross) on white."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    u, v = xx / w, yy / h
+    for d in (u - v, u - (1 - v)):
+        a[np.abs(d) < 0.055] = RED
+    # the knots: short stubs along each staff
+    for t in np.linspace(0.12, 0.88, 7):
+        for (cx, cy, sx) in ((t, t, 1), (t, 1 - t, -1)):
+            m = (np.abs((u - cx) * 1.0 + (v - cy) * sx) < 0.03) & (np.abs((u - cx) - (v - cy) * sx) < 0.13)
+            a[m] = RED
+    save('burgundy.png', a, w, h)
+
+
+def france():
+    """Royal France: three gold lilies on blue."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.10, 0.22, 0.58])
+    for (cx, cy) in ((w * 0.33, h * 0.32), (w * 0.67, h * 0.32), (w * 0.5, h * 0.7)):
+        s = h * 0.13
+        petal = (np.abs(xx - cx) / (s * 0.28)) + (np.abs(yy - (cy - s * 0.2)) / (s * 0.75)) < 1
+        side_l = ((xx - (cx - s * 0.55)) ** 2 + (yy - (cy - s * 0.05)) ** 2 < (s * 0.32) ** 2) & ~((xx - (cx - s * 0.35)) ** 2 + (yy - (cy - s * 0.3)) ** 2 < (s * 0.3) ** 2)
+        side_r = ((xx - (cx + s * 0.55)) ** 2 + (yy - (cy - s * 0.05)) ** 2 < (s * 0.32) ** 2) & ~((xx - (cx + s * 0.35)) ** 2 + (yy - (cy - s * 0.3)) ** 2 < (s * 0.3) ** 2)
+        band = (np.abs(xx - cx) < s * 0.55) & (np.abs(yy - (cy + s * 0.25)) < s * 0.09)
+        foot = (np.abs(xx - cx) < s * 0.16) & (yy > cy + s * 0.25) & (yy < cy + s * 0.75)
+        a[petal | side_l | side_r | band | foot] = GOLD
+    save('france.png', a, w, h)
+
+
+def hanse():
+    """The Hanse's colours (as Lübeck's): white over red."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[yy >= h / 2] = RED
+    save('hanse.png', a, w, h)
+
+
+def denmark():
+    """The Dannebrog: a white Nordic cross on red."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = RED
+    a[(np.abs(xx - w * 0.37) < h * 0.07) | (np.abs(yy - h / 2) < h * 0.07)] = WHITE
+    save('denmark.png', a, w, h)
+
+
 royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()
+england(); scotland(); burgundy(); france(); hanse(); denmark()

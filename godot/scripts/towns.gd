@@ -10,6 +10,20 @@ const STYLE := {
 	"Aragon": {"houses": ["House_A", "House_D", "House_Flat_A", "House_C"], "tints": [Color(1, 0.95, 0.85), Color(1, 0.9, 0.76), Color(1, 1, 1)]},
 	"Morocco": {"houses": ["House_Flat_A", "House_Flat_B"], "tints": [Color(1, 1, 1), Color(1, 0.92, 0.80), Color(0.96, 0.86, 0.72), Color(0.92, 0.95, 1.0)], "minaret": true},
 	"Tlemcen": {"houses": ["House_Flat_A", "House_Flat_B", "House_Flat_A"], "tints": [Color(1, 1, 1), Color(0.98, 0.97, 0.94), Color(0.95, 0.9, 0.8)], "minaret": true},
+	# the North (Stage 1.23): each nation's own buildings (they carry their own colours, so the tints only vary
+	# them a little). "landmark" and "warehouse" replace the Iberian church and warehouse.
+	"England": {"houses": ["House_Tudor_A", "House_Tudor_B", "House_Tudor_A", "Cottage_Thatch"], "tints": [Color(1, 1, 1), Color(0.97, 0.95, 0.9), Color(0.93, 0.92, 0.9)],
+		"landmark": "Church_Gothic", "warehouse": "Warehouse_North"},
+	"Scotland": {"houses": ["House_Scots_A", "House_Scots_B", "Cottage_Thatch"], "tints": [Color(1, 1, 1), Color(0.95, 0.95, 0.93), Color(0.9, 0.9, 0.9)],
+		"landmark": "Church_Gothic", "warehouse": "Warehouse_North"},
+	"Netherlands": {"houses": ["House_Dutch_A", "House_Dutch_B", "House_Dutch_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.9, 0.88), Color(1, 0.96, 0.9), Color(0.9, 0.86, 0.84)],
+		"landmark": "Church_Brick", "warehouse": "Warehouse_North"},
+	"France": {"houses": ["House_French_A", "House_French_B", "House_French_A"], "tints": [Color(1, 1, 1), Color(0.97, 0.95, 0.9), Color(0.93, 0.93, 0.92)],
+		"landmark": "Church_Gothic", "warehouse": "Warehouse_North"},
+	"Hanse": {"houses": ["House_Hanse", "House_Dutch_A", "House_Hanse"], "tints": [Color(1, 1, 1), Color(0.94, 0.9, 0.88), Color(0.9, 0.86, 0.84)],
+		"landmark": "Church_Brick", "warehouse": "Warehouse_North"},
+	"Denmark": {"houses": ["House_Nordic_A", "House_Nordic_B", "House_Nordic_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.95, 0.95), Color(0.9, 0.92, 0.95)],
+		"landmark": "Church_Gothic", "warehouse": "Warehouse_North"},
 }
 ## Town size by the port's kind (data/ports.json): capitals, ordinary ports, fishing villages. "radius" overrides.
 const RADIUS := {"capital": 190.0, "port": 120.0, "village": 60.0}
@@ -161,10 +175,10 @@ func _build_port(p: Dictionary) -> void:
 			if _flat_ok(c, 9.0, 1.0, 20.0) and place.call(c, 10.0):
 				wh_xf.append(Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, World.height_at(c.x, c.y) - 0.3, c.y)))
 		if not wh_xf.is_empty():
-			add_child(Props.multimesh("Warehouse", wh_xf, [], true))
+			add_child(Props.multimesh(String(style.get("warehouse", "Warehouse")), wh_xf, [], true))
 
 		# church (or minaret) a little inland
-		var landmark := "Minaret" if style.get("minaret", false) else "Church"
+		var landmark: String = style.get("landmark", "Minaret" if style.get("minaret", false) else "Church")
 		for t in 12:
 			var c := shore - out * (55.0 + t * 8.0) + side * rng.randf_range(-20, 20)
 			if _flat_ok(c, 12.0) and place.call(c, 18.0):

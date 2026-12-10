@@ -23,6 +23,12 @@ const FLAGS := {
 	"Morocco": preload("res://assets/textures/flags/maghreb.png"),
 	"Tlemcen": preload("res://assets/textures/flags/maghreb.png"),
 	"Corsairs": preload("res://assets/textures/flags/pirate.png"),
+	"England": preload("res://assets/textures/flags/england.png"),
+	"Scotland": preload("res://assets/textures/flags/scotland.png"),
+	"Netherlands": preload("res://assets/textures/flags/burgundy.png"),
+	"France": preload("res://assets/textures/flags/france.png"),
+	"Hanse": preload("res://assets/textures/flags/hanse.png"),
+	"Denmark": preload("res://assets/textures/flags/denmark.png"),
 }
 
 var camera: Camera3D

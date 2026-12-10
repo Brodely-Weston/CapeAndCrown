@@ -22,7 +22,8 @@ LAND = json.load(open(os.path.join(ROOT, 'tools/terrain/land.json')))
 SCALE = 2.5                       # Stage 1.19: the world is 2.5x the size it was (ports 2.5x further apart)
 K = LAND['K'] * SCALE              # metres per degree of longitude / latitude
 CELL = 15.0
-X0, X1, Z0, Z1 = 0.0, 7500.0 * SCALE, -2700.0 * SCALE, 3000.0 * SCALE
+B = LAND['bounds']                 # Stage 1.22: lon -20..11 E, lat 26..63 N (the North added)
+X0, X1, Z0, Z1 = B['x0'] * SCALE, B['x1'] * SCALE, B['z0'] * SCALE, B['z1'] * SCALE
 W, H = int((X1 - X0) / CELL) + 1, int((Z1 - Z0) / CELL) + 1
 xs = X0 + np.arange(W) * CELL; zs = Z0 + np.arange(H) * CELL
 GX, GZ = np.meshgrid(xs, zs)
@@ -43,7 +44,7 @@ for poly in LAND['land']:
         cond = ((az > pz) != (bz > pz)) & (px < (bx - ax) * (pz - az) / (dz + 1e-12) + ax)
         ins ^= cond
     dist[m] = np.minimum(dist[m], d); inside[m] |= ins
-    if poly['name'] not in ('Europe', 'Africa'): islands.append((m, np.where(ins, d, 0.0)))
+    if poly['name'] not in LAND.get('mainlands', ['Europe', 'Africa']): islands.append((m, np.where(ins, d, 0.0)))
 sd = np.where(inside, dist, -dist)
 print('land fraction', inside.mean(), 'dist range', dist.min(), np.median(dist))
 

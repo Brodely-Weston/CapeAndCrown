@@ -13,11 +13,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tw_common import *
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
-OUT, TEXOUT, PREVIEW = 'props.glb', 'textures', None
+OUT, TEXOUT, PREVIEW, ONLY = 'props.glb', 'textures', None, None
 for i, a in enumerate(argv):
     if a == '--out': OUT = argv[i + 1]
     if a == '--textures': TEXOUT = argv[i + 1]
     if a == '--preview': PREVIEW = argv[i + 1]
+    if a == '--only': ONLY = argv[i + 1].split(',')     # preview just these props (name prefixes)
 OUT, TEXOUT = os.path.abspath(OUT), os.path.abspath(TEXOUT)
 
 
@@ -76,6 +77,14 @@ def make_materials():
     bark = flat_noise_tex('bark', 256, (0.42, 0.31, 0.22), 0.4, 20, 32)
     rock = flat_noise_tex('rock', 256, (0.62, 0.58, 0.52), 0.35, 10, 33)
     leaf = lambda nm, c, s: flat_noise_tex(nm, 256, c, 0.45, 16, s)
+    # the North (Stage 1.23): slate, dark clay tiles, brick, grey stone, dark timber, painted boards, turf
+    sl, sln = tiles_tex('slate', base=(0.36, 0.40, 0.46), rows=16, cols=14, seed=15)
+    rd, rdn = tiles_tex('rooftile_dark', base=(0.52, 0.27, 0.18), rows=14, cols=12, seed=16)
+    bk, bkn = stone_tex('brick', base=(0.62, 0.29, 0.20), rows=28, seed=17, mortar=0.78)
+    gs, gsn = stone_tex('greystone', base=(0.66, 0.66, 0.63), rows=7, seed=18)
+    br = planks_tex('board_red', 512, 10, [0.58, 0.17, 0.11], seed=23, nails=False)
+    bo = planks_tex('board_ochre', 512, 10, [0.78, 0.58, 0.25], seed=24, nails=False)
+    tf = flat_noise_tex('turf', 256, (0.30, 0.42, 0.18), 0.4, 14, 49)
     return {
         'Plaster': material('Plaster', img=pl, normal=pln, normal_strength=0.4),
         'Stone': material('Stone', img=st, normal=stn, normal_strength=0.8),
@@ -98,10 +107,20 @@ def make_materials():
         'FoliageOlive': material('FoliageOlive', img=leaf('leaf_olive', (0.50, 0.60, 0.40), 43)),
         'FoliagePalm': material('FoliagePalm', img=leaf('leaf_palm', (0.33, 0.56, 0.24), 44)),
         'FoliageBush': material('FoliageBush', img=leaf('leaf_bush', (0.32, 0.52, 0.25), 45)),
+        'FoliageOak': material('FoliageOak', img=leaf('leaf_oak', (0.27, 0.47, 0.20), 47)),
+        'FoliageFir': material('FoliageFir', img=leaf('leaf_fir', (0.13, 0.31, 0.21), 48)),
         'Field': material('Field', img=flat_noise_tex('field', 256, (0.45, 0.62, 0.28), 0.3, 14, 46)),
         'Salt': material('Salt', (0.97, 0.97, 0.95), rough=0.4),
         'Brine': material('Brine', (0.62, 0.74, 0.78), rough=0.15),
         'PaintRed': material('PaintRed', (0.62, 0.14, 0.10)),
+        'Slate': material('Slate', img=sl, normal=sln, normal_strength=0.7),
+        'RoofTileDark': material('RoofTileDark', img=rd, normal=rdn, normal_strength=0.8),
+        'Brick': material('Brick', img=bk, normal=bkn, normal_strength=0.7),
+        'GreyStone': material('GreyStone', img=gs, normal=gsn, normal_strength=0.8),
+        'Timber': material('Timber', (0.16, 0.10, 0.07)),
+        'BoardRed': material('BoardRed', img=br[0] if isinstance(br, tuple) else br),
+        'BoardOchre': material('BoardOchre', img=bo[0] if isinstance(bo, tuple) else bo),
+        'Turf': material('Turf', img=tf),
     }
 
 
@@ -336,7 +355,7 @@ def cargo(M):
 
 
 # ======================================================================= nature
-NAMES_NAT = ['Bark', 'FoliagePine', 'FoliageCypress', 'FoliageOlive', 'FoliagePalm', 'FoliageBush', 'Rock']
+NAMES_NAT = ['Bark', 'FoliagePine', 'FoliageCypress', 'FoliageOlive', 'FoliagePalm', 'FoliageBush', 'Rock', 'FoliageOak', 'FoliageFir']
 
 def stone_pine(M):
     p = Prop(M, NAMES_NAT)
@@ -395,6 +414,31 @@ def palm(M):
         p.mb.blob(tuple(top + Vector((math.cos(k * 1.6) * 0.35, math.sin(k * 1.6) * 0.35, -0.3))), (0.25, 0.25, 0.25), p.m('Bark'), 1, 60 + k, 0.05)
     return p.build('Tree_Palm')
 
+def oak(M):
+    """Northern broadleaf (oak, beech, ash): a stout trunk and a broad, round crown of clumped foliage."""
+    p = Prop(M, NAMES_NAT)
+    p.mb.tube([(0, 0, 0), (0.1, 0.05, 2.0), (0.2, 0.1, 3.6)], [0.48, 0.36, 0.24], p.m('Bark'), 8)
+    for k, (dx, dy) in enumerate(((1.0, 0.3), (-0.8, 0.7), (0.2, -1.0))):
+        p.mb.tube([(0.15, 0.08, 3.0), (dx * 1.4, dy * 1.4, 4.4)], [0.2, 0.1], p.m('Bark'), 5)
+    s = len(p.mb.v)
+    for k, (x, y, z, r) in enumerate(((0, 0, 5.6, 2.6), (1.7, 0.6, 4.9, 1.8), (-1.6, 1.0, 5.0, 1.8), (0.4, -1.8, 4.8, 1.8),
+                                      (-0.9, -1.0, 5.9, 1.6), (0.6, 0.9, 6.8, 1.6))):
+        p.mb.blob((x, y, z), (r, r, r * 0.8), p.m('FoliageOak'), 1, 90 + k, 0.13)
+    p.rules.append((s, len(p.mb.v), (0, 0, 4.8), 0.85, False))
+    return p.build('Tree_Oak')
+
+def fir(M):
+    """Northern conifer (spruce, fir, Scots pine of the North): tiers of drooping boughs on a tall spire."""
+    p = Prop(M, NAMES_NAT)
+    p.mb.cyl((0, 0, 0), (0, 0, 9.5), 0.3, 0.06, p.m('Bark'), 6)
+    s = len(p.mb.v)
+    for k in range(5):
+        z0 = 1.2 + k * 1.75; rr = 2.5 - k * 0.45
+        prof = [(0.05, z0 + 2.2 - k * 0.12), (rr * 0.55, z0 + 1.0), (rr, z0), (rr * 0.85, z0 - 0.15), (0.05, z0 + 0.2)]
+        p.mb.lathe((0, 0, 0), prof, p.m('FoliageFir'), 9, outward=True)
+    p.rules.append((s, len(p.mb.v), (0, 0, 5.0), 0.7, True))
+    return p.build('Tree_Fir')
+
 def bush(M):
     p = Prop(M, NAMES_NAT); s = len(p.mb.v)
     for k, (x, y, r) in enumerate(((0, 0, 1.0), (0.8, 0.3, 0.7), (-0.7, 0.4, 0.75), (0.1, -0.7, 0.7))):
@@ -406,6 +450,233 @@ def rock(M, name, seed):
     p = Prop(M, NAMES_NAT)
     p.mb.blob((0, 0, 0.6), (2.2, 1.7, 1.4), p.m('Rock'), 2, seed, 0.28)
     return p.build(name)
+
+
+# ======================================================================= the North (Stage 1.23)
+# English timber-framed houses and thatched cottages; French stone-and-slate and Norman half-timbered houses;
+# Dutch and Hanseatic brick houses with crow-stepped gables to the street; Scottish harled stone with
+# crow-stepped side gables; Danish-Norwegian painted board houses under turf; gothic stone and brick churches
+# with spires; a brick warehouse.
+NAMES_N = NAMES_BLD + ['Slate', 'RoofTileDark', 'Brick', 'GreyStone', 'Timber', 'BoardRed', 'BoardOchre', 'Turf']
+
+def n_walls(p, w, d, H, mat, plinth='GreyStone', y0=0.0):
+    p.mb.box((0, y0, H / 2), (w, d, H), p.m(mat), uv_scale=4.0 if mat != 'Brick' else 3.0)
+    p.mb.box((0, y0, -1.3), (w + 0.25, d + 0.25, 3.4), p.m(plinth), uv_scale=3.0)
+
+def n_windows(p, w, d, floors, fh, shutters=None, door_x=0.0, sides=False, y_front=None, w_win=0.9, h_win=1.3):
+    """Windows on the front and back (and the sides if asked), none where the door is."""
+    yf = -d / 2 if y_front is None else y_front
+    for (face, y) in (((0, -1), yf), ((0, 1), d / 2)):
+        n = max(1, int(w / 2.6))
+        for f in range(floors):
+            z = 0.4 + f * fh + fh * 0.55
+            for k in range(n):
+                x = -w / 2 + w * (k + 0.5) / n
+                if f == 0 and face == (0, -1) and abs(x - door_x) < 1.3: continue
+                window(p, x, y, z, face, w_win, h_win, shutters)
+    if sides:
+        for sx in (-1, 1):
+            for f in range(floors):
+                window(p, sx * w / 2, 0, 0.4 + f * fh + fh * 0.55, (sx, 0), w_win, h_win, None)
+
+def timbers(p, w, d, z0, z1, close=False, y_front=None):
+    """Dark timber framing over a storey's four walls: sill and head beams, studs, and braces on the gable ends."""
+    mb = p.mb; T = p.m('Timber'); h = z1 - z0; zc = (z0 + z1) / 2
+    yf = -d / 2 if y_front is None else y_front
+    dd = d / 2 - yf if y_front is not None else d          # depth of this storey
+    yc = (d / 2 + yf) / 2
+    for (y, nrm) in ((yf - 0.05, -1), (d / 2 + 0.05, 1)):
+        for z in (z0 + 0.1, z1 - 0.1):
+            mb.box((0, y, z), (w + 0.1, 0.12, 0.22), T)
+        step = 0.55 if close else 1.25
+        n = max(2, int(w / step))
+        for k in range(n + 1):
+            x = -w / 2 + w * k / n
+            mb.box((x, y, zc), (0.16, 0.12, h), T)
+        if not close:
+            mb.box((0, y, z0 + h * 0.45), (w, 0.1, 0.14), T)            # mid rail
+    for sx in (-1, 1):
+        x = sx * (w / 2 + 0.05)
+        for z in (z0 + 0.1, z1 - 0.1):
+            mb.box((x, yc, z), (0.12, dd + 0.1, 0.22), T)
+        n = max(2, int(dd / (0.55 if close else 1.25)))
+        for k in range(n + 1):
+            mb.box((x, yf + dd * k / n, zc), (0.12, 0.16, h), T)
+        if not close:
+            for sy in (-1, 1):                                        # corner braces
+                mb.box((x, yc + sy * (dd / 2 - 0.9), zc), (0.1, 0.15, h * 1.15), T, (sy * 0.55, 0, 0))
+
+def crow_steps(p, span, H, rh, at, axis, mat, n=5, thick=0.5):
+    """A crow-stepped gable: stepped parapet over the roof's end, on the plane y = at (axis 'y': ridge front-to-back)
+    or x = at (axis 'x': ridge side-to-side)."""
+    sh = rh / n
+    for i in range(n):
+        wi = span * (n - i) / n + 0.25
+        z = H + i * sh + sh / 2 + 0.25
+        if axis == 'y': p.mb.box((0, at, z), (wi, thick, sh + 0.02), p.m(mat), uv_scale=3)
+        else: p.mb.box((at, 0, z), (thick, wi, sh + 0.02), p.m(mat), uv_scale=3)
+    if axis == 'y': p.mb.box((0, at, H + rh + 0.6), (0.6, thick, 0.9), p.m(mat), uv_scale=3)
+    else: p.mb.box((at, 0, H + rh + 0.6), (thick, 0.6, 0.9), p.m(mat), uv_scale=3)
+
+def tudor(M, name, w, d, floors, jetty=0.0, roof_mat='RoofTileDark', close=False, chimney=True):
+    """English (and, with close studding under slate, Norman) timber-framed house; upper floors jettied forward."""
+    p = Prop(M, NAMES_N); fh = 3.0; H = 0.4 + floors * fh
+    n_walls(p, w, d, 0.4 + fh, 'Plaster')
+    door(p, 0, -d / 2, (0, -1), 1.2, 2.2, 'Door')
+    timbers(p, w, d, 0.4, 0.4 + fh, close)
+    n_windows(p, w, d, 1, fh, None, w_win=1.1, h_win=1.1)
+    if floors > 1:
+        yf = -d / 2 - jetty
+        up = H - (0.4 + fh)
+        p.mb.box((0, -jetty / 2, 0.4 + fh + up / 2), (w, d + jetty, up), p.m('Plaster'), uv_scale=4)
+        p.mb.box((0, yf + 0.3, 0.4 + fh - 0.08), (w + 0.1, 0.6, 0.25), p.m('Timber'))          # jetty bressumer
+        for f in range(1, floors):
+            timbers(p, w, d, 0.4 + f * fh, 0.4 + (f + 1) * fh, close, y_front=yf)
+            for k in range(max(1, int(w / 2.6))):
+                x = -w / 2 + w * (k + 0.5) / max(1, int(w / 2.6))
+                window(p, x, yf, 0.4 + f * fh + fh * 0.55, (0, -1), 1.3, 1.1, None)
+                window(p, x, d / 2, 0.4 + f * fh + fh * 0.55, (0, 1), 1.3, 1.1, None)
+    rh = 0.8 * w
+    roof(p, 0, -jetty / 2, H, w, d + jetty, rh, 0.35, p.m(roof_mat), p.m('Plaster'), 'y' if d + jetty >= w else 'x')
+    if chimney:
+        p.mb.box((w * 0.3, d * 0.2, H + rh * 0.6), (0.9, 0.9, rh * 1.2), p.m('Brick'), uv_scale=3)
+    return p.build(name)
+
+def cottage_thatch(M, name='Cottage_Thatch'):
+    """Whitewashed cottage under a deep thatch (England, Scotland, Ireland)."""
+    p = Prop(M, NAMES_N); w, d, H = 9, 5.5, 3.0
+    n_walls(p, w, d, H, 'Plaster')
+    door(p, -1.5, -d / 2, (0, -1), 1.1, 2.0, 'Door')
+    for x in (1.2, 3.0): window(p, x, -d / 2, 1.8, (0, -1), 0.8, 0.9, None)
+    window(p, -2.5, d / 2, 1.8, (0, 1), 0.8, 0.9, None)
+    roof(p, 0, 0, H, w, d, 3.6, 0.6, p.m('Thatch'), None, 'x')
+    p.mb.box((w / 2 - 0.6, 0, H + 2.6), (0.9, 0.9, 2.4), p.m('Plaster'), uv_scale=3)
+    return p.build(name)
+
+def french_stone(M, name, w, d, floors):
+    """Breton / Norman stone house under a steep slate hip roof with dormers."""
+    p = Prop(M, NAMES_N); fh = 3.0; H = 0.4 + floors * fh
+    n_walls(p, w, d, H, 'GreyStone')
+    door(p, 0, -d / 2, (0, -1), 1.3, 2.4, 'Door')
+    n_windows(p, w, d, floors, fh, 'ShutterBlue', w_win=1.0, h_win=1.5)
+    for sx in (-1, 1):
+        for sy in (-1, 1): p.mb.box((sx * w / 2, sy * d / 2, H / 2), (0.4, 0.4, H), p.m('Trim'), uv_scale=2)
+    rh = 0.75 * min(w, d) + 1.0
+    roof(p, 0, 0, H, w, d, rh, 0.3, p.m('Slate'), None, 'x' if w >= d else 'y')
+    for x in ([-w / 4, w / 4] if w > 7 else [0]):                         # dormers on the front slope
+        y = -d / 4; z = H + rh * 0.42
+        p.mb.box((x, y - 0.2, z), (1.4, 1.6, 1.5), p.m('GreyStone'), uv_scale=2)
+        window(p, x, y - 1.0, z, (0, -1), 0.7, 0.9, None)
+        roof(p, x, y - 0.2, z + 0.75, 1.4, 1.6, 0.9, 0.12, p.m('Slate'), p.m('GreyStone'), 'y')
+    p.mb.box((w * 0.35, 0, H + rh * 0.55), (0.9, 0.9, rh * 1.0), p.m('GreyStone'), uv_scale=3)
+    return p.build(name)
+
+def stepped(M, name, w, d, floors, wall='Brick', roof_mat='RoofTileDark', shutters='ShutterGreen', hoist=True):
+    """Dutch / Hanseatic town house: narrow brick front, crow-stepped gable to the street."""
+    p = Prop(M, NAMES_N); fh = 3.0; H = 0.4 + floors * fh
+    n_walls(p, w, d, H, wall)
+    door(p, -w * 0.2, -d / 2, (0, -1), 1.2, 2.4, 'Door')
+    n_windows(p, w, d, floors, fh, None, door_x=-w * 0.2, w_win=1.1, h_win=1.6)
+    for k in range(max(1, int(w / 2.6))):                                 # ground-floor shutters
+        x = -w / 2 + w * (k + 0.5) / max(1, int(w / 2.6))
+        if abs(x + w * 0.2) > 1.3:
+            for sgn in (-1, 1): p.mb.box((x + sgn * 0.85, -d / 2 - 0.06, 0.4 + fh * 0.55), (0.55, 0.05, 1.6), p.m(shutters))
+    for f in range(1, floors):                                            # white brick bands between storeys
+        p.mb.box((0, -d / 2 - 0.04, 0.4 + f * fh), (w + 0.05, 0.1, 0.18), p.m('Trim'))
+    rh = 1.05 * w
+    roof(p, 0, 0, H, w, d, rh, 0.05, p.m(roof_mat), p.m(wall), 'y')
+    crow_steps(p, w, H, rh, -d / 2 + 0.2, 'y', wall, 5)
+    crow_steps(p, w, H, rh, d / 2 - 0.2, 'y', wall, 5)
+    window(p, 0, -d / 2 - 0.25, H + rh * 0.35, (0, -1), 0.8, 1.0, None)   # loft window in the gable
+    if hoist:
+        p.mb.box((0, -d / 2 - 0.8, H + rh * 0.62), (0.2, 1.4, 0.2), p.m('Timber'))
+    return p.build(name)
+
+def scots(M, name, w, d, floors):
+    """Scottish harled stone house: grey walls, slate roof, crow-stepped gables at the ends."""
+    p = Prop(M, NAMES_N); fh = 3.0; H = 0.4 + floors * fh
+    n_walls(p, w, d, H, 'GreyStone')
+    door(p, 0, -d / 2, (0, -1), 1.2, 2.3, 'Door')
+    n_windows(p, w, d, floors, fh, None, w_win=0.9, h_win=1.3)
+    rh = 0.7 * d + 0.5
+    roof(p, 0, 0, H, w, d, rh, 0.05, p.m('Slate'), p.m('GreyStone'), 'x')
+    crow_steps(p, d, H, rh, -w / 2 + 0.2, 'x', 'GreyStone', 4)
+    crow_steps(p, d, H, rh, w / 2 - 0.2, 'x', 'GreyStone', 4)
+    for sx in (-1, 1): p.mb.box((sx * (w / 2 - 0.3), 0, H + rh + 1.0), (0.9, 1.4, 1.6), p.m('GreyStone'), uv_scale=3)  # gable chimneys
+    return p.build(name)
+
+def nordic(M, name, w, d, floors, board='BoardRed', roof_mat='Turf'):
+    """Danish-Norwegian wooden house: painted boards, white trim, a turf or slate roof."""
+    p = Prop(M, NAMES_N); fh = 2.9; H = 0.4 + floors * fh
+    p.mb.box((0, 0, H / 2), (w, d, H), p.m(board), (0, 0, 0), uv_scale=3)
+    p.mb.box((0, 0, -1.3), (w + 0.25, d + 0.25, 3.4), p.m('GreyStone'), uv_scale=3)
+    for sx in (-1, 1):
+        for sy in (-1, 1): p.mb.box((sx * w / 2, sy * d / 2, H / 2), (0.25, 0.25, H), p.m('Trim'))
+    door(p, 0, -d / 2, (0, -1), 1.1, 2.1, 'Door')
+    n_windows(p, w, d, floors, fh, None, w_win=0.9, h_win=1.1)
+    rh = 0.45 * d + 0.4
+    roof(p, 0, 0, H, w, d, rh, 0.45, p.m(roof_mat), p.m(board), 'x')
+    p.mb.box((w * 0.25, 0, H + rh * 0.7), (0.8, 0.8, rh * 0.9), p.m('GreyStone'), uv_scale=3)
+    return p.build(name)
+
+def church_north(M, name, wall='GreyStone', roof_mat='Slate', spire_mat='Slate', brick=False):
+    """Gothic parish church of the North: nave under a steep roof, west tower and a tall spire."""
+    p = Prop(M, NAMES_N); w, d, H = 11, 24, 10
+    n_walls(p, w, d, H, wall)
+    roof(p, 0, 0, H, w, d, 7.5, 0.4, p.m(roof_mat), p.m(wall), 'y')
+    for k in range(4):                                                    # tall lancet windows and buttresses
+        y = -d / 2 + 4.5 + k * 5
+        for sx in (-1, 1):
+            window(p, sx * w / 2, y, 5.5, (sx, 0), 1.2, 4.2, None)
+            p.mb.box((sx * (w / 2 + 0.4), y + 2.5, 3.5), (0.8, 0.9, 7.0), p.m(wall), uv_scale=3)
+    window(p, 0, d / 2, 6.5, (0, 1), 3.0, 5.0, None)                       # east window
+    tw_, th_ = 6.5, 20.0
+    ty = -d / 2 - tw_ / 2 + 0.5
+    p.mb.box((0, ty, th_ / 2), (tw_, tw_, th_), p.m(wall), uv_scale=3)
+    p.mb.box((0, ty, -1.3), (tw_ + 0.3, tw_ + 0.3, 3.4), p.m('GreyStone'), uv_scale=3)
+    door(p, 0, ty - tw_ / 2, (0, -1), 2.2, 3.8, 'Door')
+    for f in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+        window(p, f[0] * tw_ / 2, ty + f[1] * tw_ / 2, th_ - 3.5, f, 1.2, 2.8, None)
+    p.mb.box((0, ty, th_ + 0.3), (tw_ + 0.5, tw_ + 0.5, 0.6), p.m(wall), uv_scale=3)
+    if brick:
+        # Low Countries: an octagonal lantern on the tower, then a slender spire
+        p.mb.cyl((0, ty, th_ + 0.6), (0, ty, th_ + 5.5), 2.4, 2.4, p.m(wall), 8, uv_scale=3)
+        p.mb.lathe((0, ty, th_ + 5.5), [(2.8, 0), (0.05, 11.0)], p.m(spire_mat), 8)
+    else:
+        for sx in (-1, 1):
+            for sy in (-1, 1):                                             # corner pinnacles
+                p.mb.lathe((sx * (tw_ / 2 - 0.3), ty + sy * (tw_ / 2 - 0.3), th_ + 0.6), [(0.45, 0), (0.03, 2.6)], p.m(wall), 6)
+        p.mb.lathe((0, ty, th_ + 0.6), [(3.0, 0), (0.05, 17.0)], p.m(spire_mat), 8)
+    p.mb.box((0, ty, th_ + (17.6 if not brick else 16.5) + 0.8), (0.12, 0.12, 1.6), p.m('Iron'))
+    return p.build(name)
+
+def warehouse_north(M):
+    p = Prop(M, NAMES_N); w, d, H = 14, 10, 7.0
+    n_walls(p, w, d, H, 'Brick')
+    door(p, 0, -d / 2, (0, -1), 3.2, 4.0, 'Wood')
+    for x in (-4.5, 4.5): window(p, x, -d / 2, 5.0, (0, -1), 1.2, 1.2, None)
+    rh = 6.0
+    roof(p, 0, 0, H, w, d, rh, 0.3, p.m('RoofTileDark'), p.m('Brick'), 'y')
+    crow_steps(p, w, H, rh, -d / 2 + 0.2, 'y', 'Brick', 6)
+    p.mb.box((0, -d / 2 - 0.9, H + rh * 0.55), (0.25, 1.6, 0.25), p.m('Timber'))
+    return p.build('Warehouse_North')
+
+def north_buildings(M):
+    tudor(M, 'House_Tudor_A', 7, 8, 2, jetty=0.6)
+    tudor(M, 'House_Tudor_B', 6, 8, 3, jetty=0.5, chimney=False)
+    cottage_thatch(M)
+    french_stone(M, 'House_French_A', 9, 7, 2)
+    tudor(M, 'House_French_B', 6, 8, 3, jetty=0.4, roof_mat='Slate', close=True, chimney=False)
+    stepped(M, 'House_Dutch_A', 6, 11, 3)
+    stepped(M, 'House_Dutch_B', 7, 10, 2, shutters='ShutterBlue')
+    stepped(M, 'House_Hanse', 8, 12, 4, roof_mat='RoofTileDark', hoist=True)
+    scots(M, 'House_Scots_A', 9, 6, 2)
+    scots(M, 'House_Scots_B', 7, 6.5, 3)
+    nordic(M, 'House_Nordic_A', 9, 6, 1, 'BoardRed', 'Turf')
+    nordic(M, 'House_Nordic_B', 8, 6.5, 2, 'BoardOchre', 'Slate')
+    church_north(M, 'Church_Gothic')
+    church_north(M, 'Church_Brick', 'Brick', 'RoofTileDark', 'Slate', brick=True)
+    warehouse_north(M)
 
 
 # ======================================================================= main
@@ -517,18 +788,26 @@ def main():
     house(M, 'House_Tall', 5, 7, 4, 'gable', 'ShutterGreen', balcony=True, chimney=False)
     chapel(M); castle_keep(M); square_tower(M); beach_boat(M); salt_pans(M); terrace(M)
     church(M); minaret(M); round_tower(M); wall_segment(M); warehouse(M); windmill(M); quay(M); pier(M); cargo(M)
-    stone_pine(M); cypress(M); olive(M); palm(M); bush(M); rock(M, 'Rock_A', 81); rock(M, 'Rock_B', 82)
+    north_buildings(M)
+    stone_pine(M); cypress(M); olive(M); palm(M); oak(M); fir(M); bush(M); rock(M, 'Rock_A', 81); rock(M, 'Rock_B', 82)
     export_glb(OUT)
     if PREVIEW:
         # lay everything out in a row and render a contact sheet
         x = 0
         for ob in [o for o in bpy.data.objects if o.parent is None and o.type == 'MESH' and o.name != 'Windmill_Sails']:
-            ob.location.x = x; x += 22
+            if ONLY and not any(ob.name.startswith(k) for k in ONLY):
+                ob.hide_render = True
+                continue
+            ob.location.x = x; x += 22 if not ob.name.startswith('Church') else 34
         bpy.data.objects['Windmill_Sails'].location.x = bpy.data.objects['Windmill'].location.x
+        if ONLY: bpy.data.objects['Windmill_Sails'].hide_render = True
         scn = bpy.context.scene
         cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
         cam.data.type = 'ORTHO'; cam.data.ortho_scale = x * 0.55
         cam.location = (x / 2 - 11, -x * 0.6, x * 0.35); cam.rotation_euler = (math.radians(66), 0, 0)
+        if ONLY:
+            cam.data.ortho_scale = x * 1.02; cam.location = (x / 2 - 11, -60, 30); cam.rotation_euler = (math.radians(72), 0, math.radians(-8))
+            scn.render.resolution_y = int(2400 * 0.32)
         sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); sun.data.energy = 3.5; sun.rotation_euler = (0.8, 0.3, -0.6); scn.collection.objects.link(sun)
         w = bpy.data.worlds.new('W'); scn.world = w; w.color = (0.6, 0.72, 0.85)
         scn.render.engine = 'CYCLES'; scn.cycles.samples = 12; scn.cycles.device = 'CPU'; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.6, 0.72, 0.85, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.8

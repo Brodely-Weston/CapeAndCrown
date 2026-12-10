@@ -16,7 +16,9 @@
    "sugar": 1.4,
    "wheat": 1.5,
    "silk": 1.3,
-   "coral": 1.35
+   "coral": 1.35,
+   "timber": 1.4,
+   "tin": 1.2
   },
   "ships": [
    "barca",
@@ -46,7 +48,8 @@
    "oil": 1.4,
    "sugar": 1.5,
    "salt": 1.3,
-   "pepper": 1.3
+   "pepper": 1.3,
+   "timber": 1.2
   },
   "ships": [
    "barca",
@@ -82,7 +85,9 @@
    "pepper": 1.5,
    "iron": 1.4,
    "sugar": 1.3,
-   "orchil": 1.35
+   "orchil": 1.35,
+   "timber": 1.3,
+   "furs": 1.3
   },
   "ships": [
    "barca",
@@ -137,7 +142,8 @@
    "pepper": 1.6,
    "fish": 1.4,
    "sugar": 1.3,
-   "coral": 1.3
+   "coral": 1.3,
+   "tin": 1.3
   },
   "ships": [
    "barca",
@@ -246,7 +252,8 @@
    "wheat": 1.7,
    "iron": 1.5,
    "cloth": 1.4,
-   "fish": 1.3
+   "fish": 1.3,
+   "timber": 1.5
   },
   "ships": [
    "barca",
@@ -281,7 +288,8 @@
    "wheat": 1.6,
    "iron": 1.6,
    "cloth": 1.5,
-   "wine": 1.3
+   "wine": 1.3,
+   "timber": 1.4
   },
   "ships": [
    "barca",
@@ -347,7 +355,9 @@
    "wool": 1.5,
    "wheat": 1.4,
    "sugar": 1.3,
-   "pepper": 1.4
+   "pepper": 1.4,
+   "tin": 1.3,
+   "furs": 1.2
   },
   "ships": [
    "barca",
@@ -380,7 +390,8 @@
    "cloth": 1.6,
    "iron": 1.5,
    "oil": 1.2,
-   "silk": 1.4
+   "silk": 1.4,
+   "timber": 1.4
   },
   "ships": [
    "barca",
@@ -524,7 +535,8 @@
   "demand": {
    "wine": 1.4,
    "oil": 1.4,
-   "salt": 1.3
+   "salt": 1.3,
+   "tin": 1.2
   },
   "ships": [
    "barca",
@@ -551,7 +563,8 @@
    "wine": 1.4,
    "oil": 1.5,
    "salt": 1.3,
-   "sugar": 1.3
+   "sugar": 1.3,
+   "beer": 1.2
   },
   "ships": [
    "barca",
@@ -657,5 +670,834 @@
     "h": 8
    }
   ]
+ },
+ {
+  "id": "london",
+  "name": "London",
+  "nation": "England",
+  "lon": -0.12,
+  "lat": 51.5,
+  "blurb": "King Henry VII's capital on the Thames. Placeholder town: broadcloth and wool for the Continent, a thirst for wine and spice.",
+  "sells": [
+   "cloth",
+   "wool",
+   "tin",
+   "beer"
+  ],
+  "demand": {
+   "wine": 1.5,
+   "sugar": 1.4,
+   "pepper": 1.5,
+   "oil": 1.3,
+   "silk": 1.4
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau",
+   "galleon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "north": true
+ },
+ {
+  "id": "bristol",
+  "name": "Bristol",
+  "nation": "England",
+  "lon": -2.6,
+  "lat": 51.46,
+  "blurb": "Placeholder: the West Country's great port on the Severn, trading cloth for Iberian wine and oil; its fishermen go far west.",
+  "sells": [
+   "wool",
+   "cloth",
+   "fish",
+   "leather"
+  ],
+  "demand": {
+   "wine": 1.5,
+   "oil": 1.4,
+   "salt": 1.3,
+   "iron": 1.2
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "plymouth",
+  "name": "Plymouth",
+  "nation": "England",
+  "lon": -4.14,
+  "lat": 50.36,
+  "blurb": "Placeholder: a Devon harbour on the Sound, shipping Cornish and Devon tin.",
+  "sells": [
+   "tin",
+   "fish",
+   "wool"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "salt": 1.3,
+   "oil": 1.3
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "southampton",
+  "name": "Southampton",
+  "nation": "England",
+  "lon": -1.4,
+  "lat": 50.88,
+  "blurb": "Placeholder: the Solent port where the Italian galleys once came for English wool.",
+  "sells": [
+   "wool",
+   "cloth",
+   "tin"
+  ],
+  "demand": {
+   "wine": 1.5,
+   "silk": 1.3,
+   "sugar": 1.3,
+   "pepper": 1.3
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "hull",
+  "name": "Hull",
+  "nation": "England",
+  "lon": -0.35,
+  "lat": 53.72,
+  "blurb": "Placeholder: Kingston upon Hull on the Humber, England's door to the Baltic trade.",
+  "sells": [
+   "wool",
+   "leather",
+   "fish"
+  ],
+  "demand": {
+   "timber": 1.3,
+   "wine": 1.4,
+   "iron": 1.3,
+   "furs": 1.2
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "calais",
+  "name": "Calais",
+  "nation": "England",
+  "lon": 1.85,
+  "lat": 50.96,
+  "blurb": "Placeholder: England's last foothold in France, seat of the Staple through which English wool must pass.",
+  "sells": [
+   "wool",
+   "leather"
+  ],
+  "demand": {
+   "wine": 1.3,
+   "wheat": 1.3,
+   "beer": 1.2
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "newcastle",
+  "name": "Newcastle",
+  "nation": "England",
+  "lon": -1.45,
+  "lat": 55.0,
+  "blurb": "Placeholder: a small port on the Tyne.",
+  "sells": [
+   "wool",
+   "leather"
+  ],
+  "demand": {
+   "wheat": 1.3,
+   "wine": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "yarmouth",
+  "name": "Great Yarmouth",
+  "nation": "England",
+  "lon": 1.73,
+  "lat": 52.6,
+  "blurb": "Placeholder: the herring town of the East Anglian coast.",
+  "sells": [
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "timber": 1.2
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "falmouth",
+  "name": "Falmouth",
+  "nation": "England",
+  "lon": -5.07,
+  "lat": 50.15,
+  "blurb": "Placeholder: a Cornish anchorage in the Fal estuary.",
+  "sells": [
+   "fish",
+   "tin"
+  ],
+  "demand": {
+   "wheat": 1.3,
+   "salt": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "milford",
+  "name": "Milford",
+  "nation": "England",
+  "lon": -5.03,
+  "lat": 51.71,
+  "blurb": "Placeholder: Wales — the deep haven of Milford in Pembrokeshire, where Henry Tudor landed in 1485.",
+  "sells": [
+   "wool",
+   "fish"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "salt": 1.3,
+   "iron": 1.2
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "conwy",
+  "name": "Conwy",
+  "nation": "England",
+  "lon": -3.83,
+  "lat": 53.29,
+  "blurb": "Placeholder: Wales — a walled town under Edward I's castle on the north Welsh coast.",
+  "sells": [
+   "wool",
+   "leather"
+  ],
+  "demand": {
+   "salt": 1.3,
+   "wine": 1.2
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "edinburgh",
+  "name": "Edinburgh",
+  "nation": "Scotland",
+  "lon": -3.17,
+  "lat": 55.96,
+  "blurb": "Placeholder: King James IV's capital, its harbour at Leith on the Firth of Forth.",
+  "sells": [
+   "wool",
+   "fish",
+   "leather"
+  ],
+  "demand": {
+   "wine": 1.6,
+   "salt": 1.3,
+   "cloth": 1.3,
+   "iron": 1.3,
+   "sugar": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau",
+   "galleon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "north": true
+ },
+ {
+  "id": "aberdeen",
+  "name": "Aberdeen",
+  "nation": "Scotland",
+  "lon": -2.08,
+  "lat": 57.15,
+  "blurb": "Placeholder: a granite burgh between the Dee and the Don, salting salmon for the Low Countries.",
+  "sells": [
+   "fish",
+   "wool",
+   "leather"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "salt": 1.4,
+   "timber": 1.2,
+   "cloth": 1.2
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "dundee",
+  "name": "Dundee",
+  "nation": "Scotland",
+  "lon": -2.9,
+  "lat": 56.43,
+  "blurb": "Placeholder: a burgh on the Firth of Tay.",
+  "sells": [
+   "fish",
+   "wool"
+  ],
+  "demand": {
+   "salt": 1.3,
+   "wine": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "ayr",
+  "name": "Ayr",
+  "nation": "Scotland",
+  "lon": -4.64,
+  "lat": 55.46,
+  "blurb": "Placeholder: a royal burgh on the Firth of Clyde.",
+  "sells": [
+   "fish",
+   "leather"
+  ],
+  "demand": {
+   "salt": 1.3,
+   "wine": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "kirkwall",
+  "name": "Kirkwall",
+  "nation": "Scotland",
+  "lon": -2.96,
+  "lat": 58.98,
+  "blurb": "Placeholder: Orkney's town under St Magnus' cathedral, Scottish since 1468.",
+  "sells": [
+   "fish",
+   "wool"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "timber": 1.3,
+   "beer": 1.2
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "dublin",
+  "name": "Dublin",
+  "nation": "England",
+  "lon": -6.2,
+  "lat": 53.35,
+  "blurb": "Placeholder: the chief town of the English Lordship of Ireland, on the Liffey.",
+  "sells": [
+   "leather",
+   "wool",
+   "fish"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "salt": 1.3,
+   "iron": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "waterford",
+  "name": "Waterford",
+  "nation": "England",
+  "lon": -7.05,
+  "lat": 52.13,
+  "blurb": "Placeholder: an old Norse town of south-east Ireland.",
+  "sells": [
+   "fish",
+   "leather"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "salt": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "galway",
+  "name": "Galway",
+  "nation": "England",
+  "lon": -9.05,
+  "lat": 53.27,
+  "blurb": "Placeholder: the merchant tribes of Galway trade hides and fish for Spanish wine.",
+  "sells": [
+   "fish",
+   "leather"
+  ],
+  "demand": {
+   "wine": 1.5,
+   "salt": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "antwerp",
+  "name": "Antwerp",
+  "nation": "Netherlands",
+  "lon": 4.4,
+  "lat": 51.2,
+  "blurb": "Placeholder: the rising mart of the Habsburg Netherlands on the Scheldt; the Portuguese spice staple arrived in 1501.",
+  "sells": [
+   "cloth",
+   "pepper",
+   "iron",
+   "silk"
+  ],
+  "demand": {
+   "sugar": 1.4,
+   "wine": 1.3,
+   "salt": 1.3,
+   "oil": 1.3,
+   "wool": 1.4,
+   "tin": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau",
+   "galleon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "north": true
+ },
+ {
+  "id": "amsterdam",
+  "name": "Amsterdam",
+  "nation": "Netherlands",
+  "lon": 4.9,
+  "lat": 52.38,
+  "blurb": "Placeholder: a Holland town on the IJ, grown on Baltic grain and herring.",
+  "sells": [
+   "beer",
+   "fish",
+   "timber",
+   "wheat"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "wine": 1.3,
+   "cloth": 1.2,
+   "oil": 1.2
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "middelburg",
+  "name": "Middelburg",
+  "nation": "Netherlands",
+  "lon": 3.6,
+  "lat": 51.52,
+  "blurb": "Placeholder: Zeeland's market town on Walcheren, staple of the French wine trade.",
+  "sells": [
+   "wine",
+   "cloth"
+  ],
+  "demand": {
+   "wool": 1.3,
+   "salt": 1.3,
+   "fish": 1.2
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "enkhuizen",
+  "name": "Enkhuizen",
+  "nation": "Netherlands",
+  "lon": 5.29,
+  "lat": 52.7,
+  "blurb": "Placeholder: a herring town on the Zuiderzee.",
+  "sells": [
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "timber": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "saint_malo",
+  "name": "Saint-Malo",
+  "nation": "France",
+  "lon": -2.0,
+  "lat": 48.66,
+  "blurb": "Placeholder: a walled island port of Brittany, newly joined to the French crown.",
+  "sells": [
+   "cloth",
+   "fish",
+   "salt"
+  ],
+  "demand": {
+   "wine": 1.3,
+   "iron": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "dieppe",
+  "name": "Dieppe",
+  "nation": "France",
+  "lon": 1.08,
+  "lat": 49.93,
+  "blurb": "Placeholder: a Norman port of bold seamen on the Channel.",
+  "sells": [
+   "fish",
+   "cloth"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "wine": 1.2,
+   "pepper": 1.3
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "brest",
+  "name": "Brest",
+  "nation": "France",
+  "lon": -4.55,
+  "lat": 48.4,
+  "blurb": "Placeholder: a castle over a great roadstead at Brittany's western tip.",
+  "sells": [
+   "fish",
+   "leather"
+  ],
+  "demand": {
+   "wheat": 1.3,
+   "wine": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "hamburg",
+  "name": "Hamburg",
+  "nation": "Hanse",
+  "lon": 9.97,
+  "lat": 53.5,
+  "blurb": "Placeholder: a free city of the Hanseatic League on the Elbe, brewing beer for half the North.",
+  "sells": [
+   "beer",
+   "timber",
+   "wheat",
+   "furs",
+   "iron"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "salt": 1.4,
+   "cloth": 1.3,
+   "oil": 1.3,
+   "sugar": 1.3
+  },
+  "ships": [
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau",
+   "galleon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "north": true
+ },
+ {
+  "id": "bergen",
+  "name": "Bergen",
+  "nation": "Denmark",
+  "lon": 5.32,
+  "lat": 60.39,
+  "blurb": "Placeholder: Norway's stockfish port under the crown of Denmark, where the Hanse keeps its Kontor on the Bryggen.",
+  "sells": [
+   "fish",
+   "timber",
+   "furs"
+  ],
+  "demand": {
+   "wheat": 1.6,
+   "beer": 1.4,
+   "cloth": 1.4,
+   "salt": 1.4,
+   "wine": 1.3
+  },
+  "ships": [
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "nau"
+  ],
+  "big": false,
+  "kind": "port",
+  "north": true
+ },
+ {
+  "id": "stavanger",
+  "name": "Stavanger",
+  "nation": "Denmark",
+  "lon": 5.73,
+  "lat": 58.97,
+  "blurb": "Placeholder: a cathedral town of south-western Norway.",
+  "sells": [
+   "fish",
+   "timber"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "salt": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "ribe",
+  "name": "Ribe",
+  "nation": "Denmark",
+  "lon": 8.62,
+  "lat": 55.33,
+  "blurb": "Placeholder: Denmark's oldest town, on the Jutland marshes, sending oxen and hides south.",
+  "sells": [
+   "leather",
+   "wheat"
+  ],
+  "demand": {
+   "salt": 1.3,
+   "cloth": 1.2
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
+ },
+ {
+  "id": "torshavn",
+  "name": "Tórshavn",
+  "nation": "Denmark",
+  "lon": -6.77,
+  "lat": 62.01,
+  "blurb": "Placeholder: the Faroes' meeting place and harbour.",
+  "sells": [
+   "fish",
+   "wool"
+  ],
+  "demand": {
+   "wheat": 1.6,
+   "timber": 1.4,
+   "beer": 1.3
+  },
+  "ships": [
+   "barca",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village",
+  "north": true
  }
 ]

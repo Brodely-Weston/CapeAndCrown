@@ -3,8 +3,12 @@ class_name Props
 
 const NAMES := ["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "House_Flat_B", "Church", "Minaret",
 	"Tower", "Wall", "Warehouse", "Windmill", "Windmill_Sails", "Quay", "Pier", "Cargo",
-	"Tree_StonePine", "Tree_Cypress", "Tree_Olive", "Tree_Palm", "Bush", "Rock_A", "Rock_B",
-	"Cottage_A", "Cottage_B", "House_Tall", "Chapel", "Castle_Keep", "Tower_Square", "Boat_Beach", "SaltPan", "Terrace"]
+	"Tree_StonePine", "Tree_Cypress", "Tree_Olive", "Tree_Palm", "Tree_Oak", "Tree_Fir", "Bush", "Rock_A", "Rock_B",
+	"Cottage_A", "Cottage_B", "House_Tall", "Chapel", "Castle_Keep", "Tower_Square", "Boat_Beach", "SaltPan", "Terrace",
+	# the North (Stage 1.23)
+	"House_Tudor_A", "House_Tudor_B", "Cottage_Thatch", "House_French_A", "House_French_B", "House_Dutch_A", "House_Dutch_B",
+	"House_Hanse", "House_Scots_A", "House_Scots_B", "House_Nordic_A", "House_Nordic_B", "Church_Gothic", "Church_Brick",
+	"Warehouse_North"]
 
 static var _meshes := {}
 static var _offsets := {}

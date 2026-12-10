@@ -155,7 +155,8 @@ func _rand(x: int, z: int, salt: int) -> float:
 
 
 ## Regional vegetation: Atlantic Iberia = stone pines, cypresses, olives; the south and the islands
-## (Morocco, Madeira, Canaries) = palms and olives. Rocks on steep or high ground.
+## (Morocco, Madeira, Canaries) = palms and olives; the North (Stage 1.22) = oaks and other broadleaves, with
+## firs and pines growing commoner northward until they rule Norway and the far isles. Rocks on steep or high ground.
 func _scatter(node: Node3D, ix0: int, iz0: int) -> void:
 	var lists := {}
 	for j in range(0, CHUNK, 2):
@@ -177,7 +178,10 @@ func _scatter(node: Node3D, ix0: int, iz0: int) -> void:
 			elif r < 0.05 + 0.22 * cluster * cluster:
 				var lat := World.latitude(z)
 				var pick := _rand(gx, gz, 5)
-				if lat < 34.8:
+				if lat > 46.5:
+					var firs := clampf((lat - 50.0) / 9.0, 0.08, 0.85)        # Brittany mostly oak, Norway mostly fir
+					name = "Tree_Fir" if pick < firs else ("Tree_Oak" if pick < 0.86 else "Bush")
+				elif lat < 34.8:
 					name = "Tree_Palm" if pick < 0.45 else ("Tree_Olive" if pick < 0.8 else "Bush")
 				elif lat > 40.5:
 					name = "Tree_StonePine" if pick < 0.5 else ("Tree_Cypress" if pick < 0.62 else ("Tree_Olive" if pick < 0.75 else "Bush"))

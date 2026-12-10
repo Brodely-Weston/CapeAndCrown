@@ -352,4 +352,32 @@ tools/            content generators (Blender model script, terrain builder)
     10 days' food and water for 60% of her crew in at most half her hold (build_ship_stats.py: bergantim 8 -> 20,
     fusta 38 -> 69, war galley 108 -> 173; the rest already had room). Saves (version 2) hold the purse, the hold,
     wages owed, the day count and every port's stock; 1.20 saves load with a fresh purse and provisions.
+  - **1.22 — The North:** the map now runs from 26° to 63°N and 20°W to 11°E (23.3 × 27.8 km), adding the
+    Channel and Brittany, the Low Countries (with the Zuiderzee and the Western Scheldt), the German Bight and
+    Jutland, Great Britain, Ireland, southern Norway, and the islands from Wight to the Faroes (coastlines in
+    tools/terrain/north_coasts.py, written into land.json; the first map's terrain is unchanged to the cell).
+    The Thames, Severn, Humber, Forth, Scheldt and Elbe are opened wide enough to sail up to their towns. 31
+    placeholder settlements (53 in all): capitals London, Edinburgh, Antwerp and Hamburg; ports such as Bristol,
+    Plymouth, Southampton, Hull, Calais, Milford (Wales), Aberdeen, Dublin, Galway, Amsterdam, Middelburg,
+    Saint-Malo, Dieppe and Bergen; villages such as Conwy (Wales), Great Yarmouth, Kirkwall, Enkhuizen, Ribe and
+    Tórshavn. New nations with period flags (tools/flags): England (St George), Scotland (St Andrew),
+    the Netherlands (Cross of Burgundy), France (lilies), the Hanse (white over red), Denmark (Dannebrog).
+    New goods: tin, timber, furs, beer; some southern ports now want timber, tin and furs. Northern towns use
+    steep gables in stone, limewash or brick; the North's woods are oaks and firs (new props), firs growing
+    commoner northward. Traffic: 38 trading fleets (new kinds: North Sea coasters, Hanseatic traders, and the
+    long-haul wine-and-salt ships between Iberia and the North), 11 corsair fleets (new haunts off Galway,
+    Milford, Kirkwall, Brest, Dieppe and Hull), and a patrol at every northern port. To keep the bigger sea
+    cheap: fleets more than 3.5 km from the player are simulated four times a second instead of every frame;
+    sea routes use Godot's native AStarGrid2D and a faster path straightening; route choice caches prices.
+    Clouds are tiled so only the near ones are drawn. Startup is back to about a second for the traffic.
+    Greenland and Iceland are left out for now.
+  - **1.23 — Northern buildings:** each northern nation now builds in its own way (new props in
+    tools/blender/build_props.py, chosen per nation in towns.gd STYLE): England — timber-framed houses with
+    jettied upper floors under dark clay tiles, and thatched cottages; Scotland — grey stone houses with
+    crow-stepped gables and slate roofs; France — Breton/Norman stone houses under steep slate with dormers,
+    and close-studded half-timbered houses; the Netherlands — narrow brick houses with crow-stepped gables to
+    the street, shutters and hoist beams; the Hanse — taller brick gable houses; Denmark–Norway — red and ochre
+    painted board houses under turf or slate. Northern towns get a gothic stone church with a spire (a brick
+    church with a lantern spire in the Low Countries and the Hanse) and a brick warehouse instead of the Iberian
+    ones. Low islands (Texel, Funen, Zealand, Anglesey, Orkney) are now rolling ground rather than cones.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

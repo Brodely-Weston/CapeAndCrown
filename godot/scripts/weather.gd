@@ -10,9 +10,9 @@ extends Node
 
 const KINDS := ["Clear", "Overcast", "Light showers", "Rain", "Heavy rain", "Storm"]
 const BANDS := [0.0, 0.14, 0.30, 0.46, 0.62, 0.80]     # lower edge of each band
-const MAX_CELLS := 10
-const MAP_MIN := Vector2(-1500.0, -8000.0)     # where weather may form (the world, Stage 1.19: 2.5x larger)
-const MAP_MAX := Vector2(20250.0, 8750.0)
+const MAX_CELLS := 16
+const MAP_MIN := Vector2(-1500.0, -21500.0)    # where weather may form (Stage 1.22: the North added, up to 63°N)
+const MAP_MAX := Vector2(24750.0, 8750.0)
 
 signal lightning(pos: Vector2, power: float)            # a strike at sea level (x, z)
 

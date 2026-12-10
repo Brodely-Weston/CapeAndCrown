@@ -30,7 +30,7 @@ signal backup_called(patrol: Dictionary, reinforcements: Dictionary)          # 
 signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 
-const FLEET_COUNT := 24
+const FLEET_COUNT := 38          # Stage 1.22: the North added
 const CELL := 50.0                 # sea routing grid (m)
 const WORLD_SCALE := 2.5           # Stage 1.19: distances between ports grew 2.5x (route lengths below scale with it)
 const ARRIVE := 30.0
@@ -52,6 +52,13 @@ const KINDS := {
 		"goods": ["iron", "wool"], "dist": [500.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
 	"sugar":    {"name": "Sugar convoy", "weight": 8, "ships": ["caravelaRedonda", "nau"], "size": [1, 3],
 		"goods": ["sugar", "orchil"], "dist": [500.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE]},
+	# the North (Stage 1.22): Channel and North Sea coasters, Hanseatic traders, and the long-haul wine-and-salt trade
+	"northsea": {"name": "North Sea coaster", "weight": 22, "ships": ["barca", "barinel", "lightCaravel"], "size": [1, 1],
+		"goods": ["wool", "cloth", "fish", "beer", "timber", "tin", "leather"], "dist": [150.0 * WORLD_SCALE, 2600.0 * WORLD_SCALE], "region": "north"},
+	"hanse":    {"name": "Hanseatic trader", "weight": 9, "ships": ["nau", "caravelaRedonda", "barinel"], "size": [1, 2],
+		"goods": ["timber", "furs", "beer", "wheat", "iron", "fish"], "dist": [500.0 * WORLD_SCALE, 5000.0 * WORLD_SCALE], "region": "north"},
+	"wine":     {"name": "Wine and salt ship", "weight": 7, "ships": ["caravelaRedonda", "nau", "barinel"], "size": [1, 2],
+		"goods": ["wine", "oil", "salt", "sugar", "fish", "wool", "cloth", "tin"], "dist": [2500.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
 	"carracks": {"name": "Carrack fleet", "weight": 5, "ships": ["nau"], "size": [2, 3],
 		"goods": ["pepper", "cloth", "silk", "coral", "sugar"], "dist": [800.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE], "capitals": true},
 }
@@ -61,6 +68,7 @@ const KINDS := {
 const BUDGETS := {
 	"coastal": [600.0, 2500.0], "barinels": [1200.0, 4000.0], "caravels": [2500.0, 7000.0], "grain": [2500.0, 9000.0],
 	"biscay": [4000.0, 12000.0], "sugar": [6000.0, 18000.0], "carracks": [15000.0, 40000.0],
+	"northsea": [800.0, 3000.0], "hanse": [5000.0, 14000.0], "wine": [5000.0, 15000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -77,9 +85,9 @@ const OFFING_PORT_DIST := 800.0   # an offshore route's turning point lies outsi
 const MAX_OFFING_DETOUR := 1.7    # ...and the route is at most this much longer than the direct one
 const MERCHANT_GUNNERY := 0.5    # how much a merchantman's guns count in a pirate's reckoning (thin crews)
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
-const OFFSHORE_CHANCE := {"coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6}
+const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6}
 
-const PIRATE_COUNT := 8
+const PIRATE_COUNT := 11
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
 ## 3 the rare pirate galleon (a bounty prize). Stronger tiers keep further out to sea and chase harder.
 const PIRATE_KINDS := {
@@ -98,7 +106,8 @@ const TIER_OFFSHORE := [[800.0, 1050.0], [900.0, 1200.0], [1000.0, 1400.0], [130
 ## How far each tier follows a quarry that runs (m): the strong press the chase harder.
 const CHASE_LIMIT := [950.0, 1100.0, 1350.0, 1500.0]
 ## Waters the corsairs haunt: off these ports (weight), well out to sea.
-const LAIRS := {"algiers": 4, "oran": 4, "safi": 3, "asilah": 2, "cartagena": 2, "malaga": 2, "lagos": 2, "palma": 2, "laspalmas": 1}
+const LAIRS := {"algiers": 4, "oran": 4, "safi": 3, "asilah": 2, "cartagena": 2, "malaga": 2, "lagos": 2, "palma": 2, "laspalmas": 1,
+	"galway": 2, "milford": 1, "kirkwall": 1, "brest": 2, "dieppe": 1, "hull": 1}     # the North: Irish, Welsh, Breton and Channel rovers
 const SAFE_RADIUS := 750.0        # round a port's roads: only a lone corsair barca starts a chase in here
 const HARBOUR_RADIUS := 350.0     # nobody starts one this close in
 const SIGHT := 800.0              # how far a pirate looks for prey (m)
@@ -132,7 +141,10 @@ const BACKUP_HEAVY_COOLDOWN := 900.0   # ...and before it risks its heavier ship
 const BACKUP_WAVES := 2           # waves per alarm
 const BACKUP_RESET := 900.0       # quiet seconds after which a new alarm may draw fresh waves
 
-const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile": "Castilian", "Aragon": "Aragonese", "Morocco": "Moroccan", "Tlemcen": "Zayyanid"}
+const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile": "Castilian", "Aragon": "Aragonese", "Morocco": "Moroccan", "Tlemcen": "Zayyanid",
+	"England": "English", "Scotland": "Scottish", "Netherlands": "Netherlandish", "France": "French", "Hanse": "Hanseatic", "Denmark": "Danish"}
+const LOD_DIST := 3500.0           # fleets further than this from the player are simulated coarsely...
+const LOD_STEP := 0.25             # ...a step every quarter second (the tests run at half-second steps anyway)
 
 var fleets: Array = []
 var wrecks: Array = []        # [pos, heading, L, B]: abandoned hulls lying low in the water, to be steered round
@@ -192,7 +204,7 @@ func _ready() -> void:
 		if not pt.is_empty():
 			fleets.append(pt)
 	ready_done = true
-	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants ready %d ms (astar %d calls, %.0f ms)" % [Time.get_ticks_msec() - t0, astar_calls, astar_ms])
+	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants ready %d ms (astar %d calls, %.0f ms; route picking %.0f ms)" % [Time.get_ticks_msec() - t0, astar_calls, astar_ms, pick_ms])
 
 
 # ------------------------------------------------------------------ fleets and ships
@@ -344,23 +356,58 @@ func _depart(f: Dictionary) -> void:
 			s.launch = 0.0 if i == 0 else 4.0 * i
 
 
+var _prof_ms := 0.0
+var _prof_n := 0
 func _process(delta: float) -> void:
 	if delta <= 0.0:
 		return
+	if not OS.has_environment("TW_PROFILE"):
+		_step(delta)
+		return
+	var t0 := Time.get_ticks_usec()
+	_step(delta)
+	_prof_ms += (Time.get_ticks_usec() - t0) / 1000.0
+	_prof_n += 1
+	if _prof_n == 300:
+		print("PROFILE merchants %.2f ms/frame over 300 frames (%d fleets)" % [_prof_ms / 300.0, fleets.size()])
+		_prof_ms = 0.0
+		_prof_n = 0
+
+
+func _step(delta: float) -> void:
+	_clock += delta
+	# Stage 1.22: fleets far from the player (beyond anything drawn) are stepped a few times a second with the
+	# time gathered since, not every frame — the sea is big now and most of it is out of sight
+	var focus := _focus()
 	for f in fleets:
+		var far := lead_pos(f).distance_squared_to(focus) > LOD_DIST * LOD_DIST
+		if far:
+			f.lod_acc = float(f.get("lod_acc", _rng.randf() * LOD_STEP)) + delta
+			if float(f.lod_acc) < LOD_STEP:
+				f.dt = 0.0
+				continue
+			f.dt = minf(float(f.lod_acc), 1.0)
+			f.lod_acc = 0.0
+		else:
+			f.dt = delta
+			f.lod_acc = 0.0
+	for f in fleets:
+		var fdt: float = f.get("dt", delta)
+		if fdt <= 0.0:
+			continue
 		if f.state == "port":
-			f.wait -= delta
+			f.wait -= fdt
 			var all_anchored := true
 			for s in f.ships:
 				if s.state == "sail": all_anchored = false
 			if f.wait <= 0.0 and all_anchored:
 				_depart(f)
-		f.scatter = maxf(0.0, float(f.scatter) - delta)
+		f.scatter = maxf(0.0, float(f.scatter) - fdt)
 		_hand_over_lead(f)
 		if f.role == "pirate":
-			_pirate_think(f, delta)
+			_pirate_think(f, fdt)
 		elif f.role == "patrol":
-			_patrol_think(f, delta)
+			_patrol_think(f, fdt)
 	_tick_backup(delta)
 	for f in fleets.duplicate():
 		if f.get("remove", false):
@@ -376,7 +423,9 @@ func _process(delta: float) -> void:
 			buckets[key].append([f, i])
 			all.append([f, i])
 	for e in all:
-		_drive(e[0], e[1], delta, buckets)
+		var edt: float = e[0].get("dt", delta)
+		if edt > 0.0:
+			_drive(e[0], e[1], edt, buckets)
 	_collide(all, buckets, delta)
 	# fleets that lost every ship are replaced after a while
 	for f in fleets.duplicate():
@@ -1116,48 +1165,41 @@ func anchorage(p: Dictionary, count: int, first: int) -> Array:
 
 ## Choose a pair of ports for a fleet kind: the origin sells the kind's goods, the destination wants what the origin
 ## sells (data/ports.json "demand"), within the kind's range. From = "" picks any origin.
+var pick_ms := 0.0
 func _pick_route(kind: String, from: String) -> Array:
+	var t0 := Time.get_ticks_usec()
+	var r := _pick_route_impl(kind, from)
+	pick_ms += (Time.get_ticks_usec() - t0) / 1000.0
+	return r
+
+
+func _pick_route_impl(kind: String, from: String) -> Array:
 	var K: Dictionary = KINDS[kind]
 	var goods: Array = K.goods
 	var cands: Array = []
 	var total := 0.0
-	# live prices: what each port charges, and pays, for each good just now
-	var buy := {}
-	var sell := {}
-	for p in World.ports:
-		var bp := {}
-		var sp := {}
-		for g in Economy.order:
-			bp[g] = float(Economy.buy_price(p.id, g)) if Economy.stock(p.id, g) >= 20.0 else INF
-			sp[g] = float(Economy.sell_price(p.id, g))
-		buy[p.id] = bp
-		sell[p.id] = sp
-	for a in World.ports:
-		if from != "" and a.id != from: continue
-		if K.get("capitals", false) and a.get("kind", "") != "capital": continue
-		var sells: Array = a.sells
-		var focus := 0
-		for g in sells:
-			if g in goods: focus += 1
-		if focus == 0 and from == "": continue
-		for b in World.ports:
-			if b.id == a.id: continue
-			if K.get("capitals", false) and b.get("kind", "") != "capital": continue
-			var d := Vector2(a.dock[0], a.dock[1]).distance_to(Vector2(b.dock[0], b.dock[1]))
-			if d < float(K.dist[0]) or d > float(K.dist[1]): continue
-			var w := 0.05
-			var ba: Dictionary = buy[a.id]
-			var sb: Dictionary = sell[b.id]
+	# live prices (refreshed every couple of seconds: 53 ports x 19 goods is too many to reprice every pick)
+	if _clock - _prices_t > 2.0 or _buy_tab.is_empty():
+		_prices_t = _clock
+		_buy_tab = {}
+		_sell_tab = {}
+		_cand_cache = {}
+		for p in World.ports:
+			var bp := PackedFloat32Array()
+			var sp := PackedFloat32Array()
 			for g in Economy.order:
-				var c: float = ba[g]
-				if c == INF: continue
-				var m := float(sb[g]) / c - 1.0 - MIN_MARGIN
-				if m > 0.0:
-					w += m * (2.0 if g in goods else 0.6)
-			if b.get("kind", "") == "village": w *= 0.4
-			if b.get("kind", "") == "capital": w *= 1.4
-			cands.append([a.id, b.id, w])
-			total += w
+				bp.append(float(Economy.buy_price(p.id, g)) if Economy.stock(p.id, g) >= 20.0 else INF)
+				sp.append(float(Economy.sell_price(p.id, g)))
+			_buy_tab[p.id] = bp
+			_sell_tab[p.id] = sp
+	var ckey := kind + ":" + from
+	if _cand_cache.has(ckey):
+		cands = _cand_cache[ckey][0]
+		total = _cand_cache[ckey][1]
+	else:
+		_route_candidates(K, from, cands)
+		for c in cands: total += float(c[2])
+		_cand_cache[ckey] = [cands, total]
 	if cands.is_empty():
 		return []
 	var r := _rng.randf() * total
@@ -1171,6 +1213,52 @@ func _pick_route(kind: String, from: String) -> Array:
 	return []
 
 
+var _clock := 0.0
+var _prices_t := -100.0
+var _buy_tab := {}
+var _sell_tab := {}
+var _cand_cache := {}
+var _theme := {}          # kind -> PackedByteArray over Economy.order: 1 = one of the kind's own goods
+
+
+func _route_candidates(K: Dictionary, from: String, cands: Array) -> void:
+	var goods: Array = K.goods
+	var key: String = K.name
+	if not _theme.has(key):
+		var t := PackedByteArray()
+		for g in Economy.order: t.append(1 if g in goods else 0)
+		_theme[key] = t
+	var theme: PackedByteArray = _theme[key]
+	var ng := Economy.order.size()
+	for a in World.ports:
+		if from != "" and a.id != from: continue
+		if K.get("capitals", false) and a.get("kind", "") != "capital": continue
+		if K.has("region") and not _in_region(a, K.region): continue
+		var sells: Array = a.sells
+		var focus := 0
+		for g in sells:
+			if g in goods: focus += 1
+		if focus == 0 and from == "": continue
+		for b in World.ports:
+			if b.id == a.id: continue
+			if K.get("capitals", false) and b.get("kind", "") != "capital": continue
+			if K.has("region") and not _in_region(b, K.region): continue
+			var d := Vector2(a.dock[0], a.dock[1]).distance_to(Vector2(b.dock[0], b.dock[1]))
+			if d < float(K.dist[0]) or d > float(K.dist[1]): continue
+			var w := 0.05
+			var ba: PackedFloat32Array = _buy_tab[a.id]
+			var sb: PackedFloat32Array = _sell_tab[b.id]
+			for gi in ng:
+				var c: float = ba[gi]
+				if c == INF: continue
+				var m := sb[gi] / c - 1.0 - MIN_MARGIN
+				if m > 0.0:
+					w += m * (2.0 if theme[gi] == 1 else 0.6)
+			if b.get("kind", "") == "village": w *= 0.4
+			if b.get("kind", "") == "capital": w *= 1.4
+			cands.append([a.id, b.id, w])
+
+
 # ------------------------------------------------------------------ sea routes
 func _build_grid() -> void:
 	var r := World.terrain_rect()
@@ -1181,6 +1269,9 @@ func _build_grid() -> void:
 		for i in _gw:
 			var c := _cell_pos(i, j)
 			var open := 1
+			if World.coast_distance(c.x, c.y) > 36.0:
+				_grid[j * _gw + i] = 1       # well out at sea: every sample round it is deep (sea depth follows coast distance)
+				continue
 			for o: Vector2 in [Vector2.ZERO, Vector2(14, 0), Vector2(-14, 0), Vector2(0, 14), Vector2(0, -14)]:
 				if World.height_at(c.x + o.x, c.y + o.y) > -1.6:
 					open = 0
@@ -1348,9 +1439,49 @@ var astar_ms := 0.0
 func _astar(start: Vector2i, goal: Vector2i, offing := 0.0) -> Array:
 	astar_calls += 1
 	var t0 := Time.get_ticks_usec()
-	var r := _astar_impl(start, goal, offing)
+	var r := _astar_native(start, goal, offing)
 	astar_ms += (Time.get_ticks_usec() - t0) / 1000.0
 	return r
+
+
+## Stage 1.22: Godot's own AStarGrid2D (native code) over the routing grid — the GDScript search below took ~35 ms a
+## route on the bigger map. Two grids: plain, and one where water near the coast costs more (offshore routes).
+var _ag: AStarGrid2D
+var _ag_off: AStarGrid2D
+
+func _make_astar(offing: float) -> AStarGrid2D:
+	var ag := AStarGrid2D.new()
+	ag.region = Rect2i(0, 0, _gw, _gh)
+	ag.cell_size = Vector2(1, 1)
+	ag.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	ag.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	ag.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	ag.update()
+	for j in _gh:
+		var row := j * _gw
+		for i in _gw:
+			if _grid[row + i] == 0:
+				ag.set_point_solid(Vector2i(i, j), true)
+			elif offing > 0.0:
+				var w := 1.0 + offing * maxf(0.0, 1.0 - _coast[row + i] / OFFING_CELLS)
+				if w > 1.0001:
+					ag.set_point_weight_scale(Vector2i(i, j), w)
+	return ag
+
+
+func _astar_native(start: Vector2i, goal: Vector2i, offing: float) -> Array:
+	if offing > 0.0 and absf(offing - OFFING_WEIGHT) > 0.001:
+		return _astar_impl(start, goal, offing)
+	var ag: AStarGrid2D
+	if offing > 0.0:
+		if _ag_off == null: _ag_off = _make_astar(OFFING_WEIGHT)
+		ag = _ag_off
+	else:
+		if _ag == null: _ag = _make_astar(0.0)
+		ag = _ag
+	if not ag.is_in_boundsv(start) or not ag.is_in_boundsv(goal) or ag.is_point_solid(start) or ag.is_point_solid(goal):
+		return []
+	return Array(ag.get_id_path(start, goal))
 
 
 func _astar_impl(start: Vector2i, goal: Vector2i, offing := 0.0) -> Array:
@@ -1450,14 +1581,31 @@ func _clear_line(a: Vector2, b: Vector2) -> bool:
 
 
 func _smooth(pts: PackedVector2Array) -> PackedVector2Array:
+	# Stage 1.22: galloping search for the furthest point in clear sight (doubling, then halving), instead of
+	# trying every point back from the end — long northern routes made that the slowest part of starting up
 	var out := PackedVector2Array([pts[0]])
+	var last := pts.size() - 1
 	var i := 0
-	while i < pts.size() - 1:
-		var j := pts.size() - 1
-		while j > i + 1 and not _clear_line(pts[i], pts[j]):
-			j -= 1
-		out.append(pts[j])
-		i = j
+	while i < last:
+		var lo := i + 1
+		var hi := -1
+		var step := 2
+		while true:
+			var j := mini(i + step, last)
+			if _clear_line(pts[i], pts[j]):
+				lo = j
+				if j == last: break
+				step *= 2
+			else:
+				hi = j
+				break
+		if hi != -1:
+			while hi - lo > 1:
+				var mid := (lo + hi) / 2
+				if _clear_line(pts[i], pts[mid]): lo = mid
+				else: hi = mid
+		out.append(pts[lo])
+		i = lo
 	return out
 
 
@@ -2310,3 +2458,19 @@ func cargo_text(f: Dictionary) -> String:
 	for g in c:
 		parts.append("%s %d" % [Economy.good_name(g).to_lower(), int(c[g])])
 	return "laden with " + ", ".join(parts)
+
+
+## Where the player is (or, ashore, the town they are in): the centre of the finely simulated sea.
+func _focus() -> Vector2:
+	if player and is_instance_valid(player):
+		return Vector2(player.position.x, player.position.z)
+	var p := World.port_by_id(Game.port_id)
+	if not p.is_empty():
+		return Vector2(p.dock[0], p.dock[1])
+	return Vector2.ZERO
+
+
+## "north": the ports of the North (Brittany and above).
+func _in_region(p: Dictionary, region: String) -> bool:
+	var lat := World.latitude(float(p.dock[1]))
+	return lat > 46.5 if region == "north" else lat <= 46.5

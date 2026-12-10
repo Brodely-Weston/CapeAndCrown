@@ -16,5 +16,9 @@
  "orchil": {"name": "Orchil Dye", "base": 140, "icon": "🟣"},
  "coral": {"name": "Red Coral", "base": 180, "icon": "🪸"},
  "cloth": {"name": "Woolen Cloth", "base": 110, "icon": "🧵"},
- "silk": {"name": "Silk", "base": 200, "icon": "🎀"}
+ "silk": {"name": "Silk", "base": 200, "icon": "🎀"},
+ "tin": {"name": "Tin", "base": 95, "icon": "🪙"},
+ "timber": {"name": "Timber", "base": 35, "icon": "🪵"},
+ "furs": {"name": "Furs", "base": 230, "icon": "🦊"},
+ "beer": {"name": "Beer", "base": 30, "icon": "🍺"}
 }

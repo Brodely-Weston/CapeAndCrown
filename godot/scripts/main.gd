@@ -80,11 +80,13 @@ func _ready() -> void:
 		else:
 			hud.message("Out of %s! %d hand%s lost to %s." % [Economy.good_name(g).to_lower(), n, "" if n == 1 else "s", "hunger" if g == "food" else "thirst"]))
 	Economy.wages_paid.connect(_on_wages)
+	_parse_debug_args()
+	if _debug.has("port"):
+		Game.port_id = String(_debug.port)        # e.g. --port=london --docked: start at another port
 	var lisbon := World.port_by_id(Game.port_id)
 	if lisbon.is_empty():
 		lisbon = World.port_by_id("lisbon")
 	_current_port = lisbon
-	_parse_debug_args()
 	if _debug.has("ship"):
 		ship.configure(_debug.ship)
 	elif Game.ship_type != "":
@@ -535,27 +537,39 @@ func _make_clouds() -> void:
 	var sphere := SphereMesh.new()
 	sphere.radial_segments = 12
 	sphere.rings = 6
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = sphere
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1502
-	var xforms := []
 	var wr := World.terrain_rect()
-	for i in 420:
+	# Stage 1.22: the same density of clouds as before over the bigger map, in tiles that are only drawn near
+	# the camera (one multimesh over the whole world would be drawn whole every frame)
+	const TILE := 4000.0
+	var tiles := {}
+	var count := int(420.0 * (wr.z * wr.w) / (18750.0 * 14250.0))
+	for i in count:
 		var c := Vector3(rng.randf_range(wr.x, wr.x + wr.z), rng.randf_range(420, 620), rng.randf_range(wr.y, wr.y + wr.w))
+		var key := Vector2i(int(floor(c.x / TILE)), int(floor(c.z / TILE)))
+		if not tiles.has(key): tiles[key] = []
 		for j in rng.randi_range(4, 7):
 			var r := rng.randf_range(35, 75)
 			var b := Basis().scaled(Vector3(r * 1.5, r * 0.6, r))
-			xforms.append(Transform3D(b, c + Vector3((j - 3) * 55 + rng.randf_range(-15, 15), rng.randf_range(0, 18), rng.randf_range(-30, 30))))
-	mm.instance_count = xforms.size()
-	for k in xforms.size():
-		mm.set_instance_transform(k, xforms[k])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
+			tiles[key].append(Transform3D(b, c + Vector3((j - 3) * 55 + rng.randf_range(-15, 15), rng.randf_range(0, 18), rng.randf_range(-30, 30))))
+	for key: Vector2i in tiles:
+		var origin := Vector3((key.x + 0.5) * TILE, 0.0, (key.y + 0.5) * TILE)
+		var xforms: Array = tiles[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = sphere
+		mm.instance_count = xforms.size()
+		for k in xforms.size():
+			var t: Transform3D = xforms[k]
+			mm.set_instance_transform(k, Transform3D(t.basis, t.origin - origin))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.position = origin
+		mmi.visibility_range_end = 9000.0
+		add_child(mmi)
 	_cloud_mat = mat
 
 
