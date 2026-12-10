@@ -9,6 +9,7 @@ var crew_taken: Dictionary = {}  # "port:day" -> {crew type: hands signed on the
 var crew_mix: Dictionary = {}  # the player's crew by type (data/crew_types.json); empty = not set yet (a full complement)
 var wreck: Dictionary = {}     # the player's foundered ship, left where she sank: {type, pos, heading, port}
 var port_id := "lisbon"        # the port the player is in or last visited
+const START_CREW := 6
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
 var gold := 3000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
 var cargo: Dictionary = {}     # the player's hold: good id -> units (food and water may be part-eaten)
@@ -39,9 +40,9 @@ func total_minutes() -> float:
 
 ## A fresh game: the player's own state back to the start (the sea's traffic carries on as it is).
 func new_game() -> void:
-	ship_type = ""
+	ship_type = "barca"                       # Stage 1.28: an old barca bought with years of savings...
 	ship_hp = -1.0
-	crew_mix = {}
+	crew_mix = {"novice": START_CREW}         # ...and a handful of lads he grew up with
 	crew_taken = {}
 	wreck = {}
 	port_id = "lisbon"

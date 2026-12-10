@@ -3,6 +3,7 @@ extends Node3D
 ## the camera, riding the waves, sails set and braced to the wind (furled at anchor), flying its nation's colours,
 ## with a label over the leader when you come close. Ships far away are not drawn.
 
+var show_labels := true      # off during the prologue
 var DRAW_DIST := 2600.0       # from the view-distance setting (Settings.view("ships"))
 const ROPE_DIST := 350.0
 const LABEL_DIST := 420.0
@@ -65,7 +66,7 @@ func _process(delta: float) -> void:
 		if not _labels.has(f.id):
 			_labels[f.id] = _make_label()
 		var lbl: Label3D = _labels[f.id]
-		lbl.visible = lead.distance_to(cam2) < LABEL_DIST
+		lbl.visible = show_labels and lead.distance_to(cam2) < LABEL_DIST
 		if lbl.visible:
 			lbl.global_position = Vector3(lead.x, float(World.ships[f.ships[0].type].length) * 0.9 + 6.0, lead.y)
 			lbl.text = Merchants.describe(f)

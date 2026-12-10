@@ -57,7 +57,8 @@ func _process(delta: float) -> void:
 
 func _new_game() -> void:
 	Game.new_game()
-	Game.travel("res://scenes/town.tscn", "Lisbon, 1502…")
+	Game.arrival = "prologue"                 # the prologue film first (Esc skips it), then ashore in Lisbon
+	Game.travel("res://scenes/main.tscn", "Anno Domini 1502…")
 
 
 func _open_load() -> void:

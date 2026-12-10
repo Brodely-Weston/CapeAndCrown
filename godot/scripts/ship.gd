@@ -559,7 +559,7 @@ func jolt(push: Vector3, impact: float) -> void:
 	_jolt += Vector2(-push.dot(f) * k, push.dot(l) * k * 1.4)
 
 
-## Berth beside a port's pier, bow to seaward, sails furled.
+## Berth at a port (beside the pier, or off the quay), bow to seaward, sails furled.
 func dock_at_port(port: Dictionary) -> void:
 	var b: Dictionary = World.find_berth(port, length, beam)
 	heading = b.heading

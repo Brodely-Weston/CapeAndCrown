@@ -1,8 +1,8 @@
 extends Node3D
-## Builds each port town: stone quay along the shore, a wooden pier out to deep water (with collision),
+## Builds each port town: a quay along the shore (a wooden pier only where one belongs),
 ## warehouses, a street grid of houses (style by region), a church or minaret, fort towers with wall
 ## stretches, windmills on the hills, cargo on the quays and a glowing ring at the berth.
-## Port data gains computed fields: out, pier_end, berth_side (used by World.find_berth).
+## Port data gains computed fields: out, pier_end, berth_side, no_pier (used by World.find_berth).
 
 const STYLE := {
 	"Portugal": {"houses": ["House_A", "House_B", "House_C", "House_D"], "tints": [Color(1, 1, 1), Color(1, 0.94, 0.82), Color(0.98, 0.86, 0.78), Color(0.92, 0.95, 1.0), Color(1, 0.97, 0.88)]},
@@ -28,7 +28,56 @@ const STYLE := {
 ## Town size by the port's kind (data/ports.json): capitals, ordinary ports, fishing villages. "radius" overrides.
 const RADIUS := {"capital": 190.0, "port": 120.0, "village": 60.0}
 
+## Quay length either side of the pier (m) by kind (Portugal's smaller towns choose their own; villages have none).
+const QUAY_SPAN := {"capital": 105.0, "port": 45.0, "village": 0.0}
+
+## The capitals' harbours (Stage 1.29), drawn from what each looked like around 1500 (not to scale with the
+## walkable towns). Positions are metres along the shore from the pier (t), and lengths in metres.
+##   quay      [t0, t1, deck width, "stone" | "timber"]
+##   jetties   [[t, length, width, "stone" | "timber", bend], ...]   moles and landing stages
+##   cranes    [t, ...]          treadwheel cranes on the quay
+##   sheds     [t, count]        a row of shipyard or warehouse sheds behind the shore
+##   keep      [t, inland, scale]  a castle on the waterfront;  tower: [t, inland, scale, tint]
+##   islets    [[t, offshore, radius], ...]
+##   moored    [[type, nation, t], ...]   ships lying alongside the quay
+const HARBOURS := {
+	# the Ribeira: a long stone river quay before the palace, small stone landing piers, the royal shipyard sheds
+	"lisbon": {"quay": [-160.0, 160.0, 10.0, "stone"], "jetties": [[-80.0, 20.0, 7.0, "stone", 0.0], [70.0, 20.0, 7.0, "stone", 0.0]],
+		"sheds": [125.0, 3], "moored": [["nau", "Portugal", -40.0], ["caravelaRedonda", "Portugal", 38.0], ["barinel", "Portugal", -120.0], ["nau", "Portugal", 105.0]]},
+	# the Arenal: an open sand riverbank with timber landing stages, ships tied up along it; the Torre del Oro
+	"seville": {"quay": [-30.0, 30.0, 6.0, "timber"], "jetties": [[-125.0, 14.0, 4.0, "timber", 0.0], [-80.0, 14.0, 4.0, "timber", 0.0], [55.0, 14.0, 4.0, "timber", 0.0], [100.0, 14.0, 4.0, "timber", 0.0]],
+		"tower": [-150.0, 4.0, 1.5, Color(1.0, 0.84, 0.5)], "moored": [["nau", "Castile", -55.0], ["caravelaRedonda", "Castile", 78.0], ["nau", "Castile", 125.0]]},
+	# the Grau: an open beach, the long wooden pier of 1483, the shipyard sheds behind
+	"valencia": {"quay": [-20.0, 20.0, 6.0, "stone"], "sheds": [70.0, 3], "pier": true, "pier_extra": 5},
+	# an open beach where the new stone mole (begun 1477) reaches out to shelter shipping; the Drassanes yard
+	"barcelona": {"quay": [-45.0, 45.0, 8.0, "stone"], "jetties": [[-75.0, 110.0, 11.0, "stone", 0.55]], "sheds": [85.0, 4],
+		"moored": [["nau", "Aragon", -30.0]]},
+	"lagos": {"quay": [-55.0, 55.0, 7.0, "stone"]},
+	# ships sheltered behind the little islands off the town (the mole joining them came in 1529)
+	"algiers": {"quay": [-55.0, 55.0, 7.0, "stone"], "jetties": [[-45.0, 32.0, 8.0, "stone", 0.25]],
+		"islets": [[-70.0, 95.0, 16.0], [-10.0, 120.0, 13.0], [55.0, 105.0, 18.0]], "moored": [["galiot", "Tlemcen", 30.0]]},
+	# the legal quays below London Bridge: timber wharves with stairs and cranes; the Tower downstream
+	"london": {"quay": [-175.0, 175.0, 8.0, "timber"], "jetties": [[-135.0, 11.0, 5.0, "timber", 0.0], [-95.0, 11.0, 5.0, "timber", 0.0], [-55.0, 11.0, 5.0, "timber", 0.0], [95.0, 11.0, 5.0, "timber", 0.0]],
+		"cranes": [-115.0, 20.0, 125.0], "keep": [160.0, 30.0, 1.5], "moored": [["crayer", "England", -75.0], ["bark", "England", 55.0], ["balinger", "England", 150.0]]},
+	# Leith: the stone Shore along the river mouth, two short piers at the entrance
+	"edinburgh": {"quay": [-70.0, 70.0, 8.0, "stone"], "jetties": [[-75.0, 42.0, 8.0, "stone", 0.3], [75.0, 42.0, 8.0, "stone", -0.3]],
+		"moored": [["bark", "Scotland", -35.0]]},
+	# the Werf on the Scheldt: a stone river quay, the Steen castle at the water, the great crane
+	"antwerp": {"quay": [-160.0, 160.0, 10.0, "stone"], "cranes": [-55.0, 85.0], "keep": [-125.0, 10.0, 1.4],
+		"moored": [["nau", "Portugal", 35.0], ["hulk", "Hanse", -85.0], ["carraque", "Netherlands", 130.0]]},
+	# the Elbe front: timber quays, the harbour crane, hulks and cogs alongside
+	"hamburg": {"quay": [-125.0, 125.0, 8.0, "timber"], "cranes": [-40.0, 75.0], "jetties": [[105.0, 16.0, 5.0, "timber", 0.0]],
+		"moored": [["hulk", "Hanse", -85.0], ["cog", "Hanse", 25.0], ["hulk", "Hanse", 62.0]]},
+}
+
 var rings: Array = []
+var _g := {}                     # the town being built: its lanes, squares and mills, for the ground (Stage 1.30)
+## Towns whose main streets and squares were (partly) cobbled by 1500; elsewhere beaten earth.
+const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hamburg", "london"]
+var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
+var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}
+var _moored_t := 0.0
+const MOORED_NEAR := 1500.0
 var _sails: Array = []
 
 
@@ -58,11 +107,39 @@ func apply_view() -> void:
 
 
 func _process(delta: float) -> void:
+	_moored_t -= delta
+	if _moored_t <= 0.0:
+		_moored_t = 0.5
+		_update_moored()
 	var a := 0.35 + 0.25 * sin(World.time * 3.0)
 	for r in rings:
 		(r.material_override as StandardMaterial3D).albedo_color.a = a
 	for s in _sails:
 		s.rotate_object_local(Vector3(0, 0, 1), delta * 0.6)
+
+
+func _update_moored() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null: return
+	var c := Vector2(cam.global_position.x, cam.global_position.z)
+	var view := Settings.view("towns") + 400.0
+	var made := 0
+	for gr in _grounds:
+		if gr.node == null and made < 2 and c.distance_to(gr.at) < view:
+			var a: Array = gr.args
+			gr.node = TownGround.build(a[0], a[1], a[2], a[3])
+			add_child(gr.node)
+			made += 1
+	var built := 0
+	for m in _moored:
+		var near := c.distance_to(m.pos) < MOORED_NEAR
+		if near and m.node == null and built < 2:
+			m.node = Harbours.moored(m.type, m.nation, m.pos, m.heading, false)
+			add_child(m.node)
+			built += 1
+		elif not near and m.node != null and c.distance_to(m.pos) > MOORED_NEAR + 200.0:
+			(m.node as Node3D).queue_free()
+			m.node = null
 
 
 func _flat_ok(pos: Vector2, r: float, hmin := 1.4, hmax := 60.0) -> bool:
@@ -90,6 +167,7 @@ func _build_port(p: Dictionary) -> void:
 	var big: bool = p.big
 	var kind: String = p.get("kind", "capital" if big else "port")
 	var village := kind == "village"
+	_g = {"lanes": [], "squares": [], "mills": [], "front": []}
 
 	# shoreline point between town and dock
 	var shore := town
@@ -99,17 +177,27 @@ func _build_port(p: Dictionary) -> void:
 			shore = q
 			break
 
-	# pier (6 m segments) out to deep water, with collision
-	var seg := 6.0
-	var n_seg := clampi(int(ceil(shore.distance_to(dock) * 0.85 / seg)), 3 if village else 4, 12)
-	var pier_len := n_seg * seg
-	var pier_xf := []
-	for k in n_seg:
-		var c := shore + out * (k * seg + seg * 0.5 - 3.0)
-		pier_xf.append(Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, 0.0, c.y)))
-	add_child(Props.multimesh("Pier", pier_xf))
-	var pier_end := shore + out * (pier_len - 3.0)
-	World.add_obstacle(shore + out * (pier_len * 0.5 - 3.0), out, pier_len * 0.5 + 0.5, 3.2)
+	# a wooden pier only where one belongs (Stage 1.29b: Valencia's long pier of 1483); elsewhere ships berth on
+	# the open water just off the quay, and "pier_end" marks the quay front the berth is measured from
+	var has_pier: bool = HARBOURS.get(p.id, {}).get("pier", false)
+	var pier_end := shore
+	if has_pier:
+		var seg := 6.0
+		var n_seg := clampi(int(ceil(shore.distance_to(dock) * 0.85 / seg)), 3 if village else 4, 12)
+		n_seg += int(HARBOURS.get(p.id, {}).get("pier_extra", 0))
+		var pier_len := n_seg * seg
+		var pier_xf := []
+		for k in n_seg:
+			var c := shore + out * (k * seg + seg * 0.5 - 3.0)
+			pier_xf.append(Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, 0.0, c.y)))
+		add_child(Props.multimesh("Pier", pier_xf))
+		pier_end = shore + out * (pier_len - 3.0)
+		World.add_obstacle(shore + out * (pier_len * 0.5 - 3.0), out, pier_len * 0.5 + 0.5, 3.2)
+	else:
+		var front := Harbours._to_contour(shore, -1.5)
+		if front != Vector2.INF and front.distance_to(shore) < 40.0:
+			pier_end = front
+		p["no_pier"] = true
 
 	# berth side: whichever side of the pier has more open water
 	var open_l := 0
@@ -124,46 +212,54 @@ func _build_port(p: Dictionary) -> void:
 	p["pier_end"] = [pier_end.x, pier_end.y]
 	p["berth_side"] = 1 if open_l >= open_r else -1
 
-	# quay segments along the shoreline either side of the pier
-	var quay_xf := []
+	# the quay (Stage 1.29): one continuous wall traced along the shore itself, stone or timber by the town
 	var cargo_xf := []
 	var kind0: String = p.get("kind", "capital" if p.big else "port")
-	var quay_n := 6 if (kind0 == "capital" and p.id == "lisbon") or p.nation != "Portugal" else (0 if kind0 == "village" else 2 + rng.randi() % 3)
-	for k in range(-quay_n, quay_n + 1):
-		if absi(k) < 1:
-			continue
-		var base := shore + side * k * 10.0
-		var found := Vector2.INF
-		for m in range(-25, 26):
-			var q := base + out * m * 2.0
-			if World.height_at(q.x, q.y) < 0.3 and World.height_at(q.x - out.x * 4.0, q.y - out.y * 4.0) > 0.3:
-				found = q
-				break
-		if found == Vector2.INF:
-			continue
-		if World.height_at(found.x - out.x * 8.0, found.y - out.y * 8.0) > 6.0:
-			continue  # cliffs: no quay
-		var c := found - out * 2.0
-		quay_xf.append(Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, 0.0, c.y)))
-		World.add_obstacle(c, side, 5.0, 2.6)
-		if rng.randf() < 0.4:
-			var cc := c - out * 1.0 + side * rng.randf_range(-3, 3)
-			cargo_xf.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU), Vector3(cc.x, 1.6, cc.y)))
-	if not quay_xf.is_empty():
-		add_child(Props.multimesh("Quay", quay_xf))
+	var hb: Dictionary = HARBOURS.get(p.id, {})
+	var span: float = QUAY_SPAN.get(kind0, 40.0) if p.nation != "Portugal" or p.id == "lisbon" or kind0 == "capital" else (0.0 if kind0 == "village" else 30.0 + rng.randf() * 15.0)
+	var qspec: Array = hb.get("quay", [-span, span, 7.0, "stone"])
+	var runs: Array = []
+	if float(qspec[1]) > float(qspec[0]):
+		runs = Harbours.shore_runs(shore, side, float(qspec[0]), float(qspec[1]), 5.0)
+	var qstyle: Dictionary = Harbours.TIMBER if String(qspec[3]) == "timber" else Harbours.STONE
+	var quay_pts: Array = []
+	for run in runs:
+		add_child(Harbours.quay(run, float(qspec[2]), qstyle, String(qspec[3]) == "timber"))
+		for i in run.size():
+			var q: Vector2 = run[i][0]
+			var nr: Vector2 = run[i][1]
+			quay_pts.append([q, nr, run[i][2]])
+			if i % 3 == 1 and rng.randf() < 0.35:
+				var cc := q - nr * rng.randf_range(2.5, float(qspec[2]) - 1.5)
+				cargo_xf.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU), Vector3(cc.x, Harbours.TOP, cc.y)))
 	var pc := pier_end - out * 4.0 + side * 1.2
 	cargo_xf.append(Transform3D(Basis().rotated(Vector3.UP, face + 0.3), Vector3(pc.x, 1.6, pc.y)))
 	add_child(Props.multimesh("Cargo", cargo_xf))
 
-	var occupied := []  # [pos, radius]
+	# what's already built, bucketed by 20 m cells (a site checks only its neighbourhood); radii stay under 20 m
+	var occ := {}
+	var occupy := func(pos: Vector2, rad: float) -> void:
+		var k := Vector2i(floori(pos.x / 20.0), floori(pos.y / 20.0))
+		if not occ.has(k): occ[k] = []
+		occ[k].append([pos, rad])
 	var place := func(pos: Vector2, rad: float) -> bool:
-		for o in occupied:
-			if pos.distance_to(o[0]) < rad + o[1]:
-				return false
+		var cx := floori(pos.x / 20.0)
+		var cz := floori(pos.y / 20.0)
+		var reach := 1 + int(rad / 20.0)
+		for i in range(cx - reach - 1, cx + reach + 2):
+			for j in range(cz - reach - 1, cz + reach + 2):
+				for o in occ.get(Vector2i(i, j), []):
+					if pos.distance_to(o[0]) < rad + o[1]:
+						return false
 		if _dist_to_segment(pos, shore - out * 4.0, pier_end) < rad + 6.0:
 			return false
-		occupied.append([pos, rad])
+		occupy.call(pos, rad)
 		return true
+
+	for qp in quay_pts:
+		occupy.call((qp[0] as Vector2) - (qp[1] as Vector2) * float(qspec[2]) * 0.5, float(qspec[2]) * 0.5 + 1.0)
+	if not hb.is_empty():
+		_harbour_works(p, hb, shore, out, side, pier_end, quay_pts, rng, place, style)
 
 	if p.nation == "Portugal" and p.id != "lisbon":
 		_portuguese_town(p, shore, out, side, face, rng, place, style, pier_end)
@@ -183,6 +279,7 @@ func _build_port(p: Dictionary) -> void:
 			var c := shore - out * (55.0 + t * 8.0) + side * rng.randf_range(-20, 20)
 			if _flat_ok(c, 12.0) and place.call(c, 18.0):
 				add_child(Props.multimesh(landmark, [Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, World.height_at(c.x, c.y) - 0.4, c.y))]))
+				_g.squares.append([c + out * 17.0, 10.0 if not big else 13.0, "church"])
 				break
 
 		# fort towers flanking the harbour, with wall stretches running inland
@@ -204,32 +301,11 @@ func _build_port(p: Dictionary) -> void:
 		if not wall_xf.is_empty():
 			add_child(Props.multimesh("Wall", wall_xf))
 
-		# houses on a street grid facing the water
-		var houses := {}
-		var tints := {}
+		# houses along lanes (Stage 1.29): a street along the waterfront that follows the shore, lanes winding
+		# inland from it, and a ring street or two round the town, with houses fronting each, so no grid shows
 		var radius: float = p.get("radius", RADIUS.get(kind, 120.0))
 		var origin := shore - out * 26.0
-		var cell := 14.0
-		for gi in range(-int(radius / cell), int(radius / cell) + 1):
-			for gj in range(0, int(radius * 1.1 / cell)):
-				if gi % 4 == 0 or gj % 3 == 2:
-					continue  # streets
-				var c := origin + side * gi * cell - out * gj * cell + Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
-				var dist := c.distance_to(origin) / radius
-				if dist > 1.0 or rng.randf() < dist * dist * 0.7:
-					continue
-				if not _flat_ok(c, 6.0) or not place.call(c, 6.0):
-					continue
-				var name: String = style.houses[rng.randi() % style.houses.size()]
-				var rot := face + (PI if rng.randf() < 0.15 else 0.0) + rng.randf_range(-0.05, 0.05)
-				var sc := rng.randf_range(0.9, 1.1)
-				if not houses.has(name):
-					houses[name] = []
-					tints[name] = []
-				houses[name].append(Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3(sc, rng.randf_range(0.95, 1.08), sc)), Vector3(c.x, World.height_at(c.x, c.y) - 0.35, c.y)))
-				tints[name].append((style.tints[rng.randi() % style.tints.size()] as Color).srgb_to_linear())
-		for name in houses:
-			add_child(Props.multimesh(name, houses[name], tints[name]))
+		_lane_town(p, shore, out, side, radius, rng, place, style)
 
 		# windmills on high ground behind the town
 		var mills := 0
@@ -245,7 +321,10 @@ func _build_port(p: Dictionary) -> void:
 				sails.transform = xf * Props.local_transform("Windmill_Sails")
 				add_child(sails)
 				_sails.append(sails)
+				_g.mills.append(c)
 				mills += 1
+
+	_build_ground(p, shore, out, side, village, rng, quay_pts, float(qspec[2]))
 
 	# berth ring (where to press F)
 	var berth: Dictionary = World.find_berth(p, 18.0, 5.0)
@@ -363,6 +442,9 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 			dir = (best - prev).normalized()
 			pts.append(best)
 		lanes.append(pts)
+	for pts in lanes:
+		if (pts as Array).size() > 1:
+			_g.lanes.append([pts, 3.6 if L.get("strip", false) else 3.4, "lane"])
 	# provisional centre of the town: the middle of its lanes (landmarks are sited first, houses fill in after)
 	var centre := origin
 	var lane_n := 0
@@ -397,6 +479,7 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 		var c := site_near.call(centre, spread * 0.5, 9.0, false) as Vector2
 		if c != Vector2.INF and place.call(c, 14.0):
 			add.call("Church", _xf(c, World.height_at(c.x, c.y) - 0.5, face + rng.randf_range(-0.4, 0.4)))
+			_g.squares.append([c + out * 14.0, 9.0, "church"])
 	if L.get("chapel", false):
 		var c := site_near.call(centre - out * 20.0, spread * 0.7, 4.0, false) as Vector2
 		if c != Vector2.INF and place.call(c, 7.0):
@@ -540,6 +623,7 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 		sails.transform = xf * Props.local_transform("Windmill_Sails")
 		add_child(sails)
 		_sails.append(sails)
+		_g.mills.append(c)
 		mills += 1
 	# local trades: salt pans on the flats, boats hauled up the beach, terraced fields on the slopes, palms
 	var pans := 0
@@ -611,3 +695,259 @@ func _dist_to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var ab := b - a
 	var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 	return p.distance_to(a + ab * t)
+
+
+# ------------------------------------------------------------------ streets (Stage 1.29)
+## A town laid out along lanes rather than on a grid: a waterfront street that follows the shore, lanes winding
+## inland from it (bending with the ground), and ring streets round the town. Houses front the lanes, so they
+## turn with them; they thin out toward the edge of town.
+func _lane_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, radius: float, rng: RandomNumberGenerator,
+		place: Callable, style: Dictionary) -> void:
+	var inland := -out
+	var centre := shore - out * radius * 0.35
+	var lanes: Array = []
+	# the waterfront street: the contour some way inland of the shoreline
+	var front: Array = []
+	for run in Harbours.shore_runs(shore, side, -radius, radius, 9.0, 20.0):
+		var pts: Array = []
+		for e in run: pts.append(e[0])
+		lanes.append(pts)
+		front.append_array(pts)
+	if front.is_empty():
+		for t in range(-int(radius / 9.0), int(radius / 9.0) + 1):
+			front.append(shore + side * t * 9.0 - out * 20.0)
+		lanes.append(front.duplicate())
+	_g.front = lanes.duplicate()
+	# lanes winding inland from the waterfront, some branching off to the side
+	var n_lanes := 3 + int(radius / 30.0)
+	var trunks: Array = []
+	for k in n_lanes:
+		var start: Vector2 = front[clampi(int((float(k) + rng.randf_range(0.2, 0.8)) / n_lanes * front.size()), 0, front.size() - 1)]
+		var dir := inland.rotated(rng.randf_range(-0.3, 0.3) + (start - centre).dot(side) / radius * 0.45)
+		var pts := _walk(start, dir, shore, radius * rng.randf_range(0.75, 1.1), rng)
+		if pts.size() > 2:
+			lanes.append(pts)
+			trunks.append(pts)
+			_g.lanes.append([pts, 4.4, "main"])
+	for pts0 in trunks:
+		for b in rng.randi_range(1, 2):
+			var at_i := rng.randi_range(1, maxi(1, (pts0 as Array).size() - 2))
+			var q0: Vector2 = pts0[at_i]
+			var d0: Vector2 = ((pts0[mini(at_i + 1, pts0.size() - 1)] as Vector2) - (pts0[at_i - 1] as Vector2)).normalized()
+			var sgn := 1.0 if rng.randf() < 0.5 else -1.0
+			var br := _walk(q0, d0.rotated(sgn * rng.randf_range(0.9, 1.5)), shore, radius, rng, rng.randi_range(4, 9))
+			if br.size() > 2:
+				lanes.append(br)
+				_g.lanes.append([br, 3.2, "lane"])
+	# houses along both sides of every lane, facing it
+	var groups := {}
+	var tints := {}
+	var placed: Array = []
+	for pts in lanes:
+		for i in pts.size():
+			var q: Vector2 = pts[i]
+			var d: Vector2 = ((pts[mini(i + 1, pts.size() - 1)] as Vector2) - (pts[maxi(i - 1, 0)] as Vector2)).normalized()
+			if d == Vector2.ZERO: continue
+			var perp := Vector2(-d.y, d.x)
+			for sgn: float in [1.0, -1.0]:
+				var dd := q.distance_to(shore) / radius
+				if rng.randf() < 0.08 + dd * dd * 0.6: continue
+				if (perp * sgn).dot(out) > 0.6 and lanes[0] == pts: continue     # nothing on the water side of the front street
+				var c := q + perp * sgn * rng.randf_range(6.5, 8.5) + d * rng.randf_range(-2.0, 2.0)
+				if not _flat_ok(c, 6.0) or not place.call(c, 5.8): continue
+				var to_lane := q - c
+				_add_house(groups, tints, style, rng, c, atan2(to_lane.x, to_lane.y) + rng.randf_range(-0.07, 0.07))
+				placed.append(c)
+	# a few more in the backs, turned like their neighbours
+	var extra := int(placed.size() * 0.35)
+	for t in extra * 6:
+		if extra <= 0 or placed.is_empty(): break
+		var nb: Vector2 = placed[rng.randi() % placed.size()]
+		var c := nb + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * rng.randf_range(12.0, 16.0)
+		if c.distance_to(shore) > radius or (c - shore).dot(inland) < 24.0: continue
+		if not _flat_ok(c, 6.0) or not place.call(c, 5.8): continue
+		_add_house(groups, tints, style, rng, c, atan2((centre - c).x, (centre - c).y) + rng.randf_range(-0.5, 0.5))
+		placed.append(c)
+		extra -= 1
+	for name in groups:
+		add_child(Props.multimesh(name, groups[name], tints[name]))
+
+
+## A lane wandering from `start`, bending with the ground, up to `reach` from the shore (or `steps` steps).
+func _walk(start: Vector2, dir: Vector2, shore: Vector2, reach: float, rng: RandomNumberGenerator, steps := 30) -> Array:
+	var pts: Array = [start]
+	for step in steps:
+		var prev: Vector2 = pts[-1]
+		var best := Vector2.INF
+		var best_s := -INF
+		for turn: float in [-0.32, 0.0, 0.32]:
+			var d2 := dir.rotated(turn + rng.randf_range(-0.12, 0.12))
+			var q := prev + d2 * 10.0
+			var h := World.height_at(q.x, q.y)
+			if h < 1.2 or h > 70.0: continue
+			var sc := -absf(h - World.height_at(prev.x, prev.y)) * 0.6 - absf(turn) * 0.4 + rng.randf()
+			if sc > best_s:
+				best_s = sc
+				best = q
+		if best == Vector2.INF or best.distance_to(shore) > reach: break
+		dir = (best - prev).normalized()
+		pts.append(best)
+	return pts
+
+
+func _add_house(groups: Dictionary, tints: Dictionary, style: Dictionary, rng: RandomNumberGenerator, c: Vector2, rot: float) -> void:
+	var name: String = style.houses[rng.randi() % style.houses.size()]
+	var sc := rng.randf_range(0.9, 1.1)
+	if not groups.has(name):
+		groups[name] = []
+		tints[name] = []
+	groups[name].append(Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3(sc, rng.randf_range(0.95, 1.08), sc)), Vector3(c.x, World.height_at(c.x, c.y) - 0.35, c.y)))
+	tints[name].append((style.tints[rng.randi() % style.tints.size()] as Color).srgb_to_linear())
+
+
+# ------------------------------------------------------------------ the capitals' harbours (Stage 1.29)
+func _harbour_works(p: Dictionary, hb: Dictionary, shore: Vector2, out: Vector2, side: Vector2, pier_end: Vector2,
+		quay_pts: Array, rng: RandomNumberGenerator, place: Callable, style: Dictionary) -> void:
+	# a point on the shoreline (and its seaward normal) t metres along from the pier
+	var trace: Array = []
+	var at := func(t: float) -> Array:
+		var best: Array = []
+		var bd := INF
+		for qp in quay_pts:
+			var d := absf(float(qp[2]) - t)
+			if d < bd:
+				bd = d
+				best = qp
+		if bd < 8.0:
+			return best
+		# beyond the quay: the shore traced out once, far enough for every feature
+		if trace.is_empty():
+			for run in Harbours.shore_runs(shore, side, -200.0, 200.0, 5.0):
+				trace.append_array(run)
+		for e in trace:
+			if absf(float(e[2]) - t) < 4.0: return e
+		return []                     # no shore there (the coast turns away): the feature is left out
+	var clear_of_pier := func(c: Vector2, r: float) -> bool:
+		return _dist_to_segment(c, shore - out * 6.0, pier_end) > r
+	if OS.get_cmdline_user_args().has("--townlog"):
+		print("HARBOUR %s quay_pts=%d jetties=%d moored=%d" % [p.id, quay_pts.size(), hb.get("jetties", []).size(), hb.get("moored", []).size()])
+	for j in hb.get("jetties", []):
+		var e: Array = at.call(float(j[0]))
+		if e.is_empty(): continue
+		var st: Dictionary = Harbours.TIMBER if String(j[3]) == "timber" else Harbours.STONE
+		var res: Array = Harbours.jetty((e[0] as Vector2) - (e[1] as Vector2) * 2.0, e[1], float(j[1]) + 2.0, float(j[2]), st, float(j[4]) * signf(float(j[0])) * -1.0, String(j[3]) == "timber")
+		add_child(res[0])
+	for t in hb.get("cranes", []):
+		var e: Array = at.call(float(t))
+		if e.is_empty(): continue
+		var c: Vector2 = (e[0] as Vector2) - (e[1] as Vector2) * 2.6
+		if clear_of_pier.call(c, 8.0):
+			add_child(Harbours.crane(c, e[1]))
+	if hb.has("sheds"):
+		var sh: Array = hb.sheds
+		var xfs: Array = []
+		for k in int(sh[1]):
+			var e: Array = at.call(float(sh[0]) + k * 22.0)
+			if e.is_empty(): continue
+			var nr: Vector2 = e[1]
+			var c: Vector2 = (e[0] as Vector2) - nr * 20.0
+			if _flat_ok(c, 8.0, 0.8, 24.0) and place.call(c, 10.0):
+				xfs.append(Transform3D(Basis().rotated(Vector3.UP, atan2(nr.x, nr.y)), Vector3(c.x, World.height_at(c.x, c.y) - 0.3, c.y)))
+		if not xfs.is_empty():
+			add_child(Props.multimesh(String(style.get("warehouse", "Warehouse")), xfs, [], true))
+	if hb.has("keep"):
+		var k: Array = hb.keep
+		var e: Array = at.call(float(k[0]))
+		var c: Vector2 = (e[0] as Vector2) - (e[1] as Vector2) * float(k[1]) if not e.is_empty() else Vector2.INF
+		if c != Vector2.INF and place.call(c, 12.0):
+			var s := float(k[2])
+			add_child(Props.multimesh("Castle_Keep", [Transform3D(Basis().rotated(Vector3.UP, atan2((e[1] as Vector2).x, (e[1] as Vector2).y)).scaled(Vector3(s, s, s)), Vector3(c.x, maxf(World.height_at(c.x, c.y), 1.0) - 0.6, c.y))]))
+	if hb.has("tower"):
+		var k: Array = hb.tower
+		var e: Array = at.call(float(k[0]))
+		var c: Vector2 = (e[0] as Vector2) - (e[1] as Vector2) * float(k[1]) if not e.is_empty() else Vector2.INF
+		if c != Vector2.INF and place.call(c, 8.0):
+			var s := float(k[2])
+			add_child(Props.multimesh("Tower", [Transform3D(Basis().scaled(Vector3(s, s * 1.3, s)), Vector3(c.x, maxf(World.height_at(c.x, c.y), 1.0) - 0.6, c.y))], [(k[3] as Color).srgb_to_linear()]))
+	if hb.has("islets"):
+		var xfs: Array = []
+		for il in hb.islets:
+			var e: Array = at.call(float(il[0]))
+			if e.is_empty(): continue
+			var c: Vector2 = (e[0] as Vector2) + (e[1] as Vector2) * float(il[1])
+			xfs.append_array(Harbours.islet(c, float(il[2]), rng))
+		if not xfs.is_empty():
+			add_child(Props.multimesh("Rock_B", xfs, [], true))
+	for m in hb.get("moored", []):
+		var e: Array = at.call(float(m[2]))
+		if e.is_empty(): continue
+		var nr: Vector2 = e[1]
+		var stt: Dictionary = World.ships[m[0]]
+		var c: Vector2 = (e[0] as Vector2) + nr * (3.0 + float(stt.beam) * 0.75)
+		if OS.get_cmdline_user_args().has("--townlog"):
+			print("  moored %s at t=%s h=%.1f pier_clear=%s" % [m[0], m[2], World.height_at(c.x, c.y), clear_of_pier.call(c, float(stt.length) * 0.5 + 10.0)])
+		if not clear_of_pier.call(c, float(stt.length) * 0.5 + 10.0): continue
+		if World.height_at(c.x, c.y) > -0.5: continue
+		var tan := Vector2(-nr.y, nr.x)
+		var hdg := atan2(-tan.x, -tan.y)
+		# built only when the camera comes near (a ship model is costly); the berth is kept clear meanwhile
+		World.add_obstacle(c, Vector2(-sin(hdg), -cos(hdg)), float(stt.length) * 0.5, float(stt.beam) * 0.5 + 0.5)
+		_moored.append({"type": m[0], "nation": m[1], "pos": c, "heading": hdg, "node": null})
+
+
+# ------------------------------------------------------------------ the town's ground (Stage 1.30)
+## Worn earth under the town, its lanes and streets (cobbled where the town paved them), a market square by the
+## harbour, church squares, a road out into the country and tracks to the windmills.
+func _build_ground(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, village: bool, rng: RandomNumberGenerator,
+		quay_pts: Array, quay_w: float) -> void:
+	var kind: String = p.get("kind", "port")
+	var radius: float = p.get("radius", RADIUS.get(kind, 120.0))
+	if p.nation == "Portugal" and p.id != "lisbon":
+		radius = float(PT_LAYOUTS.get(p.id, {"spread": 50.0}).spread) * 1.1
+	var paved: bool = p.id in PAVED
+	var pave_main := 1.0 if paved else 0.0
+	var lanes: Array = []
+	for f in _g.front:
+		if (f as Array).size() > 1:
+			lanes.append([f, 6.0 if kind == "capital" else 4.8, pave_main])
+	for ln in _g.lanes:
+		lanes.append([ln[0], ln[1], pave_main if ln[2] == "main" else (0.6 if paved and kind == "capital" else 0.0)])
+	var squares: Array = []
+	# the market square behind the quay, at the heart of the waterfront
+	var mc := shore - out * (quay_w + (24.0 if kind == "capital" else 14.0))
+	if not quay_pts.is_empty() or not village:
+		squares.append([mc, 22.0 if kind == "capital" else (13.0 if not village else 9.0), 1.0 if paved else 0.0])
+	if p.id == "lisbon":
+		squares.append([shore - out * (quay_w + 30.0) + side * 45.0, 30.0, 1.0])      # the Terreiro by the palace
+	for sq in _g.squares:
+		squares.append([sq[0], sq[1], 1.0 if paved else 0.0])
+	# a road out into the country, from the far end of the longest lane
+	var longest: Array = []
+	for ln in lanes:
+		if (ln[0] as Array).size() > longest.size(): longest = ln[0]
+	if longest.size() > 2:
+		var a: Vector2 = longest[-1]
+		var d: Vector2 = (a - (longest[-2] as Vector2)).normalized()
+		var road := _walk(a, d, shore, radius + rng.randf_range(160.0, 280.0), rng, 34)
+		if road.size() > 2: lanes.append([road, 3.0, 0.0])
+	# tracks to the windmills from the nearest lane
+	for m in _g.mills:
+		var best := Vector2.INF
+		var bd := INF
+		for ln in lanes:
+			for q in ln[0]:
+				var dd := (q as Vector2).distance_to(m)
+				if dd < bd:
+					bd = dd
+					best = q
+		if best != Vector2.INF and bd < 320.0:
+			var pts: Array = []
+			var n := maxi(2, int(bd / 8.0))
+			for k in n + 1:
+				var q := best.lerp(m, float(k) / n)
+				q += Vector2(-(m - best).y, (m - best).x).normalized() * sin(float(k) / n * PI) * bd * 0.08
+				pts.append(q)
+			lanes.append([pts, 2.2, 0.0])
+	var north := World.latitude(shore.y) > 46.5
+	# built when the camera first comes near (a few hundred ms for all 53 towns at once otherwise)
+	_grounds.append({"at": shore, "args": [lanes, squares, [shore - out * radius * 0.45, radius * (0.75 if village else 0.95)], north], "node": null})

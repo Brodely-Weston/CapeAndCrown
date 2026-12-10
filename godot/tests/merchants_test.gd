@@ -14,6 +14,15 @@ func _initialize() -> void:
 	print("fleets ", M.fleets.size(), " kinds ", kinds, " sizes ", sizes)
 	var hits: Array = []
 	M.collision.connect(func(a, b, closing, da, db, pl): hits.append([a, b, closing, da, db]))
+	var where := {}
+	M.impact.connect(func(at, _n, _c, _pl):
+		var best := ""
+		var bd := INF
+		for pp in root.get_node("World").ports:
+			var d: float = at.distance_to(Vector2(pp.dock[0], pp.dock[1]))
+			if d < bd: bd = d; best = pp.id
+		var key: String = best if bd < 600.0 else "open sea"
+		where[key] = where.get(key, 0) + 1)
 	var aground := 0
 	var land_by := {}
 	var overlaps := 0
@@ -41,6 +50,7 @@ func _initialize() -> void:
 	for f in M.fleets: detours += int(f.detours)
 	print("after 3600 s: arrivals %d, routes %d, collisions %d, sunk %d, detours %d, samples over land %d, overlapping hulls %d (sim %.2f ms/step)" % [M.arrivals, routes.size(), M.collisions, M.sunk, detours, aground, overlaps, float(ms) / 7200.0])
 	print("collisions by kind: ", M.collision_log)
+	print("collisions where: ", where)
 	print("over land by: ", land_by)
 	var dets := {}
 	for f in M.fleets: dets[f.get("role", "trade")] = dets.get(f.get("role", "trade"), 0) + int(f.detours)

@@ -369,7 +369,7 @@ func _remove_paid_hands(mix: Dictionary, n: int) -> Dictionary:
 func new_game() -> void:
 	Game.gold = START_GOLD
 	Game.arrears = 0.0
-	var crew := float(World.ships.barca.crew_max)
+	var crew := float(CrewTypes.count(Game.crew_mix)) if not Game.crew_mix.is_empty() else float(World.ships.barca.crew_max)
 	var units := ceilf(crew * START_SUPPLY_DAYS / RATIONS)
 	Game.cargo = {"food": units, "water": units}
 	reset_stocks()

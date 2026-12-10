@@ -29,13 +29,17 @@ var _veg := -1.0
 var gunfx: CombatFX
 var _hit_msg_t := 0.0
 var _wreck_node: Node3D
+var cine_focus = null           # Vector3 while the prologue's camera is away from the ship: terrain and weather follow it
+var prologue: CanvasLayer
 
 
 func _ready() -> void:
 	_setup_input()
 	_env = $WorldEnvironment.environment
 	_make_clouds()
+	var _tb := Time.get_ticks_msec()
 	towns.build()
+	if OS.has_environment("TW_PROFILE"): print("PROFILE towns %d ms" % (Time.get_ticks_msec() - _tb))
 	hud.ship = ship
 	ship.ran_aground.connect(func(): hud.message("Ran aground! The hull grinds against the shallows."))
 	port_screen.ship = ship
@@ -122,6 +126,8 @@ func _ready() -> void:
 			ship.toggle_oars()
 	elif Game.arrival == "load" and not Game.pending_load.is_empty():
 		_restore(Game.pending_load)
+	elif Game.arrival == "prologue" or _debug.has("prologue"):
+		_play_prologue()
 	elif Game.arrival == "from_town" or _debug.has("docked"):
 		port_screen.open(lisbon, ship.type_id)
 		hud.message("Back aboard, Captain.")
@@ -131,6 +137,22 @@ func _ready() -> void:
 	Game.arrival = "at_sea"
 	Game.pending_load = {}
 	_apply_settings()
+
+
+## A new game's prologue film (scripts/prologue.gd), then ashore in Lisbon where the game begins.
+func _play_prologue() -> void:
+	prologue = preload("res://scripts/prologue.gd").new()
+	prologue.main = self
+	prologue.cam = rig.cam
+	add_child(prologue)
+	if _debug.has("pshot"):
+		prologue._i = int(_debug.pshot) - 1
+	prologue.finished.connect(func():
+		if _debug.has("prologue") and _debug.has("quitat"):
+			return
+		Game.arrival = "start"
+		Game.travel("res://scenes/town.tscn", "Lisbon, 1502…"))
+	prologue.start()
 
 
 ## New game: lying a couple of hundred metres off the port, sails furled, bow toward the berth.
@@ -209,14 +231,15 @@ func _process(delta: float) -> void:
 	elif not _debug.has("steer"):
 		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
-	Weather.focus = Vector2(ship.position.x, ship.position.z)
+	var centre: Vector3 = ship.position if cine_focus == null else cine_focus
+	Weather.focus = Vector2(centre.x, centre.z)
 	World.storm = Weather.sea_state(Weather.local)
 	_update_sky(delta)
 	ocean.follow(cam.global_position, sun.global_transform.basis.z)
 	_stream_t -= delta
 	if _stream_t <= 0.0:
 		_stream_t = 0.4
-		terrain.update_around(ship.position)
+		terrain.update_around(centre)
 	# camera shake after a crash
 	_shake = maxf(0.0, _shake - delta * 1.8)
 	cam.h_offset = randf_range(-1.0, 1.0) * _shake * _shake * 1.2
@@ -598,6 +621,23 @@ func _parse_debug_args() -> void:
 
 
 func _debug_tick() -> void:
+	if _debug.has("lookport"):
+		# --lookport=id,yaw,pitch,dist[,along]: a fixed camera on a port's waterfront (yaw 0 = from the sea)
+		var v: PackedStringArray = String(_debug.lookport).split(",")
+		var pp := World.port_by_id(v[0])
+		var tn := Vector2(pp.town[0], pp.town[1])
+		var dk := Vector2(pp.dock[0], pp.dock[1])
+		var o := (dk - tn).normalized()
+		var f2 := tn.lerp(dk, 0.5) + Vector2(-o.y, o.x) * (float(v[4]) if v.size() > 4 else 0.0)
+		var yaw := deg_to_rad(float(v[1]))
+		var pitch := deg_to_rad(float(v[2]))
+		var dir2 := o.rotated(yaw)
+		var f3 := Vector3(f2.x, 2.0, f2.y)
+		rig.set_process(false)
+		cine_focus = f3
+		rig.cam.global_position = f3 + Vector3(dir2.x * cos(pitch), sin(pitch), dir2.y * cos(pitch)) * float(v[3])
+		rig.cam.look_at(f3, Vector3.UP)
+		if _frame == 2: terrain.update_around(f3, true)
 	if _debug.has("porttab") and _frame == 3:
 		# e.g. --porttab=1 (market) after buying a little, to show a laden hold
 		if _debug.has("buysome"):

@@ -28,23 +28,54 @@ W, H = int((X1 - X0) / CELL) + 1, int((Z1 - Z0) / CELL) + 1
 xs = X0 + np.arange(W) * CELL; zs = Z0 + np.arange(H) * CELL
 GX, GZ = np.meshgrid(xs, zs)
 
-# ---- signed distance to coastlines (positive inland)
-dist = np.full(GX.shape, 1e9); inside = np.zeros(GX.shape, bool); islands = []
+# ---- coastline smoothing (Stage 1.29): the polygons in land.json are coarse, with straight runs several km long.
+# Corners are rounded off by Chaikin corner-cutting (each cut at most CUT_MAX from the corner, so big shapes keep
+# their character), and later the shore is given a gentle natural wander (see COAST_WANDER) away from the ports.
+CHAIKIN = 3
+CUT_MAX = 260.0
+def chaikin(P):
+    for _ in range(CHAIKIN):
+        Q = []
+        n = len(P)
+        for i in range(n):
+            a, b = P[i], P[(i + 1) % n]
+            d = b - a; L = np.hypot(*d) + 1e-9
+            c = min(0.25, CUT_MAX / L)
+            Q.append(a + d * c); Q.append(b - d * c)
+        P = np.array(Q)
+    return P
+
+# ---- signed distance to coastlines (positive inland). Each segment only touches the cells within MARGIN of it.
+from matplotlib.path import Path as MPath
+MARGIN = 2600.0
+dist = np.full(GX.shape, 1e9); inside = np.zeros(GX.shape, bool); islands = []; small = []
+def win(x0, z0, x1, z1):
+    j0 = max(0, int((x0 - X0) / CELL)); j1 = min(W, int((x1 - X0) / CELL) + 2)
+    i0 = max(0, int((z0 - Z0) / CELL)); i1 = min(H, int((z1 - Z0) / CELL) + 2)
+    return slice(i0, i1), slice(j0, j1)
 for poly in LAND['land']:
-    P = np.array(poly['pts'], float) * SCALE; n = len(P)
-    x0, z0 = P.min(0) - 600; x1, z1 = P.max(0) + 600
-    m = (GX > x0) & (GX < x1) & (GZ > z0) & (GZ < z1)
-    if not m.any(): continue
-    px, pz = GX[m], GZ[m]; d = np.full(px.shape, 1e9); ins = np.zeros(px.shape, bool)
+    P = chaikin(np.array(poly['pts'], float) * SCALE); n = len(P)
+    bx0, bz0 = P.min(0) - MARGIN; bx1, bz1 = P.max(0) + MARGIN
+    si, sj = win(bx0, bz0, bx1, bz1)
+    if si.start >= si.stop or sj.start >= sj.stop: continue
+    d = np.full((si.stop - si.start, sj.stop - sj.start), 1e9)
+    gx, gz = GX[si, sj], GZ[si, sj]
     for i in range(n):
         ax, az = P[i]; bx, bz = P[(i + 1) % n]
+        ti, tj = win(min(ax, bx) - MARGIN, min(az, bz) - MARGIN, max(ax, bx) + MARGIN, max(az, bz) + MARGIN)
+        li = slice(max(0, ti.start - si.start), max(0, ti.stop - si.start)); lj = slice(max(0, tj.start - sj.start), max(0, tj.stop - sj.start))
+        px, pz = gx[li, lj], gz[li, lj]
+        if px.size == 0: continue
         dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz + 1e-9
         t = np.clip(((px - ax) * dx + (pz - az) * dz) / L2, 0, 1)
-        d = np.minimum(d, np.hypot(px - (ax + t * dx), pz - (az + t * dz)))
-        cond = ((az > pz) != (bz > pz)) & (px < (bx - ax) * (pz - az) / (dz + 1e-12) + ax)
-        ins ^= cond
-    dist[m] = np.minimum(dist[m], d); inside[m] |= ins
-    if poly['name'] not in LAND.get('mainlands', ['Europe', 'Africa']): islands.append((m, np.where(ins, d, 0.0)))
+        d[li, lj] = np.minimum(d[li, lj], np.hypot(px - (ax + t * dx), pz - (az + t * dz)))
+    ins = MPath(P).contains_points(np.stack([gx.ravel(), gz.ravel()], 1)).reshape(gx.shape)
+    dist[si, sj] = np.minimum(dist[si, sj], d); inside[si, sj] |= ins
+    if poly['name'] not in LAND.get('mainlands', ['Europe', 'Africa']):
+        dm = np.where(ins, d, 0.0)
+        islands.append(((si, sj), dm))
+        small.append(((si, sj), float(dm.max())))
+dist = np.minimum(dist, 4000.0)
 sd = np.where(inside, dist, -dist)
 print('land fraction', inside.mean(), 'dist range', dist.min(), np.median(dist))
 
@@ -59,6 +90,22 @@ def fbm(x, z, oct=5, seed=1):
     for o in range(oct): t += a * vnoise(x * f, z * f, seed + o); norm += a; a *= 0.5; f *= 2.03
     return t / norm
 
+# coastline wander (Stage 1.29): long, gentle bays and headlands plus a finer ripple, so no shore runs dead straight.
+# Faded out round every port (the towns, quays and docks are laid out on the shore as it was) and scaled down on
+# small islands (a 200 m wander would swallow Porto Santo).
+COAST_WANDER = (95.0, 30.0)       # metres: broad, fine
+wander = (fbm(GX / 1150, GZ / 1150, 3, 41) - 0.5) * 2 * COAST_WANDER[0] + (fbm(GX / 360, GZ / 360, 3, 57) - 0.5) * 2 * COAST_WANDER[1]
+keep = np.ones(GX.shape)
+for p in json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json'))):
+    cx, cz = (p['lon'] + 20) * K, -(p['lat'] - 36) * K
+    si, sj = win(cx - 1700, cz - 1700, cx + 1700, cz + 1700)
+    dd = np.hypot(GX[si, sj] - cx, GZ[si, sj] - cz)
+    u = np.clip((dd - 650) / 900, 0, 1); keep[si, sj] = np.minimum(keep[si, sj], u * u * (3 - 2 * u))
+for (si, sj), size in small:
+    keep[si, sj] = np.minimum(keep[si, sj], np.clip(size / 700.0, 0.15, 1.0))
+sd = sd + wander * keep
+print('coast wander: max', float(np.abs(wander).max()))
+
 n1 = fbm(GX / 650, GZ / 650, 5, 3)          # mountains
 n2 = fbm(GX / 140, GZ / 140, 3, 11)         # local relief
 n3 = fbm(GX / 300, GZ / 300, 3, 21)         # beach width variety
@@ -72,10 +119,10 @@ h_l += ramp ** 1.3 * (10 + 26 * n2[land])                                       
 h_l += np.clip((s - 150) / 700, 0, 1) ** 1.5 * (np.maximum(0, n1[land] - 0.35) * 380)  # inland mountains
 hgt[land] = h_l
 # islands: volcanic profile so small islands still rise well above the sea
-for m, d in islands:
+for (si, sj), d in islands:
     # height from the island's size at scale 1 (a bigger map shouldn't make the islands proportionally taller)
-    k = d / max(1.0, d.max()); add = np.zeros(GX.shape); add[m] = (40 + 1.2 * d.max() / SCALE * 1.4) * k ** 1.1 * (0.75 + 0.5 * n2[m])
-    hgt += add
+    k = d / max(1.0, d.max())
+    hgt[si, sj] += (40 + 1.2 * d.max() / SCALE * 1.4) * k ** 1.1 * (0.75 + 0.5 * n2[si, sj])
 
 # Mount Teide (Tenerife) and the Rock of Gibraltar as landmark peaks
 def bump(lon, lat, r, peak):

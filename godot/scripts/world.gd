@@ -28,6 +28,8 @@ var ships: Dictionary = {}
 var ship_classes: Dictionary = {}   # adventure / cargo / combat / courier (data/ship_classes.json)
 var wind_base := 0.0
 var obstacles: Array = []              # harbour structures: {c: Vector2, ax: Vector2, he: Vector2}
+var _ob_grid: Dictionary = {}          # Stage 1.29: Vector2i bucket (OB_CELL m) -> the obstacles touching it
+const OB_CELL := 120.0
 
 
 func _ready() -> void:
@@ -100,7 +102,7 @@ func is_blocked(x: float, z: float) -> bool:
 	if height_at(x, z) > -1.2:
 		return true
 	var p := Vector2(x, z)
-	for o in obstacles:
+	for o in _ob_grid.get(Vector2i(floori(x / OB_CELL), floori(z / OB_CELL)), []):
 		var d: Vector2 = p - o.c
 		var ax: Vector2 = o.ax
 		if absf(d.dot(ax)) <= o.he.x and absf(d.dot(Vector2(-ax.y, ax.x))) <= o.he.y:
@@ -110,7 +112,14 @@ func is_blocked(x: float, z: float) -> bool:
 
 ## Register an oriented rectangle (centre, axis direction, half extents along axis / across).
 func add_obstacle(center: Vector2, axis: Vector2, half_along: float, half_across: float) -> void:
-	obstacles.append({"c": center, "ax": axis.normalized(), "he": Vector2(half_along, half_across)})
+	var o := {"c": center, "ax": axis.normalized(), "he": Vector2(half_along, half_across)}
+	obstacles.append(o)
+	var r := Vector2(half_along, half_across).length()
+	for i in range(floori((center.x - r) / OB_CELL), floori((center.x + r) / OB_CELL) + 1):
+		for j in range(floori((center.y - r) / OB_CELL), floori((center.y + r) / OB_CELL) + 1):
+			var k := Vector2i(i, j)
+			if not _ob_grid.has(k): _ob_grid[k] = []
+			_ob_grid[k].append(o)
 
 
 ## Sample points around a hull footprint (heading convention: forward = (-sin h, -cos h)).
@@ -201,11 +210,21 @@ func port_by_id(id: String) -> Dictionary:
 	return {}
 
 
-## Find a clear berth beside a port's pier for a hull of the given size. Returns {pos, heading}.
+## Find a clear berth for a hull of the given size: beside the pier where there is one, else just off the quay.
+## Returns {pos, heading}.
 func find_berth(port: Dictionary, length: float, beam: float) -> Dictionary:
 	var out := Vector2(port.out[0], port.out[1])
 	var side := Vector2(-out.y, out.x) * float(port.berth_side)
 	var heading := atan2(-out.x, -out.y)
+	if port.get("no_pier", false):
+		# no pier: lie in the open water off the quay front, bow to seaward
+		var front := Vector2(port.pier_end[0], port.pier_end[1])
+		var across := Vector2(-out.y, out.x)
+		for step in 50:
+			for lateral: float in [0.0, 8.0, -8.0, 16.0, -16.0]:
+				var q := front + out * (length * 0.5 + 5.0 + step * 3.0) + across * lateral
+				if not hull_blocked(q, heading, length + 2.0, beam + 1.0):
+					return {"pos": q, "heading": heading}
 	var base := Vector2(port.pier_end[0], port.pier_end[1]) - out * length * 0.35
 	for step in 40:
 		for lateral: float in [0.0, 3.0, 6.0, 10.0]:

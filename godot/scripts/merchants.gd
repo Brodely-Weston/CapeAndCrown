@@ -2499,7 +2499,10 @@ func cargo_text(f: Dictionary) -> String:
 
 
 ## Where the player is (or, ashore, the town they are in): the centre of the finely simulated sea.
+var cine_focus := Vector2.INF     # the prologue's camera (Stage 1.28): the sea is simulated finely there instead
 func _focus() -> Vector2:
+	if cine_focus != Vector2.INF:
+		return cine_focus
 	if player and is_instance_valid(player):
 		return Vector2(player.position.x, player.position.z)
 	var p := World.port_by_id(Game.port_id)
