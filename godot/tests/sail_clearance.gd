@@ -4,7 +4,7 @@ extends SceneTree
 ##  - masts/tops/bowsprit: how far canvas or yard would reach into one (negative = would clip without the shader's push)
 ##  - shrouds/stays: how many points the shader has to push clear
 ##   godot --headless -s tests/sail_clearance.gd
-const TYPES := ["barca", "bergantim", "lightCaravel", "barinel", "caravelaRedonda", "fusta", "nau", "galleon", "galley"]
+const TYPES := ["barca", "bergantim", "lightCaravel", "barinel", "caravelaRedonda", "fusta", "nau", "galleon", "galley", "crayer", "balinger", "bark", "greatShip"]
 
 func _initialize() -> void:
 	await process_frame

@@ -143,6 +143,22 @@ const BACKUP_RESET := 900.0       # quiet seconds after which a new alarm may dr
 
 const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile": "Castilian", "Aragon": "Aragonese", "Morocco": "Moroccan", "Tlemcen": "Zayyanid",
 	"England": "English", "Scotland": "Scottish", "Netherlands": "Netherlandish", "France": "French", "Hanse": "Hanseatic", "Denmark": "Danish"}
+## Stage 1.24: nations with their own ship types sail them in place of the Iberian ones (merchantmen, patrols and
+## harbour reinforcements). [trade, war] replacement for each Iberian type.
+const LOCAL_SHIPS := {
+	"England": {"barca": ["crayer", "balinger"], "barinel": ["crayer", "balinger"], "lightCaravel": ["bark", "bark"],
+		"caravelaRedonda": ["bark", "bark"], "nau": ["bark", "greatShip"], "fusta": ["balinger", "balinger"],
+		"galley": ["greatShip", "greatShip"], "bergantim": ["balinger", "balinger"]},
+}
+
+
+func local_type(type_id: String, nation: String, war := false) -> String:
+	var m: Dictionary = LOCAL_SHIPS.get(nation, {})
+	if not m.has(type_id):
+		return type_id
+	var t: String = m[type_id][1 if war else 0]
+	return t if World.ships.has(t) else type_id
+
 const LOD_DIST := 3500.0           # fleets further than this from the player are simulated coarsely...
 const LOD_STEP := 0.25             # ...a step every quarter second (the tests run at half-second steps anyway)
 
@@ -229,8 +245,9 @@ func _pick_kind() -> String:
 func _make_fleet(kind: String, route: Array, n: int) -> Dictionary:
 	var K: Dictionary = KINDS[kind]
 	var types: Array = []
+	var nation: String = World.port_by_id(route[0]).nation
 	for i in n:
-		types.append(K.ships[_rng.randi() % K.ships.size()])
+		types.append(local_type(K.ships[_rng.randi() % K.ships.size()], nation))
 	# the biggest hull leads
 	types.sort_custom(func(a: String, b: String) -> bool: return float(World.ships[a].tons) > float(World.ships[b].tons))
 	var ships: Array = []
@@ -2144,7 +2161,8 @@ func _new_patrol(pid: String, kind := "", reinforce := false) -> Dictionary:
 				break
 	var K: Dictionary = PATROL_KINDS[kind] if PATROL_KINDS.has(kind) else BACKUP_KINDS[kind]
 	var ships: Array = []
-	for t in K.ships:
+	for t0 in K.ships:
+		var t := local_type(t0, p.nation, true)
 		var sh := _new_ship(t)
 		sh.crew = roundf(float(World.ships[t].crew_max) * _rng.randf_range(0.8, 1.0))
 		sh.mix = CrewTypes.make_mix(int(sh.crew), "patrol", _rng)

@@ -147,8 +147,9 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 			mat = mat.duplicate()
 			sm.set_surface_override_material(0, mat)
 			mat.set_shader_parameter("billow_axis", Vector3(0, 0, -1) if square else Vector3(1, 0, 0))
-			if nation != "Portugal":
-				# plain canvas: the Cross of the Order of Christ is for Portuguese sails only
+			if nation != "Portugal" and not (nation == "England" and String(World.ships[type_id].get("origin", "")) == "England"):
+				# plain canvas: the Cross of the Order of Christ is for Portuguese sails only (English-built ships
+				# under English colours keep their cross of St George)
 				mat.set_shader_parameter("use_texture", false)
 				mat.set_shader_parameter("albedo", Color(0.93, 0.89, 0.80))
 		var off_node := piv.find_child("SideOffset_" + n, false, false) as Node3D

@@ -380,4 +380,20 @@ tools/            content generators (Blender model script, terrain builder)
     painted board houses under turf or slate. Northern towns get a gothic stone church with a spire (a brick
     church with a lantern spire in the Low Countries and the Hanse) and a brick warehouse instead of the Iberian
     ones. Low islands (Texel, Funen, Zealand, Anglesey, Orkney) are now rolling ground rather than cones.
+  - **1.24 — English ships:** four new hulls from the same generator (tools/blender/build_ships.py), with Tudor
+    green-and-white upper works and the red cross of St George on their sails:
+    *Crayer* (40 t, cargo) — the small Channel and North Sea coaster, one square sail and a mizzen;
+    *Balinger* (40 t, all-round, 8 sweeps a side) — a long, light sailing barge for war and dispatches;
+    *Bark* (100 t, all-round) — a handy three-master with a main topsail;
+    *Great Ship* (600 t, combat, 58 guns, 330 hands) — the King's four-masted carrack in the manner of the Regent
+    and the Sovereign: the biggest, toughest and slowest ship in the game.
+    English merchantmen, patrols and harbour reinforcements now sail English ships (Merchants.LOCAL_SHIPS maps
+    each Iberian type to an English one; London's heavy reinforcement is a great ship), and English ports list
+    them in their shipyards. All four can be tried from the port screen's Ships tab. English-built ships under
+    English colours keep the St George sails. The Channel Islands, Wight, Islay and Uist are low ground now too.
+  - **1.24b — Great ship fix:** the great ship could never gather way: hull acceleration came from a straight line
+    in tonnage that went below zero past ~566 t. It is now floored (build_ship_stats.py), so she gathers way
+    slowly, as a 600-ton carrack should; no other ship changed. Also, swapping hulls now refreshes the crew's
+    handling factors for the new ship (they were kept from the old one). tests/swap_test.gd swaps from the barca
+    to each hull and sails her before the wind for a minute: all reach their expected speed with full crews.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

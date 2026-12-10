@@ -109,6 +109,51 @@ SPECS = {
               ('idle', 0.85, -1.8, None, 90), ('idle', 0.42, -3.4, None, 90), ('idle', 0.42, 3.4, None, -90), ('swab', 0.18, -1.6, 0.27, None)],
         props=[('grating', 0.62, 0.0), ('grating', 0.38, 0.0), ('capstan', 0.55, 0.0), ('barrel', 0.7, 3.0), ('barrel', 0.7, 2.4), ('crate', 0.66, -3.2),
                ('sacks', 0.68, -2.6), ('firebox', 0.72, 2.0), ('coil', 0.74, -1.4), ('binnacle', 0.27, 0.0)]),
+
+    # ---- England, c. 1502 (Stage 1.24): Tudor green-and-white upper works; sails bear the red cross of St George
+    'crayer': dict(  # the small English coaster of the Channel and North Sea trades: one square sail and a mizzen
+        L=14.0, B=4.6, D=1.3, FB=1.45, bulwark=0.6, bow_rise=0.55, stern_rise=0.35, stern_w=0.56,
+        aft=[(0.2, 1.1)], fore=[(0.9, 0.5)], band=(0.16, 0.38, 0.22), upper=(0.58, 0.43, 0.27), sail_cross='george',
+        masts=[dict(name='SqMain', kind='square', t=0.56, h=9.6, r0=0.2, rake=0.04, course=7.2, drop=6.2),
+               dict(name='Mizzen', kind='lateen', t=0.12, h=5.6, r0=0.12, rake=0.08, yard=6.2)],
+        guns=dict(swivels=2), steering='tiller', tiller=2.0,
+        crew=[('haul', 0.52, 0.45, None, 0), ('lookout', 0.92, 0.0, None, 0), ('coil', 0.34, -0.8, None, 180)],
+        props=[('barrel', 0.78, 1.1), ('barrel', 0.78, 0.5), ('crate', 0.3, 1.0), ('sacks', 0.72, -0.9), ('grating', 0.66, 0.0), ('coil', 0.86, -0.6)]),
+    'balinger': dict(  # the balinger: a long, light English sailing barge with sweeps, used for war and dispatches
+        L=19.0, B=4.4, D=1.2, FB=1.3, bulwark=0.5, bow_rise=0.55, stern_rise=0.5, stern_w=0.45,
+        aft=[(0.16, 0.8)], fore=[(0.88, 0.5)], oars=dict(n=8, t0=0.25, t1=0.8), band=(0.16, 0.38, 0.22), upper=(0.86, 0.82, 0.72),
+        sail_cross='george',
+        masts=[dict(name='SqMain', kind='square', t=0.56, h=11.0, r0=0.2, rake=0.05, course=8.2, drop=7.0),
+               dict(name='Mizzen', kind='lateen', t=0.13, h=6.0, r0=0.12, rake=0.08, yard=6.8)],
+        guns=dict(swivels=3), steering='tiller', tiller=2.2,
+        crew=[('lookout', 0.93, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0), ('idle', 0.08, 0.5, None, 180), ('coil', 0.3, 0.0, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.9, 0.6), ('barrel', 0.9, -0.6)]),
+    'bark': dict(  # the English bark: a handy three-master, square fore and main with a main topsail, lateen mizzen
+        L=22.0, B=6.6, D=2.1, FB=2.1, bulwark=0.6, bow_rise=0.6, stern_rise=0.35, stern_w=0.62,
+        aft=[(0.26, 1.5)], fore=[(0.88, 1.1)], band=(0.16, 0.38, 0.22), upper=(0.60, 0.44, 0.27), paint=(0.88, 0.86, 0.80),
+        sail_cross='george',
+        masts=[dict(name='SqFore', kind='square', t=0.8, h=12.0, r0=0.22, rake=0.06, course=8.2, drop=7.0),
+               dict(name='SqMain', kind='square', t=0.52, h=16.0, r0=0.3, rake=0.03, course=11.0, drop=9.0, top=True, topmast=5.5, topsail=6.4),
+               dict(name='Mizzen', kind='lateen', t=0.17, h=9.5, r0=0.17, rake=0.08, yard=11.0)],
+        bowsprit=dict(len=7.0, ang=0.45, sprit=5.0), guns=dict(ports=3, swivels=2), steering='tiller', tiller=2.5, boat=True,
+        crew=[('haul', 0.5, 0.5, None, 0), ('haul', 0.77, 0.5, None, 0), ('lookout', 0.94, 0.0, None, 0), ('swab', 0.32, -1.6, 0.7, None),
+              ('carry', 0.34, 1.7, 0.72, None), ('repair', 0.62, 2.2, None, -90), ('coil', 0.2, -0.8, None, 180), ('idle', 0.45, -2.3, None, 90)],
+        props=[('grating', 0.64, 0.0), ('barrel', 0.84, 1.8), ('barrel', 0.84, 1.2), ('crate', 0.7, -1.9), ('sacks', 0.69, 2.0),
+               ('windlass', 0.86, 0.0), ('firebox', 0.81, -1.6), ('coil', 0.88, -1.4), ('binnacle', 0.24, 0.0)]),
+    'greatShip': dict(  # the King's great ship (the Regent, the Sovereign): a four-masted carrack with towering castles
+        L=36.0, B=10.5, D=3.2, FB=2.9, bulwark=1.0, bow_rise=0.55, stern_rise=0.35, stern_w=0.64,
+        aft=[(0.3, 2.4), (0.15, 2.2)], fore=[(0.82, 2.7)], overhang=3.0, band=(0.16, 0.38, 0.22), upper=(0.56, 0.40, 0.24),
+        paint=(0.88, 0.86, 0.80), sail_cross='george',
+        masts=[dict(name='SqFore', kind='square', t=0.8, h=17.0, r0=0.34, rake=0.07, course=12.0, drop=10.0, top=True, topmast=7.5, topsail=7.4),
+               dict(name='SqMain', kind='square', t=0.5, h=23.0, r0=0.5, rake=0.03, course=17.0, drop=13.5, top=True, topmast=10.0, topsail=10.5),
+               dict(name='Mizzen', kind='lateen', t=0.25, h=14.0, r0=0.26, rake=0.08, yard=17.0),
+               dict(name='Bonaventure', kind='lateen', t=0.1, h=10.0, r0=0.19, rake=0.08, yard=11.5)],
+        bowsprit=dict(len=12.0, ang=0.5, sprit=8.0), guns=dict(ports=7, lower=8, swivels=6), steering='whipstaff', boat=True,
+        crew=[('haul', 0.47, 0.8, None, 0), ('haul', 0.76, 0.7, None, 0), ('lookout', 0.9, 0.0, None, 0), ('swab', 0.33, -2.8, 0.68, None),
+              ('carry', 0.34, 2.9, 0.7, None), ('repair', 0.58, 3.9, None, -90), ('coil', 0.26, -1.5, None, 180), ('idle', 0.07, 1.3, None, 90),
+              ('idle', 0.86, -2.0, None, 90), ('idle', 0.42, -3.9, None, 90), ('idle', 0.42, 3.9, None, -90), ('swab', 0.18, -1.8, 0.27, None)],
+        props=[('grating', 0.62, 0.0), ('grating', 0.38, 0.0), ('capstan', 0.55, 0.0), ('barrel', 0.7, 3.4), ('barrel', 0.7, 2.7), ('crate', 0.66, -3.6),
+               ('sacks', 0.68, -3.0), ('firebox', 0.72, 2.3), ('coil', 0.74, -1.6), ('binnacle', 0.27, 0.0)]),
 }
 
 
@@ -169,7 +214,7 @@ class Hull:
 
 
 # ============================================================================ textures
-def lateen_tex(name, corners, cross=True):
+def lateen_tex(name, corners, cross=True, style='christ'):
     S = 1024; yy, xx = np.mgrid[0:S, 0:S] / S
     a = np.ones((S, S, 3)) * np.array([0.93, 0.89, 0.80]); hgt = np.zeros((S, S))
     weave = periodic_noise(S, 64, 3, 2); a *= (0.97 + 0.05 * weave)[..., None]
@@ -182,10 +227,10 @@ def lateen_tex(name, corners, cross=True):
         ang = np.arctan2(yy - v0, xx - u0); d = np.hypot(xx - u0, yy - v0)
         w = (np.sin(ang * 34 + periodic_noise(S, 8, 11, 3) * 3.0) * 0.5 + 0.5) ** 8 * np.exp(-d * 9.0)
         a *= (1 - 0.05 * w)[..., None]; hgt += w * 0.35
-    if cross: _cross(a, (tu + pu + cu) / 3 * S, (tv + pv + cv) / 3 * S, 180, weave, seam)
+    if cross: _cross(a, (tu + pu + cu) / 3 * S, (tv + pv + cv) / 3 * S, 180, weave, seam, style)
     return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + weave * 0.05, 2.0), colorspace='Non-Color')
 
-def square_tex(name, cross=True, bonnet=True):
+def square_tex(name, cross=True, bonnet=True, style='christ'):
     """Square sail: vertical cloths, a laced-on bonnet along the foot, reef points, the cross on courses."""
     S = 1024; yy, xx = np.mgrid[0:S, 0:S] / S
     a = np.ones((S, S, 3)) * np.array([0.93, 0.89, 0.80]); hgt = np.zeros((S, S))
@@ -199,12 +244,18 @@ def square_tex(name, cross=True, bonnet=True):
     if bonnet:
         lace = np.abs(yy - 0.78) < 0.004; a[lace] *= 0.7; a[(np.abs(yy - 0.78) < 0.012) & ((xx * 70) % 1 < 0.25)] *= 0.75
     sag = np.sin(np.pi * xx) * np.sin(np.pi * np.clip(yy, 0, 1)); a *= (1 - 0.06 * sag)[..., None]
-    if cross: _cross(a, 0.5 * S, 0.45 * S, 260, weave, seam)
+    if cross: _cross(a, 0.5 * S, 0.45 * S, 260, weave, seam, style)
     return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + weave * 0.05, 2.0), colorspace='Non-Color')
 
-def _cross(a, cx, cy, A, weave, seam):
+def _cross(a, cx, cy, A, weave, seam, style='christ'):
     S = a.shape[0]; yy, xx = np.mgrid[0:S, 0:S]
     X, Y = xx - cx, yy - cy; n, W = A * 0.19, A * 0.56
+    if style == 'george':
+        # the plain red cross of St George, right across the sail (English ships, Stage 1.24)
+        m = (np.abs(X) < A * 0.14) | (np.abs(Y) < A * 0.14)
+        m &= (np.abs(X) < A * 1.5) & (np.abs(Y) < A * 1.5)
+        a[m] = np.array([0.72, 0.08, 0.10]) * (0.95 + 0.08 * weave[m])[:, None] * (1 - 0.12 * seam[m])[:, None]
+        return
     def arm(u, v):
         half = n / 2 + (W - n) / 2 * np.clip(u / A, 0, 1) ** 1.6
         return (u >= 0) & (u <= A - 10 * (1 - (np.abs(v) / (W / 2)) ** 2)) & (np.abs(v) <= half)
@@ -227,6 +278,7 @@ def pennant_tex():
 # ============================================================================ the builder
 def build(key, sp):
     bpy.ops.wm.read_factory_settings(use_empty=True); _SQ_TEX.clear()
+    global XSTYLE; XSTYLE = sp.get('sail_cross', 'christ')
     H = Hull(sp); L, B = H.L, H.B
     rng = np.random.default_rng(abs(hash(key)) % 9999)
     up = sp.get('upper', (0.60, 0.42, 0.25)); bandc = sp['band']
@@ -544,7 +596,7 @@ def build(key, sp):
             cross = md['name'] == first_lateen or md['name'] == 'Main'
             nm = md['name']
             yo, so = rg.lateen(nm, attach, top, ang, yf, ya, r0, tack, clew, sheets, vangs,
-                               lambda corners, nm=nm, cross=cross: lateen_tex('sail_' + nm.lower(), corners, cross=cross))
+                               lambda corners, nm=nm, cross=cross: lateen_tex('sail_' + nm.lower(), corners, cross=cross, style=XSTYLE))
             peak_local = Vector((0.1, -ya + 0.35, 0.2))
             stf = MB(); stf.cyl(tuple(peak_local), tuple(peak_local + Vector((0, 0, 1.4))), 0.03, 0.03, SPAR, 5)
             stf.build('FlagStaff_' + nm, M, yo)
@@ -560,7 +612,7 @@ def build(key, sp):
             braces = {sx: rail_pt(tb, sx, 0.25) for sx in (-1, 1)}
             sheets = {sx: rail_pt(H.t_of(yp - 2.5), sx, 0.1) for sx in (-1, 1)}
             key = (True, True)
-            if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_11', cross=True, bonnet=True)
+            if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_11', cross=True, bonnet=True, style=XSTYLE)
             cyo, cso = rg.square(md['name'], (0, yp, zy), md['course'], drop, True, top, braces, sheets, _SQ_TEX[key], lim)
             if md.get('top'):
                 zt = foot + h * 0.93; zy2 = zt + md['topmast'] * 0.82
@@ -738,6 +790,7 @@ def build(key, sp):
 
 
 _SQ_TEX = {}
+XSTYLE = 'christ'
 
 
 def preview(path, sp):

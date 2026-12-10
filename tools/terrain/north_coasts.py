@@ -108,7 +108,7 @@ ISLANDS = {
 # Big landmasses get the continent's rolling hills, not an island's volcanic cone (build_terrain.py reads this).
 MAINLANDS = ["Europe", "Africa", "Great Britain", "Ireland", "Scandinavia",
              # low islands (Stage 1.23): rolling ground like the mainland, not a cone
-             "Texel", "Funen", "Zealand", "Anglesey", "Orkney"]
+             "Texel", "Funen", "Zealand", "Anglesey", "Orkney", "Isle of Wight", "Jersey", "Guernsey", "Islay", "Uist"]
 
 
 def wobble_ellipse(lon, lat, rx, rz, rot, seed, n=22):

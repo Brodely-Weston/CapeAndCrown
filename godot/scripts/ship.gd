@@ -123,6 +123,9 @@ func configure(id: String) -> void:
 			model.name = "Model"
 			add_child(model)
 		_bind_model(model)
+	# Stage 1.24b: the new crew's handling (speed, sail setting, turning, reloads, whether she can sail at all) —
+	# without this a swapped-in ship kept the previous hull's crew factors
+	set_crew_mix(crew_mix)
 
 
 func _bind_model(model: Node3D) -> void:
