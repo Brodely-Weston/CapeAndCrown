@@ -39,9 +39,9 @@ SPECS = {
         L=15.0, B=3.0, D=0.9, FB=1.0, bulwark=0.35, bow_rise=0.35, stern_rise=0.6, stern_w=0.35, bow_p=1.6, galley=True,
         aft=[(0.14, 0.4)], fore=[(0.9, 0.3)], ram=1.6, oars=dict(n=6, t0=0.24, t1=0.78), band=(0.55, 0.12, 0.10), upper=(0.86, 0.80, 0.68),
         masts=[dict(name='Main', kind='lateen', t=0.6, h=8.2, r0=0.13, rake=0.1, yard=10.5)],
-        guns=dict(bow=1), steering='tiller', tiller=1.7, awning=True,
-        crew=[('lookout', 0.93, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.07, 0.4, None, 180)],
-        props=[('coil', 0.5, 0.0), ('barrel', 0.88, 0.5), ('barrel', 0.88, -0.5)]),
+        guns=dict(bow=1, swivels=1), steering='tiller', tiller=1.7, awning=True,
+        crew=[('lookout', 0.87, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.07, 0.4, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.2, 0.45), ('barrel', 0.2, -0.45)]),
     'barca': dict(  # the humble barca of the first voyages down the African coast: one square sail, half-decked
         L=12.5, B=4.0, D=1.2, FB=1.35, bulwark=0.55, bow_rise=0.5, stern_rise=0.3, stern_w=0.55,
         aft=[(0.2, 1.0)], fore=[], band=(0.22, 0.32, 0.45), upper=(0.62, 0.45, 0.28),
@@ -59,11 +59,11 @@ SPECS = {
         props=[('grating', 0.66, 0.0), ('barrel', 0.84, 1.0), ('barrel', 0.84, 0.4), ('crate', 0.27, -1.1), ('coil', 0.83, -0.7), ('firebox', 0.8, -1.0)]),
     'fusta': dict(  # light galley used in the Indian Ocean and off Morocco: one big lateen, 10 oars a side
         L=24.0, B=4.0, D=1.1, FB=1.05, bulwark=0.35, bow_rise=0.35, stern_rise=0.75, stern_w=0.32, bow_p=1.6, galley=True,
-        aft=[(0.13, 0.45)], fore=[(0.88, 0.35)], ram=2.6, oars=dict(n=10, t0=0.18, t1=0.82), band=(0.12, 0.25, 0.45), upper=(0.86, 0.80, 0.68),
+        aft=[(0.13, 0.45)], fore=[(0.855, 0.35)], ram=2.6, oars=dict(n=10, t0=0.18, t1=0.82), band=(0.12, 0.25, 0.45), upper=(0.86, 0.80, 0.68),
         masts=[dict(name='Main', kind='lateen', t=0.62, h=11.5, r0=0.17, rake=0.1, yard=15.5)],
-        guns=dict(bow=3), steering='tiller', tiller=2.2, awning=True,
-        crew=[('lookout', 0.94, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('idle', 0.06, 0.5, None, 180), ('carry', 0.24, 0.0, 0.8, None)],
-        props=[('coil', 0.52, 0.0), ('barrel', 0.9, 0.6), ('barrel', 0.9, -0.6)]),
+        guns=dict(bow=3, swivels=3), steering='tiller', tiller=2.2, awning=True,
+        crew=[('lookout', 0.86, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('idle', 0.06, 0.5, None, 180), ('carry', 0.24, 0.0, 0.8, None)],
+        props=[('coil', 0.52, 0.0), ('barrel', 0.16, 0.55), ('barrel', 0.16, -0.55)]),
     'caravelaRedonda': dict(  # the "round" caravel: square foremast for running, two lateens for the wind
         L=22.0, B=6.2, D=2.0, FB=2.0, bulwark=0.55, bow_rise=0.7, stern_rise=0.3, stern_w=0.6,
         aft=[(0.26, 1.45)], fore=[(0.9, 0.75)], band=(0.46, 0.17, 0.11), upper=(0.60, 0.42, 0.25),
@@ -77,13 +77,13 @@ SPECS = {
                ('windlass', 0.86, 0.0), ('firebox', 0.81, -1.6), ('coil', 0.88, -1.4), ('binnacle', 0.24, 0.0)]),
     'galley': dict(  # the war galley: long, low, a beak and bow guns, 14 oars a side shown, poop with its awning
         L=40.0, B=5.5, D=1.4, FB=1.15, bulwark=0.35, bow_rise=0.45, stern_rise=1.0, stern_w=0.3, bow_p=1.5, galley=True,
-        aft=[(0.12, 0.5)], fore=[(0.89, 0.45)], ram=5.0, oars=dict(n=14, t0=0.16, t1=0.84), band=(0.62, 0.10, 0.10), upper=(0.88, 0.84, 0.74),
+        aft=[(0.12, 0.5)], fore=[(0.86, 0.45)], ram=5.0, oars=dict(n=14, t0=0.16, t1=0.84), band=(0.62, 0.10, 0.10), upper=(0.88, 0.84, 0.74),
         masts=[dict(name='Main', kind='lateen', t=0.58, h=17.0, r0=0.24, rake=0.1, yard=26.0),
                dict(name='Fore', kind='lateen', t=0.81, h=11.0, r0=0.17, rake=0.15, yard=15.0)],
-        guns=dict(bow=5), steering='tiller', tiller=2.6, awning=True,
-        crew=[('lookout', 0.95, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0), ('haul', 0.78, 0.0, None, 0),
+        guns=dict(bow=5, swivels=6), steering='tiller', tiller=2.6, awning=True,
+        crew=[('lookout', 0.87, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0), ('haul', 0.78, 0.0, None, 0),
               ('idle', 0.05, 0.6, None, 180), ('carry', 0.22, 0.0, 0.84, None)],
-        props=[('coil', 0.5, 0.0), ('coil', 0.75, 0.0), ('barrel', 0.92, 0.9), ('barrel', 0.92, -0.9)]),
+        props=[('coil', 0.5, 0.0), ('coil', 0.75, 0.0), ('barrel', 0.14, 0.9), ('barrel', 0.14, -0.9)]),
     'nau': dict(  # the carrack of the India run: towering castles, square courses and topsails, whipstaff steering
         L=28.0, B=8.5, D=2.6, FB=2.6, bulwark=0.9, bow_rise=0.5, stern_rise=0.3, stern_w=0.62,
         aft=[(0.3, 2.2), (0.14, 2.0)], fore=[(0.83, 2.3)], overhang=2.4, band=(0.62, 0.48, 0.18), upper=(0.58, 0.40, 0.24),
@@ -248,14 +248,14 @@ SPECS = {
         props=[('coil', 0.5, 0.0), ('barrel', 0.88, 0.3)]),
     'galiot': dict(  # the galiot (galeota) of the Barbary coast: a light galley, bigger than a fusta, with a fore lateen
         L=28.0, B=4.2, D=1.1, FB=1.05, bulwark=0.35, bow_rise=0.35, stern_rise=0.75, stern_w=0.32, bow_p=1.6, galley=True,
-        aft=[(0.12, 0.45)], fore=[(0.89, 0.35)], ram=3.0, oars=dict(n=13, t0=0.17, t1=0.83), band=(0.10, 0.40, 0.28), upper=(0.86, 0.80, 0.68),
+        aft=[(0.12, 0.45)], fore=[(0.86, 0.35)], ram=3.0, oars=dict(n=13, t0=0.17, t1=0.83), band=(0.10, 0.40, 0.28), upper=(0.86, 0.80, 0.68),
         sail_cross='none',
         masts=[dict(name='Main', kind='lateen', t=0.6, h=12.5, r0=0.18, rake=0.1, yard=17.0),
                dict(name='Fore', kind='lateen', t=0.82, h=8.0, r0=0.13, rake=0.15, yard=10.0)],
-        guns=dict(bow=3), steering='tiller', tiller=2.3, awning=True,
-        crew=[('lookout', 0.94, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('haul', 0.8, 0.0, None, 0), ('idle', 0.06, 0.5, None, 180),
+        guns=dict(bow=3, swivels=4), steering='tiller', tiller=2.3, awning=True,
+        crew=[('lookout', 0.87, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('haul', 0.8, 0.0, None, 0), ('idle', 0.06, 0.5, None, 180),
               ('carry', 0.24, 0.0, 0.8, None)],
-        props=[('coil', 0.52, 0.0), ('barrel', 0.9, 0.6), ('barrel', 0.9, -0.6)]),
+        props=[('coil', 0.52, 0.0), ('barrel', 0.15, 0.6), ('barrel', 0.15, -0.6)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 
@@ -806,6 +806,13 @@ def build(key, sp):
         pr.lathe(c + Vector((-0.38 * sd, 0, 0.36)), [(0.001, 0), (0.08, 0), (0.085, 0.12), (0.075, 0.15), (0.06, 0.8), (0.07, 0.86), (0.07, 0.93), (0.03, 0.93)], BRONZE, 10, rot=(0, math.pi / 2 * sd, 0))
     for sd in (1, -1):
         for k in range(gd.get('swivels', 0)):
+            if galley:
+                # on a galley the swivels (versos, falconets) ride on the outrigger rail between the oars
+                od_ = sp['oars']; tk = od_['t0'] + (od_['t1'] - od_['t0']) * (k + 0.5) / gd['swivels']
+                step = (od_['t1'] - od_['t0']) / max(1, od_['n'] - 1)
+                tk = od_['t0'] + (round((tk - od_['t0']) / step - 0.5) + 0.5) * step     # halfway between two oars
+                c = Vector((ap * sd, H.y(tk), zap + 0.05)); swivel(c, sd)
+                continue
             t = 0.28 + k * 0.5 / max(1, gd.get('swivels', 1))
             zs_ = H.sheer(t); c = Vector(((H.edge_x(t, zs_) - 0.02) * sd, H.hull_pt(t, 1).y, zs_ + 0.08)); swivel(c, sd)
     def carriage_gun(x, y, z, sd, size=1.0):
@@ -824,12 +831,48 @@ def build(key, sp):
                     pr.lathe(((xe + 0.4) * sd, yp, zp), [(0.001, 0), (0.1, 0), (0.12, 0.08), (0.09, 0.4), (0.001, 0.4)], BRONZE, 8, rot=(0, -math.pi / 2 * sd, 0))  # muzzle
                     if tier == 'main': carriage_gun((xe - 0.7) * sd, yp, H.main_deck(t), sd)
     if gd.get('bow'):
-        ts = H.fore[0][0] if H.fore else 0.9; zf = H.deck_z(0.95)
-        for k in range(gd['bow']):
-            x = (k - (gd['bow'] - 1) / 2) * 0.55; size = 1.0 if abs(x) < 0.1 else 0.6
-            yb_ = H.y(0.93) - 0.3
-            pr.box((x, yb_, zf + 0.2 * size), (0.5 * size, 0.9 * size, 0.3 * size), DARK)
-            pr.lathe((x, yb_ - 0.2, zf + 0.42 * size), [(0.001, 0), (0.13, 0), (0.14, 0.2), (0.11, 0.3), (0.09, 1.4), (0.11, 1.5), (0.05, 1.52)], BRONZE, 10, scale=(size, size, size), rot=(-math.pi / 2, 0, 0))
+        # Stage 1.30: the galley's bow battery, as on Mediterranean galleys of c.1500: the big centreline piece (the
+        # cannone di corsia) runs out over the spur along the ship's axis, lighter pieces either side of it, all on
+        # slide carriages on the forward deck, firing ahead. Each gun is placed as far forward as the narrowing bow
+        # lets its carriage fit, with its muzzle just clear of the bow rail.
+        n = gd['bow']
+        sizes = {1: [0.7], 2: [0.75, 0.75], 3: [0.5, 0.95, 0.5], 4: [0.55, 0.75, 0.75, 0.55], 5: [0.45, 0.65, 1.0, 0.65, 0.45]}[n]
+        ts = H.fore[0][0] if H.fore else 0.88
+        xs = [0.0] * n                                               # side by side, each with a little room
+        h = n // 2
+        if n % 2:
+            for k in range(h + 1, n): xs[k] = xs[k - 1] + 0.34 * (sizes[k - 1] + sizes[k]) + 0.05
+        else:
+            xs[h] = 0.34 * sizes[h] + 0.09
+            for k in range(h + 1, n): xs[k] = xs[k - 1] + 0.34 * (sizes[k - 1] + sizes[k]) + 0.05
+        for k in range(h): xs[k] = -xs[n - 1 - k]
+        GUN = [(0.001, 0), (0.15, 0), (0.16, 0.12), (0.15, 0.2), (0.12, 0.3), (0.1, 1.2), (0.09, 1.75), (0.115, 1.8), (0.115, 1.9), (0.07, 1.92)]
+        for k in range(n):
+            x, size = xs[k], sizes[k]
+            lb = 1.92 * size
+            half = abs(x) + 0.31 * size + 0.06                        # room the carriage needs either side of the bore
+            tc = 0.995                                                # the carriage's middle: as far forward as it fits
+            while tc > ts and H.deck_half(tc) < half: tc -= 0.0025
+            zd = H.deck_z(tc)
+            ym = min(H.y(tc) + 0.7 * lb, H.stem_y(zd + 0.45) + 0.3)   # the muzzle: over the rail, never past the stem
+            yb_ = ym - lb                                             # the breech
+            if H.t_of(yb_) < ts + 0.005:                              # keep the whole gun on the raised forward deck
+                yb_ = H.y(ts + 0.005); ym = yb_ + lb
+            zg = H.deck_z(H.t_of(yb_) + 0.002)
+            zc = zg + 0.3 * size + 0.12                               # the bore's height
+            pr.box((x, yb_ + lb * 0.42, zg + 0.1), (0.62 * size, lb * 0.8, 0.2), DARK)          # the slide
+            pr.box((x, yb_ + lb * 0.3, zg + 0.2 + 0.08 * size), (0.5 * size, lb * 0.5, 0.18 * size), WOOD)   # the carriage
+            for sx in (-1, 1):                                        # its cheeks
+                pr.box((x + sx * 0.23 * size, yb_ + lb * 0.3, zc - 0.05), (0.06, lb * 0.45, 0.3 * size), DARK)
+            pr.torus((x, yb_ + lb * 0.42, zc), 0.13 * size + 0.03, 0.025, IRON, 10, 4, rot=(math.pi / 2, 0, 0))   # the capsquare
+            pr.lathe((x, yb_, zc), GUN, BRONZE, 12, scale=(size, size, size), rot=(-math.pi / 2, 0, 0))
+            pr.lathe((x, yb_ - 0.01, zc), [(0.001, 0), (0.06 * size, 0), (0.06 * size, 0.05), (0.001, 0.12)], BRONZE, 8, rot=(math.pi / 2, 0, 0))  # cascabel
+            pr.box((x, yb_ - 0.35, zg + 0.03), (0.3, 0.5, 0.06), WOOD)   # a shot-tub's board / step for the gunner
+            print('  bow gun %d: x %.2f size %.2f breech t %.3f muzzle t %.3f z %.2f  carriage fits: %s' % (k, x, size, H.t_of(yb_), H.t_of(ym), zc, H.deck_half(H.t_of(yb_ + 0.3 * lb)) >= half - 0.02))
+        # a few round shot racked by the guns
+        for sx in (-1, 1):
+            xr = sx * min(H.deck_half(ts + 0.02) - 0.15, max(abs(v) for v in xs) + 0.45)
+            for j in range(3): pr.lathe((xr, H.y(ts + 0.015) + j * 0.17, H.deck_z(ts + 0.02) + 0.02), [(0.001, 0), (0.07, 0.07), (0.001, 0.14)], IRON, 8)
 
     # ---- deck furniture
     bprof = [(0.001, 0)] + [(0.3 + 0.06 * math.sin(i / 8 * math.pi), i / 8 * 0.8) for i in range(9)] + [(0.001, 0.8)]

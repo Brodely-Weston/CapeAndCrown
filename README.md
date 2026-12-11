@@ -478,4 +478,11 @@ tools/            content generators (Blender model script, terrain builder)
     galleon, great ship, carraque, bark) now hangs from a sling under the bowsprit with lifts to its end, and
     braces round with the wind like the other square sails. Rebuilt: bark, bergantim, carraque, fusta, galiot,
     galleon, galley, greatShip, nau.
+  - **1.30 — Galley guns:** every galley now shows its bow battery, as on Mediterranean galleys of c.1500: the big
+    centreline gun (the *cannone di corsia*) run out over the spur, with lighter pieces either side, all on slide
+    carriages on the forward deck, each placed as far forward as the narrowing bow lets its carriage fit (galley 5,
+    fusta and galiot 3, bergantim 1). Galleys carried no broadside battery (the oars were in the way), but they did
+    mount swivel guns on the outrigger rail between the oars: galley 6 a side, galiot 4, fusta 3, bergantim 1. The
+    forward deck of the galley, fusta and galiot starts a little further aft to make room; barrels moved aft and
+    the lookout stands just behind the guns. A galley's bow volley now flashes from across her bow, not wider.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

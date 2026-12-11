@@ -181,7 +181,9 @@ func _fire(me: Dictionary, battery: String, guns: int, target: Dictionary) -> vo
 	for g in guns:
 		var m := pos
 		if battery == "bow":
-			m += fwd * (L * 0.48) + Vector2(-fwd.y, fwd.x) * ((g - (guns - 1) * 0.5) * 0.45)
+			# across the bow battery (the guns on the forward deck): never wider than her bow
+			var spread := minf(0.45, B * 0.42 / maxf(1.0, guns - 1.0))
+			m += fwd * (L * 0.48 - absf(g - (guns - 1) * 0.5) * 0.15) + Vector2(-fwd.y, fwd.x) * ((g - (guns - 1) * 0.5) * spread)
 		else:
 			var t := 0.0 if guns == 1 else (float(g) / (guns - 1) - 0.5)
 			m += fwd * (t * L * 0.6) + dir * (B * 0.5)
