@@ -360,7 +360,7 @@ tools/            content generators (Blender model script, terrain builder)
     wants, more in capitals, less in villages — and prices follow the stock. Buying and selling move the stock
     (each unit dearer / cheaper than the last), and merchant fleets trade through the same stocks, so traffic
     moves prices too. The port screen now has tabs: Harbour, Market, Provisions, Crew, Ships (handling test).
-    Player: a new game starts with 3,000 ducats and 10 days of food and water. Crews draw daily wages at midnight
+    Player: a new game starts with 150,000 ducats (a test-build allowance; 3,000 before) and 10 days of food and water. Crews draw daily wages at midnight
     (novice 5, experienced 10, veteran 18 ducats; slaves none); signing on now costs the listed price. Wages you
     can't pay are owed, and at the next port up to a quarter of the paid hands walk off (by how much is owed).
     At sea the crew eats and drinks (one unit of either feeds a hand 30 days; slaves less); warnings under two

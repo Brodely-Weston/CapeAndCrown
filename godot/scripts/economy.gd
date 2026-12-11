@@ -32,7 +32,7 @@ const SELL_SPREAD := 0.85          # a port pays this share of its own selling p
 const RELAX_PER_HOUR := 1.0 / 36.0 # fraction of the gap to equilibrium closed each game hour
 const SUPPLY_WARN := 2.0           # days of provisions left at sea before the crew grumbles
 const STARVE_SHARE := 0.01         # with no food or no water, this share of the crew is lost each game hour (~a fifth a day)
-const START_GOLD := 3000
+const START_GOLD := 150000         # test builds: plenty to try the bigger ships (was 3000)
 const START_SUPPLY_DAYS := 10.0    # a new game's provisions: this many days for a full crew of the barca
 
 var goods: Dictionary = {}         # id -> data/goods.json entry

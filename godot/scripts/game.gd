@@ -11,7 +11,7 @@ var wreck: Dictionary = {}     # the player's foundered ship, left where she san
 var port_id := "lisbon"        # the port the player is in or last visited
 const START_CREW := 6
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
-var gold := 3000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
+var gold := 150000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
 var cargo: Dictionary = {}     # the player's hold: good id -> units (food and water may be part-eaten)
 var arrears := 0.0             # wages owed and unpaid
 var day := 0                   # days since the game began
