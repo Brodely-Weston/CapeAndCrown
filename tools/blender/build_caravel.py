@@ -1,5 +1,5 @@
 """
-Tidewake — stylized Caravela Latina generator for Blender 5.x
+Cape & Crown — stylized Caravela Latina generator for Blender 5.x
 
 Run (from the repository root):
     blender --background --python tools/blender/build_caravel.py -- --out godot/assets/models/caravel.glb

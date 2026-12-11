@@ -1,5 +1,5 @@
 """
-Tidewake — Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495–1521), drawn procedurally.
+Cape & Crown — Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495–1521), drawn procedurally.
     python tools/flags/build_flags.py   → godot/assets/textures/flags/*.png
 
   royal_arms.png       main masthead: the king's arms on white — the Portuguese shield (five blue escutcheons,

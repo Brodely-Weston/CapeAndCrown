@@ -1,5 +1,5 @@
 """
-Tidewake — the rowboat (Stage 1.26), modelled on its own rather than by the ship generator: a clinker-built
+Cape & Crown — the rowboat (Stage 1.26), modelled on its own rather than by the ship generator: a clinker-built
 ship's boat of c. 1500, five metres long. Overlapping strakes (each plank's lower edge lapping over the one below),
 a tarred bottom, a painted sheer strake, a flat transom with a small hung rudder and tiller, steamed ribs inside,
 bottom boards, three thwarts and the stern sheets, a pair of thole pins each side at the rowing thwart, two oars,

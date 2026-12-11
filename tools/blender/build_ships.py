@@ -1,5 +1,5 @@
 """
-Tidewake — the Portuguese fleet c. 1502. A parametric generator for every ship type except the light caravel
+Cape & Crown — the Portuguese fleet c. 1502. A parametric generator for every ship type except the light caravel
 (which keeps its hand-tuned build_caravel.py), built the same way: lofted planked hull with castle steps,
 planked decks and bulkheads, wales and channels, masts with shrouds, ratlines and stays, lateen or square
 sails with the Cross of the Order of Christ, a hanging rudder with tiller (and a whipstaff on the big ships),

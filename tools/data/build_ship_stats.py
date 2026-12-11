@@ -1,5 +1,5 @@
 """
-Tidewake — ship classes and stats. Writes godot/data/ships.json and godot/data/ship_classes.json.
+Cape & Crown — ship classes and stats. Writes godot/data/ships.json and godot/data/ship_classes.json.
 
     python tools/data/build_ship_stats.py
 

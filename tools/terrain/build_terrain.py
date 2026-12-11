@@ -1,5 +1,5 @@
 """
-Tidewake terrain builder: coastline polygons -> heightmap for Godot.
+Cape & Crown terrain builder: coastline polygons -> heightmap for Godot.
 
     python tools/terrain/build_terrain.py
 

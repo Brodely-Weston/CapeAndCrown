@@ -1,5 +1,5 @@
 """
-Tidewake — procedural weather sounds (no recordings needed): rain and wind loops, three thunder claps.
+Cape & Crown — procedural weather sounds (no recordings needed): rain and wind loops, three thunder claps.
     python tools/audio/build_weather_sounds.py      → godot/assets/audio/*.wav  (22.05 kHz mono 16-bit)
 """
 import numpy as np, wave, os

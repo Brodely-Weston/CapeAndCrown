@@ -1,5 +1,5 @@
 """
-Tidewake — town, harbour and nature props + terrain/ocean textures.
+Cape & Crown — town, harbour and nature props + terrain/ocean textures.
 
     blender --background --python tools/blender/build_props.py -- --out godot/assets/models/props.glb --textures godot/assets/textures
 

@@ -1,5 +1,5 @@
 """
-Tidewake — procedural gunnery sounds: three cannon shots and a ball splashing into the sea.
+Cape & Crown — procedural gunnery sounds: three cannon shots and a ball splashing into the sea.
     python tools/audio/build_combat_sounds.py      → godot/assets/audio/cannon_*.wav, splash.wav (22.05 kHz mono 16-bit)
 """
 import numpy as np, wave, os

@@ -1,5 +1,5 @@
 """
-Tidewake — procedural sea sounds: a seamless open-sea bed and five separate waves (wash, crest and fizz).
+Cape & Crown — procedural sea sounds: a seamless open-sea bed and five separate waves (wash, crest and fizz).
     python tools/audio/build_sea_sounds.py      → godot/assets/audio/sea_loop.wav, wave_0..4.wav (22.05 kHz mono 16-bit)
 The bed loops without a seam: every slow swell in it repeats a whole number of times in the loop's length, and
 the tail is crossfaded into the head. The waves are played over it at random (scripts/sea_audio.gd).

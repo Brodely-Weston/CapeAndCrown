@@ -1,5 +1,5 @@
 """
-Tidewake — trade goods and what every settlement makes and wants (Stage 1.27). Writes godot/data/goods.json and the
+Cape & Crown — trade goods and what every settlement makes and wants (Stage 1.27). Writes godot/data/goods.json and the
 "sells" / "demand" / "shuns" of every port in tools/terrain/ports_src.json and godot/data/ports.json.
 
     python tools/data/build_trade.py

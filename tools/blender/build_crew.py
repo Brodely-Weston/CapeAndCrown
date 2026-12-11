@@ -1,5 +1,5 @@
 """
-Tidewake — placeholder anime-style crew (original designs): a sailor body and the captain.
+Cape & Crown — placeholder anime-style crew (original designs): a sailor body and the captain.
 
     blender --background --python tools/blender/build_crew.py -- --out godot/assets/models/crew.glb
 

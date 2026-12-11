@@ -1,5 +1,5 @@
 """
-Tidewake — rigging shared by every ship generator (build_ships.py and build_caravel.py).
+Cape & Crown — rigging shared by every ship generator (build_ships.py and build_caravel.py).
 
 Sails are built with their full belly and a second UV map Godot's sail shader reads (shaders/toon_sail.gdshader):
     UV2.x = how much this point bellies and ripples (0 along every edge, 1 in the middle of the cloth)

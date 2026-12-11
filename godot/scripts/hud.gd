@@ -153,7 +153,7 @@ func _ready() -> void:
 	var tlv := VBoxContainer.new()
 	tl.add_child(tlv)
 	var title := Label.new()
-	title.text = "Tidewake  ·  Stage 1"
+	title.text = "Cape & Crown  ·  Stage 1"
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", INK)
 	tlv.add_child(title)

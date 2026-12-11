@@ -1,9 +1,9 @@
-"""Shared helpers for Tidewake's Blender generators: mesh builder, materials, procedural textures."""
+"""Shared helpers for Cape & Crown's Blender generators: mesh builder, materials, procedural textures."""
 import bpy, math, os, tempfile
 import numpy as np
 from mathutils import Vector, Matrix
 
-TEXDIR = os.path.join(tempfile.gettempdir(), 'tidewake_tex')
+TEXDIR = os.path.join(tempfile.gettempdir(), 'capeandcrown_tex')
 os.makedirs(TEXDIR, exist_ok=True)
 rng = np.random.default_rng(1502)
 

@@ -1,4 +1,4 @@
-// Tidewake ocean.
+// Cape & Crown ocean.
 // Waves depend on geography (coast distance from the terrain data): long gentle swell offshore,
 // shoaling waves that roll toward the coast and break into foam near the beach. `storm` scales everything.
 // The wave function MUST match World.wave_height() in scripts/world.gd (ship bobbing uses it).

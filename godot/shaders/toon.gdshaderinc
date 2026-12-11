@@ -1,4 +1,4 @@
-// Albedo/normal/emission inputs for Tidewake's cel-shaded materials (lighting in toon_light.gdshaderinc).
+// Albedo/normal/emission inputs for Cape & Crown's cel-shaded materials (lighting in toon_light.gdshaderinc).
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_texture = false;

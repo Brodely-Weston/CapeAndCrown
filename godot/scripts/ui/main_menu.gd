@@ -29,7 +29,7 @@ func _ready() -> void:
 	var p := UIKit.panel(420)
 	_menu.add_child(p)
 	var v := UIKit.vbox(p, 12)
-	var t := UIKit.label(v, "Tidewake", 54, UIKit.NAVY)
+	var t := UIKit.label(v, "Cape & Crown", 54, UIKit.NAVY)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sub := UIKit.label(v, "Lisbon, 1502", 18, UIKit.GOLD)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

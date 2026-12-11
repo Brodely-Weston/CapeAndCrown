@@ -1,4 +1,4 @@
-// Soft painterly cel lighting shared by all Tidewake materials.
+// Soft painterly cel lighting shared by all Cape & Crown materials.
 // Wide soft terminator, warm sun, cool ambient (from the environment), gentle rim and optional highlight.
 uniform float shade_softness : hint_range(0.0, 1.0) = 0.22;
 uniform float rim_amount : hint_range(0.0, 1.0) = 0.12;

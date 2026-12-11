@@ -1,5 +1,5 @@
 class_name ToonMaterials
-## Converts imported glTF materials (from Blender) into Tidewake's cel-shaded materials.
+## Converts imported glTF materials (from Blender) into Cape & Crown's cel-shaded materials.
 ## Blender material names decide the treatment: sails/foliage are double-sided, flags wave,
 ## ropes/sails/flags/foliage skip the outline, glass glows, metals get a highlight, plaster takes tints.
 

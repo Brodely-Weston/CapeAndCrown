@@ -1,4 +1,4 @@
-# Tidewake
+# Cape & Crown
 
 A single-player, offline 3D age-of-sail trading and exploration RPG set around 1502
 (Iberia, North Africa, Madeira, the Canaries). Stylized anime aesthetic.
@@ -24,10 +24,10 @@ data packed inside). Once, install the export templates: in the editor, **Editor
 Download and Install** (they must match the editor version, 4.8.stable).
 
 Then **Project → Export…**, choose **Windows Desktop** (or **Linux**) and **Export Project**. Untick **Export With
-Debug** for a release build. The file lands in `builds/windows/Tidewake.exe` (`builds/` is not committed). Hand out
+Debug** for a release build. The file lands in `builds/windows/CapeAndCrown.exe` (`builds/` is not committed). Hand out
 that one file: no install, no other files needed. From the command line instead:
 
-    godot --headless --path godot --export-release "Windows Desktop" ../builds/windows/Tidewake.exe
+    godot --headless --path godot --export-release "Windows Desktop" ../builds/windows/CapeAndCrown.exe
 
 Notes for test builds:
 - The version testers see (bottom right of the main menu, and in the .exe's file properties) is
@@ -35,8 +35,8 @@ Notes for test builds:
   preset. Bump them together for each build you hand out.
 - The game's data (`godot/data/*.json`, `terrain.dat`) is read straight from disk, so the presets include `*.json`
   and `*.dat` explicitly; the headless test scripts (`godot/tests/`) are left out.
-- Saves and settings live in the player's own folder: `%APPDATA%\Tidewake` on Windows,
-  `~/.local/share/Tidewake` on Linux.
+- Saves and settings live in the player's own folder: `%APPDATA%\CapeAndCrown` on Windows,
+  `~/.local/share/CapeAndCrown` on Linux.
 - The exe isn't code-signed, so Windows SmartScreen will warn on first run ("More info → Run anyway").
 - On PCs without Vulkan/Direct3D 12 the game falls back to OpenGL by itself.
 
@@ -345,7 +345,7 @@ tools/            content generators (Blender model script, terrain builder)
     draw. The minimap now shows 3.6 km across. Weather can form anywhere on the larger map (up to 10 cells).
   - **1.20 — Start menu, saving, settings:** the game opens on a start menu (scenes/menu.tscn) over the chart of
     the known world. Saves: an autosave (written on docking and on going ashore) and five slots, kept as JSON in
-    the user folder (user://saves; on Windows %APPDATA%\Godot\app_userdata\Tidewake\saves). A save holds your
+    the user folder (user://saves; on Windows %APPDATA%\CapeAndCrown\saves). A save holds your
     ship, its hull, crew by type, a wreck if you have one, the port, the time of day, play time and where you are
     (at sea: position, heading, speed, sails; in town: where you stand). NPC traffic and weather are not saved;
     they carry on as generated. Settings (user://settings.cfg, applied at once): master / music / sound effects /

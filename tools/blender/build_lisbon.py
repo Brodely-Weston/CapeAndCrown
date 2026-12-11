@@ -1,5 +1,5 @@
 """
-Tidewake — the walkable harbour district of Lisbon, c. 1502 (original design, loosely inspired by the
+Cape & Crown — the walkable harbour district of Lisbon, c. 1502 (original design, loosely inspired by the
 real riverside: the royal palace and its square on the Tagus, the royal shipyard, the cathedral uphill).
 
     blender --background --python tools/blender/build_lisbon.py -- --out godot/assets/towns/lisbon.glb
