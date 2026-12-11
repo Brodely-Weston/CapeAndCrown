@@ -17,6 +17,32 @@ uniform vec4 sea_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec2 sea_size = vec2(1.0, 1.0);                         // texels
 uniform vec2 sea_wind = vec2(0.0, 1.0);                         // which way the wind sea runs
 
+// Stage 1.28: the sea is not drawn inside the hulls near the camera (so a wave never shows through a deck):
+// hull_a = centre x, z and forward x, z; hull_b = half length, half beam of the waterline footprint;
+// hull_c = the plane of her rail (height at the centre, slope in x and z). Near a hull the sea is held down below
+// her rail: a long galley can't ride every short storm wave, and the sea must not come over a low gunwale.
+uniform int hull_n = 0;
+uniform vec4 hull_a[8];
+uniform vec2 hull_b[8];
+uniform vec4 hull_c[8];
+
+// x: how far inside (< 1) the footprint grown by `grow` metres; y: the rail height there
+vec2 hull_at(int i, vec2 p, float grow) {
+	vec2 dd = p - hull_a[i].xy;
+	vec2 f = hull_a[i].zw;
+	vec2 q = abs(vec2(dot(dd, f), dd.x * f.y - dd.y * f.x)) / (hull_b[i] + grow);
+	float r = pow(pow(q.x, 2.2) + pow(q.y, 2.2), 1.0 / 2.2);
+	return vec2(r, hull_c[i].x - hull_c[i].y * dd.x - hull_c[i].z * dd.y);
+}
+
+float held_down(vec2 p, float h) {
+	for (int i = 0; i < hull_n; i++) {
+		vec2 hr = hull_at(i, p, 4.0);
+		h = mix(h, min(h, hr.y - 0.18), 1.0 - smoothstep(0.6, 1.0, hr.x));
+	}
+	return h;
+}
+
 uniform float wave_time = 0.0;
 uniform float storm : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 terrain_rect = vec4(0.0, -2700.0, 7512.0, 5712.0);
@@ -86,9 +112,9 @@ float wave_fn(vec2 p) {
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float e = 1.5;
-	float h = wave_fn(wp.xz);
-	float hx = wave_fn(wp.xz + vec2(e, 0.0));
-	float hz = wave_fn(wp.xz + vec2(0.0, e));
+	float h = held_down(wp.xz, wave_fn(wp.xz));
+	float hx = held_down(wp.xz + vec2(e, 0.0), wave_fn(wp.xz + vec2(e, 0.0)));
+	float hz = held_down(wp.xz + vec2(0.0, e), wave_fn(wp.xz + vec2(0.0, e)));
 	VERTEX.y += h;
 	world_pos = wp + vec3(0.0, h, 0.0);
 	wave_h = h;
@@ -108,6 +134,12 @@ float linear_depth(float raw, vec2 uv, mat4 inv_proj) {
 }
 
 void fragment() {
+	for (int i = 0; i < hull_n; i++) {
+		vec2 hr = hull_at(i, world_pos.xz, 0.0);
+		if (hr.x < 1.0) { discard; }                           // inside her hull: dry
+		// right alongside, nothing above her rail (between the ocean's vertices a crest could still poke up)
+		if (hull_at(i, world_pos.xz, 0.8).x < 1.0 && world_pos.y > hr.y - 0.1) { discard; }
+	}
 	vec2 huv = (world_pos.xz - terrain_rect.xy) / terrain_rect.zw;
 	bool on_map = huv.x >= 0.0 && huv.y >= 0.0 && huv.x <= 1.0 && huv.y <= 1.0;
 	vec2 tg = on_map ? texture(height_map, huv).rg : vec2(-20.0, -3000.0);

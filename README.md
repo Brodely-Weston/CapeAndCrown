@@ -460,4 +460,22 @@ tools/            content generators (Blender model script, terrain builder)
     and heave on damped springs: they heel into turns and away from a beam wind, roll in a beam sea and pitch
     in a head sea, which also slows them a little in a storm. Roll is clamped well short of anything
     dangerous: no ship can capsize from the weather.
+  - **1.28 — Dry decks, the captain's eyes, and music:** ships float on the water under their whole length (a
+    small hull rides the waves like a cork, a big one averages them), and NPC ships now ride the same sea everyone
+    sees. The ocean is not drawn inside any hull near the camera, and right around a hull it is held down just
+    below her rail (`Ship.gunwale()` measures each hull's rail from its model), so a wave never shows through a
+    deck or over a low gunwale, even on the rowboat or a galley in a full storm. **V** (or zooming all the way in)
+    puts the camera in the captain's eyes (on a one-man boat, the rower's): drag to look around independently of
+    the ship's course; the view rides her roll and pitch, eased a little. Debug flag: `--fp=yaw,pitch`.
+    Music: four mild instrumentals in early-16th-century style (`tools/audio/build_music.py`: original modal
+    tunes for recorder, fiddle, lute, hurdy-gurdy drone and pipe and tabor), played by the `Music` autoload on
+    the Music bus with quiet spells between them; the night piece is likelier after dark, and no tune starts in
+    a heavy storm.
+  - **1.29 — Bow fixes:** the stem rakes forward as it rises, but the galleys' spurs and the galleon's beakhead
+    were placed from where it stands at the rail, so they hung in the air ahead of the bow. They now start from
+    the stem at their own height (`stem_y()` in build_ships.py): the spur's heel runs into the stem, with knees
+    on either side, and the beakhead sits on the stem with solid head timbers under it. The spritsail (nau,
+    galleon, great ship, carraque, bark) now hangs from a sling under the bowsprit with lifts to its end, and
+    braces round with the wind like the other square sails. Rebuilt: bark, bergantim, carraque, fusta, galiot,
+    galleon, galley, greatShip, nau.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

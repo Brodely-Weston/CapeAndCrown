@@ -54,6 +54,14 @@ Building keys: Palace, Shipyard, Guild, Market, Tavern, Inn, Church, Outfitter, 
 ## `audio/build_weather_sounds.py` — rain, wind and thunder
 Synthesises `godot/assets/audio/rain_loop.wav`, `wind_loop.wav` and `thunder_0..2.wav` (plain Python + numpy).
 
+## `audio/build_music.py` — background music
+Composes and synthesises four mild instrumentals in early-16th-century style (recorder, fiddle, lute, hurdy-gurdy
+drone, pipe and tabor; original modal tunes) into `godot/assets/audio/music/*.ogg`. Needs numpy, scipy and
+ffmpeg (with libvorbis) on the PATH: `python tools/audio/build_music.py`. The `Music` autoload plays them.
+
+## `terrain/build_sea.py` — swell, exposure and currents
+Writes `godot/data/sea.dat` / `sea.json` (see the README, Stage 1.27). Run after `build_terrain.py`.
+
 ## `flags/build_flags.py` — Portuguese flags of c. 1500
 Draws `godot/assets/textures/flags/royal_arms.png`, `order_of_christ.png` and `pennant.png` (numpy + Pillow).
 Godot puts them on each ship's `Flag`, `Ensign` and `Pennant*` meshes.

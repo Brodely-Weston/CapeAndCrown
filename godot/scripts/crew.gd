@@ -130,6 +130,7 @@ func setup(s: Object, o := {}) -> void:
 			"wr": pb.find_child("Parrot_WingR", true, false), "look": 0.0, "look_t": 0.0, "flap": 0.0, "flap_t": randf_range(3.0, 9.0)}
 	# Stage 1.25: a one-man boat (the rowboat): no deck crew; the captain himself sits at the oars
 	var solo := int(World.ships.get(String(ship.get("type_id")), {}).get("crew_max", 2)) <= 1
+	_solo = solo
 	if solo:
 		captain.node.visible = false
 	# the tubeboat (an easter egg): the captain rows from inside the red tube, so nobody is seen at all
@@ -200,7 +201,7 @@ func set_manning(frac: float) -> void:
 		for k in list.size():
 			var m: Dictionary = list[k]
 			m.aboard = k < int(group[1]) or m.get("ghost", false)
-			(m.node as Node3D).visible = m.aboard and not m.get("ghost", false)
+			(m.node as Node3D).visible = m.aboard and not m.get("ghost", false) and not (pov_hidden and m == pov())
 			if not m.aboard and m.has("station") and m.station and m.station.who == m:
 				m.station.who = null
 
@@ -211,6 +212,36 @@ func _spawn(root_name: String, prefix: String) -> Dictionary:
 	for mi in m.node.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return m
+
+
+## Stage 1.28: the captain's own eyes, for the first-person view: the person who is the captain (on a one-man boat,
+## the man at the oars). Hidden while we look out through them.
+var pov_hidden := false
+var _solo := false
+
+func pov() -> Dictionary:
+	if _solo:
+		for m in rowers:
+			if not m.get("ghost", false):
+				return m
+	return captain
+
+
+func eye_position() -> Vector3:
+	var m := pov()
+	var head := (m.parts as Dictionary).get("Head") as Node3D if m.has("parts") else null
+	var model := get_parent() as Node3D
+	if head:
+		return head.global_position + model.global_basis.orthonormalized() * Vector3(0.0, 0.12, 0.0)
+	return (m.node as Node3D).global_position + model.global_basis.orthonormalized() * Vector3(0.0, 1.6, 0.0)
+
+
+func hide_pov(on: bool) -> void:
+	if on == pov_hidden:
+		return
+	var m := pov()
+	pov_hidden = on
+	(m.node as Node3D).visible = not on and (m.get("aboard", true) if m != captain else not _solo)
 
 
 func _process(delta: float) -> void:

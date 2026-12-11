@@ -37,6 +37,26 @@ func follow(cam_pos: Vector3, sun_dir: Vector3) -> void:
 	m.set_shader_parameter("sun_dir", sun_dir)
 
 
+## The hulls the sea must not show through: [[Vector4, Vector2], ...] (Ship.hull_mask, NpcShips.hull_masks).
+func set_hulls(hulls: Array) -> void:
+	var a := PackedVector4Array()
+	var b := PackedVector2Array()
+	var c := PackedVector4Array()
+	a.resize(8)
+	b.resize(8)
+	c.resize(8)
+	var n := mini(8, hulls.size())
+	for i in n:
+		a[i] = hulls[i][0]
+		b[i] = hulls[i][1]
+		c[i] = hulls[i][2]
+	var m: ShaderMaterial = material_override
+	m.set_shader_parameter("hull_n", n)
+	m.set_shader_parameter("hull_a", a)
+	m.set_shader_parameter("hull_b", b)
+	m.set_shader_parameter("hull_c", c)
+
+
 func _map(u: float) -> float:
 	return RADIUS * u * (CENTER_DENSITY + (1.0 - CENTER_DENSITY) * absf(u))
 

@@ -174,7 +174,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -194,6 +194,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_help()
 	elif event.is_action_pressed("camera_reset"):
 		rig.reset_view()
+	elif event.is_action_pressed("first_person") and not port_screen.visible and cine_focus == null:
+		rig.set_first_person(not rig.first_person)
 	if port_screen.visible:
 		return
 	if ship.wrecked:
@@ -231,6 +233,8 @@ func _process(delta: float) -> void:
 	elif not _debug.has("steer"):
 		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
+	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
+		rig.set_first_person(false)               # ashore, in a cutscene or abandoning ship: back to the orbit view
 	var centre: Vector3 = ship.position if cine_focus == null else cine_focus
 	Weather.focus = Vector2(centre.x, centre.z)
 	World.storm = Weather.sea_state(Weather.local)
@@ -240,6 +244,12 @@ func _process(delta: float) -> void:
 	World.sea_wind = World.sea_wind.slerp(wv, 1.0 - exp(-delta * 0.08)).normalized()
 	_update_sky(delta)
 	ocean.follow(cam.global_position, sun.global_transform.basis.z)
+	var hulls: Array = []
+	var own: Array = ship.hull_mask()
+	if not own.is_empty():
+		hulls.append(own)
+	hulls.append_array(npcs.hull_masks(cam.global_position, 8 - hulls.size()))
+	ocean.set_hulls(hulls)
 	_stream_t -= delta
 	if _stream_t <= 0.0:
 		_stream_t = 0.4
@@ -620,6 +630,12 @@ func _parse_debug_args() -> void:
 		Game.time_scale = float(_debug.timescale)
 	if _debug.has("enginescale"):
 		Engine.time_scale = float(_debug.enginescale)       # developer tool: run the whole game faster
+	if _debug.has("fp"):
+		# --fp=yaw,pitch: the captain's eyes, head turned by yaw (radians, + to port) and pitch
+		var fpv: PackedStringArray = String(_debug.fp).split(",")
+		rig.call_deferred("set_first_person", true)
+		rig.set_deferred("fp_yaw", float(fpv[0]) if fpv.size() > 0 and fpv[0] != "" else 0.0)
+		rig.set_deferred("fp_pitch", float(fpv[1]) if fpv.size() > 1 else -0.05)
 	if _debug.has("hidehud"):
 		hud.visible = false
 

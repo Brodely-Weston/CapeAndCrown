@@ -292,6 +292,11 @@ class Hull:
             if t >= ts: z += rise
         return z
     def y(s, t): return -s.L / 2 + t * s.L
+    def stem_y(s, z):
+        """How far forward the stem is at height z (it rakes forward as it rises; see hull_pt at t = 1)."""
+        zk, zs = s.keel_z(1), s.sheer(1)
+        v = min(1.0, max(0.0, (z - zk) / max(0.01, zs - zk)))
+        return s.y(1) + 0.05 * s.L * v * v
     def t_of(s, y): return (y + s.L / 2) / s.L
     def hull_pt(s, t, sv):
         hb, zs, zk = s.half_beam(t), s.sheer(t), s.keel_z(t)
@@ -538,18 +543,36 @@ def build(key, sp):
         hb.tube([(0, bow_y - 0.2, H.sheer(1) - 0.6), (0, apex - 0.4, zf - 0.4), (0, apex, zf - 0.1)], 0.16, DARK, 8)
     if 'beak' in sp:
         zb = H.main_deck(1) + 0.2; apex = bow_y + sp['beak']
-        tri = [(-0.9, bow_y - 0.6), (0.9, bow_y - 0.6), (0, apex)]
+        yb = H.stem_y(zb)                      # the stem at the beakhead's height (it rakes: bow_y is at the rail)
+        tri = [(-0.9, yb - 0.6), (0.9, yb - 0.6), (0, apex)]
         ids = [hb.add_v(Vector((x, y, zb))) for (x, y) in tri]; hb.face(ids, [(0, 0), (1, 0), (0.5, 1)], DECK, False)
         ids = [hb.add_v(Vector((x, y, zb - 0.15))) for (x, y) in tri]; hb.face(list(reversed(ids)), [(0, 0), (0.5, 1), (1, 0)], DARK, False)
-        hb.tube([(0, bow_y, H.keel_z(1) + 0.6), (0, bow_y + sp['beak'] * 0.45, zb - 1.1), (0, apex - 0.3, zb - 0.4), (0, apex + 0.2, zb + 0.1)], 0.22, DARK, 10)
+        z0 = H.keel_z(1) + 0.6
+        knee = [(H.stem_y(z0) - 0.1, z0), (H.stem_y(zb - 1.1) + (apex - H.stem_y(zb - 1.1)) * 0.45, zb - 1.1), (apex - 0.3, zb - 0.4)]
+        hb.tube([(0, knee[0][0], z0), (0, knee[1][0], zb - 1.1), (0, apex - 0.3, zb - 0.4), (0, apex + 0.2, zb + 0.1)], 0.22, DARK, 10)
+        # the head timbers: a solid web between the stem and the knee of the head, so nothing hangs in the air
+        def knee_y(z):
+            for (ya, za), (yb_, zb_) in zip(knee, knee[1:]):
+                if za <= z <= zb_: return ya + (yb_ - ya) * (z - za) / max(1e-6, zb_ - za)
+            return knee[-1][0]
+        hs = [z0 + (zb - 0.15 - z0) * k / 8 for k in range(9)]
+        for sx in (0.09, -0.09):
+            for za, zc in zip(hs, hs[1:]):
+                q = [(sx, H.stem_y(za) - 0.15, za), (sx, knee_y(min(za, zb - 0.4)), za), (sx, knee_y(min(zc, zb - 0.4)), zc), (sx, H.stem_y(zc) - 0.15, zc)]
+                ids = [hb.add_v(Vector(p)) for p in q]
+                hb.face(ids if sx > 0 else list(reversed(ids)), [(0, 0), (1, 0), (1, 1), (0, 1)], DARK, False)
         for sd in (1, -1):
             hb.tube([(0, apex, zb + 0.3), (sd * 0.9, bow_y - 0.6, zb + 0.7), (sd * (H.half_beam(0.95) + 0.06), H.y(0.95), H.sheer(0.95) - 0.3)], 0.06, DARK, 6)
             hb.tube([(0, apex, zb), (sd * 0.95, bow_y - 0.6, zb)], 0.06, PAINT, 6)
         hb.lathe((0, apex + 0.25, zb + 0.15), [(0.001, 0), (0.2, 0.1), (0.25, 0.4), (0.12, 0.7), (0.001, 0.8)], GOLD, 10, rot=(-0.6, 0, 0))   # lion figurehead
     if 'ram' in sp:
         zr = H.main_deck(1) + 0.05
-        hb.tube([(0, bow_y - 0.2, zr - 0.25), (0, bow_y + sp['ram'] * 0.5, zr - 0.05), (0, bow_y + sp['ram'], zr + 0.15)], [0.24, 0.16, 0.05], DARK, 8)
-        hb.tube([(0, bow_y + sp['ram'] * 0.5, zr - 0.05), (0, bow_y + sp['ram'] * 0.95, zr + 0.13)], 0.06, IRON, 6)
+        y0 = H.stem_y(zr - 0.25) - 0.5          # its heel runs into the stem (which rakes forward: bow_y is at the rail)
+        yr = H.stem_y(zr) + sp['ram'] + 0.4      # the spur's point, as far beyond the stem as before
+        hb.tube([(0, y0, zr - 0.25), (0, (y0 + yr) * 0.5, zr - 0.05), (0, yr, zr + 0.15)], [0.24, 0.16, 0.05], DARK, 8)
+        hb.tube([(0, (y0 + yr) * 0.5, zr - 0.05), (0, y0 + (yr - y0) * 0.95, zr + 0.13)], 0.06, IRON, 6)
+        for sx in (1, -1):                      # the spur's knees: lashed and bolted to the bow on either side
+            hb.tube([(sx * 0.05, H.stem_y(zr + 0.5) - 0.6, zr + 0.45), (sx * 0.12, H.stem_y(zr) + 0.5, zr - 0.02), (0, H.stem_y(zr) + 1.4, zr - 0.08)], 0.07, DARK, 6)
     rowers, oars = [], []
     if galley:
         ap = max(H.half_beam(t) for t in np.linspace(0.3, 0.7, 9)) + 0.55     # the outrigger frame (apostis)
@@ -747,7 +770,12 @@ def build(key, sp):
         if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_00', cross=False, bonnet=False)
         braces = {sx: rail_pt(0.96, sx, 0.4) for sx in (-1, 1)}
         sheets = {sx: rail_pt(0.92, sx, 0.2) for sx in (-1, 1)}
-        rg.square('SqSprit', sp_pt, bs['sprit'], bs['sprit'] * 0.48, False, None, braces, sheets, _SQ_TEX[key], 0.0)
+        # slung from the bowsprit (a sling at the yard's middle, lifts from its arms to the bowsprit end) and braced
+        # round with the wind like the other square sails
+        syo, _ = rg.square('SqSprit', sp_pt, bs['sprit'], bs['sprit'] * 0.48, False, tip + Vector((0, 0, 0.45)), braces, sheets, _SQ_TEX[key], 0.35)
+        above = s0 + (tip - s0) * 0.78
+        hb.cyl(tuple(sp_pt + Vector((0, 0, 0.04))), tuple(above), 0.06, 0.06, ROPE, 6)
+        hb.torus(tuple(above), 0.24, 0.05, ROPE, 10, 4, rot=(ba - math.pi / 2, 0, 0))
     # flags: big flag and pennant at the tallest masthead, small flags on the others, ensign at the stern
     fmat = material('Flag', img=flag_tex(), rough=1); pmat = material('Pennant', img=pennant_tex(), rough=1)
     def flag_plane(name, w, h, mat, parent, taper=0.0, seg=12, z0=0.0):

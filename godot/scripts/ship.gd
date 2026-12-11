@@ -49,6 +49,7 @@ var _roll_v := 0.0             # waves, the wind in her sails and the turn ask o
 var _pitch := 0.0              # past upright and sways on, instead of sitting glued to the water
 var _pitch_v := 0.0
 var _heave_v := 0.0
+var _gun := 1.0                # her rail's height above the waterline amidships (Ship.gunwale)
 var _yaw_sway := 0.0           # a little yaw that comes with the rolling (only the model; the course is unchanged)
 var drift := Vector2.ZERO      # the current she is being carried by (world units/s), for the HUD
 var _sink := 0.0              # 0 = afloat .. 1 = settled as a wreck
@@ -77,6 +78,7 @@ const RUDDER_RATE := 0.8      # rudder follows the helm this fast
 const RUDDER_MAX := 0.6       # rudder angle at full helm (rad, ~34 degrees)
 const ROLL_MAX := 0.32         # ~18 degrees: the most she will ever heel; no sea in this game can capsize her
 const PITCH_MAX := 0.2
+const HULL_MASK := Vector2(0.47, 0.45)   # the waterline footprint, as a share of length and beam (a little inside the hull)
 const HEEL_K := {"lateen": 0.11, "square": 0.075, "mixed": 0.09}   # heel under full sail with the wind abeam
 
 const POINTS_OF_SAIL := {
@@ -87,6 +89,41 @@ const POINTS_OF_SAIL := {
 
 func _ready() -> void:
 	configure(type_id)
+
+
+static var _gunwales := {}
+
+## How high her rail stands amidships above the model's waterline (the lowest part of the sheer, from the hull
+## mesh; masts and rigging excluded). Cached per type.
+static func gunwale(type_id: String, model: Node3D) -> float:
+	if _gunwales.has(type_id):
+		return _gunwales[type_id]
+	var st: Dictionary = World.ships.get(type_id, {})
+	var half_b := float(st.get("beam", 5.0)) * 0.5
+	var mid := float(st.get("length", 18.0)) * 0.15
+	var top := 0.0
+	for mi: MeshInstance3D in model.find_children("Hull", "MeshInstance3D", true, false):
+		var t := Transform3D()
+		var p: Node = mi
+		while p != model and p != null:
+			t = (p as Node3D).transform * t
+			p = p.get_parent()
+		for si in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				var w := t * v
+				if absf(w.z) < mid and absf(w.x) > half_b * 0.6 and w.y < 6.0:
+					top = maxf(top, w.y)
+	if top <= 0.0:
+		top = 1.0
+	_gunwales[type_id] = top
+	return top
+
+
+## The plane of her rail amidships, for the ocean (see hull_mask): height at her centre, and its slope in x and z.
+static func rail_plane(node: Node3D, gun: float) -> Vector4:
+	var g0 := node.global_transform * Vector3(0.0, gun, 0.0)
+	var n := node.global_transform.basis.y.normalized()
+	return Vector4(g0.y, n.x / n.y, n.z / n.y, 0.0)
 
 
 ## The glb for a ship type (data/ships.json "model"): the caravel's own, or one from assets/models/ships/.
@@ -139,6 +176,7 @@ func configure(id: String) -> void:
 
 
 func _bind_model(model: Node3D) -> void:
+	_gun = gunwale(type_id, model)
 	ToonMaterials.apply(model)
 	_sails.clear()
 	_flag_yaw.clear()
@@ -434,13 +472,25 @@ func _update_pose(delta: float) -> void:
 	_pitch_v += (wp * wp * (wave_pitch - settle * 0.07 - _pitch) - 2.0 * 0.32 * wp * _pitch_v) * d
 	_pitch += _pitch_v * d
 	_pitch = clampf(_pitch, -PITCH_MAX, PITCH_MAX)
-	var bob := 0.8 - 0.45 * settle                                     # waterlogged: she rides the swell sluggishly
-	var wh_ := TAU / (2.4 + length * 0.04)
-	var y_target := wh * bob - 0.3 - settle * sink_depth()
-	_heave_v += (wh_ * wh_ * (y_target - position.y) - 2.0 * 0.45 * wh_ * _heave_v) * d
+	# Stage 1.28: she floats on the water under her whole length, not just amidships; a small hull rides the
+	# waves like a cork (all of their height, quickly), a big one averages them out and lags a little
+	var big := clampf((length - 5.0) / 30.0, 0.0, 1.0)
+	var bob := lerpf(1.0, 0.86, big) - 0.45 * settle                   # waterlogged: she rides the swell sluggishly
+	var wh_ := TAU / (1.3 + length * 0.05)
+	var y_target := (wh * 2.0 + hf + hb + hl + hr) / 6.0 * bob - 0.3 * lerpf(0.35, 1.0, big) - settle * sink_depth()
+	_heave_v += (wh_ * wh_ * (y_target - position.y) - 2.0 * 0.55 * wh_ * _heave_v) * d
 	position.y += _heave_v * d
 	_yaw_sway = lerpf(_yaw_sway, clampf(-_roll_v * 0.12, -0.035, 0.035), minf(1.0, d * 3.0))
 	rotation = Vector3(_pitch + _jolt.x, heading + _yaw_sway, _roll + _jolt.y)
+
+
+## Where the ocean must not be drawn: inside her hull (scripts/ocean.gd). [centre x, z, forward x, z], [half length,
+## half beam]. A ship going down lets the sea in.
+func hull_mask() -> Array:
+	if _sink > 0.0:
+		return []
+	var f := forward()
+	return [Vector4(position.x, position.z, f.x, f.z), Vector2(length * HULL_MASK.x, beam * HULL_MASK.y), rail_plane(self, _gun)]
 
 
 func _update_rigging(delta: float) -> void:
@@ -464,7 +514,7 @@ func _update_rigging(delta: float) -> void:
 			# square sails fill from astern and on the beam; with the wind coming ahead they shiver, then go aback
 			target_fill = 1.0 - smoothstep(1.85, 2.55, ar) * 1.7
 			target_flutter = clampf(1.0 - absf(ar - 2.2) / 0.45, 0.0, 1.0)
-			var brace := 0.0 if s.sprit else clampf(wind_rel * 0.55, -lim, lim)
+			var brace := clampf(wind_rel * 0.55, -lim, lim)     # (the spritsail too, within its own limit)
 			piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.2))
 		else:
 			# lateens belly to leeward; in irons they luff and flap; going about, the yard swings across the mast

@@ -180,14 +180,36 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 	ropes.setup(model, true)
 	ropes.visible = false
 	return {"node": node, "model": model, "type": type_id, "sails": sails, "ropes": ropes, "phase": randf() * TAU,
-		"length": float(World.ships[type_id].length), "beam": float(World.ships[type_id].beam), "reef": 0.12}
+		"length": float(World.ships[type_id].length), "beam": float(World.ships[type_id].beam), "reef": 0.12,
+		"gun": Ship.gunwale(type_id, model)}
+
+
+## The hulls nearest the camera, for the ocean's hull mask (see Ship.hull_mask): up to `n` pairs.
+func hull_masks(cam: Vector3, n: int) -> Array:
+	var near: Array = []
+	for s: Dictionary in _ships.values():
+		var node: Node3D = s.node
+		if not node.visible or float(s.get("sink", 0.0)) > 0.0:
+			continue
+		var d := Vector2(node.position.x - cam.x, node.position.z - cam.z).length() - float(s.length)
+		if d < 260.0:
+			near.append([d, s])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	var out: Array = []
+	for i in mini(n, near.size()):
+		var s: Dictionary = near[i][1]
+		var node: Node3D = s.node
+		var h: float = node.rotation.y
+		out.append([Vector4(node.position.x, node.position.z, -sin(h), -cos(h)), Vector2(float(s.length) * 0.47, float(s.beam) * 0.45),
+			Ship.rail_plane(node, float(s.gun))])
+	return out
 
 
 func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: float, w: Vector2, delta: float, cam: Vector3) -> void:
 	var node: Node3D = s.node
 	var L: float = s.length
 	var B: float = s.beam
-	var t := World.time + float(s.phase)
+	var t := World.time                   # (the same sea everyone sees: no phase of her own, or the water clips her)
 	var fwd := Vector2(-sin(heading), -cos(heading))
 	var lft := Vector2(-cos(heading), sin(heading))
 	var hf := World.wave_height(p.x + fwd.x * L * 0.4, p.y + fwd.y * L * 0.4, t)
@@ -197,6 +219,7 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	var wh := World.wave_height(p.x, p.y, t)
 	# a ship that is going down settles by the stern and heels over before she goes
 	var settle := sink * sink
+	s.sink = sink
 	# Stage 1.33: rolling, pitching and heaving as damped springs, like the player's ship (scripts/ship.gd):
 	# she heels to leeward under sail and outward in a turn, and sways on after the waves pass
 	var d := minf(delta, 0.05)
@@ -214,12 +237,13 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	var target_pitch := atan2(hf - hb, L * 0.8) * 0.85 - settle * 0.35
 	s.pitch_v = float(s.get("pitch_v", 0.0)) + (wp * wp * (target_pitch - float(s.get("pitch", 0.0))) - 2.0 * 0.32 * wp * float(s.get("pitch_v", 0.0))) * d
 	s.pitch = clampf(float(s.get("pitch", 0.0)) + s.pitch_v * d, -0.2 - settle, 0.2)
-	var wh_ := TAU / (2.4 + L * 0.04)
-	var y_target := wh * 0.8 - 0.3 - settle * (L * 0.45 + 6.0)
+	var big := clampf((L - 5.0) / 30.0, 0.0, 1.0)
+	var wh_ := TAU / (1.3 + L * 0.05)
+	var y_target := (wh * 2.0 + hf + hb + hl + hr) / 6.0 * lerpf(1.0, 0.86, big) - 0.3 * lerpf(0.35, 1.0, big) - settle * (L * 0.45 + 6.0)
 	if not s.has("y") or absf(float(s.y) - y_target) > 8.0 and sink <= 0.0:
 		s.y = y_target                    # (a ship just drawn, or one that has jumped: no spring from far off)
 		s.y_v = 0.0
-	s.y_v = float(s.get("y_v", 0.0)) + (wh_ * wh_ * (y_target - float(s.y)) - 2.0 * 0.45 * wh_ * float(s.y_v)) * d
+	s.y_v = float(s.get("y_v", 0.0)) + (wh_ * wh_ * (y_target - float(s.y)) - 2.0 * 0.55 * wh_ * float(s.y_v)) * d
 	s.y = float(s.y) + s.y_v * d
 	node.position = Vector3(p.x, s.y, p.y)
 	node.rotation = Vector3(s.pitch, heading + clampf(-float(s.roll_v) * 0.12, -0.035, 0.035), s.roll)
@@ -236,7 +260,7 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 		var target := 1.0
 		if sl.square:
 			target = 1.0 - smoothstep(1.85, 2.55, ar) * 1.7
-			piv.rotation.y = lerp_angle(piv.rotation.y, 0.0 if sl.sprit else clampf(rel * 0.55, -0.55, 0.55), minf(1.0, delta * 1.2))
+			piv.rotation.y = lerp_angle(piv.rotation.y, clampf(rel * 0.55, -0.35 if sl.sprit else -0.55, 0.35 if sl.sprit else 0.55), minf(1.0, delta * 1.2))
 		else:
 			target = belly * lerpf(0.9, 0.15, smoothstep(2.45, 2.9, ar))
 			piv.rotation.y = lerp_angle(piv.rotation.y, belly * lerpf(0.12, 1.05, 1.0 - ar / PI), minf(1.0, delta * 1.5))
