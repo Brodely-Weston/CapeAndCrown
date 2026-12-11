@@ -446,4 +446,18 @@ tools/            content generators (Blender model script, terrain builder)
     tube leans into each stroke). Built with build_rowboat.py --tube; in ships.json as "tubeboat" with
     "hidden": true, so it is in no shipyard and not in the port screen's Ships list — for now only reachable with
     the debug flag --ship=tubeboat.
+  - **1.27 — Sea, swell and currents:** `tools/terrain/build_sea.py` writes `godot/data/sea.dat` / `sea.json`, a
+    60 m grid over the map with the prevailing swell direction (Atlantic westerlies, North Sea northerlies,
+    Mediterranean north-westerlies, trade-wind swell off the Canaries; bent toward the shore near the coast), how
+    exposed each spot is (fetch: the open Atlantic builds big seas, the Gulf of Lion or a sheltered bay stays
+    small) and the surface currents (Portugal and Canary currents, the Azores current, the inflow through
+    Gibraltar at up to ~1.7 kn, the Algerian current, the Northern current, the North Atlantic drift, the
+    Norwegian and North Sea currents, the Channel and the Irish Sea). Waves where a current runs against the swell
+    steepen. Swell and the local wind-sea now add up from six directions with sharper (Stokes) crests and grow
+    to roughly 3 m crests in a full Atlantic storm, with whitecaps and wind-torn foam streaks; the shader and
+    `World.wave_height()` use the same formula, so ships ride the waves you see. Currents set every ship
+    (yours drifts with them; the HUD's wind box shows the sea state and the current). Ships now roll, pitch
+    and heave on damped springs: they heel into turns and away from a beam wind, roll in a beam sea and pitch
+    in a head sea, which also slows them a little in a storm. Roll is clamped well short of anything
+    dangerous: no ship can capsize from the weather.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

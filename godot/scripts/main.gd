@@ -234,6 +234,10 @@ func _process(delta: float) -> void:
 	var centre: Vector3 = ship.position if cine_focus == null else cine_focus
 	Weather.focus = Vector2(centre.x, centre.z)
 	World.storm = Weather.sea_state(Weather.local)
+	# the wind sea runs with the local wind, swinging round slowly as the wind shifts
+	var wnd := World.wind_at(centre.x, centre.z)
+	var wv := Vector2(-sin(wnd.x), -cos(wnd.x))
+	World.sea_wind = World.sea_wind.slerp(wv, 1.0 - exp(-delta * 0.08)).normalized()
 	_update_sky(delta)
 	ocean.follow(cam.global_position, sun.global_transform.basis.z)
 	_stream_t -= delta

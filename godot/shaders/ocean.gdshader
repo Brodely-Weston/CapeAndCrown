@@ -1,6 +1,7 @@
 // Cape & Crown ocean.
-// Waves depend on geography (coast distance from the terrain data): long gentle swell offshore,
-// shoaling waves that roll toward the coast and break into foam near the beach. `storm` scales everything.
+// Waves depend on geography: the sea map (World.sea_texture, tools/terrain/build_sea.py) gives the direction the
+// swell runs and how exposed the water is; a wind sea runs with the player's wind; `storm` builds both up.
+// Toward the coast the swell dies away into shoaling waves that break into foam on the beach.
 // The wave function MUST match World.wave_height() in scripts/world.gd (ship bobbing uses it).
 // Shallows are see-through (screen/depth textures) with refraction, caustics and depth absorption.
 shader_type spatial;
@@ -11,6 +12,10 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D height_map : filter_linear, repeat_disable;   // R = terrain height, G = signed coast distance
 uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D foam_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D sea_map : filter_linear, repeat_disable;     // RG = swell direction, B = exposure
+uniform vec4 sea_rect = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec2 sea_size = vec2(1.0, 1.0);                         // texels
+uniform vec2 sea_wind = vec2(0.0, 1.0);                         // which way the wind sea runs
 
 uniform float wave_time = 0.0;
 uniform float storm : hint_range(0.0, 1.0) = 0.0;
@@ -27,6 +32,7 @@ uniform vec4 sky_color : source_color = vec4(0.72, 0.86, 0.97, 1.0);
 varying vec3 world_pos;
 varying vec3 wave_n;
 varying float wave_h;
+varying float wave_amp;          // local wave size (swell + wind sea amplitude), for whitecaps
 
 const float SHORE_K = 6.28318 / 36.0;
 const float SHORE_W = 1.15;
@@ -37,14 +43,41 @@ float coast_dist(vec2 p) {
 	return -textureLod(height_map, uv, 0.0).g;
 }
 
-float swell(vec4 w, float spd, vec2 p) {
-	return w.w * sin(dot(w.xy, p) * (6.28318 / w.z) + wave_time * spd);
+const float LONG_K = 6.28318 / 105.0;
+const float LONG_W = 0.765;
+const float SHORT_K = 6.28318 / 44.0;
+const float SHORT_W = 1.18;
+
+// swell direction (xy) and exposure (z) from the sea map; off the map, the open Atlantic
+vec3 sea_at(vec2 p) {
+	vec2 uv = ((p - sea_rect.xy) / sea_rect.zw * sea_size + 0.5) / sea_size;
+	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return vec3(0.917, 0.399, 1.0); }
+	vec3 s = textureLod(sea_map, uv, 0.0).rgb;
+	vec2 d = length(s.xy) > 0.01 ? normalize(s.xy) : vec2(0.917, 0.399);
+	return vec3(d, s.z);
 }
 
+vec2 amplitudes(vec2 p, float d, float e) {
+	return vec2(e * (0.42 + 2.0 * storm) * smoothstep(0.0, 60.0, d), (0.10 + 1.25 * storm) * clamp(e * 1.4, 0.25, 1.0) * smoothstep(0.0, 40.0, d));
+}
+
+// MUST match World.wave_height(): six wave trains, swell blended to the sea map's direction, wind sea to the wind
 float wave_fn(vec2 p) {
 	float d = coast_dist(p);
-	float sw = 0.38 * (1.0 + 2.5 * storm) * smoothstep(0.0, 60.0, d);
-	float h = sw * (swell(vec4(0.8, 0.6, 95.0, 0.75), 1.0, p) + swell(vec4(-0.5, 0.85, 62.0, 0.45), 1.3, p) + swell(vec4(0.2, -1.0, 140.0, 0.6), 0.8, p));
+	vec3 sea = sea_at(p);
+	vec2 a = amplitudes(p, d, sea.z);
+	float h = 0.0;
+	for (int i = 0; i < 6; i++) {
+		float ang = 6.28318 * float(i) / 6.0;
+		vec2 dir = vec2(cos(ang), sin(ang));
+		float wl = max(0.0, dot(dir, sea.xy));
+		float ws = max(0.0, dot(dir, sea_wind));
+		float ph = dot(dir, p);
+		float f = LONG_K * ph - LONG_W * wave_time + float(i) * 1.7;
+		float g = SHORT_K * ph - SHORT_W * wave_time + float(i) * 2.9;
+		h += wl * wl / 1.5 * a.x * (cos(f) + 0.5 * LONG_K * a.x * cos(2.0 * f));
+		h += ws * ws / 1.5 * a.y * (cos(g) + 0.5 * SHORT_K * a.y * cos(2.0 * g));
+	}
 	float amp = 0.6 * (1.0 + storm) * smoothstep(380.0, 140.0, d) * smoothstep(6.0, 45.0, d) * (0.65 + 0.35 * sin(p.x * 0.011 + p.y * 0.007));
 	h += amp * sin(d * SHORE_K + wave_time * SHORE_W);
 	return h;
@@ -59,6 +92,8 @@ void vertex() {
 	VERTEX.y += h;
 	world_pos = wp + vec3(0.0, h, 0.0);
 	wave_h = h;
+	vec2 am = amplitudes(wp.xz, coast_dist(wp.xz), sea_at(wp.xz).z);
+	wave_amp = am.x + am.y;
 	wave_n = normalize(vec3(h - hx, e, h - hz));
 }
 
@@ -108,6 +143,9 @@ void fragment() {
 	// soft light bands, subsurface glow through wave crests, sky reflection, sun glints
 	float dl = dot(n, normalize(sun_dir));
 	col *= mix(0.9, 1.07, smoothstep(0.82, 0.97, dl));
+	// the shape of the sea: troughs darker, crests and the faces toward the light brighter (it reads even under cloud)
+	float rel_h = wave_h / (wave_amp + 0.15);
+	col *= mix(0.78, 1.12, smoothstep(-0.9, 0.9, rel_h)) * mix(0.9, 1.08, clamp(dl * 0.5 + 0.5, 0.0, 1.0));
 	vec3 V = normalize(CAMERA_POSITION_WORLD - world_pos);
 	col += shallow_color.rgb * 0.18 * smoothstep(0.2, 1.2, wave_h) * clamp(dot(-V, normalize(sun_dir)) * 0.5 + 0.5, 0.0, 1.0);
 	float fr = pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 5.0);
@@ -125,7 +163,12 @@ void fragment() {
 	float wash_line = fract(wave_time * SHORE_W / 6.28318 - d / 36.0);
 	float swash = (1.0 - smoothstep(0.0, 9.0, d)) * smoothstep(0.0, 0.25, wash_line) * (1.0 - smoothstep(0.35, 0.9, wash_line));
 	float edge = 1.0 - smoothstep(0.1, 0.7, thick);
-	float caps = smoothstep(0.9, 1.5, wave_h) * storm;
+	// whitecaps on the crests once the sea gets up (a fresh breeze shows a few, a gale streaks the sea white)
+	float caps = smoothstep(0.3, 0.7, wave_h / (wave_amp + 0.05)) * smoothstep(0.05, 0.6, storm) * (0.7 + 0.8 * ft2);
+	// in a gale the wind tears the crests into long streaks of foam running downwind
+	vec2 wd = normalize(sea_wind);
+	vec2 sp2 = vec2(dot(world_pos.xz, wd) / 30.0, dot(world_pos.xz, vec2(-wd.y, wd.x)) / 4.0);
+	caps += smoothstep(0.58, 0.8, texture(foam_tex, sp2 + wave_time * vec2(0.02, 0.0)).r) * smoothstep(0.55, 1.0, storm) * 0.9;
 	float foam = clamp(breaking * (0.25 + ft * 1.1) + swash * (0.5 + ft2) + edge * (0.6 + ft2 * 0.6) + caps * ft, 0.0, 1.0);
 	foam *= on_map ? 1.0 : 0.0;
 	col = mix(col, foam_color.rgb, smoothstep(0.35, 0.65, foam) * 0.9);

@@ -4,17 +4,30 @@ extends Node
 ## Coordinates: x = east, z = south (so -Z is north), 1 unit ~ 1 metre, sea level y = 0.
 
 const DEG := 750.0  # world units per degree of longitude/latitude (tools/terrain/build_terrain.py K * SCALE)
-# Offshore swell: [dir_x, dir_z, wavelength, amplitude, speed]. Must match shaders/ocean.gdshader.
-const SWELL := [
-	[0.8, 0.6, 95.0, 0.75, 1.0],
-	[-0.5, 0.85, 62.0, 0.45, 1.3],
-	[0.2, -1.0, 140.0, 0.6, 0.8],
-]
+# Waves (Stage 1.33). Six wave trains, one every 60 degrees, each a long swell and a shorter wind sea; the sea map
+# (data/sea.dat, tools/terrain/build_sea.py) says which way the swell runs at each spot and how exposed it is, and
+# the trains are blended to suit (cos^2 weights over six directions always sum to 1.5). The wind sea follows the
+# wind where the player is (sea_wind). Each train is a second-order Stokes wave: sharper crests, flatter troughs.
+# Everything here MUST match wave_fn() in shaders/ocean.gdshader.
+const WAVE_DIRS := 6
+const LONG_K := TAU / 105.0            # swell: 105 m crest to crest ...
+const LONG_W := 0.765                  # ... travelling at deep-water speed (omega = sqrt(g k))
+const SHORT_K := TAU / 44.0            # wind sea: 44 m
+const SHORT_W := 1.18
 const SHORE_K := TAU / 36.0
 const SHORE_W := 1.15
 
 var time := 0.0
 var storm := 0.0                       # sea state where the player is: 0 = calm ... 1 = full storm (set from Weather)
+var sea_wind := Vector2(0.0, 1.0)      # which way the wind sea runs (unit vector, x east, z south): the wind where the player is
+var sea_w := 0                          # the sea map (data/sea.dat): size, cell and origin
+var sea_h := 0
+var sea_cell := 60.0
+var sea_x0 := 0.0
+var sea_z0 := 0.0
+var sea_texture: ImageTexture          # RGBA float: swell direction x, z, exposure (for the ocean shader)
+var _sea: Array = []                    # five PackedFloat32Arrays: swell x, swell z, exposure, current x, current z
+var _wave_dir: Array = []               # the six wave-train directions
 var heights := PackedFloat32Array()    # terrain height per cell
 var coast := PackedFloat32Array()      # signed distance to coastline per cell (positive inland)
 var tw := 0
@@ -37,6 +50,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	wind_base = randf() * TAU
 	_load_terrain()
+	_load_sea()
 	if OS.has_environment("TW_PROFILE"): print("PROFILE world terrain %d ms" % (Time.get_ticks_msec() - t0))
 	ports = JSON.parse_string(FileAccess.get_file_as_string("res://data/ports.json"))
 	ships = JSON.parse_string(FileAccess.get_file_as_string("res://data/ships.json"))
@@ -68,6 +82,64 @@ func _load_terrain() -> void:
 	var ci := Image.create_from_data(tw, th, false, Image.FORMAT_RGF, shifted)
 	ci.convert(Image.FORMAT_RF)
 	coast = ci.get_data().to_float32_array()
+
+
+func _load_sea() -> void:
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sea.json"))
+	sea_w = int(meta.width)
+	sea_h = int(meta.height)
+	sea_cell = float(meta.cell)
+	sea_x0 = float(meta.x0)
+	sea_z0 = float(meta.z0)
+	var bytes := FileAccess.get_file_as_bytes("res://data/sea.dat")
+	var n := sea_w * sea_h * 4
+	_sea.clear()
+	for c in 5:
+		_sea.append(bytes.slice(c * n, (c + 1) * n).to_float32_array())
+	var img := Image.create_from_data(sea_w, sea_h, false, Image.FORMAT_RGBAF, bytes.slice(5 * n, 9 * n))
+	sea_texture = ImageTexture.create_from_image(img)
+	_wave_dir.clear()
+	for i in WAVE_DIRS:
+		var a := TAU * i / WAVE_DIRS
+		_wave_dir.append(Vector2(cos(a), sin(a)))
+
+
+## The sea map's rectangle for the shader: origin, size.
+func sea_rect() -> Vector4:
+	return Vector4(sea_x0, sea_z0, sea_w * sea_cell, sea_h * sea_cell)
+
+
+func _sea_sample(c: int, x: float, z: float, outside: float) -> float:
+	var fx := (x - sea_x0) / sea_cell
+	var fz := (z - sea_z0) / sea_cell
+	if fx < 0.0 or fz < 0.0 or fx >= sea_w - 1 or fz >= sea_h - 1:
+		return outside
+	var ix := int(fx)
+	var iz := int(fz)
+	var tx := fx - ix
+	var tz := fz - iz
+	var i := iz * sea_w + ix
+	var a: PackedFloat32Array = _sea[c]
+	return lerpf(lerpf(a[i], a[i + 1], tx), lerpf(a[i + sea_w], a[i + sea_w + 1], tx), tz)
+
+
+## Which way the swell runs here (x, y: unit vector, x east, z south) and how exposed the water is (z: 0 .. ~1.1).
+func swell_at(x: float, z: float) -> Vector3:
+	var d := Vector2(_sea_sample(0, x, z, 0.92), _sea_sample(1, x, z, 0.4))
+	d = d.normalized() if d.length() > 0.01 else Vector2(0.92, 0.4)
+	return Vector3(d.x, d.y, _sea_sample(2, x, z, 1.0))
+
+
+## The surface current here, world units per second (x east, z south; the HUD's knots are half).
+func current_at(x: float, z: float) -> Vector2:
+	return Vector2(_sea_sample(3, x, z, 0.0), _sea_sample(4, x, z, 0.0))
+
+
+## Swell and wind-sea amplitudes here (metres), as used by wave_height().
+func wave_amplitudes(x: float, z: float) -> Vector2:
+	var d := coast_distance(x, z)
+	var e := _sea_sample(2, x, z, 1.0)
+	return Vector2(e * (0.42 + 2.0 * storm) * smoothstep(0.0, 60.0, d), (0.10 + 1.25 * storm) * clampf(e * 1.4, 0.25, 1.0) * smoothstep(0.0, 40.0, d))
 
 
 func terrain_rect() -> Vector4:
@@ -153,16 +225,27 @@ func hull_blocked(pos: Vector2, heading: float, length: float, beam: float) -> b
 	return false
 
 
-## Wave height (fair-weather swell offshore, breaking waves toward the coast). Matches ocean.gdshader.
+## Wave height: swell and wind sea offshore (sized by the sea map and the storm), breaking waves toward the coast.
+## Matches ocean.gdshader.
 func wave_height(x: float, z: float, t: float = -1.0) -> float:
 	if t < 0.0:
 		t = time
 	var d := coast_distance(x, z)
-	var sw := 0.38 * (1.0 + 2.5 * storm) * smoothstep(0.0, 60.0, d)
+	var sea := Vector2(_sea_sample(0, x, z, 0.92), _sea_sample(1, x, z, 0.4))
+	sea = sea.normalized() if sea.length() > 0.01 else Vector2(0.92, 0.4)
+	var amps := wave_amplitudes(x, z)
 	var h := 0.0
-	for w in SWELL:
-		h += w[3] * sin((w[0] * x + w[1] * z) * (TAU / w[2]) + t * w[4])
-	h *= sw
+	for i in WAVE_DIRS:
+		var dir: Vector2 = _wave_dir[i]
+		var wl := maxf(0.0, dir.dot(sea))
+		var ws := maxf(0.0, dir.dot(sea_wind))
+		var ph := dir.x * x + dir.y * z
+		if wl > 0.0:
+			var f := LONG_K * ph - LONG_W * t + i * 1.7
+			h += wl * wl / 1.5 * amps.x * (cos(f) + 0.5 * LONG_K * amps.x * cos(2.0 * f))
+		if ws > 0.0:
+			var g := SHORT_K * ph - SHORT_W * t + i * 2.9
+			h += ws * ws / 1.5 * amps.y * (cos(g) + 0.5 * SHORT_K * amps.y * cos(2.0 * g))
 	var amp := 0.6 * (1.0 + storm) * smoothstep(380.0, 140.0, d) * smoothstep(6.0, 45.0, d) * (0.65 + 0.35 * sin(x * 0.011 + z * 0.007))
 	h += amp * sin(d * SHORE_K + t * SHORE_W)
 	return h

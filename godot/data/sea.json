@@ -1,0 +1,8 @@
+{
+ "width": 388,
+ "height": 463,
+ "cell": 60.0,
+ "x0": 0.0,
+ "z0": -20250.0,
+ "layout": "5 planar float32 channels (swell_x, swell_z, exposure, current_x, current_z), then RGBA float32 (swell_x, swell_z, exposure, 0)"
+}

@@ -43,7 +43,14 @@ var undermanned := false      # fewer than CREW_TO_SAIL of her complement: she c
 var wrecked := false          # hull stove in: she wallows low in the water, dead in the water, until rescued
 var placeholder := false      # every hull type has its own model now; kept for the HUD
 
-var _heel := 0.0
+var _heel := 0.0               # (kept for saves and the HUD) the steady heel the ship is settling toward
+var _roll := 0.0               # Stage 1.33: the hull rolls, pitches and heaves as a damped spring toward what the
+var _roll_v := 0.0             # waves, the wind in her sails and the turn ask of her, so she lists, swings back
+var _pitch := 0.0              # past upright and sways on, instead of sitting glued to the water
+var _pitch_v := 0.0
+var _heave_v := 0.0
+var _yaw_sway := 0.0           # a little yaw that comes with the rolling (only the model; the course is unchanged)
+var drift := Vector2.ZERO      # the current she is being carried by (world units/s), for the HUD
 var _sink := 0.0              # 0 = afloat .. 1 = settled as a wreck
 var _jolt := Vector2.ZERO     # pitch, roll kick from an impact, dying away
 var _bump_cd := 0.0
@@ -68,6 +75,9 @@ const HELM_RATE := 0.75       # helm travel per second while A/D is held (full o
 const HELM_RETURN := 0.45     # helm drifts back amidships this fast when released
 const RUDDER_RATE := 0.8      # rudder follows the helm this fast
 const RUDDER_MAX := 0.6       # rudder angle at full helm (rad, ~34 degrees)
+const ROLL_MAX := 0.32         # ~18 degrees: the most she will ever heel; no sea in this game can capsize her
+const PITCH_MAX := 0.2
+const HEEL_K := {"lateen": 0.11, "square": 0.075, "mixed": 0.09}   # heel under full sail with the wind abeam
 
 const POINTS_OF_SAIL := {
 	"square": [[0, 0.85], [45, 1.0], [90, 0.85], [115, 0.5], [135, 0.15], [180, 0.06]],
@@ -310,7 +320,8 @@ func _physics_process(delta: float) -> void:
 		yaw_rate = lerpf(yaw_rate, 0.0, 1.0 - exp(-0.6 * delta))
 		heading = wrapf(heading + yaw_rate * delta, -PI, PI)
 		var f := forward()
-		var nx := Vector2(position.x + f.x * speed * delta, position.z + f.z * speed * delta)
+		drift = World.current_at(position.x, position.z)
+		var nx := Vector2(position.x + (f.x * speed + drift.x) * delta, position.z + (f.z * speed + drift.y) * delta)
 		if not World.hull_blocked(nx, heading, length, beam):
 			position.x = nx.x
 			position.z = nx.y
@@ -336,6 +347,10 @@ func _move(delta: float, w: Vector2) -> void:
 	elif oar_speed > 0.0:
 		stamina = minf(1.0, stamina + delta / (float(stats.oar_endurance) * 0.6))
 	var target := (maxf(v_sail, v_oar) + 0.25 * minf(v_sail, v_oar)) * crew_speed
+	# heavy seas on the bow knock the way off her; running before them costs nothing
+	var sw := World.swell_at(position.x, position.z)
+	var head := maxf(0.0, -(forward().x * sw.x + forward().z * sw.y))
+	target *= 1.0 - 0.22 * World.storm * minf(1.0, sw.z) * head
 	# momentum: heavier hulls gain and lose way more slowly
 	var rate := float(stats.accel) if target > speed else float(stats.accel) * 0.55
 	speed = lerpf(speed, target, 1.0 - exp(-rate * delta))
@@ -356,7 +371,9 @@ func _move(delta: float, w: Vector2) -> void:
 	yaw_rate = lerpf(yaw_rate, target_rate, 1.0 - exp(-inertia * delta))
 	heading = wrapf(heading + yaw_rate * delta, -PI, PI)
 	var fwd := forward()
-	var next := Vector2(position.x + fwd.x * speed * delta, position.z + fwd.z * speed * delta)
+	# the current carries her along whatever she is doing (Stage 1.33: data/sea.dat)
+	drift = World.current_at(position.x, position.z)
+	var next := Vector2(position.x + (fwd.x * speed + drift.x) * delta, position.z + (fwd.z * speed + drift.y) * delta)
 	_bump_cd -= delta
 	if World.hull_blocked(next, heading, length, beam):
 		if absf(speed) > 1.5 and _bump_cd <= 0.0:
@@ -393,15 +410,37 @@ func _update_pose(delta: float) -> void:
 	var hb := World.wave_height(x - fwd.x * length * 0.4, z - fwd.z * length * 0.4, t)
 	var hl := World.wave_height(x + lft.x * beam, z + lft.z * beam, t)
 	var hr := World.wave_height(x - lft.x * beam, z - lft.z * beam, t)
-	_heel = lerpf(_heel, clampf(-yaw_rate * speed * 0.04, -0.12, 0.12), minf(1.0, delta * 1.5))
 	_sink = move_toward(_sink, 1.0 if wrecked else 0.0, delta / SINK_TIME)
 	var settle := _sink * _sink * (3.0 - 2.0 * _sink)              # eases in and out
 	_jolt = _jolt * exp(-3.5 * delta)
+	# what she heels to: outward in a turn, to leeward with the wind on her sails (most with it abeam)
+	var turn_heel := clampf(-yaw_rate * speed * 0.05, -0.14, 0.14)
+	var w := World.wind_at(x, z)
+	var push := Vector2(-sin(w.x), -cos(w.x)).dot(Vector2(lft.x, lft.z))      # wind pushing her to port (+) or starboard (-)
+	var wind_heel := push * sail_set * clampf(w.y, 0.0, 1.6) * float(HEEL_K.get(rig, 0.09)) * (0.0 if docked else 1.0)
+	_heel = turn_heel + wind_heel
+	var wave_roll := atan2(hr - hl, beam * 2.0) * 0.9
+	var wave_pitch := atan2(hf - hb, length * 0.8) * 0.85
+	# springs: a roll period of 5-7 s (longer for bigger hulls), lightly damped, more so with sail set; pitch quicker
+	var d := minf(delta, 0.05)
+	var wr := TAU / (4.0 + length * 0.07)
+	var zr := 0.1 + 0.15 * sail_set + 0.3 * settle
+	_roll_v += (wr * wr * (wave_roll + _heel + settle * 0.2 - _roll) - 2.0 * zr * wr * _roll_v) * d
+	_roll += _roll_v * d
+	if absf(_roll) > ROLL_MAX:
+		_roll = signf(_roll) * ROLL_MAX
+		_roll_v *= -0.3
+	var wp := TAU / (2.6 + length * 0.045)
+	_pitch_v += (wp * wp * (wave_pitch - settle * 0.07 - _pitch) - 2.0 * 0.32 * wp * _pitch_v) * d
+	_pitch += _pitch_v * d
+	_pitch = clampf(_pitch, -PITCH_MAX, PITCH_MAX)
 	var bob := 0.8 - 0.45 * settle                                     # waterlogged: she rides the swell sluggishly
-	position.y = lerpf(position.y, wh * bob - 0.3 - settle * sink_depth(), minf(1.0, delta * 4.0))
-	var pitch := atan2(hf - hb, length * 0.8) * 0.8 - settle * 0.07 + _jolt.x
-	var roll := atan2(hr - hl, beam * 2.0) * 0.5 + _heel + settle * 0.2 + _jolt.y
-	rotation = Vector3(lerp_angle(rotation.x, pitch, minf(1.0, delta * 3.0)), heading, lerp_angle(rotation.z, roll, minf(1.0, delta * 3.0)))
+	var wh_ := TAU / (2.4 + length * 0.04)
+	var y_target := wh * bob - 0.3 - settle * sink_depth()
+	_heave_v += (wh_ * wh_ * (y_target - position.y) - 2.0 * 0.45 * wh_ * _heave_v) * d
+	position.y += _heave_v * d
+	_yaw_sway = lerpf(_yaw_sway, clampf(-_roll_v * 0.12, -0.035, 0.035), minf(1.0, d * 3.0))
+	rotation = Vector3(_pitch + _jolt.x, heading + _yaw_sway, _roll + _jolt.y)
 
 
 func _update_rigging(delta: float) -> void:

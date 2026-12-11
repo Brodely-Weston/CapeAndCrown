@@ -16,6 +16,9 @@ func _ready() -> void:
 	m.set_shader_parameter("terrain_rect", World.terrain_rect())
 	m.set_shader_parameter("ripple_normal", load("res://assets/textures/ocean_normal.png"))
 	m.set_shader_parameter("foam_tex", load("res://assets/textures/foam_noise.png"))
+	m.set_shader_parameter("sea_map", World.sea_texture)
+	m.set_shader_parameter("sea_rect", World.sea_rect())
+	m.set_shader_parameter("sea_size", Vector2(World.sea_w, World.sea_h))
 
 
 func set_light(level: float, sky: Color, glint: float) -> void:
@@ -30,6 +33,7 @@ func follow(cam_pos: Vector3, sun_dir: Vector3) -> void:
 	var m: ShaderMaterial = material_override
 	m.set_shader_parameter("wave_time", World.time)
 	m.set_shader_parameter("storm", World.storm)
+	m.set_shader_parameter("sea_wind", World.sea_wind)
 	m.set_shader_parameter("sun_dir", sun_dir)
 
 

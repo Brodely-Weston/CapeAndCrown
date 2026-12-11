@@ -1,0 +1,175 @@
+"""
+Cape & Crown — the sea map (Stage 1.33): which way the waves run, how big they can get, and the ocean currents.
+Reads godot/data/terrain.dat (heights, coast distance) and writes godot/data/sea.dat + sea.json.
+
+    python tools/terrain/build_sea.py
+
+Per cell (CELL world units), five float32 values:
+    swell_x, swell_z   the direction the dominant waves travel (unit vector; x = east, z = south)
+    exposure           0..~1.3: how big the sea can get here. From the fetch, the stretch of open water the waves
+                       have run across before arriving, measured back up-wave, plus a boost where they run
+                       against a strong current (waves steepen, as in the Strait of Gibraltar)
+    current_x, _z      the surface current, in world units per second (the HUD's knots are half that)
+
+Wave directions follow the prevailing seas of the region: the Atlantic swell rolling in from the west-north-west
+onto Iberia, France and the British Isles; the north-westerly swell running down into the North Sea; the Canary
+trade-wind seas from the north-east; the Mediterranean's own seas from the north-west (mistral and westerlies).
+Near the coast the waves turn toward the shore, as real swell refracts over the shallows.
+
+The currents are the main ones of the region, given as streams along a course with a speed and a width (knots and
+degrees): the Portugal and Canary Currents running south, the Azores current feeding the Gulf of Cadiz, the
+Atlantic inflow through the Strait of Gibraltar and the Algerian Current along the Barbary coast, the Northern
+(Liguro-Provencal) Current running south-west round the Gulf of Lion, the North Atlantic Drift along the shelf
+edge to Norway, the Norwegian coastal current, the anticlockwise North Sea circulation and the net set up the
+English Channel. Tides are left out.
+"""
+import json, os
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+META = json.load(open(os.path.join(ROOT, "godot/data/terrain.json")))
+W0, H0, C0, X0, Z0 = META["width"], META["height"], META["cell"], META["x0"], META["z0"]
+T = np.fromfile(os.path.join(ROOT, "godot/data/terrain.dat"), "<f4").reshape(H0, W0, 2)
+DEG = 750.0
+CELL = 60.0
+STEP = int(round(CELL / C0))
+H, W = (H0 + STEP - 1) // STEP, (W0 + STEP - 1) // STEP
+
+
+def geo(lon, lat):
+    return np.array([(lon + 20.0) * DEG, -(lat - 36.0) * DEG])
+
+
+# coarse land mask and coast distance (positive inland)
+hgt = T[::STEP, ::STEP, 0][:H, :W]
+cst = T[::STEP, ::STEP, 1][:H, :W]
+land = hgt > 0.0
+jj, ii = np.mgrid[0:H, 0:W]
+GX = X0 + ii * CELL
+GZ = Z0 + jj * CELL
+LON = GX / DEG - 20.0
+LAT = 36.0 - GZ / DEG
+
+
+def unit(a, b):
+    v = np.array([a, b], float)
+    return v / np.linalg.norm(v)
+
+
+def smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+# ---- prevailing wave directions, blended between regions
+ATL = unit(0.92, 0.40)      # Atlantic swell from the WNW
+NSEA = unit(0.30, 0.95)     # North Sea: from the NNW
+MED = unit(0.72, 0.69)      # Mediterranean: mistral and westerlies, from the NW
+TRADE = unit(-0.30, 0.95)   # off Morocco and the Canaries: trade seas from the NE turning the swell south
+w_nsea = smooth(-3.5, -1.0, LON) * smooth(50.5, 52.5, LAT)
+w_med = smooth(-6.2, -5.0, LON) * smooth(44.5, 43.0, LAT)
+w_trade = smooth(34.0, 31.0, LAT) * smooth(-4.0, -7.0, LON)
+w_atl = np.clip(1.0 - w_nsea - w_med - w_trade, 0.0, 1.0)
+dx = w_atl * ATL[0] + w_nsea * NSEA[0] + w_med * MED[0] + w_trade * TRADE[0]
+dz = w_atl * ATL[1] + w_nsea * NSEA[1] + w_med * MED[1] + w_trade * TRADE[1]
+n = np.hypot(dx, dz) + 1e-9
+dx, dz = dx / n, dz / n
+
+# refraction: within ~450 m of the coast the waves swing round to come in square to the shore
+gz, gx = np.gradient(cst)
+gn = np.hypot(gx, gz) + 1e-9
+shx, shz = gx / gn, gz / gn                     # pointing inland (toward the shore)
+dsea = -cst                                     # distance offshore
+k = np.clip(1.0 - dsea / 450.0, 0.0, 1.0) ** 1.5 * 0.75
+k *= (dx * shx + dz * shz > -0.2)               # only where the waves are heading shoreward at all
+dx, dz = dx + (shx - dx) * k, dz + (shz - dz) * k
+n = np.hypot(dx, dz) + 1e-9
+dx, dz = dx / n, dz / n
+
+# ---- fetch: open water measured back up-wave from each cell, out to 6 degrees (beyond the map W, S and N is ocean)
+MAXF = 6.0 * DEG
+fetch = np.zeros((H, W))
+alive = ~land
+px, pz = GX.copy(), GZ.copy()
+for s in range(1, int(MAXF / CELL) + 1):
+    px -= dx * CELL
+    pz -= dz * CELL
+    ci = np.floor((px - X0) / CELL).astype(int)
+    cj = np.floor((pz - Z0) / CELL).astype(int)
+    inside = (ci >= 0) & (ci < W) & (cj >= 0) & (cj < H)
+    hit = np.zeros_like(alive)
+    hit[inside] = land[cj[inside], ci[inside]]
+    hit |= (ci >= W)                            # east of the map: the continent
+    fetch = np.where(alive, fetch + CELL, fetch)
+    alive &= ~hit
+fetch = np.where(land, 0.0, fetch)
+exposure = 1.0 - np.exp(-fetch / 1900.0)
+exposure = np.maximum(exposure, 0.08)
+
+
+# ---- currents
+STREAMS = [   # [(lon, lat), ...], knots, half-width (deg)
+    ([(-10.6, 44.5), (-10.1, 41.0), (-9.9, 38.0), (-9.6, 36.6)], 0.4, 1.1),                         # Portugal Current
+    ([(-10.2, 35.8), (-11.0, 33.0), (-13.4, 30.2), (-16.4, 27.8), (-19.5, 26.3)], 0.6, 1.5),        # Canary Current
+    ([(-14.5, 35.2), (-10.5, 35.9), (-7.5, 36.3), (-6.3, 36.0)], 0.4, 0.9),                         # Azores Current into the Gulf of Cadiz
+    ([(-6.6, 35.95), (-5.6, 35.95), (-4.6, 36.1)], 1.7, 0.22),                                      # Atlantic inflow, Strait of Gibraltar
+    ([(-4.6, 36.1), (-2.6, 36.3), (-1.0, 35.95), (1.5, 36.6), (5.0, 37.0), (9.5, 37.5)], 0.8, 0.4),  # Algerian Current
+    ([(9.5, 44.0), (7.2, 43.4), (4.6, 43.1), (3.3, 42.4), (1.2, 41.0), (0.4, 39.6)], 0.45, 0.4),      # Northern Current
+    ([(-12.5, 47.0), (-11.8, 51.0), (-10.6, 54.6), (-8.4, 57.1), (-5.0, 59.6), (0.0, 61.2), (4.5, 62.6)], 0.5, 1.4),  # North Atlantic Drift
+    ([(8.6, 57.8), (6.2, 58.0), (5.0, 59.4), (4.7, 61.4), (5.6, 63.2)], 0.75, 0.45),                 # Norwegian coastal current
+    ([(-2.2, 59.6), (-1.6, 57.6), (-0.4, 54.6), (1.6, 53.0), (3.6, 52.5), (5.2, 53.6), (7.6, 54.1), (8.1, 55.6), (8.6, 57.4)], 0.3, 0.55),  # North Sea
+    ([(-5.6, 49.5), (-2.0, 50.1), (1.0, 50.6), (2.2, 51.2)], 0.25, 0.4),                             # English Channel
+    ([(-5.4, 51.8), (-5.0, 53.9), (-5.5, 55.6)], 0.2, 0.35),                                         # Irish Sea
+]
+cur_x = np.zeros((H, W))
+cur_z = np.zeros((H, W))
+for pts, kn, width in STREAMS:
+    P = [geo(*q) for q in pts]
+    best_d = np.full((H, W), 1e12)
+    best_dx = np.zeros((H, W))
+    best_dz = np.zeros((H, W))
+    for a, b in zip(P[:-1], P[1:]):
+        d = b - a
+        L2 = float(d @ d)
+        t = np.clip(((GX - a[0]) * d[0] + (GZ - a[1]) * d[1]) / L2, 0, 1)
+        dist = np.hypot(GX - (a[0] + t * d[0]), GZ - (a[1] + t * d[1]))
+        sel = dist < best_d
+        best_d = np.where(sel, dist, best_d)
+        u = d / np.sqrt(L2)
+        best_dx = np.where(sel, u[0], best_dx)
+        best_dz = np.where(sel, u[1], best_dz)
+    f = np.exp(-(best_d / (width * DEG)) ** 2) * kn * 2.0      # knots -> world units per second (HUD: kn = u/s * 0.5)
+    cur_x += best_dx * f
+    cur_z += best_dz * f
+# no current on land; it slackens right at the shore
+slack = np.clip(0.35 + dsea / 120.0, 0.0, 1.0) * (~land)
+cur_x *= slack
+cur_z *= slack
+
+# waves running against a strong current steepen (and grow)
+cs = np.hypot(cur_x, cur_z)
+oppose = np.clip(-(dx * cur_x + dz * cur_z) / (cs + 1e-9), 0.0, 1.0) * np.clip(cs / 2.5, 0.0, 1.0)
+exposure = exposure * (1.0 + 0.35 * oppose)
+exposure = np.where(land, 0.0, exposure)
+
+# the file: the five channels one after another (the game reads each straight into an array), then the wave
+# channels again interleaved as RGBA floats for the ocean shader's texture
+planar = np.stack([dx, dz, exposure, cur_x, cur_z], 0).astype("<f4")
+rgba = np.stack([dx, dz, exposure, np.zeros_like(dx)], -1).astype("<f4")
+with open(os.path.join(ROOT, "godot/data/sea.dat"), "wb") as f:
+    f.write(planar.tobytes())
+    f.write(rgba.tobytes())
+json.dump({"width": W, "height": H, "cell": CELL, "x0": X0, "z0": Z0,
+           "layout": "5 planar float32 channels (swell_x, swell_z, exposure, current_x, current_z), then RGBA float32 (swell_x, swell_z, exposure, 0)"},
+          open(os.path.join(ROOT, "godot/data/sea.json"), "w"), indent=1)
+sea = ~land
+print("sea map %dx%d (cell %.0f): exposure mean %.2f, max %.2f; current max %.2f kn" % (W, H, CELL, exposure[sea].mean(), exposure.max(), cs.max() * 0.5))
+for name, lon, lat in [("off Lisbon", -10.0, 38.7), ("Lisbon roads", -9.3, 38.6), ("Biscay", -5.0, 45.5), ("Gibraltar", -5.6, 35.97),
+                       ("Gulf of Lion", 4.0, 42.8), ("North Sea", 3.0, 55.0), ("Channel", -1.0, 50.2), ("Canaries", -15.5, 29.0),
+                       ("Algiers", 3.0, 36.9), ("Bergen", 4.7, 60.4)]:
+    c = geo(lon, lat)
+    i = int((c[0] - X0) / CELL); j = int((c[1] - Z0) / CELL)
+    if 0 <= i < W and 0 <= j < H:
+        print("  %-13s exposure %.2f  waves toward %5.0f deg  current %.2f kn toward %4.0f deg %s" % (name, exposure[j, i],
+              (np.degrees(np.arctan2(dx[j, i], -dz[j, i])) + 360) % 360, cs[j, i] * 0.5,
+              (np.degrees(np.arctan2(cur_x[j, i], -cur_z[j, i])) + 360) % 360, "(land)" if land[j, i] else ""))

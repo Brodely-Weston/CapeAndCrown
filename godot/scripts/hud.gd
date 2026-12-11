@@ -364,7 +364,15 @@ func _process(_delta: float) -> void:
 	var w := World.wind_at(ship.position.x, ship.position.z)
 	var from_deg := World.bearing_deg(w.x + PI)
 	var strength := "Strong" if w.y > 1.05 else ("Fresh" if w.y > 0.9 else "Light")
-	_lbl_wind.text = "from %s · %s\n%s · %d%%" % [World.compass_name(from_deg), strength, Ship.point_of_sail_name(ship.wind_rel), int(ship.efficiency * 100)]
+	# the sea (wave size where she is) and the current setting her along (Stage 1.33)
+	var am := World.wave_amplitudes(ship.position.x, ship.position.z)
+	var wave := am.x + am.y
+	var sea := "Calm sea" if wave < 0.45 else ("Slight sea" if wave < 0.9 else ("Moderate sea" if wave < 1.6 else ("Rough sea" if wave < 2.4 else "Heavy sea")))
+	var cur := ship.drift
+	var set_txt := ""
+	if cur.length() * 0.5 >= 0.1:
+		set_txt = " · current %.1f kn %s" % [cur.length() * 0.5, World.compass_name(World.bearing_deg(atan2(-cur.x, -cur.y)))]
+	_lbl_wind.text = "from %s · %s\n%s · %d%%\n%s%s" % [World.compass_name(from_deg), strength, Ship.point_of_sail_name(ship.wind_rel), int(ship.efficiency * 100), sea, set_txt]
 	var lon := ship.position.x / World.DEG - 20.0
 	var lat := 36.0 - ship.position.z / World.DEG
 	_lbl_pos.text = "%.2f°%s  %.2f°%s" % [absf(lat), "N" if lat >= 0 else "S", absf(lon), "W" if lon < 0 else "E"]

@@ -197,8 +197,32 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	var wh := World.wave_height(p.x, p.y, t)
 	# a ship that is going down settles by the stern and heels over before she goes
 	var settle := sink * sink
-	node.position = Vector3(p.x, wh * 0.8 - 0.3 - settle * (L * 0.45 + 6.0), p.y)
-	node.rotation = Vector3(atan2(hf - hb, L * 0.8) * 0.8 - settle * 0.35, heading, atan2(hr - hl, B * 2.0) * 0.5 + settle * 0.6)
+	# Stage 1.33: rolling, pitching and heaving as damped springs, like the player's ship (scripts/ship.gd):
+	# she heels to leeward under sail and outward in a turn, and sways on after the waves pass
+	var d := minf(delta, 0.05)
+	var yaw_rate := angle_difference(float(s.get("last_h", heading)), heading) / maxf(d, 0.001)
+	s.last_h = heading
+	var push := Vector2(-sin(w.x), -cos(w.x)).dot(lft)
+	var rig: String = World.ships[s.type].get("rig", "square")
+	var target_roll := atan2(hr - hl, B * 2.0) * 0.9 + clampf(-yaw_rate * 3.0, -0.1, 0.1) \
+		+ push * float(s.reef) * (1.0 if float(s.reef) > 0.5 else 0.0) * clampf(w.y, 0.0, 1.6) * (0.11 if rig == "lateen" else 0.08) + settle * 0.6
+	var wr := TAU / (4.0 + L * 0.07)
+	var zr := 0.1 + 0.15 * float(s.reef)
+	s.roll_v = float(s.get("roll_v", 0.0)) + (wr * wr * (target_roll - float(s.get("roll", 0.0))) - 2.0 * zr * wr * float(s.get("roll_v", 0.0))) * d
+	s.roll = clampf(float(s.get("roll", 0.0)) + s.roll_v * d, -0.32 - settle, 0.32 + settle)
+	var wp := TAU / (2.6 + L * 0.045)
+	var target_pitch := atan2(hf - hb, L * 0.8) * 0.85 - settle * 0.35
+	s.pitch_v = float(s.get("pitch_v", 0.0)) + (wp * wp * (target_pitch - float(s.get("pitch", 0.0))) - 2.0 * 0.32 * wp * float(s.get("pitch_v", 0.0))) * d
+	s.pitch = clampf(float(s.get("pitch", 0.0)) + s.pitch_v * d, -0.2 - settle, 0.2)
+	var wh_ := TAU / (2.4 + L * 0.04)
+	var y_target := wh * 0.8 - 0.3 - settle * (L * 0.45 + 6.0)
+	if not s.has("y") or absf(float(s.y) - y_target) > 8.0 and sink <= 0.0:
+		s.y = y_target                    # (a ship just drawn, or one that has jumped: no spring from far off)
+		s.y_v = 0.0
+	s.y_v = float(s.get("y_v", 0.0)) + (wh_ * wh_ * (y_target - float(s.y)) - 2.0 * 0.45 * wh_ * float(s.y_v)) * d
+	s.y = float(s.y) + s.y_v * d
+	node.position = Vector3(p.x, s.y, p.y)
+	node.rotation = Vector3(s.pitch, heading + clampf(-float(s.roll_v) * 0.12, -0.035, 0.035), s.roll)
 	node.visible = sink < 0.999
 	# sails: set while under way, furled at anchor; braced and filled by the wind like the player's ship
 	s.reef = move_toward(float(s.reef), 1.0 if sailing else 0.12, delta * 0.3)
