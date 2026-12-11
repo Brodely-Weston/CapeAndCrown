@@ -31,6 +31,8 @@ var _hit_msg_t := 0.0
 var _wreck_node: Node3D
 var cine_focus = null           # Vector3 while the prologue's camera is away from the ship: terrain and weather follow it
 var prologue: CanvasLayer
+var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.gd)
+var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_panel.gd)
 
 
 func _ready() -> void:
@@ -84,6 +86,16 @@ func _ready() -> void:
 		else:
 			hud.message("Out of %s! %d hand%s lost to %s." % [Economy.good_name(g).to_lower(), n, "" if n == 1 else "s", "hunger" if g == "food" else "thirst"]))
 	Economy.wages_paid.connect(_on_wages)
+	boarding = preload("res://scripts/boarding.gd").new()
+	boarding.name = "Boarding"
+	boarding.main = self
+	boarding.ship = ship
+	boarding.npcs = npcs
+	boarding.hud = hud
+	add_child(boarding)
+	fleet_panel = preload("res://scripts/fleet_panel.gd").new()
+	add_child(fleet_panel)
+	port_screen.open_fleet.connect(func(): fleet_panel.open())
 	_parse_debug_args()
 	if _debug.has("port"):
 		Game.port_id = String(_debug.port)        # e.g. --port=london --docked: start at another port
@@ -174,7 +186,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -196,7 +208,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		rig.reset_view()
 	elif event.is_action_pressed("first_person") and not port_screen.visible and cine_focus == null:
 		rig.set_first_person(not rig.first_person)
-	if port_screen.visible:
+	elif event.is_action_pressed("fleet") and cine_focus == null:
+		fleet_panel.toggle()
+	if port_screen.visible or fleet_panel.visible:
+		return
+	if boarding.active:
+		return                        # lashed alongside: the fight is in hand (see the boarding panel)
+	if event.is_action_pressed("board") and not ship.docked and not ship.wrecked:
+		var why: String = boarding.try_board()
+		if why != "":
+			hud.message(why)
 		return
 	if ship.wrecked:
 		if event.is_action_pressed("interact"):
@@ -231,7 +252,7 @@ func _process(delta: float) -> void:
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer"):
-		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked else Input.get_axis("turn_right", "turn_left")
+		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
 		rig.set_first_person(false)               # ashore, in a cutscene or abandoning ship: back to the orbit view
@@ -264,7 +285,7 @@ func _process(delta: float) -> void:
 			if Vector2(p.ring[0], p.ring[1]).distance_to(Vector2(ship.position.x, ship.position.z)) < 70.0:
 				_near_port = p
 				break
-	hud.set_prompt("" if _near_port.is_empty() else "F  —  Dock at %s" % _near_port.name)
+	hud.set_prompt(("F  —  Dock at %s" % _near_port.name) if not _near_port.is_empty() else boarding.prompt())
 	hud.set_weather("%s  %s  ·  %s" % [Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	# the crew eats and drinks at sea (in port they are fed ashore)
 	if not ship.docked and not ship.wrecked and not get_tree().paused:
@@ -284,6 +305,8 @@ func _on_wages(paid: int, owed: float) -> void:
 func _enter_port(p: Dictionary) -> void:
 	_current_port = p
 	ship.dock_at_port(p)
+	for s in Fleet.ships:                 # the shipwrights see to the rest of the fleet too
+		s.hp = s.max_hp
 	if Game.arrears > 0.0:
 		var before := ship.crew_count
 		ship.set_crew_mix(Economy.settle_arrears(ship.crew_mix))
@@ -524,6 +547,32 @@ func _rescue() -> void:
 		_rescuing = false)
 
 
+## Stage 1.31: the ship is taken (boarded and every hand lost). The captain is landed at the nearest port with a
+## barca, as after a wreck, but there is no wreck to recover: she sails on under other colours.
+## `text` has a %s for the port's name.
+func lose_ship(text: String) -> void:
+	if _rescuing:
+		return
+	_rescuing = true
+	var p := _nearest_settlement()
+	hud.fade_through(text % p.name, func():
+		Game.ship_hp = -1.0
+		Game.crew_mix = {}
+		Game.ship_type = "barca"
+		ship.configure("barca")
+		Game.cargo = {}
+		Game.arrears = 0.0
+		_make_lantern()
+		_current_port = p
+		Game.port_id = p.id
+		ship.dock_at_port(p)
+		terrain.update_around(ship.position, true)
+		rig.reset_view()
+		port_screen.open(p, ship.type_id)
+		hud.message("Landed at %s. Until you can do better, a barca is yours." % p.name)
+		_rescuing = false)
+
+
 ## The player's abandoned wreck, lying low in the water where she foundered; merchant ships steer round her.
 func _place_wreck() -> void:
 	if _wreck_node:
@@ -664,6 +713,39 @@ func _debug_tick() -> void:
 			Economy.player_buy(_current_port.id, "salt", 8)
 			Economy.player_buy(_current_port.id, "pepper", 3)
 		port_screen._tabs.current_tab = int(_debug.porttab)
+	if _debug.has("boarddemo"):
+		# --boarddemo=merchant|pirate[,frame]: a hostile ship laid alongside, and the boarding begun at that frame
+		# (merchant: we board a coastal trader; pirate: a corsair fusta boards us)
+		var bv: PackedStringArray = String(_debug.boarddemo).split(",")
+		var at := int(bv[1]) if bv.size() > 1 else 20
+		if _frame == 2:
+			var here := Vector2(ship.position.x, ship.position.z)
+			var bf: Dictionary = Merchants.debug_pirates_at("fusta", here + Vector2(12, 0), ship.heading, true) if bv[0] == "pirate" \
+				else Merchants.debug_fleet_from("lisbon", "caravels", 1, true)
+			var bs: Dictionary = bf.ships[0]
+			var side := Vector2(cos(ship.heading), -sin(ship.heading))
+			bs.pos = here + side * (ship.beam * 0.5 + float(bs.B) * 0.5 + 2.5)
+			bs.heading = ship.heading
+			bs.speed = 0.0
+			bs.held = true
+			bf.foes["player"] = 999.0
+			bf.cargo = {"wine": 10.0}
+			_debug["_bf"] = bf
+		if _frame == at and _debug.has("_bf"):
+			var bf2: Dictionary = _debug["_bf"]
+			(bf2.ships[0] as Dictionary).erase("held")
+			boarding.start(bv[0] != "pirate", bf2, bf2.ships[0])
+	if _debug.has("fleetdemo") and _frame == 3:
+		# --fleetdemo: a prize caravel with a thin crew and some wine joins the fleet, and the Fleet screen opens
+		var df: Dictionary = Merchants.debug_fleet_from("lisbon", "caravels", 1, true)
+		var dsh: Dictionary = df.ships[0]
+		df.ships.erase(dsh)
+		Merchants.fleets.erase(df)
+		dsh.mix = {"veteran": 3, "experienced": 4}
+		dsh.pos = Vector2(ship.position.x, ship.position.z) + Vector2(30, 30)
+		Fleet.add_ship(dsh, {"wine": 14.0, "food": 3.0})
+		Game.cargo["salt"] = 6.0
+		fleet_panel.open()
 	if _debug.has("wreck") and _frame == int(_debug.wreck):
 		ship.apply_damage(ship.hp + 1.0)
 	if _debug.has("savetown") and _frame == 20:

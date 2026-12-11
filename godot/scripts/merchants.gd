@@ -29,6 +29,7 @@ signal pirates_fleeing(f: Dictionary)           # a pirate fleet is running from
 signal backup_called(patrol: Dictionary, reinforcements: Dictionary)          # a pirate fleet has turned to chase the player
 signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
+signal visual_reset(uid: int)                   # a ship changed hands: draw her afresh (her colours, her crew)
 
 const FLEET_COUNT := 38          # Stage 1.22: the North added
 const CELL := 50.0                 # sea routing grid (m)
@@ -183,6 +184,7 @@ const LOD_DIST := 3500.0           # fleets further than this from the player ar
 const LOD_STEP := 0.25             # ...a step every quarter second (the tests run at half-second steps anyway)
 
 var fleets: Array = []
+var player_trail: Array = []       # where the player's ship has been, newest first (Stage 1.31: escorts follow it)
 var wrecks: Array = []        # [pos, heading, L, B]: abandoned hulls lying low in the water, to be steered round
 var player: Node3D                 # the player's Ship while at sea (set by the sea scene), else null
 var ready_done := false
@@ -413,6 +415,13 @@ func _process(delta: float) -> void:
 
 func _step(delta: float) -> void:
 	_clock += delta
+	# Stage 1.31: the flagship's wake, for the player's own ships to follow in line astern
+	if player and is_instance_valid(player) and not player.docked:
+		var pp := Vector2(player.position.x, player.position.z)
+		if player_trail.is_empty() or (player_trail[0] as Vector2).distance_to(pp) > 4.0:
+			player_trail.push_front(pp)
+			if player_trail.size() > 200:
+				player_trail.resize(200)
 	# Stage 1.22: fleets far from the player (beyond anything drawn) are stepped a few times a second with the
 	# time gathered since, not every frame — the sea is big now and most of it is out of sight
 	var focus := _focus()
@@ -432,7 +441,7 @@ func _step(delta: float) -> void:
 		var fdt: float = f.get("dt", delta)
 		if fdt <= 0.0:
 			continue
-		if f.state == "port":
+		if f.state == "port" and f.role != "escort":
 			f.wait -= fdt
 			var all_anchored := true
 			for s in f.ships:
@@ -473,6 +482,8 @@ func _step(delta: float) -> void:
 			fleets.erase(f)
 			if f.role == "pirate":
 				_respawn.append([_rng.randf_range(150.0, 360.0), "pirate"])
+			elif f.role == "escort":
+				pass                      # the player's own ships: lost is lost
 			elif f.role == "patrol":
 				if not f.get("reinforce", false):
 					_respawn.append([_rng.randf_range(240.0, 420.0), "patrol:" + String(f.from)])
@@ -573,6 +584,9 @@ func manning(s: Dictionary) -> Dictionary:
 
 func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 	var s: Dictionary = f.ships[i]
+	if s.get("held", false) and s.state != "sinking":
+		s.speed = move_toward(float(s.speed), 0.0, delta * 3.0)      # lashed alongside in a boarding
+		return
 	if s.state == "sinking":
 		s.sink = minf(1.0, float(s.sink) + delta / 30.0)
 		s.speed = move_toward(float(s.speed), 0.0, delta * 2.0)
@@ -601,6 +615,12 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 		goal = pg[0]
 		want_speed = pg[1]
 		face = pg[2]
+	elif f.role == "escort" and f.state == "sail":
+		var eg := _escort_goal(f, i, s, w)
+		if eg.is_empty():
+			return
+		goal = eg[0]
+		want_speed = eg[1]
 	elif f.state == "sail":
 		if i == 0:
 			var path: PackedVector2Array = f.path
@@ -649,7 +669,7 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 			s.speed = 0.0
 			s.heading = s.get("anchor_heading", s.heading)
 			return
-	if i > 0 or f.state == "port" or pirate_chase:
+	if i > 0 or f.state == "port" or pirate_chase or f.role == "escort":
 		goal = _nav(s, goal, delta)
 	var want_heading := _heading_to(pos, goal) if pos.distance_to(goal) > 0.5 else float(s.heading)
 	if not is_nan(face):
@@ -708,7 +728,7 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 	if float(s.throttle) < 1.0:
 		turn_rate *= 1.6
 	s.heading = rotate_toward(float(s.heading), chosen, turn_rate * delta)
-	var acc := 0.15 if want_speed > float(s.speed) else 0.45
+	var acc := ((0.4 if f.role == "escort" else 0.15) if want_speed > float(s.speed) else 0.45)
 	# hull close ahead: back the sails and drop anchor-way hard
 	if room < float(s.L) * 0.5 + 25.0 and want_speed < float(s.speed):
 		acc = 1.4
@@ -976,6 +996,8 @@ func _segment_closest(a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> Arr
 
 
 func _resolve(A: Array, B: Array) -> void:
+	if _held(A[6]) and _held(B[6]):
+		return                        # lashed together in a boarding: the grapnels hold them, not the hulls
 	var pa: Vector2 = A[0]
 	var pb: Vector2 = B[0]
 	if pa.distance_to(pb) > (float(A[3]) + float(B[3])) * 0.5 + 2.0:
@@ -1030,6 +1052,12 @@ func _resolve(A: Array, B: Array) -> void:
 	_hurt(A, da)
 	_hurt(B, db)
 	collision.emit(A[8], B[8], closing, da, db, A[7] == "player" or B[7] == "player")
+
+
+func _held(ref) -> bool:
+	if ref is Dictionary:
+		return bool((ref as Dictionary).get("held", false))
+	return ref != null and is_instance_valid(ref) and bool(ref.get("held"))
 
 
 func _fleet_of(s: Dictionary) -> int:
@@ -1118,6 +1146,11 @@ func lead_heading(f: Dictionary) -> float:
 
 
 func describe(f: Dictionary) -> String:
+	if f.role == "escort":
+		var names: Array = []
+		for s0 in f.ships:
+			if s0.state != "sinking": names.append(World.ships[s0.type].name)
+		return "Your fleet\n%s" % ", ".join(names)
 	var counts := {}
 	for s in f.ships:
 		if s.state != "sinking": counts[s.type] = counts.get(s.type, 0) + 1
@@ -2148,6 +2181,16 @@ func _pirate_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2) -> Array:
 	var intercept := tp + tvel * lead_t
 	if f.mode == "hunt":
 		return [intercept, vmax, NAN]
+	if f.get("boarders", false) and f.target is String:
+		# Stage 1.31: a crew that fancies its chances hand to hand comes alongside to board (scripts/boarding.gd)
+		var tf := Vector2(-sin(t.heading), -cos(t.heading))
+		var perp := Vector2(-tf.y, tf.x)
+		var sgn := 1.0 if rel.dot(perp) >= 0.0 else -1.0
+		var spot := tp + perp * sgn * (float(s.B) * 0.5 + 6.0)
+		if d0 > 70.0:
+			return [spot + tvel * lead_t * 0.5, vmax, NAN]
+		var spd := clampf(float(t.speed) + (spot.distance_to(pos) - 2.0) * 0.3, 0.0, minf(vmax, float(t.speed) + 3.0))
+		return [spot + tvel * 2.0, spd, NAN]
 	var bat: Dictionary = Combat.batteries(s.type)
 	var R := 55.0 + float(t.L) * 0.5 + float(s.L) * 0.5
 	if bat.has("bow"):
@@ -2337,6 +2380,7 @@ func fleet_by_id(id: int) -> Dictionary:
 func short_name(f: Dictionary) -> String:
 	if f.is_empty(): return ""
 	match String(f.get("role", "trade")):
+		"escort": return "Your fleet"
 		"pirate": return PIRATE_KINDS[f.kind].name
 		"patrol": return (BACKUP_KINDS[f.kind].name if BACKUP_KINDS.has(f.kind) else PATROL_KINDS[f.kind].name)
 	return KINDS[f.kind].name
@@ -2515,3 +2559,99 @@ func _focus() -> Vector2:
 func _in_region(p: Dictionary, region: String) -> bool:
 	var lat := World.latitude(float(p.dock[1]))
 	return lat > 46.5 if region == "north" else lat <= 46.5
+
+
+# ------------------------------------------------------------------ the player's own ships (Stage 1.31)
+## A fleet of role "escort" sailing the player's other ships (Fleet autoload): it follows the flagship in line
+## astern, and lies in the roads while she is in port. Its ships are the Fleet's own dictionaries.
+func make_escort(ships: Array) -> Dictionary:
+	var f := {"id": _next_id, "kind": "escort", "nation": "Portugal", "from": Game.port_id, "to": Game.port_id,
+		"path": PackedVector2Array(), "seg": 0, "state": "sail", "wait": 0.0, "trail": [], "ships": ships.duplicate(),
+		"scatter": 0.0, "blocked": 0.0, "stuck": 0.0, "detours": 0, "role": "escort", "foes": {}, "offshore": false,
+		"wallet": 0.0, "cargo": {}, "loaded_cap": 0.0, "spent": 0, "last_profit": 0, "mode": "escort", "target": null}
+	_next_id += 1
+	fleets.append(f)
+	return f
+
+
+## Anchor the player's ships in a port's roads (at once if `instant`, e.g. after loading a game).
+func escort_anchor(f: Dictionary, p: Dictionary, instant: bool) -> void:
+	if p.is_empty():
+		return
+	f.state = "port"
+	f.to = p.id
+	var taken := 0
+	for o in fleets:
+		if o != f and o.state == "port" and o.to == p.id:
+			taken += (o.ships as Array).size()
+	var spots := anchorage(p, (f.ships as Array).size(), taken)
+	var out_dir := (Vector2(p.dock[0], p.dock[1]) - Vector2(p.town[0], p.town[1])).normalized()
+	for i in (f.ships as Array).size():
+		var s: Dictionary = f.ships[i]
+		if s.state == "sinking": continue
+		s.anchor = spots[i]
+		s.anchor_heading = atan2(-out_dir.x, -out_dir.y)
+		if instant:
+			s.pos = spots[i]
+			s.heading = s.anchor_heading
+			s.speed = 0.0
+			s.state = "anchor"
+		elif s.state != "anchor":
+			s.state = "sail"
+
+
+## The flagship has put to sea: weigh anchor and follow her.
+func escort_sail(f: Dictionary) -> void:
+	f.state = "sail"
+	for i in (f.ships as Array).size():
+		var s: Dictionary = f.ships[i]
+		if s.state == "anchor":
+			s.launch = 3.0 + i * 4.0
+
+
+## Where one of the player's ships steers at sea: her place in line astern on the flagship's wake, so many hull
+## lengths back. Far astern (or after a load), she is simply placed there. [goal, speed] or [] when placed.
+func _escort_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2) -> Array:
+	if player == null or not is_instance_valid(player):
+		return [s.pos, 0.0]
+	var pp := Vector2(player.position.x, player.position.z)
+	var gap := float(player.length) * 0.5 + 18.0 + float(f.ships[0].L) * 0.5
+	for k in range(1, i + 1):
+		gap += float(f.ships[k - 1].L) * 0.5 + 18.0 + float(f.ships[k].L) * 0.5
+	# walk back along the wake
+	var goal := pp - Vector2(-sin(player.heading), -cos(player.heading)) * gap
+	var left := gap
+	var trail := player_trail
+	var dir := Vector2(-sin(player.heading), -cos(player.heading))
+	for k in range(1, trail.size()):
+		var a: Vector2 = trail[k - 1]
+		var b: Vector2 = trail[k]
+		var seg := a.distance_to(b)
+		if seg < 0.01: continue
+		if left <= seg:
+			goal = a.lerp(b, left / seg)
+			dir = (a - b) / seg
+			break
+		left -= seg
+	var pos: Vector2 = s.pos
+	var d := pos.distance_to(goal)
+	if d > 1500.0:
+		# left far behind (a fast passage, or a game just loaded): she rejoins
+		s.pos = goal
+		s.heading = atan2(-dir.x, -dir.y)
+		s.speed = float(player.speed)
+		return []
+	var fwd := Vector2(-sin(s.heading), -cos(s.heading))
+	var to_goal := goal - pos
+	# the fleet keeps together: a ship astern of her station may make the flagship's pace (and a little more to
+	# close up) even where her own hull or thin crew would be slower
+	var vmax := maxf(_vmax(s, w, float(s.heading)), absf(float(player.speed)) * 1.15 + 1.0)
+	var want := clampf(float(player.speed) + (d - 5.0) * 0.12 * signf(to_goal.dot(fwd) + 0.1), 0.0, vmax)
+	if d < 5.0:
+		return [pos + dir * 30.0, float(player.speed)]
+	return [goal, want]
+
+
+## A ship that changed hands is drawn afresh (scripts/npc_ships.gd listens).
+func forget_visual(uid: int) -> void:
+	visual_reset.emit(uid)

@@ -10,6 +10,7 @@ extends CanvasLayer
 signal set_sail
 signal ship_selected(type_id: String)
 signal go_ashore
+signal open_fleet
 
 const INK := Color(0.17, 0.12, 0.07)
 const NAVY := Color(0.09, 0.2, 0.32)
@@ -26,6 +27,7 @@ var _purse: Label
 var _tabs: TabContainer
 var _blurb: Label
 var _ashore: Button
+var _fleet_btn: Button
 var _market: GridContainer
 var _prov: VBoxContainer
 var _crew_box: VBoxContainer
@@ -85,6 +87,11 @@ func _ready() -> void:
 	_ashore.add_theme_font_size_override("font_size", 19)
 	_ashore.pressed.connect(func(): close(); go_ashore.emit())
 	h.add_child(_ashore)
+	_fleet_btn = Button.new()
+	_fleet_btn.custom_minimum_size = Vector2(0, 40)
+	_fleet_btn.add_theme_font_size_override("font_size", 17)
+	_fleet_btn.pressed.connect(func(): open_fleet.emit())
+	h.add_child(_fleet_btn)
 	# --- market
 	var m := _page("Market", true)
 	_label(m, 13, GOLD).text = "Prices follow each port's stock: what a town makes is plentiful and cheap, what it wants is scarce and dear. Every unit you buy costs a little more, every unit you sell fetches a little less. Everyday goods are traded everywhere; specialties (★) only where they are made or wanted."
@@ -189,6 +196,7 @@ func open(port: Dictionary, current_type: String) -> void:
 	var walkable: bool = Game.has_town(port.id)
 	_ashore.disabled = not walkable
 	_ashore.text = "Go Ashore" if walkable else "Go Ashore  (this town isn't built yet)"
+	_fleet_btn.text = "Your fleet  (%d other ship%s)  —  move crew and cargo" % [Fleet.ships.size(), "" if Fleet.ships.size() == 1 else "s"]
 	for b in _ship_buttons:
 		b.button_pressed = b.get_meta("id") == current_type
 	_ship_info.text = World.ship_summary(current_type) if World.ships.has(current_type) else ""
@@ -205,7 +213,7 @@ func _refresh() -> void:
 		return
 	var cap := Economy.hold_capacity()
 	_purse.text = "%s ducats\nHold %d / %d   ·   wages %d a day%s" % [_thousands(Game.gold), int(ceil(Economy.hold_used() - 0.001)), cap,
-		Economy.daily_wages(ship.crew_mix), ("\n%d owed!" % int(Game.arrears)) if Game.arrears > 0.0 else ""]
+		Economy.daily_wages(ship.crew_mix) + Fleet.daily_wages(), ("\n%d owed!" % int(Game.arrears)) if Game.arrears > 0.0 else ""]
 	match _tabs.current_tab:
 		1: _refresh_market()
 		2: _refresh_provisions()

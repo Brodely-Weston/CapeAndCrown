@@ -217,6 +217,7 @@ func _spawn(root_name: String, prefix: String) -> Dictionary:
 ## Stage 1.28: the captain's own eyes, for the first-person view: the person who is the captain (on a one-man boat,
 ## the man at the oars). Hidden while we look out through them.
 var pov_hidden := false
+var oars_in := false             # Stage 1.31: oars run in alongside the hull (a galley laid alongside to board)
 var _solo := false
 
 func pov() -> Dictionary:
@@ -280,6 +281,12 @@ func _animate_rowers(delta: float) -> void:
 		var sweep := 0.0
 		var lift: float = m.level                  # oars held level between spells at the oar
 		var lean := 0.0
+		if oars_in:
+			var stow := Vector3(0.0, rest.y - float(m.side) * PI * 0.5, float(m.level) - 0.05)
+			oar.rotation = oar.rotation.lerp(stow, minf(1.0, delta * 2.5))
+			if m.get("aboard", true) and (m.node as Node3D).visible:
+				CharacterRig.sit_pose(m, _t + float(m.phase))
+			continue
 		if not m.get("aboard", true):
 			# an empty bench: its oar is held level, out of the stroke
 			oar.rotation = oar.rotation.lerp(rest + Vector3(0.0, 0.0, lift), minf(1.0, delta * 10.0))

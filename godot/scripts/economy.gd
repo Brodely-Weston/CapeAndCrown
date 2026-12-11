@@ -327,7 +327,7 @@ func daily_wages(mix: Dictionary = Game.crew_mix) -> int:
 
 
 func _on_new_day(_day: int) -> void:
-	var due := daily_wages()
+	var due := daily_wages() + Fleet.daily_wages()       # the flagship's hands and every other ship's (Stage 1.31)
 	if due <= 0:
 		return
 	var total := float(due) + Game.arrears

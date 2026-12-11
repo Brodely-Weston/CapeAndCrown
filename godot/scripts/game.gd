@@ -52,6 +52,7 @@ func new_game() -> void:
 	play_time = 0.0
 	pending_load = {}
 	Economy.new_game()
+	Fleet.new_game()
 
 
 func clock_text() -> String:

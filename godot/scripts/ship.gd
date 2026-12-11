@@ -49,6 +49,7 @@ var _roll_v := 0.0             # waves, the wind in her sails and the turn ask o
 var _pitch := 0.0              # past upright and sways on, instead of sitting glued to the water
 var _pitch_v := 0.0
 var _heave_v := 0.0
+var held := false              # Stage 1.31: lashed alongside another ship in a boarding (scripts/boarding.gd)
 var _gun := 1.0                # her rail's height above the waterline amidships (Ship.gunwale)
 var _yaw_sway := 0.0           # a little yaw that comes with the rolling (only the model; the course is unchanged)
 var drift := Vector2.ZERO      # the current she is being carried by (world units/s), for the HUD
@@ -349,6 +350,11 @@ func _physics_process(delta: float) -> void:
 	if docked:
 		speed = 0.0
 		sail_set = 0.0
+	elif held:
+		# grappled: the two hulls lie together, way off them, until the lines are cut
+		speed = move_toward(speed, 0.0, delta * 3.0)
+		rowing = false
+		yaw_rate = lerpf(yaw_rate, 0.0, 1.0 - exp(-2.0 * delta))
 	elif wrecked:
 		# dead in the water: way comes off her, the canvas hangs in rags, the helm is useless
 		speed = move_toward(speed, 0.0, delta * 1.5)

@@ -52,6 +52,7 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 			"wreck": wreck, "port_id": Game.port_id, "minutes": Game.minutes, "day": Game.day,
 			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears},
 		"economy": Economy.save_state(),
+		"fleet": Fleet.save_state(),
 	}
 	var f := FileAccess.open(path(slot), FileAccess.WRITE)
 	if f == null:
@@ -84,6 +85,7 @@ static func load_slot(slot: int) -> bool:
 		Economy.new_game()
 		Game.gold = keep_gold
 	Economy.load_state(d.get("economy", {}))
+	Fleet.load_state(d.get("fleet", []))
 	Game.play_time = float(d.get("play_time", 0.0))
 	Game.wreck = {}
 	var w: Dictionary = g.get("wreck", {})

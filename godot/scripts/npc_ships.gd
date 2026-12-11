@@ -38,6 +38,22 @@ var _labels := {}        # fleet id -> Label3D
 var _t := 0.0
 
 
+func _ready() -> void:
+	Merchants.visual_reset.connect(forget)
+
+
+## Draw a ship afresh next frame (she changed hands: new colours, new crew).
+func forget(uid: int) -> void:
+	if _ships.has(uid):
+		(_ships[uid].node as Node3D).queue_free()
+		_ships.erase(uid)
+
+
+## The drawn ship for a Merchants ship uid: {node, model, crew, ...} or {}.
+func visual(uid: int) -> Dictionary:
+	return _ships.get(uid, {})
+
+
 func _process(delta: float) -> void:
 	DRAW_DIST = Settings.view("ships")
 	if camera == null or not Merchants.ready_done:

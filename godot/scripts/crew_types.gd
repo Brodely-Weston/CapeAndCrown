@@ -129,3 +129,50 @@ static func describe(mix: Dictionary) -> String:
 		if int(mix.get(t, 0)) > 0:
 			parts.append("%d %s" % [int(mix[t]), String(info(t).name).to_lower()])
 	return ", ".join(parts) if not parts.is_empty() else "no crew"
+
+
+## Stage 1.31: a crew's fighting figures, head-weighted: {men, hp, stamina, melee, strength}. hp is health per man,
+## stamina his staying power (100 = an experienced sailor), melee the damage he deals per second of fighting;
+## strength = men x melee x health (a fresh crew's worth in a boarding fight, before tiring).
+static func melee_stats(mix: Dictionary) -> Dictionary:
+	var n := count(mix)
+	var out := {"men": n, "hp": 100.0, "stamina": 100.0, "melee": 10.0, "strength": 0.0}
+	if n <= 0:
+		return out
+	for key in ["hp", "stamina", "melee"]:
+		var s := 0.0
+		for t in mix:
+			s += float(info(t).get(key, out[key])) * int(mix[t])
+		out[key] = s / n
+	out.strength = n * float(out.melee) * float(out.hp) / 100.0
+	return out
+
+
+## Move `n` hands from mix `a` to mix `b` (best hands first when `best`, else the least skilled first).
+## Returns [a, b] (new dictionaries).
+static func move_hands(a: Dictionary, b: Dictionary, n: int, best := true) -> Array:
+	var from := a.duplicate()
+	var to := b.duplicate()
+	var seq: Array = order().duplicate()
+	if best:
+		seq.reverse()
+	for t in seq:
+		while n > 0 and int(from.get(t, 0)) > 0:
+			from[t] -= 1
+			to[t] = int(to.get(t, 0)) + 1
+			n -= 1
+		if from.has(t) and int(from[t]) <= 0: from.erase(t)
+	return [from, to]
+
+
+## One hand of a given type out of a crew (for casualties): picked at random, weighted by numbers.
+static func pick_hand(mix: Dictionary, rng: RandomNumberGenerator) -> String:
+	var n := count(mix)
+	if n <= 0:
+		return ""
+	var r := rng.randi_range(1, n)
+	for t in mix:
+		r -= int(mix[t])
+		if r <= 0:
+			return t
+	return mix.keys()[0]

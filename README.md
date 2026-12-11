@@ -485,4 +485,26 @@ tools/            content generators (Blender model script, terrain builder)
     mount swivel guns on the outrigger rail between the oars: galley 6 a side, galiot 4, fusta 3, bergantim 1. The
     forward deck of the galley, fusta and galiot starts a little further aft to make room; barrels moved aft and
     the lookout stands just behind the guns. A galley's bow volley now flashes from across her bow, not wider.
+  - **1.31 — Boarding, and a fleet of your own:** crew types now have fighting figures (`data/crew_types.json`:
+    `hp` health, `stamina` staying power, `melee` damage a second; no firearms yet). **Boarding** (`scripts/boarding.gd`,
+    fight model `scripts/boarding_sim.gd`): two ships can be grappled when they are hostile (corsairs always; anyone
+    else once shots have passed between you), within about 6 m of each other, both under 4 knots, and each has the
+    other on her bow or beam (nobody boards across a stern). Press **B** alongside (the prompt says what is
+    missing); corsairs and hostile patrols whose crews outmatch yours hand to hand come alongside and board you.
+    Grapnels are thrown and the ships hauled together, a boarding net is flung across, galleys run their oars in,
+    the boarders jump across and the crews fight it out on the boarded deck (up to ten men a side shown). Only so
+    many men can fight along the rail at once; numbers press, men tire, defenders fight from their own (perhaps
+    higher) deck, and fortune swings from bout to bout. After each bout the side that has lost more men overall is
+    losing: boarders are thrown back; defenders may try to **cut loose** (if still strong enough against the
+    boarders), fight on, or **strike their colours** (also offered when they are cut down to a remnant, before the
+    last man falls). When you board you can **fall back** at any time; when you are boarded you choose in the panel.
+    A ship that strikes to you is a **prize**: she leaves her fleet with her share of its cargo and purse, her
+    people are let go, and a prize crew from your boarders takes her into **your fleet** (`scripts/fleet.gd`,
+    autoload `Fleet`). Striking to corsairs costs your cargo and half your purse; losing every hand loses the ship
+    (command passes to a ship of your fleet nearby, or you are put ashore). **Your fleet** sails in line astern of
+    your flagship (keeping her pace), anchors in the roads while you are in port, fights whoever is fighting you,
+    draws wages and eats from each ship's own stores, is repaired with your flagship and is saved with the game.
+    **G** (or "Your fleet" in port) opens the Fleet screen: move crew (by type) and cargo between two ships lying
+    together, or take command of another ship. Hiring ships comes later. Debug flags: `--boarddemo=merchant|pirate`,
+    `--fleetdemo`. Tests: `tests/boarding_sim_test.gd` (the fight model's odds), `tests/boarding_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
