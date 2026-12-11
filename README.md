@@ -18,6 +18,28 @@ The game opens on the start menu: **Continue** (newest save), **New Game**, **Lo
 
 In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (on the middle pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes.
 
+## Making a test build (export)
+Everything is set up in `godot/export_presets.cfg` (Windows and Linux, x86_64, each a single executable with the game
+data packed inside). Once, install the export templates: in the editor, **Editor → Manage Export Templates →
+Download and Install** (they must match the editor version, 4.8.stable).
+
+Then **Project → Export…**, choose **Windows Desktop** (or **Linux**) and **Export Project**. Untick **Export With
+Debug** for a release build. The file lands in `builds/windows/Tidewake.exe` (`builds/` is not committed). Hand out
+that one file: no install, no other files needed. From the command line instead:
+
+    godot --headless --path godot --export-release "Windows Desktop" ../builds/windows/Tidewake.exe
+
+Notes for test builds:
+- The version testers see (bottom right of the main menu, and in the .exe's file properties) is
+  `application/config/version` in `project.godot` and `application/file_version` / `product_version` in the
+  preset. Bump them together for each build you hand out.
+- The game's data (`godot/data/*.json`, `terrain.dat`) is read straight from disk, so the presets include `*.json`
+  and `*.dat` explicitly; the headless test scripts (`godot/tests/`) are left out.
+- Saves and settings live in the player's own folder: `%APPDATA%\Tidewake` on Windows,
+  `~/.local/share/Tidewake` on Linux.
+- The exe isn't code-signed, so Windows SmartScreen will warn on first run ("More info → Run anyway").
+- On PCs without Vulkan/Direct3D 12 the game falls back to OpenGL by itself.
+
 ## Branches
 - `main` — the last working build you have approved. Never broken.
 - `stage-*` — work in progress for each stage. Tested there, then merged into `main`.

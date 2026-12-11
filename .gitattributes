@@ -4,6 +4,7 @@
 
 # Binary assets
 *.png binary
+*.ico binary
 *.jpg binary
 *.glb binary
 *.blend binary

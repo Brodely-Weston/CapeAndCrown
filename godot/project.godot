@@ -12,9 +12,16 @@ config_version=5
 
 config/name="Tidewake"
 config/description="Age-of-sail trading and exploration RPG, c. 1502."
+config/version="0.1.0"
 run/main_scene="res://scenes/menu.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Tidewake"
 config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.086, 0.196, 0.31, 1)
+boot_splash/stretch_mode=0
+boot_splash/image="res://icon_256.png"
 config/icon="res://icon.svg"
+config/windows_native_icon="res://icon.ico"
 
 [autoload]
 

@@ -42,9 +42,13 @@ func _ready() -> void:
 	lb.disabled = latest < 0
 	UIKit.button(v, "Settings", func(): add_child(preload("res://scripts/ui/settings_panel.gd").new()))
 	UIKit.button(v, "Quit", func(): get_tree().quit())
-	var ver := UIKit.label(self, "Stage 1 test build", 12, Color(0.9, 0.9, 0.85, 0.7))
-	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	ver.position += Vector2(-170, -30)
+	# the build's version (project setting application/config/version), so testers can say which one they ran
+	var ver := UIKit.label(self, "Test build %s  ·  Godot %s" % [ProjectSettings.get_setting("application/config/version", "?"), Engine.get_version_info().string], 12, Color(0.9, 0.9, 0.85, 0.7))
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ver.offset_right = -14
+	ver.offset_bottom = -10
 
 
 func _process(delta: float) -> void:
