@@ -1,4 +1,4 @@
-# Tidewake
+# Cape & Crown
 
 A single-player, offline 3D age-of-sail trading and exploration RPG set around 1502
 (Iberia, North Africa, Madeira, the Canaries). Stylized anime aesthetic.
