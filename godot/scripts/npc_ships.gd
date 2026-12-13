@@ -30,6 +30,16 @@ const FLAGS := {
 	"France": preload("res://assets/textures/flags/france.png"),
 	"Hanse": preload("res://assets/textures/flags/hanse.png"),
 	"Denmark": preload("res://assets/textures/flags/denmark.png"),
+	# the Mediterranean (Stage 1.32)
+	"Venice": preload("res://assets/textures/flags/venice.png"),
+	"Genoa": preload("res://assets/textures/flags/genoa.png"),
+	"Florence": preload("res://assets/textures/flags/florence.png"),
+	"Papal States": preload("res://assets/textures/flags/papacy.png"),
+	"Ragusa": preload("res://assets/textures/flags/ragusa.png"),
+	"Ottoman": preload("res://assets/textures/flags/ottoman.png"),
+	"Hospitallers": preload("res://assets/textures/flags/hospitallers.png"),
+	"Mamluk": preload("res://assets/textures/flags/mamluk.png"),
+	"Hafsid": preload("res://assets/textures/flags/hafsid.png"),
 }
 
 var camera: Camera3D

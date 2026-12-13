@@ -97,7 +97,10 @@ func _draw_over() -> void:
 	for n: Array in [["PORTUGAL", -8.1, 40.9, 14], ["CASTILE", -3.7, 39.4, 24], ["ARAGON", -0.6, 41.6, 17], ["FRANCE", 2.0, 47.0, 28],
 			["ENGLAND", -1.9, 52.3, 18], ["SCOTLAND", -4.2, 56.9, 15], ["IRELAND", -8.0, 53.2, 14], ["MOROCCO", -6.8, 32.4, 20],
 			["TLEMCEN", -0.5, 34.0, 15], ["THE EMPIRE", 9.0, 51.0, 20], ["NORWAY", 7.6, 61.0, 15], ["THE LOW COUNTRIES", 5.6, 53.3, 11],
-			["MARE OCEANUM", -12.8, 47.6, 24], ["the Ocean Sea", -12.8, 46.5, 15], ["Madeira", -16.6, 33.4, 12], ["the Canaries", -15.2, 29.6, 12]]:
+			["MARE OCEANUM", -12.8, 47.6, 24], ["the Ocean Sea", -12.8, 46.5, 15], ["Madeira", -16.6, 33.4, 12], ["the Canaries", -15.2, 29.6, 12],
+			# Stage 1.32: the eastern Mediterranean
+			["VENICE", 12.6, 45.9, 13], ["NAPLES", 15.6, 40.9, 12], ["THE POPE", 12.4, 42.6, 11], ["THE OTTOMANS", 30.5, 39.6, 20],
+			["THE MAMLUKS", 30.4, 29.4, 17], ["HAFSIDS", 9.0, 33.6, 13], ["MARE NOSTRUM", 18.4, 34.6, 18], ["the Black Sea", 34.8, 43.3, 13]]:
 		_label(to.call(n[1], n[2]), n[0], int(n[3] * k * 3.2), INKC)
 	var cp := float(_ink.get("columbus", 0.0))
 	if cp > 0.0:

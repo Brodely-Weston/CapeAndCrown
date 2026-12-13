@@ -33,7 +33,7 @@ Notes for test builds:
 - The version testers see (bottom right of the main menu, and in the .exe's file properties) is
   `application/config/version` in `project.godot` and `application/file_version` / `product_version` in the
   preset. Bump them together for each build you hand out.
-- The game's data (`godot/data/*.json`, `terrain.dat`) is read straight from disk, so the presets include `*.json`
+- The game's data (`godot/data/*.json`, `terrain.dat`, `terrain_s.dat`) is read straight from disk, so the presets include `*.json`
   and `*.dat` explicitly; the headless test scripts (`godot/tests/`) are left out.
 - Saves and settings live in the player's own folder: `%APPDATA%\CapeAndCrown` on Windows,
   `~/.local/share/CapeAndCrown` on Linux.
@@ -507,4 +507,22 @@ tools/            content generators (Blender model script, terrain builder)
     **G** (or "Your fleet" in port) opens the Fleet screen: move crew (by type) and cargo between two ships lying
     together, or take command of another ship. Hiring ships comes later. Debug flags: `--boarddemo=merchant|pirate`,
     `--fleetdemo`. Tests: `tests/boarding_sim_test.gd` (the fight model's odds), `tests/boarding_test.gd`.
+  - **1.32 — The Mediterranean (world chunk 1):** the world now runs east to 42°E: the whole Mediterranean, the Adriatic,
+    the Aegean, the Sea of Marmara and the Black Sea (with the Sea of Azov). East of the hand-drawn Atlantic coasts the
+    coastline comes from Natural Earth's public-domain 1:50m land (`tools/terrain/med_coasts.py`, cached in
+    `tools/terrain/ne_east.json`); the narrow straits (Bosporus, Dardanelles, Messina, Kerch, Rio) are carved as
+    channels about 15 km wide at map scale so they stay navigable. **50 new ports** (`tools/data/med_ports.py`), among
+    them Marseille, Genoa, Livorno, Naples, Palermo, Messina, Malta (Birgu), Venice, Ragusa, Corfu, Candia, Rhodes,
+    Constantinople, Smyrna, Chios, Salonica, Kaffa, Trebizond, Alexandria, Damietta, Beirut, Jaffa, Tunis and Tripoli.
+    Nine new nations with their own flags, town styles and patrols: **Venice**, **Genoa**, **Florence**, the **Papal
+    States**, **Ragusa**, the **Ottomans**, the **Knights Hospitaller**, the **Mamluks** and the **Hafsids** (Naples
+    is shown under France, as in 1502; Sicily, Sardinia and Malta under Aragon). Seven new goods (spices, cotton,
+    mastic, glass, carpets, incense, silver) with eastern trade lines (spices and silk out of Alexandria and Beirut, alum
+    and mastic out of Chios, furs and grain out of Kaffa…). The sea map adds Aegean, Adriatic and Black Sea swell,
+    eastern currents (Bosporus 1.6 kn, Dardanelles 1.4 kn, the Black Sea rim current) and the summer **meltemi** in the
+    Aegean. Traffic: 70 merchant and 20 corsair fleets (Aegean, Levant, Black Sea, Venetian galley, Genoese carrack and
+    Ragusan routes); Barbary lairs at Djerba, Tripoli, Bona and Tunis, and Albanian and Aegean ones. Euboea's Negroponte
+    is left out (the Euripus is too narrow to sail at this scale); Karystos stands in for it. The Baltic now appears
+    on the map but has no ports yet; that comes with a later chunk. Startup takes a few seconds longer (bigger
+    terrain and route grid). Test: `tests/med_routes_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

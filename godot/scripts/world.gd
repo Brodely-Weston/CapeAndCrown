@@ -69,7 +69,9 @@ func _load_terrain() -> void:
 	cell = float(meta.cell)
 	x0 = float(meta.x0)
 	z0 = float(meta.z0)
+	# (Stage 1.32: the map comes in two files, northern rows then southern, so neither passes 25 MB)
 	var bytes := FileAccess.get_file_as_bytes("res://data/terrain.dat")
+	bytes.append_array(FileAccess.get_file_as_bytes("res://data/terrain_s.dat"))
 	var img := Image.create_from_data(tw, th, false, Image.FORMAT_RGF, bytes)
 	height_texture = ImageTexture.create_from_image(img)
 	# split the interleaved (height, coast) pairs without a per-cell script loop (the map is 1.2 M cells):
@@ -264,6 +266,12 @@ func wind_at(x: float, z: float) -> Vector2:
 		var trade := 0.75 * PI + sin(time * 0.01) * 0.4
 		dir = drift + angle_difference(drift, trade) * k
 		strength += 0.15 * k
+	# Stage 1.32: the meltemi (etesian winds) of the Aegean, fresh from the north much of the sailing season
+	if lon > 22.0 and lon < 28.8 and lat > 35.0 and lat < 41.0:
+		var km := minf(1.0, minf(minf(lon - 22.0, 28.8 - lon), minf(lat - 35.0, 41.0 - lat)) / 0.8) * (0.55 + 0.35 * sin(time * 0.006))
+		var meltemi := PI - 0.15 + sin(time * 0.013) * 0.25        # blowing toward the south (a little west of it)
+		dir = dir + angle_difference(dir, meltemi) * km
+		strength += 0.2 * km
 	return Weather.modify_wind(Vector2(x, z), dir, strength - storm * 0.5)
 
 
@@ -274,6 +282,10 @@ static func bearing_deg(angle: float) -> float:
 static func compass_name(deg: float) -> String:
 	var names := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 	return names[int(round(deg / 45.0)) % 8]
+
+
+func longitude(x: float) -> float:
+	return x / DEG - 20.0
 
 
 func latitude(z: float) -> float:

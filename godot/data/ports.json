@@ -329,12 +329,12 @@
   "big": false,
   "kind": "port",
   "town": [
-   2318.2,
-   2572.5
+   2306.4,
+   2571.3
   ],
   "dock": [
-   2345.8,
-   2639.0
+   2327.8,
+   2623.1
   ]
  },
  {
@@ -426,6 +426,7 @@
    "orchil": 1.3,
    "kermes": 1.3,
    "silk": 1.25,
+   "cotton": 1.25,
    "wool": 1.4,
    "wheat": 1.4,
    "leather": 1.25
@@ -587,12 +588,12 @@
   "big": false,
   "kind": "port",
   "town": [
-   14265.0,
-   -1200.0
+   14256.5,
+   -1208.5
   ],
   "dock": [
-   14297.0,
-   -1144.6
+   14305.0,
+   -1180.5
   ]
  },
  {
@@ -803,6 +804,7 @@
    "beer"
   ],
   "demand": {
+   "spices": 1.4,
    "pepper": 1.45,
    "sugar": 1.4,
    "alum": 1.4,
@@ -1419,6 +1421,8 @@
    "cloth"
   ],
   "demand": {
+   "spices": 1.45,
+   "glass": 1.25,
    "pepper": 1.45,
    "sugar": 1.4,
    "alum": 1.4,
@@ -1538,12 +1542,12 @@
   "big": false,
   "kind": "village",
   "town": [
-   18937.5,
-   -12525.0
+   18934.2,
+   -12511.2
   ],
   "dock": [
-   19009.5,
-   -12525.0
+   18990.2,
+   -12511.2
   ]
  },
  {
@@ -1805,6 +1809,1759 @@
   "dock": [
    10018.5,
    -19507.5
+  ]
+ },
+ {
+  "id": "marseille",
+  "name": "Marseille",
+  "nation": "France",
+  "blurb": "Provence's great port, French since 1481: Levant goods come in by the galleys, and the king's galleys winter here.",
+  "sells": [
+   "coral",
+   "wine",
+   "oil"
+  ],
+  "demand": {
+   "spices": 1.35,
+   "cloth": 1.3,
+   "cotton": 1.25,
+   "alum": 1.25,
+   "wheat": 1.35,
+   "timber": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "barque",
+   "pinasse",
+   "galiot",
+   "nef",
+   "carraque"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   18994.7,
+   -5528.5
+  ],
+  "dock": [
+   19022.3,
+   -5462.0
+  ]
+ },
+ {
+  "id": "naples",
+  "name": "Naples",
+  "nation": "France",
+  "blurb": "Taken by Louis XII in 1501. The French hold the city and the Castel Nuovo; Gonzalo de Córdoba's Spaniards hold the south.",
+  "sells": [
+   "silk",
+   "wine"
+  ],
+  "demand": {
+   "spices": 1.4,
+   "cloth": 1.4,
+   "glass": 1.25,
+   "wool": 1.3,
+   "iron": 1.3,
+   "timber": 1.2,
+   "leather": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "barque",
+   "pinasse",
+   "fusta",
+   "galiot",
+   "galley",
+   "nef",
+   "carraque"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   25695.0,
+   -3630.0
+  ],
+  "dock": [
+   25705.4,
+   -3550.7
+  ]
+ },
+ {
+  "id": "genoa",
+  "name": "Genoa",
+  "nation": "Genoa",
+  "blurb": "La Superba: bankers to half of Europe and masters of the great carracks, under French protection since 1499.",
+  "sells": [
+   "silk",
+   "coral"
+  ],
+  "demand": {
+   "alum": 1.45,
+   "mastic": 1.3,
+   "spices": 1.35,
+   "cotton": 1.3,
+   "wool": 1.35,
+   "wheat": 1.5,
+   "timber": 1.3,
+   "salt": 1.2,
+   "wine": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "caravelaRedonda",
+   "carraque",
+   "nau",
+   "galleon",
+   "galley"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   21703.5,
+   -6300.0
+  ],
+  "dock": [
+   21691.1,
+   -6253.6
+  ]
+ },
+ {
+  "id": "chios",
+  "name": "Chios",
+  "nation": "Genoa",
+  "blurb": "The Maona of Chios, a Genoese company island off the Ottoman coast: mastic, silk and alum pass through here.",
+  "sells": [
+   "mastic",
+   "silk"
+  ],
+  "demand": {
+   "wheat": 1.45,
+   "cloth": 1.35,
+   "iron": 1.3,
+   "timber": 1.2,
+   "wine": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "caravelaRedonda",
+   "carraque"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   34605.0,
+   -1777.5
+  ],
+  "dock": [
+   34658.6,
+   -1707.7
+  ]
+ },
+ {
+  "id": "ajaccio",
+  "name": "Ajaccio",
+  "nation": "Genoa",
+  "blurb": "A new Genoese town on Corsica's west coast, founded in 1492 by the Bank of St George.",
+  "sells": [
+   "timber",
+   "wine",
+   "fish"
+  ],
+  "demand": {
+   "wheat": 1.35,
+   "cloth": 1.25,
+   "iron": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   21555.0,
+   -4440.0
+  ],
+  "dock": [
+   21491.5,
+   -4391.3
+  ]
+ },
+ {
+  "id": "livorno",
+  "name": "Livorno",
+  "nation": "Florence",
+  "blurb": "Florence's harbour since 1421 (Pisa is in revolt): wool comes in for the city's cloth, and silks go out.",
+  "sells": [
+   "cloth",
+   "silk"
+  ],
+  "demand": {
+   "wool": 1.5,
+   "alum": 1.4,
+   "kermes": 1.35,
+   "woad": 1.25,
+   "wheat": 1.4,
+   "leather": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "galiot",
+   "carraque"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   22749.1,
+   -5669.4
+  ],
+  "dock": [
+   22697.4,
+   -5648.0
+  ]
+ },
+ {
+  "id": "civitavecchia",
+  "name": "Civitavecchia",
+  "nation": "Papal States",
+  "blurb": "The port of Rome, under Pope Alexander VI. Alum from the papal mines of Tolfa is shipped from here.",
+  "sells": [
+   "alum",
+   "salt"
+  ],
+  "demand": {
+   "spices": 1.3,
+   "incense": 1.4,
+   "wax": 1.4,
+   "cloth": 1.3,
+   "wheat": 1.4,
+   "wine": 1.2,
+   "fish": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   23859.5,
+   -4584.5
+  ],
+  "dock": [
+   23827.5,
+   -4529.0
+  ]
+ },
+ {
+  "id": "ancona",
+  "name": "Ancona",
+  "nation": "Papal States",
+  "blurb": "The papal port on the Adriatic, trading with Ragusa and the Ottoman shore across the water.",
+  "sells": [
+   "wheat",
+   "oil"
+  ],
+  "demand": {
+   "carpets": 1.3,
+   "leather": 1.25,
+   "wax": 1.3,
+   "cotton": 1.25,
+   "silver": 1.2,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   25137.2,
+   -5691.5
+  ],
+  "dock": [
+   25158.6,
+   -5743.2
+  ]
+ },
+ {
+  "id": "venice",
+  "name": "Venice",
+  "nation": "Venice",
+  "blurb": "La Serenissima, Queen of the Adriatic: the Arsenal builds her galleys, and the spices of Alexandria pass through the Rialto.",
+  "sells": [
+   "glass",
+   "salt"
+  ],
+  "demand": {
+   "spices": 1.5,
+   "cotton": 1.4,
+   "silk": 1.3,
+   "alum": 1.35,
+   "mastic": 1.25,
+   "incense": 1.3,
+   "silver": 1.3,
+   "carpets": 1.25,
+   "wheat": 1.45,
+   "timber": 1.35,
+   "wool": 1.3,
+   "oil": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "galley",
+   "caravelaRedonda",
+   "carraque",
+   "nau"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   24230.1,
+   -7089.2
+  ],
+  "dock": [
+   24285.5,
+   -7057.2
+  ]
+ },
+ {
+  "id": "zara",
+  "name": "Zara",
+  "nation": "Venice",
+  "blurb": "Venice's chief city on the Dalmatian coast, walled against the Turks.",
+  "sells": [
+   "salt",
+   "fish"
+  ],
+  "demand": {
+   "wheat": 1.35,
+   "cloth": 1.3,
+   "iron": 1.25,
+   "oil": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "caravelaRedonda"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   26422.5,
+   -6114.0
+  ],
+  "dock": [
+   26311.6,
+   -6159.9
+  ]
+ },
+ {
+  "id": "brindisi",
+  "name": "Brindisi",
+  "nation": "Venice",
+  "blurb": "An Apulian port pledged to Venice by Naples in 1496.",
+  "sells": [
+   "oil",
+   "wheat"
+  ],
+  "demand": {
+   "timber": 1.3,
+   "iron": 1.3,
+   "cloth": 1.25,
+   "salt": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   28463.5,
+   -3471.5
+  ],
+  "dock": [
+   28491.5,
+   -3520.0
+  ]
+ },
+ {
+  "id": "corfu",
+  "name": "Corfu",
+  "nation": "Venice",
+  "blurb": "The gate of the Adriatic, Venetian since 1386, under its double fortress.",
+  "sells": [
+   "oil",
+   "salt"
+  ],
+  "demand": {
+   "wheat": 1.45,
+   "cloth": 1.3,
+   "iron": 1.3,
+   "timber": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "caravelaRedonda"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   29931.5,
+   -2706.5
+  ],
+  "dock": [
+   30000.8,
+   -2666.5
+  ]
+ },
+ {
+  "id": "zante",
+  "name": "Zante",
+  "nation": "Venice",
+  "blurb": "Venetian since 1485: currants and olive oil, and a lookout over the Ottoman Morea.",
+  "sells": [
+   "fruit",
+   "oil"
+  ],
+  "demand": {
+   "wheat": 1.45,
+   "cloth": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   30680.9,
+   -1341.3
+  ],
+  "dock": [
+   30710.1,
+   -1379.4
+  ]
+ },
+ {
+  "id": "nauplia",
+  "name": "Nauplia",
+  "nation": "Venice",
+  "blurb": "One of Venice's last footholds in the Morea, under the rock of Palamidi.",
+  "sells": [
+   "silk",
+   "oil"
+  ],
+  "demand": {
+   "wheat": 1.35,
+   "cloth": 1.3,
+   "iron": 1.3,
+   "wine": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   32108.5,
+   -1186.0
+  ],
+  "dock": [
+   32151.3,
+   -1082.5
+  ]
+ },
+ {
+  "id": "monemvasia",
+  "name": "Monemvasia",
+  "nation": "Venice",
+  "blurb": "A rock fortress joined to the Morea by a causeway; its sweet wine is the malmsey of every northern table.",
+  "sells": [
+   "wine",
+   "oil"
+  ],
+  "demand": {
+   "wheat": 1.5,
+   "cloth": 1.3,
+   "iron": 1.3,
+   "timber": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   32286.5,
+   -509.0
+  ],
+  "dock": [
+   32342.5,
+   -509.0
+  ]
+ },
+ {
+  "id": "candia",
+  "name": "Candia",
+  "nation": "Venice",
+  "blurb": "The capital of Venetian Crete: malmsey, cheese and sugar, and the island's galley squadron.",
+  "sells": [
+   "wine",
+   "sugar",
+   "oil"
+  ],
+  "demand": {
+   "wheat": 1.45,
+   "cloth": 1.35,
+   "iron": 1.3,
+   "timber": 1.35,
+   "glass": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "caravelaRedonda"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   33847.5,
+   495.0
+  ],
+  "dock": [
+   33839.1,
+   431.5
+  ]
+ },
+ {
+  "id": "chania",
+  "name": "La Canea",
+  "nation": "Venice",
+  "blurb": "Western Crete's harbour under its Venetian lighthouse.",
+  "sells": [
+   "oil",
+   "wine"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "cloth": 1.25,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   33015.0,
+   360.0
+  ],
+  "dock": [
+   32979.0,
+   297.6
+  ]
+ },
+ {
+  "id": "famagusta",
+  "name": "Famagusta",
+  "nation": "Venice",
+  "blurb": "Venetian since 1489: Cyprus' sugar, cotton and salt, and a waystation for pilgrims to Jaffa.",
+  "sells": [
+   "sugar",
+   "cotton",
+   "salt"
+  ],
+  "demand": {
+   "wheat": 1.35,
+   "cloth": 1.4,
+   "glass": 1.25,
+   "iron": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "caravelaRedonda"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   40455.0,
+   660.0
+  ],
+  "dock": [
+   40494.6,
+   620.4
+  ]
+ },
+ {
+  "id": "ragusa",
+  "name": "Ragusa",
+  "nation": "Ragusa",
+  "blurb": "The free republic of Ragusa, paying tribute to the sultan and trading with all: carracks, salt and Balkan silver.",
+  "sells": [
+   "silver",
+   "salt"
+  ],
+  "demand": {
+   "cloth": 1.45,
+   "spices": 1.3,
+   "cotton": 1.25,
+   "glass": 1.2,
+   "wheat": 1.5,
+   "wool": 1.3,
+   "leather": 1.25,
+   "oil": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "caravelaRedonda",
+   "carraque",
+   "nau"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   28582.5,
+   -4992.0
+  ],
+  "dock": [
+   28582.5,
+   -4936.0
+  ]
+ },
+ {
+  "id": "constantinople",
+  "name": "Constantinople",
+  "nation": "Ottoman",
+  "blurb": "Istanbul, the seat of Sultan Bayezid II: the Golden Horn crowded with galleys and the caravans of Asia at its gates.",
+  "sells": [
+   "carpets",
+   "silk"
+  ],
+  "demand": {
+   "cloth": 1.5,
+   "glass": 1.35,
+   "spices": 1.4,
+   "tin": 1.35,
+   "furs": 1.3,
+   "wheat": 1.5,
+   "timber": 1.3,
+   "oil": 1.25,
+   "iron": 1.3,
+   "wool": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "galley",
+   "carraque"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   36666.5,
+   -3782.8
+  ],
+  "dock": [
+   36711.8,
+   -3737.5
+  ]
+ },
+ {
+  "id": "gallipoli",
+  "name": "Gallipoli",
+  "nation": "Ottoman",
+  "blurb": "The Ottoman navy's first base, guarding the Dardanelles.",
+  "sells": [
+   "fish",
+   "wheat"
+  ],
+  "demand": {
+   "iron": 1.35,
+   "tar": 1.35,
+   "cloth": 1.3,
+   "linen": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   34924.9,
+   -3339.6
+  ],
+  "dock": [
+   34885.1,
+   -3243.6
+  ]
+ },
+ {
+  "id": "salonica",
+  "name": "Salonica",
+  "nation": "Ottoman",
+  "blurb": "Thessaloniki, where Jews expelled from Spain in 1492 have begun weaving woollen cloth.",
+  "sells": [
+   "cloth",
+   "wheat"
+  ],
+  "demand": {
+   "wool": 1.4,
+   "alum": 1.3,
+   "kermes": 1.25,
+   "iron": 1.25,
+   "oil": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   32205.0,
+   -3472.5
+  ],
+  "dock": [
+   32093.0,
+   -3326.5
+  ]
+ },
+ {
+  "id": "smyrna",
+  "name": "Smyrna",
+  "nation": "Ottoman",
+  "blurb": "A small Ottoman port at the head of its gulf, shipping figs, raisins and cotton.",
+  "sells": [
+   "fruit",
+   "cotton"
+  ],
+  "demand": {
+   "cloth": 1.35,
+   "iron": 1.3,
+   "glass": 1.2,
+   "wine": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   35355.0,
+   -1815.0
+  ],
+  "dock": [
+   35059.4,
+   -1937.5
+  ]
+ },
+ {
+  "id": "karystos",
+  "name": "Karystos",
+  "nation": "Ottoman",
+  "blurb": "Southern Euboea under the castle of Castel Rosso, taken from Venice with the rest of Negroponte in 1470.",
+  "sells": [
+   "wheat",
+   "oil"
+  ],
+  "demand": {
+   "cloth": 1.3,
+   "iron": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   33309.1,
+   -1508.7
+  ],
+  "dock": [
+   33309.1,
+   -1452.7
+  ]
+ },
+ {
+  "id": "modon",
+  "name": "Modon",
+  "nation": "Ottoman",
+  "blurb": "The eye of Venice in the Morea until 1500, when Bayezid took it after a great siege.",
+  "sells": [
+   "wine",
+   "oil"
+  ],
+  "demand": {
+   "wheat": 1.35,
+   "iron": 1.3,
+   "cloth": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   31313.2,
+   -653.2
+  ],
+  "dock": [
+   31285.2,
+   -604.7
+  ]
+ },
+ {
+  "id": "lepanto",
+  "name": "Lepanto",
+  "nation": "Ottoman",
+  "blurb": "Nafpaktos in the Gulf of Corinth, an Ottoman galley base since 1499.",
+  "sells": [
+   "timber",
+   "wheat"
+  ],
+  "demand": {
+   "iron": 1.3,
+   "cloth": 1.25,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   31338.6,
+   -1826.4
+  ],
+  "dock": [
+   31079.9,
+   -1719.3
+  ]
+ },
+ {
+  "id": "valona",
+  "name": "Valona",
+  "nation": "Ottoman",
+  "blurb": "Vlorë, the Ottoman port nearest Italy, a base for raids across the Strait of Otranto.",
+  "sells": [
+   "wheat",
+   "leather"
+  ],
+  "demand": {
+   "iron": 1.3,
+   "cloth": 1.3,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   29617.5,
+   -3352.5
+  ],
+  "dock": [
+   29522.3,
+   -3340.0
+  ]
+ },
+ {
+  "id": "durazzo",
+  "name": "Durazzo",
+  "nation": "Ottoman",
+  "blurb": "Durrës, taken from Venice in 1501.",
+  "sells": [
+   "wheat",
+   "salt"
+  ],
+  "demand": {
+   "cloth": 1.3,
+   "iron": 1.3,
+   "oil": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   29604.0,
+   -3982.5
+  ],
+  "dock": [
+   29552.3,
+   -3961.1
+  ]
+ },
+ {
+  "id": "mytilene",
+  "name": "Mytilene",
+  "nation": "Ottoman",
+  "blurb": "Lesbos, Ottoman since the fall of the Gattilusi in 1462.",
+  "sells": [
+   "oil",
+   "fruit"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "cloth": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   34920.0,
+   -2325.0
+  ],
+  "dock": [
+   34950.6,
+   -2398.9
+  ]
+ },
+ {
+  "id": "antalya",
+  "name": "Antalya",
+  "nation": "Ottoman",
+  "blurb": "Adalia on the south coast of Anatolia, trading timber and grain with Cyprus and Egypt.",
+  "sells": [
+   "timber",
+   "leather",
+   "wheat"
+  ],
+  "demand": {
+   "cloth": 1.35,
+   "iron": 1.3,
+   "sugar": 1.2,
+   "linen": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   38025.0,
+   -660.0
+  ],
+  "dock": [
+   38055.6,
+   -586.1
+  ]
+ },
+ {
+  "id": "varna",
+  "name": "Varna",
+  "nation": "Ottoman",
+  "blurb": "The Black Sea port of Bulgaria, shipping grain and hides to Constantinople.",
+  "sells": [
+   "wheat",
+   "leather"
+  ],
+  "demand": {
+   "cloth": 1.35,
+   "salt": 1.3,
+   "iron": 1.3,
+   "oil": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   35940.0,
+   -5400.0
+  ],
+  "dock": [
+   36002.4,
+   -5364.0
+  ]
+ },
+ {
+  "id": "kaffa",
+  "name": "Kaffa",
+  "nation": "Ottoman",
+  "blurb": "Feodosia in the Crimea, Genoa's great colony until 1475: furs, slaves, grain and salt fish from the steppe.",
+  "sells": [
+   "furs",
+   "fish",
+   "wheat"
+  ],
+  "demand": {
+   "cloth": 1.45,
+   "silk": 1.25,
+   "wine": 1.3,
+   "oil": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   41535.0,
+   -6772.5
+  ],
+  "dock": [
+   41590.4,
+   -6740.5
+  ]
+ },
+ {
+  "id": "sinop",
+  "name": "Sinop",
+  "nation": "Ottoman",
+  "blurb": "The best harbour of the Black Sea's south shore, with its shipyards and copper from the hills behind.",
+  "sells": [
+   "copper",
+   "timber"
+  ],
+  "demand": {
+   "wheat": 1.35,
+   "cloth": 1.3,
+   "salt": 1.3,
+   "oil": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   41329.2,
+   -4501.2
+  ],
+  "dock": [
+   41398.8,
+   -4482.6
+  ]
+ },
+ {
+  "id": "trebizond",
+  "name": "Trebizond",
+  "nation": "Ottoman",
+  "blurb": "The old Byzantine empire's capital, Ottoman since 1461, where the silk road from Tabriz reaches the sea.",
+  "sells": [
+   "silk",
+   "fruit"
+  ],
+  "demand": {
+   "cloth": 1.4,
+   "tin": 1.25,
+   "wheat": 1.35,
+   "oil": 1.25,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   44790.0,
+   -3750.0
+  ],
+  "dock": [
+   44781.6,
+   -3813.5
+  ]
+ },
+ {
+  "id": "rhodes",
+  "name": "Rhodes",
+  "nation": "Hospitallers",
+  "blurb": "The Knights Hospitaller's island fortress, which held out against the sultan's great siege of 1480.",
+  "sells": [
+   "sugar",
+   "wine"
+  ],
+  "demand": {
+   "wheat": 1.55,
+   "iron": 1.45,
+   "timber": 1.4,
+   "cloth": 1.35,
+   "wax": 1.3,
+   "glass": 1.2,
+   "tin": 1.25,
+   "lead": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "galley",
+   "carraque"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   36165.5,
+   -302.2
+  ],
+  "dock": [
+   36172.8,
+   -357.7
+  ]
+ },
+ {
+  "id": "alexandria",
+  "name": "Alexandria",
+  "nation": "Mamluk",
+  "blurb": "The spice market of the West: pepper, cloves and nutmeg come up the Red Sea and the Nile, and the Venetians buy them here.",
+  "sells": [
+   "spices",
+   "incense",
+   "wheat"
+  ],
+  "demand": {
+   "copper": 1.5,
+   "coral": 1.45,
+   "cloth": 1.45,
+   "silver": 1.4,
+   "tin": 1.3,
+   "timber": 1.5,
+   "iron": 1.4,
+   "oil": 1.3,
+   "fruit": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "galley"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   37437.0,
+   3600.0
+  ],
+  "dock": [
+   37386.2,
+   3561.0
+  ]
+ },
+ {
+  "id": "damietta",
+  "name": "Damietta",
+  "nation": "Mamluk",
+  "blurb": "The Nile's eastern mouth: rice, flax and sugar of the Delta.",
+  "sells": [
+   "sugar",
+   "linen",
+   "wheat"
+  ],
+  "demand": {
+   "timber": 1.45,
+   "iron": 1.35,
+   "oil": 1.3,
+   "cloth": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   38857.5,
+   3435.0
+  ],
+  "dock": [
+   38940.6,
+   3483.0
+  ]
+ },
+ {
+  "id": "jaffa",
+  "name": "Jaffa",
+  "nation": "Mamluk",
+  "blurb": "The pilgrims' landing for Jerusalem, little more than a ruined harbour.",
+  "sells": [
+   "cotton",
+   "soap"
+  ],
+  "demand": {
+   "timber": 1.35,
+   "iron": 1.3,
+   "wheat": 1.25,
+   "cloth": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   41062.5,
+   2962.5
+  ],
+  "dock": [
+   41008.4,
+   2948.0
+  ]
+ },
+ {
+  "id": "beirut",
+  "name": "Beirut",
+  "nation": "Mamluk",
+  "blurb": "Damascus' harbour: spices, silk and cotton, bought by Venice's galleys every autumn.",
+  "sells": [
+   "spices",
+   "cotton"
+  ],
+  "demand": {
+   "cloth": 1.45,
+   "copper": 1.4,
+   "coral": 1.35,
+   "silver": 1.3,
+   "timber": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   41652.7,
+   1586.5
+  ],
+  "dock": [
+   41597.3,
+   1554.5
+  ]
+ },
+ {
+  "id": "tripoli_syria",
+  "name": "Tripoli of Syria",
+  "nation": "Mamluk",
+  "blurb": "Tarabulus under its crusader castle: silk, soap and cotton of Syria.",
+  "sells": [
+   "silk",
+   "soap",
+   "cotton"
+  ],
+  "demand": {
+   "cloth": 1.4,
+   "copper": 1.3,
+   "timber": 1.35,
+   "iron": 1.3,
+   "oil": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   41881.0,
+   1178.5
+  ],
+  "dock": [
+   41835.7,
+   1133.2
+  ]
+ },
+ {
+  "id": "tunis",
+  "name": "Tunis",
+  "nation": "Hafsid",
+  "blurb": "The Hafsid sultan's capital, reached through the channel of La Goulette: wool, wax and oil for Italian cloth and coral.",
+  "sells": [
+   "wax",
+   "wool",
+   "oil"
+  ],
+  "demand": {
+   "cloth": 1.45,
+   "linen": 1.3,
+   "silk": 1.25,
+   "glass": 1.2,
+   "iron": 1.4,
+   "timber": 1.4,
+   "wheat": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot",
+   "galley"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   22725.0,
+   -615.0
+  ],
+  "dock": [
+   22787.4,
+   -651.0
+  ]
+ },
+ {
+  "id": "bona",
+  "name": "Bona",
+  "nation": "Hafsid",
+  "blurb": "Annaba: wool and hides, and coral fished off the cape.",
+  "sells": [
+   "coral",
+   "leather",
+   "wool"
+  ],
+  "demand": {
+   "cloth": 1.3,
+   "iron": 1.3,
+   "timber": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   20827.5,
+   -663.0
+  ],
+  "dock": [
+   20852.0,
+   -722.1
+  ]
+ },
+ {
+  "id": "djerba",
+  "name": "Djerba",
+  "nation": "Hafsid",
+  "blurb": "A low island of olives and palms, a haunt of the corsairs.",
+  "sells": [
+   "oil",
+   "dates"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "cloth": 1.3,
+   "iron": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   23145.0,
+   1590.0
+  ],
+  "dock": [
+   23120.5,
+   1530.9
+  ]
+ },
+ {
+  "id": "tripoli",
+  "name": "Tripoli",
+  "nation": "Hafsid",
+  "blurb": "Tripoli of Barbary, the end of the caravan road from Bornu: dates, wax and leather.",
+  "sells": [
+   "dates",
+   "wax",
+   "leather"
+  ],
+  "demand": {
+   "cloth": 1.35,
+   "iron": 1.35,
+   "linen": 1.25,
+   "wheat": 1.35,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "fusta",
+   "galiot"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   24893.5,
+   2333.5
+  ],
+  "dock": [
+   24849.7,
+   2276.4
+  ]
+ },
+ {
+  "id": "cagliari",
+  "name": "Cagliari",
+  "nation": "Aragon",
+  "blurb": "Aragonese Sardinia's capital: salt, grain and cheese, and coral from Alghero.",
+  "sells": [
+   "salt",
+   "wheat",
+   "coral"
+  ],
+  "demand": {
+   "cloth": 1.35,
+   "iron": 1.3,
+   "oil": 1.2,
+   "wine": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "fragata",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "galley"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   21832.5,
+   -2413.5
+  ],
+  "dock": [
+   21857.0,
+   -2354.4
+  ]
+ },
+ {
+  "id": "palermo",
+  "name": "Palermo",
+  "nation": "Aragon",
+  "blurb": "The Aragonese viceroy's seat in Sicily: the island's grain feeds half the Mediterranean, and its sugar mills are famed.",
+  "sells": [
+   "wheat",
+   "sugar"
+  ],
+  "demand": {
+   "cloth": 1.4,
+   "spices": 1.25,
+   "linen": 1.25,
+   "alum": 1.2,
+   "timber": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "fragata",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "galley"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   25027.5,
+   -1590.0
+  ],
+  "dock": [
+   25071.3,
+   -1647.1
+  ]
+ },
+ {
+  "id": "messina",
+  "name": "Messina",
+  "nation": "Aragon",
+  "blurb": "The silk port on its strait, where every ship bound for the Levant passes.",
+  "sells": [
+   "silk",
+   "wheat"
+  ],
+  "demand": {
+   "cloth": 1.35,
+   "wool": 1.25,
+   "iron": 1.3,
+   "timber": 1.3,
+   "wine": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "fragata",
+   "bergantim",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda",
+   "galley"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   26631.2,
+   -1626.4
+  ],
+  "dock": [
+   26667.2,
+   -1564.1
+  ]
+ },
+ {
+  "id": "syracuse",
+  "name": "Syracuse",
+  "nation": "Aragon",
+  "blurb": "An old Greek city on its island of Ortygia.",
+  "sells": [
+   "wheat",
+   "salt",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.3,
+   "cloth": 1.25,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "fragata"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   26467.5,
+   -802.5
+  ],
+  "dock": [
+   26523.5,
+   -802.5
+  ]
+ },
+ {
+  "id": "malta",
+  "name": "Birgu",
+  "nation": "Aragon",
+  "blurb": "Malta's harbour town under Fort St Angelo, a fief of the Sicilian crown.",
+  "sells": [
+   "cotton",
+   "fish"
+  ],
+  "demand": {
+   "wheat": 1.55,
+   "timber": 1.4,
+   "iron": 1.3,
+   "wine": 1.2,
+   "oil": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "fragata"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   25890.0,
+   82.5
+  ],
+  "dock": [
+   25911.4,
+   30.8
+  ]
+ },
+ {
+  "id": "taranto",
+  "name": "Taranto",
+  "nation": "Aragon",
+  "blurb": "Held by Gonzalo de Córdoba's Spaniards since March 1502.",
+  "sells": [
+   "fish",
+   "oil",
+   "wool"
+  ],
+  "demand": {
+   "wheat": 1.3,
+   "iron": 1.3,
+   "cloth": 1.25,
+   "timber": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "fragata"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   27930.0,
+   -3352.5
+  ],
+  "dock": [
+   27891.0,
+   -3301.7
   ]
  }
 ]

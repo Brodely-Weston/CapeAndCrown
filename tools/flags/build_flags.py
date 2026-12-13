@@ -13,6 +13,12 @@ Cape & Crown â€” Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495â
   england.png, scotland.png, burgundy.png, france.png, hanse.png, denmark.png   the North (Stage 1.22): the
                        cross of St George; the saltire of St Andrew; the ragged red Cross of Burgundy of the
                        Habsburg Netherlands; gold lilies on blue; the Hanse's white over red; the Dannebrog
+  venice.png, genoa.png, florence.png, papacy.png, ragusa.png, ottoman.png, hospitallers.png, mamluk.png,
+  hafsid.png           the Mediterranean (Stage 1.32): St Mark's lion on crimson; the cross of St George
+                       on white (Genoa's, the same as England's); Florence's red lily on white; the papal keys
+                       on red; Ragusa's white banner of Libertas; the Ottoman red with a white crescent;
+                       the Hospitallers' white cross on red; the Mamluk yellow with a crescent; Tunis' white
+                       with a dark crescent (the last three as the period's portolan charts show them)
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
 import os
@@ -249,5 +255,133 @@ def denmark():
     save('denmark.png', a, w, h)
 
 
+def crescent(a, xx, yy, cx, cy, r, col, open_to=1.0):
+    """A crescent: a disc less a disc set off toward the fly (open_to = +1) or the hoist (-1)."""
+    outer = (xx - cx) ** 2 + (yy - cy) ** 2 < r * r
+    inner = (xx - (cx + open_to * r * 0.42)) ** 2 + (yy - cy) ** 2 < (r * 0.82) ** 2
+    a[outer & ~inner] = col
+
+
+def venice():
+    """Venice: the winged lion of St Mark, gold on crimson, holding his open book."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.62, 0.07, 0.10])
+    crim = np.array([0.62, 0.07, 0.10])
+    cx, cy = w * 0.52, h * 0.62                     # the body's middle; he faces the hoist
+    body = ((xx - cx) / (w * 0.16)) ** 2 + ((yy - cy) / (h * 0.11)) ** 2 < 1
+    chest = ((xx - (cx - w * 0.13)) / (w * 0.07)) ** 2 + ((yy - (cy - h * 0.06)) / (h * 0.15)) ** 2 < 1
+    head = (xx - (cx - w * 0.2)) ** 2 + (yy - (cy - h * 0.24)) ** 2 < (h * 0.085) ** 2
+    mane = (xx - (cx - w * 0.18)) ** 2 + (yy - (cy - h * 0.2)) ** 2 < (h * 0.12) ** 2
+    muzzle = (np.abs(xx - (cx - w * 0.27)) < w * 0.03) & (np.abs(yy - (cy - h * 0.22)) < h * 0.04)
+    # the wing: a fan rising from the shoulder toward the fly, its feathers marked in crimson
+    sx, sy = cx - w * 0.06, cy - h * 0.08
+    ang = np.arctan2(-(yy - sy), xx - sx); rad = np.hypot(xx - sx, yy - sy)
+    wing = (ang > 0.45) & (ang < 1.45) & (rad < h * 0.42) & (rad > h * 0.03)
+    feathers = wing & (np.abs(np.sin(ang * 14.0)) < 0.18) & (rad > h * 0.12)
+    legs = np.zeros_like(body)
+    for lx in (-0.12, -0.06, 0.08, 0.13):
+        legs |= (np.abs(xx - (cx + w * lx)) < w * 0.017) & (yy > cy) & (yy < cy + h * 0.24)
+    tail = (np.hypot(xx - (cx + w * 0.2), yy - (cy - h * 0.12)) < h * 0.13) & (np.hypot(xx - (cx + w * 0.2), yy - (cy - h * 0.12)) > h * 0.09) & (xx > cx + w * 0.17)
+    book = (np.abs(xx - (cx - w * 0.3)) < w * 0.05) & (np.abs(yy - (cy + h * 0.02)) < h * 0.08)
+    paw = (np.abs(xx - (cx - w * 0.22)) < w * 0.05) & (np.abs(yy - (cy + h * 0.0)) < h * 0.025)
+    a[body | chest | head | mane | muzzle | wing | legs | tail | paw] = GOLD
+    a[feathers] = crim
+    a[book] = WHITE
+    a[(np.abs(xx - (cx - w * 0.3)) < w * 0.004) & (np.abs(yy - (cy + h * 0.02)) < h * 0.08)] = DARK
+    halo = (np.abs(np.hypot(xx - (cx - w * 0.2), yy - (cy - h * 0.24)) - h * 0.15) < h * 0.012)
+    a[halo] = GOLD
+    save('venice.png', a, w, h)
+
+
+def genoa():
+    """Genoa: the red cross of St George on white (the Republic's, flown long before England took it up)."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[(np.abs(xx - w / 2) < h * 0.09) | (np.abs(yy - h / 2) < h * 0.09)] = RED
+    save('genoa.png', a, w, h)
+
+
+def florence():
+    """Florence: the red lily (giglio) on white."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    cx, cy, s = w * 0.5, h * 0.5, h * 0.32
+    petal = (np.abs(xx - cx) / (s * 0.24)) + (np.abs(yy - (cy - s * 0.25)) / (s * 0.8)) < 1
+    for sx in (-1, 1):
+        side = ((xx - (cx + sx * s * 0.58)) ** 2 + (yy - (cy - s * 0.1)) ** 2 < (s * 0.34) ** 2) & ~((xx - (cx + sx * s * 0.36)) ** 2 + (yy - (cy - s * 0.38)) ** 2 < (s * 0.32) ** 2)
+        stamen = (np.abs(xx - (cx + sx * s * 0.3)) < s * 0.05) & (yy > cy - s * 0.75) & (yy < cy - s * 0.2)
+        a[side | stamen] = RED
+    band = (np.abs(xx - cx) < s * 0.6) & (np.abs(yy - (cy + s * 0.25)) < s * 0.09)
+    foot = (np.abs(xx - cx) < s * 0.18) & (yy > cy + s * 0.25) & (yy < cy + s * 0.8)
+    a[petal | band | foot] = RED
+    save('florence.png', a, w, h)
+
+
+def papacy():
+    """The Papal States: the keys of St Peter, gold and silver, crossed in saltire on red."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = RED
+    u, v = xx - w / 2, yy - h / 2
+    for (d, col) in ((u - v * 1.25, GOLD), (u + v * 1.25, WHITE * 0.95)):
+        shaft = (np.abs(d) < h * 0.035) & (np.abs(v) < h * 0.34)
+        a[shaft] = col
+    for (sx, col) in ((1, GOLD), (-1, WHITE * 0.95)):
+        bow = ((u - sx * h * 0.42) ** 2 + (v - h * 0.34) ** 2 < (h * 0.09) ** 2) & ~((u - sx * h * 0.42) ** 2 + (v - h * 0.34) ** 2 < (h * 0.045) ** 2)
+        bit = (np.abs(u + sx * h * 0.42) < h * 0.08) & (np.abs(v + h * 0.33) < h * 0.035)
+        a[bow | bit] = col
+    save('papacy.png', a, w, h)
+
+
+def ragusa():
+    """Ragusa: the white banner of the Republic with the red scroll of LIBERTAS across it."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    band = (np.abs(yy - h / 2) < h * 0.12) & (np.abs(xx - w / 2) < w * 0.38)
+    ends = (np.abs(yy - h / 2) < h * 0.07) & (np.abs(xx - w / 2) < w * 0.44)
+    a[band | ends] = RED
+    for k in range(8):                                    # the lettering, as white strokes
+        x0 = w * (0.17 + k * 0.085)
+        a[(np.abs(xx - x0) < w * 0.012) & (np.abs(yy - h / 2) < h * 0.07)] = WHITE
+    save('ragusa.png', a, w, h)
+
+
+def ottoman():
+    """The Ottomans: red with a white crescent (simplified from the period's crescent banners)."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.74, 0.08, 0.10])
+    crescent(a, xx, yy, w * 0.45, h * 0.5, h * 0.3, WHITE)
+    save('ottoman.png', a, w, h)
+
+
+def hospitallers():
+    """The Knights of St John (Rhodes): a white cross on red."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = RED
+    a[(np.abs(xx - w / 2) < h * 0.1) | (np.abs(yy - h / 2) < h * 0.1)] = WHITE
+    save('hospitallers.png', a, w, h)
+
+
+def mamluk():
+    """The Mamluk sultanate: yellow with a white crescent, as the portolans show its ships and towns."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.93, 0.76, 0.22])
+    crescent(a, xx, yy, w * 0.47, h * 0.5, h * 0.3, np.array([0.55, 0.08, 0.08]))
+    save('mamluk.png', a, w, h)
+
+
+def hafsid():
+    """Hafsid Tunis: white with a dark crescent (as the period's charts show Tunis)."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    crescent(a, xx, yy, w * 0.47, h * 0.5, h * 0.3, np.array([0.12, 0.12, 0.14]), -1.0)
+    save('hafsid.png', a, w, h)
+
+
 royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()
 england(); scotland(); burgundy(); france(); hanse(); denmark()
+venice(); genoa(); florence(); papacy(); ragusa(); ottoman(); hospitallers(); mamluk(); hafsid()

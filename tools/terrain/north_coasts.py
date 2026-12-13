@@ -2,9 +2,10 @@
 Stage 1.22: the North — the coasts north of the first map (Brittany and the Channel, the Low Countries, the German
 Bight and Jutland, Great Britain, Ireland, southern Norway, and the islands of the north).
 
-    python tools/terrain/north_coasts.py      (then tools/terrain/build_terrain.py)
+    python tools/terrain/north_coasts.py      (then tools/terrain/med_coasts.py and tools/terrain/build_terrain.py)
 
-Writes them into tools/terrain/land.json (idempotent: running it again replaces what it wrote before). Coastlines
+Writes them into tools/terrain/land_west.json, the hand-drawn coasts (idempotent: running it again replaces what it
+wrote before); med_coasts.py builds land.json from that file and Natural Earth's coasts further east. Coastlines
 are hand-drawn at about the same detail as the first map's, in (longitude, latitude); a few estuaries are opened
 wide enough for ships to reach the towns on them (Thames to London, Severn to Bristol, Humber to Hull, Forth to
 Leith, Western Scheldt to Antwerp, Elbe to Hamburg, the Zuiderzee to Amsterdam).
@@ -12,7 +13,7 @@ Leith, Western Scheldt to Antwerp, Elbe to Hamburg, the Zuiderzee to Amsterdam).
 import json, math, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PATH = os.path.join(ROOT, 'tools/terrain/land.json')
+PATH = os.path.join(ROOT, 'tools/terrain/land_west.json')
 L = json.load(open(PATH))
 K = L['K']
 

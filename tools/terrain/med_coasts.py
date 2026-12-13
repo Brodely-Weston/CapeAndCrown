@@ -1,0 +1,167 @@
+"""
+Stage 1.32: the Mediterranean east of Provence and Algeria, the Adriatic, the Aegean, the Levant and the Black Sea
+(to 42 E) — and, since the map is a rectangle, the land and seas north of them to the map's top edge (the Baltic
+comes along unpeopled, for a later stage).
+
+    python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
+    python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
+
+Coasts east of 6.5 E (south of 46.5 N) and east of 10.9 E (further north) come from Natural Earth's 1:50m land
+(public domain), kept in tools/terrain/ne_east.json (only the part this map needs). West of those lines the
+hand-drawn coasts of the earlier stages are kept as they were; the two are joined by polygon union. Corsica,
+Sardinia and Zealand, which lie across the line, now come from Natural Earth too.
+
+At this map's scale (750 m to the degree) the narrowest straits would be a few metres wide, so they are opened to
+a navigable width: the Bosporus, the Dardanelles, the Strait of Messina, the Strait of Kerch and the Rio strait into
+the Gulf of Corinth. Islands smaller than MIN_ISLAND are dropped (the smallest Aegean rocks).
+
+Writes tools/terrain/land.json (idempotent: it starts again from land_west.json, a copy of the hand-drawn coasts
+saved the first time it runs).
+"""
+import json, math, os, sys
+import shapely
+from shapely.geometry import Polygon, MultiPolygon, LineString, box, shape, Point
+from shapely.ops import unary_union
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LAND = os.path.join(HERE, 'land.json')
+WEST = os.path.join(HERE, 'land_west.json')
+NE_EAST = os.path.join(HERE, 'ne_east.json')
+NE_URL = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson'
+
+LON0, LON1, LAT0, LAT1 = -20.0, 42.0, 26.0, 63.0
+SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
+SEAM_NORTH = 10.9         # ...and east of this further north
+SEAM_LAT = 46.5
+SIMPLIFY = 0.012          # degrees (about 9 m on this map)
+MIN_ISLAND = 0.0025       # square degrees
+DROP_WEST = {'Corsica', 'Sardinia', 'Zealand'}
+
+# straits opened to a navigable width: (name, [(lon, lat)...], width in degrees). 0.2 deg = 150 m on this map: the
+# least that leaves a clear lane for the merchants' 50 m routing grid (water counts as open ~30 m from any shore).
+# build_terrain.py carves them again after its coastline wander, so they stay open.
+CHANNELS = [
+    ('Bosporus', [(28.985, 40.985), (29.01, 41.03), (29.05, 41.08), (29.06, 41.13), (29.09, 41.19), (29.15, 41.25)], 0.2),
+    ('Dardanelles', [(26.12, 40.0), (26.25, 40.08), (26.38, 40.17), (26.5, 40.27), (26.67, 40.38), (26.78, 40.45)], 0.22),
+    ('Strait of Messina', [(15.64, 38.32), (15.63, 38.22), (15.61, 38.13), (15.58, 38.02)], 0.2),
+    ('Strait of Kerch', [(36.58, 45.42), (36.6, 45.3), (36.6, 45.2), (36.55, 45.08)], 0.2),
+    ('Rio strait', [(21.68, 38.27), (21.78, 38.31), (21.88, 38.36)], 0.2),
+]
+
+# names for the larger islands Natural Earth gives (any point inside the island)
+ISLANDS = {
+    'Sicily': (14.2, 37.5), 'Sardinia': (9.0, 40.0), 'Corsica': (9.1, 42.2), 'Crete': (24.9, 35.2), 'Cyprus': (33.2, 35.0),
+    'Euboea': (23.8, 38.6), 'Rhodes': (28.0, 36.2), 'Lesbos': (26.3, 39.2), 'Chios': (26.0, 38.37), 'Samos': (26.8, 37.73),
+    'Corfu': (19.85, 39.6), 'Kefalonia': (20.55, 38.25), 'Zakynthos': (20.8, 37.78), 'Malta': (14.43, 35.9), 'Djerba': (10.9, 33.8),
+    'Elba': (10.25, 42.78), 'Naxos': (25.45, 37.05), 'Andros': (24.85, 37.85), 'Lemnos': (25.25, 39.9), 'Thasos': (24.7, 40.68),
+    'Kythira': (23.0, 36.25), 'Karpathos': (27.15, 35.6), 'Kos': (27.15, 36.85), 'Gotland': (18.5, 57.5), 'Oland': (16.6, 56.7),
+    'Bornholm': (14.9, 55.1), 'Zealand': (11.8, 55.5), 'Lolland': (11.4, 54.8), 'Saaremaa': (22.5, 58.4), 'Hiiumaa': (22.6, 58.9),
+    'Rugen': (13.4, 54.45), 'Aland': (19.95, 60.2), 'Brac': (16.6, 43.32), 'Hvar': (16.75, 43.15), 'Krk': (14.6, 45.07),
+    'Cres': (14.4, 44.9), 'Lipari': (14.95, 38.48), 'Ischia': (13.9, 40.73), 'Capri': (14.24, 40.55), 'Aegina': (23.5, 37.73),
+    'Salamis': (23.47, 37.93), 'Ikaria': (26.15, 37.6), 'Tenedos': (26.0, 39.83), 'Imbros': (25.85, 40.18), 'Samothrace': (25.55, 40.47),
+}
+
+
+def refresh():
+    import urllib.request
+    print('downloading', NE_URL)
+    with urllib.request.urlopen(NE_URL) as r:
+        gj = json.load(r)
+    region = box(SEAM_SOUTH - 0.5, LAT0 - 0.5, LON1 + 0.5, LAT1 + 1.0)
+    out = []
+    for f in gj['features']:
+        g = shape(f['geometry'])
+        if not g.intersects(region):
+            continue
+        g = g.intersection(region)
+        for p in (g.geoms if hasattr(g, 'geoms') else [g]):
+            if isinstance(p, Polygon) and p.area > 1e-5:
+                out.append([[round(x, 4), round(y, 4)] for x, y in p.exterior.coords] + [])
+                for hole in p.interiors:
+                    out.append({'hole_of': len(out) - 1, 'pts': [[round(x, 4), round(y, 4)] for x, y in hole.coords]})
+    json.dump({'source': 'Natural Earth 1:50m land (public domain), ' + NE_URL, 'polys': out}, open(NE_EAST, 'w'))
+    print('wrote', NE_EAST, len(out), 'rings')
+
+
+def ne_land():
+    d = json.load(open(NE_EAST))
+    polys = []
+    rings = d['polys']
+    shells = {}
+    for i, r in enumerate(rings):
+        if isinstance(r, list):
+            shells[i] = (r, [])
+    for r in rings:
+        if isinstance(r, dict):
+            shells[r['hole_of']][1].append(r['pts'])
+    for sh, holes in shells.values():
+        polys.append(Polygon(sh, holes).buffer(0))
+    return unary_union(polys)
+
+
+def main():
+    if '--refresh' in sys.argv or not os.path.exists(NE_EAST):
+        refresh()
+    if not os.path.exists(WEST):
+        json.dump(json.load(open(LAND)), open(WEST, 'w'))
+        print('saved the hand-drawn coasts to', WEST)
+    L = json.load(open(WEST))
+    K = L['K']
+    to_ll = lambda x, z: (x / K - 20.0, 36.0 - z / K)
+    # the part of the map that Natural Earth draws
+    east = unary_union([box(SEAM_SOUTH, LAT0 - 1, LON1 + 1, SEAM_LAT), box(SEAM_NORTH, SEAM_LAT - 0.001, LON1 + 1, LAT1 + 2)])
+    frame = box(LON0 - 1, LAT0 - 1, LON1, LAT1 + 1)
+    hand = []
+    for p in L['land']:
+        if p['name'] in DROP_WEST:
+            continue
+        g = Polygon([to_ll(x, z) for x, z in p['pts']]).buffer(0).difference(east)
+        if not g.is_empty:
+            hand.append((p['name'], g))
+    ne = ne_land().intersection(east).intersection(frame)
+    cut = unary_union([LineString(pts).buffer(w / 2, cap_style='flat') for _, pts, w in CHANNELS])
+    ne = ne.difference(cut)
+    allland = unary_union([g for _, g in hand] + [ne])
+    parts = list(allland.geoms) if hasattr(allland, 'geoms') else [allland]
+    parts.sort(key=lambda g: -g.area)
+    out = []
+    names_used = {}
+    mainlands = set(L.get('mainlands', []))
+    for g in parts:
+        if g.area < MIN_ISLAND:
+            continue
+        for hole in g.interiors:
+            h = Polygon(hole)
+            if h.area > 0.02:
+                print('  (a lake or enclosed sea left out: %.3f sq deg near %.2f, %.2f)' % (h.area, h.centroid.x, h.centroid.y))
+        g = Polygon(g.exterior).simplify(SIMPLIFY, preserve_topology=True)
+        name = None
+        for nm, hg in hand:
+            if g.intersects(hg.representative_point()) and (name is None or hg.area > names_used.get(name, 0)):
+                name = nm
+                names_used[nm] = hg.area
+        if name is None:
+            for nm, (lo, la) in ISLANDS.items():
+                if g.contains(Point(lo, la)):
+                    name = nm
+                    break
+        if name is None:
+            c = g.representative_point()
+            name = 'Islet %.2f %.2f' % (c.x, c.y)
+        if g.area > 40.0:
+            mainlands.add(name)
+        pts = [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]
+        out.append({'name': name, 'pts': pts})
+    L2 = {'K': K, 'bounds': {'x0': 0, 'x1': round((LON1 + 20.0) * K), 'z0': L['bounds']['z0'], 'z1': L['bounds']['z1']},
+          'land': out, 'mainlands': sorted(mainlands),
+          'channels': [{'name': nm, 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in pts], 'width': w * K}
+                       for nm, pts, w in CHANNELS]}
+    json.dump(L2, open(LAND, 'w'))
+    n = sum(len(p['pts']) for p in out)
+    print('land.json: %d polygons, %d points; bounds lon %.0f..%.0f' % (len(out), n, LON0, LON1))
+    big = [(p['name'], len(p['pts'])) for p in out[:12]]
+    print('  largest:', big)
+
+
+if __name__ == '__main__':
+    main()

@@ -107,21 +107,21 @@
   "base": 120,
   "icon": "🍬",
   "kind": "specialty",
-  "blurb": "Loaf sugar from the mills of Madeira, the Canaries and Valencia."
+  "blurb": "Loaf sugar from the mills of Madeira, the Canaries, Valencia, Sicily, Crete and Cyprus."
  },
  "silk": {
   "name": "Silk",
   "base": 200,
   "icon": "🎀",
   "kind": "specialty",
-  "blurb": "Raw and woven silk of Valencia and Granada."
+  "blurb": "Raw and woven silk of Valencia and Granada, Calabria, Bursa and Syria."
  },
  "coral": {
   "name": "Red Coral",
   "base": 180,
   "icon": "🪸",
   "kind": "specialty",
-  "blurb": "Fished off Catalonia and the Strait; wanted for rosaries and for the India trade."
+  "blurb": "Fished off Catalonia, Sardinia, Barbary and the Strait; wanted for rosaries and for the India and Levant trades."
  },
  "orchil": {
   "name": "Orchil Dye",
@@ -149,7 +149,7 @@
   "base": 75,
   "icon": "🧊",
   "kind": "specialty",
-  "blurb": "From the new mines of Mazarrón: the mordant every dyer needs to fix a colour."
+  "blurb": "From the papal mines of Tolfa and the new ones of Mazarrón: the mordant every dyer needs to fix a colour."
  },
  "cloth": {
   "name": "Woollen Cloth",
@@ -184,7 +184,7 @@
   "base": 120,
   "icon": "🟠",
   "kind": "specialty",
-  "blurb": "German and Hungarian copper, sold at Antwerp; the Portuguese ship it to India."
+  "blurb": "German and Hungarian copper sold at Antwerp, and Anatolian copper from Sinop; it buys spices in India and Egypt."
  },
  "coal": {
   "name": "Sea Coal",
@@ -198,7 +198,7 @@
   "base": 230,
   "icon": "🦊",
   "kind": "specialty",
-  "blurb": "Sable, marten and squirrel from the Baltic and Norway."
+  "blurb": "Sable, marten and squirrel from the Baltic and Norway, and from the steppe by way of Kaffa."
  },
  "stockfish": {
   "name": "Stockfish",
@@ -248,5 +248,54 @@
   "icon": "🌼",
   "kind": "specialty",
   "blurb": "Hand-picked from the crocus fields of Aragon; worth more than pepper by weight."
+ },
+ "spices": {
+  "name": "Cloves & Nutmeg",
+  "base": 340,
+  "icon": "🧄",
+  "kind": "specialty",
+  "blurb": "The fine spices of the Indies (cloves, nutmeg, mace, cinnamon), up the Red Sea to Alexandria and Beirut."
+ },
+ "cotton": {
+  "name": "Cotton",
+  "base": 60,
+  "icon": "☁️",
+  "kind": "specialty",
+  "blurb": "Raw cotton of Syria, Cyprus, Malta and Anatolia, for the fustian weavers of Italy and Germany."
+ },
+ "mastic": {
+  "name": "Mastic",
+  "base": 260,
+  "icon": "💧",
+  "kind": "specialty",
+  "blurb": "The fragrant resin of Chios' lentisk trees, grown nowhere else: chewed, burnt and taken as medicine."
+ },
+ "glass": {
+  "name": "Venetian Glass",
+  "base": 150,
+  "icon": "🍶",
+  "kind": "specialty",
+  "blurb": "Mirrors, beads and crystal from the furnaces of Murano."
+ },
+ "carpets": {
+  "name": "Carpets",
+  "base": 190,
+  "icon": "🧺",
+  "kind": "specialty",
+  "blurb": "Knotted carpets of Anatolia, the pride of every Italian merchant's table."
+ },
+ "incense": {
+  "name": "Incense & Drugs",
+  "base": 160,
+  "icon": "🪔",
+  "kind": "specialty",
+  "blurb": "Frankincense, myrrh, rhubarb and aloes of Arabia and the Indies, sold at Alexandria."
+ },
+ "silver": {
+  "name": "Balkan Silver",
+  "base": 300,
+  "icon": "🥈",
+  "kind": "specialty",
+  "blurb": "Bar silver from the mines of Serbia and Bosnia, shipped from Ragusa."
  }
 }

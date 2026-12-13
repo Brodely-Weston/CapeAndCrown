@@ -411,7 +411,10 @@ func _draw_minimap() -> void:
 		if Rect2(Vector2.ZERO, s).has_point(fq):
 			var col: Color = {"Portugal": Color(1, 1, 1), "Castile": Color(1.0, 0.75, 0.3), "Aragon": Color(1.0, 0.9, 0.3),
 				"England": Color(0.95, 0.6, 0.6), "Scotland": Color(0.6, 0.75, 1.0), "Netherlands": Color(1.0, 0.65, 0.35),
-				"France": Color(0.55, 0.65, 1.0), "Hanse": Color(0.9, 0.9, 0.75), "Denmark": Color(1.0, 0.55, 0.55)}.get(fl.nation, Color(1.0, 0.45, 0.4))
+				"France": Color(0.55, 0.65, 1.0), "Hanse": Color(0.9, 0.9, 0.75), "Denmark": Color(1.0, 0.55, 0.55),
+				"Venice": Color(1.0, 0.82, 0.35), "Genoa": Color(0.95, 0.95, 0.95), "Florence": Color(1.0, 0.7, 0.7), "Papal States": Color(1.0, 0.95, 0.6),
+				"Ragusa": Color(0.85, 0.85, 1.0), "Ottoman": Color(0.5, 0.85, 0.55), "Hospitallers": Color(1.0, 0.6, 0.5), "Mamluk": Color(0.95, 0.85, 0.4),
+				"Hafsid": Color(0.75, 0.9, 0.75)}.get(fl.nation, Color(1.0, 0.45, 0.4))
 			var flh := Merchants.lead_heading(fl)
 			var hd := Vector2(-sin(flh), -cos(flh))
 			var hr := Vector2(-hd.y, hd.x)

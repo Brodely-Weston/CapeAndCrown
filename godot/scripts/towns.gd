@@ -25,6 +25,32 @@ const STYLE := {
 	"Denmark": {"houses": ["House_Nordic_A", "House_Nordic_B", "House_Nordic_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.95, 0.95), Color(0.9, 0.92, 0.95)],
 		"landmark": "Church_Gothic", "warehouse": "Warehouse_North"},
 }
+## The Mediterranean east (Stage 1.32): Italian, Dalmatian and Greek towns of tiled roofs and campaniles; the
+## Ottoman, Mamluk and Hafsid towns of flat roofs (the Ottomans' own tiled) and minarets.
+const STYLE_EAST := {
+	"Venice": {"houses": ["House_A", "House_C", "House_D", "House_B"], "tints": [Color(1, 0.9, 0.82), Color(1, 0.84, 0.74), Color(1, 0.95, 0.88), Color(0.96, 0.8, 0.72)]},
+	"Genoa": {"houses": ["House_B", "House_D", "House_A", "House_C"], "tints": [Color(1, 0.93, 0.78), Color(1, 0.86, 0.72), Color(0.98, 0.9, 0.86), Color(1, 1, 0.95)]},
+	"Florence": {"houses": ["House_A", "House_C", "House_D"], "tints": [Color(1, 0.94, 0.84), Color(0.98, 0.88, 0.76), Color(1, 0.97, 0.9)]},
+	"Papal States": {"houses": ["House_A", "House_D", "House_C"], "tints": [Color(1, 0.92, 0.8), Color(0.98, 0.86, 0.72), Color(1, 0.97, 0.9)]},
+	"Ragusa": {"houses": ["House_A", "House_D", "House_B"], "tints": [Color(1, 0.98, 0.94), Color(0.98, 0.95, 0.9), Color(1, 0.94, 0.86)]},
+	"Hospitallers": {"houses": ["House_D", "House_A", "House_Flat_B"], "tints": [Color(1, 0.94, 0.8), Color(0.98, 0.9, 0.74), Color(1, 0.97, 0.9)]},
+	"Ottoman": {"houses": ["House_C", "House_D", "House_Flat_A", "House_B"], "tints": [Color(1, 1, 1), Color(0.98, 0.92, 0.84), Color(0.95, 0.88, 0.78), Color(0.93, 0.95, 1.0)], "minaret": true},
+	"Mamluk": {"houses": ["House_Flat_A", "House_Flat_B"], "tints": [Color(1, 0.95, 0.84), Color(0.97, 0.88, 0.72), Color(1, 1, 0.96), Color(0.92, 0.84, 0.7)], "minaret": true},
+	"Hafsid": {"houses": ["House_Flat_A", "House_Flat_B", "House_Flat_A"], "tints": [Color(1, 1, 1), Color(0.97, 0.97, 1.0), Color(0.96, 0.92, 0.84)], "minaret": true},
+	# Provence and Naples: French by allegiance, Mediterranean by build
+	"France_South": {"houses": ["House_A", "House_C", "House_D", "House_B"], "tints": [Color(1, 0.93, 0.8), Color(1, 0.87, 0.74), Color(1, 0.97, 0.9)]},
+}
+const MUSLIM := ["Morocco", "Tlemcen", "Ottoman", "Mamluk", "Hafsid"]
+
+
+static func style_for(p: Dictionary) -> Dictionary:
+	if p.nation == "France" and World.latitude(float(p.dock[1])) < 44.5:
+		return STYLE_EAST.France_South
+	if STYLE_EAST.has(p.nation):
+		return STYLE_EAST[p.nation]
+	return STYLE.get(p.nation, STYLE.Portugal)
+
+
 ## Town size by the port's kind (data/ports.json): capitals, ordinary ports, fishing villages. "radius" overrides.
 const RADIUS := {"capital": 190.0, "port": 120.0, "village": 60.0}
 
@@ -168,7 +194,7 @@ func _build_port(p: Dictionary) -> void:
 	var face := atan2(out.x, out.y)          # rotation.y that turns a prop's front (+Z) toward the sea
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(p.id)
-	var style: Dictionary = STYLE.get(p.nation, STYLE.Portugal)
+	var style: Dictionary = style_for(p)
 	var big: bool = p.big
 	var kind: String = p.get("kind", "capital" if big else "port")
 	var village := kind == "village"
@@ -1239,7 +1265,7 @@ func _town_wall(shore: Vector2, out: Vector2, houses: Array, rng: RandomNumberGe
 ## fruit tree, water jars, a well; in the North a kitchen garden, a woodpile, a haystack on the edge of town.
 func _yards(p: Dictionary, houses: Array, rng: RandomNumberGenerator) -> void:
 	var north := World.latitude(float(p.dock[1])) > 46.5
-	var muslim: bool = p.nation in ["Morocco", "Tlemcen"]
+	var muslim: bool = p.nation in MUSLIM
 	var bits := {}
 	var add := func(name: String, xf: Transform3D) -> void:
 		if not bits.has(name): bits[name] = []
@@ -1334,7 +1360,7 @@ func _square_decor(p: Dictionary, c: Vector2, r: float, market: bool, rng: Rando
 			var a := a0 + rng.randf() * TAU
 			var q := c + Vector2(cos(a), sin(a)) * r * 0.35
 			put.call(["cart", "barrels", "jars"][rng.randi() % 3], q, rng.randf() * TAU)
-	elif rng.randf() < 0.5 and p.nation not in ["Morocco", "Tlemcen"]:
+	elif rng.randf() < 0.5 and p.nation not in MUSLIM:
 		put.call("cross" if p.nation != "Portugal" else "pelourinho", c, rng.randf() * TAU)
 	for name in bits:
 		add_child(Decor.multimesh(name, bits[name]))

@@ -4,7 +4,9 @@ Cape & Crown terrain builder: coastline polygons -> heightmap for Godot.
     python tools/terrain/build_terrain.py
 
 Reads tools/terrain/land.json and tools/terrain/ports_src.json, writes:
-    godot/data/terrain.dat   float32 pairs (height, coast distance) per cell, row-major (z rows, x columns), little-endian
+    godot/data/terrain.dat   float32 pairs (height, coast distance) per cell, row-major (z rows, x columns), little-endian:
+                             the northern rows; godot/data/terrain_s.dat holds the rest (Stage 1.32: split in two so
+                             neither file passes 25 MB)
     godot/data/terrain.json  grid metadata
     godot/data/ports.json    ports with dock (water) and town (land) positions
     godot/assets/textures/world_map.png   the minimap / chart image, one pixel per cell
@@ -22,7 +24,7 @@ LAND = json.load(open(os.path.join(ROOT, 'tools/terrain/land.json')))
 SCALE = 2.5                       # Stage 1.19: the world is 2.5x the size it was (ports 2.5x further apart)
 K = LAND['K'] * SCALE              # metres per degree of longitude / latitude
 CELL = 15.0
-B = LAND['bounds']                 # Stage 1.22: lon -20..11 E, lat 26..63 N (the North added)
+B = LAND['bounds']                 # Stage 1.32: lon -20..42 E, lat 26..63 N (the Mediterranean and Black Sea added)
 X0, X1, Z0, Z1 = B['x0'] * SCALE, B['x1'] * SCALE, B['z0'] * SCALE, B['z1'] * SCALE
 W, H = int((X1 - X0) / CELL) + 1, int((Z1 - Z0) / CELL) + 1
 xs = X0 + np.arange(W) * CELL; zs = Z0 + np.arange(H) * CELL
@@ -103,8 +105,25 @@ for p in json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json'))):
     u = np.clip((dd - 650) / 900, 0, 1); keep[si, sj] = np.minimum(keep[si, sj], u * u * (3 - 2 * u))
 for (si, sj), size in small:
     keep[si, sj] = np.minimum(keep[si, sj], np.clip(size / 700.0, 0.15, 1.0))
+# Stage 1.32: the narrow straits (land.json "channels", from med_coasts.py) stay clear of the wander and are carved to
+# their full width afterwards, so ships always have a lane through
+chan_d = np.full(GX.shape, 1e9)
+for ch in LAND.get('channels', []):
+    P = np.array(ch['pts'], float) * SCALE
+    half = ch['width'] * SCALE / 2.0
+    si, sj = win(P[:, 0].min() - 900, P[:, 1].min() - 900, P[:, 0].max() + 900, P[:, 1].max() + 900)
+    gx, gz = GX[si, sj], GZ[si, sj]
+    d = np.full(gx.shape, 1e9)
+    for a, b in zip(P[:-1], P[1:]):
+        dx_, dz_ = b - a; L2 = dx_ * dx_ + dz_ * dz_ + 1e-9
+        t = np.clip(((gx - a[0]) * dx_ + (gz - a[1]) * dz_) / L2, 0, 1)
+        d = np.minimum(d, np.hypot(gx - (a[0] + t * dx_), gz - (a[1] + t * dz_)))
+    chan_d[si, sj] = np.minimum(chan_d[si, sj], d - half)
+u = np.clip(chan_d / 500.0, 0, 1)
+keep = np.minimum(keep, u * u * (3 - 2 * u))
 sd = sd + wander * keep
-print('coast wander: max', float(np.abs(wander).max()))
+sd = np.minimum(sd, chan_d)
+print('coast wander: max', float(np.abs(wander).max()), '| straits carved:', len(LAND.get('channels', [])))
 
 n1 = fbm(GX / 650, GZ / 650, 5, 3)          # mountains
 n2 = fbm(GX / 140, GZ / 140, 3, 11)         # local relief
@@ -159,7 +178,10 @@ hgt = hgt.astype('<f4')
 # channel 2: signed distance to the coastline (m, positive inland) — drives coastal waves and foam
 coast = np.clip(sd, -1500, 1500).astype('<f4')
 os.makedirs(os.path.join(ROOT, 'godot/data'), exist_ok=True)
-np.stack([hgt, coast], axis=-1).astype('<f4').tofile(os.path.join(ROOT, 'godot/data/terrain.dat'))
+_T = np.stack([hgt, coast], axis=-1).astype('<f4')
+_half = _T.shape[0] // 2
+_T[:_half].tofile(os.path.join(ROOT, 'godot/data/terrain.dat'))
+_T[_half:].tofile(os.path.join(ROOT, 'godot/data/terrain_s.dat'))
 json.dump({'width': W, 'height': H, 'cell': CELL, 'x0': X0, 'z0': Z0, 'sea_level': 0.0, 'channels': ['height', 'coast_distance']},
           open(os.path.join(ROOT, 'godot/data/terrain.json'), 'w'), indent=1)
 

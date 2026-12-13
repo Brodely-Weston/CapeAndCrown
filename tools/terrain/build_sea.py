@@ -1,6 +1,6 @@
 """
 Cape & Crown — the sea map (Stage 1.33): which way the waves run, how big they can get, and the ocean currents.
-Reads godot/data/terrain.dat (heights, coast distance) and writes godot/data/sea.dat + sea.json.
+Reads godot/data/terrain.dat + terrain_s.dat (heights, coast distance) and writes godot/data/sea.dat + sea.json.
 
     python tools/terrain/build_sea.py
 
@@ -22,6 +22,12 @@ Atlantic inflow through the Strait of Gibraltar and the Algerian Current along t
 (Liguro-Provencal) Current running south-west round the Gulf of Lion, the North Atlantic Drift along the shelf
 edge to Norway, the Norwegian coastal current, the anticlockwise North Sea circulation and the net set up the
 English Channel. Tides are left out.
+
+The Mediterranean east (Stage 1.32): the Aegean's seas run south before the meltemi, the Adriatic's north-west before
+the sirocco, the Black Sea's south-west before the north-easterlies. Currents: the Atlantic water running on past
+Sicily along the Libyan and Egyptian coast, north up the Levant and west along Anatolia (the Levantine basin's
+anticlockwise round); the anticlockwise Tyrrhenian and Adriatic circulations; the outflow of the Black Sea through
+the Bosporus and the Dardanelles into the Aegean; and the Black Sea's anticlockwise Rim Current.
 """
 import json, os
 import numpy as np
@@ -29,7 +35,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 META = json.load(open(os.path.join(ROOT, "godot/data/terrain.json")))
 W0, H0, C0, X0, Z0 = META["width"], META["height"], META["cell"], META["x0"], META["z0"]
-T = np.fromfile(os.path.join(ROOT, "godot/data/terrain.dat"), "<f4").reshape(H0, W0, 2)
+T = np.concatenate([np.fromfile(os.path.join(ROOT, "godot/data/" + n), "<f4") for n in ("terrain.dat", "terrain_s.dat")]).reshape(H0, W0, 2)
 DEG = 750.0
 CELL = 60.0
 STEP = int(round(CELL / C0))
@@ -70,8 +76,16 @@ w_nsea = smooth(-3.5, -1.0, LON) * smooth(50.5, 52.5, LAT)
 w_med = smooth(-6.2, -5.0, LON) * smooth(44.5, 43.0, LAT)
 w_trade = smooth(34.0, 31.0, LAT) * smooth(-4.0, -7.0, LON)
 w_atl = np.clip(1.0 - w_nsea - w_med - w_trade, 0.0, 1.0)
-dx = w_atl * ATL[0] + w_nsea * NSEA[0] + w_med * MED[0] + w_trade * TRADE[0]
-dz = w_atl * ATL[1] + w_nsea * NSEA[1] + w_med * MED[1] + w_trade * TRADE[1]
+AEG = unit(-0.12, 1.0)      # Aegean: the meltemi from the north
+ADR = unit(-0.62, -0.78)    # Adriatic: the sirocco from the south-east, up the sea's length
+BLK = unit(-0.7, 0.7)       # Black Sea: north-easterlies
+w_aeg = smooth(21.8, 22.8, LON) * smooth(29.2, 28.2, LON) * smooth(34.8, 35.8, LAT) * smooth(41.3, 40.6, LAT)
+w_adr = smooth(12.0, 13.0, LON) * smooth(20.0, 19.2, LON) * smooth(40.6, 41.5, LAT) * smooth(46.0, 45.4, LAT)
+w_blk = smooth(27.4, 28.4, LON) * smooth(40.9, 41.4, LAT)
+w_east = np.clip(w_aeg + w_adr + w_blk, 0.0, 1.0)
+keep = 1.0 - w_east
+dx = (w_atl * ATL[0] + w_nsea * NSEA[0] + w_med * MED[0] + w_trade * TRADE[0]) * keep + w_aeg * AEG[0] + w_adr * ADR[0] + w_blk * BLK[0]
+dz = (w_atl * ATL[1] + w_nsea * NSEA[1] + w_med * MED[1] + w_trade * TRADE[1]) * keep + w_aeg * AEG[1] + w_adr * ADR[1] + w_blk * BLK[1]
 n = np.hypot(dx, dz) + 1e-9
 dx, dz = dx / n, dz / n
 
@@ -120,6 +134,19 @@ STREAMS = [   # [(lon, lat), ...], knots, half-width (deg)
     ([(-2.2, 59.6), (-1.6, 57.6), (-0.4, 54.6), (1.6, 53.0), (3.6, 52.5), (5.2, 53.6), (7.6, 54.1), (8.1, 55.6), (8.6, 57.4)], 0.3, 0.55),  # North Sea
     ([(-5.6, 49.5), (-2.0, 50.1), (1.0, 50.6), (2.2, 51.2)], 0.25, 0.4),                             # English Channel
     ([(-5.4, 51.8), (-5.0, 53.9), (-5.5, 55.6)], 0.2, 0.35),                                         # Irish Sea
+    # the Mediterranean east (Stage 1.32)
+    ([(9.5, 37.5), (11.5, 37.3), (13.5, 36.4), (15.0, 34.6), (19.0, 32.9), (22.0, 33.0), (25.5, 32.2),
+      (29.0, 31.6), (32.0, 31.7), (34.2, 32.2)], 0.45, 0.7),                                            # Atlantic water along Libya and Egypt
+    ([(34.2, 32.2), (34.85, 33.5), (35.5, 34.8), (35.6, 36.0), (34.4, 36.4), (32.0, 36.4), (29.5, 36.2), (27.8, 36.6)], 0.4, 0.45),  # up the Levant, west along Anatolia
+    ([(15.5, 38.4), (14.6, 40.0), (12.6, 41.4), (10.9, 42.6), (9.8, 43.8)], 0.3, 0.45),                 # Tyrrhenian, north along Italy
+    ([(19.4, 40.0), (18.8, 41.8), (16.5, 43.2), (14.3, 44.6), (13.1, 45.4)], 0.35, 0.35),               # Adriatic, up the Dalmatian side
+    ([(12.6, 45.0), (13.6, 43.6), (15.5, 42.1), (17.3, 41.0), (18.6, 40.0)], 0.35, 0.3),                 # ...and down the Italian side
+    ([(29.12, 41.22), (29.05, 41.1), (29.0, 41.0)], 1.6, 0.05),                                          # Bosporus: the Black Sea flowing out
+    ([(26.7, 40.42), (26.45, 40.22), (26.2, 40.04)], 1.4, 0.06),                                         # Dardanelles
+    ([(26.1, 40.0), (25.4, 39.8), (24.3, 39.4), (23.6, 38.9), (24.2, 38.0)], 0.35, 0.4),                 # ...and on down the western Aegean
+    ([(29.6, 41.3), (31.5, 41.35), (33.5, 42.0), (35.2, 42.15), (37.0, 41.25), (39.7, 41.15), (41.4, 41.7), (41.4, 42.6),
+      (40.3, 43.6), (38.3, 44.5), (36.7, 44.95), (35.0, 44.45), (33.6, 44.5), (32.6, 45.4), (31.0, 46.0), (30.3, 45.1),
+      (29.4, 43.9), (28.8, 42.7), (29.2, 41.55)], 0.5, 0.35),                                             # Black Sea Rim Current
 ]
 cur_x = np.zeros((H, W))
 cur_z = np.zeros((H, W))
@@ -166,7 +193,8 @@ sea = ~land
 print("sea map %dx%d (cell %.0f): exposure mean %.2f, max %.2f; current max %.2f kn" % (W, H, CELL, exposure[sea].mean(), exposure.max(), cs.max() * 0.5))
 for name, lon, lat in [("off Lisbon", -10.0, 38.7), ("Lisbon roads", -9.3, 38.6), ("Biscay", -5.0, 45.5), ("Gibraltar", -5.6, 35.97),
                        ("Gulf of Lion", 4.0, 42.8), ("North Sea", 3.0, 55.0), ("Channel", -1.0, 50.2), ("Canaries", -15.5, 29.0),
-                       ("Algiers", 3.0, 36.9), ("Bergen", 4.7, 60.4)]:
+                       ("Algiers", 3.0, 36.9), ("Bergen", 4.7, 60.4), ("Aegean", 25.0, 37.5), ("Adriatic", 15.5, 43.0),
+                       ("off Alexandria", 29.9, 31.5), ("Bosporus", 29.06, 41.1), ("Black Sea", 34.0, 43.5), ("off Beirut", 35.3, 33.9)]:
     c = geo(lon, lat)
     i = int((c[0] - X0) / CELL); j = int((c[1] - Z0) / CELL)
     if 0 <= i < W and 0 <= j < H:

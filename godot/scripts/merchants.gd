@@ -31,7 +31,7 @@ signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 signal visual_reset(uid: int)                   # a ship changed hands: draw her afresh (her colours, her crew)
 
-const FLEET_COUNT := 38          # Stage 1.22: the North added
+const FLEET_COUNT := 70          # Stage 1.22: the North added; Stage 1.32: the Mediterranean east
 const CELL := 50.0                 # sea routing grid (m)
 const WORLD_SCALE := 2.5           # Stage 1.19: distances between ports grew 2.5x (route lengths below scale with it)
 const ARRIVE := 30.0
@@ -62,6 +62,19 @@ const KINDS := {
 		"goods": ["wine", "oil", "salt", "sugar", "fruit", "alum", "soap", "cork", "wool", "cloth", "tin", "lead"], "dist": [2500.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
 	"carracks": {"name": "Carrack fleet", "weight": 5, "ships": ["nau"], "size": [2, 3],
 		"goods": ["pepper", "copper", "cloth", "silk", "coral", "sugar", "saffron"], "dist": [800.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE], "capitals": true},
+	# the Mediterranean east (Stage 1.32). "nations": only fleets fitted out in these nations' ports.
+	"aegean":   {"name": "Greek coaster", "weight": 26, "ships": ["barca", "bergantim", "barinel"], "size": [1, 1],
+		"goods": ["wine", "oil", "fruit", "wheat", "salt", "fish", "cotton", "mastic"], "dist": [150.0 * WORLD_SCALE, 2200.0 * WORLD_SCALE], "region": "east"},
+	"levant":   {"name": "Levant trader", "weight": 14, "ships": ["carraque", "caravelaRedonda", "nau"], "size": [1, 2],
+		"goods": ["spices", "cotton", "silk", "sugar", "alum", "mastic", "carpets", "fruit", "incense"], "dist": [1200.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE], "region": "east"},
+	"blacksea": {"name": "Black Sea grain ship", "weight": 9, "ships": ["nau", "caravelaRedonda", "carraque"], "size": [1, 2],
+		"goods": ["wheat", "furs", "fish", "timber", "copper", "silk", "salt"], "dist": [500.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE], "region": "east"},
+	"venetian": {"name": "Venetian merchant galleys", "weight": 7, "ships": ["galley"], "size": [1, 3], "nations": ["Venice"],
+		"goods": ["spices", "cotton", "silk", "glass", "cloth", "incense", "mastic", "wheat"], "dist": [1500.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE]},
+	"genoese":  {"name": "Genoese carrack", "weight": 6, "ships": ["carraque"], "size": [1, 2], "nations": ["Genoa"],
+		"goods": ["alum", "mastic", "silk", "wool", "coral", "wheat", "spices", "cloth"], "dist": [1000.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE]},
+	"ragusan":  {"name": "Ragusan carrack", "weight": 5, "ships": ["carraque", "caravelaRedonda"], "size": [1, 2], "nations": ["Ragusa"],
+		"goods": ["silver", "salt", "cloth", "wheat", "leather", "wax", "spices"], "dist": [600.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
 }
 ## Budget table: a trading fleet's wallet (ducats) per ship at the outset, [low, high]. Profits are kept up to
 ## WALLET_CAP times the high figure (the rest is sent home to the owners); a fleet that has lost most of its money
@@ -70,6 +83,8 @@ const BUDGETS := {
 	"coastal": [600.0, 2500.0], "barinels": [1200.0, 4000.0], "caravels": [2500.0, 7000.0], "grain": [2500.0, 9000.0],
 	"biscay": [4000.0, 12000.0], "sugar": [6000.0, 18000.0], "carracks": [15000.0, 40000.0],
 	"northsea": [800.0, 3000.0], "hanse": [5000.0, 14000.0], "wine": [5000.0, 15000.0],
+	"aegean": [600.0, 2500.0], "levant": [8000.0, 22000.0], "blacksea": [3000.0, 9000.0], "venetian": [15000.0, 40000.0],
+	"genoese": [10000.0, 28000.0], "ragusan": [5000.0, 14000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -86,9 +101,10 @@ const OFFING_PORT_DIST := 800.0   # an offshore route's turning point lies outsi
 const MAX_OFFING_DETOUR := 1.7    # ...and the route is at most this much longer than the direct one
 const MERCHANT_GUNNERY := 0.5    # how much a merchantman's guns count in a pirate's reckoning (thin crews)
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
-const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6}
+const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
+	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5}
 
-const PIRATE_COUNT := 11
+const PIRATE_COUNT := 20         # Stage 1.32: the Mediterranean east
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
 ## 3 the rare pirate galleon (a bounty prize). Stronger tiers keep further out to sea and chase harder.
 const PIRATE_KINDS := {
@@ -109,7 +125,11 @@ const TIER_OFFSHORE := [[800.0, 1050.0], [900.0, 1200.0], [1000.0, 1400.0], [130
 const CHASE_LIMIT := [950.0, 1100.0, 1350.0, 1500.0]
 ## Waters the corsairs haunt: off these ports (weight), well out to sea.
 const LAIRS := {"algiers": 4, "oran": 4, "safi": 3, "asilah": 2, "cartagena": 2, "malaga": 2, "lagos": 2, "palma": 2, "laspalmas": 1,
-	"galway": 2, "milford": 1, "kirkwall": 1, "brest": 2, "dieppe": 1, "hull": 1}     # the North: Irish, Welsh, Breton and Channel rovers
+	"galway": 2, "milford": 1, "kirkwall": 1, "brest": 2, "dieppe": 1, "hull": 1,     # the North: Irish, Welsh, Breton and Channel rovers
+	# the East (Stage 1.32): the Barbary corsairs of Djerba and Tripoli (the Barbarossa brothers were starting out),
+	# the Turkish rovers of the Albanian shore, the Morea and the islands, and Christian corsairs off Malta and Corsica
+	"djerba": 4, "tripoli": 3, "bona": 2, "tunis": 2, "valona": 2, "modon": 2, "mytilene": 2, "karystos": 1, "antalya": 1,
+	"malta": 1, "ajaccio": 1, "rhodes": 1}
 const SAFE_RADIUS := 750.0        # round a port's roads: only a lone corsair barca starts a chase in here
 const HARBOUR_RADIUS := 350.0     # nobody starts one this close in
 const SIGHT := 800.0              # how far a pirate looks for prey (m)
@@ -144,7 +164,9 @@ const BACKUP_WAVES := 2           # waves per alarm
 const BACKUP_RESET := 900.0       # quiet seconds after which a new alarm may draw fresh waves
 
 const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile": "Castilian", "Aragon": "Aragonese", "Morocco": "Moroccan", "Tlemcen": "Zayyanid",
-	"England": "English", "Scotland": "Scottish", "Netherlands": "Netherlandish", "France": "French", "Hanse": "Hanseatic", "Denmark": "Danish"}
+	"England": "English", "Scotland": "Scottish", "Netherlands": "Netherlandish", "France": "French", "Hanse": "Hanseatic", "Denmark": "Danish",
+	"Venice": "Venetian", "Genoa": "Genoese", "Florence": "Florentine", "Papal States": "Papal", "Ragusa": "Ragusan", "Ottoman": "Ottoman",
+	"Hospitallers": "Hospitaller", "Mamluk": "Mamluk", "Hafsid": "Hafsid"}
 ## Stage 1.24: nations with their own ship types sail them in place of the Iberian ones (merchantmen, patrols and
 ## harbour reinforcements). [trade, war] replacement for each Iberian type.
 const LOCAL_SHIPS := {
@@ -170,6 +192,23 @@ const LOCAL_SHIPS := {
 	"Aragon": {"bergantim": ["fragata", "fragata"]},
 	"Morocco": {"fusta": ["fusta", "galiot"], "galley": ["galiot", "galiot"]},
 	"Tlemcen": {"fusta": ["fusta", "galiot"], "galley": ["galiot", "galiot"]},
+	# the Mediterranean east (Stage 1.32): galleys and carracks, the Mediterranean's own ships
+	"Venice": {"barinel": ["bergantim", "fusta"], "lightCaravel": ["caravelaRedonda", "galiot"], "caravelaRedonda": ["carraque", "galiot"],
+		"nau": ["carraque", "galley"], "fusta": ["fusta", "galiot"], "galley": ["galley", "galley"], "bergantim": ["bergantim", "fusta"]},
+	"Genoa": {"barinel": ["barca", "bergantim"], "lightCaravel": ["caravelaRedonda", "galiot"], "caravelaRedonda": ["carraque", "galiot"],
+		"nau": ["carraque", "carraque"], "fusta": ["fusta", "galiot"], "galley": ["carraque", "galley"]},
+	"Florence": {"barinel": ["barca", "bergantim"], "caravelaRedonda": ["carraque", "galiot"], "nau": ["carraque", "galley"], "galley": ["carraque", "galley"]},
+	"Papal States": {"barinel": ["barca", "bergantim"], "caravelaRedonda": ["carraque", "galiot"], "nau": ["carraque", "galley"], "galley": ["galiot", "galley"]},
+	"Ragusa": {"barinel": ["barca", "bergantim"], "lightCaravel": ["caravelaRedonda", "caravelaRedonda"], "caravelaRedonda": ["carraque", "caravelaRedonda"],
+		"nau": ["carraque", "carraque"], "fusta": ["bergantim", "bergantim"], "galley": ["carraque", "carraque"]},
+	"Hospitallers": {"lightCaravel": ["caravelaRedonda", "galiot"], "caravelaRedonda": ["carraque", "galiot"], "nau": ["carraque", "carraque"],
+		"fusta": ["galiot", "galiot"], "galley": ["galley", "galley"]},
+	"Ottoman": {"barinel": ["barca", "bergantim"], "lightCaravel": ["bergantim", "fusta"], "caravelaRedonda": ["carraque", "galiot"],
+		"nau": ["carraque", "galley"], "fusta": ["fusta", "galiot"], "galley": ["galley", "galley"]},
+	"Mamluk": {"barinel": ["barca", "bergantim"], "lightCaravel": ["bergantim", "fusta"], "caravelaRedonda": ["carraque", "galiot"],
+		"nau": ["carraque", "galley"], "fusta": ["fusta", "galiot"], "galley": ["galley", "galley"]},
+	"Hafsid": {"barinel": ["barca", "bergantim"], "lightCaravel": ["bergantim", "fusta"], "caravelaRedonda": ["barinel", "galiot"],
+		"nau": ["carraque", "galiot"], "fusta": ["fusta", "galiot"], "galley": ["galiot", "galley"]},
 }
 
 
@@ -415,6 +454,7 @@ func _process(delta: float) -> void:
 
 func _step(delta: float) -> void:
 	_clock += delta
+	_refresh_prices(4)
 	# Stage 1.31: the flagship's wake, for the player's own ships to follow in line astern
 	if player and is_instance_valid(player) and not player.docked:
 		var pp := Vector2(player.position.x, player.position.z)
@@ -1226,11 +1266,36 @@ func anchorage(p: Dictionary, count: int, first: int) -> Array:
 		var col := k % 8
 		var sgn := 1.0 if col % 2 == 0 else -1.0
 		var c := dock + out * (62.0 + row * 36.0) + side * sgn * (36.0 + float(col / 2) * 27.0)
+		var ok := false
 		for push in 20:
-			if not World.hull_blocked(c, atan2(-out.x, -out.y), 32.0, 9.0): break
+			if not World.hull_blocked(c, atan2(-out.x, -out.y), 32.0, 9.0):
+				ok = true
+				break
 			c += out * 12.0
+		if not ok:
+			# (Stage 1.32: a long row in a narrow estuary could run onto the far bank -- with more fleets a port can
+			# hold 20+ ships. Look for open water in rings round the pier head instead, clear of the spots taken.)
+			c = _open_spot(dock, out, spots)
 		spots.append(c)
 	return spots
+
+
+func _open_spot(dock: Vector2, out: Vector2, taken: Array) -> Vector2:
+	var hd := atan2(-out.x, -out.y)
+	for ring in range(1, 16):
+		var r := 40.0 + ring * 30.0
+		var n := 6 + ring * 3
+		for j in n:
+			var a := atan2(out.y, out.x) + (float(j) / n) * TAU * (1.0 if j % 2 == 0 else -1.0) * 0.5
+			var c := dock + Vector2(cos(a), sin(a)) * r
+			if World.hull_blocked(c, hd, 32.0, 9.0): continue
+			var clear := true
+			for t in taken:
+				if (t as Vector2).distance_to(c) < 26.0:
+					clear = false
+					break
+			if clear: return c
+	return dock + out * 62.0
 
 
 ## Choose a pair of ports for a fleet kind: the origin sells the kind's goods, the destination wants what the origin
@@ -1240,6 +1305,9 @@ func _pick_route(kind: String, from: String) -> Array:
 	var t0 := Time.get_ticks_usec()
 	var r := _pick_route_impl(kind, from)
 	pick_ms += (Time.get_ticks_usec() - t0) / 1000.0
+	pick_calls += 1
+	if r.is_empty():
+		pick_fails[kind + ":" + from] = int(pick_fails.get(kind + ":" + from, 0)) + 1
 	return r
 
 
@@ -1249,19 +1317,14 @@ func _pick_route_impl(kind: String, from: String) -> Array:
 	var cands: Array = []
 	var total := 0.0
 	# live prices (refreshed every couple of seconds: 53 ports x 33 goods is too many to reprice every pick)
-	if _clock - _prices_t > 2.0 or _buy_tab.is_empty():
-		_prices_t = _clock
-		_buy_tab = {}
-		_sell_tab = {}
-		_cand_cache = {}
+	# (Stage 1.32: the price tables are kept fresh a few ports a frame by _refresh_prices; the candidates are
+	# recomputed from them every couple of seconds)
+	if _buy_tab.is_empty():
 		for p in World.ports:
-			var bp := PackedFloat32Array()
-			var sp := PackedFloat32Array()
-			for g in Economy.order:
-				bp.append(float(Economy.buy_price(p.id, g)) if Economy.stock(p.id, g) >= 20.0 else INF)
-				sp.append(float(Economy.sell_price(p.id, g)))
-			_buy_tab[p.id] = bp
-			_sell_tab[p.id] = sp
+			_price_row(p)
+	if _clock - _prices_t > 2.0:
+		_prices_t = _clock
+		_cand_cache = {}
 	var ckey := kind + ":" + from
 	if _cand_cache.has(ckey):
 		cands = _cand_cache[ckey][0]
@@ -1284,11 +1347,66 @@ func _pick_route_impl(kind: String, from: String) -> Array:
 
 
 var _clock := 0.0
+var pick_calls := 0
+var pick_fails := {}            # kind:from -> picks that found no route (for tests)
 var _prices_t := -100.0
 var _buy_tab := {}
 var _sell_tab := {}
 var _cand_cache := {}
 var _theme := {}          # kind -> PackedByteArray over Economy.order: 1 = one of the kind's own goods
+var _buyable := {}        # port id -> indices of the goods it has in stock to sell (refreshed with the prices)
+var _pairs := {}          # kind name -> [[port a, port b, a makes one of the kind's goods], ...] (Stage 1.32)
+
+
+## One port's row of the live price tables (what it sells each good for, what it pays, what it has in stock).
+func _price_row(p: Dictionary) -> void:
+	var bp := PackedFloat32Array()
+	var sp := PackedFloat32Array()
+	var can := PackedInt32Array()
+	for g in Economy.order:
+		var in_stock := Economy.stock(p.id, g) >= 20.0
+		if in_stock: can.append(bp.size())
+		bp.append(float(Economy.buy_price(p.id, g)) if in_stock else INF)
+		sp.append(float(Economy.sell_price(p.id, g)))
+	_buy_tab[p.id] = bp
+	_sell_tab[p.id] = sp
+	_buyable[p.id] = can
+
+
+var _price_rr := 0
+## A few ports' prices a frame, round and round (every port every second or so at 30 frames a second).
+func _refresh_prices(n: int) -> void:
+	if _buy_tab.is_empty() or World.ports.is_empty():
+		return
+	for k in n:
+		_price_row(World.ports[_price_rr % World.ports.size()])
+		_price_rr += 1
+
+
+## The port pairs a kind of merchant may sail between (region, nations, capitals, distance) — these never change,
+## so they are worked out once per kind; only the price gaps are recomputed.
+func _kind_pairs(K: Dictionary) -> Array:
+	var key: String = K.name
+	if _pairs.has(key):
+		return _pairs[key]
+	var goods: Array = K.goods
+	var out: Array = []
+	for a in World.ports:
+		if K.get("capitals", false) and a.get("kind", "") != "capital": continue
+		if K.has("region") and not _in_region(a, K.region): continue
+		if K.has("nations") and not (a.nation in K.nations): continue
+		var focus := false
+		for g in a.sells:
+			if g in goods: focus = true
+		for b in World.ports:
+			if b.id == a.id: continue
+			if K.get("capitals", false) and b.get("kind", "") != "capital": continue
+			if K.has("region") and not _in_region(b, K.region): continue
+			var d := Vector2(a.dock[0], a.dock[1]).distance_to(Vector2(b.dock[0], b.dock[1]))
+			if d < float(K.dist[0]) or d > float(K.dist[1]): continue
+			out.append([a, b, focus])
+	_pairs[key] = out
+	return out
 
 
 func _route_candidates(K: Dictionary, from: String, cands: Array) -> void:
@@ -1299,34 +1417,23 @@ func _route_candidates(K: Dictionary, from: String, cands: Array) -> void:
 		for g in Economy.order: t.append(1 if g in goods else 0)
 		_theme[key] = t
 	var theme: PackedByteArray = _theme[key]
-	var ng := Economy.order.size()
-	for a in World.ports:
-		if from != "" and a.id != from: continue
-		if K.get("capitals", false) and a.get("kind", "") != "capital": continue
-		if K.has("region") and not _in_region(a, K.region): continue
-		var sells: Array = a.sells
-		var focus := 0
-		for g in sells:
-			if g in goods: focus += 1
-		if focus == 0 and from == "": continue
-		for b in World.ports:
-			if b.id == a.id: continue
-			if K.get("capitals", false) and b.get("kind", "") != "capital": continue
-			if K.has("region") and not _in_region(b, K.region): continue
-			var d := Vector2(a.dock[0], a.dock[1]).distance_to(Vector2(b.dock[0], b.dock[1]))
-			if d < float(K.dist[0]) or d > float(K.dist[1]): continue
-			var w := 0.05
-			var ba: PackedFloat32Array = _buy_tab[a.id]
-			var sb: PackedFloat32Array = _sell_tab[b.id]
-			for gi in ng:
-				var c: float = ba[gi]
-				if c == INF: continue
-				var m := sb[gi] / c - 1.0 - MIN_MARGIN
-				if m > 0.0:
-					w += m * (2.0 if theme[gi] == 1 else 0.6)
-			if b.get("kind", "") == "village": w *= 0.4
-			if b.get("kind", "") == "capital": w *= 1.4
-			cands.append([a.id, b.id, w])
+	for pr in _kind_pairs(K):
+		var a: Dictionary = pr[0]
+		var b: Dictionary = pr[1]
+		if from != "":
+			if a.id != from: continue
+		elif not pr[2]:
+			continue
+		var w := 0.05
+		var ba: PackedFloat32Array = _buy_tab[a.id]
+		var sb: PackedFloat32Array = _sell_tab[b.id]
+		for gi: int in _buyable[a.id]:
+			var m := sb[gi] / ba[gi] - 1.0 - MIN_MARGIN
+			if m > 0.0:
+				w += m * (2.0 if theme[gi] == 1 else 0.6)
+		if b.get("kind", "") == "village": w *= 0.4
+		if b.get("kind", "") == "capital": w *= 1.4
+		cands.append([a.id, b.id, w])
 
 
 # ------------------------------------------------------------------ sea routes
@@ -2555,10 +2662,16 @@ func _focus() -> Vector2:
 	return Vector2.ZERO
 
 
-## "north": the ports of the North (Brittany and above).
+## "north": the ports of the North (Brittany and above); "east": the Mediterranean from Provence and Bona eastward
+## (Stage 1.32); "west": the rest of the south; anything else: the whole south.
 func _in_region(p: Dictionary, region: String) -> bool:
 	var lat := World.latitude(float(p.dock[1]))
-	return lat > 46.5 if region == "north" else lat <= 46.5
+	var east := World.longitude(float(p.dock[0])) >= 6.5
+	match region:
+		"north": return lat > 46.5
+		"east": return lat <= 46.5 and east
+		"west": return lat <= 46.5 and not east
+	return lat <= 46.5
 
 
 # ------------------------------------------------------------------ the player's own ships (Stage 1.31)
