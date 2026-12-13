@@ -58,6 +58,16 @@ HULLS = {
     "birlinn":         ("Birlinn", "adventure", "barca", "square", 16.0, 3.6, 25, 9, 1, "tiller", "ships/birlinn"),
     "fragata":         ("Fragata", "courier", "galley", "lateen", 12.0, 2.8, 12, 6, 1, "tiller", "ships/fragata"),
     "galiot":          ("Galiot", "combat", "galley", "lateen", 28.0, 4.2, 70, 13, 1, "tiller", "ships/galiot"),
+    # Stage 1.33: the Mediterranean's own ships
+    "galeaGrossa":     ("Great Galley", "cargo", "galley", "lateen", 44.0, 7.0, 250, 16, 3, "tiller", "ships/galeaGrossa"),
+    "bastarda":        ("Bastarda", "combat", "galley", "lateen", 46.0, 6.6, 230, 16, 5, "tiller", "ships/bastarda"),
+    "tarida":          ("Tarida", "cargo", "galley", "lateen", 34.0, 6.6, 150, 12, 2, "tiller", "ships/tarida"),
+    "naveLatina":      ("Nave Latina", "adventure", "caravel", "lateen", 24.0, 6.8, 130, 0, 0, "tiller", "ships/naveLatina"),
+    "marciliana":      ("Marciliana", "cargo", "carrack", "mixed", 22.0, 7.6, 160, 0, 0, "tiller", "ships/marciliana"),
+    "caramoussal":     ("Caramoussal", "adventure", "carrack", "mixed", 20.0, 6.2, 110, 0, 0, "tiller", "ships/caramoussal"),
+    "feluca":          ("Felucca", "courier", "galley", "lateen", 15.0, 3.6, 20, 7, 1, "tiller", "ships/feluca"),
+    "djerm":           ("Djerm", "cargo", "barca", "lateen", 18.0, 5.6, 60, 0, 0, "tiller", "ships/djerm"),
+    "caique":          ("Caique", "adventure", "barca", "lateen", 10.0, 2.4, 6, 5, 1, "tiller", "ships/caique"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
     # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
     "tubeboat":        ("Tubeboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/tubeboat"),
@@ -65,21 +75,26 @@ HULLS = {
 ## Hand-set values where the size formulas don't fit (the rowboat: one man, no guns, oars only, free).
 OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4, "cannons": 0, "hull_hp": 15, "price": 0, "turn": 1.8,
                          "accel": 0.5, "sail_rate": 0.5},
-             "knarr": {"cannons": 0}}
+             "knarr": {"cannons": 0}, "djerm": {"cannons": 0}, "caique": {"cannons": 0}}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
 OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
 SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatShip": "george", "cog": "stripes", "knarr": "stripes",
              "nef": "none", "barque": "none", "pinasse": "none", "carraque": "none", "hulk": "none", "buss": "none", "birlinn": "none",
-             "fragata": "none", "galiot": "none", "rowboat": "none", "tubeboat": "none"}
+             "fragata": "none", "galiot": "none", "rowboat": "none", "tubeboat": "none",
+             "galeaGrossa": "none", "bastarda": "none", "tarida": "none", "naveLatina": "none", "marciliana": "none",
+             "caramoussal": "none", "feluca": "none", "djerm": "none", "caique": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
-             "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600)}   # (speed, endurance s)
+             "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600),
+             "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "caique": (9.0, 300)}   # (speed, endurance s)
 NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatShip": "England",
           "nef": "France", "barque": "France", "pinasse": "France", "carraque": "France",
           "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Denmark", "birlinn": "Scotland",
-          "fragata": "Aragon", "galiot": "Morocco", "rowboat": "any", "tubeboat": "any"}   # where built; the rest Portuguese/Iberian
+          "fragata": "Aragon", "galiot": "Morocco", "rowboat": "any", "tubeboat": "any",
+          "galeaGrossa": "Venice", "bastarda": "Ottoman", "tarida": "Ottoman", "naveLatina": "Venice", "marciliana": "Venice",
+          "caramoussal": "Ottoman", "feluca": "Genoa", "djerm": "Mamluk", "caique": "Ottoman"}   # where built; the rest Portuguese/Iberian
 ERA = {"cog": "13th–14th c.", "knarr": "Norse, 9th–14th c.", "nef": "13th–15th c.", "hulk": "15th c.", "balinger": "14th–15th c.",
-       "birlinn": "12th–17th c."}       # older designs still to be met with (shown in the ship summary)
+       "birlinn": "12th–17th c.", "tarida": "12th–16th c.", "naveLatina": "13th–15th c."}       # older designs still to be met with (shown in the ship summary)
 
 DOC = ("Ship types (generated by tools/data/build_ship_stats.py — edit there). class = adventure | cargo | combat | courier "
        "(see ship_classes.json). speed = top speed under full sail at 100% efficiency (world units/s; knots = speed * 0.5). "

@@ -525,4 +525,13 @@ tools/            content generators (Blender model script, terrain builder)
     is left out (the Euripus is too narrow to sail at this scale); Karystos stands in for it. The Baltic now appears
     on the map but has no ports yet; that comes with a later chunk. Startup takes a few seconds longer (bigger
     terrain and route grid). Test: `tests/med_routes_test.gd`.
+  - **1.33 — Mediterranean ships:** nine new hulls (prototypes, `tools/blender/build_ships.py` + `tools/data/build_ship_stats.py`):
+    the Venetian **great galley** (galea grossa, the convoys' cargo galley, three lateens), the **bastarda** (a big gilded
+    flagship galley), the **tarida** (a broad oared transport), the **nave latina** (the lateen-rigged merchantman), the
+    Adriatic **marciliana** (broad, high-sterned, square-rigged), the Ottoman **caramoussal** (towering poop, tall main
+    topsail), the **felucca** (a light decked coaster with oars), the Nile **djerm** (shallow, two tall lateens) and the
+    **caique** of Constantinople. They are built in the new nations' shipyards and sailed by their merchants and patrols
+    (`LOCAL_SHIPS` in `scripts/merchants.gd`): Venice's merchant convoys are now great galleys, Ragusa sends marcilianas,
+    the Ottomans caramoussals and caiques, Egypt djerms; corsairs also hunt in pairs of feluccas. Left out on purpose
+    as later than 1502: the galleass (1571), the xebec, the polacre and the tartane.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

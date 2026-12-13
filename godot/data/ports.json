@@ -1832,10 +1832,12 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "barque",
    "pinasse",
    "galiot",
    "nef",
+   "naveLatina",
    "carraque"
   ],
   "big": false,
@@ -1870,12 +1872,14 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "barque",
    "pinasse",
    "fusta",
    "galiot",
    "galley",
    "nef",
+   "naveLatina",
    "carraque"
   ],
   "big": true,
@@ -1912,8 +1916,10 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "lightCaravel",
+   "naveLatina",
    "caravelaRedonda",
    "carraque",
    "nau",
@@ -1950,7 +1956,9 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
+   "naveLatina",
    "caravelaRedonda",
    "carraque"
   ],
@@ -1984,6 +1992,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim"
   ],
   "big": false,
@@ -2017,8 +2026,10 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "galiot",
+   "naveLatina",
    "carraque"
   ],
   "big": false,
@@ -2053,6 +2064,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot"
@@ -2088,6 +2100,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot"
@@ -2129,10 +2142,15 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot",
    "galley",
+   "bastarda",
+   "galeaGrossa",
+   "naveLatina",
+   "marciliana",
    "caravelaRedonda",
    "carraque",
    "nau"
@@ -2166,9 +2184,12 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot",
+   "naveLatina",
+   "marciliana",
    "caravelaRedonda"
   ],
   "big": false,
@@ -2200,6 +2221,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim"
   ],
   "big": false,
@@ -2231,9 +2253,12 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot",
+   "naveLatina",
+   "marciliana",
    "caravelaRedonda"
   ],
   "big": false,
@@ -2264,6 +2289,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim"
   ],
   "big": false,
@@ -2295,6 +2321,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim"
   ],
   "big": false,
@@ -2326,6 +2353,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim"
   ],
   "big": false,
@@ -2359,9 +2387,12 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot",
+   "naveLatina",
+   "marciliana",
    "caravelaRedonda"
   ],
   "big": false,
@@ -2392,6 +2423,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim"
   ],
   "big": false,
@@ -2425,9 +2457,12 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot",
+   "naveLatina",
+   "marciliana",
    "caravelaRedonda"
   ],
   "big": false,
@@ -2463,8 +2498,11 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "lightCaravel",
+   "marciliana",
+   "naveLatina",
    "caravelaRedonda",
    "carraque",
    "nau"
@@ -2503,11 +2541,15 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
    "galiot",
    "galley",
+   "bastarda",
+   "tarida",
+   "caramoussal",
    "carraque"
   ],
   "big": true,
@@ -2538,10 +2580,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -2572,10 +2616,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -2605,10 +2651,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -2637,6 +2685,7 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim"
   ],
@@ -2667,6 +2716,7 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim"
   ],
@@ -2697,6 +2747,7 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim"
   ],
@@ -2727,10 +2778,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -2759,6 +2812,7 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim"
   ],
@@ -2789,6 +2843,7 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim"
   ],
@@ -2821,10 +2876,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -2858,10 +2915,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -2893,10 +2952,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -2926,10 +2987,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -2964,10 +3027,12 @@
   },
   "ships": [
    "rowboat",
+   "caique",
    "barca",
    "bergantim",
    "fusta",
-   "galiot"
+   "galiot",
+   "caramoussal"
   ],
   "big": false,
   "kind": "port",
@@ -3002,10 +3067,12 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot",
    "galley",
+   "bastarda",
    "carraque"
   ],
   "big": true,
@@ -3043,10 +3110,12 @@
   "ships": [
    "rowboat",
    "barca",
+   "djerm",
    "bergantim",
    "fusta",
    "galiot",
-   "galley"
+   "galley",
+   "naveLatina"
   ],
   "big": true,
   "kind": "capital",
@@ -3081,7 +3150,8 @@
   },
   "ships": [
    "rowboat",
-   "barca"
+   "barca",
+   "djerm"
   ],
   "big": false,
   "kind": "village",
@@ -3115,7 +3185,8 @@
   },
   "ships": [
    "rowboat",
-   "barca"
+   "barca",
+   "djerm"
   ],
   "big": false,
   "kind": "village",
@@ -3152,8 +3223,10 @@
   "ships": [
    "rowboat",
    "barca",
+   "djerm",
    "bergantim",
-   "fusta"
+   "fusta",
+   "naveLatina"
   ],
   "big": false,
   "kind": "port",
@@ -3190,8 +3263,10 @@
   "ships": [
    "rowboat",
    "barca",
+   "djerm",
    "bergantim",
-   "fusta"
+   "fusta",
+   "naveLatina"
   ],
   "big": false,
   "kind": "port",
@@ -3230,10 +3305,12 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot",
-   "galley"
+   "galley",
+   "naveLatina"
   ],
   "big": true,
   "kind": "capital",
@@ -3267,7 +3344,8 @@
   },
   "ships": [
    "rowboat",
-   "barca"
+   "barca",
+   "feluca"
   ],
   "big": false,
   "kind": "village",
@@ -3301,7 +3379,8 @@
   },
   "ships": [
    "rowboat",
-   "barca"
+   "barca",
+   "feluca"
   ],
   "big": false,
   "kind": "village",
@@ -3338,6 +3417,7 @@
   "ships": [
    "rowboat",
    "barca",
+   "feluca",
    "bergantim",
    "fusta",
    "galiot"
@@ -3377,10 +3457,12 @@
    "rowboat",
    "barca",
    "fragata",
+   "feluca",
    "bergantim",
    "lightCaravel",
    "barinel",
    "caravelaRedonda",
+   "naveLatina",
    "galley"
   ],
   "big": false,
@@ -3415,10 +3497,12 @@
    "rowboat",
    "barca",
    "fragata",
+   "feluca",
    "bergantim",
    "lightCaravel",
    "barinel",
    "caravelaRedonda",
+   "naveLatina",
    "galley"
   ],
   "big": false,
@@ -3452,10 +3536,12 @@
    "rowboat",
    "barca",
    "fragata",
+   "feluca",
    "bergantim",
    "lightCaravel",
    "barinel",
    "caravelaRedonda",
+   "naveLatina",
    "galley"
   ],
   "big": false,
@@ -3487,7 +3573,8 @@
   "ships": [
    "rowboat",
    "barca",
-   "fragata"
+   "fragata",
+   "feluca"
   ],
   "big": false,
   "kind": "village",
@@ -3519,7 +3606,8 @@
   "ships": [
    "rowboat",
    "barca",
-   "fragata"
+   "fragata",
+   "feluca"
   ],
   "big": false,
   "kind": "village",
@@ -3551,7 +3639,8 @@
   "ships": [
    "rowboat",
    "barca",
-   "fragata"
+   "fragata",
+   "feluca"
   ],
   "big": false,
   "kind": "village",
