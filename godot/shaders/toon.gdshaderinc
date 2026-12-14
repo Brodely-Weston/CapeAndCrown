@@ -18,6 +18,9 @@ void fragment() {
 	vec4 c = albedo;
 	if (use_texture) { c *= texture(albedo_texture, UV); }
 	if (use_vertex_color) { c *= COLOR; }
+#ifdef TW_CUTOUT
+	if (c.a < 0.5) { discard; }   // flags with a cut shape (Malacca's swallowtail)
+#endif
 	c.rgb *= mix(vec3(1.0), COLOR.rgb, tint_strength);
 	if (use_normal_map) {
 		NORMAL_MAP = texture(normal_map, UV).rgb;

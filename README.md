@@ -596,6 +596,23 @@ tools/            content generators (Blender model script, terrain builder)
     The merchants' routing grid is now read straight from two byte files (`route.dat`, `route_offing.dat`) plus the
     list of coastal cells offshore routes weigh (`route_band.dat`), and each kind's port pairs are found from a
     pre-filtered list. Test: `tests/india_routes_test.gd`.
+  - **1.37 — Historical flags; Malacca:** eight flags drawn from the record replace placeholders
+    (`historical()` in `tools/flags/build_flags.py`): **Hormuz** (green, a yellow border, a silver crescent, as the
+    Portuguese commander Rui Freire de Andrade described it), the **Maldives** (plain red), **Venad** (a white
+    right-turning conch on red, its house device), **Vijayanagara** (the royal sign: the boar before a dagger, the sun
+    and moon above; the saffron field is our choice), **Calicut** (the Zamorin's war banner of Hanuman, red on white),
+    **Kotte** (the lion banner, the lion holding a sword, in a leaf border), **Jaffna** (the Nandi Kodi: the couchant
+    bull under the crescent moon and sun, on saffron; Jaffna had no flag before) and **Malacca** (a red swallowtail
+    with a black crescent, as the Cantino planisphere of 1502 draws it). The flag shader can now cut a shape out of a
+    flag (`TW_CUTOUT` in `toon.gdshaderinc`, alpha below 0.5 is discarded). The Kathiri, Sind, Gujarat, Ahmadnagar,
+    Bijapur, Cannanore, Cochin and Bengal keep their placeholder banners: we found no record of what they flew. The
+    map now runs east to **105°E** for the Strait of Malacca; the Malay peninsula, Sumatra (given mainland terrain,
+    not an island's cone), the Andaman Sea and the Gulf of Siam are on it, unpeopled. **The sultanate of Malacca**
+    (`tools/data/malacca_ports.py`): Malacca itself, Kedah and Singapura. Malacca sells the fine spices and Chinese
+    **porcelain** (a new good), Kedah rice and tin; Malacca wants Indian cloth above all. One new ship, a prototype:
+    the **lancaran**, the Malay oared warship (10 oars a side, two masts; its canted tanja sails are drawn as raked
+    square sails for now). Malay towns are timber and thatch, unwalled, with no mosque model yet. Gujarati spice
+    ships now sail on to Malacca, and Malay praus work the strait. New test scenario: Malacca (a lancaran).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

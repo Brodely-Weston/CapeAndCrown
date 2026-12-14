@@ -9,6 +9,7 @@
    "salt"
   ],
   "demand": {
+   "porcelain": 1.35,
    "copper": 1.6,
    "linen": 1.4,
    "cloth": 1.4,
@@ -2209,8 +2210,8 @@
    -6113.5
   ],
   "dock": [
-   26303.5,
-   -6146.7
+   26308.9,
+   -6162.5
   ]
  },
  {
@@ -4607,7 +4608,8 @@
    "ginger": 1.3,
    "rice": 1.4,
    "gems": 1.25,
-   "coir": 1.3
+   "coir": 1.3,
+   "porcelain": 1.35
   },
   "ships": [
    "rowboat",
@@ -4874,7 +4876,9 @@
    "copper": 1.35,
    "coral": 1.35,
    "spices": 1.2,
-   "silver": 1.3
+   "silver": 1.3,
+   "porcelain": 1.3,
+   "tin": 1.25
   },
   "ships": [
    "rowboat",
@@ -5085,7 +5089,9 @@
    "spices": 1.3,
    "copper": 1.3,
    "horses": 1.3,
-   "gold": 1.3
+   "gold": 1.3,
+   "porcelain": 1.25,
+   "tin": 1.2
   },
   "ships": [
    "rowboat",
@@ -5455,6 +5461,109 @@
   "dock": [
    83818.7,
    10303.0
+  ]
+ },
+ {
+  "id": "malacca",
+  "name": "Malacca",
+  "nation": "Malacca",
+  "blurb": "Sultan Mahmud Shah's city on the strait, the market of the East: cloves and nutmeg from the Spice Islands, Chinese silk and porcelain, Sumatran pepper and gold, traded for the cloth of Gujarat and Coromandel. Eighty-four tongues are spoken in its streets.",
+  "sells": [
+   "spices",
+   "porcelain"
+  ],
+  "demand": {
+   "calico": 1.55,
+   "rice": 1.45,
+   "copper": 1.3,
+   "silver": 1.3,
+   "coral": 1.3,
+   "horses": 1.2,
+   "salt": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "lancaran"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   91691.0,
+   25339.8
+  ],
+  "dock": [
+   91691.0,
+   25411.8
+  ]
+ },
+ {
+  "id": "kedah",
+  "name": "Kedah",
+  "nation": "Malacca",
+  "blurb": "Malacca's rice bowl at the northern end of the strait, with tin from the hills behind.",
+  "sells": [
+   "rice",
+   "tin"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "salt": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   90270.0,
+   22425.0
+  ],
+  "dock": [
+   90181.3,
+   22461.7
+  ]
+ },
+ {
+  "id": "singapura",
+  "name": "Singapura",
+  "nation": "Malacca",
+  "blurb": "The old island city of Temasek at the strait's southern gate, now a village of the sea people under Malacca.",
+  "sells": [
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.45,
+   "calico": 1.3,
+   "iron": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "lancaran"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   92887.5,
+   26032.5
+  ],
+  "dock": [
+   92894.8,
+   26088.0
   ]
  }
 ]

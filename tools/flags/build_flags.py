@@ -23,9 +23,18 @@ Cape & Crown â€” Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495â
                        Africa and the Red Sea (Stage 1.34): simple placeholder banners of our own for the Swahili
                        towns, the Adal sultanate, Tahirid Aden and Ethiopia -- not historical flags (little is known of
                        what most of them flew), to be redrawn if better evidence turns up
-  hormuz.png ... bengal.png   the Indian Ocean (Stage 1.36): placeholder banners of the same kind for Hormuz, the
-                       Kathiri, Sind, Gujarat, Ahmadnagar, Bijapur, Vijayanagara, Cannanore, Calicut, Cochin, Venad,
-                       Kotte, the Maldives and Bengal
+  kathiri.png ... bengal.png   the Indian Ocean (Stage 1.36): placeholder banners of the same kind for the
+                       Kathiri, Sind, Gujarat, Ahmadnagar, Bijapur, Cannanore, Cochin and Bengal (we know of no record
+                       of what they flew)
+  hormuz.png, maldives.png, venad.png, vijayanagara.png, calicut.png, kotte.png, jaffna.png, malacca.png
+                       (Stage 1.37) drawn from the record: Hormuz green with a yellow border and a silver crescent (as
+                       the Portuguese commander Rui Freire de Andrade described it); the Maldives' plain red; Venad's
+                       right-turning conch, white on red (its house device, later Travancore's flag); Vijayanagara's
+                       royal sign -- the boar before a dagger under the sun and moon (the field colour is ours); the
+                       Zamorin's war banner of Hanuman, red on white; Kotte's lion banner, the lion holding a sword,
+                       within a leaf border; Jaffna's Nandi Kodi -- the couchant bull under the crescent moon and sun,
+                       on saffron; and Malacca's red swallowtail with a black crescent, as the Cantino planisphere of
+                       1502 shows it (cut with alpha; the flag shader discards it)
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
 import os
@@ -426,20 +435,155 @@ def india():
     border = lambda col: put(lambda xx, yy, w, h: (xx < h * 0.08) | (xx > w - h * 0.08) | (yy < h * 0.08) | (yy > h * 0.92), col)
     diamond = lambda col: put(lambda xx, yy, w, h: np.abs(xx - w * 0.5) / (w * 0.3) + np.abs(yy - h * 0.5) / (h * 0.38) < 1, col)
     W_, G_, R_, Y_ = [0.96, 0.95, 0.91], [0.12, 0.45, 0.25], [0.72, 0.09, 0.12], [0.93, 0.74, 0.20]
-    banner('hormuz.png', R_, put(lambda xx, yy, w, h: (xx < w * 0.42) & (yy < h * 0.5), W_))
     banner('kathiri.png', W_, hband(G_, 0.55, 1.01))
     banner('samma.png', G_, disc(W_))
     banner('gujarat.png', [0.6, 0.06, 0.12], border(Y_))
     banner('ahmadnagar.png', [0.08, 0.32, 0.18], hband(W_, -0.01, 0.22))
     banner('bijapur.png', G_, disc(Y_))
-    banner('vijayanagara.png', [0.92, 0.5, 0.12], disc([0.55, 0.06, 0.08], 0.24))
     banner('kolathiri.png', R_, hband([0.92, 0.5, 0.12], 0.5, 1.01))
-    banner('calicut.png', [0.6, 0.06, 0.12], diamond(W_))
     banner('cochin.png', [0.2, 0.3, 0.62], border(W_))
-    banner('venad.png', Y_, vband(R_, -0.01, 0.25))
-    banner('kotte.png', [0.42, 0.08, 0.1], disc(Y_, 0.24))
-    banner('maldives.png', R_, vband(W_, 0.5, 1.01))
     banner('bengal.png', [0.1, 0.42, 0.42], lambda a, xx, yy, w, h: crescent(a, xx, yy, w * 0.47, h * 0.5, h * 0.3, np.array(Y_)))
+
+
+def ell(xx, yy, cx, cy, rx, ry):
+    return ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 < 1
+
+
+def box(xx, yy, x0, y0, x1, y1):
+    return (xx >= x0) & (xx <= x1) & (yy >= y0) & (yy <= y1)
+
+
+def poly(xx, yy, pts):
+    """Even-odd point-in-polygon over the whole grid."""
+    inside = np.zeros(xx.shape, bool)
+    n = len(pts)
+    for i in range(n):
+        x1, y1 = pts[i]; x2, y2 = pts[(i + 1) % n]
+        if y1 == y2: continue
+        cond = ((y1 > yy) != (y2 > yy)) & (xx < (x2 - x1) * (yy - y1) / (y2 - y1) + x1)
+        inside ^= cond
+    return inside
+
+
+def historical():
+    """Stage 1.37: the Indian Ocean flags that the record gives us (see the header)."""
+    w, h = 512, 320
+    SAFF = np.array([0.95, 0.55, 0.12]); SILV = np.array([0.88, 0.89, 0.9]); BLK = np.array([0.08, 0.07, 0.07])
+
+    # Hormuz: green, a yellow border, a silver crescent
+    a, xx, yy = canvas(w, h)
+    a[:] = GOLD
+    a[box(xx, yy, h * 0.1, h * 0.1, w - h * 0.1, h * 0.9)] = np.array([0.1, 0.45, 0.22])
+    crescent(a, xx, yy, w * 0.5, h * 0.5, h * 0.25, SILV)
+    save('hormuz.png', a, w, h)
+
+    # the Maldives: plain red
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.78, 0.08, 0.1])
+    save('maldives.png', a, w, h)
+
+    # Venad: a white right-turning conch on red
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.75, 0.08, 0.1])
+    cx, cy = w * 0.5, h * 0.52
+    shell = ell(xx, yy, cx, cy, h * 0.16, h * 0.27) | poly(xx, yy, [(cx - h * 0.07, cy - h * 0.2), (cx + h * 0.02, cy - h * 0.42), (cx + h * 0.1, cy - h * 0.18)])
+    lip = ell(xx, yy, cx + h * 0.12, cy + h * 0.05, h * 0.08, h * 0.2)
+    a[shell | lip] = WHITE
+    for k in range(4):                       # the whorls, turning to the right
+        yk = cy - h * 0.2 + k * h * 0.1
+        a[(np.abs(yy - (yk + (xx - cx) * 0.35)) < h * 0.01) & shell & (xx < cx + h * 0.1)] = np.array([0.7, 0.62, 0.55])
+    a[ell(xx, yy, cx + h * 0.12, cy + h * 0.05, h * 0.03, h * 0.13)] = np.array([0.93, 0.78, 0.7])
+    save('venad.png', a, w, h)
+
+    # Vijayanagara: the boar facing a dagger, the sun and the moon above (saffron field: our choice)
+    a, xx, yy = canvas(w, h)
+    a[:] = SAFF
+    dark = np.array([0.32, 0.12, 0.06])
+    bx, by = w * 0.56, h * 0.62
+    boar = ell(xx, yy, bx, by, w * 0.17, h * 0.15) | ell(xx, yy, bx - w * 0.15, by - h * 0.03, w * 0.08, h * 0.1)
+    boar |= poly(xx, yy, [(bx - w * 0.2, by - h * 0.1), (bx - w * 0.3, by + h * 0.0), (bx - w * 0.29, by + h * 0.06), (bx - w * 0.19, by + h * 0.06)])
+    boar |= poly(xx, yy, [(bx - w * 0.05, by - h * 0.14), (bx + w * 0.1, by - h * 0.17), (bx + w * 0.02, by - h * 0.08)])   # bristled back
+    for lx in (-0.1, -0.04, 0.07, 0.12):
+        boar |= box(xx, yy, bx + w * lx - w * 0.015, by, bx + w * lx + w * 0.015, by + h * 0.25)
+    boar |= ell(xx, yy, bx + w * 0.17, by - h * 0.05, w * 0.012, h * 0.06)                      # tail
+    a[boar] = dark
+    a[poly(xx, yy, [(bx - w * 0.26, by + h * 0.02), (bx - w * 0.3, by - h * 0.06), (bx - w * 0.25, by - h * 0.0)])] = WHITE   # tusk
+    a[ell(xx, yy, bx - w * 0.17, by - h * 0.07, w * 0.008, h * 0.014)] = GOLD                  # eye
+    dx = w * 0.17                                                       # the dagger, point up, before the boar
+    a[poly(xx, yy, [(dx - w * 0.012, h * 0.75), (dx + w * 0.012, h * 0.75), (dx, h * 0.3)])] = SILV
+    a[box(xx, yy, dx - w * 0.035, h * 0.75, dx + w * 0.035, h * 0.78)] = GOLD
+    a[box(xx, yy, dx - w * 0.008, h * 0.78, dx + w * 0.008, h * 0.88)] = dark
+    a[ell(xx, yy, w * 0.35, h * 0.2, h * 0.08, h * 0.08)] = np.array([0.85, 0.15, 0.08])         # the sun
+    crescent(a, xx, yy, w * 0.68, h * 0.2, h * 0.08, WHITE, -1.0)                               # the moon
+    save('vijayanagara.png', a, w, h)
+
+    # Calicut: the Zamorin's war banner, Hanuman in red on white
+    a, xx, yy = canvas(w, h)
+    a[:] = WHITE
+    hr = np.array([0.72, 0.1, 0.08])
+    cx = w * 0.5
+    fig = ell(xx, yy, cx, h * 0.24, h * 0.075, h * 0.085)                                       # head
+    fig |= ell(xx, yy, cx - h * 0.05, h * 0.27, h * 0.045, h * 0.035)                           # muzzle, facing the hoist
+    fig |= poly(xx, yy, [(cx - h * 0.09, h * 0.33), (cx + h * 0.09, h * 0.33), (cx + h * 0.07, h * 0.6), (cx - h * 0.07, h * 0.6)])
+    fig |= poly(xx, yy, [(cx - h * 0.07, h * 0.58), (cx - h * 0.02, h * 0.58), (cx - h * 0.12, h * 0.9), (cx - h * 0.18, h * 0.9)])   # striding legs
+    fig |= poly(xx, yy, [(cx + h * 0.02, h * 0.58), (cx + h * 0.07, h * 0.58), (cx + h * 0.15, h * 0.9), (cx + h * 0.09, h * 0.9)])
+    fig |= poly(xx, yy, [(cx - h * 0.08, h * 0.36), (cx - h * 0.05, h * 0.42), (cx - h * 0.25, h * 0.2), (cx - h * 0.28, h * 0.24)])  # raised arm
+    fig |= poly(xx, yy, [(cx + h * 0.08, h * 0.36), (cx + h * 0.1, h * 0.42), (cx + h * 0.2, h * 0.58), (cx + h * 0.16, h * 0.6)])
+    fig |= ell(xx, yy, cx - h * 0.3, h * 0.13, h * 0.06, h * 0.07)                              # the mace's head
+    fig |= poly(xx, yy, [(cx - h * 0.3, h * 0.17), (cx - h * 0.27, h * 0.17), (cx - h * 0.22, h * 0.32), (cx - h * 0.25, h * 0.32)])
+    rr = np.hypot(xx - (cx + h * 0.2), yy - h * 0.38)                                           # the tail, curled up
+    fig |= (rr > h * 0.17) & (rr < h * 0.21) & ~((xx < cx + h * 0.2) & (yy > h * 0.38)) & (xx > cx + h * 0.05)
+    a[fig] = hr
+    save('calicut.png', a, w, h)
+
+    # Kotte: the lion banner -- a lion with a sword, within a border of leaves, on white
+    a, xx, yy = canvas(w, h)
+    a[:] = WHITE
+    bd = h * 0.1
+    edge = ~box(xx, yy, bd, bd, w - bd, h - bd)
+    a[edge] = np.array([0.15, 0.25, 0.6])
+    leaf = edge & (np.sin((xx + yy) / (h * 0.045)) > 0.3)
+    a[leaf] = np.array([0.75, 0.1, 0.1])
+    lg = np.array([0.82, 0.58, 0.12]); cx, cy = w * 0.53, h * 0.6
+    lion = ell(xx, yy, cx, cy, w * 0.16, h * 0.11) | ell(xx, yy, cx - w * 0.13, cy - h * 0.06, w * 0.07, h * 0.14)
+    lion |= ell(xx, yy, cx - w * 0.17, cy - h * 0.22, h * 0.12, h * 0.12)                       # maned head
+    lion |= ell(xx, yy, cx - w * 0.23, cy - h * 0.2, w * 0.035, h * 0.045)                      # muzzle
+    for lx in (-0.12, -0.05, 0.08, 0.13):
+        lion |= box(xx, yy, cx + w * lx - w * 0.016, cy, cx + w * lx + w * 0.016, cy + h * 0.22)
+    lion |= poly(xx, yy, [(cx - w * 0.1, cy - h * 0.02), (cx - w * 0.08, cy + h * 0.03), (cx - w * 0.25, cy - h * 0.02), (cx - w * 0.25, cy - h * 0.07)])   # raised forepaw
+    rr = np.hypot(xx - (cx + w * 0.19), yy - (cy - h * 0.12))
+    lion |= (rr > h * 0.09) & (rr < h * 0.12) & (xx > cx + w * 0.16)
+    a[lion] = lg
+    a[ell(xx, yy, cx - w * 0.2, cy - h * 0.24, w * 0.008, h * 0.014)] = DARK
+    sx = cx - w * 0.27                                                  # the sword, held up
+    a[poly(xx, yy, [(sx - w * 0.01, cy - h * 0.06), (sx + w * 0.01, cy - h * 0.06), (sx, cy - h * 0.48)])] = SILV
+    a[box(xx, yy, sx - w * 0.03, cy - h * 0.07, sx + w * 0.03, cy - h * 0.045)] = GOLD
+    save('kotte.png', a, w, h)
+
+    # Jaffna: the Nandi Kodi -- the couchant bull under the crescent moon and the sun, on saffron
+    a, xx, yy = canvas(w, h)
+    a[:] = SAFF
+    cx, cy = w * 0.52, h * 0.66
+    bull = ell(xx, yy, cx, cy, w * 0.19, h * 0.13) | ell(xx, yy, cx - w * 0.19, cy - h * 0.1, w * 0.06, h * 0.09)
+    bull |= ell(xx, yy, cx - w * 0.06, cy - h * 0.13, w * 0.08, h * 0.08)                       # the hump
+    bull |= box(xx, yy, cx - w * 0.2, cy + h * 0.06, cx + w * 0.17, cy + h * 0.15)              # folded legs
+    bull |= poly(xx, yy, [(cx - w * 0.21, cy - h * 0.17), (cx - w * 0.24, cy - h * 0.29), (cx - w * 0.19, cy - h * 0.18)])   # horns
+    bull |= poly(xx, yy, [(cx - w * 0.16, cy - h * 0.17), (cx - w * 0.14, cy - h * 0.29), (cx - w * 0.13, cy - h * 0.16)])
+    a[bull] = WHITE
+    a[ell(xx, yy, cx - w * 0.2, cy - h * 0.1, w * 0.007, h * 0.012)] = DARK
+    bowl = ell(xx, yy, w * 0.5, h * 0.2, h * 0.13, h * 0.13) & ~ell(xx, yy, w * 0.5, h * 0.14, h * 0.13, h * 0.12)
+    a[bowl] = SILV                                                      # the crescent moon, horns up
+    a[ell(xx, yy, w * 0.5, h * 0.17, h * 0.06, h * 0.06)] = GOLD        # the sun within it
+    save('jaffna.png', a, w, h)
+
+    # Malacca: a red swallowtail with a black crescent (Cantino planisphere, 1502)
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.78, 0.1, 0.1])
+    crescent(a, xx, yy, w * 0.38, h * 0.5, h * 0.24, BLK)
+    notch = poly(xx, yy, [(w * 1.01, -1), (w * 1.01, h + 1), (w * 0.72, h * 0.5)])
+    rgba = np.dstack([a, np.where(notch, 0.0, 1.0)])
+    img = Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8), 'RGBA').resize((w, h), Image.LANCZOS)
+    img.save(os.path.join(OUT, 'malacca.png')); print('wrote malacca.png')
 
 
 royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()
@@ -447,3 +591,4 @@ england(); scotland(); burgundy(); france(); hanse(); denmark()
 venice(); genoa(); florence(); papacy(); ragusa(); ottoman(); hospitallers(); mamluk(); hafsid()
 africa()
 india()
+historical()

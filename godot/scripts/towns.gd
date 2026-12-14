@@ -49,17 +49,21 @@ const AFRICA_WEST := {"houses": ["Cottage_Thatch", "Cottage_Thatch", "House_Flat
 ## whitewashed and flat-roofed with their mosques; the Hindu and Buddhist kingdoms (Vijayanagara, Malabar, Ceylon) in
 ## warm plaster and tile, with no temple yet (a placeholder until they have their own buildings).
 const SOUTH_INDIA := {"houses": ["House_Flat_A", "House_C", "House_Flat_B", "House_D"], "tints": [Color(1, 0.9, 0.74), Color(0.96, 0.82, 0.62), Color(1, 0.96, 0.88), Color(0.9, 0.76, 0.6)], "landmark": ""}
+## Malacca (Stage 1.37): timber and thatch houses on the shore; no minaret (the Malay mosques had tiered roofs,
+## not modelled yet)
+const MALAY := {"houses": ["Cottage_Thatch", "Cottage_Thatch", "House_D"], "tints": [Color(0.78, 0.6, 0.42), Color(0.7, 0.52, 0.36), Color(0.86, 0.7, 0.5)], "landmark": ""}
 const STYLE_AFRICA := {
 	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
 	"Bengal": SWAHILI, "Maldives": SWAHILI,
 	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,
 	"Kotte": SOUTH_INDIA, "Jaffna": SOUTH_INDIA,
+	"Malacca": MALAY,
 	"Kilwa": SWAHILI, "Mombasa": SWAHILI, "Malindi": SWAHILI, "Swahili": SWAHILI, "Mogadishu": SWAHILI, "Adal": SWAHILI, "Tahirid": SWAHILI,
 	"Ethiopia": {"houses": ["House_Flat_A", "House_Flat_B"], "tints": [Color(0.95, 0.88, 0.76), Color(0.9, 0.82, 0.7), Color(1, 0.95, 0.86)]},
 	"Jolof": AFRICA_WEST, "Mali": AFRICA_WEST, "Benin": AFRICA_WEST, "Kongo": AFRICA_WEST, "Sapes": AFRICA_WEST, "Kru": AFRICA_WEST, "Khoikhoi": AFRICA_WEST,
 }
 const MUSLIM := ["Morocco", "Tlemcen", "Ottoman", "Mamluk", "Hafsid", "Kilwa", "Mombasa", "Malindi", "Swahili", "Mogadishu", "Adal", "Tahirid",
-	"Hormuz", "Kathiri", "Mahra", "Samma", "Gujarat", "Ahmadnagar", "Bijapur", "Bengal", "Maldives"]
+	"Hormuz", "Kathiri", "Mahra", "Samma", "Gujarat", "Ahmadnagar", "Bijapur", "Bengal", "Maldives", "Malacca"]
 
 
 static func style_for(p: Dictionary) -> Dictionary:
@@ -126,7 +130,8 @@ var _g := {}                     # the town being built: its lanes, squares and 
 ## Ports without a town wall c.1500 (the rest of the ports and capitals were walled; villages never).
 const UNWALLED := ["aberdeen", "bergen", "milford", "stavanger", "kirkwall", "plymouth", "falmouth",
 	# Stage 1.36: the Malabar and Coromandel towns, Ceylon and the Maldives (Calicut famously had no wall)
-	"calicut", "cochin", "cannanore", "quilon", "bhatkal", "pulicat", "colombo", "male"]
+	"calicut", "cochin", "cannanore", "quilon", "bhatkal", "pulicat", "colombo", "male",
+	"malacca", "kedah", "singapura"]   # Stage 1.37: Malacca's palisade isn't modelled
 const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hamburg", "london"]
 var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
 var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}

@@ -194,6 +194,16 @@ BUMPS = [(-16.64, 28.27, 85 * SCALE, 160 * 1.4), (-5.355, 36.14, 22 * SCALE, 45 
 # islands too big for the volcanic profile (it rose 500 m within a few hundred metres of Colombo's shore): they get the
 # mainland's rolling coast and inland hills, and a BUMP for their high ground
 FLAT_ISLANDS = {'Ceylon'}
+# (Stage 1.37) ...and the low mangrove and peat islands of the Strait of Malacca's Sumatran side (Rupat, Bengkalis and
+# their neighbours): no cone, just the low rolling coast. Penang, Langkawi and the Riau islands keep theirs.
+FLAT_BOX = (99.8, 103.6, 0.3, 3.4)      # lon0, lon1, lat0, lat1 of an island's centre
+
+
+def is_flat(name, bb):
+    if name in FLAT_ISLANDS: return True
+    lon = (bb[0] + bb[2]) * 0.5 / K - 20.0
+    lat = 36.0 - (bb[1] + bb[3]) * 0.5 / K
+    return FLAT_BOX[0] <= lon <= FLAT_BOX[1] and FLAT_BOX[2] <= lat <= FLAT_BOX[3] and name not in ('Sumatra', 'Penang', 'Langkawi')
 
 
 def field(gx0, gz0, step, nx, nz):
@@ -245,7 +255,7 @@ def field(gx0, gz0, step, nx, nz):
     mtn = np.clip((s - 150) / 700, 0, 1) ** 1.5 * (np.maximum(0, n1 - 0.35) * 380)   # inland mountains
     for k, dmax in islands:                     # (Stage 1.36) mostly lowland on the big flat islands; see BUMPS
         P, bb, name = polys[k]
-        if name in FLAT_ISLANDS and overlaps(bb, x0, z0, x1, z1):
+        if is_flat(name, bb) and overlaps(bb, x0, z0, x1, z1):
             mtn = np.where(raster_inside(k, gx0, gz0, step, nx, nz), mtn * 0.2, mtn)
     hgt += mtn
     hgt = np.where(land, hgt, np.maximum(-14.0, sd * 0.06) - 0.6)
@@ -253,7 +263,7 @@ def field(gx0, gz0, step, nx, nz):
     # scale 1, so a bigger map doesn't make them proportionally taller)
     for k, dmax in islands:
         P, bb, name = polys[k]
-        if name in FLAT_ISLANDS: continue
+        if is_flat(name, bb): continue
         if not overlaps(bb, x0, z0, x1, z1): continue
         ins = raster_inside(k, gx0, gz0, step, nx, nz)
         if not ins.any(): continue

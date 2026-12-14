@@ -97,6 +97,10 @@ const KINDS := {
 	"coaster_in": {"name": "Malabar coaster", "weight": 14, "ships": ["dhoni", "parao", "dhoni"], "size": [1, 1],
 		"goods": ["rice", "coir", "cowries", "pepper", "fish", "calico", "iron", "sugar"],
 		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [66.0, 95.0]},
+	# Stage 1.37: the Strait of Malacca
+	"malay": {"name": "Malay prau", "weight": 4, "ships": ["lancaran", "dhoni"], "size": [1, 2],
+		"goods": ["rice", "tin", "fish", "spices", "calico", "porcelain"],
+		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [95.0, 106.0]},
 }
 ## Budget table: a trading fleet's wallet (ducats) per ship at the outset, [low, high]. Profits are kept up to
 ## WALLET_CAP times the high figure (the rest is sent home to the owners); a fleet that has lost most of its money
@@ -108,7 +112,7 @@ const BUDGETS := {
 	"aegean": [600.0, 2500.0], "levant": [8000.0, 22000.0], "blacksea": [3000.0, 9000.0], "venetian": [15000.0, 40000.0],
 	"genoese": [10000.0, 28000.0], "ragusan": [5000.0, 14000.0],
 	"guinea": [5000.0, 16000.0], "swahili": [600.0, 2500.0], "redsea": [4000.0, 12000.0],
-	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0],
+	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -126,7 +130,7 @@ const MAX_OFFING_DETOUR := 1.7    # ...and the route is at most this much longer
 const MERCHANT_GUNNERY := 0.5    # how much a merchantman's guns count in a pirate's reckoning (thin crews)
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
-	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3}
+	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3}
 
 const PIRATE_COUNT := 20         # Stage 1.32: the Mediterranean east
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -197,13 +201,17 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Sapes": "Sapi", "Kru": "Kru", "Khoikhoi": "Khoikhoi",
 	"Hormuz": "Hormuzi", "Kathiri": "Kathiri", "Mahra": "Mahri", "Samma": "Sindhi", "Gujarat": "Gujarati", "Ahmadnagar": "Nizam Shahi",
 	"Bijapur": "Adil Shahi", "Vijayanagara": "Vijayanagara", "Kolathiri": "Kolathiri", "Calicut": "the Zamorin's", "Cochin": "Cochinese",
-	"Venad": "Venad", "Kotte": "Sinhalese", "Jaffna": "Jaffna", "Maldives": "Maldivian", "Bengal": "Bengali"}
+	"Venad": "Venad", "Kotte": "Sinhalese", "Jaffna": "Jaffna", "Maldives": "Maldivian", "Bengal": "Bengali",
+	"Malacca": "Malaccan"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
 const INDIAN := {"barca": ["dhoni", "parao"], "barinel": ["dhoni", "sambuk"], "bergantim": ["parao", "parao"], "lightCaravel": ["sambuk", "parao"],
 	"caravelaRedonda": ["sambuk", "parao"], "nau": ["sambuk", "sambuk"], "fusta": ["parao", "parao"], "galley": ["sambuk", "parao"],
 	"mtepe": ["dhoni", "dhoni"]}
+const MALAY := {"barca": ["dhoni", "lancaran"], "barinel": ["dhoni", "lancaran"], "bergantim": ["lancaran", "lancaran"], "lightCaravel": ["lancaran", "lancaran"],
+	"caravelaRedonda": ["lancaran", "dhoni"], "nau": ["lancaran", "lancaran"], "fusta": ["lancaran", "lancaran"], "galley": ["lancaran", "lancaran"],
+	"mtepe": ["dhoni", "dhoni"], "parao": ["lancaran", "lancaran"], "sambuk": ["lancaran", "dhoni"]}
 ## Stage 1.24: nations with their own ship types sail them in place of the Iberian ones (merchantmen, patrols and
 ## harbour reinforcements). [trade, war] replacement for each Iberian type.
 const LOCAL_SHIPS := {
@@ -257,6 +265,7 @@ const LOCAL_SHIPS := {
 	"Hormuz": DHOWS, "Kathiri": DHOWS, "Mahra": DHOWS, "Samma": DHOWS, "Gujarat": DHOWS,
 	"Ahmadnagar": INDIAN, "Bijapur": INDIAN, "Vijayanagara": INDIAN, "Kolathiri": INDIAN, "Calicut": INDIAN, "Cochin": INDIAN,
 	"Venad": INDIAN, "Kotte": INDIAN, "Jaffna": INDIAN, "Maldives": INDIAN, "Bengal": INDIAN,
+	"Malacca": MALAY,     # Stage 1.37
 }
 
 

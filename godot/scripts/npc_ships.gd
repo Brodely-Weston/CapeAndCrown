@@ -64,6 +64,9 @@ const FLAGS := {
 	"Kotte": preload("res://assets/textures/flags/kotte.png"),
 	"Maldives": preload("res://assets/textures/flags/maldives.png"),
 	"Bengal": preload("res://assets/textures/flags/bengal.png"),
+	# Stage 1.37: Jaffna's Nandi flag, and Malacca's swallowtail (cut out by the flag shader)
+	"Jaffna": preload("res://assets/textures/flags/jaffna.png"),
+	"Malacca": preload("res://assets/textures/flags/malacca.png"),
 }
 
 var camera: Camera3D

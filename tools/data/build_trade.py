@@ -52,7 +52,7 @@ GOODS = {
     "alum":   ("Alum", 75, "🧊", "specialty", "From the papal mines of Tolfa and the new ones of Mazarrón: the mordant every dyer needs to fix a colour."),
     "cloth":  ("Woollen Cloth", 110, "🧵", "specialty", "Broadcloth and kerseys from the looms of England and Flanders."),
     "linen":  ("Linen & Canvas", 85, "⛵", "specialty", "Breton canvas and Holland linen: sailcloth, sheets and shirts."),
-    "tin":    ("Tin", 95, "🪙", "specialty", "Ingots from the stannaries of Cornwall and Devon, for bronze and pewter."),
+    "tin":    ("Tin", 95, "🪙", "specialty", "Ingots from the stannaries of Cornwall and Devon, and the tin of the Malay hills, for bronze and pewter."),
     "lead":   ("Lead", 50, "🔘", "specialty", "Pigs of lead from the Mendips and the Pennines, for roofs, pipes and shot."),
     "copper": ("Copper", 120, "🟠", "specialty", "German and Hungarian copper sold at Antwerp, and Anatolian copper from Sinop; it buys spices in India and Egypt."),
     "coal":   ("Sea Coal", 15, "⚫", "specialty", "Coal from the Tyne and the Forth, shipped by sea to fire forges and hearths."),
@@ -88,6 +88,7 @@ GOODS = {
     "rice": ("Rice", 28, "🍚", "general", "The rice of Kanara, Coromandel and Bengal, which fed Arabia, the Maldives and the Swahili coast."),
     "cowries": ("Cowrie Shells", 70, "🐚", "specialty", "Gathered in the Maldives and used as small change from Bengal to Africa."),
     "gems": ("Gems", 400, "💎", "specialty", "Rubies, sapphires and cat's-eyes of Ceylon."),
+    "porcelain": ("Porcelain", 240, "🏺", "specialty", "Blue-and-white porcelain of China, brought to Malacca by the junks; a rare wonder in Europe."),
     "coir": ("Coir Rope", 40, "🪢", "specialty", "Coconut-fibre rope of the Maldives and Malabar: the Indian Ocean's ships are sewn and rigged with it."),
 }
 
@@ -96,7 +97,7 @@ M = ("wine", "beer")   # Muslim ports' markets don't deal in these
 # port id: (makes, wants {good: keenness}, shuns, note)
 PORTS = {
     # ---------------------------------------------------------------- Portugal
-    "lisbon": (["pepper", "salt"], {"copper": 1.6, "linen": 1.4, "cloth": 1.4, "coral": 1.4, "tin": 1.25, "lead": 1.25, "wheat": 1.5, "tar": 1.3, "timber": 1.3,
+    "lisbon": (["pepper", "salt"], {"porcelain": 1.35, "copper": 1.6, "linen": 1.4, "cloth": 1.4, "coral": 1.4, "tin": 1.25, "lead": 1.25, "wheat": 1.5, "tar": 1.3, "timber": 1.3,
         "gold": 1.4, "ivory": 1.3, "malagueta": 1.35, "cinnamon": 1.4, "pearls": 1.3, "gems": 1.3}, [],
         "Pepper from the India fleets (from 1501), Setúbal salt. Copper, lead, coral and cloth are what the Portuguese traded in India "
         "and Guinea; canvas and naval stores fit out the fleets; Lisbon never grew enough grain."),
@@ -394,7 +395,7 @@ PORTS = {
     "suez": (["spices"], {"timber": 1.5, "iron": 1.35, "tar": 1.3, "wheat": 1.3}, M,
         "Spices landed for the caravan to Cairo; timber and iron were carried across the desert for the Red Sea ships."),
     # ---------------------------------------------------------------- the Indian Ocean (Stage 1.36)
-    "hormuz": (["horses", "pearls"], {"spices": 1.3, "calico": 1.3, "sugar": 1.3, "ginger": 1.3, "rice": 1.4, "gems": 1.25, "coir": 1.3}, M,
+    "hormuz": (["horses", "pearls"], {"spices": 1.3, "calico": 1.3, "sugar": 1.3, "ginger": 1.3, "rice": 1.4, "gems": 1.25, "coir": 1.3, "porcelain": 1.35}, M,
         "Persian and Arabian horses and Gulf pearls; the island grew nothing and bought its rice, and the spices and cloth of India "
         "passed through its customs house."),
     "muscat": (["dates", "fish"], {"rice": 1.4, "calico": 1.3, "timber": 1.3, "coir": 1.3}, M,
@@ -411,7 +412,8 @@ PORTS = {
         "Sindi cotton cloth and hides; horses and ivory came in."),
     "diu": (["calico", "indigo"], {"horses": 1.4, "ivory": 1.3, "gold": 1.3, "copper": 1.3, "coral": 1.3}, M,
         "Gujarati cloth and indigo for Aden, Hormuz and Malacca; ivory, gold, copper and coral in return."),
-    "cambay": (["calico", "indigo"], {"ivory": 1.4, "gold": 1.35, "horses": 1.4, "copper": 1.35, "coral": 1.35, "spices": 1.2, "silver": 1.3}, M,
+    "cambay": (["calico", "indigo"], {"ivory": 1.4, "gold": 1.35, "horses": 1.4, "copper": 1.35, "coral": 1.35, "spices": 1.2, "silver": 1.3,
+        "porcelain": 1.3, "tin": 1.25}, M,
         "The cotton cloth of Gujarat's looms and the indigo of its fields; East African ivory and gold, horses, copper and coral paid for them."),
     "surat": (["cotton", "wheat"], {"horses": 1.3, "iron": 1.3, "copper": 1.25}, M,
         "Raw cotton and grain of the Tapti valley."),
@@ -423,7 +425,7 @@ PORTS = {
         "Rice and Deccan iron; the horse trade was Goa's great business."),
     "bhatkal": (["rice", "iron", "sugar"], {"horses": 1.5, "copper": 1.3, "coral": 1.3, "pearls": 1.3}, [],
         "Rice, iron and sugar of Kanara; warhorses for Vijayanagara."),
-    "pulicat": (["calico", "rice"], {"spices": 1.3, "copper": 1.3, "horses": 1.3, "gold": 1.3}, [],
+    "pulicat": (["calico", "rice"], {"spices": 1.3, "copper": 1.3, "horses": 1.3, "gold": 1.3, "porcelain": 1.25, "tin": 1.2}, [],
         "The painted and printed cottons of Coromandel, and rice."),
     "nagapattinam": (["rice", "calico"], {"horses": 1.3, "copper": 1.25, "spices": 1.2}, [],
         "Rice and cloth of the Kaveri delta."),
@@ -446,6 +448,15 @@ PORTS = {
         "Pearls of the northern banks, and fish."),
     "male": (["cowries", "coir", "fish"], {"rice": 1.5, "calico": 1.4, "iron": 1.3, "sugar": 1.2}, M,
         "Cowries, coir and dried fish (the famous 'Maldive fish'); every grain of rice came from India."),
+    # ---- the Strait of Malacca (Stage 1.37)
+    "malacca": (["spices", "porcelain"], {"calico": 1.55, "rice": 1.45, "copper": 1.3, "silver": 1.3,
+        "coral": 1.3, "horses": 1.2, "salt": 1.2}, M,
+        "The fine spices of the Moluccas and Chinese porcelain (Malay tin came by way of Kedah); it bought the cloth of Gujarat and "
+        "Coromandel above all, and Java's and Pegu's rice fed it."),
+    "kedah": (["rice", "tin"], {"calico": 1.4, "salt": 1.3, "iron": 1.25}, M,
+        "Rice and tin for Malacca."),
+    "singapura": (["fish"], {"rice": 1.45, "calico": 1.3, "iron": 1.2}, M,
+        "Fish and the sea people's forest goods; rice came from Malacca."),
     "chittagong": (["rice", "sugar", "silk"], {"cowries": 1.45, "horses": 1.35, "spices": 1.25, "copper": 1.3, "salt": 1.3}, M,
         "Bengal's rice and sugar, its muslins and silk; cowries were Bengal's small change."),
 

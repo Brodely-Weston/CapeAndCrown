@@ -170,7 +170,7 @@
   "base": 95,
   "icon": "🪙",
   "kind": "specialty",
-  "blurb": "Ingots from the stannaries of Cornwall and Devon, for bronze and pewter."
+  "blurb": "Ingots from the stannaries of Cornwall and Devon, and the tin of the Malay hills, for bronze and pewter."
  },
  "lead": {
   "name": "Lead",
@@ -395,6 +395,13 @@
   "icon": "💎",
   "kind": "specialty",
   "blurb": "Rubies, sapphires and cat's-eyes of Ceylon."
+ },
+ "porcelain": {
+  "name": "Porcelain",
+  "base": 240,
+  "icon": "🏺",
+  "kind": "specialty",
+  "blurb": "Blue-and-white porcelain of China, brought to Malacca by the junks; a rare wonder in Europe."
  },
  "coir": {
   "name": "Coir Rope",

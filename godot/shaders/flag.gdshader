@@ -6,6 +6,7 @@ uniform float wave_speed = 7.0;
 uniform float wave_amount = 0.28;
 uniform float phase = 0.0;
 
+#define TW_CUTOUT
 #include "res://shaders/toon.gdshaderinc"
 
 void vertex() {

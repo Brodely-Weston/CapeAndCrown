@@ -82,10 +82,14 @@ Adds the ports of Africa south of Morocco, the Swahili coast, the Horn and the R
 `data/africa_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` → `data/shipyards.py` →
 `data/build_trade.py` (check) → `build_sea.py`.
 
+## `data/malacca_ports.py` — the Strait of Malacca
+Adds the sultanate of Malacca's ports (Malacca, Kedah, Singapura; Stage 1.37) to `terrain/ports_src.json`. The map
+reaches 105°E for them (`terrain/med_coasts.py`, `LON1`); the rest of South-East Asia is unpeopled.
+
 ## `data/india_ports.py` — Indian Ocean ports
 Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/india_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
 `data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
 ## `data/shipyards.py` — local shipyards

@@ -373,6 +373,17 @@ SPECS = {
         guns=dict(), steering='tiller', tiller=1.7,
         crew=[('haul', 0.52, 0.4, None, 0), ('lookout', 0.9, 0.0, None, 0)],
         props=[('sacks', 0.36, 0.6), ('sacks', 0.36, -0.6), ('coil', 0.72, 0.0)]),
+    # ---- Stage 1.37: Malacca (prototype)
+    'lancaran': dict(  # the lancaran: the Malay oared warship of the strait, two masts with canted tanja sails (drawn as
+                       # raked square sails for now), a fighting deck and two quarter rudders (here one tiller)
+        L=20.0, B=4.0, D=0.9, FB=1.05, bulwark=0.35, bow_rise=0.75, stern_rise=0.7, stern_w=0.4, bow_p=1.5, galley=True,
+        aft=[(0.13, 0.45)], fore=[(0.9, 0.35)], oars=dict(n=10, t0=0.2, t1=0.8), band=(0.30, 0.18, 0.10), upper=(0.72, 0.30, 0.16),
+        sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.54, h=10.5, r0=0.17, rake=0.14, course=6.4, drop=6.4),
+               dict(name='SqFore', kind='square', t=0.84, h=7.5, r0=0.13, rake=0.2, course=4.6, drop=4.6)],
+        guns=dict(swivels=2), steering='tiller', tiller=1.9,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.08, 0.3, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.7, 0.3), ('crate', 0.7, -0.3)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

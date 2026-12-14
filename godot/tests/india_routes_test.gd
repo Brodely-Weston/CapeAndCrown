@@ -1,5 +1,5 @@
 extends SceneTree
-## Stage 1.36: every port of the Indian Ocean (Hormuz and Arabia east of Socotra, Sind, India, Ceylon, the Maldives,
+## Stage 1.36 (and 1.37, the Strait of Malacca): every port of the Indian Ocean (Hormuz and Arabia east of Socotra, Sind, India, Ceylon, the Maldives,
 ## Bengal) can be reached by sea from Lisbon round the Cape, each town stands on land with its berth in open water, a
 ## few classic passages, and the fleets afloat in local hulls.
 ##   godot --headless -s tests/india_routes_test.gd
@@ -27,7 +27,8 @@ func _initialize() -> void:
 	print("DOCKS bad: %s" % [bad])
 	for pair in [["lisbon", "calicut"], ["aden", "calicut"], ["hormuz", "cambay"], ["muscat", "hormuz"], ["hormuz", "shihr"],
 			["diu", "goa"], ["goa", "cochin"], ["cochin", "colombo"], ["colombo", "pulicat"], ["male", "cochin"],
-			["pulicat", "chittagong"], ["malindi", "calicut"]]:
+			["pulicat", "chittagong"], ["malindi", "calicut"],
+			["cambay", "malacca"], ["pulicat", "malacca"], ["kedah", "singapura"], ["lisbon", "malacca"]]:
 		var t1 := Time.get_ticks_msec()
 		var pth: PackedVector2Array = M.route_path(pair[0], pair[1], false)
 		var L := 0.0

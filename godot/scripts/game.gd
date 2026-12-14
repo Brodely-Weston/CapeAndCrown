@@ -80,6 +80,7 @@ const SCENARIOS := [
 	["cambay", "Cambay", "cambay", "sambuk", "The sultanate of Gujarat. A sambuk."],
 	["calicut", "Calicut", "calicut", "parao", "The Zamorin's city, the pepper coast. A parao."],
 	["colombo", "Colombo", "colombo", "dhoni", "The kingdom of Kotte, Ceylon. A dhoni."],
+	["malacca", "Malacca", "malacca", "lancaran", "Sultan Mahmud Shah's city on the strait. A lancaran."],
 ]
 
 

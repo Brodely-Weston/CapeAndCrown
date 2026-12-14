@@ -20,8 +20,8 @@ Calicut, and Portugal now traded at Cochin and Cannanore -- but owned no port in
 Kotte held the cinnamon coast, Jaffna the north. The Maldives were a sultanate; Bengal was the sultanate of Alauddin
 Husain Shah, with Chittagong its great port.
 
-The flags drawn for these states are simple placeholder banners of our own (tools/flags/build_flags.py), not historical
-ones; the Mahra of Socotra and Jaffna fly none yet.
+Flags (tools/flags/build_flags.py): Hormuz, the Maldives, Venad, Vijayanagara, Calicut, Kotte and Jaffna fly flags drawn
+from the record (Stage 1.37); the rest are simple placeholder banners of our own, and the Mahra of Socotra fly none.
 """
 import json, os
 
