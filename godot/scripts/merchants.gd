@@ -360,6 +360,18 @@ func local_type(type_id: String, nation: String, war := false) -> String:
 	var t: String = m[type_id][1 if war else 0]
 	return t if World.ships.has(t) else type_id
 
+# Stage 1.45: keeping fleets together
+const FOLLOW_BOOST := 1.15          # a ship astern of her station may sail at up to this times her flagship's speed (+1)
+const ENGAGED_HOLD := 8.0           # seconds a fleet counts as in action after the last sign of a fight
+const REGROUP_WAIT := 220.0         # a straggler this far from her station: the flagship eases off...
+const REGROUP_SLOW := 0.4           # ...down to this share of her pace when one is REGROUP_WAIT + 500 m astern
+const ADRIFT_FAR := 300.0           # a ship further than this from her station and not closing on it is adrift...
+const ADRIFT_REPLAN := 15.0         # ...after this long she plans a fresh path to her station
+const ADRIFT_REJOIN := 45.0         # ...after this long, or ever further than REJOIN_FAR, she is put back on station
+const REJOIN_FAR := 1500.0          #    (only out of the player's sight -- or after ADRIFT_GIVEUP whatever happens)
+const REJOIN_HIDDEN := 2800.0
+const ADRIFT_GIVEUP := 90.0
+var player_engaged := 0.0           # seconds the player's ships still count as in action (a corsair hunting them)
 const LOD_DIST := 3500.0           # fleets further than this from the player are simulated coarsely...
 const LOD_STEP := 0.25             # ...a step every quarter second (the tests run at half-second steps anyway)
 
@@ -699,11 +711,23 @@ func _step(delta: float) -> void:
 			if f.wait <= 0.0 and all_anchored:
 				_depart(f)
 		f.scatter = maxf(0.0, float(f.scatter) - fdt)
+		f.engaged = maxf(0.0, float(f.get("engaged", 0.0)) - fdt)
 		_hand_over_lead(f)
 		if f.role == "pirate":
 			_pirate_think(f, fdt)
 		elif f.role == "patrol":
 			_patrol_think(f, fdt)
+		# Stage 1.45: a corsair or patrol hunting or fighting marks its quarry as engaged, so neither side breaks off
+		# to regroup (see _adrift)
+		if (f.role == "pirate" or f.role == "patrol") and (f.mode == "hunt" or f.mode == "fight" or f.mode == "flee"):
+			f.engaged = ENGAGED_HOLD
+			if f.target is String:
+				player_engaged = ENGAGED_HOLD
+			elif f.target != null:
+				var tf := fleet_by_id(int(f.target))
+				if not tf.is_empty():
+					tf.engaged = ENGAGED_HOLD
+	player_engaged = maxf(0.0, player_engaged - delta)
 	_tick_backup(delta)
 	for f in fleets.duplicate():
 		if f.get("remove", false):
@@ -868,7 +892,7 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 		want_speed = pg[1]
 		face = pg[2]
 	elif f.role == "escort" and f.state == "sail":
-		var eg := _escort_goal(f, i, s, w)
+		var eg := _escort_goal(f, i, s, w, delta)
 		if eg.is_empty():
 			return
 		goal = eg[0]
@@ -892,11 +916,9 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 					_enter_port(f)
 					return
 				goal = path[f.seg]
-			# the fleet keeps to its slowest ship's pace
-			var slowest := 99.0
-			for o in f.ships:
-				if o.state != "sinking": slowest = minf(slowest, _vmax(o, w, float(s.heading)))
-			want_speed = slowest * 0.92
+			# Stage 1.45: the flagship sets the pace (her consorts may match it, see FOLLOW_BOOST), easing off while a
+			# straggler closes up (f.wait_for, from _regroup)
+			want_speed = _vmax(s, w, float(s.heading)) * 0.92 * _wait_for(f)
 			if f.seg == path.size() - 1 and pos.distance_to(goal) < ENTER_PORT + 150.0:
 				want_speed *= 0.6
 		else:
@@ -906,8 +928,12 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 			var to_goal := goal - pos
 			var fwd0 := Vector2(-sin(s.heading), -cos(s.heading))
 			var d := to_goal.length()
-			# catch up when astern of station, ease off when ahead of it
-			want_speed = clampf(float(lead.speed) + (d - 6.0) * 0.08 * signf(to_goal.dot(fwd0) + 0.1), 0.0, _vmax(s, w, float(s.heading)))
+			# catch up when astern of station, ease off when ahead of it. Stage 1.45: any ship in a fleet may make her
+			# flagship's pace and a little more to close up, even where her own hull or crew would be slower
+			var vmax := maxf(_vmax(s, w, float(s.heading)), absf(float(lead.speed)) * FOLLOW_BOOST + 1.0)
+			want_speed = clampf(float(lead.speed) + (d - 6.0) * 0.08 * signf(to_goal.dot(fwd0) + 0.1), 0.0, vmax)
+			if _adrift(f, s, goal, float(slot[1]), d, float(lead.speed), delta):
+				return
 			if d < 4.0:
 				want_speed = float(lead.speed)
 				goal = pos + Vector2(-sin(slot[1]), -cos(slot[1])) * 30.0
@@ -2496,6 +2522,64 @@ func _lurk_point(f: Dictionary) -> Vector2:
 
 
 ## When the leader goes down, the next ship still afloat takes the lead (sinking ships drop to the back).
+## Stage 1.45: the flagship eases off while any of her consorts is well astern of station (not in action): at full pace
+## with all in place, down to REGROUP_SLOW of it with one REGROUP_WAIT + 500 m off.
+func _wait_for(f: Dictionary) -> float:
+	if float(f.get("engaged", 0.0)) > 0.0:
+		return 1.0
+	var worst := 0.0
+	for k in range(1, (f.ships as Array).size()):
+		var o: Dictionary = f.ships[k]
+		if o.state == "sail":
+			worst = maxf(worst, float(o.get("station_d", 0.0)))
+	return lerpf(1.0, REGROUP_SLOW, clampf((worst - REGROUP_WAIT) / 500.0, 0.0, 1.0))
+
+
+## Stage 1.45: the fallback for a ship that has lost her place in the fleet (not in action). Far from her station and
+## not closing on it, she is adrift: after ADRIFT_REPLAN she plans a fresh path there; after ADRIFT_REJOIN -- or at
+## once if she is more than REJOIN_FAR off -- she is put back on station, if neither she nor her station is in the
+## player's sight; after ADRIFT_GIVEUP she is put back regardless. True when she was moved.
+var rejoins := 0
+func _adrift(f: Dictionary, s: Dictionary, slot: Vector2, slot_heading: float, d: float, lead_speed: float, dt: float) -> bool:
+	s.station_d = d
+	var engaged: bool = float(f.get("engaged", 0.0)) > 0.0 or (f.role == "escort" and player_engaged > 0.0) or s.get("held", false)
+	if engaged or d < ADRIFT_FAR:
+		s.adrift = 0.0
+		s.best_d = d
+		s.replanned = false
+		return false
+	if d < float(s.get("best_d", INF)) - 20.0:
+		s.best_d = d                       # closing on her station: not adrift
+		s.adrift = 0.0
+		s.replanned = false
+	else:
+		s.adrift = float(s.get("adrift", 0.0)) + dt
+	var hidden := _out_of_sight(s.pos) and _out_of_sight(slot)
+	if (hidden and (d > REJOIN_FAR or float(s.adrift) > ADRIFT_REJOIN)) or float(s.adrift) > ADRIFT_GIVEUP:
+		if World.height_at(slot.x, slot.y) < -2.5:
+			s.pos = slot
+			s.heading = slot_heading
+			s.speed = lead_speed
+			s.nav = PackedVector2Array()
+			s.adrift = 0.0
+			s.best_d = 0.0
+			s.station_d = 0.0
+			s.replanned = false
+			rejoins += 1
+			return true
+	if float(s.adrift) > ADRIFT_REPLAN and not s.get("replanned", false):
+		s.nav = PackedVector2Array()        # _nav plans afresh at its next call
+		s.nav_t = 0.0
+		s.replanned = true
+	return false
+
+
+func _out_of_sight(p: Vector2) -> bool:
+	if player == null or not is_instance_valid(player):
+		return true
+	return Vector2(player.position.x, player.position.z).distance_to(p) > REJOIN_HIDDEN
+
+
 func _hand_over_lead(f: Dictionary) -> void:
 	var ships: Array = f.ships
 	if ships.size() < 2 or (ships[0] as Dictionary).state != "sinking":
@@ -3304,7 +3388,7 @@ func escort_sail(f: Dictionary) -> void:
 
 ## Where one of the player's ships steers at sea: her place in line astern on the flagship's wake, so many hull
 ## lengths back. Far astern (or after a load), she is simply placed there. [goal, speed] or [] when placed.
-func _escort_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2) -> Array:
+func _escort_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2, delta: float) -> Array:
 	if player == null or not is_instance_valid(player):
 		return [s.pos, 0.0]
 	var pp := Vector2(player.position.x, player.position.z)
@@ -3328,11 +3412,9 @@ func _escort_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2) -> Array:
 		left -= seg
 	var pos: Vector2 = s.pos
 	var d := pos.distance_to(goal)
-	if d > 1500.0:
-		# left far behind (a fast passage, or a game just loaded): she rejoins
-		s.pos = goal
-		s.heading = atan2(-dir.x, -dir.y)
-		s.speed = float(player.speed)
+	# left far behind (a fast passage, a game just loaded) or stranded: she finds her way back, or is put back on
+	# station (Stage 1.45: see _adrift)
+	if _adrift(f, s, goal, atan2(-dir.x, -dir.y), d, float(player.speed), delta):
 		return []
 	var fwd := Vector2(-sin(s.heading), -cos(s.heading))
 	var to_goal := goal - pos

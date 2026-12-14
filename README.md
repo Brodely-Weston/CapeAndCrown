@@ -708,6 +708,16 @@ tools/            content generators (Blender model script, terrain builder)
     open on it -- with it closed, ships for the Gulf of Siam went round Timor), its waypoints joined by short searches
     on the fine grid; the merchants' path smoothing only samples the heights closely near the coast. Merchants start in
     about 2 s (2.7 s before the change); Lisbon to Malacca is 274 km by sea.
+  - **1.45 — Fleets keep together:** every ship in a fleet -- merchant, corsair, patrol, or the player's own -- may make
+    her flagship's pace (and up to 15% more, to close up on her station) even where her own hull or crew is slower,
+    so a fast flagship never leaves a slow consort behind; a corsair's consorts now keep up with it in a chase. The
+    flagship sails at her own pace and eases off (down to 40%) while a consort is well astern of station. A ship that
+    loses her place (pathfinding, a shoal, a jam) and is not in action falls back in stages: more than 300 m off and
+    not closing for 15 s, she plans a fresh path to her station; after 45 s, or at once if over 1.5 km off, she is put
+    back on station where neither she nor it is in the player's sight (2.8 km); after 90 s, regardless. A fleet counts
+    as in action while a corsair or patrol is hunting or fighting it (or it them), and for 8 s after; the player's ships
+    while a corsair is after them. Test: `tests/regroup_test.gd` (in 20 minutes of traffic 99.9% of consorts held
+    within 300 m of station; consorts stranded 600 m and 2 km off came back).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)
