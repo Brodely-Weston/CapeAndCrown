@@ -6,7 +6,7 @@ extends SceneTree
 ##   godot --headless -s tests/sail_clearance.gd
 const TYPES := ["barca", "bergantim", "lightCaravel", "barinel", "caravelaRedonda", "fusta", "nau", "galleon", "galley", "crayer", "balinger", "bark", "greatShip",
 	"nef", "barque", "pinasse", "carraque", "cog", "hulk", "buss", "knarr", "birlinn", "fragata", "galiot",
-	"galeaGrossa", "bastarda", "tarida", "naveLatina", "marciliana", "caramoussal", "feluca", "djerm", "caique", "sambuk", "mtepe", "parao", "dhoni", "lancaran", "jong", "wangkang", "ghe"]
+	"galeaGrossa", "bastarda", "tarida", "naveLatina", "marciliana", "caramoussal", "feluca", "djerm", "caique", "sambuk", "mtepe", "parao", "dhoni", "lancaran", "jong", "wangkang", "ghe", "korakora", "karakoa", "balangay"]
 
 func _initialize() -> void:
 	await process_frame

@@ -670,6 +670,25 @@ tools/            content generators (Blender model script, terrain builder)
     the Iberian types, and a new trade of **wangkangs** works the Gulf of Siam and the South China Sea coast.
     Flags: placeholders for Patani, Cambodia, Champa and Dai Viet. Scenarios: Ayutthaya and Thang Long (a wangkang),
     Panduranga (a ghe).
+  - **1.43 — South-East Asia, chunks 3 and 4: the archipelago** (`tools/data/archipelago_ports.py`). The map now reaches
+    131.5°E: Java, Borneo, Sulawesi, the Philippines, the Moluccas and Banda (and, inside the new bounds, Taiwan, the
+    tip of Kyushu and Australia's west, all unpeopled). Java, Sulawesi, Luzon and Mindanao take the mainland's
+    terrain, the middling islands the low rolling coast; Ternate, Tidore and Banda keep their volcanic cones. **18
+    new ports in 15 new states:** Java's north coast -- **Demak** (Raden Patah's sultanate) and Japara, **Tuban**,
+    **Gresik** (the spice mart), and Pasuruan (what was left of **Majapahit**); **Sunda** (Sunda Kalapa, Banten);
+    **Palembang** (up a channel opened in the Musi); **Bali** (Gelgel); **Brunei** (Sultan Bolkiah) with its outpost
+    **Maynila** on Luzon; the Philippines -- **Sulu** (Jolo), **Cebu**, **Butuan**; and the Spice Islands -- **Ternate**,
+    **Tidore**, **Banda** (nutmeg and mace, run by its merchant elders) and **Hitu** on Ambon. Three new ships, all
+    prototypes, and a new **outrigger** option in the ship builder: the **kora-kora**, the Moluccan war canoe (double
+    outriggers with paddlers' galleries, 10 oars a side, one tanja sail), the **karakoa**, the Visayan raider (the
+    same idea, bigger, two sails), and the **balangay**, the plank-built trading boat of the Philippines and Sulu. Two
+    new trades: Java's **spice junks** (Gresik, Tuban and Demak to Banda and the Moluccas, and on to Malacca) and the
+    **island praus** of Brunei, the Philippines and the Moluccas; the junk and Malay trades and the wangkangs reach the
+    new coasts. Flags: **Bali** flies the black-and-white poleng check, **Majapahit** the Surya Majapahit sun (the field
+    is ours); the rest are placeholders. Scenarios: Gresik and Brunei (a jong), Cebu (a karakoa), Ternate (a
+    kora-kora). Fix: a patrol whose round reached inland could be spawned on the shore and stay stuck there (seen off
+    Hamburg and Dieppe); its spawn and turning points now always lie over deep water. `sea.dat` is now 24.8 MB, close
+    to GitHub's limit: it will be split before the map grows again.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

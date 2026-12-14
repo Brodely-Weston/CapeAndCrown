@@ -193,7 +193,10 @@ BUMPS = [(-16.64, 28.27, 85 * SCALE, 160 * 1.4), (-5.355, 36.14, 22 * SCALE, 45 
          (80.75, 7.05, 180 * SCALE, 180)]                                                   # Ceylon's hill country (Stage 1.36)
 # islands too big for the volcanic profile (it rose 500 m within a few hundred metres of Colombo's shore): they get the
 # mainland's rolling coast and inland hills, and a BUMP for their high ground
-FLAT_ISLANDS = {'Ceylon'}
+FLAT_ISLANDS = {'Ceylon',
+                # (Stage 1.43) the middling islands of the archipelago: Java's neighbours, the Visayas, the Moluccas' big ones
+                'Bali', 'Lombok', 'Sumbawa', 'Flores', 'Timor', 'Halmahera', 'Seram', 'Buru', 'Panay', 'Negros', 'Cebu', 'Bohol',
+                'Leyte', 'Samar', 'Mindoro', 'Palawan', 'Jolo', 'Bangka', 'Belitung', 'Madura', 'Taiwan', 'Sumba', 'Kyushu'}
 # (Stage 1.37) ...and the low mangrove and peat islands of the Strait of Malacca's Sumatran side (Rupat, Bengkalis and
 # their neighbours): no cone, just the low rolling coast. Penang, Langkawi and the Riau islands keep theirs.
 FLAT_BOX = (99.8, 103.6, 0.3, 3.4)      # lon0, lon1, lat0, lat1 of an island's centre

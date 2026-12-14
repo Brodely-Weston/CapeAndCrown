@@ -5638,5 +5638,552 @@
     "slope": 0.01
    }
   ]
+ },
+ {
+  "id": "kalapa",
+  "name": "Sunda Kalapa",
+  "nation": "Sunda",
+  "lon": 106.81,
+  "lat": -6.11,
+  "blurb": "The harbour of the Hindu kingdom of Sunda, whose king rules from Pakuan in the hills: pepper, rice and tamarind.",
+  "sells": [
+   "pepper",
+   "rice"
+  ],
+  "demand": {
+   "calico": 1.5,
+   "porcelain": 1.3,
+   "iron": 1.3,
+   "silk": 1.3,
+   "spices": 1.25,
+   "salt": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "banten",
+  "name": "Banten",
+  "nation": "Sunda",
+  "lon": 106.15,
+  "lat": -6.02,
+  "blurb": "Sunda's western pepper port, looking out on the Strait of Sunda.",
+  "sells": [
+   "pepper"
+  ],
+  "demand": {
+   "calico": 1.45,
+   "iron": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "demak",
+  "name": "Demak",
+  "nation": "Demak",
+  "lon": 110.6,
+  "lat": -6.84,
+  "blurb": "Raden Patah's city on the Muria strait, the first of Java's sultanates, with its great timber mosque: rice and teak, and the rising power of the coast.",
+  "sells": [
+   "rice",
+   "spices"
+  ],
+  "demand": {
+   "calico": 1.5,
+   "timber": 1.2,
+   "porcelain": 1.3,
+   "silk": 1.3,
+   "iron": 1.3,
+   "pepper": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.01
+   }
+  ],
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "japara",
+  "name": "Japara",
+  "nation": "Demak",
+  "lon": 110.66,
+  "lat": -6.58,
+  "blurb": "Demak's harbour and shipyard, where the jongs of Java are built of teak.",
+  "sells": [
+   "timber",
+   "rice"
+  ],
+  "demand": {
+   "iron": 1.35,
+   "calico": 1.35,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "tuban",
+  "name": "Tuban",
+  "nation": "Tuban",
+  "lon": 112.05,
+  "lat": -6.89,
+  "blurb": "The old walled port of the Majapahit kings, its lords Muslim now but loyal to the old order: rice and cotton.",
+  "sells": [
+   "rice",
+   "cotton"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "porcelain": 1.3,
+   "spices": 1.3,
+   "iron": 1.25,
+   "silk": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "gresik",
+  "name": "Gresik",
+  "nation": "Gresik",
+  "lon": 112.66,
+  "lat": -7.15,
+  "blurb": "Java's great spice mart, ruled by its merchant lord: the cloves of the Moluccas and the nutmeg of Banda are gathered here for Malacca.",
+  "sells": [
+   "spices",
+   "rice"
+  ],
+  "demand": {
+   "calico": 1.55,
+   "porcelain": 1.35,
+   "silk": 1.35,
+   "pepper": 1.3,
+   "gold": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "pasuruan",
+  "name": "Pasuruan",
+  "nation": "Majapahit",
+  "lon": 112.9,
+  "lat": -7.63,
+  "blurb": "East Java's Hindu port, still holding to Majapahit's kings at Daha.",
+  "sells": [
+   "rice",
+   "cotton"
+  ],
+  "demand": {
+   "calico": 1.35,
+   "salt": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "palembang",
+  "name": "Palembang",
+  "nation": "Palembang",
+  "lon": 104.76,
+  "lat": -2.98,
+  "blurb": "The old seat of Srivijaya up the Musi river, a town of floating houses: rice, honey and beeswax.",
+  "sells": [
+   "wax",
+   "rice"
+  ],
+  "demand": {
+   "calico": 1.45,
+   "porcelain": 1.35,
+   "iron": 1.3,
+   "salt": 1.3,
+   "silk": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "gelgel",
+  "name": "Gelgel",
+  "nation": "Bali",
+  "lon": 115.4,
+  "lat": -8.57,
+  "blurb": "The Balinese court of the Gelgel kings, heirs of Majapahit's Hindu culture: cotton cloth and rice.",
+  "sells": [
+   "cotton",
+   "rice"
+  ],
+  "demand": {
+   "porcelain": 1.4,
+   "iron": 1.35,
+   "silk": 1.3,
+   "calico": 1.25,
+   "gold": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "brunei",
+  "name": "Brunei",
+  "nation": "Brunei",
+  "lon": 114.98,
+  "lat": 4.92,
+  "blurb": "Sultan Bolkiah's water-town on its bay, the great power of Borneo and the seas north of it: camphor, gold, and the goods of the China junks.",
+  "sells": [
+   "camphor",
+   "gold"
+  ],
+  "demand": {
+   "porcelain": 1.4,
+   "silk": 1.35,
+   "calico": 1.4,
+   "iron": 1.3,
+   "rice": 1.3,
+   "spices": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong",
+   "balangay"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 250,
+    "slope": 0.01
+   }
+  ],
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "manila",
+  "name": "Maynila",
+  "nation": "Brunei",
+  "lon": 120.96,
+  "lat": 14.59,
+  "blurb": "Brunei's outpost on Manila Bay, beside the old Tondo of the lakans: gold and beeswax for Chinese porcelain.",
+  "sells": [
+   "gold",
+   "wax"
+  ],
+  "demand": {
+   "porcelain": 1.45,
+   "silk": 1.35,
+   "iron": 1.35,
+   "calico": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balangay",
+   "karakoa"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "cebu",
+  "name": "Cebu",
+  "nation": "Cebu",
+  "lon": 123.9,
+  "lat": 10.3,
+  "blurb": "The rajahnate of the Visayas, a busy harbour of the China junks: gold, cotton and beeswax.",
+  "sells": [
+   "gold",
+   "cotton"
+  ],
+  "demand": {
+   "porcelain": 1.45,
+   "silk": 1.35,
+   "iron": 1.35,
+   "calico": 1.3,
+   "rice": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "balangay",
+   "karakoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "butuan",
+  "name": "Butuan",
+  "nation": "Butuan",
+  "lon": 125.52,
+  "lat": 8.98,
+  "blurb": "The old gold-working rajahnate of northern Mindanao, home of the balangay.",
+  "sells": [
+   "gold",
+   "wax"
+  ],
+  "demand": {
+   "porcelain": 1.45,
+   "silk": 1.35,
+   "iron": 1.3,
+   "calico": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balangay",
+   "karakoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "sulu",
+  "name": "Jolo",
+  "nation": "Sulu",
+  "lon": 121.0,
+  "lat": 6.06,
+  "blurb": "The sultanate of Sulu, some fifty years old: pearls and mother-of-pearl, and its trade with China and Brunei.",
+  "sells": [
+   "pearls",
+   "wax"
+  ],
+  "demand": {
+   "porcelain": 1.4,
+   "rice": 1.4,
+   "calico": 1.35,
+   "iron": 1.3,
+   "silk": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balangay",
+   "karakoa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "ternate",
+  "name": "Ternate",
+  "nation": "Ternate",
+  "lon": 127.39,
+  "lat": 0.82,
+  "blurb": "Sultan Bayanullah's island under its volcano, the greatest of the clove kingdoms -- and Tidore's rival.",
+  "sells": [
+   "spices"
+  ],
+  "demand": {
+   "calico": 1.6,
+   "rice": 1.55,
+   "porcelain": 1.4,
+   "iron": 1.35,
+   "silk": 1.35,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "korakora"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 70,
+    "slope": 0.06
+   }
+  ],
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "tidore",
+  "name": "Tidore",
+  "nation": "Tidore",
+  "lon": 127.46,
+  "lat": 0.61,
+  "blurb": "The rival clove sultanate across the strait from Ternate.",
+  "sells": [
+   "spices"
+  ],
+  "demand": {
+   "calico": 1.6,
+   "rice": 1.55,
+   "porcelain": 1.4,
+   "iron": 1.35,
+   "silk": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "korakora"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 65,
+    "slope": 0.06
+   }
+  ],
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "banda",
+  "name": "Banda",
+  "nation": "Banda",
+  "lon": 129.9,
+  "lat": -4.52,
+  "blurb": "The nutmeg islands, the only ones in the world, ruled by their merchant elders: nutmeg and mace.",
+  "sells": [
+   "spices"
+  ],
+  "demand": {
+   "rice": 1.6,
+   "calico": 1.55,
+   "porcelain": 1.35,
+   "iron": 1.35,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "korakora"
+  ],
+  "big": false,
+  "kind": "port",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 50,
+    "slope": 0.06
+   }
+  ],
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "hitu",
+  "name": "Hitu",
+  "nation": "Hitu",
+  "lon": 128.2,
+  "lat": -3.58,
+  "blurb": "The Muslim league of Ambon's north coast, ally of Ternate and the Bandanese: cloves.",
+  "sells": [
+   "spices"
+  ],
+  "demand": {
+   "rice": 1.5,
+   "calico": 1.45,
+   "iron": 1.3,
+   "porcelain": 1.3,
+   "silk": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "korakora"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  }
 ]

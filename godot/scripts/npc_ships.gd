@@ -84,6 +84,22 @@ const FLAGS := {
 	"Cambodia": preload("res://assets/textures/flags/cambodia.png"),
 	"Champa": preload("res://assets/textures/flags/champa.png"),
 	"DaiViet": preload("res://assets/textures/flags/daiviet.png"),
+	# Stage 1.43: the archipelago
+	"Demak": preload("res://assets/textures/flags/demak.png"),
+	"Tuban": preload("res://assets/textures/flags/tuban.png"),
+	"Gresik": preload("res://assets/textures/flags/gresik.png"),
+	"Majapahit": preload("res://assets/textures/flags/majapahit.png"),
+	"Sunda": preload("res://assets/textures/flags/sunda.png"),
+	"Palembang": preload("res://assets/textures/flags/palembang.png"),
+	"Bali": preload("res://assets/textures/flags/bali.png"),
+	"Brunei": preload("res://assets/textures/flags/brunei.png"),
+	"Sulu": preload("res://assets/textures/flags/sulu.png"),
+	"Cebu": preload("res://assets/textures/flags/cebu.png"),
+	"Butuan": preload("res://assets/textures/flags/butuan.png"),
+	"Ternate": preload("res://assets/textures/flags/ternate.png"),
+	"Tidore": preload("res://assets/textures/flags/tidore.png"),
+	"Banda": preload("res://assets/textures/flags/banda.png"),
+	"Hitu": preload("res://assets/textures/flags/hitu.png"),
 }
 
 var camera: Camera3D

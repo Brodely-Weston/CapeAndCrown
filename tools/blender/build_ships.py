@@ -34,6 +34,7 @@ OUTDIR = os.path.abspath(OUTDIR)
 # ============================================================================ the ship types
 # L, B: length and beam; D: keel depth below the waterline; FB: freeboard (sheer height) amidships;
 # bulwark: rail height above the main deck; aft/fore: castle tiers (t, rise); masts; oars per side; crew stations.
+# outrigger (Stage 1.43): dict(off=gap from the hull's side to each float, n=booms, gallery=paddlers' walkway on the booms)
 SPECS = {
     'bergantim': dict(  # small, fast oared craft with one lateen sail: dispatch boat and coastal raider
         L=15.0, B=3.0, D=0.9, FB=1.0, bulwark=0.35, bow_rise=0.35, stern_rise=0.6, stern_w=0.35, bow_p=1.6, galley=True,
@@ -385,6 +386,34 @@ SPECS = {
         crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.08, 0.3, None, 180)],
         props=[('coil', 0.5, 0.0), ('barrel', 0.7, 0.3), ('crate', 0.7, -0.3)]),
     # ---- Stage 1.41: South-East Asia (prototype)
+    # ---- Stage 1.43: the Spice Islands and the Philippines (prototypes)
+    'korakora': dict(  # the kora-kora: the Moluccan war canoe -- long and narrow, high upswept ends, double outriggers
+                       # carrying galleries of paddlers, a fighting deck for the warriors, one tripod-mast tanja sail
+        L=22.0, B=2.6, D=0.8, FB=0.9, bulwark=0.25, bow_rise=1.6, stern_rise=1.5, stern_w=0.3, bow_p=1.4, galley=True,
+        aft=[], fore=[], oars=dict(n=10, t0=0.24, t1=0.76), band=(0.62, 0.12, 0.08), upper=(0.86, 0.78, 0.60),
+        sail_cross='none', outrigger=dict(off=3.6, n=3, gallery=True),
+        masts=[dict(name='SqMain', kind='square', t=0.55, h=8.0, r0=0.12, rake=0.12, course=5.4, drop=5.0)],
+        guns=dict(swivels=2), steering='tiller', tiller=1.6,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0), ('idle', 0.1, 0.2, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.7, 0.25), ('crate', 0.3, -0.25)]),
+    'karakoa': dict(  # the karakoa: the Visayan raiding ship -- a crescent hull, outrigger galleries for the paddlers,
+                      # a raised fighting platform amidships, two tanja sails
+        L=24.0, B=3.0, D=0.9, FB=1.0, bulwark=0.3, bow_rise=2.0, stern_rise=1.9, stern_w=0.32, bow_p=1.4, galley=True,
+        aft=[(0.14, 0.45)], fore=[], oars=dict(n=11, t0=0.22, t1=0.78), band=(0.18, 0.14, 0.10), upper=(0.72, 0.56, 0.36),
+        sail_cross='none', outrigger=dict(off=3.2, n=4, gallery=True),
+        masts=[dict(name='SqMain', kind='square', t=0.5, h=8.6, r0=0.13, rake=0.1, course=5.6, drop=5.4),
+               dict(name='SqFore', kind='square', t=0.74, h=6.6, r0=0.1, rake=0.16, course=4.0, drop=3.8)],
+        guns=dict(swivels=2), steering='tiller', tiller=1.6,
+        crew=[('lookout', 0.93, 0.0, None, 0), ('haul', 0.5, 0.0, None, 0), ('idle', 0.1, 0.2, None, 180)],
+        props=[('coil', 0.6, 0.0), ('crate', 0.35, 0.3), ('barrel', 0.35, -0.3)]),
+    'balangay': dict(  # the balangay: the plank-built trading boat of the Philippines and Sulu -- edge-joined planks on
+                       # a keel, high ends, a tanja sail; no outriggers
+        L=16.0, B=4.2, D=1.3, FB=1.3, bulwark=0.35, bow_rise=1.0, stern_rise=1.0, stern_w=0.4, bow_p=1.3, tmax=0.5,
+        aft=[], fore=[], band=(0.30, 0.22, 0.14), upper=(0.70, 0.55, 0.36), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.52, h=10.0, r0=0.16, rake=0.12, course=6.8, drop=6.6)],
+        guns=dict(swivels=0), steering='tiller', tiller=1.8,
+        crew=[('haul', 0.52, 0.6, None, 0), ('lookout', 0.9, 0.0, None, 0), ('coil', 0.15, 0.3, None, 180)],
+        props=[('sacks', 0.36, 0.8), ('sacks', 0.36, -0.8), ('crate', 0.66, 0.7), ('barrel', 0.66, -0.7)]),
     'jong': dict(  # the jong: the great trading junk of Java, Pegu and the Malay ports -- a deep, many-planked hull with no
                    # frames to speak of, two quarter rudders and three or four masts of canted tanja sails (drawn as raked
                    # square sails for now); the Portuguese found them bigger than their naus and all but unarmed
@@ -795,6 +824,22 @@ def build(key, sp):
         for x in (-0.6, 0, 0.6):                                     # stern lanterns
             pr.cyl((x, H.y(0.0) - 0.2, H.sheer(0)), (x, H.y(0.0) - 0.3, H.sheer(0) + 1.6), 0.04, 0.04, IRON, 5)
             pr.lathe((x, H.y(0.0) - 0.3, H.sheer(0) + 1.6), [(0.001, 0), (0.12, 0), (0.15, 0.35), (0.001, 0.45)], GLASS, 6)
+
+    if sp.get('outrigger'):                                           # (Stage 1.43) booms, floats and the paddlers' galleries
+        og = sp['outrigger']; off = og['off']; nb = og.get('n', 3); zb = H.main_deck(0.5) + 0.35
+        for sd in (1, -1):
+            xf = sd * (B / 2 + off)
+            pr.cyl((xf, H.y(0.14), 0.12), (xf, H.y(0.22), 0.06), 0.05, 0.2, DARK, 10)
+            pr.cyl((xf, H.y(0.22), 0.06), (xf, H.y(0.78), 0.06), 0.2, 0.2, DARK, 10)
+            pr.cyl((xf, H.y(0.78), 0.06), (xf, H.y(0.86), 0.12), 0.2, 0.05, DARK, 10)
+            for k in range(nb):
+                t = 0.3 + 0.4 * k / max(1, nb - 1); y = H.y(t)
+                pr.cyl((sd * 0.2, y, zb), (xf, y, zb), 0.07, 0.07, SPAR, 6)
+                pr.cyl((xf, y, 0.1), (xf, y, zb), 0.05, 0.05, SPAR, 5)
+                pr.cyl((xf * 0.75, y, 0.08), (xf * 0.75, y, zb), 0.04, 0.04, SPAR, 5)
+            if og.get('gallery'):
+                for xg in (0.55, 0.8):
+                    pr.box((sd * (B / 2 + off * xg), H.y(0.5), zb + 0.08), (0.45, 0.42 * L, 0.06), WOOD, uv_scale=1.5)
 
     # ---- masts and sails
     # Every yard is sized and every sail cut so that nothing can foul when braced round: a lateen yard never

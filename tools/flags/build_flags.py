@@ -648,6 +648,43 @@ def mainland():
     banner('daiviet.png', Y_, put(lambda xx, yy, w, h: box(xx, yy, w * 0.1, h * 0.16, w * 0.9, h * 0.84), [0.1, 0.32, 0.22]))
 
 
+def archipelago():
+    """Stage 1.43: Bali's poleng check, Majapahit's eight-rayed sun (the Surya Majapahit; the field is ours), and
+    placeholder banners for the other states of Java, Borneo, the Philippines and the Spice Islands."""
+    def put(mask_fn, col):
+        def d(a, xx, yy, w, h):
+            a[mask_fn(xx, yy, w, h)] = np.array(col)
+        return d
+    def both(*ds):
+        def d(a, xx, yy, w, h):
+            for f in ds: f(a, xx, yy, w, h)
+        return d
+    W_, Y_, K_ = [0.96, 0.95, 0.91], [0.93, 0.74, 0.20], [0.08, 0.08, 0.08]
+    def sun(xx, yy, w, h, cx, cy, r):              # an eight-rayed star: two overlapping squares and a disc
+        u, v = (xx - cx) / r, (yy - cy) / r
+        sq = (np.abs(u) < 0.62) & (np.abs(v) < 0.62)
+        dm = (np.abs(u) + np.abs(v)) < 0.88
+        return sq | dm | (u * u + v * v < 0.5)
+    # Bali: the black-and-white poleng check of the temple cloths
+    banner('bali.png', W_, put(lambda xx, yy, w, h: ((xx // (w / 8)).astype(int) + (yy // (h / 5)).astype(int)) % 2 == 0, K_))
+    # Majapahit: the Surya Majapahit in gold on a dark crimson field
+    banner('majapahit.png', [0.42, 0.06, 0.08], put(lambda xx, yy, w, h: sun(xx, yy, w, h, w * 0.5, h * 0.5, h * 0.36), Y_))
+    banner('demak.png', [0.1, 0.36, 0.2], put(lambda xx, yy, w, h: poly(xx, yy, [(0, 0), (w * 0.34, h * 0.5), (0, h)]), Y_))
+    banner('tuban.png', [0.14, 0.24, 0.5], put(lambda xx, yy, w, h: box(xx, yy, 0, h * 0.42, w, h * 0.5) | box(xx, yy, 0, h * 0.6, w, h * 0.68), W_))
+    banner('gresik.png', W_, put(lambda xx, yy, w, h: ~box(xx, yy, w * 0.08, h * 0.12, w * 0.92, h * 0.88), [0.1, 0.4, 0.26]))
+    banner('sunda.png', K_, put(lambda xx, yy, w, h: (np.abs(xx - w * 0.5) / (w * 0.22) + np.abs(yy - h * 0.5) / (h * 0.36)) < 1, Y_))
+    banner('palembang.png', [0.5, 0.08, 0.08], put(lambda xx, yy, w, h: xx > w * 0.78, Y_))
+    banner('brunei.png', Y_, put(lambda xx, yy, w, h: xx < w * 0.2, K_))
+    banner('sulu.png', [0.12, 0.22, 0.5], put(lambda xx, yy, w, h: (np.abs(yy - h * (0.5 + 0.08 * np.sin(xx / w * 18))) < h * 0.04) & (xx > w * 0.15) & (xx < w * 0.85), W_))
+    banner('cebu.png', [0.62, 0.12, 0.08], put(lambda xx, yy, w, h: (np.abs(np.hypot(xx - w * 0.5, yy - h * 0.5) - h * 0.26) < h * 0.04)
+           | (np.hypot(xx - w * 0.5, yy - h * 0.5) < h * 0.1), W_))
+    banner('butuan.png', [0.32, 0.16, 0.1], put(lambda xx, yy, w, h: ell(xx, yy, w * 0.5, h * 0.5, h * 0.24, h * 0.24), Y_))
+    banner('ternate.png', Y_, put(lambda xx, yy, w, h: poly(xx, yy, [(0, 0), (w * 0.4, h * 0.5), (0, h)]), [0.55, 0.08, 0.08]))
+    banner('tidore.png', [0.1, 0.36, 0.2], put(lambda xx, yy, w, h: box(xx, yy, w * 0.2, 0, w * 0.32, h), Y_))
+    banner('banda.png', [0.42, 0.25, 0.12], put(lambda xx, yy, w, h: np.abs(np.hypot(xx - w * 0.5, yy - h * 0.5) - h * 0.24) < h * 0.07, [0.8, 0.12, 0.1]))
+    banner('hitu.png', [0.14, 0.28, 0.48], put(lambda xx, yy, w, h: (np.abs(xx - w * 0.5) / (w * 0.14) + np.abs(yy - h * 0.5) / (h * 0.3)) < 1, W_))
+
+
 royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()
 england(); scotland(); burgundy(); france(); hanse(); denmark()
 venice(); genoa(); florence(); papacy(); ragusa(); ottoman(); hospitallers(); mamluk(); hafsid()
@@ -656,3 +693,4 @@ india()
 historical()
 bay()
 mainland()
+archipelago()

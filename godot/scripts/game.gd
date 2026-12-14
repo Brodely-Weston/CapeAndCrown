@@ -86,6 +86,10 @@ const SCENARIOS := [
 	["ayutthaya", "Ayutthaya", "ayutthaya", "wangkang", "King Ramathibodi's Siam, up the Chao Phraya. A wangkang."],
 	["panduranga", "Champa", "panduranga", "ghe", "The last of Champa. A ghe."],
 	["thanglong", "Dai Viet", "thanglong", "wangkang", "The Le emperors' city on the Red River. A wangkang."],
+	["gresik", "Gresik", "gresik", "jong", "Java's spice mart. A jong."],
+	["brunei", "Brunei", "brunei", "jong", "Sultan Bolkiah's water-town. A jong."],
+	["cebu", "Cebu", "cebu", "karakoa", "The rajahnate of the Visayas. A karakoa."],
+	["ternate", "Ternate", "ternate", "korakora", "The clove sultanate under its volcano. A kora-kora."],
 ]
 
 

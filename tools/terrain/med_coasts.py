@@ -12,6 +12,9 @@ Stage 1.37: east to 105 E, for the Strait of Malacca: the Malay peninsula, Sumat
 the Andaman Sea and the Gulf of Siam come along unpeopled except for Malacca's ports.
 Stage 1.42: east to 110.5 E, for the mainland of South-East Asia (Siam, Cambodia, Champa, Dai Viet): channels up the
 Chao Phraya to Ayutthaya, the Saigon river to Prey Nokor and the Red River to Thang Long.
+Stage 1.43: east to 131.5 E, for the archipelago (Java, Borneo, the Philippines, the Moluccas and Banda): a channel up
+the Musi to Palembang; Java, Sulawesi, Luzon and Mindanao take the mainland's terrain; Ternate, Tidore and Banda are
+helped out as islets.
 
     python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
     python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
@@ -39,7 +42,7 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson'
 
-LON0, LON1, LAT0, LAT1 = -26.0, 110.5, -36.0, 63.0
+LON0, LON1, LAT0, LAT1 = -26.0, 131.5, -36.0, 63.0
 SEAM_AFRICA = 27.0        # Natural Earth everywhere south of this latitude (Stage 1.34)
 SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
 SEAM_NORTH = 10.9         # ...and east of this further north
@@ -63,6 +66,8 @@ CHANNELS = [
     ('Chao Phraya', [(100.58, 13.42), (100.55, 13.7), (100.52, 13.95), (100.55, 14.18), (100.57, 14.35)], 0.2),
     ('Saigon river', [(106.98, 10.33), (106.85, 10.5), (106.76, 10.65), (106.72, 10.77)], 0.2),
     ('Red River', [(106.62, 20.2), (106.35, 20.42), (106.1, 20.62), (105.92, 20.85), (105.85, 21.03)], 0.2),
+    # Stage 1.43: up the Musi to Palembang
+    ('Musi', [(105.0, -2.25), (104.92, -2.42), (104.86, -2.62), (104.8, -2.82), (104.76, -2.98)], 0.2),
 ]
 
 # names for the larger islands Natural Earth gives (any point inside the island)
@@ -92,12 +97,23 @@ ISLANDS = {
     'Great Nicobar': (93.85, 7.0), 'Phuket': (98.35, 7.95),
     # Stage 1.42
     'Hainan': (109.6, 19.2), 'Phu Quoc': (103.97, 10.23), 'Samui': (100.0, 9.5), 'Cat Ba': (107.05, 20.8),
+    # Stage 1.43: the archipelago
+    'Java': (110.0, -7.3), 'Sulawesi': (120.3, -2.0), 'Luzon': (121.0, 16.0), 'Mindanao': (125.0, 7.5), 'Borneo': (114.0, 0.5),
+    'Bali': (115.1, -8.4), 'Lombok': (116.3, -8.6), 'Sumbawa': (117.4, -8.7), 'Flores': (121.0, -8.6), 'Timor': (124.7, -9.32), 'Sumba': (120.17, -9.84),
+    'Halmahera': (127.9, 1.3), 'Seram': (129.5, -3.1), 'Buru': (126.6, -3.4), 'Ambon': (128.15, -3.65), 'Panay': (122.5, 11.1),
+    'Negros': (123.0, 10.0), 'Cebu': (123.75, 10.4), 'Bohol': (124.2, 9.85), 'Leyte': (124.85, 10.9), 'Samar': (125.0, 11.8),
+    'Mindoro': (121.0, 13.0), 'Palawan': (118.66, 9.83), 'Jolo': (121.0, 5.97), 'Bangka': (106.1, -2.1), 'Belitung': (107.9, -2.85),
+    'Madura': (113.3, -7.05), 'Taiwan': (121.0, 23.7), 'Kyushu': (131.04, 32.51),
+    'Australia': (122.58, -23.58),     # its west, unpeopled (and unknown to the Old World)
 }
-FORCE_MAINLAND = {'Sumatra'}    # big enough to have the mainland's coasts and hills, not an island's single cone
+FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo'}    # big enough to have the mainland's coasts and hills, not an island's single cone
 # (name, lon, lat, radius in degrees): islets added where the 1:50m data has nothing or too little, so a port has ground
 # (Hormuz and Diu lie too close to the mainland at this scale -- a 60 m strait -- so their towns stand on the shore)
 EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 0.12), ('South Male Atoll', 73.42, 3.75, 0.1),
-                 ('Ari Atoll', 72.85, 3.9, 0.1)]
+                 ('Ari Atoll', 72.85, 3.9, 0.1),
+                 # Stage 1.43: the clove and nutmeg islands, too small at 1:50m
+                 ('Ternate', 127.31, 0.82, 0.08), ('Tidore', 127.41, 0.66, 0.07), ('Banda', 129.88, -4.53, 0.06)]
+# (Ternate and Tidore are drawn larger than life, so each town has room on its island, with a strait kept between them)
 
 
 def refresh():

@@ -62,13 +62,16 @@ const STYLE_AFRICA := {
 	"Mushasha": SWAHILI, "Jabrid": SWAHILI, "Gajapati": SOUTH_INDIA, "Arakan": MALAY, "Pegu": MALAY, "Ayutthaya": MALAY,
 	"Aceh": MALAY, "Pedir": MALAY, "Pasai": MALAY, "Aru": MALAY, "Barus": MALAY,
 	"Patani": MALAY, "Cambodia": MALAY, "Champa": SOUTH_INDIA, "DaiViet": MALAY,
+	"Demak": MALAY, "Tuban": MALAY, "Gresik": MALAY, "Majapahit": SOUTH_INDIA, "Sunda": MALAY, "Palembang": MALAY, "Bali": SOUTH_INDIA,
+	"Brunei": MALAY, "Sulu": MALAY, "Cebu": MALAY, "Butuan": MALAY, "Ternate": MALAY, "Tidore": MALAY, "Banda": MALAY, "Hitu": MALAY,
 	"Kilwa": SWAHILI, "Mombasa": SWAHILI, "Malindi": SWAHILI, "Swahili": SWAHILI, "Mogadishu": SWAHILI, "Adal": SWAHILI, "Tahirid": SWAHILI,
 	"Ethiopia": {"houses": ["House_Flat_A", "House_Flat_B"], "tints": [Color(0.95, 0.88, 0.76), Color(0.9, 0.82, 0.7), Color(1, 0.95, 0.86)]},
 	"Jolof": AFRICA_WEST, "Mali": AFRICA_WEST, "Benin": AFRICA_WEST, "Kongo": AFRICA_WEST, "Sapes": AFRICA_WEST, "Kru": AFRICA_WEST, "Khoikhoi": AFRICA_WEST,
 }
 const MUSLIM := ["Morocco", "Tlemcen", "Ottoman", "Mamluk", "Hafsid", "Kilwa", "Mombasa", "Malindi", "Swahili", "Mogadishu", "Adal", "Tahirid",
 	"Hormuz", "Kathiri", "Mahra", "Samma", "Gujarat", "Ahmadnagar", "Bijapur", "Bengal", "Maldives", "Malacca",
-	"Mushasha", "Jabrid", "Aceh", "Pedir", "Pasai", "Aru", "Patani"]
+	"Mushasha", "Jabrid", "Aceh", "Pedir", "Pasai", "Aru", "Patani",
+	"Demak", "Tuban", "Gresik", "Brunei", "Sulu", "Ternate", "Tidore", "Banda", "Hitu"]
 
 
 static func style_for(p: Dictionary) -> Dictionary:
@@ -139,7 +142,9 @@ const UNWALLED := ["aberdeen", "bergen", "milford", "stavanger", "kirkwall", "pl
 	"malacca", "kedah", "singapura",
 	# Stage 1.41
 	"masulipatnam", "puri", "arakan", "cosmin", "pegu", "martaban", "tenasserim", "lamuri", "pedir", "pasai", "aru", "barus", "qatif", "julfar",
-	"chanthaburi", "ligor", "patani", "kelantan", "pahang", "kampot", "preynokor", "panduranga", "kauthara", "thuanhoa", "vandon"]   # Stage 1.37: Malacca's palisade isn't modelled
+	"chanthaburi", "ligor", "patani", "kelantan", "pahang", "kampot", "preynokor", "panduranga", "kauthara", "thuanhoa", "vandon",
+	"kalapa", "banten", "japara", "gresik", "pasuruan", "palembang", "gelgel", "brunei", "manila", "cebu", "butuan", "sulu", "ternate", "tidore",
+	"banda", "hitu"]   # Stage 1.37: Malacca's palisade isn't modelled
 const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hamburg", "london"]
 var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
 var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}

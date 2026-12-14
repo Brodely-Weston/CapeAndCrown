@@ -104,18 +104,30 @@ const KINDS := {
 		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [66.0, 99.0]},
 	# Stage 1.41: the great junks of Pegu, Sumatra and Malacca, across the Bay of Bengal and through the strait
 	"junk":     {"name": "Junk", "weight": 6, "ships": ["jong", "jong", "lancaran"], "size": [1, 2],
-		"nations": ["Pegu", "Ayutthaya", "Malacca", "Pasai", "Pedir", "Aceh", "Aru", "Barus", "Patani"],
-		"goods": ["rice", "pepper", "gems", "lac", "porcelain", "camphor", "gold", "tin", "calico", "spices", "silk", "aloeswood", "sappanwood"],
-		"dist": [1500.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE], "region": "indian", "lon": [78.0, 111.0]},
+		"nations": ["Pegu", "Ayutthaya", "Malacca", "Pasai", "Pedir", "Aceh", "Aru", "Barus", "Patani",
+			"Demak", "Tuban", "Gresik", "Sunda", "Palembang", "Brunei"],
+		"goods": ["rice", "pepper", "gems", "lac", "porcelain", "camphor", "gold", "tin", "calico", "spices", "silk", "aloeswood", "sappanwood", "wax", "pearls"],
+		"dist": [1500.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE], "region": "indian", "lon": [78.0, 132.0]},
+	# Stage 1.43: Java's spice junks, Gresik and Tuban to Banda and the Moluccas and back to Malacca -- the archipelago's
+	# great trade, with rice and Indian cloth going east and the cloves and nutmeg coming back
+	"spice_run": {"name": "Spice junk", "weight": 6, "ships": ["jong", "jong", "lancaran"], "size": [1, 3],
+		"nations": ["Gresik", "Tuban", "Demak", "Malacca", "Ternate", "Banda", "Hitu"],
+		"goods": ["spices", "rice", "calico", "porcelain", "pepper", "silk", "iron"],
+		"dist": [3000.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE], "region": "indian", "lon": [100.0, 132.0]},
+	# ...and the balangays and praus of the Philippines, Sulu, Brunei and the Moluccas
+	"prahu": {"name": "Island prau", "weight": 5, "ships": ["balangay", "balangay", "lancaran"], "size": [1, 2],
+		"nations": ["Brunei", "Sulu", "Cebu", "Butuan", "Ternate", "Tidore", "Hitu", "Banda"],
+		"goods": ["gold", "wax", "pearls", "spices", "cotton", "porcelain", "rice", "camphor", "calico"],
+		"dist": [400.0 * WORLD_SCALE, 7000.0 * WORLD_SCALE], "region": "indian", "lon": [113.0, 132.0]},
 	# Stage 1.42: the wangkangs of the Gulf of Siam and the coasts of Champa and Dai Viet
 	"wangkang": {"name": "Wangkang", "weight": 5, "ships": ["wangkang", "wangkang", "jong"], "size": [1, 2],
-		"nations": ["Ayutthaya", "Patani", "Cambodia", "Champa", "DaiViet", "Malacca"],
-		"goods": ["rice", "sappanwood", "aloeswood", "ivory", "lac", "porcelain", "silk", "pepper", "gold", "cinnamon", "calico"],
-		"dist": [600.0 * WORLD_SCALE, 10000.0 * WORLD_SCALE], "region": "indian", "lon": [99.0, 111.0]},
+		"nations": ["Ayutthaya", "Patani", "Cambodia", "Champa", "DaiViet", "Malacca", "Brunei"],
+		"goods": ["rice", "sappanwood", "aloeswood", "ivory", "lac", "porcelain", "silk", "pepper", "gold", "cinnamon", "calico", "camphor"],
+		"dist": [600.0 * WORLD_SCALE, 10000.0 * WORLD_SCALE], "region": "indian", "lon": [99.0, 122.0]},
 	# Stage 1.37: the Strait of Malacca
 	"malay": {"name": "Malay prau", "weight": 5, "ships": ["lancaran", "dhoni"], "size": [1, 2],
 		"goods": ["rice", "tin", "fish", "spices", "calico", "porcelain"],
-		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [95.0, 111.0]},
+		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [95.0, 132.0]},
 }
 ## Budget table: a trading fleet's wallet (ducats) per ship at the outset, [low, high]. Profits are kept up to
 ## WALLET_CAP times the high figure (the rest is sent home to the owners); a fleet that has lost most of its money
@@ -127,7 +139,7 @@ const BUDGETS := {
 	"aegean": [600.0, 2500.0], "levant": [8000.0, 22000.0], "blacksea": [3000.0, 9000.0], "venetian": [15000.0, 40000.0],
 	"genoese": [10000.0, 28000.0], "ragusan": [5000.0, 14000.0],
 	"guinea": [5000.0, 16000.0], "swahili": [600.0, 2500.0], "redsea": [4000.0, 12000.0],
-	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0], "wangkang": [2500.0, 8000.0],
+	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0], "wangkang": [2500.0, 8000.0], "spice_run": [5000.0, 14000.0], "prahu": [800.0, 3000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -167,7 +179,7 @@ const ESCORT_LARGE_CHANCE := 0.45  # a large fleet: a great warship leading...
 const ESCORT_REAR_CHANCE := 0.4    # ...and, as often as not, another bringing up the rear
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
-	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4}
+	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2}
 
 const PIRATE_COUNT := 20         # Stage 1.32: the Mediterranean east
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -242,7 +254,10 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Malacca": "Malaccan",
 	"Mushasha": "Musha'sha'", "Jabrid": "Jabrid", "Gajapati": "Gajapati", "Arakan": "Arakanese", "Pegu": "Peguan", "Ayutthaya": "Siamese",
 	"Aceh": "Acehnese", "Pedir": "Pedir", "Pasai": "Pasai", "Aru": "Aru", "Barus": "Barus",
-	"Patani": "Patani", "Cambodia": "Khmer", "Champa": "Cham", "DaiViet": "Vietnamese"}
+	"Patani": "Patani", "Cambodia": "Khmer", "Champa": "Cham", "DaiViet": "Vietnamese",
+	"Demak": "Javanese", "Tuban": "Tuban", "Gresik": "Gresik", "Majapahit": "Majapahit", "Sunda": "Sundanese", "Palembang": "Palembang",
+	"Bali": "Balinese", "Brunei": "Bruneian", "Sulu": "Tausug", "Cebu": "Cebuano", "Butuan": "Butuan", "Ternate": "Ternatan",
+	"Tidore": "Tidorese", "Banda": "Bandanese", "Hitu": "Hitu"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -256,6 +271,16 @@ const MALAY := {"barca": ["dhoni", "lancaran"], "barinel": ["dhoni", "lancaran"]
 const BURMA := {"barca": ["dhoni", "parao"], "barinel": ["dhoni", "parao"], "bergantim": ["parao", "parao"], "lightCaravel": ["dhoni", "parao"],
 	"caravelaRedonda": ["jong", "parao"], "nau": ["jong", "parao"], "fusta": ["parao", "parao"], "galley": ["parao", "parao"],
 	"mtepe": ["dhoni", "dhoni"], "sambuk": ["jong", "parao"], "lancaran": ["dhoni", "parao"], "carraque": ["jong", "parao"]}
+## Stage 1.43: the Philippines and Sulu -- the balangay for trade, the karakoa for war
+const PHILIPPINES := {"barca": ["balangay", "karakoa"], "barinel": ["balangay", "karakoa"], "bergantim": ["karakoa", "karakoa"], "lightCaravel": ["balangay", "karakoa"],
+	"caravelaRedonda": ["balangay", "karakoa"], "nau": ["balangay", "karakoa"], "fusta": ["karakoa", "karakoa"], "galley": ["karakoa", "karakoa"],
+	"dhoni": ["balangay", "karakoa"], "mtepe": ["balangay", "balangay"], "parao": ["karakoa", "karakoa"], "sambuk": ["balangay", "karakoa"],
+	"lancaran": ["balangay", "karakoa"], "carraque": ["balangay", "karakoa"]}
+## ...and the Spice Islands: the kora-kora for war, Malay praus for trade
+const MOLUCCAS := {"barca": ["lancaran", "korakora"], "barinel": ["lancaran", "korakora"], "bergantim": ["korakora", "korakora"], "lightCaravel": ["lancaran", "korakora"],
+	"caravelaRedonda": ["lancaran", "korakora"], "nau": ["lancaran", "korakora"], "fusta": ["korakora", "korakora"], "galley": ["korakora", "korakora"],
+	"dhoni": ["lancaran", "korakora"], "mtepe": ["lancaran", "lancaran"], "parao": ["korakora", "korakora"], "sambuk": ["lancaran", "korakora"],
+	"carraque": ["lancaran", "korakora"]}
 ## Stage 1.42: the South China Sea coasts -- the wangkang for trade, the ghe for war, the jong for the longest runs
 const SOUTH_CHINA_SEA := {"barca": ["wangkang", "ghe"], "barinel": ["wangkang", "ghe"], "bergantim": ["ghe", "ghe"], "lightCaravel": ["wangkang", "ghe"],
 	"caravelaRedonda": ["wangkang", "ghe"], "nau": ["jong", "ghe"], "fusta": ["ghe", "ghe"], "galley": ["ghe", "ghe"], "dhoni": ["wangkang", "ghe"],
@@ -318,6 +343,8 @@ const LOCAL_SHIPS := {
 	"Mushasha": DHOWS, "Jabrid": DHOWS, "Gajapati": INDIAN, "Arakan": INDIAN, "Pegu": BURMA, "Ayutthaya": SOUTH_CHINA_SEA,
 	"Aceh": MALAY, "Pedir": MALAY, "Pasai": MALAY, "Aru": MALAY, "Barus": MALAY,
 	"Patani": MALAY, "Cambodia": SOUTH_CHINA_SEA, "Champa": SOUTH_CHINA_SEA, "DaiViet": SOUTH_CHINA_SEA,
+	"Demak": MALAY, "Tuban": MALAY, "Gresik": MALAY, "Majapahit": MALAY, "Sunda": MALAY, "Palembang": MALAY, "Bali": MALAY, "Brunei": MALAY,
+	"Sulu": PHILIPPINES, "Cebu": PHILIPPINES, "Butuan": PHILIPPINES, "Ternate": MOLUCCAS, "Tidore": MOLUCCAS, "Banda": MOLUCCAS, "Hitu": MOLUCCAS,
 }
 
 
@@ -2364,15 +2391,18 @@ func _sea_point_near(c: Vector2, radius: float) -> Vector2:
 		var cell := _cell_of(p)
 		if _grid[cell.y * _gw + cell.x] == 1 and World.height_at(p.x, p.y) < -4.0:
 			return p
-	var cc := _nearest_open(_cell_of(c))
-	if _grid[cc.y * _gw + cc.x] != 1:
-		# far inland: widen the search
-		var c0 := _cell_of(c)
-		for r in range(12, 80, 2):
-			for k in 16:
-				var q := c0 + Vector2i(Vector2.from_angle(k * TAU / 16.0) * r)
-				if q.x >= 0 and q.y >= 0 and q.x < _gw and q.y < _gh and _grid[q.y * _gw + q.x] == 1:
-					return _cell_pos(q.x, q.y)
+	# inland, or on a shoal: widen the search, in rings, for an open cell over deep water (Stage 1.43: the nearest open
+	# routing cell alone could lie on the shore -- a patrol off Hamburg, its round reaching inland into Schleswig, was
+	# spawned on the coast of Kiel Bay and never got off it)
+	var c0 := _cell_of(c)
+	for r in range(0, 120, 2):
+		for k in (1 if r == 0 else 16):
+			var q := c0 + Vector2i(Vector2.from_angle(k * TAU / 16.0) * r)
+			if q.x >= 0 and q.y >= 0 and q.x < _gw and q.y < _gh and _grid[q.y * _gw + q.x] == 1:
+				var cp := _cell_pos(q.x, q.y)
+				if World.height_at(cp.x, cp.y) < -4.0:
+					return cp
+	var cc := _nearest_open(c0)
 	return _cell_pos(cc.x, cc.y)
 
 
@@ -2815,7 +2845,7 @@ func _new_patrol(pid: String, kind := "", reinforce := false) -> Dictionary:
 
 ## Stage 1.38: guard fleets were kept by the naval powers at their capitals and chief naval bases -- not by every
 ## trading town. (Before, every town and city kept one: half the ships at sea were patrols.)
-const NO_NAVY := ["kilwa", "mombasa", "malindi", "mogadishu", "zeila"]       # capitals that kept no war fleet at sea
+const NO_NAVY := ["kilwa", "mombasa", "malindi", "mogadishu", "zeila", "butuan", "hitu"]       # capitals that kept no war fleet at sea
 const NAVAL_BASES := ["malaga", "cartagena", "palma", "ceuta", "tavira", "plymouth", "dieppe", "marseille", "messina",
 	"corfu", "candia", "famagusta", "gallipoli", "diu", "goa"]
 func _patrol_ports() -> Array:
