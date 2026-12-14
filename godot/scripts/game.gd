@@ -83,6 +83,9 @@ const SCENARIOS := [
 	["malacca", "Malacca", "malacca", "lancaran", "Sultan Mahmud Shah's city on the strait. A lancaran."],
 	["pegu", "Pegu", "pegu", "jong", "The Mon kingdom of Hanthawaddy. A jong."],
 	["pasai", "Pasai", "pasai", "jong", "The pepper sultanate of Sumatra. A jong."],
+	["ayutthaya", "Ayutthaya", "ayutthaya", "wangkang", "King Ramathibodi's Siam, up the Chao Phraya. A wangkang."],
+	["panduranga", "Champa", "panduranga", "ghe", "The last of Champa. A ghe."],
+	["thanglong", "Dai Viet", "thanglong", "wangkang", "The Le emperors' city on the Red River. A wangkang."],
 ]
 
 

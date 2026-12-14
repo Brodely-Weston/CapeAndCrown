@@ -655,6 +655,21 @@ tools/            content generators (Blender model script, terrain builder)
     Malacca; a new trade of **junks** across the Bay of Bengal and through the strait. Flags: **Pegu** flies the hamsa,
     the Mon kings' royal bird (the field is ours), **Siam** plain red (as its ships flew it in the seventeenth
     century); the rest are placeholders. Scenarios: Pegu and Pasai (a jong).
+  - **1.42 — South-East Asia, chunk 2: the mainland** (`tools/data/mainland_ports.py`). The map now reaches 110.5°E,
+    taking in the Gulf of Siam, the Mekong delta, the coast of Champa and the Gulf of Tonkin (Hainan, Phu Quoc, Samui
+    and Cat Ba come with it; Hainan is unpeopled until China). **13 new ports in 4 new states:** **Ayutthaya**
+    (capital, up a channel opened in the Chao Phraya), Ligor and Chanthaburi (Siam); **Patani** (capital; the Malay
+    sultanate, Malacca's vassal for the moment); Kelantan and Pahang (Malacca's east-coast vassals); **Prey Nokor**
+    (up the Saigon river) and Kampot (Cambodia); **Panduranga** (capital) and Kauthara -- the rump of **Champa**
+    after Dai Viet's conquest of 1471; and **Dai Viet** under the Le emperors -- **Thang Long** (capital, up a
+    channel opened in the Red River), the foreign-trade anchorage of **Van Don**, and Thuan Hoa. Two new goods:
+    **aloeswood** (Champa's calambac) and **sappanwood** (Siam's red dyewood). Two new ships, both prototypes: the
+    **wangkang**, the Chinese-style trading junk of Siam and Dai Viet (about 100 tons, two masts of battened lug sails
+    drawn as raked square sails), and the **ghe**, the Vietnamese and Cham oared war boat (12 oars a side, one mat
+    sail). Siam, Cambodia, Champa and Dai Viet now sail wangkangs and ghes (jongs on the longest runs) in place of
+    the Iberian types, and a new trade of **wangkangs** works the Gulf of Siam and the South China Sea coast.
+    Flags: placeholders for Patani, Cambodia, Champa and Dai Viet. Scenarios: Ayutthaya and Thang Long (a wangkang),
+    Panduranga (a ghe).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

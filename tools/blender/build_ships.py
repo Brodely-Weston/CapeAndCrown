@@ -398,6 +398,25 @@ SPECS = {
               ('coil', 0.14, 0.5, None, 180), ('idle', 0.66, -1.2, None, 90)],
         props=[('sacks', 0.4, 1.6), ('sacks', 0.4, -1.6), ('crate', 0.64, 1.4), ('barrel', 0.64, -1.4), ('coil', 0.82, 0.0),
                ('crate', 0.3, 0.0)]),
+    # ---- Stage 1.42: the mainland of South-East Asia (prototypes)
+    'wangkang': dict(  # the wangkang: the Chinese-style trading junk of Siam, Dai Viet and the Gulf -- a flat transom stern,
+                       # a high poop, a single deep rudder, and battened lug sails (drawn as raked square sails for now)
+        L=24.0, B=7.0, D=1.9, FB=2.2, bulwark=0.5, bow_rise=0.8, stern_rise=1.4, stern_w=0.82, bow_p=0.9, tmax=0.55,
+        aft=[(0.18, 1.2)], fore=[(0.92, 0.4)], band=(0.55, 0.16, 0.10), upper=(0.40, 0.30, 0.22), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.5, h=15.0, r0=0.26, rake=0.06, course=10.0, drop=9.6),
+               dict(name='SqFore', kind='square', t=0.8, h=10.5, r0=0.18, rake=0.16, course=6.6, drop=6.4)],
+        guns=dict(swivels=1), steering='tiller', tiller=2.2,
+        crew=[('haul', 0.5, 0.8, None, 0), ('lookout', 0.9, 0.0, None, 0), ('coil', 0.15, 0.4, None, 180)],
+        props=[('sacks', 0.38, 1.2), ('sacks', 0.38, -1.2), ('crate', 0.64, 1.0), ('barrel', 0.64, -1.0)]),
+    'ghe': dict(  # the ghe: the Vietnamese and Cham oared war boat -- long, low and fast, a crowd of rowers and soldiers,
+                  # one mat sail
+        L=20.0, B=3.6, D=0.8, FB=0.95, bulwark=0.3, bow_rise=0.7, stern_rise=0.8, stern_w=0.35, bow_p=1.5, galley=True,
+        aft=[(0.12, 0.4)], fore=[], oars=dict(n=12, t0=0.18, t1=0.82), band=(0.12, 0.12, 0.12), upper=(0.62, 0.20, 0.12),
+        sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.56, h=8.5, r0=0.14, rake=0.1, course=5.6, drop=5.4)],
+        guns=dict(swivels=2), steering='tiller', tiller=1.8,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.08, 0.3, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.7, 0.3), ('crate', 0.7, -0.3)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

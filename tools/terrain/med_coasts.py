@@ -10,6 +10,8 @@ Bay of Bengal to Chittagong (not Burma, Sumatra or beyond). Islands too small fo
 port (Male in the Maldives) or the map (Diu, Hormuz) are added as small round islets (EXTRA_ISLANDS).
 Stage 1.37: east to 105 E, for the Strait of Malacca: the Malay peninsula, Sumatra (as mainland, not an island cone),
 the Andaman Sea and the Gulf of Siam come along unpeopled except for Malacca's ports.
+Stage 1.42: east to 110.5 E, for the mainland of South-East Asia (Siam, Cambodia, Champa, Dai Viet): channels up the
+Chao Phraya to Ayutthaya, the Saigon river to Prey Nokor and the Red River to Thang Long.
 
     python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
     python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
@@ -37,7 +39,7 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson'
 
-LON0, LON1, LAT0, LAT1 = -26.0, 105.0, -36.0, 63.0
+LON0, LON1, LAT0, LAT1 = -26.0, 110.5, -36.0, 63.0
 SEAM_AFRICA = 27.0        # Natural Earth everywhere south of this latitude (Stage 1.34)
 SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
 SEAM_NORTH = 10.9         # ...and east of this further north
@@ -57,6 +59,10 @@ CHANNELS = [
     ('Rio strait', [(21.68, 38.27), (21.78, 38.31), (21.88, 38.36)], 0.2),
     # Stage 1.41: up the Shatt al-Arab to Basra
     ('Shatt al-Arab', [(48.95, 29.85), (48.62, 30.08), (48.3, 30.3), (48.02, 30.44), (47.86, 30.5)], 0.2),
+    # Stage 1.42: up the rivers to Ayutthaya, Prey Nokor and Thang Long
+    ('Chao Phraya', [(100.58, 13.42), (100.55, 13.7), (100.52, 13.95), (100.55, 14.18), (100.57, 14.35)], 0.2),
+    ('Saigon river', [(106.98, 10.33), (106.85, 10.5), (106.76, 10.65), (106.72, 10.77)], 0.2),
+    ('Red River', [(106.62, 20.2), (106.35, 20.42), (106.1, 20.62), (105.92, 20.85), (105.85, 21.03)], 0.2),
 ]
 
 # names for the larger islands Natural Earth gives (any point inside the island)
@@ -84,6 +90,8 @@ ISLANDS = {
     # Stage 1.37: the Strait of Malacca
     'Sumatra': (101.5, -0.5), 'Penang': (100.25, 5.4), 'Langkawi': (99.8, 6.35), 'Bintan': (104.45, 1.05), 'Batam': (104.03, 1.08),
     'Great Nicobar': (93.85, 7.0), 'Phuket': (98.35, 7.95),
+    # Stage 1.42
+    'Hainan': (109.6, 19.2), 'Phu Quoc': (103.97, 10.23), 'Samui': (100.0, 9.5), 'Cat Ba': (107.05, 20.8),
 }
 FORCE_MAINLAND = {'Sumatra'}    # big enough to have the mainland's coasts and hills, not an island's single cone
 # (name, lon, lat, radius in degrees): islets added where the 1:50m data has nothing or too little, so a port has ground

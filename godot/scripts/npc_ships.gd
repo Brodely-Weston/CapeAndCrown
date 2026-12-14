@@ -79,6 +79,11 @@ const FLAGS := {
 	"Pasai": preload("res://assets/textures/flags/pasai.png"),
 	"Aru": preload("res://assets/textures/flags/aru.png"),
 	"Barus": preload("res://assets/textures/flags/barus.png"),
+	# Stage 1.42: the mainland of South-East Asia
+	"Patani": preload("res://assets/textures/flags/patani.png"),
+	"Cambodia": preload("res://assets/textures/flags/cambodia.png"),
+	"Champa": preload("res://assets/textures/flags/champa.png"),
+	"DaiViet": preload("res://assets/textures/flags/daiviet.png"),
 }
 
 var camera: Camera3D

@@ -104,13 +104,18 @@ const KINDS := {
 		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [66.0, 99.0]},
 	# Stage 1.41: the great junks of Pegu, Sumatra and Malacca, across the Bay of Bengal and through the strait
 	"junk":     {"name": "Junk", "weight": 6, "ships": ["jong", "jong", "lancaran"], "size": [1, 2],
-		"nations": ["Pegu", "Ayutthaya", "Malacca", "Pasai", "Pedir", "Aceh", "Aru", "Barus"],
-		"goods": ["rice", "pepper", "gems", "lac", "porcelain", "camphor", "gold", "tin", "calico", "spices", "silk"],
-		"dist": [1500.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE], "region": "indian", "lon": [78.0, 106.0]},
+		"nations": ["Pegu", "Ayutthaya", "Malacca", "Pasai", "Pedir", "Aceh", "Aru", "Barus", "Patani"],
+		"goods": ["rice", "pepper", "gems", "lac", "porcelain", "camphor", "gold", "tin", "calico", "spices", "silk", "aloeswood", "sappanwood"],
+		"dist": [1500.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE], "region": "indian", "lon": [78.0, 111.0]},
+	# Stage 1.42: the wangkangs of the Gulf of Siam and the coasts of Champa and Dai Viet
+	"wangkang": {"name": "Wangkang", "weight": 5, "ships": ["wangkang", "wangkang", "jong"], "size": [1, 2],
+		"nations": ["Ayutthaya", "Patani", "Cambodia", "Champa", "DaiViet", "Malacca"],
+		"goods": ["rice", "sappanwood", "aloeswood", "ivory", "lac", "porcelain", "silk", "pepper", "gold", "cinnamon", "calico"],
+		"dist": [600.0 * WORLD_SCALE, 10000.0 * WORLD_SCALE], "region": "indian", "lon": [99.0, 111.0]},
 	# Stage 1.37: the Strait of Malacca
 	"malay": {"name": "Malay prau", "weight": 5, "ships": ["lancaran", "dhoni"], "size": [1, 2],
 		"goods": ["rice", "tin", "fish", "spices", "calico", "porcelain"],
-		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [95.0, 106.0]},
+		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [95.0, 111.0]},
 }
 ## Budget table: a trading fleet's wallet (ducats) per ship at the outset, [low, high]. Profits are kept up to
 ## WALLET_CAP times the high figure (the rest is sent home to the owners); a fleet that has lost most of its money
@@ -122,7 +127,7 @@ const BUDGETS := {
 	"aegean": [600.0, 2500.0], "levant": [8000.0, 22000.0], "blacksea": [3000.0, 9000.0], "venetian": [15000.0, 40000.0],
 	"genoese": [10000.0, 28000.0], "ragusan": [5000.0, 14000.0],
 	"guinea": [5000.0, 16000.0], "swahili": [600.0, 2500.0], "redsea": [4000.0, 12000.0],
-	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0],
+	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0], "wangkang": [2500.0, 8000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -236,7 +241,8 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Venad": "Venad", "Kotte": "Sinhalese", "Jaffna": "Jaffna", "Maldives": "Maldivian", "Bengal": "Bengali",
 	"Malacca": "Malaccan",
 	"Mushasha": "Musha'sha'", "Jabrid": "Jabrid", "Gajapati": "Gajapati", "Arakan": "Arakanese", "Pegu": "Peguan", "Ayutthaya": "Siamese",
-	"Aceh": "Acehnese", "Pedir": "Pedir", "Pasai": "Pasai", "Aru": "Aru", "Barus": "Barus"}
+	"Aceh": "Acehnese", "Pedir": "Pedir", "Pasai": "Pasai", "Aru": "Aru", "Barus": "Barus",
+	"Patani": "Patani", "Cambodia": "Khmer", "Champa": "Cham", "DaiViet": "Vietnamese"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -250,6 +256,10 @@ const MALAY := {"barca": ["dhoni", "lancaran"], "barinel": ["dhoni", "lancaran"]
 const BURMA := {"barca": ["dhoni", "parao"], "barinel": ["dhoni", "parao"], "bergantim": ["parao", "parao"], "lightCaravel": ["dhoni", "parao"],
 	"caravelaRedonda": ["jong", "parao"], "nau": ["jong", "parao"], "fusta": ["parao", "parao"], "galley": ["parao", "parao"],
 	"mtepe": ["dhoni", "dhoni"], "sambuk": ["jong", "parao"], "lancaran": ["dhoni", "parao"], "carraque": ["jong", "parao"]}
+## Stage 1.42: the South China Sea coasts -- the wangkang for trade, the ghe for war, the jong for the longest runs
+const SOUTH_CHINA_SEA := {"barca": ["wangkang", "ghe"], "barinel": ["wangkang", "ghe"], "bergantim": ["ghe", "ghe"], "lightCaravel": ["wangkang", "ghe"],
+	"caravelaRedonda": ["wangkang", "ghe"], "nau": ["jong", "ghe"], "fusta": ["ghe", "ghe"], "galley": ["ghe", "ghe"], "dhoni": ["wangkang", "ghe"],
+	"mtepe": ["wangkang", "wangkang"], "parao": ["ghe", "ghe"], "sambuk": ["wangkang", "ghe"], "lancaran": ["wangkang", "ghe"], "carraque": ["jong", "ghe"]}
 ## Stage 1.24: nations with their own ship types sail them in place of the Iberian ones (merchantmen, patrols and
 ## harbour reinforcements). [trade, war] replacement for each Iberian type.
 const LOCAL_SHIPS := {
@@ -305,8 +315,9 @@ const LOCAL_SHIPS := {
 	"Venad": INDIAN, "Kotte": INDIAN, "Jaffna": INDIAN, "Maldives": INDIAN, "Bengal": INDIAN,
 	"Malacca": MALAY,     # Stage 1.37
 	# Stage 1.41
-	"Mushasha": DHOWS, "Jabrid": DHOWS, "Gajapati": INDIAN, "Arakan": INDIAN, "Pegu": BURMA, "Ayutthaya": BURMA,
+	"Mushasha": DHOWS, "Jabrid": DHOWS, "Gajapati": INDIAN, "Arakan": INDIAN, "Pegu": BURMA, "Ayutthaya": SOUTH_CHINA_SEA,
 	"Aceh": MALAY, "Pedir": MALAY, "Pasai": MALAY, "Aru": MALAY, "Barus": MALAY,
+	"Patani": MALAY, "Cambodia": SOUTH_CHINA_SEA, "Champa": SOUTH_CHINA_SEA, "DaiViet": SOUTH_CHINA_SEA,
 }
 
 

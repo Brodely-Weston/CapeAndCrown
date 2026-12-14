@@ -229,12 +229,12 @@
   "big": false,
   "kind": "port",
   "town": [
-   16995.0,
-   -2609.9
+   16998.3,
+   -2614.9
   ],
   "dock": [
-   16976.4,
-   -2540.4
+   16966.3,
+   -2559.5
   ]
  },
  {
@@ -2132,6 +2132,7 @@
   ],
   "demand": {
    "lac": 1.25,
+   "aloeswood": 1.3,
    "spices": 1.5,
    "cotton": 1.4,
    "silk": 1.3,
@@ -4245,8 +4246,8 @@
    28575.0
   ],
   "dock": [
-   45849.0,
-   28625.8
+   45860.8,
+   28614.0
   ]
  },
  {
@@ -4397,6 +4398,7 @@
   ],
   "demand": {
    "camphor": 1.3,
+   "aloeswood": 1.35,
    "gold": 1.45,
    "ivory": 1.35,
    "coral": 1.4,
@@ -4883,7 +4885,8 @@
    "porcelain": 1.3,
    "tin": 1.25,
    "camphor": 1.3,
-   "lac": 1.3
+   "lac": 1.3,
+   "aloeswood": 1.3
   },
   "ships": [
    "rowboat",
@@ -5484,7 +5487,9 @@
    "silver": 1.3,
    "coral": 1.3,
    "horses": 1.2,
-   "salt": 1.2
+   "salt": 1.2,
+   "aloeswood": 1.3,
+   "sappanwood": 1.25
   },
   "ships": [
    "rowboat",
@@ -6089,6 +6094,411 @@
   "dock": [
    88772.0,
    25541.5
+  ]
+ },
+ {
+  "id": "ayutthaya",
+  "name": "Ayutthaya",
+  "nation": "Ayutthaya",
+  "blurb": "King Ramathibodi's island city on the Chao Phraya, its gilded spires rising over the floods: rice, sappanwood, deerskins and ivory, and junks for China and Malacca.",
+  "sells": [
+   "rice",
+   "sappanwood"
+  ],
+  "demand": {
+   "calico": 1.5,
+   "porcelain": 1.35,
+   "copper": 1.3,
+   "camphor": 1.25,
+   "pepper": 1.25,
+   "silk": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wangkang",
+   "ghe",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   90345.1,
+   16221.1
+  ],
+  "dock": [
+   90390.7,
+   16391.1
+  ]
+ },
+ {
+  "id": "chanthaburi",
+  "name": "Chanthaburi",
+  "nation": "Ayutthaya",
+  "blurb": "Siam's eastern town, among its pepper gardens and gem pits.",
+  "sells": [
+   "pepper",
+   "gems"
+  ],
+  "demand": {
+   "salt": 1.3,
+   "iron": 1.25,
+   "calico": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wangkang"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   91590.0,
+   17587.5
+  ],
+  "dock": [
+   91534.0,
+   17684.5
+  ]
+ },
+ {
+  "id": "ligor",
+  "name": "Ligor",
+  "nation": "Ayutthaya",
+  "blurb": "Nakhon Si Thammarat, Siam's great vassal on the peninsula, whose lord marched on Pahang in 1500.",
+  "sells": [
+   "tin",
+   "rice"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "salt": 1.25,
+   "iron": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "wangkang",
+   "ghe"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   89977.5,
+   20677.5
+  ],
+  "dock": [
+   90065.2,
+   20563.3
+  ]
+ },
+ {
+  "id": "patani",
+  "name": "Patani",
+  "nation": "Patani",
+  "blurb": "The Malay sultanate where Chinese junks meet the peninsula's trade: rice, gold and Chinese goods.",
+  "sells": [
+   "gold",
+   "porcelain"
+  ],
+  "demand": {
+   "calico": 1.45,
+   "pepper": 1.3,
+   "rice": 1.35,
+   "spices": 1.3,
+   "copper": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong",
+   "wangkang"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   90937.5,
+   21847.5
+  ],
+  "dock": [
+   90897.5,
+   21778.2
+  ]
+ },
+ {
+  "id": "kelantan",
+  "name": "Kelantan",
+  "nation": "Malacca",
+  "blurb": "A gold river under Malacca since 1499.",
+  "sells": [
+   "gold"
+  ],
+  "demand": {
+   "rice": 1.35,
+   "calico": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   91672.5,
+   22402.5
+  ],
+  "dock": [
+   91712.3,
+   22306.4
+  ]
+ },
+ {
+  "id": "pahang",
+  "name": "Pahang",
+  "nation": "Malacca",
+  "blurb": "Malacca's sultanate of the east coast, rich in gold from the inland washings.",
+  "sells": [
+   "gold",
+   "tin"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "calico": 1.35,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   92512.5,
+   24375.0
+  ],
+  "dock": [
+   92640.5,
+   24375.0
+  ]
+ },
+ {
+  "id": "kampot",
+  "name": "Kampot",
+  "nation": "Cambodia",
+  "blurb": "Cambodia's outlet on the Gulf of Siam, below the pepper hills.",
+  "sells": [
+   "pepper",
+   "rice"
+  ],
+  "demand": {
+   "calico": 1.3,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wangkang"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   93135.0,
+   19050.0
+  ],
+  "dock": [
+   93135.0,
+   19146.0
+  ]
+ },
+ {
+  "id": "preynokor",
+  "name": "Prey Nokor",
+  "nation": "Cambodia",
+  "blurb": "The Khmer forest port up the Saigon river, at the edge of the great delta: ivory, lac and rice.",
+  "sells": [
+   "ivory",
+   "lac"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "porcelain": 1.3,
+   "salt": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "wangkang",
+   "ghe"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   94956.0,
+   18922.5
+  ],
+  "dock": [
+   95052.2,
+   19018.7
+  ]
+ },
+ {
+  "id": "panduranga",
+  "name": "Panduranga",
+  "nation": "Champa",
+  "blurb": "What remains of Champa after 1471, ruled from Phan Rang under its brick towers: aloeswood and the trade of the coast.",
+  "sells": [
+   "aloeswood",
+   "cotton"
+  ],
+  "demand": {
+   "calico": 1.35,
+   "porcelain": 1.3,
+   "iron": 1.3,
+   "copper": 1.25,
+   "silk": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "wangkang",
+   "ghe"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   96742.5,
+   18322.5
+  ],
+  "dock": [
+   96831.2,
+   18359.2
+  ]
+ },
+ {
+  "id": "kauthara",
+  "name": "Kauthara",
+  "nation": "Champa",
+  "blurb": "Nha Trang, below the Po Nagar towers: Champa's northern harbour.",
+  "sells": [
+   "aloeswood",
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "wangkang"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   96892.5,
+   17812.5
+  ],
+  "dock": [
+   96964.5,
+   17812.5
+  ]
+ },
+ {
+  "id": "thuanhoa",
+  "name": "Thuan Hoa",
+  "nation": "DaiViet",
+  "blurb": "Dai Viet's southern frontier province, taken from Champa.",
+  "sells": [
+   "rice",
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.25,
+   "iron": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "wangkang"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   95700.0,
+   14647.5
+  ],
+  "dock": [
+   95731.1,
+   14531.6
+  ]
+ },
+ {
+  "id": "vandon",
+  "name": "Van Don",
+  "nation": "DaiViet",
+  "blurb": "The island anchorage among the karsts where Dai Viet lets the foreign junks trade.",
+  "sells": [
+   "porcelain",
+   "cinnamon"
+  ],
+  "demand": {
+   "pepper": 1.35,
+   "sappanwood": 1.3,
+   "aloeswood": 1.3,
+   "silver": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wangkang",
+   "ghe"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   95574.8,
+   11184.8
+  ],
+  "dock": [
+   95553.3,
+   11236.5
+  ]
+ },
+ {
+  "id": "thanglong",
+  "name": "Thang Long",
+  "nation": "DaiViet",
+  "blurb": "The Le emperors' city on the Red River: silk, cinnamon and fine ceramics.",
+  "sells": [
+   "silk",
+   "porcelain"
+  ],
+  "demand": {
+   "pepper": 1.35,
+   "sappanwood": 1.3,
+   "silver": 1.35,
+   "ivory": 1.25,
+   "calico": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "wangkang",
+   "ghe"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   94305.1,
+   11243.9
+  ],
+  "dock": [
+   94406.7,
+   11321.8
   ]
  }
 ]

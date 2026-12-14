@@ -629,6 +629,25 @@ def bay():
     banner('barus.png', [0.35, 0.55, 0.3], put(lambda xx, yy, w, h: ell(xx, yy, w * 0.5, h * 0.5, w * 0.12, h * 0.3), W_))
 
 
+def mainland():
+    """Stage 1.42: placeholder banners for Patani, Cambodia, Champa and Dai Viet (no record of what they flew)."""
+    def put(mask_fn, col):
+        def d(a, xx, yy, w, h):
+            a[mask_fn(xx, yy, w, h)] = np.array(col)
+        return d
+    W_, Y_ = [0.96, 0.95, 0.91], [0.93, 0.74, 0.20]
+    # Patani: a white crescent-less disc over a green hoist band on yellow
+    banner('patani.png', Y_, put(lambda xx, yy, w, h: (xx < w * 0.22) | ell(xx, yy, w * 0.6, h * 0.5, h * 0.17, h * 0.17), [0.12, 0.42, 0.3]))
+    # Cambodia: a stepped temple-mountain in gold on deep blue-violet
+    banner('cambodia.png', [0.22, 0.18, 0.45], put(lambda xx, yy, w, h: box(xx, yy, w * 0.3, h * 0.66, w * 0.7, h * 0.78) | box(xx, yy, w * 0.37, h * 0.5, w * 0.63, h * 0.66)
+           | box(xx, yy, w * 0.44, h * 0.34, w * 0.56, h * 0.5) | poly(xx, yy, [(w * 0.5, h * 0.16), (w * 0.535, h * 0.34), (w * 0.465, h * 0.34)]), Y_))
+    # Champa: a white lotus (three petals) on saffron-brown
+    banner('champa.png', [0.62, 0.32, 0.12], put(lambda xx, yy, w, h: ell(xx, yy, w * 0.5, h * 0.48, w * 0.05, h * 0.2) | ell(xx, yy, w * 0.43, h * 0.56, w * 0.08, h * 0.1)
+           | ell(xx, yy, w * 0.57, h * 0.56, w * 0.08, h * 0.1) | box(xx, yy, w * 0.37, h * 0.7, w * 0.63, h * 0.74), W_))
+    # Dai Viet: a yellow border round a dark-green field (imperial yellow without the modern star)
+    banner('daiviet.png', Y_, put(lambda xx, yy, w, h: box(xx, yy, w * 0.1, h * 0.16, w * 0.9, h * 0.84), [0.1, 0.32, 0.22]))
+
+
 royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()
 england(); scotland(); burgundy(); france(); hanse(); denmark()
 venice(); genoa(); florence(); papacy(); ragusa(); ottoman(); hospitallers(); mamluk(); hafsid()
@@ -636,3 +655,4 @@ africa()
 india()
 historical()
 bay()
+mainland()

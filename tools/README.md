@@ -82,6 +82,11 @@ Adds the ports of Africa south of Morocco, the Swahili coast, the Horn and the R
 `data/africa_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` → `data/shipyards.py` →
 `data/build_trade.py` (check) → `build_sea.py`.
 
+## `data/mainland_ports.py` — mainland South-East Asia
+Adds the ports of Stage 1.42 (Ayutthaya, Ligor, Chanthaburi, Patani, Kelantan, Pahang, Kampot, Prey Nokor,
+Panduranga, Kauthara, Thuan Hoa, Van Don, Thang Long) to `terrain/ports_src.json`. The map reaches 110.5°E for them;
+channels in `terrain/med_coasts.py` open the Chao Phraya, the Saigon river and the Red River.
+
 ## `data/bay_ports.py` — the Gulf's head, the Bay of Bengal and Sumatra
 Adds the ports of Stage 1.41 (Basra, Bahrain, Qatif, Julfar, Masulipatnam, Puri, Arakan, Pegu, Martaban, Cosmin,
 Tenasserim, Lamuri, Pedir, Pasai, Aru, Barus) to `terrain/ports_src.json`.
@@ -93,7 +98,7 @@ reaches 105°E for them (`terrain/med_coasts.py`, `LON1`); the rest of South-Eas
 ## `data/india_ports.py` — Indian Ocean ports
 Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
 `data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
 ## `data/shipyards.py` — local shipyards

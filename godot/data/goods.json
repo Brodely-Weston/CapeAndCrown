@@ -417,6 +417,20 @@
   "kind": "specialty",
   "blurb": "Stick-lac of Pegu and Martaban: a crimson dye and a varnish, wanted from Cambay to Venice."
  },
+ "aloeswood": {
+  "name": "Aloeswood",
+  "base": 300,
+  "icon": "🪵",
+  "kind": "specialty",
+  "blurb": "Calambac, the resinous heartwood of Champa's forests: burned as incense from Cairo to Japan, worth more than its weight in silver."
+ },
+ "sappanwood": {
+  "name": "Sappanwood",
+  "base": 70,
+  "icon": "🟥",
+  "kind": "specialty",
+  "blurb": "The red dyewood of Siam and Cambodia, shipped by the junkload to China."
+ },
  "coir": {
   "name": "Coir Rope",
   "base": 40,
