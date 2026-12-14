@@ -297,5 +297,47 @@
   "icon": "🥈",
   "kind": "specialty",
   "blurb": "Bar silver from the mines of Serbia and Bosnia, shipped from Ragusa."
+ },
+ "gold": {
+  "name": "Gold Dust",
+  "base": 420,
+  "icon": "🟡",
+  "kind": "specialty",
+  "blurb": "The gold of the Akan fields, traded at Mina, and of the Monomotapa's mines, brought down to Sofala."
+ },
+ "ivory": {
+  "name": "Ivory",
+  "base": 220,
+  "icon": "🦷",
+  "kind": "specialty",
+  "blurb": "Elephant tusks from both coasts of Africa, for Europe's carvers and India's bangle makers."
+ },
+ "malagueta": {
+  "name": "Grains of Paradise",
+  "base": 150,
+  "icon": "🌰",
+  "kind": "specialty",
+  "blurb": "Malagueta pepper of the Grain Coast and Benin: a cheaper pepper, sold in Lisbon and Antwerp."
+ },
+ "gum": {
+  "name": "Gum Arabic",
+  "base": 90,
+  "icon": "🫙",
+  "kind": "specialty",
+  "blurb": "Acacia gum from the Sahel, brought to Arguim and Suakin: for dyers, painters and apothecaries."
+ },
+ "ambergris": {
+  "name": "Ambergris",
+  "base": 300,
+  "icon": "🐋",
+  "kind": "specialty",
+  "blurb": "Washed up on the beaches of the Swahili coast: worth its weight in gold to perfumers and physicians."
+ },
+ "calico": {
+  "name": "Cotton Cloth",
+  "base": 95,
+  "icon": "🧣",
+  "kind": "specialty",
+  "blurb": "Cotton cloth of Gujarat, brought by way of Aden, and the famous weaves of Mogadishu: the money of the Swahili trade."
  }
 }

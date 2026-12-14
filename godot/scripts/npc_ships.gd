@@ -40,6 +40,15 @@ const FLAGS := {
 	"Hospitallers": preload("res://assets/textures/flags/hospitallers.png"),
 	"Mamluk": preload("res://assets/textures/flags/mamluk.png"),
 	"Hafsid": preload("res://assets/textures/flags/hafsid.png"),
+	# Africa and the Red Sea (Stage 1.34): placeholder banners of our own, not the states' historical flags
+	"Kilwa": preload("res://assets/textures/flags/kilwa.png"),
+	"Mombasa": preload("res://assets/textures/flags/mombasa.png"),
+	"Malindi": preload("res://assets/textures/flags/malindi.png"),
+	"Swahili": preload("res://assets/textures/flags/swahili.png"),
+	"Mogadishu": preload("res://assets/textures/flags/mogadishu.png"),
+	"Adal": preload("res://assets/textures/flags/adal.png"),
+	"Tahirid": preload("res://assets/textures/flags/tahirid.png"),
+	"Ethiopia": preload("res://assets/textures/flags/ethiopia.png"),
 }
 
 var camera: Camera3D
@@ -183,6 +192,12 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 		sails.append({"pivot": piv, "sail": sm, "yard": piv.find_child("Yard_" + n, false, false), "square": square,
 			"sprit": n == "SqSprit", "mat": mat, "offset": off_node.position.x if off_node else 0.0, "side": 1.0, "fill": 1.0})
 	# colours
+	if not FLAGS.has(nation) and nation != "Portugal":
+		# (Stage 1.34) a nation with no flag drawn yet flies none, rather than the Portuguese flag the models carry
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var nm := String(mi.name)
+			if nm == "Flag" or nm == "Ensign" or nm.begins_with("Pennant"):
+				mi.visible = false
 	if FLAGS.has(nation):
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			var nm := String(mi.name)

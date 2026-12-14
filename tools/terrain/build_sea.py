@@ -1,6 +1,6 @@
 """
 Cape & Crown — the sea map (Stage 1.33): which way the waves run, how big they can get, and the ocean currents.
-Reads godot/data/terrain.dat + terrain_s.dat (heights, coast distance) and writes godot/data/sea.dat + sea.json.
+Reads godot/data/terrain_c.dat (the 60 m coarse terrain grid: heights, coast distance) and writes godot/data/sea.dat + sea.json.
 
     python tools/terrain/build_sea.py
 
@@ -35,11 +35,12 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 META = json.load(open(os.path.join(ROOT, "godot/data/terrain.json")))
 W0, H0, C0, X0, Z0 = META["width"], META["height"], META["cell"], META["x0"], META["z0"]
-T = np.concatenate([np.fromfile(os.path.join(ROOT, "godot/data/" + n), "<f4") for n in ("terrain.dat", "terrain_s.dat")]).reshape(H0, W0, 2)
+# Stage 1.34: the coarse terrain grid has a point every 60 m -- exactly the cells sampled here
+T = np.fromfile(os.path.join(ROOT, "godot/data/terrain_c.dat"), "<f2").reshape(META["coarse_height"], META["coarse_width"], 2).astype(np.float32)
 DEG = 750.0
 CELL = 60.0
-STEP = int(round(CELL / C0))
-H, W = (H0 + STEP - 1) // STEP, (W0 + STEP - 1) // STEP
+STEP = 1
+H, W = (H0 + 3) // 4, (W0 + 3) // 4
 
 
 def geo(lon, lat):
@@ -82,10 +83,27 @@ BLK = unit(-0.7, 0.7)       # Black Sea: north-easterlies
 w_aeg = smooth(21.8, 22.8, LON) * smooth(29.2, 28.2, LON) * smooth(34.8, 35.8, LAT) * smooth(41.3, 40.6, LAT)
 w_adr = smooth(12.0, 13.0, LON) * smooth(20.0, 19.2, LON) * smooth(40.6, 41.5, LAT) * smooth(46.0, 45.4, LAT)
 w_blk = smooth(27.4, 28.4, LON) * smooth(40.9, 41.4, LAT)
+# Africa (Stage 1.34): the long south-westerly swell of the South Atlantic (up the coast past the Cape and into the
+# Gulf of Guinea), the south-east trade swell of the Indian Ocean, the monsoon seas north of it and the Red Sea's
+# northerlies
+SATL = unit(0.45, -0.89)    # from the SSW
+GUI = unit(0.62, -0.78)     # Gulf of Guinea: from the SW
+SIND = unit(-0.62, -0.78)   # south Indian Ocean: from the SE
+MONS = unit(-0.55, -0.83)   # Arabian Sea and the Swahili coast: the south-west monsoon's long swell, from the S-SE
+RED = unit(0.32, 0.95)      # Red Sea: from the NNW
+w_satl = smooth(1.0, -3.0, LAT) * smooth(24.0, 20.0, LON)
+w_gui = smooth(8.0, 5.0, LAT) * smooth(-1.0, 3.0, LAT) * smooth(-11.0, -7.0, LON) * smooth(14.0, 11.0, LON)
+w_sind = smooth(-9.0, -13.0, LAT) * smooth(24.0, 28.0, LON)
+w_mons = smooth(-13.0, -9.0, LAT) * smooth(26.0, 23.0, LAT) * smooth(37.5, 39.5, LON) * (1.0 - smooth(12.5, 13.5, LAT) * smooth(43.8, 43.0, LON))
+w_red = smooth(32.0, 33.0, LON) * smooth(43.8, 43.0, LON) * smooth(12.5, 13.5, LAT) * smooth(30.5, 29.5, LAT)
+w_af = np.clip(w_satl + w_gui + w_sind + w_mons + w_red, 0.0, 1.0)
 w_east = np.clip(w_aeg + w_adr + w_blk, 0.0, 1.0)
-keep = 1.0 - w_east
+keep = (1.0 - w_east) * (1.0 - w_af)
 dx = (w_atl * ATL[0] + w_nsea * NSEA[0] + w_med * MED[0] + w_trade * TRADE[0]) * keep + w_aeg * AEG[0] + w_adr * ADR[0] + w_blk * BLK[0]
 dz = (w_atl * ATL[1] + w_nsea * NSEA[1] + w_med * MED[1] + w_trade * TRADE[1]) * keep + w_aeg * AEG[1] + w_adr * ADR[1] + w_blk * BLK[1]
+for wgt, v in ((w_satl, SATL), (w_gui, GUI), (w_sind, SIND), (w_mons, MONS), (w_red, RED)):
+    dx = dx + wgt * v[0]
+    dz = dz + wgt * v[1]
 n = np.hypot(dx, dz) + 1e-9
 dx, dz = dx / n, dz / n
 
@@ -147,6 +165,15 @@ STREAMS = [   # [(lon, lat), ...], knots, half-width (deg)
     ([(29.6, 41.3), (31.5, 41.35), (33.5, 42.0), (35.2, 42.15), (37.0, 41.25), (39.7, 41.15), (41.4, 41.7), (41.4, 42.6),
       (40.3, 43.6), (38.3, 44.5), (36.7, 44.95), (35.0, 44.45), (33.6, 44.5), (32.6, 45.4), (31.0, 46.0), (30.3, 45.1),
       (29.4, 43.9), (28.8, 42.7), (29.2, 41.55)], 0.5, 0.35),                                             # Black Sea Rim Current
+    # Africa (Stage 1.34)
+    ([(-19.5, 26.3), (-18.2, 21.0), (-18.0, 16.0), (-19.5, 12.0), (-23.0, 9.5)], 0.45, 1.6),            # Canary Current, south and out to the west
+    ([(-14.0, 6.5), (-9.0, 4.6), (-4.0, 4.4), (1.0, 5.2), (4.5, 5.0), (7.5, 3.8)], 0.8, 1.0),            # Guinea Current, east along the Gulf
+    ([(17.8, -34.6), (16.4, -30.0), (14.4, -24.0), (12.6, -18.5), (11.6, -14.0), (10.5, -10.0), (8.0, -5.0)], 0.5, 1.8),  # Benguela, up the coast
+    ([(8.0, -4.5), (2.0, -2.5), (-6.0, -2.0), (-15.0, -3.0), (-26.0, -4.0)], 0.5, 1.6),                  # South Equatorial, away west
+    ([(51.0, -14.0), (46.0, -12.2), (42.0, -11.3)], 0.45, 1.2),                                          # Indian South Equatorial, onto the coast
+    ([(41.2, -11.5), (40.3, -14.0), (39.2, -17.0), (36.6, -20.5), (35.6, -23.5), (34.0, -26.0)], 0.6, 0.9),  # down the Mozambique Channel
+    ([(34.0, -26.0), (32.6, -29.0), (30.5, -31.3), (28.0, -33.2), (25.5, -34.5), (22.0, -35.4), (18.5, -36.2)], 1.8, 0.65),  # the Agulhas
+    ([(41.0, -11.0), (40.5, -8.0), (39.9, -5.0), (40.6, -2.6), (42.6, -0.6), (45.5, 1.8), (48.6, 5.5), (51.6, 10.0)], 0.8, 0.8),  # East African Coastal and Somali Current, north
 ]
 cur_x = np.zeros((H, W))
 cur_z = np.zeros((H, W))
@@ -179,22 +206,24 @@ oppose = np.clip(-(dx * cur_x + dz * cur_z) / (cs + 1e-9), 0.0, 1.0) * np.clip(c
 exposure = exposure * (1.0 + 0.35 * oppose)
 exposure = np.where(land, 0.0, exposure)
 
-# the file: the five channels one after another (the game reads each straight into an array), then the wave
-# channels again interleaved as RGBA floats for the ocean shader's texture
-planar = np.stack([dx, dz, exposure, cur_x, cur_z], 0).astype("<f4")
-rgba = np.stack([dx, dz, exposure, np.zeros_like(dx)], -1).astype("<f4")
-with open(os.path.join(ROOT, "godot/data/sea.dat"), "wb") as f:
-    f.write(planar.tobytes())
-    f.write(rgba.tobytes())
-json.dump({"width": W, "height": H, "cell": CELL, "x0": X0, "z0": Z0,
-           "layout": "5 planar float32 channels (swell_x, swell_z, exposure, current_x, current_z), then RGBA float32 (swell_x, swell_z, exposure, 0)"},
+# the files (Stage 1.34: float16, and the shader's texture in a file of its own, so neither passes 25 MB): sea.dat has
+# the five channels one after another (the game reads each straight into an array); sea_tex.dat the wave channels
+# interleaved as RGBA for the ocean shader's texture
+planar = np.stack([dx, dz, exposure, cur_x, cur_z], 0).astype("<f2")
+rgba = np.stack([dx, dz, exposure, np.zeros_like(dx)], -1).astype("<f2")
+planar.tofile(os.path.join(ROOT, "godot/data/sea.dat"))
+rgba.tofile(os.path.join(ROOT, "godot/data/sea_tex.dat"))
+json.dump({"width": W, "height": H, "cell": CELL, "x0": X0, "z0": Z0, "format": 2,
+           "layout": "sea.dat: 5 planar float16 channels (swell_x, swell_z, exposure, current_x, current_z); sea_tex.dat: RGBA float16 (swell_x, swell_z, exposure, 0)"},
           open(os.path.join(ROOT, "godot/data/sea.json"), "w"), indent=1)
 sea = ~land
 print("sea map %dx%d (cell %.0f): exposure mean %.2f, max %.2f; current max %.2f kn" % (W, H, CELL, exposure[sea].mean(), exposure.max(), cs.max() * 0.5))
 for name, lon, lat in [("off Lisbon", -10.0, 38.7), ("Lisbon roads", -9.3, 38.6), ("Biscay", -5.0, 45.5), ("Gibraltar", -5.6, 35.97),
                        ("Gulf of Lion", 4.0, 42.8), ("North Sea", 3.0, 55.0), ("Channel", -1.0, 50.2), ("Canaries", -15.5, 29.0),
                        ("Algiers", 3.0, 36.9), ("Bergen", 4.7, 60.4), ("Aegean", 25.0, 37.5), ("Adriatic", 15.5, 43.0),
-                       ("off Alexandria", 29.9, 31.5), ("Bosporus", 29.06, 41.1), ("Black Sea", 34.0, 43.5), ("off Beirut", 35.3, 33.9)]:
+                       ("off Alexandria", 29.9, 31.5), ("Bosporus", 29.06, 41.1), ("Black Sea", 34.0, 43.5), ("off Beirut", 35.3, 33.9),
+                       ("off Mina", -1.4, 4.7), ("off Kongo", 11.8, -6.2), ("off the Cape", 18.5, -35.0), ("Agulhas", 27.0, -34.0),
+                       ("Mozambique", 41.0, -15.2), ("off Mombasa", 40.0, -4.2), ("Red Sea", 37.5, 21.0), ("off Aden", 45.2, 12.5)]:
     c = geo(lon, lat)
     i = int((c[0] - X0) / CELL); j = int((c[1] - Z0) / CELL)
     if 0 <= i < W and 0 <= j < H:

@@ -222,6 +222,8 @@ static func moored(type_id: String, nation: String, pos: Vector2, heading: float
 		var nm := String(mi.name)
 		if nm.begins_with("Pennant"):
 			mi.visible = false
+		elif (nm == "Flag" or nm == "Ensign") and not flags.has(nation) and nation != "Portugal":
+			mi.visible = false                     # (Stage 1.34) no flag drawn for this nation yet
 		elif (nm == "Flag" or nm == "Ensign") and flags.has(nation):
 			var m := mi.get_surface_override_material(0)
 			if m:

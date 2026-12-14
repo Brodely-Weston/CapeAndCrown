@@ -1,34 +1,56 @@
 """
-Cape & Crown terrain builder: coastline polygons -> heightmap for Godot.
+Cape & Crown terrain builder: coastline polygons -> tiled heightmap for Godot.
 
     python tools/terrain/build_terrain.py
 
-Reads tools/terrain/land.json and tools/terrain/ports_src.json, writes:
-    godot/data/terrain.dat   float32 pairs (height, coast distance) per cell, row-major (z rows, x columns), little-endian:
-                             the northern rows; godot/data/terrain_s.dat holds the rest (Stage 1.32: split in two so
-                             neither file passes 25 MB)
-    godot/data/terrain.json  grid metadata
-    godot/data/ports.json    ports with dock (water) and town (land) positions
-    godot/assets/textures/world_map.png   the minimap / chart image, one pixel per cell
+Reads tools/terrain/land.json and tools/terrain/ports_src.json, writes (Stage 1.34, format 2):
+    godot/data/terrain.json      grid metadata and the tile index
+    godot/data/terrain_c.dat     the coarse grid: float16 pairs (height, coast distance) every 60 m over the whole map,
+                                 row-major (z rows, x columns), (H/4 + 1) x (W/4 + 1) points
+    godot/data/terrain_tN.dat    the fine tiles: 64 x 64 cells of 15 m, float16 pairs (height, coast distance), stored
+                                 only where the ground near a coast needs them (index in terrain.json "tiles": -1 =
+                                 coarse); split so that no file passes 20 MB
+    godot/data/route.dat         the merchants' sea-routing grid (50 m): one byte per cell, 255 = blocked, else the
+                                 distance from land in cells (capped at OFFING_CELLS); see scripts/merchants.gd
+    godot/data/ports.json        ports with dock (water) and town (land) positions
+    godot/assets/textures/world_map.png   the minimap / chart image, one pixel per 30 m
 Heights are in metres; sea level is 0.
+
+Why tiles: beyond ~250 m offshore the sea floor is flat (-14.6 m) and beyond ~900 m inland the hills no longer depend on
+the distance to the shore, so only a band along each coast needs the 15 m grid. Everywhere else the game interpolates
+the 60 m grid. Where a fine tile meets a coarse one, the fine tile is blended to the coarse surface over its last 8
+cells, so the two always join. The world can now grow to the whole globe without one huge raster.
 
 SCALE stretches the whole map (coastlines and the distances between ports; land.json holds the coastlines at
 scale 1, K metres per degree). Local features — hills, beaches, the landforms round each town, the towns
 themselves — keep their size in metres, so a larger SCALE means more sea and coast between the same places.
 """
-import json, os, math
+import json, os, math, sys, time
 import numpy as np
+from PIL import Image
+import shapely
+from scipy.spatial import cKDTree
+from shapely.geometry import Polygon as SPoly, box as sbox
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAND = json.load(open(os.path.join(ROOT, 'tools/terrain/land.json')))
+PORTS_SRC = json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json')))
 SCALE = 2.5                       # Stage 1.19: the world is 2.5x the size it was (ports 2.5x further apart)
 K = LAND['K'] * SCALE              # metres per degree of longitude / latitude
 CELL = 15.0
-B = LAND['bounds']                 # Stage 1.32: lon -20..42 E, lat 26..63 N (the Mediterranean and Black Sea added)
-X0, X1, Z0, Z1 = B['x0'] * SCALE, B['x1'] * SCALE, B['z0'] * SCALE, B['z1'] * SCALE
-W, H = int((X1 - X0) / CELL) + 1, int((Z1 - Z0) / CELL) + 1
-xs = X0 + np.arange(W) * CELL; zs = Z0 + np.arange(H) * CELL
-GX, GZ = np.meshgrid(xs, zs)
+TILE = 64                          # fine cells per tile side
+CS = 4                             # fine cells per coarse cell (60 m)
+CCELL = CELL * CS
+MAP_CELL = 30.0                    # world_map.png pixel
+B = LAND['bounds']
+X0, Z0 = B['x0'] * SCALE, B['z0'] * SCALE
+W = int(math.ceil((B['x1'] * SCALE - X0) / CELL / TILE)) * TILE
+H = int(math.ceil((B['z1'] * SCALE - Z0) / CELL / TILE)) * TILE
+TW, TH = W // TILE, H // TILE
+CW, CH = W // CS + 1, H // CS + 1
+MAX_FILE = 20_000_000
+t_start = time.time()
+print('map %d x %d cells (%d x %d tiles), coarse %d x %d' % (W, H, TW, TH, CW, CH))
 
 # ---- coastline smoothing (Stage 1.29): the polygons in land.json are coarse, with straight runs several km long.
 # Corners are rounded off by Chaikin corner-cutting (each cut at most CUT_MAX from the corner, so big shapes keep
@@ -37,49 +59,119 @@ CHAIKIN = 3
 CUT_MAX = 260.0
 def chaikin(P):
     for _ in range(CHAIKIN):
-        Q = []
-        n = len(P)
-        for i in range(n):
-            a, b = P[i], P[(i + 1) % n]
-            d = b - a; L = np.hypot(*d) + 1e-9
-            c = min(0.25, CUT_MAX / L)
-            Q.append(a + d * c); Q.append(b - d * c)
-        P = np.array(Q)
+        d = np.roll(P, -1, axis=0) - P
+        L = np.hypot(d[:, 0], d[:, 1]) + 1e-9
+        c = np.minimum(0.25, CUT_MAX / L)[:, None]
+        Q = np.empty((len(P) * 2, 2))
+        Q[0::2] = P + d * c
+        Q[1::2] = P + d * (1 - c)
+        P = Q
     return P
 
-# ---- signed distance to coastlines (positive inland). Each segment only touches the cells within MARGIN of it.
-from matplotlib.path import Path as MPath
 MARGIN = 2600.0
-dist = np.full(GX.shape, 1e9); inside = np.zeros(GX.shape, bool); islands = []; small = []
-def win(x0, z0, x1, z1):
-    j0 = max(0, int((x0 - X0) / CELL)); j1 = min(W, int((x1 - X0) / CELL) + 2)
-    i0 = max(0, int((z0 - Z0) / CELL)); i1 = min(H, int((z1 - Z0) / CELL) + 2)
-    return slice(i0, i1), slice(j0, j1)
+MAINLANDS = set(LAND.get('mainlands', ['Europe', 'Africa']))
+polys = []                                     # [pts (n,2), bbox (x0,z0,x1,z1), name]
 for poly in LAND['land']:
-    P = chaikin(np.array(poly['pts'], float) * SCALE); n = len(P)
-    bx0, bz0 = P.min(0) - MARGIN; bx1, bz1 = P.max(0) + MARGIN
-    si, sj = win(bx0, bz0, bx1, bz1)
-    if si.start >= si.stop or sj.start >= sj.stop: continue
-    d = np.full((si.stop - si.start, sj.stop - sj.start), 1e9)
-    gx, gz = GX[si, sj], GZ[si, sj]
-    for i in range(n):
-        ax, az = P[i]; bx, bz = P[(i + 1) % n]
-        ti, tj = win(min(ax, bx) - MARGIN, min(az, bz) - MARGIN, max(ax, bx) + MARGIN, max(az, bz) + MARGIN)
-        li = slice(max(0, ti.start - si.start), max(0, ti.stop - si.start)); lj = slice(max(0, tj.start - sj.start), max(0, tj.stop - sj.start))
-        px, pz = gx[li, lj], gz[li, lj]
-        if px.size == 0: continue
+    P = chaikin(np.array(poly['pts'], float) * SCALE)
+    sp = SPoly(P)
+    if not sp.is_valid: sp = sp.buffer(0)
+    polys.append((P, (P[:, 0].min(), P[:, 1].min(), P[:, 0].max(), P[:, 1].max()), poly['name'], sp))
+# every coastline segment, bucketed on a 2 km grid so a block only looks at the segments near it
+SA = np.concatenate([p[0] for p in polys]); SB = np.concatenate([np.roll(p[0], -1, axis=0) for p in polys])
+POLY_SHAPES = [p[3] for p in polys]
+polys = [p[:3] for p in polys]
+SP = np.concatenate([np.full(len(p[0]), k) for k, p in enumerate(polys)])
+BK = 2000.0
+buckets = {}
+bx0 = np.floor((np.minimum(SA[:, 0], SB[:, 0]) - MARGIN) / BK).astype(int); bx1 = np.floor((np.maximum(SA[:, 0], SB[:, 0]) + MARGIN) / BK).astype(int)
+bz0 = np.floor((np.minimum(SA[:, 1], SB[:, 1]) - MARGIN) / BK).astype(int); bz1 = np.floor((np.maximum(SA[:, 1], SB[:, 1]) + MARGIN) / BK).astype(int)
+for s in range(len(SA)):
+    for bz in range(bz0[s], bz1[s] + 1):
+        for bx in range(bx0[s], bx1[s] + 1):
+            buckets.setdefault((bx, bz), []).append(s)
+buckets = {k: np.array(v) for k, v in buckets.items()}
+# the nearest-segment search: points sampled every 4 m along every segment in a k-d tree; the nearest sample names a
+# segment, and the exact distance is taken to it and its neighbours either side (Stage 1.34: brute force over every
+# segment near a tile was 90% of the build time)
+SL = np.hypot(*(SB - SA).T)
+SN = np.maximum(1, np.ceil(SL / 4.0)).astype(int)
+SEG_OF = np.repeat(np.arange(len(SA)), SN)
+FRAC = (np.arange(SN.sum()) - np.repeat(np.cumsum(SN) - SN, SN) + 0.5) / np.repeat(SN, SN)
+TREE = cKDTree(SA[SEG_OF] + (SB - SA)[SEG_OF] * FRAC[:, None])
+POLY_START = np.concatenate([[0], np.cumsum([len(p[0]) for p in polys])])
+print('%d polygons, %d coastline segments, %d samples (%.1f s)' % (len(polys), len(SA), len(SEG_OF), time.time() - t_start))
+
+
+def seg_exact(fx, fz, s):
+    ax, az, bx, bz = SA[s, 0], SA[s, 1], SB[s, 0], SB[s, 1]
+    dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz + 1e-9
+    t = np.clip(((fx - ax) * dx + (fz - az) * dz) / L2, 0, 1)
+    return np.hypot(fx - (ax + t * dx), fz - (az + t * dz))
+
+
+def coast_dist(px, pz, cap):
+    """Distance from each point to the nearest coastline segment of any polygon (>= cap: 1e9)."""
+    fx, fz = px.ravel(), pz.ravel()
+    dq, iq = TREE.query(np.stack([fx, fz], 1), distance_upper_bound=cap + 4.0)
+    out = np.full(fx.shape, 1e9)
+    ok = np.isfinite(dq)
+    if ok.any():
+        s0 = SEG_OF[iq[ok]]; p = SP[s0]; lo, n = POLY_START[p], POLY_START[p + 1] - POLY_START[p]
+        best = np.full(ok.sum(), 1e9)
+        for o in (-2, -1, 0, 1, 2):
+            s = lo + (s0 - lo + o) % n
+            best = np.minimum(best, seg_exact(fx[ok], fz[ok], s))
+        out[ok] = np.where(best < cap, best, 1e9)
+    return out.reshape(px.shape)
+
+
+def seg_dist(px, pz, segs):
+    """Distance from each point to the nearest of `segs` (chunked so memory stays small)."""
+    d = np.full(px.shape, 1e9)
+    if len(segs) == 0: return d
+    fx, fz = px.ravel()[:, None], pz.ravel()[:, None]
+    out = d.ravel()
+    for k in range(0, len(segs), 256):
+        s = segs[k:k + 256]
+        ax, az, bx, bz = SA[s, 0][None], SA[s, 1][None], SB[s, 0][None], SB[s, 1][None]
         dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz + 1e-9
-        t = np.clip(((px - ax) * dx + (pz - az) * dz) / L2, 0, 1)
-        d[li, lj] = np.minimum(d[li, lj], np.hypot(px - (ax + t * dx), pz - (az + t * dz)))
-    ins = MPath(P).contains_points(np.stack([gx.ravel(), gz.ravel()], 1)).reshape(gx.shape)
-    dist[si, sj] = np.minimum(dist[si, sj], d); inside[si, sj] |= ins
-    if poly['name'] not in LAND.get('mainlands', ['Europe', 'Africa']):
-        dm = np.where(ins, d, 0.0)
-        islands.append(((si, sj), dm))
-        small.append(((si, sj), float(dm.max())))
-dist = np.minimum(dist, 4000.0)
-sd = np.where(inside, dist, -dist)
-print('land fraction', inside.mean(), 'dist range', dist.min(), np.median(dist))
+        t = np.clip(((fx - ax) * dx + (fz - az) * dz) / L2, 0, 1)
+        out = np.minimum(out, np.hypot(fx - (ax + t * dx), fz - (az + t * dz)).min(1))
+    return out.reshape(px.shape)
+
+
+def segs_near(x0, z0, x1, z1):
+    ids = [buckets[(bx, bz)] for bz in range(int(math.floor(z0 / BK)), int(math.floor(z1 / BK)) + 1)
+           for bx in range(int(math.floor(x0 / BK)), int(math.floor(x1 / BK)) + 1) if (bx, bz) in buckets]
+    return np.unique(np.concatenate(ids)) if ids else np.zeros(0, int)
+
+
+def raster_inside(k, gx0, gz0, step, nx, nz):
+    """Which points of a regular grid (gx0 + i*step, gz0 + j*step) lie inside polygon k (exact; the polygon is
+    clipped to the block first so a continent costs no more than an islet)."""
+    x1, z1 = gx0 + (nx - 1) * step, gz0 + (nz - 1) * step
+    clip = POLY_SHAPES[k].intersection(sbox(gx0 - step, gz0 - step, x1 + step, z1 + step))
+    if clip.is_empty: return np.zeros((nz, nx), bool)
+    GX, GZ = np.meshgrid(gx0 + np.arange(nx) * step, gz0 + np.arange(nz) * step)
+    return shapely.contains_xy(clip, GX, GZ)
+
+
+def overlaps(bb, x0, z0, x1, z1, pad=0.0):
+    return bb[0] - pad <= x1 and bb[2] + pad >= x0 and bb[1] - pad <= z1 and bb[3] + pad >= z0
+
+
+# islands: their size (deepest point inland, at scale 1) shapes the volcanic profile and limits the coast wander
+islands = []                                   # [poly index, dmax]
+for k, (P, bb, name) in enumerate(polys):
+    if name in MAINLANDS: continue
+    step = 20.0
+    nx, nz = int((bb[2] - bb[0]) / step) + 3, int((bb[3] - bb[1]) / step) + 3
+    gx, gz = np.meshgrid(bb[0] - step + np.arange(nx) * step, bb[1] - step + np.arange(nz) * step)
+    ins = raster_inside(k, bb[0] - step, bb[1] - step, step, nx, nz)
+    segs = np.nonzero(SP == k)[0]
+    dmax = float(seg_dist(gx[ins], gz[ins], segs).max()) if ins.any() else 1.0
+    islands.append((k, max(dmax, 1.0)))
+print('%d islands (%.1f s)' % (len(islands), time.time() - t_start))
 
 # ---- value-noise fbm
 def vnoise(x, z, seed):
@@ -92,152 +184,279 @@ def fbm(x, z, oct=5, seed=1):
     for o in range(oct): t += a * vnoise(x * f, z * f, seed + o); norm += a; a *= 0.5; f *= 2.03
     return t / norm
 
-# coastline wander (Stage 1.29): long, gentle bays and headlands plus a finer ripple, so no shore runs dead straight.
-# Faded out round every port (the towns, quays and docks are laid out on the shore as it was) and scaled down on
-# small islands (a 200 m wander would swallow Porto Santo).
-COAST_WANDER = (95.0, 30.0)       # metres: broad, fine
-wander = (fbm(GX / 1150, GZ / 1150, 3, 41) - 0.5) * 2 * COAST_WANDER[0] + (fbm(GX / 360, GZ / 360, 3, 57) - 0.5) * 2 * COAST_WANDER[1]
-keep = np.ones(GX.shape)
-for p in json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json'))):
-    cx, cz = (p['lon'] + 20) * K, -(p['lat'] - 36) * K
-    si, sj = win(cx - 1700, cz - 1700, cx + 1700, cz + 1700)
-    dd = np.hypot(GX[si, sj] - cx, GZ[si, sj] - cz)
-    u = np.clip((dd - 650) / 900, 0, 1); keep[si, sj] = np.minimum(keep[si, sj], u * u * (3 - 2 * u))
-for (si, sj), size in small:
-    keep[si, sj] = np.minimum(keep[si, sj], np.clip(size / 700.0, 0.15, 1.0))
-# Stage 1.32: the narrow straits (land.json "channels", from med_coasts.py) stay clear of the wander and are carved to
-# their full width afterwards, so ships always have a lane through
-chan_d = np.full(GX.shape, 1e9)
-for ch in LAND.get('channels', []):
-    P = np.array(ch['pts'], float) * SCALE
-    half = ch['width'] * SCALE / 2.0
-    si, sj = win(P[:, 0].min() - 900, P[:, 1].min() - 900, P[:, 0].max() + 900, P[:, 1].max() + 900)
-    gx, gz = GX[si, sj], GZ[si, sj]
-    d = np.full(gx.shape, 1e9)
-    for a, b in zip(P[:-1], P[1:]):
-        dx_, dz_ = b - a; L2 = dx_ * dx_ + dz_ * dz_ + 1e-9
-        t = np.clip(((gx - a[0]) * dx_ + (gz - a[1]) * dz_) / L2, 0, 1)
-        d = np.minimum(d, np.hypot(gx - (a[0] + t * dx_), gz - (a[1] + t * dz_)))
-    chan_d[si, sj] = np.minimum(chan_d[si, sj], d - half)
-u = np.clip(chan_d / 500.0, 0, 1)
-keep = np.minimum(keep, u * u * (3 - 2 * u))
-sd = sd + wander * keep
-sd = np.minimum(sd, chan_d)
-print('coast wander: max', float(np.abs(wander).max()), '| straits carved:', len(LAND.get('channels', [])))
+COAST_WANDER = (95.0, 30.0)       # metres: broad, fine (Stage 1.29)
+PORT_XZ = [((p['lon'] + 20) * K, -(p['lat'] - 36) * K, p) for p in PORTS_SRC]
+CHANNELS = [(np.array(ch['pts'], float) * SCALE, ch['width'] * SCALE / 2.0) for ch in LAND.get('channels', [])]
+BUMPS = [(-16.64, 28.27, 85 * SCALE, 160 * 1.4), (-5.355, 36.14, 22 * SCALE, 45 * 1.3)]   # Teide, the Rock of Gibraltar
 
-n1 = fbm(GX / 650, GZ / 650, 5, 3)          # mountains
-n2 = fbm(GX / 140, GZ / 140, 3, 11)         # local relief
-n3 = fbm(GX / 300, GZ / 300, 3, 21)         # beach width variety
-beach = 10 + 16 * n3
-hgt = np.where(sd < 0, np.maximum(-14.0, sd * 0.06) - 0.6, 0.0)
-land = sd >= 0
-s = sd[land]
-h_l = -0.6 + np.clip(s / beach[land], 0, 1) * 2.4                                  # sandy shore up to ~1.8 m
-ramp = np.clip((s - beach[land]) / 180, 0, 1)
-h_l += ramp ** 1.3 * (10 + 26 * n2[land])                                           # rolling hills
-h_l += np.clip((s - 150) / 700, 0, 1) ** 1.5 * (np.maximum(0, n1[land] - 0.35) * 380)  # inland mountains
-hgt[land] = h_l
-# islands: volcanic profile so small islands still rise well above the sea
-for (si, sj), d in islands:
-    # height from the island's size at scale 1 (a bigger map shouldn't make the islands proportionally taller)
-    k = d / max(1.0, d.max())
-    hgt[si, sj] += (40 + 1.2 * d.max() / SCALE * 1.4) * k ** 1.1 * (0.75 + 0.5 * n2[si, sj])
 
-# Mount Teide (Tenerife) and the Rock of Gibraltar as landmark peaks
-def bump(lon, lat, r, peak):
-    cx, cz = (lon + 20) * K, -(lat - 36) * K
-    d = np.hypot(GX - cx, GZ - cz); k = np.clip(1 - d / r, 0, 1)
-    return np.where(land, peak * k ** 1.6, 0)
-hgt += bump(-16.64, 28.27, 85 * SCALE, 160 * 1.4) + bump(-5.355, 36.14, 22 * SCALE, 45 * 1.3)
+def field(gx0, gz0, step, nx, nz):
+    """Signed coast distance, height and clipped coast distance on the regular grid gx0 + i*step, gz0 + j*step."""
+    GX, GZ = np.meshgrid(gx0 + np.arange(nx) * step, gz0 + np.arange(nz) * step)
+    x0, z0, x1, z1 = gx0, gz0, gx0 + (nx - 1) * step, gz0 + (nz - 1) * step
+    # signed distance to the coastlines (positive inland), capped at 4 km
+    dist = np.minimum(coast_dist(GX, GZ, MARGIN), 4000.0)
+    inside = np.zeros(GX.shape, bool)
+    for k, (P, bb, name) in enumerate(polys):
+        if overlaps(bb, x0, z0, x1, z1):
+            inside |= raster_inside(k, gx0, gz0, step, nx, nz)
+    sd = np.where(inside, dist, -dist)
+    # coastline wander (Stage 1.29): long, gentle bays and headlands plus a finer ripple, so no shore runs dead
+    # straight. Faded out round every port and scaled down on small islands; the narrow straits (land.json
+    # "channels", Stage 1.32) are kept clear of it and carved to their full width afterwards.
+    wander = (fbm(GX / 1150, GZ / 1150, 3, 41) - 0.5) * 2 * COAST_WANDER[0] + (fbm(GX / 360, GZ / 360, 3, 57) - 0.5) * 2 * COAST_WANDER[1]
+    keep = np.ones(GX.shape)
+    for cx, cz, p in PORT_XZ:
+        if cx + 1700 < x0 or cx - 1700 > x1 or cz + 1700 < z0 or cz - 1700 > z1: continue
+        dd = np.hypot(GX - cx, GZ - cz)
+        u = np.clip((dd - 650) / 900, 0, 1); keep = np.minimum(keep, u * u * (3 - 2 * u))
+    for k, dmax in islands:
+        bb = polys[k][1]
+        if overlaps(bb, x0, z0, x1, z1, MARGIN):
+            m = (GX >= bb[0] - MARGIN) & (GX <= bb[2] + MARGIN) & (GZ >= bb[1] - MARGIN) & (GZ <= bb[3] + MARGIN)
+            keep = np.where(m, np.minimum(keep, np.clip(dmax / 700.0, 0.15, 1.0)), keep)
+    chan_d = np.full(GX.shape, 1e9)
+    for P, half in CHANNELS:
+        if P[:, 0].min() - 900 > x1 or P[:, 0].max() + 900 < x0 or P[:, 1].min() - 900 > z1 or P[:, 1].max() + 900 < z0: continue
+        d = np.full(GX.shape, 1e9)
+        for a, b in zip(P[:-1], P[1:]):
+            dx_, dz_ = b - a; L2 = dx_ * dx_ + dz_ * dz_ + 1e-9
+            t = np.clip(((GX - a[0]) * dx_ + (GZ - a[1]) * dz_) / L2, 0, 1)
+            d = np.minimum(d, np.hypot(GX - (a[0] + t * dx_), GZ - (a[1] + t * dz_)))
+        chan_d = np.minimum(chan_d, d - half)
+    u = np.clip(chan_d / 500.0, 0, 1)
+    keep = np.minimum(keep, u * u * (3 - 2 * u))
+    sd = np.minimum(sd + wander * keep, chan_d)
 
-# local landforms around towns, where the real ground differs from the generic rolling coast (ports_src "terrain"):
-#   ramp  — lower the ground to a gentle rise from the shore (salt flats of Tavira, Asilah's plain, Funchal's
-#           amphitheatre of lower slopes under Madeira's peaks)
-#   scale — soften the hills (the low Algarve coast at Lagos)
-#   steep — raise a steep slope (Porto climbing the Douro's bank)
-#   bump  — a rounded rise (Sines' castle hill);  cliff — a sea-cliff headland (Nazaré's Sítio)
-for p in json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json'))):
+    n1 = fbm(GX / 650, GZ / 650, 5, 3)          # mountains
+    n2 = fbm(GX / 140, GZ / 140, 3, 11)         # local relief
+    n3 = fbm(GX / 300, GZ / 300, 3, 21)         # beach width variety
+    beach = 10 + 16 * n3
+    land = sd >= 0
+    s = np.maximum(sd, 0.0)
+    hgt = -0.6 + np.clip(s / beach, 0, 1) * 2.4                                   # sandy shore up to ~1.8 m
+    hgt += np.clip((s - beach) / 180, 0, 1) ** 1.3 * (10 + 26 * n2)              # rolling hills
+    hgt += np.clip((s - 150) / 700, 0, 1) ** 1.5 * (np.maximum(0, n1 - 0.35) * 380)   # inland mountains
+    hgt = np.where(land, hgt, np.maximum(-14.0, sd * 0.06) - 0.6)
+    # islands: volcanic profile so small islands still rise well above the sea (height from the island's size at
+    # scale 1, so a bigger map doesn't make them proportionally taller)
+    for k, dmax in islands:
+        P, bb, name = polys[k]
+        if not overlaps(bb, x0, z0, x1, z1): continue
+        ins = raster_inside(k, gx0, gz0, step, nx, nz)
+        if not ins.any(): continue
+        d = np.zeros(GX.shape)
+        d[ins] = seg_dist(GX[ins], GZ[ins], np.nonzero(SP == k)[0])
+        hgt += (40 + 1.2 * dmax / SCALE * 1.4) * (d / dmax) ** 1.1 * (0.75 + 0.5 * n2)
+    for lon, lat, r, peak in BUMPS:
+        cx, cz = (lon + 20) * K, -(lat - 36) * K
+        if cx + r < x0 or cx - r > x1 or cz + r < z0 or cz - r > z1: continue
+        kk = np.clip(1 - np.hypot(GX - cx, GZ - cz) / r, 0, 1)
+        hgt += np.where(land, peak * kk ** 1.6, 0)
+    # local landforms around towns, where the real ground differs from the generic rolling coast (ports_src "terrain"):
+    #   ramp  — lower the ground to a gentle rise from the shore;  scale — soften the hills;  steep — raise a steep
+    #   slope;  bump — a rounded rise;  cliff — a sea-cliff headland
+    for _, _, p in PORT_XZ:
+        for op in p.get('terrain', []):
+            cx = (p['lon'] + op.get('dlon', 0.0) + 20) * K; cz = -(p['lat'] + op.get('dlat', 0.0) - 36) * K
+            R = float(op['r'])
+            if cx + R < x0 or cx - R > x1 or cz + R < z0 or cz - R > z1: continue
+            d = np.hypot(GX - cx, GZ - cz)
+            w = np.clip((R - d) / (R * 0.45), 0, 1); w = w * w * (3 - 2 * w)
+            sdl = np.maximum(sd, 0)
+            if op['op'] == 'ramp':
+                target = np.minimum(hgt, 1.6 + sdl * op['slope'] + sdl * sdl * op.get('curve', 0.0))
+            elif op['op'] == 'scale':
+                target = np.where(hgt > 1.6, 1.6 + (hgt - 1.6) * op['k'], hgt)
+            elif op['op'] == 'steep':
+                target = np.maximum(hgt, np.minimum(op['max'], 1.6 + sdl * op['slope']))
+            elif op['op'] == 'bump':
+                kk = np.clip(1 - d / R, 0, 1); target = hgt + op['h'] * kk ** 1.5; w = np.ones_like(w)
+            elif op['op'] == 'cliff':
+                kk = np.clip(1 - d / R, 0, 1) ** 0.6; target = hgt + op['h'] * kk * np.clip(sdl / 6.0, 0, 1); w = np.ones_like(w)
+            hgt = np.where(land, hgt * (1 - w) + target * w, hgt)
+    return sd, hgt, np.clip(sd, -1500, 1500)
+
+
+# ---- pass 1: the coarse grid (60 m) over the whole map, in blocks
+CB = 64
+C_SD = np.zeros((CH, CW), np.float32); C_H = np.zeros((CH, CW), np.float32); C_C = np.zeros((CH, CW), np.float32)
+for j0 in range(0, CH, CB):
+    for i0 in range(0, CW, CB):
+        nz, nx = min(CB, CH - j0), min(CB, CW - i0)
+        sd, h, c = field(X0 + i0 * CCELL, Z0 + j0 * CCELL, CCELL, nx, nz)
+        C_SD[j0:j0 + nz, i0:i0 + nx] = sd; C_H[j0:j0 + nz, i0:i0 + nx] = h; C_C[j0:j0 + nz, i0:i0 + nx] = c
+    print('  coarse rows %d/%d (%.0f s)' % (min(j0 + CB, CH), CH, time.time() - t_start)) if (j0 // CB) % 8 == 0 else None
+C_H16 = C_H.astype('<f2'); C_C16 = C_C.astype('<f2')          # what the game will read
+print('coarse grid done (%.0f s)' % (time.time() - t_start))
+
+# ---- which tiles need the fine grid: any shore within reach, an island, a strait or a town's landform
+need = np.zeros((TH, TW), bool)
+near = (C_SD > -450) & (C_SD < 1150)
+for ty in range(TH):
+    for tx in range(TW):
+        a, b = max(0, ty * 16 - 1), min(CH, ty * 16 + 18); c, d = max(0, tx * 16 - 1), min(CW, tx * 16 + 18)
+        need[ty, tx] = near[a:b, c:d].any()
+def mark(x0, z0, x1, z1):
+    a, b = int((z0 - Z0) // (CELL * TILE)), int((z1 - Z0) // (CELL * TILE)); c, d = int((x0 - X0) // (CELL * TILE)), int((x1 - X0) // (CELL * TILE))
+    need[max(0, a):max(0, min(TH, b + 1)), max(0, c):max(0, min(TW, d + 1))] = True
+for k, dmax in islands:
+    bb = polys[k][1]; mark(bb[0] - 300, bb[1] - 300, bb[2] + 300, bb[3] + 300)
+for P, half in CHANNELS:
+    mark(P[:, 0].min() - half - 300, P[:, 1].min() - half - 300, P[:, 0].max() + half + 300, P[:, 1].max() + half + 300)
+for cx, cz, p in PORT_XZ:
     for op in p.get('terrain', []):
-        cx = (p['lon'] + op.get('dlon', 0.0) + 20) * K; cz = -(p['lat'] + op.get('dlat', 0.0) - 36) * K
-        R = float(op['r']); d = np.hypot(GX - cx, GZ - cz)
-        w = np.clip((R - d) / (R * 0.45), 0, 1); w = w * w * (3 - 2 * w)
-        sdl = np.maximum(sd, 0)
-        if op['op'] == 'ramp':
-            target = np.minimum(hgt, 1.6 + sdl * op['slope'] + sdl * sdl * op.get('curve', 0.0))   # curve: steepening uphill
-        elif op['op'] == 'scale':
-            target = np.where(hgt > 1.6, 1.6 + (hgt - 1.6) * op['k'], hgt)
-        elif op['op'] == 'steep':
-            target = np.maximum(hgt, np.minimum(op['max'], 1.6 + sdl * op['slope']))
-        elif op['op'] == 'bump':
-            k = np.clip(1 - d / R, 0, 1); target = hgt + op['h'] * k ** 1.5; w = np.ones_like(w)
-        elif op['op'] == 'cliff':
-            k = np.clip(1 - d / R, 0, 1) ** 0.6; target = hgt + op['h'] * k * np.clip(sdl / 6.0, 0, 1); w = np.ones_like(w)
-        hgt = np.where(land, hgt * (1 - w) + target * w, hgt)
+        R = float(op['r']); mark(cx - R - 200, cz - R - 200, cx + R + 200, cz + R + 200)
+for lon, lat, r, peak in BUMPS:
+    cx, cz = (lon + 20) * K, -(lat - 36) * K; mark(cx - r, cz - r, cx + r, cz + r)
+index = np.full((TH, TW), -1, np.int32)
+order = list(zip(*np.nonzero(need)))
+for n, (ty, tx) in enumerate(order): index[ty, tx] = n
+print('%d of %d tiles need the fine grid' % (len(order), TW * TH))
 
-hgt = hgt.astype('<f4')
-# channel 2: signed distance to the coastline (m, positive inland) — drives coastal waves and foam
-coast = np.clip(sd, -1500, 1500).astype('<f4')
-os.makedirs(os.path.join(ROOT, 'godot/data'), exist_ok=True)
-_T = np.stack([hgt, coast], axis=-1).astype('<f4')
-_half = _T.shape[0] // 2
-_T[:_half].tofile(os.path.join(ROOT, 'godot/data/terrain.dat'))
-_T[_half:].tofile(os.path.join(ROOT, 'godot/data/terrain_s.dat'))
-json.dump({'width': W, 'height': H, 'cell': CELL, 'x0': X0, 'z0': Z0, 'sea_level': 0.0, 'channels': ['height', 'coast_distance']},
-          open(os.path.join(ROOT, 'godot/data/terrain.json'), 'w'), indent=1)
+
+def coarse_bilinear(fx, fz, A):
+    """The coarse grid A interpolated at fine-cell coordinates (fx, fz) (float arrays)."""
+    cx, cz = fx / CS, fz / CS
+    i, j = np.clip(np.floor(cx).astype(int), 0, CW - 2), np.clip(np.floor(cz).astype(int), 0, CH - 2)
+    tx, tz = cx - i, cz - j
+    a = A[j, i].astype(float); b = A[j, i + 1].astype(float); c = A[j + 1, i].astype(float); d = A[j + 1, i + 1].astype(float)
+    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz
+
+
+# ---- pass 2: the fine tiles, blended into the coarse surface wherever they meet a coarse tile
+FINE = np.zeros((len(order), TILE, TILE, 2), '<f2')
+li = np.arange(TILE)
+for n, (ty, tx) in enumerate(order):
+    sd, h, c = field(X0 + tx * TILE * CELL, Z0 + ty * TILE * CELL, CELL, TILE, TILE)
+    FX, FZ = np.meshgrid(tx * TILE + li, ty * TILE + li)
+    wgt = np.ones((TILE, TILE))
+    ramp = np.clip(li / 8.0, 0, 1)
+    if tx == 0 or index[ty, tx - 1] < 0: wgt = np.minimum(wgt, ramp[None, :])
+    if tx == TW - 1 or index[ty, tx + 1] < 0: wgt = np.minimum(wgt, ramp[::-1][None, :])
+    if ty == 0 or index[ty - 1, tx] < 0: wgt = np.minimum(wgt, ramp[:, None])
+    if ty == TH - 1 or index[ty + 1, tx] < 0: wgt = np.minimum(wgt, ramp[::-1][:, None])
+    for ch, (v, A) in enumerate(((h, C_H16), (c, C_C16))):
+        cb = coarse_bilinear(FX.astype(float), FZ.astype(float), A)
+        FINE[n, :, :, ch] = (cb + (v - cb) * wgt).astype('<f2')
+    if n % 300 == 0: print('  fine tiles %d/%d (%.0f s)' % (n, len(order), time.time() - t_start))
+print('fine tiles done (%.0f s)' % (time.time() - t_start))
+
+# ---- write the terrain
+out_dir = os.path.join(ROOT, 'godot/data')
+for f in os.listdir(out_dir):
+    if (f.startswith('terrain_t') and f.endswith('.dat')) or f in ('terrain.dat', 'terrain_s.dat'):
+        os.remove(os.path.join(out_dir, f))
+np.stack([C_H16, C_C16], -1).tofile(os.path.join(out_dir, 'terrain_c.dat'))
+per_file = MAX_FILE // (TILE * TILE * 4)
+files = []
+for k in range(0, len(order), per_file):
+    name = 'terrain_t%d.dat' % (k // per_file)
+    FINE[k:k + per_file].tofile(os.path.join(out_dir, name)); files.append(name)
+json.dump({'format': 2, 'width': W, 'height': H, 'cell': CELL, 'x0': X0, 'z0': Z0, 'sea_level': 0.0,
+           'tile': TILE, 'coarse': CS, 'coarse_width': CW, 'coarse_height': CH, 'tiles_w': TW, 'tiles_h': TH,
+           'tile_files': files, 'tiles_per_file': per_file, 'map_cell': MAP_CELL,
+           'channels': ['height', 'coast_distance'], 'tiles': index.ravel().tolist()},
+          open(os.path.join(out_dir, 'terrain.json'), 'w'), separators=(',', ':'))
+
+
+def sample(x, z, ch):
+    """Bilinear terrain sample at world positions (arrays), exactly as World._sample does in the game."""
+    fx, fz = (np.asarray(x, float) - X0) / CELL, (np.asarray(z, float) - Z0) / CELL
+    off = (fx < 0) | (fz < 0) | (fx >= W - 1) | (fz >= H - 1)
+    fx, fz = np.clip(fx, 0, W - 1.001), np.clip(fz, 0, H - 1.001)
+    ix, iz = np.floor(fx).astype(int), np.floor(fz).astype(int)
+    tx, tz = fx - ix, fz - iz
+    A = (C_H16, C_C16)[ch]
+    def cell(i, j):
+        t = index[j // TILE, i // TILE]
+        v = coarse_bilinear(i.astype(float), j.astype(float), A)
+        f = t >= 0
+        v[f] = FINE[t[f], j[f] % TILE, i[f] % TILE, ch].astype(float)
+        return v
+    v = (cell(ix, iz) * (1 - tx) + cell(ix + 1, iz) * tx) * (1 - tz) + (cell(ix, iz + 1) * (1 - tx) + cell(ix + 1, iz + 1) * tx) * tz
+    return np.where(off, -20.0 if ch == 0 else 3000.0, v)
+
+
+def hat(x, z): return float(sample(np.array([x]), np.array([z]), 0)[0])
+
 
 # ---- ports: town on land, dock in open water nearby
-def hat(x, z):
-    i, j = int(round((z - Z0) / CELL)), int(round((x - X0) / CELL))
-    if 0 <= i < H and 0 <= j < W: return float(hgt[i, j])
-    return -10.0
-ports = json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json')))
 out = []
-for p in ports:
-    x, z = (p['lon'] + 20) * K, -(p['lat'] - 36) * K
-    # nearest land point for the town
+for x, z, p in PORT_XZ:
     tx, tz = x, z
     if hat(x, z) <= 0.5:
         best = None
         for r in range(6, 600, 6):
-            for a in range(32):
-                px, pz = x + math.cos(a / 32 * math.tau) * r, z + math.sin(a / 32 * math.tau) * r
-                if hat(px, pz) > 0.8: best = (px, pz); break
-            if best: break
+            a = np.arange(32) / 32 * math.tau
+            px, pz = x + np.cos(a) * r, z + np.sin(a) * r
+            ok = np.nonzero(sample(px, pz, 0) > 0.8)[0]
+            if len(ok): best = (px[ok[0]], pz[ok[0]]); break
         if best is None: print("NO LAND near", p["name"], x, z, hat(x, z)); best = (x, z)
         tx, tz = best
-    # dock: nearest point with deep-ish water and open water beyond
     dock = None
+    a = np.arange(48) / 48 * math.tau; ca, sa = np.cos(a), np.sin(a)
     for r in range(20, 700, 8):
-        for a in range(48):
-            ca, sa = math.cos(a / 48 * math.tau), math.sin(a / 48 * math.tau)
-            px, pz = tx + ca * r, tz + sa * r
-            if hat(px, pz) < -2.5 and hat(px + ca * 80, pz + sa * 80) < -3 and hat(px + ca * 160, pz + sa * 160) < -3 \
-               and hat(px - sa * 35, pz + ca * 35) < -1.5 and hat(px + sa * 35, pz - ca * 35) < -1.5:
-                dock = (px + ca * 20, pz + sa * 20); break
-        if dock: break
-    q = {k: p[k] for k in ('id', 'name', 'nation', 'blurb', 'sells', 'demand', 'ships', 'big', 'kind') }
+        px, pz = tx + ca * r, tz + sa * r
+        ok = (sample(px, pz, 0) < -2.5) & (sample(px + ca * 80, pz + sa * 80, 0) < -3) & (sample(px + ca * 160, pz + sa * 160, 0) < -3) \
+             & (sample(px - sa * 35, pz + ca * 35, 0) < -1.5) & (sample(px + sa * 35, pz - ca * 35, 0) < -1.5)
+        k = np.nonzero(ok)[0]
+        if len(k): dock = (px[k[0]] + ca[k[0]] * 20, pz[k[0]] + sa[k[0]] * 20); break
+    if dock is None: print("NO DOCK near", p["name"]); dock = (tx, tz)
+    q = {k: p[k] for k in ('id', 'name', 'nation', 'blurb', 'sells', 'demand', 'ships', 'big', 'kind')}
     if 'radius' in p: q['radius'] = p['radius']
     if 'shuns' in p: q['shuns'] = p['shuns']          # general goods a market won't deal in (tools/data/build_trade.py)
-    q.update(town=[round(tx, 1), round(tz, 1)], dock=[round(dock[0], 1), round(dock[1], 1)])
+    q.update(town=[round(float(tx), 1), round(float(tz), 1)], dock=[round(float(dock[0]), 1), round(float(dock[1]), 1)])
     out.append(q)
 json.dump(out, open(os.path.join(ROOT, 'godot/data/ports.json'), 'w'), indent=1, ensure_ascii=False)
-print('terrain', W, 'x', H, 'range', float(hgt.min()), float(hgt.max()), '| ports', len(out))
+print('ports', len(out), '(%.0f s)' % (time.time() - t_start))
 
-# ---- the chart image for the minimap (one pixel per cell; was built pixel by pixel in game, slow on a big map)
-try:
-    from PIL import Image
-    deep, shallow = np.array([0.16, 0.42, 0.66]), np.array([0.30, 0.66, 0.78])
-    sand, grass, hill = np.array([0.90, 0.83, 0.60]), np.array([0.55, 0.72, 0.42]), np.array([0.62, 0.55, 0.42])
-    hh = hgt.astype(float)[..., None]
-    sea_c = deep + (shallow - deep) * np.clip(1.0 + hh / 10.0, 0, 1)
+# ---- the merchants' routing grid (scripts/merchants.gd: CELL 50 m, open where well out at sea or where the centre and
+# four points 14 m round it are all deeper than 1.6 m), and each open cell's distance from land in cells, capped
+RCELL, OFFING = 50.0, 30
+GW, GH = int(W * CELL / RCELL), int(H * CELL / RCELL)
+route = np.zeros((GH, GW), np.uint8)
+for j0 in range(0, GH, 256):
+    jj, ii = np.mgrid[j0:min(GH, j0 + 256), 0:GW]
+    cx, cz = X0 + (ii + 0.5) * RCELL, Z0 + (jj + 0.5) * RCELL
+    op = -sample(cx, cz, 1) > 36.0
+    shallow = np.zeros(cx.shape, bool)
+    for ox, oz in ((0, 0), (14, 0), (-14, 0), (0, 14), (0, -14)):
+        shallow |= sample(cx + ox, cz + oz, 0) > -1.6
+    route[j0:j0 + cx.shape[0]] = np.where(op | ~shallow, 1, 0)
+# distance from land (4-neighbour, in cells) for the open cells, by repeated dilation
+dist = np.where(route == 0, 0, OFFING).astype(np.uint8)
+frontier = route == 0
+for k in range(1, OFFING):
+    grow = np.zeros_like(frontier)
+    grow[1:] |= frontier[:-1]; grow[:-1] |= frontier[1:]; grow[:, 1:] |= frontier[:, :-1]; grow[:, :-1] |= frontier[:, 1:]
+    new = grow & (dist > k)
+    dist[new] = k
+    frontier = new
+out_route = np.where(route == 0, 255, dist).astype(np.uint8)
+out_route.tofile(os.path.join(out_dir, 'route.dat'))
+# the coarse routing grid for long voyages (Stage 1.34): a 200 m cell is open only if all 16 of its 50 m cells are,
+# so a path from centre to centre of open coarse cells never touches land
+RB = 4
+CGW, CGH = GW // RB, GH // RB
+blk = route[:CGH * RB, :CGW * RB].reshape(CGH, RB, CGW, RB)
+coarse_route = blk.min(axis=(1, 3)).astype(np.uint8)
+coarse_route.tofile(os.path.join(out_dir, 'route_coarse.dat'))
+json.dump({'cell': RCELL, 'width': GW, 'height': GH, 'offing_cap': OFFING, 'coarse_block': RB, 'coarse_width': CGW, 'coarse_height': CGH},
+          open(os.path.join(out_dir, 'route.json'), 'w'))
+print('route grid %d x %d, %.0f%% open (%.0f s)' % (GW, GH, 100 * (route == 1).mean(), time.time() - t_start))
+
+# ---- the chart image for the minimap and the prologue (one pixel per 30 m)
+deep, shallow_c = np.array([0.16, 0.42, 0.66]), np.array([0.30, 0.66, 0.78])
+sand, grass, hill = np.array([0.90, 0.83, 0.60]), np.array([0.55, 0.72, 0.42]), np.array([0.62, 0.55, 0.42])
+MW, MH = int(W * CELL / MAP_CELL), int(H * CELL / MAP_CELL)
+img = np.zeros((MH, MW, 3), np.uint8)
+for j0 in range(0, MH, 256):
+    jj, ii = np.mgrid[j0:min(MH, j0 + 256), 0:MW]
+    hh = sample(X0 + (ii + 0.5) * MAP_CELL, Z0 + (jj + 0.5) * MAP_CELL, 0)[..., None]
+    sea_c = deep + (shallow_c - deep) * np.clip(1.0 + hh / 10.0, 0, 1)
     land_c = grass + (hill - grass) * np.clip(hh / 160.0, 0, 1)
-    img = np.where(hh < -0.5, sea_c, np.where(hh < 2.0, sand, land_c))
-    Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(ROOT, 'godot/assets/textures/world_map.png'))
-except ImportError:
-    print('PIL not found: world_map.png not written')
-
-if os.environ.get('PREVIEW'):
-    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-    plt.figure(figsize=(12, 9)); plt.imshow(np.where(hgt > 0, hgt, -1), cmap='terrain', extent=(X0, X1, Z1, Z0), vmin=-30, vmax=250)
-    for q in out: plt.plot(*q['dock'], 'r.'); plt.plot(*q['town'], 'k.'); plt.text(q['town'][0] + 30, q['town'][1], q['name'], fontsize=7)
-    plt.savefig(os.environ['PREVIEW'], dpi=90, bbox_inches='tight')
+    img[j0:j0 + hh.shape[0]] = (np.where(hh < -0.5, sea_c, np.where(hh < 2.0, sand, land_c)) * 255).astype(np.uint8)
+Image.fromarray(img).save(os.path.join(ROOT, 'godot/assets/textures/world_map.png'))
+sizes = sum(os.path.getsize(os.path.join(out_dir, f)) for f in files + ['terrain_c.dat'])
+print('terrain %d x %d, %.1f MB in %d files, chart %d x %d (%.0f s)' % (W, H, sizes / 1e6, len(files) + 1, MW, MH, time.time() - t_start))

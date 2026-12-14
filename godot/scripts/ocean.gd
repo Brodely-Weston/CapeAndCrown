@@ -13,7 +13,7 @@ func _ready() -> void:
 	custom_aabb = AABB(Vector3(-RADIUS, -20, -RADIUS), Vector3(RADIUS * 2, 40, RADIUS * 2))
 	var m: ShaderMaterial = material_override
 	m.set_shader_parameter("height_map", World.height_texture)
-	m.set_shader_parameter("terrain_rect", World.terrain_rect())
+	m.set_shader_parameter("terrain_rect", World.height_window_rect)   # Stage 1.34: a window round the camera
 	m.set_shader_parameter("ripple_normal", load("res://assets/textures/ocean_normal.png"))
 	m.set_shader_parameter("foam_tex", load("res://assets/textures/foam_noise.png"))
 	m.set_shader_parameter("sea_map", World.sea_texture)
@@ -31,6 +31,8 @@ func set_light(level: float, sky: Color, glint: float) -> void:
 func follow(cam_pos: Vector3, sun_dir: Vector3) -> void:
 	global_position = Vector3(snappedf(cam_pos.x, SNAP), 0.0, snappedf(cam_pos.z, SNAP))
 	var m: ShaderMaterial = material_override
+	if World.update_height_window(Vector2(cam_pos.x, cam_pos.z)):
+		m.set_shader_parameter("terrain_rect", World.height_window_rect)
 	m.set_shader_parameter("wave_time", World.time)
 	m.set_shader_parameter("storm", World.storm)
 	m.set_shader_parameter("sea_wind", World.sea_wind)

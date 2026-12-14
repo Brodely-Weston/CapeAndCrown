@@ -2,11 +2,14 @@
 Stage 1.32: the Mediterranean east of Provence and Algeria, the Adriatic, the Aegean, the Levant and the Black Sea
 (to 42 E) — and, since the map is a rectangle, the land and seas north of them to the map's top edge (the Baltic
 comes along unpeopled, for a later stage).
+Stage 1.34: Africa — south of 27 N the whole continent comes from Natural Earth, down to the Cape (36 S), west to the
+Cape Verde islands (26 W) and east to the Horn, the Red Sea and Madagascar (52 E). Arabia, the Persian Gulf and the
+Caspian's shores inside that frame come along unpeopled, as the Baltic did.
 
     python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
     python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
 
-Coasts east of 6.5 E (south of 46.5 N) and east of 10.9 E (further north) come from Natural Earth's 1:50m land
+Coasts south of 27 N, east of 6.5 E (south of 46.5 N) and east of 10.9 E (further north) come from Natural Earth's 1:50m land
 (public domain), kept in tools/terrain/ne_east.json (only the part this map needs). West of those lines the
 hand-drawn coasts of the earlier stages are kept as they were; the two are joined by polygon union. Corsica,
 Sardinia and Zealand, which lie across the line, now come from Natural Earth too.
@@ -29,7 +32,8 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson'
 
-LON0, LON1, LAT0, LAT1 = -20.0, 42.0, 26.0, 63.0
+LON0, LON1, LAT0, LAT1 = -26.0, 52.0, -36.0, 63.0
+SEAM_AFRICA = 27.0        # Natural Earth everywhere south of this latitude (Stage 1.34)
 SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
 SEAM_NORTH = 10.9         # ...and east of this further north
 SEAM_LAT = 46.5
@@ -59,6 +63,13 @@ ISLANDS = {
     'Rugen': (13.4, 54.45), 'Aland': (19.95, 60.2), 'Brac': (16.6, 43.32), 'Hvar': (16.75, 43.15), 'Krk': (14.6, 45.07),
     'Cres': (14.4, 44.9), 'Lipari': (14.95, 38.48), 'Ischia': (13.9, 40.73), 'Capri': (14.24, 40.55), 'Aegina': (23.5, 37.73),
     'Salamis': (23.47, 37.93), 'Ikaria': (26.15, 37.6), 'Tenedos': (26.0, 39.83), 'Imbros': (25.85, 40.18), 'Samothrace': (25.55, 40.47),
+    # Stage 1.34: Africa
+    'Madagascar': (46.8, -19.0), 'Zanzibar': (39.35, -6.1), 'Pemba': (39.75, -5.15), 'Mafia': (39.7, -7.85),
+    'Grande Comore': (43.33, -11.65), 'Anjouan': (44.42, -12.22), 'Moheli': (43.75, -12.3), 'Mayotte': (45.15, -12.82),
+    'Bioko': (8.7, 3.5), 'Sao Tome': (6.6, 0.25), 'Principe': (7.4, 1.62), 'Annobon': (5.63, -1.43),
+    'Santiago': (-23.62, 15.08), 'Fogo': (-24.38, 14.92), 'Brava': (-24.7, 14.85), 'Maio': (-23.18, 15.2), 'Boa Vista': (-22.8, 16.1),
+    'Sal': (-22.93, 16.72), 'Sao Nicolau': (-24.25, 16.6), 'Sao Vicente': (-24.97, 16.85), 'Santo Antao': (-25.15, 17.05),
+    'Dahlak': (40.1, 15.7), 'Lamu': (40.88, -2.27), 'Pate': (41.05, -2.1), 'Bazaruto': (35.48, -21.68),
 }
 
 
@@ -67,7 +78,7 @@ def refresh():
     print('downloading', NE_URL)
     with urllib.request.urlopen(NE_URL) as r:
         gj = json.load(r)
-    region = box(SEAM_SOUTH - 0.5, LAT0 - 0.5, LON1 + 0.5, LAT1 + 1.0)
+    region = unary_union([box(SEAM_SOUTH - 0.5, LAT0 - 0.5, LON1 + 0.5, LAT1 + 1.0), box(LON0 - 1.0, LAT0 - 1.0, LON1 + 0.5, SEAM_AFRICA + 0.5)])
     out = []
     for f in gj['features']:
         g = shape(f['geometry'])
@@ -109,7 +120,8 @@ def main():
     K = L['K']
     to_ll = lambda x, z: (x / K - 20.0, 36.0 - z / K)
     # the part of the map that Natural Earth draws
-    east = unary_union([box(SEAM_SOUTH, LAT0 - 1, LON1 + 1, SEAM_LAT), box(SEAM_NORTH, SEAM_LAT - 0.001, LON1 + 1, LAT1 + 2)])
+    east = unary_union([box(SEAM_SOUTH, LAT0 - 1, LON1 + 1, SEAM_LAT), box(SEAM_NORTH, SEAM_LAT - 0.001, LON1 + 1, LAT1 + 2),
+                        box(LON0 - 2, LAT0 - 2, LON1 + 1, SEAM_AFRICA)])
     frame = box(LON0 - 1, LAT0 - 1, LON1, LAT1 + 1)
     hand = []
     for p in L['land']:
@@ -152,7 +164,7 @@ def main():
             mainlands.add(name)
         pts = [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]
         out.append({'name': name, 'pts': pts})
-    L2 = {'K': K, 'bounds': {'x0': 0, 'x1': round((LON1 + 20.0) * K), 'z0': L['bounds']['z0'], 'z1': L['bounds']['z1']},
+    L2 = {'K': K, 'bounds': {'x0': round((LON0 + 20.0) * K), 'x1': round((LON1 + 20.0) * K), 'z0': round(-(LAT1 - 36.0) * K), 'z1': round(-(LAT0 - 36.0) * K)},
           'land': out, 'mainlands': sorted(mainlands),
           'channels': [{'name': nm, 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in pts], 'width': w * K}
                        for nm, pts, w in CHANNELS]}

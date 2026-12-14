@@ -19,7 +19,10 @@
    "lead": 1.25,
    "wheat": 1.5,
    "tar": 1.3,
-   "timber": 1.3
+   "timber": 1.3,
+   "gold": 1.4,
+   "ivory": 1.3,
+   "malagueta": 1.35
   },
   "ships": [
    "rowboat",
@@ -90,6 +93,7 @@
    "wax": 1.35,
    "lead": 1.25,
    "dates": 1.2,
+   "gold": 1.3,
    "timber": 1.35,
    "tar": 1.35,
    "iron": 1.3,
@@ -760,6 +764,7 @@
    "sugar": 1.4,
    "alum": 1.4,
    "woad": 1.35,
+   "malagueta": 1.3,
    "fruit": 1.35,
    "coal": 1.3,
    "soap": 1.25,
@@ -1281,6 +1286,9 @@
    "glass": 1.25,
    "pepper": 1.45,
    "sugar": 1.4,
+   "malagueta": 1.4,
+   "gum": 1.25,
+   "ivory": 1.3,
    "alum": 1.4,
    "tin": 1.3,
    "orchil": 1.3,
@@ -1692,6 +1700,7 @@
    "spices": 1.35,
    "cotton": 1.3,
    "wool": 1.35,
+   "gold": 1.3,
    "wheat": 1.5,
    "timber": 1.3,
    "salt": 1.2,
@@ -1889,6 +1898,10 @@
    "mastic": 1.25,
    "incense": 1.3,
    "silver": 1.3,
+   "gold": 1.3,
+   "ivory": 1.3,
+   "gum": 1.25,
+   "ambergris": 1.3,
    "carpets": 1.25,
    "wheat": 1.45,
    "timber": 1.35,
@@ -2721,6 +2734,8 @@
    "silver": 1.4,
    "tin": 1.3,
    "timber": 1.5,
+   "ivory": 1.3,
+   "ambergris": 1.3,
    "iron": 1.4,
    "oil": 1.3,
    "fruit": 1.2
@@ -3192,5 +3207,788 @@
   ],
   "big": false,
   "kind": "village"
+ },
+ {
+  "id": "arguim",
+  "name": "Arguim",
+  "nation": "Portugal",
+  "lon": -16.45,
+  "lat": 20.6,
+  "blurb": "Prince Henry's island fort and trading post on the Saharan coast: gum, gold dust and hides from the caravans.",
+  "sells": [
+   "gum",
+   "gold",
+   "leather"
+  ],
+  "demand": {
+   "wheat": 1.5,
+   "cloth": 1.4,
+   "linen": 1.3,
+   "silver": 1.25,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "ribeira_grande",
+  "name": "Ribeira Grande",
+  "nation": "Portugal",
+  "lon": -23.61,
+  "lat": 14.92,
+  "blurb": "The Portuguese town of the Cape Verde islands, on Santiago: salt, cotton cloth and hides, and every Guinea ship waters here.",
+  "sells": [
+   "cotton",
+   "salt",
+   "leather"
+  ],
+  "demand": {
+   "wheat": 1.5,
+   "wine": 1.4,
+   "iron": 1.3,
+   "cloth": 1.3,
+   "linen": 1.25,
+   "oil": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "elmina",
+  "name": "São Jorge da Mina",
+  "nation": "Portugal",
+  "lon": -1.35,
+  "lat": 5.08,
+  "blurb": "The great castle of the Gold Coast, built in 1482: the gold of the Akan comes down to be traded for brass, cloth and beads.",
+  "sells": [
+   "gold"
+  ],
+  "demand": {
+   "copper": 1.6,
+   "linen": 1.45,
+   "cloth": 1.45,
+   "glass": 1.3,
+   "wine": 1.3,
+   "wheat": 1.4,
+   "iron": 1.3,
+   "cotton": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "sao_tome",
+  "name": "São Tomé",
+  "nation": "Portugal",
+  "lon": 6.73,
+  "lat": 0.34,
+  "blurb": "An island colony under the equator since 1493: sugar cane on the slopes, and the depot for the trade of Benin and Kongo.",
+  "sells": [
+   "sugar"
+  ],
+  "demand": {
+   "wheat": 1.55,
+   "wine": 1.45,
+   "oil": 1.35,
+   "cloth": 1.3,
+   "iron": 1.35,
+   "linen": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "lightCaravel",
+   "barinel",
+   "caravelaRedonda"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "bezeguiche",
+  "name": "Bezeguiche",
+  "nation": "Jolof",
+  "lon": -17.4,
+  "lat": 14.67,
+  "blurb": "The bay behind Cape Verde, where the ships anchor off Gorée to trade with the Wolof of the Jolof kingdom.",
+  "sells": [
+   "leather",
+   "cotton"
+  ],
+  "demand": {
+   "iron": 1.4,
+   "cloth": 1.35,
+   "glass": 1.3,
+   "copper": 1.25
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "niumi",
+  "name": "Niumi",
+  "nation": "Mali",
+  "lon": -16.55,
+  "lat": 13.45,
+  "blurb": "A Mandinka kingdom at the mouth of the Gambia, under the old empire of Mali: gold, ivory and wax come down the river.",
+  "sells": [
+   "ivory",
+   "wax"
+  ],
+  "demand": {
+   "iron": 1.35,
+   "glass": 1.3,
+   "cloth": 1.3,
+   "salt": 1.4
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "serra_leoa",
+  "name": "Serra Leoa",
+  "nation": "Sapes",
+  "lon": -13.22,
+  "lat": 8.48,
+  "blurb": "The lion mountains and their sheltered estuary, a watering place for the Guinea ships; the Sapes carve fine ivory.",
+  "sells": [
+   "ivory",
+   "wax"
+  ],
+  "demand": {
+   "iron": 1.4,
+   "cloth": 1.3,
+   "salt": 1.35,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "rio_cestos",
+  "name": "Rio dos Cestos",
+  "nation": "Kru",
+  "lon": -9.58,
+  "lat": 5.45,
+  "blurb": "The Grain Coast, named for the malagueta pepper (grains of paradise) the Kru bring out to the ships in their canoes.",
+  "sells": [
+   "malagueta"
+  ],
+  "demand": {
+   "iron": 1.35,
+   "glass": 1.3,
+   "cloth": 1.3,
+   "salt": 1.35
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "gwato",
+  "name": "Gwato",
+  "nation": "Benin",
+  "lon": 5.18,
+  "lat": 5.85,
+  "blurb": "The landing for the great city of Benin, whose Oba trades ivory, pepper and cloth for brass, coral and linen.",
+  "sells": [
+   "ivory",
+   "malagueta",
+   "cotton"
+  ],
+  "demand": {
+   "copper": 1.6,
+   "coral": 1.5,
+   "cloth": 1.35,
+   "linen": 1.3,
+   "glass": 1.3
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 220,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "mpinda",
+  "name": "Mpinda",
+  "nation": "Kongo",
+  "lon": 12.35,
+  "lat": -6.07,
+  "blurb": "The port of Soyo at the mouth of the Congo, for the Christian kingdom of Kongo: ivory, copper and raffia cloth.",
+  "sells": [
+   "ivory",
+   "copper"
+  ],
+  "demand": {
+   "linen": 1.45,
+   "cloth": 1.4,
+   "glass": 1.35,
+   "iron": 1.3,
+   "wine": 1.3,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 220,
+    "slope": 0.012
+   }
+  ]
+ },
+ {
+  "id": "sao_bras",
+  "name": "Angra de São Brás",
+  "nation": "Khoikhoi",
+  "lon": 22.14,
+  "lat": -34.18,
+  "blurb": "The watering bay beyond the Cape where Dias landed in 1488; Khoikhoi herders trade cattle for iron and copper.",
+  "sells": [
+   "leather"
+  ],
+  "demand": {
+   "iron": 1.4,
+   "copper": 1.45
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "sofala",
+  "name": "Sofala",
+  "nation": "Kilwa",
+  "lon": 34.73,
+  "lat": -20.15,
+  "blurb": "The southernmost Swahili town, where the gold of the Monomotapa's lands comes down to the coast.",
+  "sells": [
+   "gold",
+   "ivory"
+  ],
+  "demand": {
+   "calico": 1.6,
+   "glass": 1.35,
+   "silk": 1.2,
+   "wheat": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "mtepe",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "mozambique",
+  "name": "Mozambique",
+  "nation": "Kilwa",
+  "lon": 40.74,
+  "lat": -15.03,
+  "blurb": "A coral island town under a sheikh subject to Kilwa, where da Gama first met the Swahili in 1498.",
+  "sells": [
+   "ambergris",
+   "fish"
+  ],
+  "demand": {
+   "calico": 1.45,
+   "glass": 1.25,
+   "wheat": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "mtepe",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "kilwa",
+  "name": "Kilwa",
+  "nation": "Kilwa",
+  "lon": 39.51,
+  "lat": -8.96,
+  "blurb": "Kilwa Kisiwani, greatest of the Swahili towns, mistress of the Sofala gold trade. Da Gama made its sultan pay tribute this July.",
+  "sells": [
+   "gold",
+   "ambergris"
+  ],
+  "demand": {
+   "calico": 1.55,
+   "silk": 1.3,
+   "glass": 1.3,
+   "carpets": 1.2,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "mtepe",
+   "sambuk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "zanzibar",
+  "name": "Zanzibar",
+  "nation": "Swahili",
+  "lon": 39.19,
+  "lat": -6.16,
+  "blurb": "An island town of fruit and rice, under its own king, trading with Kilwa, Mombasa and Arabia.",
+  "sells": [
+   "fruit",
+   "ambergris"
+  ],
+  "demand": {
+   "calico": 1.45,
+   "iron": 1.3,
+   "glass": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "mtepe",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "mombasa",
+  "name": "Mombasa",
+  "nation": "Mombasa",
+  "lon": 39.67,
+  "lat": -4.06,
+  "blurb": "A proud, rich island city of stone houses, no friend to the Portuguese since da Gama's first visit.",
+  "sells": [
+   "ivory",
+   "wax"
+  ],
+  "demand": {
+   "calico": 1.5,
+   "silk": 1.3,
+   "glass": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "mtepe",
+   "sambuk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "malindi",
+  "name": "Malindi",
+  "nation": "Malindi",
+  "lon": 40.12,
+  "lat": -3.22,
+  "blurb": "Mombasa's rival and Portugal's friend: here in 1498 da Gama found the pilot who took him to India.",
+  "sells": [
+   "ivory",
+   "ambergris"
+  ],
+  "demand": {
+   "calico": 1.5,
+   "glass": 1.3,
+   "copper": 1.3,
+   "silk": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "mtepe",
+   "sambuk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "pate",
+  "name": "Pate",
+  "nation": "Swahili",
+  "lon": 41.08,
+  "lat": -2.1,
+  "blurb": "The chief town of the Lamu islands, shipping mangrove poles and ivory to Arabia.",
+  "sells": [
+   "timber",
+   "ivory"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "iron": 1.3,
+   "dates": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "mtepe",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "barawa",
+  "name": "Barawa",
+  "nation": "Swahili",
+  "lon": 44.06,
+  "lat": 1.11,
+  "blurb": "A small independent town of the Benadir coast, between the desert and the sea.",
+  "sells": [
+   "leather",
+   "ambergris"
+  ],
+  "demand": {
+   "calico": 1.35,
+   "iron": 1.3,
+   "dates": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "mtepe"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "mogadishu",
+  "name": "Mogadishu",
+  "nation": "Mogadishu",
+  "lon": 45.34,
+  "lat": 2.04,
+  "blurb": "The great city of the Benadir coast, famous for its woven cloth, which it ships to Egypt and Arabia.",
+  "sells": [
+   "calico",
+   "ivory"
+  ],
+  "demand": {
+   "silk": 1.3,
+   "glass": 1.25,
+   "copper": 1.3,
+   "iron": 1.3,
+   "dates": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "mtepe",
+   "sambuk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "berbera",
+  "name": "Berbera",
+  "nation": "Adal",
+  "lon": 45.01,
+  "lat": 10.44,
+  "blurb": "A seasonal market town on the Gulf of Aden: myrrh, frankincense and hides for the ships from Aden.",
+  "sells": [
+   "incense",
+   "leather"
+  ],
+  "demand": {
+   "calico": 1.35,
+   "dates": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "zeila",
+  "name": "Zeila",
+  "nation": "Adal",
+  "lon": 43.47,
+  "lat": 11.35,
+  "blurb": "The port of the Adal sultanate, through which the trade of the Ethiopian highlands passes.",
+  "sells": [
+   "incense",
+   "ivory"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "iron": 1.35,
+   "glass": 1.2,
+   "spices": 1.2,
+   "silk": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "aden",
+  "name": "Aden",
+  "nation": "Tahirid",
+  "lon": 45.03,
+  "lat": 12.78,
+  "blurb": "The Tahirid sultans' fortress port in its volcano, gateway of the Red Sea: Indian cloth and spices change ships here.",
+  "sells": [
+   "spices",
+   "calico"
+  ],
+  "demand": {
+   "gold": 1.45,
+   "ivory": 1.35,
+   "coral": 1.4,
+   "copper": 1.4,
+   "ambergris": 1.3,
+   "silver": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk",
+   "naveLatina"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "steep",
+    "r": 150,
+    "slope": 0.3,
+    "max": 60
+   }
+  ],
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "mocha",
+  "name": "Mocha",
+  "nation": "Tahirid",
+  "lon": 43.25,
+  "lat": 13.32,
+  "blurb": "A small Yemeni town by the strait of Bab-el-Mandeb.",
+  "sells": [
+   "incense"
+  ],
+  "demand": {
+   "calico": 1.3,
+   "iron": 1.3,
+   "timber": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "massawa",
+  "name": "Massawa",
+  "nation": "Ethiopia",
+  "lon": 39.45,
+  "lat": 15.61,
+  "blurb": "Ethiopia's door to the sea, an island harbour under the Bahr Negash: gold and ivory from the highlands.",
+  "sells": [
+   "gold",
+   "ivory"
+  ],
+  "demand": {
+   "calico": 1.45,
+   "silk": 1.3,
+   "iron": 1.35,
+   "glass": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "suakin",
+  "name": "Suakin",
+  "nation": "Mamluk",
+  "lon": 37.33,
+  "lat": 19.1,
+  "blurb": "A coral-built island town under the Mamluk sultan's protection: gold, ivory and gum from the Sudan.",
+  "sells": [
+   "gum",
+   "gold"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "spices": 1.2,
+   "iron": 1.3,
+   "wheat": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk",
+   "naveLatina"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "jeddah",
+  "name": "Jeddah",
+  "nation": "Mamluk",
+  "lon": 39.17,
+  "lat": 21.49,
+  "blurb": "The port of Mecca, under a Mamluk governor: the spices of the Indies pass through on their way to Cairo.",
+  "sells": [
+   "spices",
+   "incense"
+  ],
+  "demand": {
+   "wheat": 1.5,
+   "timber": 1.4,
+   "gold": 1.3,
+   "coral": 1.3,
+   "ivory": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "sambuk",
+   "naveLatina"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "suez",
+  "name": "Suez",
+  "nation": "Mamluk",
+  "lon": 32.55,
+  "lat": 29.97,
+  "blurb": "The head of the Red Sea, three days' march from Cairo, where the Mamluks build their Red Sea ships.",
+  "sells": [
+   "spices"
+  ],
+  "demand": {
+   "timber": 1.5,
+   "iron": 1.35,
+   "tar": 1.3,
+   "wheat": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk",
+   "naveLatina"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  }
 ]

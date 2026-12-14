@@ -31,7 +31,7 @@ signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 signal visual_reset(uid: int)                   # a ship changed hands: draw her afresh (her colours, her crew)
 
-const FLEET_COUNT := 70          # Stage 1.22: the North added; Stage 1.32: the Mediterranean east
+const FLEET_COUNT := 80          # Stage 1.22: the North added; Stage 1.32: the Mediterranean east; Stage 1.34: Africa
 const CELL := 50.0                 # sea routing grid (m)
 const WORLD_SCALE := 2.5           # Stage 1.19: distances between ports grew 2.5x (route lengths below scale with it)
 const ARRIVE := 30.0
@@ -75,6 +75,17 @@ const KINDS := {
 		"goods": ["alum", "mastic", "silk", "wool", "coral", "wheat", "spices", "cloth"], "dist": [1000.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE]},
 	"ragusan":  {"name": "Ragusan carrack", "weight": 5, "ships": ["carraque", "marciliana"], "size": [1, 2], "nations": ["Ragusa"],
 		"goods": ["silver", "salt", "cloth", "wheat", "leather", "wax", "spices"], "dist": [600.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
+	# Africa (Stage 1.34). The kinds above never go there (see _african); "guinea_run" joins the Guinea coast to
+	# Portugal and the Atlantic islands, "indian" is the Swahili coast, the Horn and the Red Sea.
+	"guinea":   {"name": "Guinea caravel", "weight": 9, "ships": ["lightCaravel", "caravelaRedonda", "caravelaRedonda"], "size": [1, 2],
+		"nations": ["Portugal"], "goods": ["gold", "malagueta", "ivory", "sugar", "gum", "cotton", "copper", "linen", "cloth", "wheat", "glass", "wine"],
+		"dist": [800.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE], "region": "guinea_run"},
+	"swahili":  {"name": "Swahili coaster", "weight": 14, "ships": ["mtepe", "mtepe", "sambuk"], "size": [1, 1],
+		"goods": ["ivory", "gold", "calico", "ambergris", "timber", "fruit", "wax", "leather", "incense", "dates"],
+		"dist": [150.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE], "region": "indian"},
+	"redsea":   {"name": "Red Sea trader", "weight": 10, "ships": ["sambuk", "sambuk", "naveLatina"], "size": [1, 2],
+		"goods": ["spices", "calico", "incense", "gold", "ivory", "wheat", "gum", "timber", "coral", "copper"],
+		"dist": [600.0 * WORLD_SCALE, 10000.0 * WORLD_SCALE], "region": "indian"},
 }
 ## Budget table: a trading fleet's wallet (ducats) per ship at the outset, [low, high]. Profits are kept up to
 ## WALLET_CAP times the high figure (the rest is sent home to the owners); a fleet that has lost most of its money
@@ -85,6 +96,7 @@ const BUDGETS := {
 	"northsea": [800.0, 3000.0], "hanse": [5000.0, 14000.0], "wine": [5000.0, 15000.0],
 	"aegean": [600.0, 2500.0], "levant": [8000.0, 22000.0], "blacksea": [3000.0, 9000.0], "venetian": [15000.0, 40000.0],
 	"genoese": [10000.0, 28000.0], "ragusan": [5000.0, 14000.0],
+	"guinea": [5000.0, 16000.0], "swahili": [600.0, 2500.0], "redsea": [4000.0, 12000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -102,7 +114,7 @@ const MAX_OFFING_DETOUR := 1.7    # ...and the route is at most this much longer
 const MERCHANT_GUNNERY := 0.5    # how much a merchantman's guns count in a pirate's reckoning (thin crews)
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
-	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5}
+	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4}
 
 const PIRATE_COUNT := 20         # Stage 1.32: the Mediterranean east
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -167,7 +179,12 @@ const BACKUP_RESET := 900.0       # quiet seconds after which a new alarm may dr
 const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile": "Castilian", "Aragon": "Aragonese", "Morocco": "Moroccan", "Tlemcen": "Zayyanid",
 	"England": "English", "Scotland": "Scottish", "Netherlands": "Netherlandish", "France": "French", "Hanse": "Hanseatic", "Denmark": "Danish",
 	"Venice": "Venetian", "Genoa": "Genoese", "Florence": "Florentine", "Papal States": "Papal", "Ragusa": "Ragusan", "Ottoman": "Ottoman",
-	"Hospitallers": "Hospitaller", "Mamluk": "Mamluk", "Hafsid": "Hafsid"}
+	"Hospitallers": "Hospitaller", "Mamluk": "Mamluk", "Hafsid": "Hafsid",
+	"Kilwa": "Kilwan", "Mombasa": "Mombasan", "Malindi": "Malindian", "Swahili": "Swahili", "Mogadishu": "Benadir", "Adal": "Adali",
+	"Tahirid": "Tahirid", "Ethiopia": "Ethiopian", "Jolof": "Wolof", "Mali": "Mandinka", "Benin": "Edo", "Kongo": "Kongo",
+	"Sapes": "Sapi", "Kru": "Kru", "Khoikhoi": "Khoikhoi"}
+const DHOWS := {"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
+	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
 ## Stage 1.24: nations with their own ship types sail them in place of the Iberian ones (merchantmen, patrols and
 ## harbour reinforcements). [trade, war] replacement for each Iberian type.
 const LOCAL_SHIPS := {
@@ -215,6 +232,8 @@ const LOCAL_SHIPS := {
 		"caravelaRedonda": ["naveLatina", "galiot"], "nau": ["carraque", "galley"], "fusta": ["fusta", "galiot"], "galley": ["tarida", "galley"]},
 	"Hafsid": {"barinel": ["feluca", "bergantim"], "lightCaravel": ["naveLatina", "fusta"], "caravelaRedonda": ["naveLatina", "galiot"],
 		"nau": ["carraque", "galiot"], "fusta": ["fusta", "galiot"], "galley": ["galiot", "galley"], "bergantim": ["feluca", "bergantim"]},
+	# Stage 1.34: the Swahili towns, the Horn and Arabia sail dhows (patrols and harbour reinforcements too)
+	"Kilwa": DHOWS, "Mombasa": DHOWS, "Malindi": DHOWS, "Swahili": DHOWS, "Mogadishu": DHOWS, "Adal": DHOWS, "Tahirid": DHOWS, "Ethiopia": DHOWS,
 }
 
 
@@ -1400,6 +1419,7 @@ func _kind_pairs(K: Dictionary) -> Array:
 	for a in World.ports:
 		if K.get("capitals", false) and a.get("kind", "") != "capital": continue
 		if K.has("region") and not _in_region(a, K.region): continue
+		if not K.has("region") and _african(a) != "": continue
 		if K.has("nations") and not (a.nation in K.nations): continue
 		var focus := false
 		for g in a.sells:
@@ -1408,6 +1428,8 @@ func _kind_pairs(K: Dictionary) -> Array:
 			if b.id == a.id: continue
 			if K.get("capitals", false) and b.get("kind", "") != "capital": continue
 			if K.has("region") and not _in_region(b, K.region): continue
+			if not K.has("region") and _african(b) != "": continue
+			if K.get("region", "") == "guinea_run" and _african(a) == "" and _african(b) == "": continue
 			var d := Vector2(a.dock[0], a.dock[1]).distance_to(Vector2(b.dock[0], b.dock[1]))
 			if d < float(K.dist[0]) or d > float(K.dist[1]): continue
 			out.append([a, b, focus])
@@ -1447,6 +1469,20 @@ func _build_grid() -> void:
 	var r := World.terrain_rect()
 	_gw = int(r.z / CELL)
 	_gh = int(r.w / CELL)
+	# Stage 1.34: worked out with the terrain (tools/terrain/build_terrain.py, the same rule as below): one byte a cell,
+	# 255 = blocked, else cells from land (capped). Building it here took seconds on the bigger map.
+	if FileAccess.file_exists("res://data/route.json"):
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/route.json"))
+		if int(meta.width) == _gw and int(meta.height) == _gh and is_equal_approx(float(meta.cell), CELL):
+			var raw := FileAccess.get_file_as_bytes("res://data/route.dat")
+			_grid.resize(_gw * _gh)
+			_coast.resize(_gw * _gh)
+			for k in _gw * _gh:
+				var v := raw[k]
+				_grid[k] = 0 if v == 255 else 1
+				_coast[k] = 0.0 if v == 255 else float(v)
+			return
+		push_warning("route.dat does not match the terrain: building the routing grid here")
 	_grid.resize(_gw * _gh)
 	for j in _gh:
 		for i in _gw:
@@ -1655,6 +1691,12 @@ func _make_astar(offing: float) -> AStarGrid2D:
 func _astar_native(start: Vector2i, goal: Vector2i, offing: float) -> Array:
 	if offing > 0.0 and absf(offing - OFFING_WEIGHT) > 0.001:
 		return _astar_impl(start, goal, offing)
+	# Stage 1.34: long voyages (down the African coasts, round the Cape) are found on the coarse grid first -- a full
+	# search of the 50 m grid took a third of a second -- and joined to the ports by short searches at 50 m
+	if offing == 0.0 and maxi(absi(start.x - goal.x), absi(start.y - goal.y)) > LONG_ROUTE_CELLS:
+		var lr := _astar_long(start, goal)
+		if not lr.is_empty():
+			return lr
 	var ag: AStarGrid2D
 	if offing > 0.0:
 		if _ag_off == null: _ag_off = _make_astar(OFFING_WEIGHT)
@@ -1665,6 +1707,83 @@ func _astar_native(start: Vector2i, goal: Vector2i, offing: float) -> Array:
 	if not ag.is_in_boundsv(start) or not ag.is_in_boundsv(goal) or ag.is_point_solid(start) or ag.is_point_solid(goal):
 		return []
 	return Array(ag.get_id_path(start, goal))
+
+
+const LONG_ROUTE_CELLS := 240      # routes longer than this (50 m cells, ~12 km) use the coarse grid
+var _cg := PackedByteArray()       # coarse routing grid (data/route_coarse.dat): 1 = every 50 m cell in it is open
+var _cgw := 0
+var _cgh := 0
+var _cblock := 4
+var _agc: AStarGrid2D
+
+
+func _load_coarse_route() -> bool:
+	if not _cg.is_empty():
+		return true
+	if not FileAccess.file_exists("res://data/route_coarse.dat"):
+		return false
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/route.json"))
+	if not meta.has("coarse_width") or int(meta.width) != _gw or int(meta.height) != _gh:
+		return false
+	_cgw = int(meta.coarse_width)
+	_cgh = int(meta.coarse_height)
+	_cblock = int(meta.coarse_block)
+	_cg = FileAccess.get_file_as_bytes("res://data/route_coarse.dat")
+	_agc = AStarGrid2D.new()
+	_agc.region = Rect2i(0, 0, _cgw, _cgh)
+	_agc.cell_size = Vector2(1, 1)
+	_agc.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_agc.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_agc.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_agc.update()
+	for j in _cgh:
+		for i in _cgw:
+			if _cg[j * _cgw + i] != 1:
+				_agc.set_point_solid(Vector2i(i, j), true)
+	return true
+
+
+## The nearest open coarse cell to a 50 m cell (searching outward a few rings), or (-1, -1).
+func _coarse_open_near(c: Vector2i) -> Vector2i:
+	var cc := Vector2i(c.x / _cblock, c.y / _cblock)
+	for r in range(0, 6):
+		var best := Vector2i(-1, -1)
+		var bd := INF
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r: continue
+				var q := cc + Vector2i(dx, dy)
+				if q.x < 0 or q.y < 0 or q.x >= _cgw or q.y >= _cgh or _cg[q.y * _cgw + q.x] != 1: continue
+				var d := Vector2(q * _cblock).distance_squared_to(Vector2(c))
+				if d < bd:
+					bd = d
+					best = q
+		if best.x >= 0:
+			return best
+	return Vector2i(-1, -1)
+
+
+func _astar_long(start: Vector2i, goal: Vector2i) -> Array:
+	if not _load_coarse_route():
+		return []
+	if _ag == null: _ag = _make_astar(0.0)
+	var cs := _coarse_open_near(start)
+	var ce := _coarse_open_near(goal)
+	if cs.x < 0 or ce.x < 0:
+		return []
+	var mid := _agc.get_id_path(cs, ce)
+	if mid.is_empty():
+		return []                      # (a strait narrower than the coarse grid: the caller searches at 50 m)
+	var half := Vector2i(_cblock / 2, _cblock / 2)
+	var head := Array(_ag.get_id_path(start, cs * _cblock + half))
+	var tail := Array(_ag.get_id_path(ce * _cblock + half, goal))
+	if head.is_empty() or tail.is_empty():
+		return []
+	var out := head
+	for k in range(1, mid.size() - 1):
+		out.append(mid[k] * _cblock + half)
+	out.append_array(tail)
+	return out
 
 
 func _astar_impl(start: Vector2i, goal: Vector2i, offing := 0.0) -> Array:
@@ -2673,11 +2792,26 @@ func _focus() -> Vector2:
 func _in_region(p: Dictionary, region: String) -> bool:
 	var lat := World.latitude(float(p.dock[1]))
 	var east := World.longitude(float(p.dock[0])) >= 6.5
+	var af := _african(p)
 	match region:
 		"north": return lat > 46.5
-		"east": return lat <= 46.5 and east
-		"west": return lat <= 46.5 and not east
-	return lat <= 46.5
+		"east": return lat <= 46.5 and east and af == ""
+		"west": return lat <= 46.5 and not east and af == ""
+		"guinea_run": return af == "guinea" or (af == "" and lat <= 46.5 and not east)
+		"indian", "guinea": return af == region
+	return lat <= 46.5 and af == ""
+
+
+## Stage 1.34: which African waters a port lies on: "guinea" (the Atlantic coast and islands south of the Canaries, round
+## to the Cape), "indian" (the Swahili coast, the Horn, Arabia and the Red Sea up to Suez), or "" (not Africa's).
+func _african(p: Dictionary) -> String:
+	var lat := World.latitude(float(p.dock[1]))
+	var lon := World.longitude(float(p.dock[0]))
+	if (lat < 30.5 and lon >= 32.0) or (lat < 27.5 and lon >= 25.0):
+		return "indian"
+	if lat < 27.5:
+		return "guinea"
+	return ""
 
 
 # ------------------------------------------------------------------ the player's own ships (Stage 1.31)

@@ -534,4 +534,40 @@ tools/            content generators (Blender model script, terrain builder)
     (`LOCAL_SHIPS` in `scripts/merchants.gd`): Venice's merchant convoys are now great galleys, Ragusa sends marcilianas,
     the Ottomans caramoussals and caiques, Egypt djerms; corsairs also hunt in pairs of feluccas. Left out on purpose
     as later than 1502: the galleass (1571), the xebec, the polacre and the tartane.
+  - **1.34 — Africa (world chunk 2), and a terrain that scales:** the map now runs from 26 W to 52 E and from 63 N
+    to 36 S: the whole of Africa, the Red Sea, the Gulf of Aden, Madagascar and the Cape Verde islands (Natural Earth
+    coasts south of 27 N; Arabia, the Persian Gulf's mouth and the Caspian's western shore come along unpeopled).
+    **28 new ports** (`tools/data/africa_ports.py`): the Portuguese forts of Arguim, Ribeira Grande (Cape Verde), São
+    Jorge da Mina and São Tomé; landings of the Jolof (Bezeguiche), the Mandinka of Niumi, the Sapes of Serra Leoa, the
+    Kru of the Grain Coast, Benin (Gwato), Kongo (Mpinda) and the Khoikhoi (São Brás); the Swahili towns (Sofala,
+    Mozambique, Kilwa, Zanzibar, Mombasa, Malindi, Pate, Barawa, Mogadishu); Zeila and Berbera (Adal), Aden and Mocha
+    (Tahirid), Massawa (Ethiopia), and Suakin, Jeddah and Suez (Mamluk). The West African kingdoms kept no sea-going
+    ships, so their landings are villages (no patrols, no fleets fitted out there). Six new goods: gold, ivory,
+    grains of paradise, gum arabic, ambergris and cotton cloth. Two new ships: the **sambuk** (the Arab dhow) and the
+    **mtepe** (the Swahili sewn boat), sailed by the Swahili, Horn and Arabian nations. New traffic: Portuguese Guinea
+    caravels (Lisbon and the islands to the Guinea forts), Swahili coasters and Red Sea traders; the older kinds stay
+    out of African waters. Winds: the north-east and south-east trades, the doldrums, the Gulf of Guinea's onshore
+    breeze, the westerlies below the Cape, the Red Sea's northerlies and the **monsoon** (north-east November–March,
+    south-west May–September; the game opens on 1 March 1502). Currents: the Canary, Guinea, Benguela and South
+    Equatorial currents, the Mozambique Channel, the **Agulhas** (1.8 kn) and the East African and Somali currents.
+    The flags drawn for the Swahili towns, Adal, Tahirid Aden and Ethiopia are **placeholder banners** of our own;
+    nations with no flag yet (the West African peoples) fly none. West African towns are thatched placeholders.
+    **Terrain format 2** (`tools/terrain/build_terrain.py`): the 15 m grid is kept only in 64 x 64 tiles along the
+    coasts (1,498 of 4,758 tiles) over a 60 m grid for the open sea and the far inland, so the world can grow without
+    one enormous raster (29 MB for this map; the old format would have been 155 MB). The game samples it exactly as
+    the builder does; the ocean shader gets a 15 km window round the camera, rebuilt as you sail. The builder is
+    15 times faster (a k-d tree for the coast distances), and also writes the merchants' routing grid (`route.dat`, so
+    the game no longer builds it at startup) and a 200 m grid on which long voyages are planned first. The sea map is
+    float16, in two files. Test: `tests/africa_routes_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
+
+## Design notes (decided, not built yet)
+- **Time advances with the story.** The game stays set in 1502 while the world's regions are built; later the date
+  moves forward with story progress (not with days at sea), and ports, nations and borders are revisited then to
+  follow history (e.g. Portuguese Sofala 1505, Mozambique 1507, Hormuz 1507, Goa 1510, Malacca 1511; the Ottoman
+  conquest of Egypt 1517; the Hospitallers to Malta 1530).
+- **Ship types follow the date.** New designs appear as the story reaches their era (the galleass after 1571, the
+  xebec, the fluyt, frigates and ships of the line in the 1600s–1700s, ...). Designs that are superseded leave the
+  ordinary shipyards and grow rarer at sea, but stay buildable in a **player-owned shipyard**, so a player can keep
+  sailing the old ships they like.
+- The aim is every sailing-ship type up to the coming of steam (early 1800s), available as the story's clock allows.

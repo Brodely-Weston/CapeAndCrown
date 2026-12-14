@@ -382,7 +382,7 @@ func _process(_delta: float) -> void:
 
 
 # ---------------------------------------------------------------- drawing
-## The chart: drawn by tools/terrain/build_terrain.py (one pixel per terrain cell), loaded once and kept.
+## The chart: drawn by tools/terrain/build_terrain.py (one pixel per World.map_cell metres), loaded once and kept.
 static var _chart: Texture2D
 func _build_map_texture() -> void:
 	if _chart == null:
@@ -392,9 +392,9 @@ func _build_map_texture() -> void:
 
 func _draw_minimap() -> void:
 	var s := _minimap.size
-	var span := MINIMAP_SPAN / World.cell
-	var cx := (ship.position.x - World.x0) / World.cell
-	var cz := (ship.position.z - World.z0) / World.cell
+	var span := MINIMAP_SPAN / World.map_cell
+	var cx := (ship.position.x - World.x0) / World.map_cell
+	var cz := (ship.position.z - World.z0) / World.map_cell
 	_minimap.draw_rect(Rect2(Vector2.ZERO, s), Color(0.16, 0.42, 0.66))
 	_minimap.draw_texture_rect_region(_map_tex, Rect2(Vector2.ZERO, s), Rect2(cx - span / 2, cz - span / 2, span, span))
 	var to_px := func(x: float, z: float) -> Vector2:
@@ -414,7 +414,9 @@ func _draw_minimap() -> void:
 				"France": Color(0.55, 0.65, 1.0), "Hanse": Color(0.9, 0.9, 0.75), "Denmark": Color(1.0, 0.55, 0.55),
 				"Venice": Color(1.0, 0.82, 0.35), "Genoa": Color(0.95, 0.95, 0.95), "Florence": Color(1.0, 0.7, 0.7), "Papal States": Color(1.0, 0.95, 0.6),
 				"Ragusa": Color(0.85, 0.85, 1.0), "Ottoman": Color(0.5, 0.85, 0.55), "Hospitallers": Color(1.0, 0.6, 0.5), "Mamluk": Color(0.95, 0.85, 0.4),
-				"Hafsid": Color(0.75, 0.9, 0.75)}.get(fl.nation, Color(1.0, 0.45, 0.4))
+				"Hafsid": Color(0.75, 0.9, 0.75), "Kilwa": Color(0.95, 0.5, 0.75), "Mombasa": Color(0.85, 0.4, 0.4), "Malindi": Color(0.5, 0.9, 0.9),
+				"Swahili": Color(0.9, 0.75, 0.95), "Mogadishu": Color(0.55, 0.75, 1.0), "Adal": Color(0.45, 0.8, 0.45), "Tahirid": Color(0.9, 0.55, 0.3),
+				"Ethiopia": Color(1.0, 0.95, 0.4)}.get(fl.nation, Color(1.0, 0.45, 0.4))
 			var flh := Merchants.lead_heading(fl)
 			var hd := Vector2(-sin(flh), -cos(flh))
 			var hr := Vector2(-hd.y, hd.x)

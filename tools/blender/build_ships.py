@@ -341,6 +341,22 @@ SPECS = {
         guns=dict(), steering='tiller', tiller=1.3,
         crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.6, 0.0, None, 0)],
         props=[('coil', 0.45, 0.0), ('barrel', 0.85, 0.0)]),
+    # ---- Stage 1.34: the dhows of the Swahili coast, Arabia and the Red Sea (prototypes)
+    'sambuk': dict(  # the sambuk: the Arab trading dhow of the Red Sea and the Gulf, a raised poop and two great lateens
+        L=19.0, B=5.4, D=1.7, FB=1.6, bulwark=0.5, bow_rise=0.9, stern_rise=0.6, stern_w=0.55, bow_p=1.4,
+        aft=[(0.2, 1.1)], fore=[], band=(0.86, 0.80, 0.68), upper=(0.62, 0.46, 0.30), sail_cross='none',
+        masts=[dict(name='Main', kind='lateen', t=0.6, h=14.0, r0=0.24, rake=0.18, yard=18.0),
+               dict(name='Mizzen', kind='lateen', t=0.24, h=8.0, r0=0.14, rake=0.1, yard=9.0)],
+        guns=dict(swivels=1), steering='tiller', tiller=2.2,
+        crew=[('haul', 0.58, 0.5, None, 0), ('lookout', 0.92, 0.0, None, 0), ('carry', 0.4, 1.2, 0.78, None), ('coil', 0.12, -0.5, None, 180)],
+        props=[('sacks', 0.42, 1.0), ('sacks', 0.42, -1.0), ('crate', 0.74, 0.9), ('barrel', 0.76, -0.9), ('coil', 0.84, 0.0)]),
+    'mtepe': dict(  # the mtepe: the Swahili coast's sewn boat, double-ended with a tall decorated stem, one square mat sail
+        L=14.0, B=4.2, D=1.1, FB=1.2, bulwark=0.35, bow_rise=1.0, stern_rise=0.7, stern_w=0.35, bow_p=1.6,
+        aft=[(0.14, 0.5)], fore=[], band=(0.20, 0.16, 0.12), upper=(0.58, 0.44, 0.30), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.56, h=9.5, r0=0.2, rake=0.04, course=7.4, drop=6.6)],
+        guns=dict(), steering='tiller', tiller=1.9,
+        crew=[('haul', 0.52, 0.45, None, 0), ('lookout', 0.92, 0.0, None, 0), ('coil', 0.12, -0.4, None, 180)],
+        props=[('sacks', 0.36, 0.7), ('sacks', 0.36, -0.7), ('sacks', 0.72, 0.6), ('crate', 0.74, -0.6)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

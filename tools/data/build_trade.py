@@ -72,6 +72,13 @@ GOODS = {
     "carpets":("Carpets", 190, "🧺", "specialty", "Knotted carpets of Anatolia, the pride of every Italian merchant's table."),
     "incense":("Incense & Drugs", 160, "🪔", "specialty", "Frankincense, myrrh, rhubarb and aloes of Arabia and the Indies, sold at Alexandria."),
     "silver": ("Balkan Silver", 300, "🥈", "specialty", "Bar silver from the mines of Serbia and Bosnia, shipped from Ragusa."),
+    # --- Africa and the Red Sea (Stage 1.34)
+    "gold":   ("Gold Dust", 420, "🟡", "specialty", "The gold of the Akan fields, traded at Mina, and of the Monomotapa's mines, brought down to Sofala."),
+    "ivory":  ("Ivory", 220, "🦷", "specialty", "Elephant tusks from both coasts of Africa, for Europe's carvers and India's bangle makers."),
+    "malagueta": ("Grains of Paradise", 150, "🌰", "specialty", "Malagueta pepper of the Grain Coast and Benin: a cheaper pepper, sold in Lisbon and Antwerp."),
+    "gum":    ("Gum Arabic", 90, "🫙", "specialty", "Acacia gum from the Sahel, brought to Arguim and Suakin: for dyers, painters and apothecaries."),
+    "ambergris": ("Ambergris", 300, "🐋", "specialty", "Washed up on the beaches of the Swahili coast: worth its weight in gold to perfumers and physicians."),
+    "calico": ("Cotton Cloth", 95, "🧣", "specialty", "Cotton cloth of Gujarat, brought by way of Aden, and the famous weaves of Mogadishu: the money of the Swahili trade."),
 }
 
 M = ("wine", "beer")   # Muslim ports' markets don't deal in these
@@ -79,7 +86,8 @@ M = ("wine", "beer")   # Muslim ports' markets don't deal in these
 # port id: (makes, wants {good: keenness}, shuns, note)
 PORTS = {
     # ---------------------------------------------------------------- Portugal
-    "lisbon": (["pepper", "salt"], {"copper": 1.6, "linen": 1.4, "cloth": 1.4, "coral": 1.4, "tin": 1.25, "lead": 1.25, "wheat": 1.5, "tar": 1.3, "timber": 1.3}, [],
+    "lisbon": (["pepper", "salt"], {"copper": 1.6, "linen": 1.4, "cloth": 1.4, "coral": 1.4, "tin": 1.25, "lead": 1.25, "wheat": 1.5, "tar": 1.3, "timber": 1.3,
+        "gold": 1.4, "ivory": 1.3, "malagueta": 1.35}, [],
         "Pepper from the India fleets (from 1501), Setúbal salt. Copper, lead, coral and cloth are what the Portuguese traded in India "
         "and Guinea; canvas and naval stores fit out the fleets; Lisbon never grew enough grain."),
     "porto": (["wine", "fish", "timber"], {"iron": 1.4, "wheat": 1.4, "salt": 1.3, "tar": 1.25}, [],
@@ -100,7 +108,7 @@ PORTS = {
     "asilah": (["wheat", "leather", "wax"], {"cloth": 1.35, "iron": 1.3, "oil": 1.25, "wine": 1.25}, [],
         "Portuguese Arzila bought grain, hides and wax from the country around it."),
     # ---------------------------------------------------------------- Castile
-    "seville": (["soap", "kermes", "oil", "wine"], {"cloth": 1.45, "linen": 1.4, "pepper": 1.4, "wax": 1.35, "lead": 1.25, "dates": 1.2,
+    "seville": (["soap", "kermes", "oil", "wine"], {"cloth": 1.45, "linen": 1.4, "pepper": 1.4, "wax": 1.35, "lead": 1.25, "dates": 1.2, "gold": 1.3,
         "timber": 1.35, "tar": 1.35, "iron": 1.3, "fish": 1.3}, [],
         "Andalusian olive oil and Jerez wine, the white soap of Seville and kermes grain. Northern cloth and linen, spices, wax for the "
         "churches, and naval stores for the Indies voyages came in."),
@@ -133,7 +141,7 @@ PORTS = {
     "oran": (["wheat", "wool", "dates"], {"cloth": 1.35, "linen": 1.25, "iron": 1.35}, M,
         "The port of Tlemcen: grain, wool and caravan goods."),
     # ---------------------------------------------------------------- England (and Calais, Wales, Ireland)
-    "london": (["cloth", "beer"], {"spices": 1.4, "pepper": 1.45, "sugar": 1.4, "alum": 1.4, "woad": 1.35, "fruit": 1.35, "coal": 1.3, "soap": 1.25, "silk": 1.3, "furs": 1.25,
+    "london": (["cloth", "beer"], {"spices": 1.4, "pepper": 1.45, "sugar": 1.4, "alum": 1.4, "woad": 1.35, "malagueta": 1.3, "fruit": 1.35, "coal": 1.3, "soap": 1.25, "silk": 1.3, "furs": 1.25,
         "wine": 1.45, "oil": 1.35}, [],
         "English broadcloth, and beer from the Flemish brewers of Southwark. London wanted spices, sugar and fruit, "
         "Tyne coal, furs for the Skinners, and oil, alum and woad for its clothworkers."),
@@ -176,7 +184,7 @@ PORTS = {
     "kirkwall": (["fish", "wheat"], {"timber": 1.45, "salt": 1.3, "beer": 1.2}, [],
         "Orkney (Scottish since 1468): bere barley and fish; the islands have no trees."),
     # ---------------------------------------------------------------- the Low Countries
-    "antwerp": (["copper", "cloth"], {"spices": 1.45, "glass": 1.25, "pepper": 1.45, "sugar": 1.4, "alum": 1.4, "tin": 1.3, "orchil": 1.3, "woad": 1.25,
+    "antwerp": (["copper", "cloth"], {"spices": 1.45, "glass": 1.25, "pepper": 1.45, "sugar": 1.4, "malagueta": 1.4, "gum": 1.25, "ivory": 1.3, "alum": 1.4, "tin": 1.3, "orchil": 1.3, "woad": 1.25,
         "saffron": 1.3, "coral": 1.2, "kermes": 1.3, "furs": 1.25, "wine": 1.35, "wool": 1.4}, [],
         "1502: the Portuguese spice staple has just come to Antwerp, and the Fuggers sell German copper there. Flemish "
         "cloth went out; spices, sugar, dyes, alum and English wool and tin came in."),
@@ -210,7 +218,7 @@ PORTS = {
         "Provençal coral fishing, wine and oil; Levant spices and cotton came in by the galleys of Jacques Cœur's successors."),
     "naples": (["silk", "wine"], {"spices": 1.4, "cloth": 1.4, "glass": 1.25, "wool": 1.3, "iron": 1.3, "timber": 1.2, "leather": 1.2}, [],
         "Calabrian silk and Greco wine. A great city of courtiers and lawyers: spices, fine cloth and Venetian glass."),
-    "genoa": (["silk", "coral"], {"alum": 1.45, "mastic": 1.3, "spices": 1.35, "cotton": 1.3, "wool": 1.35, "wheat": 1.5, "timber": 1.3,
+    "genoa": (["silk", "coral"], {"alum": 1.45, "mastic": 1.3, "spices": 1.35, "cotton": 1.3, "wool": 1.35, "gold": 1.3, "wheat": 1.5, "timber": 1.3,
         "salt": 1.2, "wine": 1.2}, [],
         "Genoese velvets and damasks, and coral from the Barbary banks. Its dyers needed alum (its own Phocaea mines were lost "
         "to the Turks in 1455) and its fleets carried mastic, spices and cotton; the city never fed itself."),
@@ -224,7 +232,8 @@ PORTS = {
         "Tolfa alum, the Pope's monopoly since 1462. Rome wanted wax and incense for its churches, and spices and cloth for its court."),
     "ancona": (["wheat", "oil"], {"carpets": 1.3, "leather": 1.25, "wax": 1.3, "cotton": 1.25, "silver": 1.2, "iron": 1.3}, [],
         "Marche grain and oil, traded across the Adriatic for Balkan hides, wax and silver and Ottoman carpets."),
-    "venice": (["glass", "salt"], {"spices": 1.5, "cotton": 1.4, "silk": 1.3, "alum": 1.35, "mastic": 1.25, "incense": 1.3, "silver": 1.3,
+    "venice": (["glass", "salt"], {"spices": 1.5, "cotton": 1.4, "silk": 1.3, "alum": 1.35, "mastic": 1.25, "incense": 1.3, "silver": 1.3, "gold": 1.3,
+        "ivory": 1.3, "gum": 1.25, "ambergris": 1.3,
         "carpets": 1.25, "wheat": 1.45, "timber": 1.35, "wool": 1.3, "oil": 1.25}, [],
         "Murano glass and Chioggia salt. The Rialto bought everything the Levant sent: spices, cotton, silk, alum, mastic, "
         "incense; the Arsenal ate timber, and the city lived on imported grain."),
@@ -284,7 +293,7 @@ PORTS = {
         "Persian silk from Tabriz, and hazelnuts."),
     "rhodes": (["sugar", "wine"], {"wheat": 1.55, "iron": 1.45, "timber": 1.4, "cloth": 1.35, "wax": 1.3, "glass": 1.2, "tin": 1.25, "lead": 1.3}, [],
         "The Order's sugar and wine. A garrison island: grain, iron, timber, and lead and tin for its walls and guns."),
-    "alexandria": (["spices", "incense", "wheat"], {"copper": 1.5, "coral": 1.45, "cloth": 1.45, "silver": 1.4, "tin": 1.3, "timber": 1.5,
+    "alexandria": (["spices", "incense", "wheat"], {"copper": 1.5, "coral": 1.45, "cloth": 1.45, "silver": 1.4, "tin": 1.3, "timber": 1.5, "ivory": 1.3, "ambergris": 1.3,
         "iron": 1.4, "oil": 1.3, "fruit": 1.2}, M,
         "The spices and drugs of the Indies, and the grain of the Nile. Egypt paid for them in western copper, coral, cloth and "
         "silver, and bought timber and iron (it had neither)."),
@@ -316,6 +325,63 @@ PORTS = {
         "Maltese cotton; the island fed itself only a few months of the year."),
     "taranto": (["fish", "oil", "wool"], {"wheat": 1.3, "iron": 1.3, "cloth": 1.25, "timber": 1.25}, [],
         "Fish of the Mare Piccolo, Apulian oil and the wool of the Tavoliere flocks."),
+    # ---------------------------------------------------------------- Africa and the Red Sea (Stage 1.34)
+    "arguim": (["gum", "gold", "leather"], {"wheat": 1.5, "cloth": 1.4, "linen": 1.3, "silver": 1.25, "iron": 1.3}, [],
+        "Gum arabic, gold dust and hides from the Saharan caravans, bought with wheat, cloth and silver."),
+    "ribeira_grande": (["cotton", "salt", "leather"], {"wheat": 1.5, "wine": 1.4, "iron": 1.3, "cloth": 1.3, "linen": 1.25, "oil": 1.25}, [],
+        "Salt from Sal and Maio, cotton grown and woven into the 'panos' of the islands, and hides; everything else shipped in."),
+    "elmina": (["gold"], {"copper": 1.6, "linen": 1.45, "cloth": 1.45, "glass": 1.3, "wine": 1.3, "wheat": 1.4, "iron": 1.3, "cotton": 1.25}, [],
+        "Gold for brass and copper (manillas and basins), Flemish and Indian cloth, linen and Venetian beads."),
+    "sao_tome": (["sugar"], {"wheat": 1.55, "wine": 1.45, "oil": 1.35, "cloth": 1.3, "iron": 1.35, "linen": 1.25}, [],
+        "Sugar from the new mills; the settlers' bread, wine and oil all came from Portugal."),
+    "bezeguiche": (["leather", "cotton"], {"iron": 1.4, "cloth": 1.35, "glass": 1.3, "copper": 1.25}, [],
+        "Hides and cotton of the Wolof country, for iron, cloth and beads (and the horses the Jolof prized)."),
+    "niumi": (["ivory", "wax"], {"iron": 1.35, "glass": 1.3, "cloth": 1.3, "salt": 1.4}, [],
+        "Ivory and beeswax from up the Gambia; salt, iron and beads were wanted in return."),
+    "serra_leoa": (["ivory", "wax"], {"iron": 1.4, "cloth": 1.3, "salt": 1.35, "copper": 1.3}, [],
+        "Ivory (and the carved Sapi ivories prized in Lisbon) and wax."),
+    "rio_cestos": (["malagueta"], {"iron": 1.35, "glass": 1.3, "cloth": 1.3, "salt": 1.35}, [],
+        "Malagueta pepper, the 'grains of paradise' that gave the Grain Coast its name."),
+    "gwato": (["ivory", "malagueta", "cotton"], {"copper": 1.6, "coral": 1.5, "cloth": 1.35, "linen": 1.3, "glass": 1.3}, [],
+        "Benin ivory, its own pepper and cotton cloth; the Oba's court wanted brass for its plaques and coral for its regalia."),
+    "mpinda": (["ivory", "copper"], {"linen": 1.45, "cloth": 1.4, "glass": 1.35, "iron": 1.3, "wine": 1.3, "salt": 1.3}, [],
+        "Ivory and the copper of Mindouli; the Kongo court wanted linen, cloth and wine."),
+    "sao_bras": (["leather"], {"iron": 1.4, "copper": 1.45}, [],
+        "Cattle and hides from the Khoikhoi herders, who wanted iron and copper."),
+    "sofala": (["gold", "ivory"], {"calico": 1.6, "glass": 1.35, "silk": 1.2, "wheat": 1.2}, M,
+        "Gold and ivory from the interior, bought with Indian cloth and glass beads."),
+    "mozambique": (["ambergris", "fish"], {"calico": 1.45, "glass": 1.25, "wheat": 1.3, "iron": 1.3}, M,
+        "A watering and trading station: ambergris and fish, and millet and rice from the mainland."),
+    "kilwa": (["gold", "ambergris"], {"calico": 1.55, "silk": 1.3, "glass": 1.3, "carpets": 1.2, "iron": 1.3}, M,
+        "The Sofala gold passed through Kilwa's customs; Indian cloth, silk and beads paid for it."),
+    "zanzibar": (["fruit", "ambergris"], {"calico": 1.45, "iron": 1.3, "glass": 1.25}, M,
+        "Fruit and rice of the island, and ambergris."),
+    "mombasa": (["ivory", "wax"], {"calico": 1.5, "silk": 1.3, "glass": 1.3, "iron": 1.3}, M,
+        "Ivory, honey and wax, millet and rice."),
+    "malindi": (["ivory", "ambergris"], {"calico": 1.5, "glass": 1.3, "copper": 1.3, "silk": 1.25}, M,
+        "Ivory and ambergris, traded with the Gujarati ships that called every monsoon."),
+    "pate": (["timber", "ivory"], {"calico": 1.4, "iron": 1.3, "dates": 1.3}, M,
+        "Mangrove poles for the roofs of Arabia, and ivory."),
+    "barawa": (["leather", "ambergris"], {"calico": 1.35, "iron": 1.3, "dates": 1.25}, M,
+        "Hides from the herders of the hinterland, and ambergris from the beaches."),
+    "mogadishu": (["calico", "ivory"], {"silk": 1.3, "glass": 1.25, "copper": 1.3, "iron": 1.3, "dates": 1.3}, M,
+        "Its own cotton cloth, famous as far as Cairo, and ivory; it bought silk, copper and iron."),
+    "berbera": (["incense", "leather"], {"calico": 1.35, "dates": 1.3, "iron": 1.3}, M,
+        "Myrrh and frankincense from the Somali hills, and hides."),
+    "zeila": (["incense", "ivory"], {"calico": 1.4, "iron": 1.35, "glass": 1.2, "spices": 1.2, "silk": 1.2}, M,
+        "Myrrh, ivory and hides from the highlands; cloth and iron went inland."),
+    "aden": (["spices", "calico"], {"gold": 1.45, "ivory": 1.35, "coral": 1.4, "copper": 1.4, "ambergris": 1.3, "silver": 1.3}, M,
+        "The great entrepôt: Indian spices and cloth landed and reshipped up the Red Sea; gold, ivory, coral and copper went east."),
+    "mocha": (["incense"], {"calico": 1.3, "iron": 1.3, "timber": 1.35}, M,
+        "Yemeni incense and aloes; not yet the coffee port it would become."),
+    "massawa": (["gold", "ivory"], {"calico": 1.45, "silk": 1.3, "iron": 1.35, "glass": 1.2}, [],
+        "Gold and ivory from the Ethiopian highlands, for Indian cloth, silk and iron."),
+    "suakin": (["gum", "gold"], {"calico": 1.4, "spices": 1.2, "iron": 1.3, "wheat": 1.3}, M,
+        "Gold, ivory and gum from the Sudan by caravan; cloth and spices went inland."),
+    "jeddah": (["spices", "incense"], {"wheat": 1.5, "timber": 1.4, "gold": 1.3, "coral": 1.3, "ivory": 1.2}, M,
+        "The spice ships from Aden and India unloaded here for Cairo; Mecca's grain came from Egypt."),
+    "suez": (["spices"], {"timber": 1.5, "iron": 1.35, "tar": 1.3, "wheat": 1.3}, M,
+        "Spices landed for the caravan to Cairo; timber and iron were carried across the desert for the Red Sea ships."),
 
 }
 

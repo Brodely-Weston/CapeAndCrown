@@ -25,6 +25,23 @@ vec3 tex2(sampler2D t, vec2 p) {
 	return mix(texture(t, p / 9.0).rgb, texture(t, p / 41.0).rgb, 0.45);
 }
 
+// Stage 1.34: Africa's climates (must match World.climate() in scripts/world.gd): x = dryness (dry grass), y = desert
+// (sand and bare earth): the Sahara, the Nubian and Arabian shores of the Red Sea, the Horn and the Namib are desert;
+// the Sahel, the Karoo and the East African savanna dry; the Guinea coast, Kongo and the Swahili south lush.
+vec2 climate(float lon, float lat) {
+	float med = smoothstep(36.2, 32.0, lat) * (1.0 - smoothstep(14.0, 10.0, lat))
+		* (1.0 - 0.55 * smoothstep(-13.7, -16.7, lon));                                  // the Atlantic islands stay greener
+	float sahel = smoothstep(8.5, 11.0, lat) * (1.0 - smoothstep(15.0, 17.0, lat)) * 0.7;
+	float savanna = smoothstep(32.5, 34.0, lon) * smoothstep(-26.0, -23.0, lat) * (1.0 - smoothstep(-4.0, -1.0, lat)) * 0.5;
+	float karoo = smoothstep(16.0, 17.5, lon) * smoothstep(-35.0, -33.5, lat) * (1.0 - smoothstep(-25.0, -23.0, lat)) * (1.0 - smoothstep(28.0, 30.0, lon)) * 0.8;
+	float sahara = smoothstep(14.5, 17.0, lat) * (1.0 - smoothstep(29.5, 31.5, lat)) * (1.0 - smoothstep(32.0, 33.5, lon));
+	float arabia = smoothstep(32.5, 34.0, lon) * smoothstep(11.5, 13.0, lat) * (1.0 - smoothstep(29.8, 31.0, lat));
+	float horn = smoothstep(40.5, 42.0, lon) * smoothstep(1.0, 3.0, lat) * (1.0 - smoothstep(11.0, 12.5, lat));
+	float namib = (1.0 - smoothstep(16.0, 19.0, lon)) * smoothstep(-30.0, -28.0, lat) * (1.0 - smoothstep(-18.0, -16.0, lat));
+	float desert = clamp(max(max(sahara, arabia), max(horn, namib)), 0.0, 1.0);
+	return vec2(clamp(max(max(med, sahel), max(savanna, karoo)) + desert, 0.0, 1.0), desert);
+}
+
 void fragment() {
 	vec2 p = wpos.xz;
 	float h = wpos.y;
@@ -32,9 +49,12 @@ void fragment() {
 	float n1 = texture(tex_noise, p / 520.0).r;
 	float n2 = texture(tex_noise, p / 95.0).r;
 	float n3 = texture(tex_noise, p / 23.0).r;
-	// greener in the north, semi-arid toward Morocco; the Atlantic islands stay fairly green
-	float lat = 36.0 - wpos.z / 300.0;
-	float dryness = clamp(smoothstep(36.2, 32.0, lat) * (1.0 - 0.55 * smoothstep(1900.0, 1200.0, wpos.x)) + dryness_bias, 0.0, 1.0);
+	// greener in the north, semi-arid toward Morocco, desert, savanna and tropics in Africa (Stage 1.34: 750 m to the
+	// degree -- this still used the old 300)
+	float lat = 36.0 - wpos.z / 750.0;
+	float lon = wpos.x / 750.0 - 20.0;
+	vec2 cl = climate(lon, lat);
+	float dryness = clamp(cl.x + dryness_bias, 0.0, 1.0);
 
 	vec3 grass = tex2(tex_grass, p);
 	vec3 dry = tex2(tex_dry, p);
@@ -48,10 +68,12 @@ void fragment() {
 	float dirt_w = smoothstep(0.68, 0.8, n2) * 0.55 * (1.0 - smoothstep(60.0, 90.0, h));
 	float sand_w = 1.0 - smoothstep(1.0, 2.2 + n3 * 1.2, h);
 	float rock_w = max(smoothstep(0.16, 0.30, slope + n3 * 0.05), smoothstep(135.0, 170.0, h + n2 * 20.0));
-	float snow_w = smoothstep(185.0, 205.0, h + n2 * 15.0) * (1.0 - smoothstep(0.35, 0.55, slope));
+	float snow_w = smoothstep(185.0, 205.0, h + n2 * 15.0) * (1.0 - smoothstep(0.35, 0.55, slope))
+		* (1.0 - cl.y) * smoothstep(24.0, 32.0, abs(lat));         // (Stage 1.34) none in the deserts or the tropics
 
 	vec3 col = mix(grass, dry, dry_w);
 	col = mix(col, dirt, dirt_w);
+	col = mix(col, mix(sand, dirt, smoothstep(0.35, 0.75, n1)) * 0.95, cl.y * (1.0 - smoothstep(60.0, 120.0, h) * 0.5));   // desert
 	col *= 0.9 + 0.2 * n2;                        // broad colour variation
 	col = mix(col, rock, rock_w);
 	col = mix(col, sand, sand_w);

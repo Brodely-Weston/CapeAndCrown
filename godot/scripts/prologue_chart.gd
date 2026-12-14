@@ -65,8 +65,11 @@ func _process(delta: float) -> void:
 			_ink[k] = minf(1.0, float(_ink.get(k, 0.0)) + delta / 3.5)
 	# fit the chart's height to the screen between the bars, drifting in toward Iberia
 	var ts := _tex.get_size()
-	_k = size.y * 0.74 / ts.y * lerpf(1.0, 1.32, smoothstep(0.0, 1.0, t))
-	var focus := _px(-6.0, 40.5).lerp(ts * 0.5, 1.0 - smoothstep(0.0, 1.0, t))
+	# Stage 1.34: framed on Europe, the Mediterranean and the Barbary coast (the map now runs on to the Cape, below)
+	var v0 := _px(-20.0, 63.0)
+	var v1 := _px(42.0, 26.0)
+	_k = size.y * 0.74 / (v1.y - v0.y) * lerpf(1.0, 1.32, smoothstep(0.0, 1.0, t))
+	var focus := _px(-6.0, 40.5).lerp((v0 + v1) * 0.5, 1.0 - smoothstep(0.0, 1.0, t))
 	_off = size * 0.5 - focus * _k
 	modulate.a = clampf(_shown / 1.0, 0.0, 1.0)
 	queue_redraw()
@@ -77,23 +80,31 @@ func _process(delta: float) -> void:
 ## Map pixel of a longitude/latitude.
 func _px(lon: float, lat: float) -> Vector2:
 	var w := Vector2((lon + 20.0) * 750.0, -(lat - 36.0) * 750.0)
-	return Vector2((w.x - World.x0) / World.cell, (w.y - World.z0) / World.cell)
+	return Vector2((w.x - World.x0) / World.map_cell, (w.y - World.z0) / World.map_cell)
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.12, 0.09, 0.06))
+	var r := _chart_rect()
+	draw_rect(Rect2(_off + (r.position - Vector2(30, 30) * 15.0 / World.map_cell) * _k, (r.size + Vector2(60, 60) * 15.0 / World.map_cell) * _k), PAPER.darkened(0.3))
+
+
+## The part of the chart shown (Stage 1.34): from 20 W (the Cape Verde islands further west are left off, as before).
+func _chart_rect() -> Rect2:
 	var ts := _tex.get_size()
-	draw_rect(Rect2(_off - Vector2(30, 30) * _k, (ts + Vector2(60, 60)) * _k), PAPER.darkened(0.3))
+	var x0 := maxf(0.0, _px(-20.0, 0.0).x)
+	return Rect2(x0, 0.0, ts.x - x0, ts.y)
 
 
 func _draw_map() -> void:
 	_map.draw_set_transform(_off, 0.0, Vector2(_k, _k))
-	_map.draw_texture(_tex, Vector2.ZERO)
+	var r := _chart_rect()
+	_map.draw_texture_rect_region(_tex, r, r)
 
 
 func _draw_over() -> void:
-	var k := _k
-	var to := func(lon: float, lat: float) -> Vector2: return _off + _px(lon, lat) * k
+	var k := _k * 15.0 / World.map_cell          # label sizes follow the geography, not the chart's pixels
+	var to := func(lon: float, lat: float) -> Vector2: return _off + _px(lon, lat) * _k
 	for n: Array in [["PORTUGAL", -8.1, 40.9, 14], ["CASTILE", -3.7, 39.4, 24], ["ARAGON", -0.6, 41.6, 17], ["FRANCE", 2.0, 47.0, 28],
 			["ENGLAND", -1.9, 52.3, 18], ["SCOTLAND", -4.2, 56.9, 15], ["IRELAND", -8.0, 53.2, 14], ["MOROCCO", -6.8, 32.4, 20],
 			["TLEMCEN", -0.5, 34.0, 15], ["THE EMPIRE", 9.0, 51.0, 20], ["NORWAY", 7.6, 61.0, 15], ["THE LOW COUNTRIES", 5.6, 53.3, 11],
@@ -118,7 +129,7 @@ func _draw_over() -> void:
 		var blue := Color(0.1, 0.25, 0.45)
 		_route([to.call(-9.3, 38.6), to.call(-12.0, 34.5), to.call(-15.0, 31.0), to.call(-18.6, 27.6), to.call(-20.0, 25.5)], gp, blue)
 		_label(to.call(-19.0, 35.4), "da Gama, 1497: round Africa to India ↓", int(13 * k * 3.2), blue, true)
-	var cx := maxf(_off.x * 0.5, 150.0)
+	var cx := maxf((_off.x + _chart_rect().position.x * _k) * 0.5, 150.0)
 	_label(Vector2(cx, size.y * 0.42), "EUROPA", 34, PAPER)
 	_label(Vector2(cx, size.y * 0.48), "ANNO DOMINI MDII", 18, PAPER.darkened(0.15))
 

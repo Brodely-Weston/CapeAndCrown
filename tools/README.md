@@ -70,19 +70,25 @@ Godot puts them on each ship's `Flag`, `Ensign` and `Pennant*` meshes.
 Writes `godot/data/ships.json` and `godot/data/ship_classes.json` from each hull's size and class
 (adventure, cargo, combat, courier). Edit the `HULLS` or `CLASSES` tables at the top and re-run.
 
-## `terrain/med_coasts.py` — the Mediterranean and the east (Natural Earth)
+## `terrain/med_coasts.py` — the Mediterranean, the east and Africa (Natural Earth)
 Merges Natural Earth 1:50m land (public domain; cached in `terrain/ne_east.json`, `--refresh` downloads it again) east of
 the hand-drawn coasts in `terrain/land_west.json` and writes `terrain/land.json`, with the straits as `channels`.
 Needs `shapely`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
 `data/build_trade.py` → `build_terrain.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
+## `data/africa_ports.py` — African and Red Sea ports
+Adds the ports of Africa south of Morocco, the Swahili coast, the Horn and the Red Sea (Stage 1.34) to
+`terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
+`data/africa_ports.py` → `data/build_trade.py` → `build_terrain.py` → `data/build_trade.py` (check) → `build_sea.py`.
+
 ## `data/med_ports.py` — Mediterranean ports
 Adds the eastern ports (name, nation, position, kind, shipyard and terrain tweaks) to `terrain/ports_src.json`.
 
 ## `terrain/build_terrain.py` — heightmap, coast distance and ports
-Turns the coastline polygons in `terrain/land.json` into `godot/data/terrain.dat` + `terrain_s.dat` (height + coast distance; north and south halves)
+Turns the coastline polygons in `terrain/land.json` into the tiled terrain (`godot/data/terrain.json`, `terrain_c.dat` and
+`terrain_tN.dat`: see the README, Stage 1.34) and the merchants' routing grids (`route.dat`, `route_coarse.dat`)
 and places each port's town and dock (`godot/data/ports.json`, from `terrain/ports_src.json`).
-Requires Python 3 with `numpy`: `python tools/terrain/build_terrain.py`
+Requires Python 3 with `numpy`, `scipy`, `shapely` and `Pillow`: `python tools/terrain/build_terrain.py` (about 45 s)
 
 ### Character models (`blender/build_crew.py` → `godot/assets/models/crew.glb`)
 Roots and part prefixes: Sailor `S`, Captain `C`, Townsman `M`, Woman `W`, Boy `B`, Girl `G`. Each has `<P>_Hips > <P>_Torso >

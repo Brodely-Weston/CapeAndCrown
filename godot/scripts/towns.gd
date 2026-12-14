@@ -40,7 +40,17 @@ const STYLE_EAST := {
 	# Provence and Naples: French by allegiance, Mediterranean by build
 	"France_South": {"houses": ["House_A", "House_C", "House_D", "House_B"], "tints": [Color(1, 0.93, 0.8), Color(1, 0.87, 0.74), Color(1, 0.97, 0.9)]},
 }
-const MUSLIM := ["Morocco", "Tlemcen", "Ottoman", "Mamluk", "Hafsid"]
+## Africa (Stage 1.34): the Swahili and Arab towns of coral stone, whitewashed and flat-roofed, with their mosques;
+## Ethiopian Massawa flat-roofed without; the landings of the West African kingdoms and peoples are thatched villages
+## (placeholders until they have buildings of their own) with no church or mosque.
+const SWAHILI := {"houses": ["House_Flat_A", "House_Flat_B", "House_Flat_A"], "tints": [Color(1, 1, 0.97), Color(0.97, 0.94, 0.88), Color(0.94, 0.9, 0.82), Color(1, 0.97, 0.92)], "minaret": true}
+const AFRICA_WEST := {"houses": ["Cottage_Thatch", "Cottage_Thatch", "House_Flat_B"], "tints": [Color(0.86, 0.62, 0.46), Color(0.8, 0.58, 0.42), Color(0.9, 0.7, 0.52)], "landmark": ""}
+const STYLE_AFRICA := {
+	"Kilwa": SWAHILI, "Mombasa": SWAHILI, "Malindi": SWAHILI, "Swahili": SWAHILI, "Mogadishu": SWAHILI, "Adal": SWAHILI, "Tahirid": SWAHILI,
+	"Ethiopia": {"houses": ["House_Flat_A", "House_Flat_B"], "tints": [Color(0.95, 0.88, 0.76), Color(0.9, 0.82, 0.7), Color(1, 0.95, 0.86)]},
+	"Jolof": AFRICA_WEST, "Mali": AFRICA_WEST, "Benin": AFRICA_WEST, "Kongo": AFRICA_WEST, "Sapes": AFRICA_WEST, "Kru": AFRICA_WEST, "Khoikhoi": AFRICA_WEST,
+}
+const MUSLIM := ["Morocco", "Tlemcen", "Ottoman", "Mamluk", "Hafsid", "Kilwa", "Mombasa", "Malindi", "Swahili", "Mogadishu", "Adal", "Tahirid"]
 
 
 static func style_for(p: Dictionary) -> Dictionary:
@@ -48,6 +58,8 @@ static func style_for(p: Dictionary) -> Dictionary:
 		return STYLE_EAST.France_South
 	if STYLE_EAST.has(p.nation):
 		return STYLE_EAST[p.nation]
+	if STYLE_AFRICA.has(p.nation):
+		return STYLE_AFRICA[p.nation]
 	return STYLE.get(p.nation, STYLE.Portugal)
 
 
@@ -310,7 +322,7 @@ func _build_port(p: Dictionary) -> void:
 
 		# church (or minaret) a little inland
 		var landmark: String = style.get("landmark", "Minaret" if style.get("minaret", false) else "Church")
-		for t in 12:
+		for t in (12 if landmark != "" else 0):
 			var c := shore - out * (55.0 + t * 8.0) + side * rng.randf_range(-20, 20)
 			if _flat_ok(c, 12.0) and _fits(landmark, c, face, 1.0, 2.0):
 				add_child(Props.multimesh(landmark, [Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, World.height_at(c.x, c.y) - 0.4, c.y))]))

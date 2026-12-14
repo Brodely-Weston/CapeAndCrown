@@ -64,7 +64,7 @@ func rebuild(p: Vector3) -> void:
 
 
 func _h(ix: int, iz: int) -> float:
-	return World.heights[clampi(iz, 0, World.th - 1) * World.tw + clampi(ix, 0, World.tw - 1)]
+	return World.cell_height(ix, iz)     # (clamped to the map; Stage 1.34: from the tiled terrain)
 
 
 func _build_chunk(key: Vector2i) -> Node3D:
@@ -178,10 +178,17 @@ func _scatter(node: Node3D, ix0: int, iz0: int) -> void:
 			elif r < 0.05 + 0.22 * cluster * cluster:
 				var lat := World.latitude(z)
 				var pick := _rand(gx, gz, 5)
-				if lat > 46.5:
+				var cl := World.climate(World.longitude(x), lat) if lat < 32.0 else Vector2.ZERO
+				if cl.y > 0.5:
+					# (Stage 1.34) desert: a few palms near the water, scrub, little else
+					name = ("Tree_Palm" if h < 12.0 else "Bush") if pick < 0.25 else ""
+				elif lat < 14.0 and lat > -26.0:
+					# the tropics and the savanna: palms along the shore, broad-leaved trees and bush inland
+					name = ("Tree_Palm" if h < 20.0 or pick < 0.3 else ("Tree_Oak" if pick < 0.7 - cl.x * 0.4 else "Bush"))
+				elif lat > 46.5:
 					var firs := clampf((lat - 50.0) / 9.0, 0.08, 0.85)        # Brittany mostly oak, Norway mostly fir
 					name = "Tree_Fir" if pick < firs else ("Tree_Oak" if pick < 0.86 else "Bush")
-				elif lat < 34.8:
+				elif lat < 34.8 and lat > -26.0:
 					name = "Tree_Palm" if pick < 0.45 else ("Tree_Olive" if pick < 0.8 else "Bush")
 				elif lat > 40.5:
 					name = "Tree_StonePine" if pick < 0.5 else ("Tree_Cypress" if pick < 0.62 else ("Tree_Olive" if pick < 0.75 else "Bush"))

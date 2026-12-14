@@ -19,6 +19,10 @@ Cape & Crown â€” Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495â
                        on red; Ragusa's white banner of Libertas; the Ottoman red with a white crescent;
                        the Hospitallers' white cross on red; the Mamluk yellow with a crescent; Tunis' white
                        with a dark crescent (the last three as the period's portolan charts show them)
+  kilwa.png, mombasa.png, malindi.png, swahili.png, mogadishu.png, adal.png, tahirid.png, ethiopia.png
+                       Africa and the Red Sea (Stage 1.34): simple placeholder banners of our own for the Swahili
+                       towns, the Adal sultanate, Tahirid Aden and Ethiopia -- not historical flags (little is known of
+                       what most of them flew), to be redrawn if better evidence turns up
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
 import os
@@ -382,6 +386,32 @@ def hafsid():
     save('hafsid.png', a, w, h)
 
 
+def banner(name, field, draw):
+    """A placeholder banner (Stage 1.34): a field colour and a simple device."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array(field)
+    draw(a, xx, yy, w, h)
+    save(name, a, w, h)
+
+
+def africa():
+    GRN = np.array([0.12, 0.45, 0.25])
+    banner('kilwa.png', [0.55, 0.08, 0.12], lambda a, xx, yy, w, h: (
+        a.__setitem__((yy > h * 0.72), GOLD), a.__setitem__(((xx - w * 0.5) ** 2 + (yy - h * 0.38) ** 2 < (h * 0.17) ** 2), GOLD)))
+    banner('mombasa.png', [0.72, 0.09, 0.12], lambda a, xx, yy, w, h: a.__setitem__((yy > h * 0.5), WHITE))
+    banner('malindi.png', WHITE, lambda a, xx, yy, w, h: (
+        a.__setitem__(((xx < h * 0.08) | (xx > w - h * 0.08) | (yy < h * 0.08) | (yy > h * 0.92)), GRN),
+        a.__setitem__(((xx - w * 0.5) ** 2 + (yy - h * 0.5) ** 2 < (h * 0.2) ** 2), GRN)))
+    banner('swahili.png', [0.45, 0.1, 0.1], lambda a, xx, yy, w, h: a.__setitem__((xx < w * 0.22), WHITE))
+    banner('mogadishu.png', [0.18, 0.36, 0.66], lambda a, xx, yy, w, h: crescent(a, xx, yy, w * 0.47, h * 0.5, h * 0.3, WHITE))
+    banner('adal.png', GRN, lambda a, xx, yy, w, h: crescent(a, xx, yy, w * 0.5, h * 0.5, h * 0.3, WHITE, -1.0))
+    banner('tahirid.png', WHITE, lambda a, xx, yy, w, h: a.__setitem__((np.abs(xx - w * 0.5) / (w * 0.3) + np.abs(yy - h * 0.5) / (h * 0.38) < 1), RED))
+    banner('ethiopia.png', GOLD, lambda a, xx, yy, w, h: a.__setitem__(((np.abs(xx - w * 0.5) < h * 0.07) & (np.abs(yy - h * 0.5) < h * 0.36)) |
+                                                                     ((np.abs(yy - h * 0.5) < h * 0.07) & (np.abs(xx - w * 0.5) < h * 0.36)), RED))
+
+
 royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()
 england(); scotland(); burgundy(); france(); hanse(); denmark()
 venice(); genoa(); florence(); papacy(); ragusa(); ottoman(); hospitallers(); mamluk(); hafsid()
+africa()
