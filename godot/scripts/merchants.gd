@@ -74,7 +74,7 @@ const KINDS := {
 		"goods": ["spices", "cotton", "silk", "sugar", "alum", "mastic", "carpets", "fruit", "incense"], "dist": [1200.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE], "region": "east"},
 	"blacksea": {"name": "Black Sea grain ship", "weight": 9, "ships": ["nau", "caravelaRedonda", "carraque"], "size": [1, 2],
 		"goods": ["wheat", "furs", "fish", "timber", "copper", "silk", "salt"], "dist": [500.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE], "region": "east"},
-	"venetian": {"name": "Venetian merchant galleys", "weight": 7, "ships": ["galeaGrossa"], "size": [1, 3], "nations": ["Venice"], "long_haul": true,
+	"venetian": {"name": "Venetian merchant galleys", "weight": 7, "ships": ["galeaGrossa"], "size": [1, 3], "nations": ["Venice"], "long_haul": true, "escort": 0.5,
 		"goods": ["spices", "cotton", "silk", "glass", "cloth", "incense", "mastic", "wheat"], "dist": [1500.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE]},
 	"genoese":  {"name": "Genoese carrack", "weight": 6, "ships": ["carraque"], "size": [1, 2], "nations": ["Genoa"], "long_haul": true,
 		"goods": ["alum", "mastic", "silk", "wool", "coral", "wheat", "spices", "cloth"], "dist": [1000.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE]},
@@ -93,7 +93,7 @@ const KINDS := {
 		"dist": [600.0 * WORLD_SCALE, 10000.0 * WORLD_SCALE], "region": "indian", "lon": [30.0, 60.0]},
 	# the Indian Ocean (Stage 1.36). "ports": only between these; "nation": the fleet's colours whichever end it sails from
 	"india_run": {"name": "Portuguese India armada", "weight": 3, "ships": ["nau", "nau", "caravelaRedonda"], "size": [2, 4],
-		"ports": ["lisbon", "cochin", "cannanore"], "nation": "Portugal", "long_haul": true,
+		"ports": ["lisbon", "cochin", "cannanore"], "nation": "Portugal", "long_haul": true, "escort": 2.2,
 		"goods": ["pepper", "ginger", "spices", "cinnamon", "copper", "coral", "silver", "gold", "linen", "cloth"],
 		"dist": [20000.0 * WORLD_SCALE, 90000.0 * WORLD_SCALE]},
 	"malabar":  {"name": "Gujarati spice ship", "weight": 12, "ships": ["sambuk", "naveLatina", "sambuk"], "size": [1, 2],
@@ -146,6 +146,15 @@ const OFFING_WEIGHT := 1.6        # extra cost per step right at the coast, fadi
 const OFFING_PORT_DIST := 800.0   # an offshore route's turning point lies outside every patrol's watch
 const MAX_OFFING_DETOUR := 1.7    # ...and the route is at most this much longer than the direct one
 const MERCHANT_GUNNERY := 0.5    # how much a merchantman's guns count in a pirate's reckoning (thin crews)
+## Stage 1.40: some merchant fleets sail with warships of their own nation. A small coaster sails alone; a lone
+## middling merchantman may have a small fighting ship astern of it; a big fleet may have a great warship leading as
+## its flagship and another bringing up the rear. The rest sail unescorted -- prey for corsairs and for the player.
+## Chances below, times the kind's "escort" factor (KINDS; 1 if not given).
+const ESCORT_SMALL_TONS := 60.0    # merchantmen under this, sailing alone, never have an escort
+const ESCORT_BIG_TONS := 300.0     # a fleet this big (all its merchantmen) counts as large
+const ESCORT_MEDIUM_CHANCE := 0.3  # a middling fleet: one small fighting ship astern
+const ESCORT_LARGE_CHANCE := 0.45  # a large fleet: a great warship leading...
+const ESCORT_REAR_CHANCE := 0.4    # ...and, as often as not, another bringing up the rear
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
 	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3}
@@ -394,6 +403,12 @@ func _make_fleet(kind: String, route: Array, n: int) -> Dictionary:
 		sh.crew = roundf(float(stt.crew_min) + (float(stt.crew_max) - float(stt.crew_min)) * _rng.randf_range(0.3, 0.75))   # thinner crews than a warship's
 		sh.mix = CrewTypes.make_mix(int(sh.crew), "trade_galley" if float(stt.oar_speed) > 0.0 and float(stt.crew_min) > 20.0 else "trade", _rng)
 		ships.append(sh)
+	# Stage 1.40: the escort, if any -- the flagship ahead of the merchantmen, the other astern
+	var esc := _escorts_for(kind, nation, types)
+	for i in (esc[0] as Array).size():
+		ships.insert(i, _new_escort(esc[0][i]))
+	for t in esc[1]:
+		ships.append(_new_escort(t))
 	var f := {"id": _next_id, "kind": kind, "nation": nation, "from": route[0], "to": route[1],
 		"path": route[2], "seg": 1, "state": "sail", "wait": 0.0, "trail": [], "ships": ships, "scatter": 0.0,
 		"blocked": 0.0, "stuck": 0.0, "detours": 0, "role": "trade", "foes": {}, "offshore": route.size() > 3 and bool(route[3]),
@@ -402,6 +417,43 @@ func _make_fleet(kind: String, route: Array, n: int) -> Dictionary:
 		"final": String(route[4]) if route.size() > 4 else "", "stops": (route[5] as Array).duplicate() if route.size() > 5 else []}
 	_next_id += 1
 	return f
+
+
+## Stage 1.40: [warships ahead, warships astern] to sail with a new trading fleet (see ESCORT_*). Its own nation's
+## war boats: the small escort from the fusta's place in LOCAL_SHIPS, the great one from the galley's -- or, on the
+## ocean runs, an armed caravel and a carrack (no galley crosses the open sea).
+func _escorts_for(kind: String, nation: String, types: Array) -> Array:
+	var K: Dictionary = KINDS[kind]
+	var mult := float(K.get("escort", 1.0))
+	var tons := 0.0
+	for t in types: tons += float(World.ships[t].tons)
+	if mult <= 0.0 or (types.size() == 1 and tons < ESCORT_SMALL_TONS):
+		return [[], []]
+	var ocean: bool = K.get("long_haul", false) and kind != "venetian" and kind != "genoese"
+	var small := local_type("caravelaRedonda" if ocean else "fusta", nation, true)
+	var big := local_type("carraque" if ocean else "galley", nation, true)
+	# (the dhow-sailing nations' "war" hulls are trading dhows: their merchants carried armed men, not warships)
+	if small in NOT_ESCORTS: small = big
+	if big in NOT_ESCORTS: big = small
+	if big in NOT_ESCORTS:
+		return [[], []]
+	if tons >= ESCORT_BIG_TONS or types.size() >= 3:
+		if _rng.randf() < ESCORT_LARGE_CHANCE * mult:
+			return [[big], [big if _rng.randf() < 0.5 else small]] if _rng.randf() < ESCORT_REAR_CHANCE * mult else [[big], []]
+		return [[], []]
+	if _rng.randf() < ESCORT_MEDIUM_CHANCE * mult:
+		return [[], [small]]
+	return [[], []]
+
+
+const NOT_ESCORTS := ["sambuk", "mtepe", "dhoni"]
+## A warship sailing with merchantmen: fully manned with fighting men, carrying no goods.
+func _new_escort(t: String) -> Dictionary:
+	var sh := _new_ship(t)
+	sh.escort = true
+	sh.crew = roundf(float(World.ships[t].crew_max) * _rng.randf_range(0.8, 1.0))
+	sh.mix = CrewTypes.make_mix(int(sh.crew), "patrol", _rng)
+	return sh
 
 
 func _new_fleet() -> Dictionary:
@@ -1314,6 +1366,24 @@ func describe(f: Dictionary) -> String:
 		elif f.mode == "fight": doing2 = "engaging " + _target_name(f.target)
 		elif f.mode == "return": doing2 = "returning to " + home_name
 		return "%s · %s\n%s · %s" % [short_name(f), NATION_ADJ.get(f.nation, f.nation), ", ".join(parts), doing2]
+	# Stage 1.40: the merchantmen, and their escort apart
+	var mcounts := {}
+	var ecounts := {}
+	for s in f.ships:
+		if s.state != "sinking":
+			var cc: Dictionary = ecounts if s.get("escort", false) else mcounts
+			cc[s.type] = cc.get(s.type, 0) + 1
+	var mparts: Array = []
+	for t in mcounts:
+		var nm2: String = World.ships[t].name
+		mparts.append(("%d %ss" % [mcounts[t], nm2]) if mcounts[t] > 1 else nm2)
+	parts = mparts
+	if not ecounts.is_empty():
+		var eparts: Array = []
+		for t in ecounts:
+			var nm3: String = World.ships[t].name
+			eparts.append(("%d %ss" % [ecounts[t], nm3]) if ecounts[t] > 1 else nm3)
+		parts.append("escorted by " + " and ".join(eparts))
 	var dest := World.port_by_id(f.to)
 	var where := ("bound for %s" % dest.name) if f.state == "sail" else ("at anchor off %s" % dest.name)
 	var fin: String = f.get("final", "")
@@ -1527,7 +1597,7 @@ func _fleet_range(f: Dictionary) -> Array:
 		if s.state == "sinking": continue
 		types.append(s.type)
 		crews.append(float(s.get("crew", World.ships[s.type].crew_min)))
-		tons += float(World.ships[s.type].tons)
+		if not s.get("escort", false): tons += float(World.ships[s.type].tons)    # the merchantmen's tonnage sets the reach
 	return [_reach(f.kind, tons), _leg_max(types, crews)]
 
 
@@ -2380,7 +2450,7 @@ func _units_of_fleet(f: Dictionary) -> Array:
 		var hands := float(s.get("crew", -1.0))
 		if hands >= 0.0 and s.has("mix"):
 			hands *= float(CrewTypes.mix_factors(s.mix).fight)      # corsairs and veterans count for more in a fight
-		var u := _unit_from_stats(World.ships[s.type], f.get("role", "trade"), float(s.hp), hands)
+		var u := _unit_from_stats(World.ships[s.type], "patrol" if s.get("escort", false) else f.get("role", "trade"), float(s.hp), hands)
 		u.merge({"pos": s.pos, "heading": float(s.heading), "speed": float(s.speed), "L": float(s.L), "ref": s})
 		out.append(u)
 	return out
@@ -2910,7 +2980,7 @@ func debug_pirates_at(kind: String, at: Vector2, heading: float, hunt := true) -
 func fleet_capacity(f: Dictionary) -> float:
 	var c := 0.0
 	for s in f.ships:
-		if s.state != "sinking":
+		if s.state != "sinking" and not s.get("escort", false):
 			c += float(World.ships[s.type].cargo)
 	return c
 
@@ -2924,7 +2994,7 @@ func _load_cargo(f: Dictionary) -> void:
 	var K: Dictionary = KINDS[f.kind]
 	var n_ships := 0
 	for s in f.ships:
-		if s.state != "sinking": n_ships += 1
+		if s.state != "sinking" and not s.get("escort", false): n_ships += 1
 	var lo := float(BUDGETS[f.kind][0]) * n_ships
 	var hi := float(BUDGETS[f.kind][1]) * n_ships
 	if float(f.wallet) < lo * REFINANCE:
@@ -2948,6 +3018,8 @@ func _load_cargo(f: Dictionary) -> void:
 	var days := clampf(passage_days * 2.0 + 1.0, SUPPLY_DAYS[0], SUPPLY_DAYS[1])
 	var food := 0.0
 	var water := 0.0
+	var share_m := 0.0            # the merchantmen's share of the rations: the escorts stow theirs in their own holds
+	var share_all := 0.0
 	for s in f.ships:
 		if s.state == "sinking": continue
 		var mix: Dictionary = s.get("mix", {})
@@ -2956,6 +3028,9 @@ func _load_cargo(f: Dictionary) -> void:
 		var r := Economy.daily_rations(mix)
 		food += float(r.food)
 		water += float(r.water)
+		share_all += float(r.food)
+		if not s.get("escort", false): share_m += float(r.food)
+	var merchant_part := share_m / share_all if share_all > 0.0 else 1.0
 	var supply_cost := 0
 	for pair: Array in [["food", food], ["water", water]]:
 		var want := int(ceil(float(pair[1]) * days))
@@ -2963,7 +3038,7 @@ func _load_cargo(f: Dictionary) -> void:
 		var c := Economy.take(from, pair[0], nb)
 		f.wallet = float(f.wallet) - c
 		supply_cost += c
-		cap -= nb
+		cap -= nb * merchant_part
 	trade_log.spent_supplies += supply_cost
 	# goods, best expected return first
 	var reserve := float(supply_cost) * 1.5           # keep enough to provision the next passage

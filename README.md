@@ -632,6 +632,16 @@ tools/            content generators (Blender model script, terrain builder)
     (it was 220 m; `ENTER_PORT`), easing its pace 150 m before that, and from there each ship makes for its own
     berth -- so fleets no longer queue at a busy harbour mouth (an hour's simulated traffic: 438 bumps between hulls
     near harbours became 9, and leaders' detours 67 became 7). The player still docks within 70 m.
+  - **1.40 — Escorted merchant fleets:** some trading fleets now sail with warships of their own nation
+    (`_escorts_for`). A small coaster (one hull under 60 tons) always sails alone; a middling fleet has a small fighting
+    ship astern about a quarter of the time; a large one (300 tons of merchantmen, or three hulls) half the time has a
+    great warship leading as its flagship, and often another bringing up the rear. The escorts are the nation's own
+    war boats -- a galiot or bastarda with Venetian galleys, a balinger with English merchantmen, a parao off Malabar,
+    a lancaran off Malacca -- and, on the ocean runs, an armed caravel or a carrack (the India armada is escorted most
+    often, the Venetian great galleys, heavily manned already, least). Arab and Swahili merchants carried armed men
+    rather than sailing with warships, so theirs sail alone. Escorts are fully manned, carry no goods and count as
+    warships in a corsair's reckoning -- an escorted fleet looks several times stronger, so the unescorted ones are
+    the prey. The fleet's description names its escort. Test: `tests/escort_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)
