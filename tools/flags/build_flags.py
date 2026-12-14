@@ -23,6 +23,9 @@ Cape & Crown â€” Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495â
                        Africa and the Red Sea (Stage 1.34): simple placeholder banners of our own for the Swahili
                        towns, the Adal sultanate, Tahirid Aden and Ethiopia -- not historical flags (little is known of
                        what most of them flew), to be redrawn if better evidence turns up
+  hormuz.png ... bengal.png   the Indian Ocean (Stage 1.36): placeholder banners of the same kind for Hormuz, the
+                       Kathiri, Sind, Gujarat, Ahmadnagar, Bijapur, Vijayanagara, Cannanore, Calicut, Cochin, Venad,
+                       Kotte, the Maldives and Bengal
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
 import os
@@ -411,7 +414,36 @@ def africa():
                                                                      ((np.abs(yy - h * 0.5) < h * 0.07) & (np.abs(xx - w * 0.5) < h * 0.36)), RED))
 
 
+def india():
+    """Stage 1.36: placeholder banners for the Indian Ocean states (field and one simple device each)."""
+    def put(mask_fn, col):
+        def d(a, xx, yy, w, h):
+            a[mask_fn(xx, yy, w, h)] = np.array(col)
+        return d
+    disc = lambda col, r=0.2: put(lambda xx, yy, w, h: (xx - w * 0.5) ** 2 + (yy - h * 0.5) ** 2 < (h * r) ** 2, col)
+    hband = lambda col, y0, y1: put(lambda xx, yy, w, h: (yy > h * y0) & (yy < h * y1), col)
+    vband = lambda col, x0, x1: put(lambda xx, yy, w, h: (xx > w * x0) & (xx < w * x1), col)
+    border = lambda col: put(lambda xx, yy, w, h: (xx < h * 0.08) | (xx > w - h * 0.08) | (yy < h * 0.08) | (yy > h * 0.92), col)
+    diamond = lambda col: put(lambda xx, yy, w, h: np.abs(xx - w * 0.5) / (w * 0.3) + np.abs(yy - h * 0.5) / (h * 0.38) < 1, col)
+    W_, G_, R_, Y_ = [0.96, 0.95, 0.91], [0.12, 0.45, 0.25], [0.72, 0.09, 0.12], [0.93, 0.74, 0.20]
+    banner('hormuz.png', R_, put(lambda xx, yy, w, h: (xx < w * 0.42) & (yy < h * 0.5), W_))
+    banner('kathiri.png', W_, hband(G_, 0.55, 1.01))
+    banner('samma.png', G_, disc(W_))
+    banner('gujarat.png', [0.6, 0.06, 0.12], border(Y_))
+    banner('ahmadnagar.png', [0.08, 0.32, 0.18], hband(W_, -0.01, 0.22))
+    banner('bijapur.png', G_, disc(Y_))
+    banner('vijayanagara.png', [0.92, 0.5, 0.12], disc([0.55, 0.06, 0.08], 0.24))
+    banner('kolathiri.png', R_, hband([0.92, 0.5, 0.12], 0.5, 1.01))
+    banner('calicut.png', [0.6, 0.06, 0.12], diamond(W_))
+    banner('cochin.png', [0.2, 0.3, 0.62], border(W_))
+    banner('venad.png', Y_, vband(R_, -0.01, 0.25))
+    banner('kotte.png', [0.42, 0.08, 0.1], disc(Y_, 0.24))
+    banner('maldives.png', R_, vband(W_, 0.5, 1.01))
+    banner('bengal.png', [0.1, 0.42, 0.42], lambda a, xx, yy, w, h: crescent(a, xx, yy, w * 0.47, h * 0.5, h * 0.3, np.array(Y_)))
+
+
 royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()
 england(); scotland(); burgundy(); france(); hanse(); denmark()
 venice(); genoa(); florence(); papacy(); ragusa(); ottoman(); hospitallers(); mamluk(); hafsid()
 africa()
+india()

@@ -571,6 +571,31 @@ tools/            content generators (Blender model script, terrain builder)
     Hamburg...). Fixed: the player's ship turned back into a barca whenever the sea scene loaded (coming back aboard,
     loading a save) because the ship set itself up with its default type before the scene read the player's.
     Test: `tests/scenario_test.gd`.
+  - **1.36 — The Indian Ocean:** the map now runs east to 93°E, taking in the Persian Gulf, Arabia's south coast, Sind,
+    India, Ceylon, the Maldives and the Bay of Bengal (South-East Asia, China, Korea and Japan come later). **26 new
+    ports** (`tools/data/india_ports.py`): Hormuz (the island kingdom), Muscat and Qalhat; Shihr and Zafar (the
+    Kathiri); Socotra (Mahra); Debal (Sind, under the Samma); Diu, Cambay and Surat (Gujarat); Chaul (Ahmadnagar);
+    Dabhol and Goa (Bijapur); Bhatkal, Pulicat, Nagapattinam and Kayal (Vijayanagara); Cannanore (the Kolathiri);
+    **Calicut** (the Zamorin); Cochin; Quilon (Venad); Colombo and Galle (Kotte); Jaffna; Malé (the Maldives); and
+    Chittagong (Bengal). Nine new goods (cinnamon, ginger, indigo, pearls, horses, rice, cowries, gems, coir), wanted
+    in Lisbon, Antwerp, London, Venice, Genoa, Alexandria, Aden and Jeddah as well as round the ocean. Two new ships,
+    as prototypes: the **parao** (the Malabar oared war boat, 9 oars a side and one lateen) and the **dhoni** (the
+    Maldivian and Ceylonese coaster with its tall prow and square sail). Arabia, Persia, Sind and Gujarat sail the
+    sambuk; the south of India, Ceylon, the Maldives and Bengal the dhoni and parao. New traffic: Gujarati spice ships
+    across the whole ocean, Malabar coasters along India and Ceylon, and the yearly **Portuguese India armada**
+    (Lisbon to Cochin and Cannanore round the Cape, about 120 km of sailing); the Swahili and Red Sea traders keep to
+    their own waters. Winds: the monsoon now reaches India and the Bay of Bengal, and the **shamal** blows down the
+    Persian Gulf; the swell runs up onto India's west coast and into the Bay of Bengal with the south-west monsoon.
+    The desert of Arabia and Persia ends at the Thar; India and Ceylon are green. The flags of the 14 new states that
+    keep ships are **placeholder banners**; Mahra and Jaffna fly none. Muslim towns are whitewashed with mosques; the
+    Hindu and Buddhist towns are in warm plaster and tile, with **no temple yet**. New test scenarios: Hormuz, Cambay,
+    Calicut and Colombo. Ceylon is too big for the volcanic profile small islands get (it rose 500 m behind Colombo):
+    it has a low coastal plain and a hill country in the middle (`FLAT_ISLANDS`, `BUMPS` in `build_terrain.py`).
+    The Malabar and Coromandel towns, Ceylon and the Maldives are unwalled (Calicut famously had no wall), and no
+    European windmills stand south of 30°N. Inland Persia, Basra and the head of the Gulf, and the Andaman Sea are not peopled yet.
+    The merchants' routing grid is now read straight from two byte files (`route.dat`, `route_offing.dat`) plus the
+    list of coastal cells offshore routes weigh (`route_band.dat`), and each kind's port pairs are found from a
+    pre-filtered list. Test: `tests/india_routes_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

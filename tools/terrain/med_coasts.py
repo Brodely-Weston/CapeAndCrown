@@ -5,6 +5,9 @@ comes along unpeopled, for a later stage).
 Stage 1.34: Africa — south of 27 N the whole continent comes from Natural Earth, down to the Cape (36 S), west to the
 Cape Verde islands (26 W) and east to the Horn, the Red Sea and Madagascar (52 E). Arabia, the Persian Gulf and the
 Caspian's shores inside that frame come along unpeopled, as the Baltic did.
+Stage 1.36: the Indian Ocean -- east to 93 E: the Persian Gulf, the Arabian Sea, India, Ceylon, the Maldives and the
+Bay of Bengal to Chittagong (not Burma, Sumatra or beyond). Islands too small for the 1:50m data but needed for a
+port (Male in the Maldives) or the map (Diu, Hormuz) are added as small round islets (EXTRA_ISLANDS).
 
     python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
     python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
@@ -32,7 +35,7 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson'
 
-LON0, LON1, LAT0, LAT1 = -26.0, 52.0, -36.0, 63.0
+LON0, LON1, LAT0, LAT1 = -26.0, 93.0, -36.0, 63.0
 SEAM_AFRICA = 27.0        # Natural Earth everywhere south of this latitude (Stage 1.34)
 SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
 SEAM_NORTH = 10.9         # ...and east of this further north
@@ -70,7 +73,15 @@ ISLANDS = {
     'Santiago': (-23.62, 15.08), 'Fogo': (-24.38, 14.92), 'Brava': (-24.7, 14.85), 'Maio': (-23.18, 15.2), 'Boa Vista': (-22.8, 16.1),
     'Sal': (-22.93, 16.72), 'Sao Nicolau': (-24.25, 16.6), 'Sao Vicente': (-24.97, 16.85), 'Santo Antao': (-25.15, 17.05),
     'Dahlak': (40.1, 15.7), 'Lamu': (40.88, -2.27), 'Pate': (41.05, -2.1), 'Bazaruto': (35.48, -21.68),
+    # Stage 1.36: the Indian Ocean
+    'Ceylon': (80.7, 7.8), 'Socotra': (53.9, 12.5), 'Hormuz': (56.46, 27.06), 'Qeshm': (55.9, 26.8), 'Bahrain': (50.55, 26.05),
+    'Mauritius': (57.55, -20.25), 'Reunion': (55.5, -21.1), 'Rodrigues': (63.4, -19.7), 'Kharg': (50.32, 29.25),
+    'Masirah': (58.75, 20.4), 'Salsette': (72.88, 19.1), 'Andaman': (92.75, 12.5),
 }
+# (name, lon, lat, radius in degrees): islets added where the 1:50m data has nothing or too little, so a port has ground
+# (Hormuz and Diu lie too close to the mainland at this scale -- a 60 m strait -- so their towns stand on the shore)
+EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 0.12), ('South Male Atoll', 73.42, 3.75, 0.1),
+                 ('Ari Atoll', 72.85, 3.9, 0.1)]
 
 
 def refresh():
@@ -131,6 +142,9 @@ def main():
         if not g.is_empty:
             hand.append((p['name'], g))
     ne = ne_land().intersection(east).intersection(frame)
+    for nm, lo, la, r in EXTRA_ISLANDS:
+        ne = unary_union([ne, Point(lo, la).buffer(r, 16)])
+        ISLANDS[nm] = (lo, la)
     cut = unary_union([LineString(pts).buffer(w / 2, cap_style='flat') for _, pts, w in CHANNELS])
     ne = ne.difference(cut)
     allland = unary_union([g for _, g in hand] + [ne])

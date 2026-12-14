@@ -28,15 +28,17 @@ vec3 tex2(sampler2D t, vec2 p) {
 // Stage 1.34: Africa's climates (must match World.climate() in scripts/world.gd): x = dryness (dry grass), y = desert
 // (sand and bare earth): the Sahara, the Nubian and Arabian shores of the Red Sea, the Horn and the Namib are desert;
 // the Sahel, the Karoo and the East African savanna dry; the Guinea coast, Kongo and the Swahili south lush.
+// Stage 1.36: the desert reaches east across Persia and Sind to the Thar; India and Ceylon are green.
 vec2 climate(float lon, float lat) {
 	float med = smoothstep(36.2, 32.0, lat) * (1.0 - smoothstep(14.0, 10.0, lat))
-		* (1.0 - 0.55 * smoothstep(-13.7, -16.7, lon));                                  // the Atlantic islands stay greener
-	float sahel = smoothstep(8.5, 11.0, lat) * (1.0 - smoothstep(15.0, 17.0, lat)) * 0.7;
-	float savanna = smoothstep(32.5, 34.0, lon) * smoothstep(-26.0, -23.0, lat) * (1.0 - smoothstep(-4.0, -1.0, lat)) * 0.5;
+		* (1.0 - 0.55 * smoothstep(-13.7, -16.7, lon))                                   // the Atlantic islands stay greener
+		* (1.0 - smoothstep(67.0, 71.0, lon));                                           // and India (Stage 1.36)
+	float sahel = smoothstep(8.5, 11.0, lat) * (1.0 - smoothstep(15.0, 17.0, lat)) * (1.0 - smoothstep(40.0, 43.0, lon)) * 0.7;
+	float savanna = smoothstep(32.5, 34.0, lon) * smoothstep(-26.0, -23.0, lat) * (1.0 - smoothstep(-4.0, -1.0, lat)) * (1.0 - smoothstep(52.0, 54.0, lon)) * 0.5;
 	float karoo = smoothstep(16.0, 17.5, lon) * smoothstep(-35.0, -33.5, lat) * (1.0 - smoothstep(-25.0, -23.0, lat)) * (1.0 - smoothstep(28.0, 30.0, lon)) * 0.8;
 	float sahara = smoothstep(14.5, 17.0, lat) * (1.0 - smoothstep(29.5, 31.5, lat)) * (1.0 - smoothstep(32.0, 33.5, lon));
-	float arabia = smoothstep(32.5, 34.0, lon) * smoothstep(11.5, 13.0, lat) * (1.0 - smoothstep(29.8, 31.0, lat));
-	float horn = smoothstep(40.5, 42.0, lon) * smoothstep(1.0, 3.0, lat) * (1.0 - smoothstep(11.0, 12.5, lat));
+	float arabia = smoothstep(32.5, 34.0, lon) * smoothstep(11.5, 13.0, lat) * (1.0 - smoothstep(29.8, 31.0, lat)) * (1.0 - smoothstep(69.0, 71.0, lon));
+	float horn = smoothstep(40.5, 42.0, lon) * smoothstep(1.0, 3.0, lat) * (1.0 - smoothstep(11.0, 12.5, lat)) * (1.0 - smoothstep(52.0, 54.0, lon));
 	float namib = (1.0 - smoothstep(16.0, 19.0, lon)) * smoothstep(-30.0, -28.0, lat) * (1.0 - smoothstep(-18.0, -16.0, lat));
 	float desert = clamp(max(max(sahara, arabia), max(horn, namib)), 0.0, 1.0);
 	return vec2(clamp(max(max(med, sahel), max(savanna, karoo)) + desert, 0.0, 1.0), desert);

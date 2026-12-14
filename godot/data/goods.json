@@ -339,5 +339,68 @@
   "icon": "🧣",
   "kind": "specialty",
   "blurb": "Cotton cloth of Gujarat, brought by way of Aden, and the famous weaves of Mogadishu: the money of the Swahili trade."
+ },
+ "cinnamon": {
+  "name": "Cinnamon",
+  "base": 280,
+  "icon": "🪵",
+  "kind": "specialty",
+  "blurb": "The bark of Ceylon's cinnamon gardens, the finest in the world."
+ },
+ "ginger": {
+  "name": "Ginger",
+  "base": 150,
+  "icon": "🫚",
+  "kind": "specialty",
+  "blurb": "Dried ginger root of Malabar, shipped with the pepper."
+ },
+ "indigo": {
+  "name": "Indigo",
+  "base": 180,
+  "icon": "🫐",
+  "kind": "specialty",
+  "blurb": "Blue dye cakes from Gujarat and Sind, for the dyers of Europe and the Levant."
+ },
+ "pearls": {
+  "name": "Pearls",
+  "base": 380,
+  "icon": "⚪",
+  "kind": "specialty",
+  "blurb": "From the pearl banks of Bahrain and the Gulf of Mannar."
+ },
+ "horses": {
+  "name": "Horses",
+  "base": 320,
+  "icon": "🐎",
+  "kind": "specialty",
+  "blurb": "Arabian and Persian warhorses, shipped from Hormuz and Arabia to the cavalry of the Deccan and Vijayanagara. Each takes the room of a cargo unit."
+ },
+ "rice": {
+  "name": "Rice",
+  "base": 28,
+  "icon": "🍚",
+  "kind": "general",
+  "blurb": "The rice of Kanara, Coromandel and Bengal, which fed Arabia, the Maldives and the Swahili coast."
+ },
+ "cowries": {
+  "name": "Cowrie Shells",
+  "base": 70,
+  "icon": "🐚",
+  "kind": "specialty",
+  "blurb": "Gathered in the Maldives and used as small change from Bengal to Africa."
+ },
+ "gems": {
+  "name": "Gems",
+  "base": 400,
+  "icon": "💎",
+  "kind": "specialty",
+  "blurb": "Rubies, sapphires and cat's-eyes of Ceylon."
+ },
+ "coir": {
+  "name": "Coir Rope",
+  "base": 40,
+  "icon": "🪢",
+  "kind": "specialty",
+  "blurb": "Coconut-fibre rope of the Maldives and Malabar: the Indian Ocean's ships are sewn and rigged with it."
  }
 }

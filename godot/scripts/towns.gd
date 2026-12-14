@@ -45,12 +45,21 @@ const STYLE_EAST := {
 ## (placeholders until they have buildings of their own) with no church or mosque.
 const SWAHILI := {"houses": ["House_Flat_A", "House_Flat_B", "House_Flat_A"], "tints": [Color(1, 1, 0.97), Color(0.97, 0.94, 0.88), Color(0.94, 0.9, 0.82), Color(1, 0.97, 0.92)], "minaret": true}
 const AFRICA_WEST := {"houses": ["Cottage_Thatch", "Cottage_Thatch", "House_Flat_B"], "tints": [Color(0.86, 0.62, 0.46), Color(0.8, 0.58, 0.42), Color(0.9, 0.7, 0.52)], "landmark": ""}
+## The Indian Ocean (Stage 1.36): the Muslim ports (Hormuz, Arabia, Sind, Gujarat, the Deccan, Bengal, the Maldives)
+## whitewashed and flat-roofed with their mosques; the Hindu and Buddhist kingdoms (Vijayanagara, Malabar, Ceylon) in
+## warm plaster and tile, with no temple yet (a placeholder until they have their own buildings).
+const SOUTH_INDIA := {"houses": ["House_Flat_A", "House_C", "House_Flat_B", "House_D"], "tints": [Color(1, 0.9, 0.74), Color(0.96, 0.82, 0.62), Color(1, 0.96, 0.88), Color(0.9, 0.76, 0.6)], "landmark": ""}
 const STYLE_AFRICA := {
+	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
+	"Bengal": SWAHILI, "Maldives": SWAHILI,
+	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,
+	"Kotte": SOUTH_INDIA, "Jaffna": SOUTH_INDIA,
 	"Kilwa": SWAHILI, "Mombasa": SWAHILI, "Malindi": SWAHILI, "Swahili": SWAHILI, "Mogadishu": SWAHILI, "Adal": SWAHILI, "Tahirid": SWAHILI,
 	"Ethiopia": {"houses": ["House_Flat_A", "House_Flat_B"], "tints": [Color(0.95, 0.88, 0.76), Color(0.9, 0.82, 0.7), Color(1, 0.95, 0.86)]},
 	"Jolof": AFRICA_WEST, "Mali": AFRICA_WEST, "Benin": AFRICA_WEST, "Kongo": AFRICA_WEST, "Sapes": AFRICA_WEST, "Kru": AFRICA_WEST, "Khoikhoi": AFRICA_WEST,
 }
-const MUSLIM := ["Morocco", "Tlemcen", "Ottoman", "Mamluk", "Hafsid", "Kilwa", "Mombasa", "Malindi", "Swahili", "Mogadishu", "Adal", "Tahirid"]
+const MUSLIM := ["Morocco", "Tlemcen", "Ottoman", "Mamluk", "Hafsid", "Kilwa", "Mombasa", "Malindi", "Swahili", "Mogadishu", "Adal", "Tahirid",
+	"Hormuz", "Kathiri", "Mahra", "Samma", "Gujarat", "Ahmadnagar", "Bijapur", "Bengal", "Maldives"]
 
 
 static func style_for(p: Dictionary) -> Dictionary:
@@ -115,7 +124,9 @@ var _pier_b := Vector2.ZERO
 var _g := {}                     # the town being built: its lanes, squares and mills, for the ground (Stage 1.30)
 ## Towns whose main streets and squares were (partly) cobbled by 1500; elsewhere beaten earth.
 ## Ports without a town wall c.1500 (the rest of the ports and capitals were walled; villages never).
-const UNWALLED := ["aberdeen", "bergen", "milford", "stavanger", "kirkwall", "plymouth", "falmouth"]
+const UNWALLED := ["aberdeen", "bergen", "milford", "stavanger", "kirkwall", "plymouth", "falmouth",
+	# Stage 1.36: the Malabar and Coromandel towns, Ceylon and the Maldives (Calicut famously had no wall)
+	"calicut", "cochin", "cannanore", "quilon", "bhatkal", "pulicat", "colombo", "male"]
 const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hamburg", "london"]
 var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
 var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}
@@ -351,7 +362,8 @@ func _build_port(p: Dictionary) -> void:
 
 		# windmills on high ground behind the town
 		var mills := 0
-		for t in 40:
+		# Stage 1.36: no European windmills south of 30 N (Africa, Arabia, the Gulf, India)
+		for t in (40 if World.latitude(shore.y) > 30.0 else 0):
 			if mills >= (3 if big else (1 if village else 2)):
 				break
 			var c := origin - out * rng.randf_range(radius * 0.8, radius * 1.6) + side * rng.randf_range(-radius, radius)

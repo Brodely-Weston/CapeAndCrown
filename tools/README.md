@@ -82,6 +82,12 @@ Adds the ports of Africa south of Morocco, the Swahili coast, the Horn and the R
 `data/africa_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` → `data/shipyards.py` →
 `data/build_trade.py` (check) → `build_sea.py`.
 
+## `data/india_ports.py` — Indian Ocean ports
+Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
+`terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
+
 ## `data/shipyards.py` — local shipyards
 Takes out of each port's shipyard list the hull types its nation would not have built in 1502 (Stage 1.35), in
 `terrain/ports_src.json` and `godot/data/ports.json`. Edit `RULES` / `ADD` and re-run.
@@ -91,7 +97,7 @@ Adds the eastern ports (name, nation, position, kind, shipyard and terrain tweak
 
 ## `terrain/build_terrain.py` — heightmap, coast distance and ports
 Turns the coastline polygons in `terrain/land.json` into the tiled terrain (`godot/data/terrain.json`, `terrain_c.dat` and
-`terrain_tN.dat`: see the README, Stage 1.34) and the merchants' routing grids (`route.dat`, `route_coarse.dat`)
+`terrain_tN.dat`: see the README, Stage 1.34) and the merchants' routing grids (`route.dat`, `route_offing.dat`, `route_band.dat`, `route_coarse.dat`)
 and places each port's town and dock (`godot/data/ports.json`, from `terrain/ports_src.json`).
 Requires Python 3 with `numpy`, `scipy`, `shapely` and `Pillow`: `python tools/terrain/build_terrain.py` (about 45 s)
 

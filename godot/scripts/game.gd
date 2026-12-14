@@ -76,6 +76,10 @@ const SCENARIOS := [
 	["elmina", "São Jorge da Mina", "elmina", "caravelaRedonda", "Portugal's Gold Coast castle. A caravela redonda."],
 	["kilwa", "Kilwa", "kilwa", "sambuk", "The Swahili coast. A sambuk."],
 	["aden", "Aden", "aden", "sambuk", "Tahirid Aden, gateway of the Red Sea. A sambuk."],
+	["hormuz", "Hormuz", "hormuz", "sambuk", "The island kingdom at the mouth of the Gulf. A sambuk."],
+	["cambay", "Cambay", "cambay", "sambuk", "The sultanate of Gujarat. A sambuk."],
+	["calicut", "Calicut", "calicut", "parao", "The Zamorin's city, the pepper coast. A parao."],
+	["colombo", "Colombo", "colombo", "dhoni", "The kingdom of Kotte, Ceylon. A dhoni."],
 ]
 
 

@@ -20,7 +20,10 @@
    "timber": 1.3,
    "gold": 1.4,
    "ivory": 1.3,
-   "malagueta": 1.35
+   "malagueta": 1.35,
+   "cinnamon": 1.4,
+   "pearls": 1.3,
+   "gems": 1.3
   },
   "ships": [
    "rowboat",
@@ -811,6 +814,7 @@
    "alum": 1.4,
    "woad": 1.35,
    "malagueta": 1.3,
+   "ginger": 1.25,
    "fruit": 1.35,
    "coal": 1.3,
    "soap": 1.25,
@@ -1430,6 +1434,9 @@
    "malagueta": 1.4,
    "gum": 1.25,
    "ivory": 1.3,
+   "cinnamon": 1.35,
+   "ginger": 1.3,
+   "indigo": 1.35,
    "alum": 1.4,
    "tin": 1.3,
    "orchil": 1.3,
@@ -1908,6 +1915,7 @@
    "cotton": 1.3,
    "wool": 1.35,
    "gold": 1.3,
+   "indigo": 1.25,
    "wheat": 1.5,
    "timber": 1.3,
    "salt": 1.2,
@@ -2133,6 +2141,11 @@
    "ivory": 1.3,
    "gum": 1.25,
    "ambergris": 1.3,
+   "cinnamon": 1.4,
+   "ginger": 1.3,
+   "indigo": 1.3,
+   "pearls": 1.35,
+   "gems": 1.35,
    "carpets": 1.25,
    "wheat": 1.45,
    "timber": 1.35,
@@ -2196,8 +2209,8 @@
    -6113.5
   ],
   "dock": [
-   26308.9,
-   -6162.5
+   26303.5,
+   -6146.7
   ]
  },
  {
@@ -3098,6 +3111,7 @@
    "timber": 1.5,
    "ivory": 1.3,
    "ambergris": 1.3,
+   "cinnamon": 1.3,
    "iron": 1.4,
    "oil": 1.3,
    "fruit": 1.2
@@ -4229,8 +4243,8 @@
    28575.0
   ],
   "dock": [
-   45855.3,
-   28620.3
+   45849.0,
+   28625.8
   ]
  },
  {
@@ -4385,7 +4399,9 @@
    "coral": 1.4,
    "copper": 1.4,
    "ambergris": 1.3,
-   "silver": 1.3
+   "silver": 1.3,
+   "rice": 1.3,
+   "coir": 1.3
   },
   "ships": [
    "rowboat",
@@ -4518,7 +4534,8 @@
    "timber": 1.4,
    "gold": 1.3,
    "coral": 1.3,
-   "ivory": 1.2
+   "ivory": 1.2,
+   "rice": 1.3
   },
   "ships": [
    "rowboat",
@@ -4572,6 +4589,872 @@
   "dock": [
    39412.5,
    4626.5
+  ]
+ },
+ {
+  "id": "hormuz",
+  "name": "Hormuz",
+  "nation": "Hormuz",
+  "blurb": "The island kingdom at the mouth of the Gulf: Persian horses, Gulf pearls and the silks of Persia meet the spices of India. 'If the world were a ring, Hormuz would be its jewel.'",
+  "sells": [
+   "horses",
+   "pearls"
+  ],
+  "demand": {
+   "spices": 1.3,
+   "calico": 1.3,
+   "sugar": 1.3,
+   "ginger": 1.3,
+   "rice": 1.4,
+   "gems": 1.25,
+   "coir": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk",
+   "naveLatina"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   57345.0,
+   6618.0
+  ],
+  "dock": [
+   57359.5,
+   6672.1
+  ]
+ },
+ {
+  "id": "muscat",
+  "name": "Muscat",
+  "nation": "Hormuz",
+  "blurb": "Hormuz's harbour on the Omani coast, where the ships bound for India take on water.",
+  "sells": [
+   "dates",
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "calico": 1.3,
+   "timber": 1.3,
+   "coir": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   58944.8,
+   9296.8
+  ],
+  "dock": [
+   58953.2,
+   9233.3
+  ]
+ },
+ {
+  "id": "qalhat",
+  "name": "Qalhat",
+  "nation": "Hormuz",
+  "blurb": "An old Omani city under Hormuz, shipping Arabian horses to India.",
+  "sells": [
+   "horses"
+  ],
+  "demand": {
+   "rice": 1.35,
+   "calico": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   59527.5,
+   9975.0
+  ],
+  "dock": [
+   59555.1,
+   9908.5
+  ]
+ },
+ {
+  "id": "shihr",
+  "name": "Al-Shihr",
+  "nation": "Kathiri",
+  "blurb": "The Kathiri sultans' port on the Hadramaut coast: frankincense, and horses for the Deccan.",
+  "sells": [
+   "incense",
+   "horses"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "calico": 1.35,
+   "spices": 1.2,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   52200.0,
+   15930.0
+  ],
+  "dock": [
+   52236.0,
+   15992.4
+  ]
+ },
+ {
+  "id": "zafar",
+  "name": "Zafar",
+  "nation": "Kathiri",
+  "blurb": "The incense coast of Dhofar, where the frankincense trees grow.",
+  "sells": [
+   "incense"
+  ],
+  "demand": {
+   "rice": 1.35,
+   "calico": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   55566.5,
+   14241.5
+  ],
+  "dock": [
+   55598.5,
+   14296.9
+  ]
+ },
+ {
+  "id": "socotra",
+  "name": "Socotra",
+  "nation": "Mahra",
+  "blurb": "An island of aloes and dragon's blood, ruled by the Mahra sultans of the mainland; its people are Christians of an old rite.",
+  "sells": [
+   "incense"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "calico": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   55462.5,
+   17512.5
+  ],
+  "dock": [
+   55423.5,
+   17461.7
+  ]
+ },
+ {
+  "id": "debal",
+  "name": "Debal",
+  "nation": "Samma",
+  "blurb": "The port of Sind at the mouths of the Indus, under the Samma rulers of Thatta.",
+  "sells": [
+   "calico",
+   "leather"
+  ],
+  "demand": {
+   "horses": 1.3,
+   "spices": 1.2,
+   "ivory": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   65550.0,
+   8437.5
+  ],
+  "dock": [
+   65356.0,
+   8549.5
+  ]
+ },
+ {
+  "id": "diu",
+  "name": "Diu",
+  "nation": "Gujarat",
+  "blurb": "Gujarat's island fortress port, governed by Malik Ayaz and crowded with ships from Aden, Hormuz and Malacca.",
+  "sells": [
+   "calico",
+   "indigo"
+  ],
+  "demand": {
+   "horses": 1.4,
+   "ivory": 1.3,
+   "gold": 1.3,
+   "copper": 1.3,
+   "coral": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "sambuk",
+   "naveLatina"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   68218.3,
+   11442.6
+  ],
+  "dock": [
+   68242.8,
+   11501.7
+  ]
+ },
+ {
+  "id": "cambay",
+  "name": "Cambay",
+  "nation": "Gujarat",
+  "blurb": "The great port of Sultan Mahmud Begada's Gujarat, at the head of its gulf of tides: cotton cloth and indigo for half the Indian Ocean.",
+  "sells": [
+   "calico",
+   "indigo"
+  ],
+  "demand": {
+   "ivory": 1.4,
+   "gold": 1.35,
+   "horses": 1.4,
+   "copper": 1.35,
+   "coral": 1.35,
+   "spices": 1.2,
+   "silver": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "sambuk",
+   "naveLatina"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   69465.0,
+   10275.0
+  ],
+  "dock": [
+   69368.8,
+   10371.2
+  ]
+ },
+ {
+  "id": "surat",
+  "name": "Surat",
+  "nation": "Gujarat",
+  "blurb": "A growing Gujarati town on the Tapti river.",
+  "sells": [
+   "cotton",
+   "wheat"
+  ],
+  "demand": {
+   "horses": 1.3,
+   "iron": 1.3,
+   "copper": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   69622.5,
+   11122.5
+  ],
+  "dock": [
+   69559.2,
+   11205.0
+  ]
+ },
+ {
+  "id": "chaul",
+  "name": "Chaul",
+  "nation": "Ahmadnagar",
+  "blurb": "The sea port of the new Nizam Shahi sultanate of Ahmadnagar.",
+  "sells": [
+   "calico",
+   "wheat"
+  ],
+  "demand": {
+   "horses": 1.45,
+   "copper": 1.3,
+   "coral": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   69697.5,
+   13087.5
+  ],
+  "dock": [
+   69642.1,
+   13119.5
+  ]
+ },
+ {
+  "id": "dabhol",
+  "name": "Dabhol",
+  "nation": "Bijapur",
+  "blurb": "A rich port of the Adil Shahi sultanate of Bijapur, trading with Aden and Hormuz.",
+  "sells": [
+   "calico",
+   "rice"
+  ],
+  "demand": {
+   "horses": 1.45,
+   "pearls": 1.3,
+   "silk": 1.2,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   69885.0,
+   13815.0
+  ],
+  "dock": [
+   69815.7,
+   13855.0
+  ]
+ },
+ {
+  "id": "goa",
+  "name": "Goa",
+  "nation": "Bijapur",
+  "blurb": "The island city on the Mandovi, where Bijapur lands the Arabian and Persian horses for its cavalry.",
+  "sells": [
+   "rice",
+   "iron"
+  ],
+  "demand": {
+   "horses": 1.5,
+   "pearls": 1.3,
+   "silk": 1.25,
+   "coral": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   70393.5,
+   15375.0
+  ],
+  "dock": [
+   70348.2,
+   15420.3
+  ]
+ },
+ {
+  "id": "bhatkal",
+  "name": "Bhatkal",
+  "nation": "Vijayanagara",
+  "blurb": "The chief western port of the Vijayanagara empire: rice, iron and sugar out, warhorses in.",
+  "sells": [
+   "rice",
+   "iron",
+   "sugar"
+  ],
+  "demand": {
+   "horses": 1.5,
+   "copper": 1.3,
+   "coral": 1.3,
+   "pearls": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   70920.0,
+   16522.5
+  ],
+  "dock": [
+   70864.6,
+   16554.5
+  ]
+ },
+ {
+  "id": "pulicat",
+  "name": "Pulicat",
+  "nation": "Vijayanagara",
+  "blurb": "Coromandel's great cloth port, trading painted cottons to Malacca and Pegu.",
+  "sells": [
+   "calico",
+   "rice"
+  ],
+  "demand": {
+   "spices": 1.3,
+   "copper": 1.3,
+   "horses": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   75226.7,
+   16955.0
+  ],
+  "dock": [
+   75265.6,
+   16904.2
+  ]
+ },
+ {
+  "id": "nagapattinam",
+  "name": "Nagapattinam",
+  "nation": "Vijayanagara",
+  "blurb": "An old Chola port on the Coromandel coast.",
+  "sells": [
+   "rice",
+   "calico"
+  ],
+  "demand": {
+   "horses": 1.3,
+   "copper": 1.25,
+   "spices": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "dhoni"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   74871.5,
+   18931.0
+  ],
+  "dock": [
+   74935.5,
+   18931.0
+  ]
+ },
+ {
+  "id": "kayal",
+  "name": "Kayal",
+  "nation": "Vijayanagara",
+  "blurb": "The pearl fishery of the Gulf of Mannar.",
+  "sells": [
+   "pearls",
+   "calico"
+  ],
+  "demand": {
+   "horses": 1.4,
+   "rice": 1.3,
+   "copper": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dhoni"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   73584.5,
+   20574.8
+  ],
+  "dock": [
+   73656.5,
+   20574.8
+  ]
+ },
+ {
+  "id": "cannanore",
+  "name": "Cannanore",
+  "nation": "Kolathiri",
+  "blurb": "Seat of the Kolathiri raja, friendly to the Portuguese: pepper and ginger, and a Portuguese factory.",
+  "sells": [
+   "pepper",
+   "ginger"
+  ],
+  "demand": {
+   "copper": 1.4,
+   "coral": 1.35,
+   "horses": 1.3,
+   "rice": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   71536.7,
+   18075.3
+  ],
+  "dock": [
+   71491.4,
+   18120.6
+  ]
+ },
+ {
+  "id": "calicut",
+  "name": "Calicut",
+  "nation": "Calicut",
+  "blurb": "The Zamorin's city, the greatest pepper market of Malabar. Cabral's men were killed here in 1500, and he bombarded it in reply.",
+  "sells": [
+   "pepper",
+   "spices"
+  ],
+  "demand": {
+   "copper": 1.5,
+   "coral": 1.45,
+   "gold": 1.4,
+   "silver": 1.3,
+   "horses": 1.35,
+   "rice": 1.35,
+   "cloth": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   71841.0,
+   18562.5
+  ],
+  "dock": [
+   71790.1,
+   18613.4
+  ]
+ },
+ {
+  "id": "cochin",
+  "name": "Cochin",
+  "nation": "Cochin",
+  "blurb": "The raja of Cochin, the Zamorin's rival, welcomed Cabral in 1500; the Portuguese factory here loads pepper for Lisbon.",
+  "sells": [
+   "pepper",
+   "coir"
+  ],
+  "demand": {
+   "copper": 1.45,
+   "coral": 1.4,
+   "gold": 1.35,
+   "rice": 1.35,
+   "silver": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   72206.5,
+   19494.8
+  ],
+  "dock": [
+   72144.1,
+   19530.8
+  ]
+ },
+ {
+  "id": "quilon",
+  "name": "Quilon",
+  "nation": "Venad",
+  "blurb": "The pepper port of the Venad kingdom, home to an old community of St Thomas Christians.",
+  "sells": [
+   "pepper",
+   "ginger"
+  ],
+  "demand": {
+   "copper": 1.4,
+   "rice": 1.3,
+   "coral": 1.3,
+   "horses": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   72450.0,
+   20340.0
+  ],
+  "dock": [
+   72418.0,
+   20395.4
+  ]
+ },
+ {
+  "id": "colombo",
+  "name": "Colombo",
+  "nation": "Kotte",
+  "blurb": "The harbour of the Sinhalese kingdom of Kotte: cinnamon, gems and elephants.",
+  "sells": [
+   "cinnamon",
+   "gems"
+  ],
+  "demand": {
+   "rice": 1.45,
+   "calico": 1.4,
+   "copper": 1.3,
+   "coral": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   74905.5,
+   21795.0
+  ],
+  "dock": [
+   74848.4,
+   21838.8
+  ]
+ },
+ {
+  "id": "galle",
+  "name": "Galle",
+  "nation": "Kotte",
+  "blurb": "A harbour on Ceylon's southern cape, among the cinnamon gardens.",
+  "sells": [
+   "cinnamon",
+   "coir"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "calico": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dhoni"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   75174.2,
+   22455.3
+  ],
+  "dock": [
+   75157.6,
+   22517.1
+  ]
+ },
+ {
+  "id": "jaffna",
+  "name": "Jaffna",
+  "nation": "Jaffna",
+  "blurb": "The Tamil kingdom of Jaffna in Ceylon's north, by the pearl banks.",
+  "sells": [
+   "pearls",
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.35,
+   "calico": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   75021.9,
+   19738.4
+  ],
+  "dock": [
+   75021.9,
+   19810.4
+  ]
+ },
+ {
+  "id": "male",
+  "name": "Malé",
+  "nation": "Maldives",
+  "blurb": "The Maldive sultan's island: cowrie shells (the small change of Bengal and Africa), coir rope and dried fish.",
+  "sells": [
+   "cowries",
+   "coir",
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.5,
+   "calico": 1.4,
+   "iron": 1.3,
+   "sugar": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   70132.5,
+   23872.5
+  ],
+  "dock": [
+   70348.5,
+   23872.5
+  ]
+ },
+ {
+  "id": "chittagong",
+  "name": "Chittagong",
+  "nation": "Bengal",
+  "blurb": "The great sea port of Alauddin Husain Shah's Bengal: rice, sugar, fine muslins and silk.",
+  "sells": [
+   "rice",
+   "sugar",
+   "silk"
+  ],
+  "demand": {
+   "cowries": 1.45,
+   "horses": 1.35,
+   "spices": 1.25,
+   "copper": 1.3,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "sambuk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ],
+  "town": [
+   83862.5,
+   10245.8
+  ],
+  "dock": [
+   83818.7,
+   10303.0
   ]
  }
 ]

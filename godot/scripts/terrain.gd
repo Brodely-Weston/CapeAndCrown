@@ -182,7 +182,7 @@ func _scatter(node: Node3D, ix0: int, iz0: int) -> void:
 				if cl.y > 0.5:
 					# (Stage 1.34) desert: a few palms near the water, scrub, little else
 					name = ("Tree_Palm" if h < 12.0 else "Bush") if pick < 0.25 else ""
-				elif lat < 14.0 and lat > -26.0:
+				elif (lat < 14.0 and lat > -26.0) or (World.longitude(x) > 66.0 and lat < 27.0):
 					# the tropics and the savanna: palms along the shore, broad-leaved trees and bush inland
 					name = ("Tree_Palm" if h < 20.0 or pick < 0.3 else ("Tree_Oak" if pick < 0.7 - cl.x * 0.4 else "Bush"))
 				elif lat > 46.5:

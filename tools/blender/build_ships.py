@@ -357,6 +357,22 @@ SPECS = {
         guns=dict(), steering='tiller', tiller=1.9,
         crew=[('haul', 0.52, 0.45, None, 0), ('lookout', 0.92, 0.0, None, 0), ('coil', 0.12, -0.4, None, 180)],
         props=[('sacks', 0.36, 0.7), ('sacks', 0.36, -0.7), ('sacks', 0.72, 0.6), ('crate', 0.74, -0.6)]),
+    # ---- Stage 1.36: the Indian Ocean (prototypes)
+    'parao': dict(  # the parao of Malabar: the Zamorin's light oared war boat, low and fast, one lateen and a crowd of fighting men
+        L=18.0, B=3.4, D=0.8, FB=0.95, bulwark=0.3, bow_rise=0.55, stern_rise=0.6, stern_w=0.32, bow_p=1.6, galley=True,
+        aft=[(0.12, 0.35)], fore=[], oars=dict(n=9, t0=0.2, t1=0.8), band=(0.55, 0.30, 0.10), upper=(0.70, 0.52, 0.32),
+        sail_cross='none',
+        masts=[dict(name='Main', kind='lateen', t=0.6, h=9.0, r0=0.14, rake=0.12, yard=11.5)],
+        guns=dict(swivels=2), steering='tiller', tiller=1.8,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0), ('idle', 0.06, 0.3, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.86, 0.3), ('crate', 0.84, -0.3)]),
+    'dhoni': dict(  # the dhoni of the Maldives and Ceylon: a light, sweet-lined boat with a tall curved prow and one square sail
+        L=12.5, B=3.4, D=0.8, FB=1.0, bulwark=0.3, bow_rise=1.3, stern_rise=0.5, stern_w=0.4, bow_p=1.5,
+        aft=[(0.14, 0.4)], fore=[], band=(0.85, 0.82, 0.74), upper=(0.62, 0.48, 0.32), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.58, h=8.0, r0=0.16, rake=0.04, course=6.0, drop=5.6)],
+        guns=dict(), steering='tiller', tiller=1.7,
+        crew=[('haul', 0.52, 0.4, None, 0), ('lookout', 0.9, 0.0, None, 0)],
+        props=[('sacks', 0.36, 0.6), ('sacks', 0.36, -0.6), ('coil', 0.72, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

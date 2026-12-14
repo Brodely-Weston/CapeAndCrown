@@ -49,6 +49,21 @@ const FLAGS := {
 	"Adal": preload("res://assets/textures/flags/adal.png"),
 	"Tahirid": preload("res://assets/textures/flags/tahirid.png"),
 	"Ethiopia": preload("res://assets/textures/flags/ethiopia.png"),
+	# Stage 1.36: the Indian Ocean (placeholders)
+	"Hormuz": preload("res://assets/textures/flags/hormuz.png"),
+	"Kathiri": preload("res://assets/textures/flags/kathiri.png"),
+	"Samma": preload("res://assets/textures/flags/samma.png"),
+	"Gujarat": preload("res://assets/textures/flags/gujarat.png"),
+	"Ahmadnagar": preload("res://assets/textures/flags/ahmadnagar.png"),
+	"Bijapur": preload("res://assets/textures/flags/bijapur.png"),
+	"Vijayanagara": preload("res://assets/textures/flags/vijayanagara.png"),
+	"Kolathiri": preload("res://assets/textures/flags/kolathiri.png"),
+	"Calicut": preload("res://assets/textures/flags/calicut.png"),
+	"Cochin": preload("res://assets/textures/flags/cochin.png"),
+	"Venad": preload("res://assets/textures/flags/venad.png"),
+	"Kotte": preload("res://assets/textures/flags/kotte.png"),
+	"Maldives": preload("res://assets/textures/flags/maldives.png"),
+	"Bengal": preload("res://assets/textures/flags/bengal.png"),
 }
 
 var camera: Camera3D

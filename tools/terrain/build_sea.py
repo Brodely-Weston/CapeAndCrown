@@ -96,12 +96,21 @@ w_gui = smooth(8.0, 5.0, LAT) * smooth(-1.0, 3.0, LAT) * smooth(-11.0, -7.0, LON
 w_sind = smooth(-9.0, -13.0, LAT) * smooth(24.0, 28.0, LON)
 w_mons = smooth(-13.0, -9.0, LAT) * smooth(26.0, 23.0, LAT) * smooth(37.5, 39.5, LON) * (1.0 - smooth(12.5, 13.5, LAT) * smooth(43.8, 43.0, LON))
 w_red = smooth(32.0, 33.0, LON) * smooth(43.8, 43.0, LON) * smooth(12.5, 13.5, LAT) * smooth(30.5, 29.5, LAT)
-w_af = np.clip(w_satl + w_gui + w_sind + w_mons + w_red, 0.0, 1.0)
+# the Indian Ocean (Stage 1.36): the south-west monsoon's swell running up onto India's west coast and into the Bay of
+# Bengal, and the shamal's short sea down the Persian Gulf
+INDW = unit(0.6, -0.8)      # Arabian Sea east of Socotra: from the SW
+BENG = unit(0.35, -0.94)    # Bay of Bengal: from the SSW
+GULF = unit(0.7, 0.71)      # Persian Gulf: from the NW
+w_gulf = smooth(47.5, 48.5, LON) * smooth(56.8, 56.0, LON) * smooth(23.8, 24.5, LAT) * smooth(31.0, 30.3, LAT)
+w_beng = smooth(78.0, 80.5, LON) * smooth(4.0, 7.0, LAT)
+w_indw = smooth(55.0, 60.0, LON) * smooth(-6.0, -2.0, LAT) * (1.0 - w_beng) * (1.0 - w_gulf)
+w_mons = w_mons * (1.0 - smooth(55.0, 60.0, LON) * smooth(-6.0, -2.0, LAT)) * (1.0 - w_gulf)
+w_af = np.clip(w_satl + w_gui + w_sind + w_mons + w_red + w_gulf + w_beng + w_indw, 0.0, 1.0)
 w_east = np.clip(w_aeg + w_adr + w_blk, 0.0, 1.0)
 keep = (1.0 - w_east) * (1.0 - w_af)
 dx = (w_atl * ATL[0] + w_nsea * NSEA[0] + w_med * MED[0] + w_trade * TRADE[0]) * keep + w_aeg * AEG[0] + w_adr * ADR[0] + w_blk * BLK[0]
 dz = (w_atl * ATL[1] + w_nsea * NSEA[1] + w_med * MED[1] + w_trade * TRADE[1]) * keep + w_aeg * AEG[1] + w_adr * ADR[1] + w_blk * BLK[1]
-for wgt, v in ((w_satl, SATL), (w_gui, GUI), (w_sind, SIND), (w_mons, MONS), (w_red, RED)):
+for wgt, v in ((w_satl, SATL), (w_gui, GUI), (w_sind, SIND), (w_mons, MONS), (w_red, RED), (w_gulf, GULF), (w_beng, BENG), (w_indw, INDW)):
     dx = dx + wgt * v[0]
     dz = dz + wgt * v[1]
 n = np.hypot(dx, dz) + 1e-9
@@ -223,6 +232,8 @@ for name, lon, lat in [("off Lisbon", -10.0, 38.7), ("Lisbon roads", -9.3, 38.6)
                        ("Algiers", 3.0, 36.9), ("Bergen", 4.7, 60.4), ("Aegean", 25.0, 37.5), ("Adriatic", 15.5, 43.0),
                        ("off Alexandria", 29.9, 31.5), ("Bosporus", 29.06, 41.1), ("Black Sea", 34.0, 43.5), ("off Beirut", 35.3, 33.9),
                        ("off Mina", -1.4, 4.7), ("off Kongo", 11.8, -6.2), ("off the Cape", 18.5, -35.0), ("Agulhas", 27.0, -34.0),
+                       ("off Calicut", 75.2, 11.3), ("off Colombo", 79.6, 6.9), ("Bay of Bengal", 88.0, 16.0), ("Persian Gulf", 51.5, 27.0),
+                       ("off Muscat", 59.0, 23.8), ("Maldives", 73.0, 4.4),
                        ("Mozambique", 41.0, -15.2), ("off Mombasa", 40.0, -4.2), ("Red Sea", 37.5, 21.0), ("off Aden", 45.2, 12.5)]:
     c = geo(lon, lat)
     i = int((c[0] - X0) / CELL); j = int((c[1] - Z0) / CELL)

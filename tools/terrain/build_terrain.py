@@ -10,8 +10,10 @@ Reads tools/terrain/land.json and tools/terrain/ports_src.json, writes (Stage 1.
     godot/data/terrain_tN.dat    the fine tiles: 64 x 64 cells of 15 m, float16 pairs (height, coast distance), stored
                                  only where the ground near a coast needs them (index in terrain.json "tiles": -1 =
                                  coarse); split so that no file passes 20 MB
-    godot/data/route.dat         the merchants' sea-routing grid (50 m): one byte per cell, 255 = blocked, else the
-                                 distance from land in cells (capped at OFFING_CELLS); see scripts/merchants.gd
+    godot/data/route.dat         the merchants' sea-routing grid (50 m): one byte per cell, 1 = open water
+    godot/data/route_offing.dat  ...and each cell's distance from land in cells (capped at OFFING_CELLS); see merchants.gd
+    godot/data/route_band.dat    the runs of open cells near land that offshore routes weigh (start, length; int32)
+    godot/data/route_coarse.dat  the 200 m grid long voyages are planned on (Stage 1.34)
     godot/data/ports.json        ports with dock (water) and town (land) positions
     godot/assets/textures/world_map.png   the minimap / chart image, one pixel per 30 m
 Heights are in metres; sea level is 0.
@@ -187,7 +189,11 @@ def fbm(x, z, oct=5, seed=1):
 COAST_WANDER = (95.0, 30.0)       # metres: broad, fine (Stage 1.29)
 PORT_XZ = [((p['lon'] + 20) * K, -(p['lat'] - 36) * K, p) for p in PORTS_SRC]
 CHANNELS = [(np.array(ch['pts'], float) * SCALE, ch['width'] * SCALE / 2.0) for ch in LAND.get('channels', [])]
-BUMPS = [(-16.64, 28.27, 85 * SCALE, 160 * 1.4), (-5.355, 36.14, 22 * SCALE, 45 * 1.3)]   # Teide, the Rock of Gibraltar
+BUMPS = [(-16.64, 28.27, 85 * SCALE, 160 * 1.4), (-5.355, 36.14, 22 * SCALE, 45 * 1.3),   # Teide, the Rock of Gibraltar
+         (80.75, 7.05, 180 * SCALE, 180)]                                                   # Ceylon's hill country (Stage 1.36)
+# islands too big for the volcanic profile (it rose 500 m within a few hundred metres of Colombo's shore): they get the
+# mainland's rolling coast and inland hills, and a BUMP for their high ground
+FLAT_ISLANDS = {'Ceylon'}
 
 
 def field(gx0, gz0, step, nx, nz):
@@ -236,12 +242,18 @@ def field(gx0, gz0, step, nx, nz):
     s = np.maximum(sd, 0.0)
     hgt = -0.6 + np.clip(s / beach, 0, 1) * 2.4                                   # sandy shore up to ~1.8 m
     hgt += np.clip((s - beach) / 180, 0, 1) ** 1.3 * (10 + 26 * n2)              # rolling hills
-    hgt += np.clip((s - 150) / 700, 0, 1) ** 1.5 * (np.maximum(0, n1 - 0.35) * 380)   # inland mountains
+    mtn = np.clip((s - 150) / 700, 0, 1) ** 1.5 * (np.maximum(0, n1 - 0.35) * 380)   # inland mountains
+    for k, dmax in islands:                     # (Stage 1.36) mostly lowland on the big flat islands; see BUMPS
+        P, bb, name = polys[k]
+        if name in FLAT_ISLANDS and overlaps(bb, x0, z0, x1, z1):
+            mtn = np.where(raster_inside(k, gx0, gz0, step, nx, nz), mtn * 0.2, mtn)
+    hgt += mtn
     hgt = np.where(land, hgt, np.maximum(-14.0, sd * 0.06) - 0.6)
     # islands: volcanic profile so small islands still rise well above the sea (height from the island's size at
     # scale 1, so a bigger map doesn't make them proportionally taller)
     for k, dmax in islands:
         P, bb, name = polys[k]
+        if name in FLAT_ISLANDS: continue
         if not overlaps(bb, x0, z0, x1, z1): continue
         ins = raster_inside(k, gx0, gz0, step, nx, nz)
         if not ins.any(): continue
@@ -433,8 +445,16 @@ for k in range(1, OFFING):
     new = grow & (dist > k)
     dist[new] = k
     frontier = new
-out_route = np.where(route == 0, 255, dist).astype(np.uint8)
-out_route.tofile(os.path.join(out_dir, 'route.dat'))
+# Stage 1.36: two files the game reads as they are: route.dat (1 = open, 0 = blocked) and route_offing.dat (cells from
+# land, capped; 0 on land)
+route.astype(np.uint8).tofile(os.path.join(out_dir, 'route.dat'))
+np.where(route == 0, 0, dist).astype(np.uint8).tofile(os.path.join(out_dir, 'route_offing.dat'))
+# ...and the runs of open water within OFFING_CELLS of land (flat index of each run's start, then its length, int32), the
+# only cells an offshore route weighs -- so the game sets those without scanning the whole grid
+band = ((route != 0) & (dist < 30)).astype(np.int8).ravel()
+edges = np.diff(np.concatenate([[0], band, [0]]))
+starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+np.stack([starts, ends - starts], axis=1).astype(np.int32).tofile(os.path.join(out_dir, 'route_band.dat'))
 # the coarse routing grid for long voyages (Stage 1.34): a 200 m cell is open only if all 16 of its 50 m cells are,
 # so a path from centre to centre of open coarse cells never touches land
 RB = 4
