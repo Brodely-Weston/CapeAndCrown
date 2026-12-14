@@ -613,6 +613,21 @@ tools/            content generators (Blender model script, terrain builder)
     the **lancaran**, the Malay oared warship (10 oars a side, two masts; its canted tanja sails are drawn as raked
     square sails for now). Malay towns are timber and thatch, unwalled, with no mosque model yet. Gujarati spice
     ships now sail on to Malacca, and Malay praus work the strait. New test scenario: Malacca (a lancaran).
+  - **1.38 — Where merchants sail; fewer ships at sea:** a merchant now weighs a market by its **price gaps per day**
+    of voyage (sailing and the call in port), not per voyage, so near markets win unless a far one pays much better.
+    A fleet's **tonnage sets its reach** (straight line: 15 km plus 60 m a ton -- a lone barca about 17 km, a pair
+    of naus 45 km); only the scheduled long-haul kinds (India armada, Venetian galleys, Genoese carracks, Guinea
+    caravels; `"long_haul"` in `KINDS`) go further. No passage between **ports of call** is longer than 2.5 game days
+    or than the food and water a hold can carry: longer voyages are put into legs (`_plan_stops`), calling at ports
+    on the way, where the fleet sells what pays there, keeps the rest for its destination (each good's cost is
+    tracked), buys for the next port or the destination, and re-victuals. The India armada now sails Lisbon --
+    Rio Cestos -- São Brás -- Mozambique -- Cochin, much as da Gama and Cabral did. **Fewer ships:** guard fleets
+    only at the naval powers' capitals and chief naval bases (`NAVAL_BASES`; before, every town and city kept one
+    and half the ships at sea were patrols): 145 patrol ships became 50; trading fleets 90 to 76, with the Guinea and
+    Swahili trades cut toward their historical size. 290 ships at sea became about 170; merchants' start-up 3.1 s
+    to 1.7 s and their cost per frame roughly halved. Fixed on the way: six ports (Salonica, Corfu, Zanzibar, Hamburg,
+    Bristol, Middelburg) had their roads -- where routes begin -- on the far shore of a narrow gulf or river; they now
+    fall back to the nearest deep water round the pier head. Test: `tests/trade_reach_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)
