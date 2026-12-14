@@ -384,6 +384,20 @@ SPECS = {
         guns=dict(swivels=2), steering='tiller', tiller=1.9,
         crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.08, 0.3, None, 180)],
         props=[('coil', 0.5, 0.0), ('barrel', 0.7, 0.3), ('crate', 0.7, -0.3)]),
+    # ---- Stage 1.41: South-East Asia (prototype)
+    'jong': dict(  # the jong: the great trading junk of Java, Pegu and the Malay ports -- a deep, many-planked hull with no
+                   # frames to speak of, two quarter rudders and three or four masts of canted tanja sails (drawn as raked
+                   # square sails for now); the Portuguese found them bigger than their naus and all but unarmed
+        L=32.0, B=9.0, D=2.6, FB=2.9, bulwark=0.6, bow_rise=1.3, stern_rise=1.5, stern_w=0.62, bow_p=1.2,
+        aft=[(0.16, 1.4)], fore=[(0.9, 0.8)], band=(0.36, 0.24, 0.14), upper=(0.58, 0.42, 0.26), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.52, h=19.0, r0=0.34, rake=0.12, course=13.0, drop=11.0),
+               dict(name='SqFore', kind='square', t=0.76, h=14.0, r0=0.26, rake=0.18, course=9.4, drop=8.2),
+               dict(name='SqMizzen', kind='square', t=0.26, h=11.0, r0=0.2, rake=0.08, course=7.0, drop=6.2)],
+        guns=dict(swivels=2), steering='tiller', tiller=2.6,
+        crew=[('haul', 0.52, 1.0, None, 0), ('lookout', 0.92, 0.0, None, 0), ('carry', 0.4, -1.4, 0.7, None),
+              ('coil', 0.14, 0.5, None, 180), ('idle', 0.66, -1.2, None, 90)],
+        props=[('sacks', 0.4, 1.6), ('sacks', 0.4, -1.6), ('crate', 0.64, 1.4), ('barrel', 0.64, -1.4), ('coil', 0.82, 0.0),
+               ('crate', 0.3, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

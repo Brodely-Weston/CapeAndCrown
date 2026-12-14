@@ -67,6 +67,18 @@ const FLAGS := {
 	# Stage 1.37: Jaffna's Nandi flag, and Malacca's swallowtail (cut out by the flag shader)
 	"Jaffna": preload("res://assets/textures/flags/jaffna.png"),
 	"Malacca": preload("res://assets/textures/flags/malacca.png"),
+	# Stage 1.41: the Gulf's head, the Bay of Bengal and Sumatra
+	"Pegu": preload("res://assets/textures/flags/pegu.png"),
+	"Ayutthaya": preload("res://assets/textures/flags/ayutthaya.png"),
+	"Mushasha": preload("res://assets/textures/flags/mushasha.png"),
+	"Jabrid": preload("res://assets/textures/flags/jabrid.png"),
+	"Gajapati": preload("res://assets/textures/flags/gajapati.png"),
+	"Arakan": preload("res://assets/textures/flags/arakan.png"),
+	"Aceh": preload("res://assets/textures/flags/aceh.png"),
+	"Pedir": preload("res://assets/textures/flags/pedir.png"),
+	"Pasai": preload("res://assets/textures/flags/pasai.png"),
+	"Aru": preload("res://assets/textures/flags/aru.png"),
+	"Barus": preload("res://assets/textures/flags/barus.png"),
 }
 
 var camera: Camera3D

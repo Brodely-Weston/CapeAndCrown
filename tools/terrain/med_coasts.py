@@ -55,6 +55,8 @@ CHANNELS = [
     ('Strait of Messina', [(15.64, 38.32), (15.63, 38.22), (15.61, 38.13), (15.58, 38.02)], 0.2),
     ('Strait of Kerch', [(36.58, 45.42), (36.6, 45.3), (36.6, 45.2), (36.55, 45.08)], 0.2),
     ('Rio strait', [(21.68, 38.27), (21.78, 38.31), (21.88, 38.36)], 0.2),
+    # Stage 1.41: up the Shatt al-Arab to Basra
+    ('Shatt al-Arab', [(48.95, 29.85), (48.62, 30.08), (48.3, 30.3), (48.02, 30.44), (47.86, 30.5)], 0.2),
 ]
 
 # names for the larger islands Natural Earth gives (any point inside the island)

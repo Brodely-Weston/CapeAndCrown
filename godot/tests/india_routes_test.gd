@@ -13,7 +13,9 @@ func _initialize() -> void:
 	var bad: Array = []
 	var n := 0
 	for p in W.ports:
-		if W.longitude(float(p.dock[0])) < 53.0:
+		var plon: float = W.longitude(float(p.dock[0]))
+		var plat: float = W.latitude(float(p.dock[1]))
+		if plon < 53.0 and not (plon > 47.0 and plat > 24.5):      # (Stage 1.41: and the head of the Gulf)
 			continue
 		n += 1
 		var path: PackedVector2Array = M.route_path("lisbon", p.id, false)
@@ -28,7 +30,9 @@ func _initialize() -> void:
 	for pair in [["lisbon", "calicut"], ["aden", "calicut"], ["hormuz", "cambay"], ["muscat", "hormuz"], ["hormuz", "shihr"],
 			["diu", "goa"], ["goa", "cochin"], ["cochin", "colombo"], ["colombo", "pulicat"], ["male", "cochin"],
 			["pulicat", "chittagong"], ["malindi", "calicut"],
-			["cambay", "malacca"], ["pulicat", "malacca"], ["kedah", "singapura"], ["lisbon", "malacca"]]:
+			["cambay", "malacca"], ["pulicat", "malacca"], ["kedah", "singapura"], ["lisbon", "malacca"],
+			["basra", "hormuz"], ["bahrain", "cambay"], ["masulipatnam", "pegu"], ["arakan", "chittagong"], ["pegu", "malacca"],
+			["martaban", "tenasserim"], ["pasai", "malacca"], ["barus", "pedir"], ["lamuri", "calicut"]]:
 		var t1 := Time.get_ticks_msec()
 		var pth: PackedVector2Array = M.route_path(pair[0], pair[1], false)
 		var L := 0.0

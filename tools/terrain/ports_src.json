@@ -1887,6 +1887,7 @@
    "salt"
   ],
   "demand": {
+   "lac": 1.25,
    "spices": 1.5,
    "cotton": 1.4,
    "silk": 1.3,
@@ -3819,6 +3820,7 @@
    "calico"
   ],
   "demand": {
+   "camphor": 1.3,
    "gold": 1.45,
    "ivory": 1.35,
    "coral": 1.4,
@@ -4005,7 +4007,8 @@
    "rice": 1.4,
    "gems": 1.25,
    "coir": 1.3,
-   "porcelain": 1.35
+   "porcelain": 1.35,
+   "lac": 1.25
   },
   "ships": [
    "rowboat",
@@ -4241,7 +4244,9 @@
    "spices": 1.2,
    "silver": 1.3,
    "porcelain": 1.3,
-   "tin": 1.25
+   "tin": 1.25,
+   "camphor": 1.3,
+   "lac": 1.3
   },
   "ships": [
    "rowboat",
@@ -4760,7 +4765,8 @@
   "ships": [
    "rowboat",
    "dhoni",
-   "lancaran"
+   "lancaran",
+   "jong"
   ],
   "big": true,
   "kind": "capital",
@@ -4828,5 +4834,456 @@
    "wine",
    "beer"
   ]
+ },
+ {
+  "id": "basra",
+  "name": "Basra",
+  "nation": "Mushasha",
+  "lon": 47.84,
+  "lat": 30.5,
+  "blurb": "The old city on the Shatt al-Arab, held by the Musha'sha' of the marshes: dates and Arabian horses down the Gulf, the goods of India up the rivers to Baghdad.",
+  "sells": [
+   "dates",
+   "horses"
+  ],
+  "demand": {
+   "spices": 1.35,
+   "calico": 1.4,
+   "pepper": 1.3,
+   "rice": 1.35,
+   "sugar": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.01
+   }
+  ],
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "bahrain",
+  "name": "Bahrain",
+  "nation": "Jabrid",
+  "lon": 50.58,
+  "lat": 26.23,
+  "blurb": "The Jabrid sultans' island of pearl banks and date gardens, sweet springs rising in the sea.",
+  "sells": [
+   "pearls",
+   "dates"
+  ],
+  "demand": {
+   "rice": 1.45,
+   "calico": 1.35,
+   "timber": 1.4,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "qatif",
+  "name": "Qatif",
+  "nation": "Jabrid",
+  "lon": 50.0,
+  "lat": 26.56,
+  "blurb": "The Jabrids' mainland port, where the caravans from al-Hasa come down to the sea.",
+  "sells": [
+   "dates",
+   "horses"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "calico": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "julfar",
+  "name": "Julfar",
+  "nation": "Hormuz",
+  "lon": 55.95,
+  "lat": 25.79,
+  "blurb": "Hormuz's pearl town on the Arabian shore, home of famous pilots.",
+  "sells": [
+   "pearls",
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "masulipatnam",
+  "name": "Masulipatnam",
+  "nation": "Gajapati",
+  "lon": 81.14,
+  "lat": 16.17,
+  "blurb": "The Gajapati king's cloth port at the Krishna's mouth: painted and woven cottons for Pegu, Malacca and the Gulf.",
+  "sells": [
+   "calico",
+   "rice"
+  ],
+  "demand": {
+   "spices": 1.3,
+   "copper": 1.3,
+   "horses": 1.35,
+   "camphor": 1.3,
+   "porcelain": 1.25,
+   "gold": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 260,
+    "slope": 0.015
+   }
+  ]
+ },
+ {
+  "id": "puri",
+  "name": "Puri",
+  "nation": "Gajapati",
+  "lon": 85.83,
+  "lat": 19.8,
+  "blurb": "The temple city of Jagannath on the Orissa shore, its pilgrims and its rice.",
+  "sells": [
+   "rice",
+   "sugar"
+  ],
+  "demand": {
+   "salt": 1.3,
+   "iron": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "dhoni"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "arakan",
+  "name": "Arakan",
+  "nation": "Arakan",
+  "lon": 92.9,
+  "lat": 20.15,
+  "blurb": "The landing for Mrauk U, Arakan's new royal city up the Kaladan: rice, and the trade of the Bengal border.",
+  "sells": [
+   "rice",
+   "ivory"
+  ],
+  "demand": {
+   "calico": 1.35,
+   "salt": 1.3,
+   "iron": 1.25,
+   "cowries": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "sambuk"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "cosmin",
+  "name": "Cosmin",
+  "nation": "Pegu",
+  "lon": 94.4,
+  "lat": 16.05,
+  "blurb": "Pegu's western port up the Bassein river, the first landfall from India.",
+  "sells": [
+   "rice",
+   "timber"
+  ],
+  "demand": {
+   "calico": 1.35,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dhoni"
+  ],
+  "big": false,
+  "kind": "village",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "pegu",
+  "name": "Pegu",
+  "nation": "Pegu",
+  "lon": 96.3,
+  "lat": 16.55,
+  "blurb": "The Mon kingdom of Hanthawaddy under Binnya Ran: rubies, lac, rice and great junks for Malacca, bought with the cloth of Coromandel and Gujarat.",
+  "sells": [
+   "gems",
+   "lac"
+  ],
+  "demand": {
+   "calico": 1.55,
+   "copper": 1.35,
+   "spices": 1.3,
+   "porcelain": 1.3,
+   "pepper": 1.25,
+   "coral": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 400,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "martaban",
+  "name": "Martaban",
+  "nation": "Pegu",
+  "lon": 97.6,
+  "lat": 16.5,
+  "blurb": "Pegu's eastern port, famous for its great glazed jars that ships carry water in across the whole ocean.",
+  "sells": [
+   "lac",
+   "rice"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "salt": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "jong"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "tenasserim",
+  "name": "Tenasserim",
+  "nation": "Ayutthaya",
+  "lon": 98.6,
+  "lat": 12.45,
+  "blurb": "Siam's window on the Bay of Bengal, where goods cross overland to Ayutthaya; tin and sappanwood.",
+  "sells": [
+   "tin",
+   "rice"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "pepper": 1.2,
+   "porcelain": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dhoni",
+   "parao",
+   "jong"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "lamuri",
+  "name": "Lamuri",
+  "nation": "Aceh",
+  "lon": 95.32,
+  "lat": 5.56,
+  "blurb": "The little kingdom of Aceh at Sumatra's northern tip, the first land the ships from India sight.",
+  "sells": [
+   "pepper"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "calico": 1.35,
+   "iron": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "lancaran"
+  ],
+  "big": false,
+  "kind": "village",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "pedir",
+  "name": "Pedir",
+  "nation": "Pedir",
+  "lon": 96.0,
+  "lat": 5.38,
+  "blurb": "Sumatra's richest pepper port, loading China junks and Gujarati ships alike.",
+  "sells": [
+   "pepper",
+   "silk"
+  ],
+  "demand": {
+   "calico": 1.5,
+   "rice": 1.4,
+   "copper": 1.25,
+   "porcelain": 1.25,
+   "horses": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "pasai",
+  "name": "Pasai",
+  "nation": "Pasai",
+  "lon": 97.15,
+  "lat": 5.15,
+  "blurb": "The oldest Muslim sultanate of the Indies: pepper, silk and gold of the interior, and its own coinage.",
+  "sells": [
+   "pepper",
+   "gold"
+  ],
+  "demand": {
+   "calico": 1.5,
+   "rice": 1.4,
+   "porcelain": 1.3,
+   "copper": 1.25,
+   "coral": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": true,
+  "kind": "capital",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "aru",
+  "name": "Aru",
+  "nation": "Aru",
+  "lon": 98.68,
+  "lat": 3.78,
+  "blurb": "Malacca's rival across the strait, whose raiders and camphor are both feared and sought.",
+  "sells": [
+   "camphor",
+   "rice"
+  ],
+  "demand": {
+   "calico": 1.4,
+   "iron": 1.25,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran",
+   "jong"
+  ],
+  "big": false,
+  "kind": "port",
+  "shuns": [
+   "wine",
+   "beer"
+  ]
+ },
+ {
+  "id": "barus",
+  "name": "Barus",
+  "nation": "Barus",
+  "lon": 98.4,
+  "lat": 2.0,
+  "blurb": "The camphor port of Sumatra's west coast, known to the merchants of Cairo and Canton for a thousand years.",
+  "sells": [
+   "camphor",
+   "gold"
+  ],
+  "demand": {
+   "calico": 1.45,
+   "rice": 1.4,
+   "salt": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "lancaran"
+  ],
+  "big": false,
+  "kind": "village"
  }
 ]

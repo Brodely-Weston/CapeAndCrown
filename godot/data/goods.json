@@ -403,6 +403,20 @@
   "kind": "specialty",
   "blurb": "Blue-and-white porcelain of China, brought to Malacca by the junks; a rare wonder in Europe."
  },
+ "camphor": {
+  "name": "Camphor",
+  "base": 220,
+  "icon": "🌳",
+  "kind": "specialty",
+  "blurb": "Camphor of Barus and Aru in Sumatra: a medicine and a perfume prized from India to Cairo."
+ },
+ "lac": {
+  "name": "Lac",
+  "base": 120,
+  "icon": "🟤",
+  "kind": "specialty",
+  "blurb": "Stick-lac of Pegu and Martaban: a crimson dye and a varnish, wanted from Cambay to Venice."
+ },
  "coir": {
   "name": "Coir Rope",
   "base": 40,

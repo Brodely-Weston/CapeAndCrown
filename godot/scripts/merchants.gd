@@ -101,7 +101,12 @@ const KINDS := {
 		"dist": [1500.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE], "region": "indian"},
 	"coaster_in": {"name": "Malabar coaster", "weight": 12, "ships": ["dhoni", "parao", "dhoni"], "size": [1, 1],
 		"goods": ["rice", "coir", "cowries", "pepper", "fish", "calico", "iron", "sugar"],
-		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [66.0, 95.0]},
+		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [66.0, 99.0]},
+	# Stage 1.41: the great junks of Pegu, Sumatra and Malacca, across the Bay of Bengal and through the strait
+	"junk":     {"name": "Junk", "weight": 6, "ships": ["jong", "jong", "lancaran"], "size": [1, 2],
+		"nations": ["Pegu", "Ayutthaya", "Malacca", "Pasai", "Pedir", "Aceh", "Aru", "Barus"],
+		"goods": ["rice", "pepper", "gems", "lac", "porcelain", "camphor", "gold", "tin", "calico", "spices", "silk"],
+		"dist": [1500.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE], "region": "indian", "lon": [78.0, 106.0]},
 	# Stage 1.37: the Strait of Malacca
 	"malay": {"name": "Malay prau", "weight": 5, "ships": ["lancaran", "dhoni"], "size": [1, 2],
 		"goods": ["rice", "tin", "fish", "spices", "calico", "porcelain"],
@@ -117,7 +122,7 @@ const BUDGETS := {
 	"aegean": [600.0, 2500.0], "levant": [8000.0, 22000.0], "blacksea": [3000.0, 9000.0], "venetian": [15000.0, 40000.0],
 	"genoese": [10000.0, 28000.0], "ragusan": [5000.0, 14000.0],
 	"guinea": [5000.0, 16000.0], "swahili": [600.0, 2500.0], "redsea": [4000.0, 12000.0],
-	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0],
+	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -157,7 +162,7 @@ const ESCORT_LARGE_CHANCE := 0.45  # a large fleet: a great warship leading...
 const ESCORT_REAR_CHANCE := 0.4    # ...and, as often as not, another bringing up the rear
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
-	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3}
+	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4}
 
 const PIRATE_COUNT := 20         # Stage 1.32: the Mediterranean east
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -229,7 +234,9 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Hormuz": "Hormuzi", "Kathiri": "Kathiri", "Mahra": "Mahri", "Samma": "Sindhi", "Gujarat": "Gujarati", "Ahmadnagar": "Nizam Shahi",
 	"Bijapur": "Adil Shahi", "Vijayanagara": "Vijayanagara", "Kolathiri": "Kolathiri", "Calicut": "the Zamorin's", "Cochin": "Cochinese",
 	"Venad": "Venad", "Kotte": "Sinhalese", "Jaffna": "Jaffna", "Maldives": "Maldivian", "Bengal": "Bengali",
-	"Malacca": "Malaccan"}
+	"Malacca": "Malaccan",
+	"Mushasha": "Musha'sha'", "Jabrid": "Jabrid", "Gajapati": "Gajapati", "Arakan": "Arakanese", "Pegu": "Peguan", "Ayutthaya": "Siamese",
+	"Aceh": "Acehnese", "Pedir": "Pedir", "Pasai": "Pasai", "Aru": "Aru", "Barus": "Barus"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -237,8 +244,12 @@ const INDIAN := {"barca": ["dhoni", "parao"], "barinel": ["dhoni", "sambuk"], "b
 	"caravelaRedonda": ["sambuk", "parao"], "nau": ["sambuk", "sambuk"], "fusta": ["parao", "parao"], "galley": ["sambuk", "parao"],
 	"mtepe": ["dhoni", "dhoni"]}
 const MALAY := {"barca": ["dhoni", "lancaran"], "barinel": ["dhoni", "lancaran"], "bergantim": ["lancaran", "lancaran"], "lightCaravel": ["lancaran", "lancaran"],
-	"caravelaRedonda": ["lancaran", "dhoni"], "nau": ["lancaran", "lancaran"], "fusta": ["lancaran", "lancaran"], "galley": ["lancaran", "lancaran"],
-	"mtepe": ["dhoni", "dhoni"], "parao": ["lancaran", "lancaran"], "sambuk": ["lancaran", "dhoni"]}
+	"caravelaRedonda": ["jong", "lancaran"], "nau": ["jong", "lancaran"], "fusta": ["lancaran", "lancaran"], "galley": ["lancaran", "lancaran"],
+	"mtepe": ["dhoni", "dhoni"], "parao": ["lancaran", "lancaran"], "sambuk": ["jong", "dhoni"], "carraque": ["jong", "lancaran"]}
+## Stage 1.41: Pegu and Siam -- coasters like the dhoni, the parao for war, and the great jong for the long trades
+const BURMA := {"barca": ["dhoni", "parao"], "barinel": ["dhoni", "parao"], "bergantim": ["parao", "parao"], "lightCaravel": ["dhoni", "parao"],
+	"caravelaRedonda": ["jong", "parao"], "nau": ["jong", "parao"], "fusta": ["parao", "parao"], "galley": ["parao", "parao"],
+	"mtepe": ["dhoni", "dhoni"], "sambuk": ["jong", "parao"], "lancaran": ["dhoni", "parao"], "carraque": ["jong", "parao"]}
 ## Stage 1.24: nations with their own ship types sail them in place of the Iberian ones (merchantmen, patrols and
 ## harbour reinforcements). [trade, war] replacement for each Iberian type.
 const LOCAL_SHIPS := {
@@ -293,6 +304,9 @@ const LOCAL_SHIPS := {
 	"Ahmadnagar": INDIAN, "Bijapur": INDIAN, "Vijayanagara": INDIAN, "Kolathiri": INDIAN, "Calicut": INDIAN, "Cochin": INDIAN,
 	"Venad": INDIAN, "Kotte": INDIAN, "Jaffna": INDIAN, "Maldives": INDIAN, "Bengal": INDIAN,
 	"Malacca": MALAY,     # Stage 1.37
+	# Stage 1.41
+	"Mushasha": DHOWS, "Jabrid": DHOWS, "Gajapati": INDIAN, "Arakan": INDIAN, "Pegu": BURMA, "Ayutthaya": BURMA,
+	"Aceh": MALAY, "Pedir": MALAY, "Pasai": MALAY, "Aru": MALAY, "Barus": MALAY,
 }
 
 

@@ -35,6 +35,10 @@ Cape & Crown â€” Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495â
                        within a leaf border; Jaffna's Nandi Kodi -- the couchant bull under the crescent moon and sun,
                        on saffron; and Malacca's red swallowtail with a black crescent, as the Cantino planisphere of
                        1502 shows it (cut with alpha; the flag shader discards it)
+  pegu.png, ayutthaya.png, mushasha.png ... barus.png   (Stage 1.41) Pegu: the hamsa, the Mon kings' royal bird, gold
+                       (the field is ours); Siam: plain red, as its ships flew it in the seventeenth century (nothing
+                       earlier is known); placeholder banners for the Musha'sha' of Basra, the Jabrids, the Gajapati
+                       kings, Arakan, Aceh, Pedir, Pasai, Aru and Barus
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
 import os
@@ -586,9 +590,49 @@ def historical():
     img.save(os.path.join(OUT, 'malacca.png')); print('wrote malacca.png')
 
 
+def bay():
+    """Stage 1.41: the Bay of Bengal, the Gulf's head and Sumatra."""
+    w, h = 512, 320
+    # Pegu: the hamsa -- a goose-like bird with a crest and a long sweeping tail, gold on deep red
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.55, 0.08, 0.1])
+    cx, cy = w * 0.5, h * 0.58
+    bird = ell(xx, yy, cx, cy, w * 0.13, h * 0.14)
+    bird |= ell(xx, yy, cx - w * 0.14, cy - h * 0.26, w * 0.045, h * 0.07)                     # head
+    bird |= poly(xx, yy, [(cx - w * 0.1, cy - h * 0.05), (cx - w * 0.06, cy - h * 0.05), (cx - w * 0.12, cy - h * 0.22), (cx - w * 0.16, cy - h * 0.22)])   # neck
+    bird |= poly(xx, yy, [(cx - w * 0.18, cy - h * 0.28), (cx - w * 0.25, cy - h * 0.24), (cx - w * 0.18, cy - h * 0.22)])   # beak
+    bird |= poly(xx, yy, [(cx + w * 0.1, cy - h * 0.06), (cx + w * 0.3, cy - h * 0.38), (cx + w * 0.26, cy - h * 0.05), (cx + w * 0.13, cy + h * 0.06)])   # tail
+    bird |= poly(xx, yy, [(cx - w * 0.13, cy - h * 0.3), (cx - w * 0.09, cy - h * 0.42), (cx - w * 0.12, cy - h * 0.29)])   # crest
+    bird |= box(xx, yy, cx - w * 0.04, cy + h * 0.12, cx - w * 0.025, cy + h * 0.26) | box(xx, yy, cx + w * 0.03, cy + h * 0.12, cx + w * 0.045, cy + h * 0.26)
+    a[bird] = GOLD
+    a[ell(xx, yy, cx - w * 0.15, cy - h * 0.27, w * 0.007, h * 0.012)] = DARK
+    a[poly(xx, yy, [(cx - w * 0.06, cy - h * 0.02), (cx + w * 0.12, cy - h * 0.03), (cx + w * 0.04, cy + h * 0.08)])] = np.array([0.8, 0.55, 0.12])   # wing
+    save('pegu.png', a, w, h)
+    # Siam: plain red
+    a, xx, yy = canvas(w, h)
+    a[:] = np.array([0.76, 0.12, 0.12])
+    save('ayutthaya.png', a, w, h)
+    # placeholders (simple devices chosen not to look like any modern flag)
+    def put(mask_fn, col):
+        def d(a, xx, yy, w, h):
+            a[mask_fn(xx, yy, w, h)] = np.array(col)
+        return d
+    W_, G_, Y_ = [0.96, 0.95, 0.91], [0.12, 0.45, 0.25], [0.93, 0.74, 0.20]
+    banner('mushasha.png', [0.1, 0.35, 0.2], put(lambda xx, yy, w, h: (yy > h * 0.78) | ((xx - w * 0.5) ** 2 + (yy - h * 0.42) ** 2 < (h * 0.14) ** 2), W_))
+    banner('jabrid.png', [0.42, 0.14, 0.12], put(lambda xx, yy, w, h: np.abs(xx - w * 0.5) / (w * 0.2) + np.abs(yy - h * 0.5) / (h * 0.32) < 1, Y_))
+    banner('gajapati.png', [0.95, 0.6, 0.15], put(lambda xx, yy, w, h: ell(xx, yy, w * 0.5, h * 0.55, w * 0.16, h * 0.2) | box(xx, yy, w * 0.36, h * 0.6, w * 0.64, h * 0.8), [0.45, 0.3, 0.6]))
+    banner('arakan.png', [0.85, 0.78, 0.55], put(lambda xx, yy, w, h: poly(xx, yy, [(w * 0.5, h * 0.18), (w * 0.62, h * 0.82), (w * 0.38, h * 0.82)]), [0.55, 0.1, 0.1]))
+    banner('aceh.png', [0.15, 0.4, 0.25], put(lambda xx, yy, w, h: np.abs(yy - h * 0.5 - (xx - w * 0.5) * 0.15) < h * 0.07, W_))
+    banner('pedir.png', [0.7, 0.15, 0.1], put(lambda xx, yy, w, h: box(xx, yy, w * 0.3, h * 0.3, w * 0.7, h * 0.7), Y_))
+    banner('pasai.png', W_, put(lambda xx, yy, w, h: ell(xx, yy, w * 0.5, h * 0.5, h * 0.22, h * 0.22) & ~ell(xx, yy, w * 0.5 + h * 0.08, h * 0.5, h * 0.18, h * 0.18), G_))
+    banner('aru.png', [0.2, 0.2, 0.25], put(lambda xx, yy, w, h: (yy < h * 0.2) | (yy > h * 0.8), Y_))
+    banner('barus.png', [0.35, 0.55, 0.3], put(lambda xx, yy, w, h: ell(xx, yy, w * 0.5, h * 0.5, w * 0.12, h * 0.3), W_))
+
+
 royal_arms(); order_of_christ(); pennant(); castile(); aragon(); maghreb(); pirate()
 england(); scotland(); burgundy(); france(); hanse(); denmark()
 venice(); genoa(); florence(); papacy(); ragusa(); ottoman(); hospitallers(); mamluk(); hafsid()
 africa()
 india()
 historical()
+bay()

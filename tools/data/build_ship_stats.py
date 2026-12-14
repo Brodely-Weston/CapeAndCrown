@@ -76,6 +76,8 @@ HULLS = {
     "dhoni":           ("Dhoni", "adventure", "barca", "square", 12.5, 3.4, 15, 0, 0, "tiller", "ships/dhoni"),
     # Stage 1.37: Malacca
     "lancaran":        ("Lancaran", "combat", "galley", "square", 20.0, 4.0, 35, 10, 1, "tiller", "ships/lancaran"),
+    # Stage 1.41: the great junk of Java, Pegu and the Malay ports
+    "jong":            ("Jong", "cargo", "carrack", "square", 32.0, 9.0, 350, 0, 0, "tiller", "ships/jong"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
     # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
     "tubeboat":        ("Tubeboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/tubeboat"),
@@ -83,7 +85,7 @@ HULLS = {
 ## Hand-set values where the size formulas don't fit (the rowboat: one man, no guns, oars only, free).
 OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4, "cannons": 0, "hull_hp": 15, "price": 0, "turn": 1.8,
                          "accel": 0.5, "sail_rate": 0.5},
-             "knarr": {"cannons": 0}, "djerm": {"cannons": 0}, "caique": {"cannons": 0}, "mtepe": {"cannons": 0}, "dhoni": {"cannons": 0}}
+             "knarr": {"cannons": 0}, "djerm": {"cannons": 0}, "caique": {"cannons": 0}, "mtepe": {"cannons": 0}, "dhoni": {"cannons": 0}, "jong": {"cannons": 2}}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
 OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
@@ -92,7 +94,7 @@ SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatS
              "fragata": "none", "galiot": "none", "rowboat": "none", "tubeboat": "none",
              "galeaGrossa": "none", "bastarda": "none", "tarida": "none", "naveLatina": "none", "marciliana": "none",
              "caramoussal": "none", "feluca": "none", "djerm": "none", "caique": "none",
-             "sambuk": "none", "mtepe": "none", "parao": "none", "dhoni": "none", "lancaran": "none"}
+             "sambuk": "none", "mtepe": "none", "parao": "none", "dhoni": "none", "lancaran": "none", "jong": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
              "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600),
              "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "caique": (9.0, 300),
@@ -103,7 +105,7 @@ NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatS
           "fragata": "Aragon", "galiot": "Morocco", "rowboat": "any", "tubeboat": "any",
           "galeaGrossa": "Venice", "bastarda": "Ottoman", "tarida": "Ottoman", "naveLatina": "Venice", "marciliana": "Venice",
           "caramoussal": "Ottoman", "feluca": "Genoa", "djerm": "Mamluk", "caique": "Ottoman",
-          "sambuk": "Arabia", "mtepe": "Swahili coast", "parao": "Malabar", "dhoni": "Maldives", "lancaran": "Malacca"}   # where built; the rest Portuguese/Iberian
+          "sambuk": "Arabia", "mtepe": "Swahili coast", "parao": "Malabar", "dhoni": "Maldives", "lancaran": "Malacca", "jong": "Java, Pegu and the Malay ports"}   # where built; the rest Portuguese/Iberian
 ERA = {"cog": "13th–14th c.", "knarr": "Norse, 9th–14th c.", "nef": "13th–15th c.", "hulk": "15th c.", "balinger": "14th–15th c.",
        "birlinn": "12th–17th c.", "tarida": "12th–16th c.", "naveLatina": "13th–15th c."}       # older designs still to be met with (shown in the ship summary)
 

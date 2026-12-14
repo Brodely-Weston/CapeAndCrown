@@ -642,6 +642,19 @@ tools/            content generators (Blender model script, terrain builder)
     rather than sailing with warships, so theirs sail alone. Escorts are fully manned, carry no goods and count as
     warships in a corsair's reckoning -- an escorted fleet looks several times stronger, so the unescorted ones are
     the prey. The fleet's description names its escort. Test: `tests/escort_test.gd`.
+  - **1.41 — South-East Asia, chunk 1: the Indian Ocean's last shores** (`tools/data/bay_ports.py`; the rest of
+    South-East Asia follows in chunks: 2 mainland -- Siam, Patani, Cambodia, Champa, Dai Viet; 3 Java, Sumatra's south
+    and Borneo; 4 the Spice Islands and the Philippines). **16 new ports in 11 new states:** the head of the Persian
+    Gulf -- **Basra** (the Musha'sha', up a channel opened in the Shatt al-Arab), **Bahrain** and Qatif (the
+    Jabrids), Julfar (Hormuz); **Masulipatnam** and Puri (the Gajapati kings of Orissa, who held the Andhra coast);
+    **Arakan**; **Pegu** (capital), Martaban and Cosmin (the Mon kingdom of Hanthawaddy); **Tenasserim** (Siam's port
+    on the Andaman Sea); and Sumatra's Indian Ocean coast -- **Pedir** and **Pasai** (the pepper sultanates, then
+    at their height), Lamuri (Aceh), **Aru** and **Barus** (camphor). Two new goods: **camphor** and **lac**. One new
+    ship, a prototype: the **jong**, the great trading junk of Java, Pegu and the Malay ports (350 tons, three masts
+    of canted tanja sails drawn as raked square sails, all but unarmed), built at Pegu, Pedir, Pasai, Aru and
+    Malacca; a new trade of **junks** across the Bay of Bengal and through the strait. Flags: **Pegu** flies the hamsa,
+    the Mon kings' royal bird (the field is ours), **Siam** plain red (as its ships flew it in the seventeenth
+    century); the rest are placeholders. Scenarios: Pegu and Pasai (a jong).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

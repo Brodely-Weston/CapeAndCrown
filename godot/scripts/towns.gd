@@ -58,12 +58,16 @@ const STYLE_AFRICA := {
 	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,
 	"Kotte": SOUTH_INDIA, "Jaffna": SOUTH_INDIA,
 	"Malacca": MALAY,
+	# Stage 1.41
+	"Mushasha": SWAHILI, "Jabrid": SWAHILI, "Gajapati": SOUTH_INDIA, "Arakan": MALAY, "Pegu": MALAY, "Ayutthaya": MALAY,
+	"Aceh": MALAY, "Pedir": MALAY, "Pasai": MALAY, "Aru": MALAY, "Barus": MALAY,
 	"Kilwa": SWAHILI, "Mombasa": SWAHILI, "Malindi": SWAHILI, "Swahili": SWAHILI, "Mogadishu": SWAHILI, "Adal": SWAHILI, "Tahirid": SWAHILI,
 	"Ethiopia": {"houses": ["House_Flat_A", "House_Flat_B"], "tints": [Color(0.95, 0.88, 0.76), Color(0.9, 0.82, 0.7), Color(1, 0.95, 0.86)]},
 	"Jolof": AFRICA_WEST, "Mali": AFRICA_WEST, "Benin": AFRICA_WEST, "Kongo": AFRICA_WEST, "Sapes": AFRICA_WEST, "Kru": AFRICA_WEST, "Khoikhoi": AFRICA_WEST,
 }
 const MUSLIM := ["Morocco", "Tlemcen", "Ottoman", "Mamluk", "Hafsid", "Kilwa", "Mombasa", "Malindi", "Swahili", "Mogadishu", "Adal", "Tahirid",
-	"Hormuz", "Kathiri", "Mahra", "Samma", "Gujarat", "Ahmadnagar", "Bijapur", "Bengal", "Maldives", "Malacca"]
+	"Hormuz", "Kathiri", "Mahra", "Samma", "Gujarat", "Ahmadnagar", "Bijapur", "Bengal", "Maldives", "Malacca",
+	"Mushasha", "Jabrid", "Aceh", "Pedir", "Pasai", "Aru"]
 
 
 static func style_for(p: Dictionary) -> Dictionary:
@@ -131,7 +135,9 @@ var _g := {}                     # the town being built: its lanes, squares and 
 const UNWALLED := ["aberdeen", "bergen", "milford", "stavanger", "kirkwall", "plymouth", "falmouth",
 	# Stage 1.36: the Malabar and Coromandel towns, Ceylon and the Maldives (Calicut famously had no wall)
 	"calicut", "cochin", "cannanore", "quilon", "bhatkal", "pulicat", "colombo", "male",
-	"malacca", "kedah", "singapura"]   # Stage 1.37: Malacca's palisade isn't modelled
+	"malacca", "kedah", "singapura",
+	# Stage 1.41
+	"masulipatnam", "puri", "arakan", "cosmin", "pegu", "martaban", "tenasserim", "lamuri", "pedir", "pasai", "aru", "barus", "qatif", "julfar"]   # Stage 1.37: Malacca's palisade isn't modelled
 const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hamburg", "london"]
 var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
 var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}

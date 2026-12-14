@@ -23,7 +23,7 @@ import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, 'tools/terrain/ports_src.json')
 
-YARDS = {"Malacca": {"capital": ["rowboat", "dhoni", "lancaran"], "village": ["rowboat", "lancaran"]}}
+YARDS = {"Malacca": {"capital": ["rowboat", "dhoni", "lancaran", "jong"], "village": ["rowboat", "lancaran"]}}   # (the jong: Stage 1.41)
 
 # id: (name, nation, lon, lat, kind, blurb)
 PORTS = {
