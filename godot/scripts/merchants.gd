@@ -36,6 +36,10 @@ const FLEET_COUNT := 76          # Stage 1.22: the North added; 1.32: the Medite
 const CELL := 50.0                 # sea routing grid (m)
 const WORLD_SCALE := 2.5           # Stage 1.19: distances between ports grew 2.5x (route lengths below scale with it)
 const ARRIVE := 30.0
+## Stage 1.39: a merchant fleet counts as come into port this far from the end of its route (the roads) -- from there
+## each ship makes for its own berth (round any headland, see _nav) -- so fleets don't queue at a busy harbour
+## mouth. (It was 220 m. The player still docks within 70 m of a port: main.gd, unchanged.)
+const ENTER_PORT := 480.0
 const MARGIN := 7.0                # clearance kept from other hulls when steering (m)
 const SAFE_CLOSING := 1.5          # closing speed below which a touch does no harm (world units/s ≈ 0.75 kn)
 const DAMAGE_K := 0.7
@@ -770,7 +774,7 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 				_enter_port(f)
 				return
 			goal = path[f.seg]
-			if not fighter and f.seg == path.size() - 1 and pos.distance_to(goal) < 220.0:
+			if not fighter and f.seg == path.size() - 1 and pos.distance_to(goal) < ENTER_PORT:
 				_enter_port(f)
 				return
 			if pos.distance_to(goal) < ARRIVE:
@@ -784,8 +788,8 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 			for o in f.ships:
 				if o.state != "sinking": slowest = minf(slowest, _vmax(o, w, float(s.heading)))
 			want_speed = slowest * 0.92
-			if f.seg == path.size() - 1 and pos.distance_to(goal) < 160.0:
-				want_speed *= 0.5
+			if f.seg == path.size() - 1 and pos.distance_to(goal) < ENTER_PORT + 150.0:
+				want_speed *= 0.6
 		else:
 			var slot := _slot(f, i)
 			goal = slot[0]

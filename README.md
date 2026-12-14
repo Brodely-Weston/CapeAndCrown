@@ -628,6 +628,10 @@ tools/            content generators (Blender model script, terrain builder)
     to 1.7 s and their cost per frame roughly halved. Fixed on the way: six ports (Salonica, Corfu, Zanzibar, Hamburg,
     Bristol, Middelburg) had their roads -- where routes begin -- on the far shore of a narrow gulf or river; they now
     fall back to the nearest deep water round the pier head. Test: `tests/trade_reach_test.gd`.
+  - **1.39 — Merchants come into port further out:** a merchant fleet now counts as arrived 480 m from the roads
+    (it was 220 m; `ENTER_PORT`), easing its pace 150 m before that, and from there each ship makes for its own
+    berth -- so fleets no longer queue at a busy harbour mouth (an hour's simulated traffic: 438 bumps between hulls
+    near harbours became 9, and leaders' detours 67 became 7). The player still docks within 70 m.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)
