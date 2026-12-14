@@ -140,6 +140,10 @@ func _ready() -> void:
 		_restore(Game.pending_load)
 	elif Game.arrival == "prologue" or _debug.has("prologue"):
 		_play_prologue()
+	elif Game.arrival == "scenario":
+		# (Stage 1.35) a test scenario: docked in its capital, the port screen open, no introduction
+		port_screen.open(lisbon, ship.type_id)
+		hud.message("Test scenario: %s, 1502. %s ducats." % [Game.scenario, Game.gold])
 	elif Game.arrival == "from_town" or _debug.has("docked"):
 		port_screen.open(lisbon, ship.type_id)
 		hud.message("Back aboard, Captain.")

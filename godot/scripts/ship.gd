@@ -89,7 +89,9 @@ const POINTS_OF_SAIL := {
 
 
 func _ready() -> void:
-	configure(type_id)
+	# (Stage 1.35) the player's own ship type, not the scene's default: configure() records its type and crew in Game,
+	# and this runs before the sea scene reads them -- the default here was turning every ship back into a barca
+	configure(Game.ship_type if World.ships.has(Game.ship_type) else type_id)
 
 
 static var _gunwales := {}

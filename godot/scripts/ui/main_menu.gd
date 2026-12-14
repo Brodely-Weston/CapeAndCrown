@@ -15,7 +15,16 @@ func _ready() -> void:
 	sea.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sea)
 	_bg = TextureRect.new()
-	_bg.texture = load("res://assets/textures/world_map.png")
+	# (Stage 1.34: the chart now runs to the Cape; the menu shows Europe and the Mediterranean, as before)
+	var chart := load("res://assets/textures/world_map.png") as Texture2D
+	var at := AtlasTexture.new()
+	at.atlas = chart
+	var px := func(lon: float, lat: float) -> Vector2:
+		return Vector2(((lon + 20.0) * World.DEG - World.x0) / World.map_cell, (-(lat - 36.0) * World.DEG - World.z0) / World.map_cell)
+	var a0: Vector2 = px.call(-20.0, 63.0)
+	var a1: Vector2 = px.call(42.0, 26.0)
+	at.region = Rect2(a0, a1 - a0)
+	_bg.texture = at
 	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -59,10 +68,40 @@ func _process(delta: float) -> void:
 	_bg.size = size + Vector2(80, 60)
 
 
+## New Game (Stage 1.35): choose a scenario -- the story (the default), or a test start docked in another capital.
 func _new_game() -> void:
-	Game.new_game()
-	Game.arrival = "prologue"                 # the prologue film first (Esc skips it), then ashore in Lisbon
-	Game.travel("res://scenes/main.tscn", "Anno Domini 1502…")
+	var layer := Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	UIKit.dim(layer, 0.5)
+	_menu.visible = false
+	var p := UIKit.panel(760)
+	layer.add_child(p)
+	var v := UIKit.vbox(p, 10)
+	var t := UIKit.label(v, "New Game", 34, UIKit.NAVY)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var story: Array = Game.SCENARIOS[0]
+	var sb := UIKit.button(v, "%s  —  Lisbon, 1502" % story[1], func(): Game.start_scenario(String(story[0])), 56)
+	sb.tooltip_text = String(story[4])
+	sb.grab_focus()
+	var note := UIKit.label(v, "Test scenarios: begin docked in a capital with a local ship, a full crew of experienced hands and "
+		+ "150,000 ducats. No prologue or introduction.", 14, UIKit.GOLD)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(690, 0)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	for i in range(1, Game.SCENARIOS.size()):
+		var sc: Array = Game.SCENARIOS[i]
+		var b := UIKit.button(grid, String(sc[1]), func(): Game.start_scenario(String(sc[0])), 44)
+		b.custom_minimum_size = Vector2(224, 44)
+		b.add_theme_font_size_override("font_size", 16)
+		b.tooltip_text = String(sc[4])
+	UIKit.button(v, "Back", func():
+		layer.queue_free()
+		_menu.visible = true, 40)
 
 
 func _open_load() -> void:
@@ -80,7 +119,9 @@ func _debug_shot() -> void:
 	for a in args:
 		if a.begins_with("--panel=") and _frames == 2:
 			var which := a.get_slice("=", 1)
-			if which == "load":
+			if which == "newgame":
+				_new_game()
+			elif which == "load":
 				_open_load()
 			else:
 				var sp := preload("res://scripts/ui/settings_panel.gd").new()

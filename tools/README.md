@@ -79,7 +79,12 @@ Needs `shapely`. Run order for the world: `north_coasts.py` → `med_coasts.py` 
 ## `data/africa_ports.py` — African and Red Sea ports
 Adds the ports of Africa south of Morocco, the Swahili coast, the Horn and the Red Sea (Stage 1.34) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/build_trade.py` → `build_terrain.py` → `data/build_trade.py` (check) → `build_sea.py`.
+`data/africa_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` → `data/shipyards.py` →
+`data/build_trade.py` (check) → `build_sea.py`.
+
+## `data/shipyards.py` — local shipyards
+Takes out of each port's shipyard list the hull types its nation would not have built in 1502 (Stage 1.35), in
+`terrain/ports_src.json` and `godot/data/ports.json`. Edit `RULES` / `ADD` and re-run.
 
 ## `data/med_ports.py` — Mediterranean ports
 Adds the eastern ports (name, nation, position, kind, shipyard and terrain tweaks) to `terrain/ports_src.json`.

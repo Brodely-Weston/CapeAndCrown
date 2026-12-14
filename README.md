@@ -559,6 +559,18 @@ tools/            content generators (Blender model script, terrain builder)
     15 times faster (a k-d tree for the coast distances), and also writes the merchants' routing grid (`route.dat`, so
     the game no longer builds it at startup) and a 200 m grid on which long voyages are planned first. The sea map is
     float16, in two files. Test: `tests/africa_routes_test.gd`.
+  - **1.35 — Test scenarios and local shipyards:** **New Game** now asks for a scenario. *The Captain's Story* is the
+    game as before (the prologue, then ashore in Lisbon with an old barca). The **test scenarios** begin docked in
+    another capital — London, Edinburgh, Antwerp, Hamburg, Seville, Genoa, Venice, Rhodes, Constantinople, Alexandria,
+    Tunis, São Jorge da Mina, Kilwa or Aden — with a ship of that port's own yard, her full complement of experienced
+    hands, provisions and 150,000 ducats, and no prologue or introduction (`Game.SCENARIOS`, `Game.start_scenario`).
+    The captain is the same model as in the story. The port screen's **Ships** tab now offers only the hulls the
+    port's own shipyard builds (`ports.json` "ships"; the tubeboat stays on offer everywhere while it isn't hidden),
+    and `tools/data/shipyards.py` takes out of each yard the types its nation would not have built (Portuguese naus and
+    barinels outside Iberia, caravels in Genoa and the Netherlands, Breton barques in the Mediterranean, the knarr in
+    Hamburg...). Fixed: the player's ship turned back into a barca whenever the sea scene loaded (coming back aboard,
+    loading a save) because the ship set itself up with its default type before the scene read the player's.
+    Test: `tests/scenario_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

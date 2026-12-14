@@ -287,9 +287,8 @@
    "rowboat",
    "barca",
    "bergantim",
-   "lightCaravel",
-   "barinel",
-   "galiot"
+   "galiot",
+   "fusta"
   ],
   "big": false,
   "kind": "port",
@@ -619,8 +618,6 @@
    "rowboat",
    "barca",
    "bergantim",
-   "lightCaravel",
-   "barinel",
    "galiot"
   ],
   "big": false,
@@ -1448,8 +1445,7 @@
    "rowboat",
    "buss",
    "cog",
-   "hulk",
-   "caravelaRedonda"
+   "hulk"
   ],
   "big": true,
   "kind": "capital",
@@ -1679,8 +1675,7 @@
   "ships": [
    "rowboat",
    "cog",
-   "hulk",
-   "knarr"
+   "hulk"
   ],
   "big": true,
   "kind": "capital",
@@ -1841,8 +1836,6 @@
    "rowboat",
    "barca",
    "feluca",
-   "barque",
-   "pinasse",
    "galiot",
    "nef",
    "naveLatina",
@@ -1881,8 +1874,6 @@
    "rowboat",
    "barca",
    "feluca",
-   "barque",
-   "pinasse",
    "fusta",
    "galiot",
    "galley",
@@ -1927,13 +1918,10 @@
    "barca",
    "feluca",
    "bergantim",
-   "lightCaravel",
    "naveLatina",
-   "caravelaRedonda",
    "carraque",
-   "nau",
-   "galleon",
-   "galley"
+   "galley",
+   "galiot"
   ],
   "big": true,
   "kind": "capital",
@@ -1968,7 +1956,6 @@
    "feluca",
    "bergantim",
    "naveLatina",
-   "caravelaRedonda",
    "carraque"
   ],
   "big": false,
@@ -2164,9 +2151,7 @@
    "galeaGrossa",
    "naveLatina",
    "marciliana",
-   "caravelaRedonda",
-   "carraque",
-   "nau"
+   "carraque"
   ],
   "big": true,
   "kind": "capital",
@@ -2202,8 +2187,7 @@
    "fusta",
    "galiot",
    "naveLatina",
-   "marciliana",
-   "caravelaRedonda"
+   "marciliana"
   ],
   "big": false,
   "kind": "port",
@@ -2271,8 +2255,7 @@
    "fusta",
    "galiot",
    "naveLatina",
-   "marciliana",
-   "caravelaRedonda"
+   "marciliana"
   ],
   "big": false,
   "kind": "port",
@@ -2405,8 +2388,7 @@
    "fusta",
    "galiot",
    "naveLatina",
-   "marciliana",
-   "caravelaRedonda"
+   "marciliana"
   ],
   "big": false,
   "kind": "port",
@@ -2475,8 +2457,7 @@
    "fusta",
    "galiot",
    "naveLatina",
-   "marciliana",
-   "caravelaRedonda"
+   "marciliana"
   ],
   "big": false,
   "kind": "port",
@@ -2517,8 +2498,7 @@
    "marciliana",
    "naveLatina",
    "caravelaRedonda",
-   "carraque",
-   "nau"
+   "carraque"
   ],
   "big": true,
   "kind": "capital",
@@ -3475,7 +3455,6 @@
    "feluca",
    "bergantim",
    "lightCaravel",
-   "barinel",
    "caravelaRedonda",
    "naveLatina",
    "galley"
@@ -3515,7 +3494,6 @@
    "feluca",
    "bergantim",
    "lightCaravel",
-   "barinel",
    "caravelaRedonda",
    "naveLatina",
    "galley"
@@ -3554,7 +3532,6 @@
    "feluca",
    "bergantim",
    "lightCaravel",
-   "barinel",
    "caravelaRedonda",
    "naveLatina",
    "galley"

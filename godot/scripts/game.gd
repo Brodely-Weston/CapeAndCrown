@@ -18,6 +18,7 @@ var day := 0                   # days since the game began
 var play_time := 0.0           # seconds played (saved with the game)
 var pending_load: Dictionary = {}  # the scene state of a save being loaded (read by the scene on arrival "load")
 var debug_trips := 0           # used by the --roundtrip test flag
+var scenario := ""              # the test scenario this game began as ("" = the story)
 
 ## Time of day, in minutes after midnight. One real second = one game minute (a day lasts 24 real minutes).
 var minutes := 8.0 * 60.0
@@ -51,8 +52,60 @@ func new_game() -> void:
 	day = 0
 	play_time = 0.0
 	pending_load = {}
+	scenario = ""
 	Economy.new_game()
 	Fleet.new_game()
+
+
+## Test scenarios (Stage 1.35): a new game begun docked in another capital, with a ship of the local yard and her full
+## complement of experienced hands, and the usual 150,000 ducats -- no prologue, no introduction. The first entry is
+## the real game (the prologue, then ashore in Lisbon). [id, title, port, ship, note]
+const SCENARIOS := [
+	["story", "The Captain's Story", "lisbon", "barca", "Lisbon, 1502. The prologue, then ashore in Lisbon with an old barca and six lads."],
+	["london", "London", "london", "bark", "England. An English bark."],
+	["edinburgh", "Edinburgh (Leith)", "edinburgh", "bark", "Scotland. A Scots bark."],
+	["antwerp", "Antwerp", "antwerp", "hulk", "The Habsburg Netherlands. A hulk."],
+	["hamburg", "Hamburg", "hamburg", "cog", "The Hanse. A cog."],
+	["seville", "Seville", "seville", "caravelaRedonda", "Castile. A caravela redonda."],
+	["genoa", "Genoa", "genoa", "naveLatina", "The Republic of Genoa. A nave latina."],
+	["venice", "Venice", "venice", "naveLatina", "The Most Serene Republic. A nave latina."],
+	["rhodes", "Rhodes", "rhodes", "galiot", "The Knights Hospitaller. A galiot."],
+	["constantinople", "Constantinople", "constantinople", "caramoussal", "The Ottoman sultan's capital. A caramoussal."],
+	["alexandria", "Alexandria", "alexandria", "djerm", "The Mamluk sultanate. A djerm."],
+	["tunis", "Tunis", "tunis", "galiot", "Hafsid Tunis. A galiot."],
+	["elmina", "São Jorge da Mina", "elmina", "caravelaRedonda", "Portugal's Gold Coast castle. A caravela redonda."],
+	["kilwa", "Kilwa", "kilwa", "sambuk", "The Swahili coast. A sambuk."],
+	["aden", "Aden", "aden", "sambuk", "Tahirid Aden, gateway of the Red Sea. A sambuk."],
+]
+
+
+## Begin a new game in scenario `id` (see SCENARIOS) and travel to it.
+func start_scenario(id: String) -> void:
+	new_game()
+	if id == "story":
+		arrival = "prologue"                  # the prologue film first (Esc skips it), then ashore in Lisbon
+		travel("res://scenes/main.tscn", "Anno Domini 1502…")
+		return
+	var sc: Array = []
+	for s in SCENARIOS:
+		if s[0] == id: sc = s
+	if sc.is_empty():
+		return
+	var p := World.port_by_id(String(sc[2]))
+	var t: String = sc[3]
+	if not World.ships.has(t) or not (t in p.get("ships", [])):
+		# (a yard that has changed since: the biggest of its hulls with a crew of no more than 80)
+		t = "barca"
+		for s in p.get("ships", []):
+			if World.ships.has(s) and int(World.ships[s].crew_max) <= 80 and float(World.ships[s].tons) > float(World.ships.get(t, {"tons": 0}).tons):
+				t = s
+	port_id = String(sc[2])
+	ship_type = t
+	crew_mix = {"experienced": int(World.ships[t].crew_max)}
+	Economy.new_game()                        # the purse (150,000) and provisions for this crew
+	arrival = "scenario"
+	scenario = String(sc[1])
+	travel("res://scenes/main.tscn", "%s, 1502…" % sc[1])
 
 
 func clock_text() -> String:

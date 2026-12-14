@@ -32,6 +32,8 @@ var _market: GridContainer
 var _prov: VBoxContainer
 var _crew_box: VBoxContainer
 var _ship_buttons: Array = []    # the Ships tab's buttons, by class and size
+var _ship_rows: VBoxContainer     # (Stage 1.35) rebuilt for each port's shipyard
+var _yard_head: Label
 var _ship_info: Label
 
 
@@ -107,14 +109,42 @@ func _ready() -> void:
 	_crew_box = _page("Crew", true)
 	# --- ships
 	var s := _page("Ships", true)
-	_label(s, 14, INK).text = "Handling test — try any hull type (free for now; the shipyard comes later). Grouped by class, smallest first:"
+	_yard_head = _label(s, 14, INK)
+	_ship_rows = VBoxContainer.new()
+	_ship_rows.add_theme_constant_override("separation", 6)
+	s.add_child(_ship_rows)
+	_ship_info = _label(s, 14, INK)
+	var btn := Button.new()
+	btn.text = "⚓  Set Sail"
+	btn.custom_minimum_size = Vector2(0, 46)
+	btn.add_theme_font_size_override("font_size", 20)
+	btn.pressed.connect(func(): close(); set_sail.emit())
+	v.add_child(btn)
+	_tabs.tab_changed.connect(func(_i: int): _refresh())
+	Economy.player_money_changed.connect(func(): if visible: _refresh())
+	visible = false
+
+
+## The Ships tab (Stage 1.35): only the hulls this port's own shipyard builds (data/ports.json "ships", set by
+## tools/data/shipyards.py), plus any test-only extras (the tubeboat while World.ships says it isn't hidden).
+## Free for now -- a handling test until the shipyard proper comes. Grouped by class, smallest first.
+func _build_ship_rows(port: Dictionary) -> void:
+	for c in _ship_rows.get_children():
+		c.queue_free()
+	_ship_buttons.clear()
+	var here: Array = port.get("ships", [])
+	_yard_head.text = "The shipyard of %s builds these hulls — try any of them (free for now, while testing):" % port.name
+	var s := _ship_rows
 	# one row per class (data/ship_classes.json order), each from the smallest hull to the largest
 	for cls in World.ship_classes:
 		var ids: Array = []
 		for id in World.ships:
 			var st: Dictionary = World.ships[id]
-			if st.get("hidden", false) or String(st.get("class", "adventure")) != cls:
-				continue                 # easter eggs (the tubeboat) aren't offered
+			if String(st.get("class", "adventure")) != cls:
+				continue
+			var test_extra: bool = id == "tubeboat" and not st.get("hidden", false)   # offered everywhere while unhidden
+			if not (id in here) and not test_extra:
+				continue                 # not built in this port's yard
 			ids.append(id)
 		if ids.is_empty(): continue
 		ids.sort_custom(func(ia: String, ib: String) -> bool:
@@ -140,16 +170,6 @@ func _ready() -> void:
 			sbtn.pressed.connect(func(): _select(id))
 			row.add_child(sbtn)
 			_ship_buttons.append(sbtn)
-	_ship_info = _label(s, 14, INK)
-	var btn := Button.new()
-	btn.text = "⚓  Set Sail"
-	btn.custom_minimum_size = Vector2(0, 46)
-	btn.add_theme_font_size_override("font_size", 20)
-	btn.pressed.connect(func(): close(); set_sail.emit())
-	v.add_child(btn)
-	_tabs.tab_changed.connect(func(_i: int): _refresh())
-	Economy.player_money_changed.connect(func(): if visible: _refresh())
-	visible = false
 
 
 func _page(title: String, scroll := false) -> VBoxContainer:
@@ -197,6 +217,7 @@ func open(port: Dictionary, current_type: String) -> void:
 	_ashore.disabled = not walkable
 	_ashore.text = "Go Ashore" if walkable else "Go Ashore  (this town isn't built yet)"
 	_fleet_btn.text = "Your fleet  (%d other ship%s)  —  move crew and cargo" % [Fleet.ships.size(), "" if Fleet.ships.size() == 1 else "s"]
+	_build_ship_rows(port)
 	for b in _ship_buttons:
 		b.button_pressed = b.get_meta("id") == current_type
 	_ship_info.text = World.ship_summary(current_type) if World.ships.has(current_type) else ""
