@@ -689,6 +689,25 @@ tools/            content generators (Blender model script, terrain builder)
     kora-kora). Fix: a patrol whose round reached inland could be spawned on the shore and stay stuck there (seen off
     Hamburg and Dieppe); its spawn and turning points now always lie over deep water. `sea.dat` is now 24.8 MB, close
     to GitHub's limit: it will be split before the map grows again.
+  - **1.44 — A bigger world again:** the map is twice as large again (237 × 149 km; 1500 m per degree, was 750), so
+    ports are twice as far apart: Lisbon–Porto ~3.9 km, Lisbon–Seville ~5 km, Lisbon–Funchal ~14.7 km, Venice–
+    Alexandria ~34 km, Calicut–Malacca ~42 km. As in Stage 1.19, towns, hills, beaches, the landforms round each town,
+    a port's roads and its patrol's round, and a corsair's sight keep their size in metres; there is more sea between
+    them. Voyages take twice the time (and twice the provisions); the merchants' trading ranges, reach, ports of call
+    and legs between them (LEG_DAYS 5) scale to match, and there are more fleets at sea (110 merchant fleets, 26
+    corsairs). What is stored per degree stays the same, so the data does not grow fourfold: the coarse terrain grid
+    is 120 m (was 60 m; the 15 m coastal tiles are unchanged), the sea map 120 m, the chart 60 m a pixel, the
+    merchants' routing grid 100 m (its path-finding grids take ~56 bytes a cell, so a 50 m grid would have needed
+    some 1.6 GB). Wave exposure is reckoned from the fetch scaled to the map, so the seas keep their character. **Data
+    in parts:** any data file over 20 MB is written in numbered parts (sea.dat, sea_1.dat, ...; tools/terrain/
+    parts.py), listed in its JSON and joined on loading, so the map can keep growing. Clouds are made tile by tile
+    round the camera instead of all at the start (the doubled map would have been 56,000 of them). The minimap shows
+    7.2 km across. Fixes: ports given a little offshore now find their land at the new scale; pockets of open water
+    cut off from the sea are closed in the routing grid (one stranded every route to Arakan); long voyages are planned
+    on the coarse grid only as a guide (a coarse cell is open if any of its cells is, so the Singapore Strait stays
+    open on it -- with it closed, ships for the Gulf of Siam went round Timor), its waypoints joined by short searches
+    on the fine grid; the merchants' path smoothing only samples the heights closely near the coast. Merchants start in
+    about 2 s (2.7 s before the change); Lisbon to Malacca is 274 km by sea.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

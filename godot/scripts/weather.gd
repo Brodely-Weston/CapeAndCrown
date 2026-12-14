@@ -11,8 +11,10 @@ extends Node
 const KINDS := ["Clear", "Overcast", "Light showers", "Rain", "Heavy rain", "Storm"]
 const BANDS := [0.0, 0.14, 0.30, 0.46, 0.62, 0.80]     # lower edge of each band
 const MAX_CELLS := 16
-const MAP_MIN := Vector2(-1500.0, -21500.0)    # where weather may form (Stage 1.22: the North added, up to 63°N)
-const MAP_MAX := Vector2(24750.0, 8750.0)
+# where weather may form away from the player: Europe and the Mediterranean (Stage 1.22: the North added, up to 63°N),
+# in degrees (Stage 1.44: so the box follows the map's scale); near the player, cells form anywhere
+var MAP_MIN := Vector2((-22.0 + 20.0) * World.DEG, -(64.67 - 36.0) * World.DEG)
+var MAP_MAX := Vector2((13.0 + 20.0) * World.DEG, -(24.33 - 36.0) * World.DEG)
 
 signal lightning(pos: Vector2, power: float)            # a strike at sea level (x, z)
 

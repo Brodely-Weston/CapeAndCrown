@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 
 ## Map pixel of a longitude/latitude.
 func _px(lon: float, lat: float) -> Vector2:
-	var w := Vector2((lon + 20.0) * 750.0, -(lat - 36.0) * 750.0)
+	var w := Vector2((lon + 20.0) * World.DEG, -(lat - 36.0) * World.DEG)
 	return Vector2((w.x - World.x0) / World.map_cell, (w.y - World.z0) / World.map_cell)
 
 

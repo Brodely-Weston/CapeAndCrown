@@ -5,7 +5,7 @@ signal rescue_requested
 
 var ship: Ship
 var _wreck_panel: PanelContainer
-const MINIMAP_SPAN := 3600.0     # metres across the minimap
+const MINIMAP_SPAN := 7200.0     # metres across the minimap (Stage 1.44: twice the old 3.6 km, as the world doubled)
 var _lbl_crew: Label
 var _lbl_stores: Label
 var _lbl_purse: Label

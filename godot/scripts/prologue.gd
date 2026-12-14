@@ -63,7 +63,7 @@ func _hours(h: float) -> float:
 
 
 static func geo(lon: float, lat: float) -> Vector2:
-	return Vector2((lon + 20.0) * 750.0, -(lat - 36.0) * 750.0)
+	return Vector2((lon + 20.0) * World.DEG, -(lat - 36.0) * World.DEG)
 
 
 ## The nearest open water to p (a spiral search), so staged ships never sit on land.

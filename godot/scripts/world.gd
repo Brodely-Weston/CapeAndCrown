@@ -3,7 +3,7 @@ extends Node
 ## harbour collision shapes, ship types and game time.
 ## Coordinates: x = east, z = south (so -Z is north), 1 unit ~ 1 metre, sea level y = 0.
 
-const DEG := 750.0  # world units per degree of longitude/latitude (tools/terrain/build_terrain.py K * SCALE)
+const DEG := 1500.0  # world units per degree of longitude/latitude (tools/terrain/build_terrain.py K * SCALE; Stage 1.44: was 750)
 # Waves (Stage 1.33). Six wave trains, one every 60 degrees, each a long swell and a shorter wind sea; the sea map
 # (data/sea.dat, tools/terrain/build_sea.py) says which way the swell runs at each spot and how exposed it is, and
 # the trains are blended to suit (cos^2 weights over six directions always sum to 1.5). The wind sea follows the
@@ -43,7 +43,8 @@ var _tiles_w := 0
 var _tiles_h := 0
 var _tidx := PackedInt32Array()         # tile -> index into _fine, or -1 (coarse)
 var _fine := PackedFloat32Array()       # fine tiles one after another, (height, coast) pairs, row-major within a tile
-var _cw := 0                            # the coarse grid: points every 4 cells, (height, coast) pairs
+var _cs := 4                            # fine cells per coarse cell (terrain.json "coarse"; Stage 1.44: 8, i.e. 120 m)
+var _cw := 0                            # the coarse grid: points every _cs cells, (height, coast) pairs
 var _ch := 0
 var _coarse := PackedFloat32Array()
 var height_texture: ImageTexture        # RG float: height, coast distance round the camera (for the ocean shader)
@@ -89,8 +90,9 @@ func _load_terrain() -> void:
 	_tidx = PackedInt32Array(meta.tiles)
 	_cw = int(meta.coarse_width)
 	_ch = int(meta.coarse_height)
+	_cs = int(meta.get("coarse", 4))
 	# float16 on disk; Image converts to float32 natively (a per-cell script loop would take seconds)
-	var cimg := Image.create_from_data(_cw, _ch, false, Image.FORMAT_RGH, FileAccess.get_file_as_bytes("res://data/terrain_c.dat"))
+	var cimg := Image.create_from_data(_cw, _ch, false, Image.FORMAT_RGH, read_parts(meta.get("coarse_files", ["terrain_c.dat"])))
 	cimg.convert(Image.FORMAT_RGF)
 	_coarse = cimg.get_data().to_float32_array()
 	_fine = PackedFloat32Array()
@@ -121,7 +123,7 @@ func _cellv(ix: int, iz: int, ch: int) -> float:
 	var t := _tidx[(iz >> 6) * _tiles_w + (ix >> 6)]
 	if t >= 0:
 		return _fine[((t << 12) + ((iz & 63) << 6) + (ix & 63)) * 2 + ch]
-	return _coarse_at(ix * 0.25, iz * 0.25, ch)
+	return _coarse_at(float(ix) / _cs, float(iz) / _cs, ch)
 
 
 ## Terrain height of one 15 m cell (scripts/terrain.gd builds its meshes from these).
@@ -140,10 +142,11 @@ func update_height_window(p: Vector2, force := false) -> bool:
 	var t0z := int(floor((p.y - z0) / cell / TILE)) - WINDOW_TILES / 2
 	var img := Image.create_empty(n, n, false, Image.FORMAT_RGF)
 	img.fill(Color(-20.0, -3000.0, 0.0))
-	# the coarse layer for the whole window at once (a block of the 60 m grid, resized up 4x), then the fine tiles over it
-	var ci0 := t0x * (TILE / 4)
-	var cj0 := t0z * (TILE / 4)
-	var cn := WINDOW_TILES * (TILE / 4) + 1
+	# the coarse layer for the whole window at once (a block of the coarse grid, resized up _cs times), then the fine
+	# tiles over it
+	var ci0 := t0x * (TILE / _cs)
+	var cj0 := t0z * (TILE / _cs)
+	var cn := WINDOW_TILES * (TILE / _cs) + 1
 	var a0 := clampi(ci0, 0, _cw - 1)
 	var b0 := clampi(cj0, 0, _ch - 1)
 	var a1 := clampi(ci0 + cn, 0, _cw)
@@ -153,8 +156,8 @@ func update_height_window(p: Vector2, force := false) -> bool:
 		for j in range(b0, b1):
 			block.append_array(_coarse.slice((j * _cw + a0) * 2, (j * _cw + a1) * 2))
 		var cimg := Image.create_from_data(a1 - a0, b1 - b0, false, Image.FORMAT_RGF, block.to_byte_array())
-		cimg.resize((a1 - a0) * 4, (b1 - b0) * 4, Image.INTERPOLATE_BILINEAR)
-		img.blit_rect(cimg, Rect2i(0, 0, cimg.get_width(), cimg.get_height()), Vector2i((a0 - ci0) * 4, (b0 - cj0) * 4))
+		cimg.resize((a1 - a0) * _cs, (b1 - b0) * _cs, Image.INTERPOLATE_BILINEAR)
+		img.blit_rect(cimg, Rect2i(0, 0, cimg.get_width(), cimg.get_height()), Vector2i((a0 - ci0) * _cs, (b0 - cj0) * _cs))
 	for tz in WINDOW_TILES:
 		for tx in WINDOW_TILES:
 			var gx := t0x + tx
@@ -172,6 +175,16 @@ func update_height_window(p: Vector2, force := false) -> bool:
 	return true
 
 
+## Stage 1.44: a data file written in parts (tools/terrain/parts.py), joined in order: the names come from its JSON.
+static func read_parts(names: Array) -> PackedByteArray:
+	if names.size() == 1:
+		return FileAccess.get_file_as_bytes("res://data/" + str(names[0]))
+	var out := PackedByteArray()
+	for nm in names:
+		out.append_array(FileAccess.get_file_as_bytes("res://data/" + str(nm)))
+	return out
+
+
 func _load_sea() -> void:
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sea.json"))
 	sea_w = int(meta.width)
@@ -180,14 +193,14 @@ func _load_sea() -> void:
 	sea_x0 = float(meta.x0)
 	sea_z0 = float(meta.z0)
 	# Stage 1.34: float16 on disk (converted natively through Image), the texture's channels in their own file
-	var bytes := FileAccess.get_file_as_bytes("res://data/sea.dat")
+	var bytes := read_parts(meta.get("sea_files", ["sea.dat"]))
 	var n := sea_w * sea_h * 2
 	_sea.clear()
 	for c in 5:
 		var ch := Image.create_from_data(sea_w, sea_h, false, Image.FORMAT_RH, bytes.slice(c * n, (c + 1) * n))
 		ch.convert(Image.FORMAT_RF)
 		_sea.append(ch.get_data().to_float32_array())
-	var img := Image.create_from_data(sea_w, sea_h, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes("res://data/sea_tex.dat"))
+	var img := Image.create_from_data(sea_w, sea_h, false, Image.FORMAT_RGBAH, read_parts(meta.get("tex_files", ["sea_tex.dat"])))
 	sea_texture = ImageTexture.create_from_image(img)
 	_wave_dir.clear()
 	for i in WAVE_DIRS:
@@ -252,7 +265,7 @@ func _sample(ch: int, x: float, z: float, outside: float) -> float:
 		# all four cells in one tile (63 times in 64): one lookup
 		var t := _tidx[(iz >> 6) * _tiles_w + (ix >> 6)]
 		if t < 0:
-			return _coarse_at(fx * 0.25, fz * 0.25, ch)     # bilinear of the coarse grid is exact here
+			return _coarse_at(fx / _cs, fz / _cs, ch)     # bilinear of the coarse grid is exact here
 		var k := ((t << 12) + ((iz & 63) << 6) + (ix & 63)) * 2 + ch
 		return lerpf(lerpf(_fine[k], _fine[k + 2], tx), lerpf(_fine[k + 128], _fine[k + 130], tx), tz)
 	return lerpf(lerpf(_cellv(ix, iz, ch), _cellv(ix + 1, iz, ch), tx), lerpf(_cellv(ix, iz + 1, ch), _cellv(ix + 1, iz + 1, ch), tx), tz)

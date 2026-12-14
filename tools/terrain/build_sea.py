@@ -1,6 +1,7 @@
 """
 Cape & Crown — the sea map (Stage 1.33): which way the waves run, how big they can get, and the ocean currents.
-Reads godot/data/terrain_c.dat (the 60 m coarse terrain grid: heights, coast distance) and writes godot/data/sea.dat + sea.json.
+Reads godot/data/terrain_c.dat (the coarse terrain grid: heights, coast distance) and writes godot/data/sea.dat + sea.json.
+Stage 1.44: one cell per coarse terrain point (120 m), and sea.dat / sea_tex.dat in 20 MB parts (tools/terrain/parts.py).
 
     python tools/terrain/build_sea.py
 
@@ -29,18 +30,23 @@ Sicily along the Libyan and Egyptian coast, north up the Levant and west along A
 anticlockwise round); the anticlockwise Tyrrhenian and Adriatic circulations; the outflow of the Black Sea through
 the Bosporus and the Dardanelles into the Aegean; and the Black Sea's anticlockwise Rim Current.
 """
-import json, os
+import json, os, sys
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from parts import write_parts
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 META = json.load(open(os.path.join(ROOT, "godot/data/terrain.json")))
 W0, H0, C0, X0, Z0 = META["width"], META["height"], META["cell"], META["x0"], META["z0"]
 # Stage 1.34: the coarse terrain grid has a point every 60 m -- exactly the cells sampled here
-T = np.fromfile(os.path.join(ROOT, "godot/data/terrain_c.dat"), "<f2").reshape(META["coarse_height"], META["coarse_width"], 2).astype(np.float32)
-DEG = 750.0
-CELL = 60.0
+_raw = b"".join(open(os.path.join(ROOT, "godot/data", f), "rb").read() for f in META.get("coarse_files", ["terrain_c.dat"]))
+T = np.frombuffer(_raw, "<f2").reshape(META["coarse_height"], META["coarse_width"], 2).astype(np.float32)
+CS = META.get("coarse", 4)
+DEG = 1500.0                 # Stage 1.44 (was 750): must match godot/scripts/world.gd DEG
+SC = DEG / 750.0             # distances measured in metres (the fetch) grow with the map, so the seas keep their character
+CELL = C0 * CS               # one sea cell per coarse terrain point
 STEP = 1
-H, W = (H0 + 3) // 4, (W0 + 3) // 4
+H, W = (H0 + CS - 1) // CS, (W0 + CS - 1) // CS
 
 
 def geo(lon, lat):
@@ -144,7 +150,7 @@ for s in range(1, int(MAXF / CELL) + 1):
     fetch = np.where(alive, fetch + CELL, fetch)
     alive &= ~hit
 fetch = np.where(land, 0.0, fetch)
-exposure = 1.0 - np.exp(-fetch / 1900.0)
+exposure = 1.0 - np.exp(-fetch / (1900.0 * SC))
 exposure = np.maximum(exposure, 0.08)
 
 
@@ -220,9 +226,9 @@ exposure = np.where(land, 0.0, exposure)
 # interleaved as RGBA for the ocean shader's texture
 planar = np.stack([dx, dz, exposure, cur_x, cur_z], 0).astype("<f2")
 rgba = np.stack([dx, dz, exposure, np.zeros_like(dx)], -1).astype("<f2")
-planar.tofile(os.path.join(ROOT, "godot/data/sea.dat"))
-rgba.tofile(os.path.join(ROOT, "godot/data/sea_tex.dat"))
-json.dump({"width": W, "height": H, "cell": CELL, "x0": X0, "z0": Z0, "format": 2,
+sea_files = write_parts(os.path.join(ROOT, "godot/data"), "sea.dat", planar)
+tex_files = write_parts(os.path.join(ROOT, "godot/data"), "sea_tex.dat", rgba)
+json.dump({"width": W, "height": H, "cell": CELL, "x0": X0, "z0": Z0, "format": 2, "sea_files": sea_files, "tex_files": tex_files,
            "layout": "sea.dat: 5 planar float16 channels (swell_x, swell_z, exposure, current_x, current_z); sea_tex.dat: RGBA float16 (swell_x, swell_z, exposure, 0)"},
           open(os.path.join(ROOT, "godot/data/sea.json"), "w"), indent=1)
 sea = ~land

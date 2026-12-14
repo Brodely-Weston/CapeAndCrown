@@ -1,1 +1,1 @@
-{"cell": 50.0, "width": 2380, "height": 1497, "offing_cap": 30, "coarse_block": 4, "coarse_width": 595, "coarse_height": 374}
+{"cell": 100.0, "width": 2371, "height": 1488, "offing_cap": 30, "coarse_block": 4, "coarse_width": 592, "coarse_height": 372, "route_files": ["route.dat"], "offing_files": ["route_offing.dat"]}

@@ -12,7 +12,7 @@ Idempotent. The rules are by nation, optionally limited to the ports south of a 
 import json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-K = 750.0      # world units per degree (ports.json positions)
+K = 1500.0     # world units per degree (ports.json positions; Stage 1.44: was 750)
 
 # nation: [(types to drop, where)]; where = None (everywhere) or a test on (lon, lat)
 RULES = {

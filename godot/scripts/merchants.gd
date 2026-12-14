@@ -31,10 +31,14 @@ signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 signal visual_reset(uid: int)                   # a ship changed hands: draw her afresh (her colours, her crew)
 
-const FLEET_COUNT := 76          # Stage 1.22: the North added; 1.32: the Mediterranean east; 1.34: Africa; 1.36: India;
+const FLEET_COUNT := 110         # Stage 1.22: the North added; 1.32: the Mediterranean east; 1.34: Africa; 1.36: India;
                                  # Stage 1.38: fewer, with each sea's share nearer its share of the period's shipping
-const CELL := 50.0                 # sea routing grid (m)
-const WORLD_SCALE := 2.5           # Stage 1.19: distances between ports grew 2.5x (route lengths below scale with it)
+                                 # Stage 1.44: 110 -- voyages take twice as long on the doubled map, so more are at sea
+const CELL := 100.0                # sea routing grid (m; Stage 1.44: 100, was 50 at half the scale -- the same cells per
+                                   # degree, so the path-finding grids keep their size: about 56 bytes a cell each)
+const WORLD_SCALE := 5.0           # Stage 1.19: distances between ports grew 2.5x (route lengths below scale with it);
+                                   # Stage 1.44: twice that again. Everything geographic below scales with it; what
+                                   # is local (a port's roads, a patrol's round, a corsair's sight) keeps its metres
 const ARRIVE := 30.0
 ## Stage 1.39: a merchant fleet counts as come into port this far from the end of its route (the roads) -- from there
 ## each ship makes for its own berth (round any headland, see _nav) -- so fleets don't queue at a busy harbour
@@ -153,17 +157,18 @@ const PASSAGE_SPEED := 9.0         # world units/s a laden merchantman averages 
 ## all (only big ships and convoys make the long voyages; the scheduled "long_haul" kinds go where they are sent); and
 ## no passage between ports of call is longer than LEG_DAYS, or than the food and water its holds can carry -- a longer
 ## voyage puts in at ports on the way, selling what pays there, buying for the next leg, watering and victualling.
-const PORT_TURN := 2200.0          # a call in port, counted as the sailing distance it costs (world units)
-const DIST_NORM := 12000.0         # a voyage this long keeps the weight its price gaps give it
-const REACH_BASE := 15000.0        # how far (straight line) a fleet will trade: this...
-const REACH_PER_TON := 60.0        # ...and this per ton of its ships (one 30-ton barca 16.8 km; two 250-ton naus 45 km)
-const LEG_DAYS := 2.5              # the longest passage between ports of call (game days)
+const PORT_TURN := 880.0 * WORLD_SCALE          # a call in port, counted as the sailing distance it costs (world units)
+const DIST_NORM := 4800.0 * WORLD_SCALE         # a voyage this long keeps the weight its price gaps give it
+const REACH_BASE := 6000.0 * WORLD_SCALE     # how far (straight line) a fleet will trade: this...
+const REACH_PER_TON := 24.0 * WORLD_SCALE    # ...and this per ton of its ships (one 30-ton barca 33.6 km; two 250-ton naus 90 km)
+const LEG_DAYS := 5.0              # the longest passage between ports of call (game days; Stage 1.44: 2.5 at half the
+                                   # scale -- the same stretch of coast, twice the days)
 const PROVISION_SHARE := 0.4       # the most of a hold given over to food and water
-const STOP_OFFSET := 4000.0        # a port of call lies within this of the route
+const STOP_OFFSET := 1600.0 * WORLD_SCALE        # a port of call lies within this of the route
 
 ## Some merchants keep a good offing: their routes stand well out from the coast between ports (longer, but
 ## clear of headlands and lee shores) — outside the patrols' watch, where corsairs may find them.
-const OFFING_CELLS := 30.0        # routing cells (50 m) from land within which an offshore route pays extra
+const OFFING_CELLS := 30.0        # routing cells (100 m) from land within which an offshore route pays extra
 const OFFING_WEIGHT := 1.6        # extra cost per step right at the coast, fading to nothing at OFFING_CELLS
 const OFFING_PORT_DIST := 800.0   # an offshore route's turning point lies outside every patrol's watch
 const MAX_OFFING_DETOUR := 1.7    # ...and the route is at most this much longer than the direct one
@@ -181,7 +186,7 @@ const LADEN := 0.88               # merchantmen sail deep-laden: a little slower
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
 	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2}
 
-const PIRATE_COUNT := 20         # Stage 1.32: the Mediterranean east
+const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
 ## 3 the rare pirate galleon (a bounty prize). Stronger tiers keep further out to sea and chase harder.
 const PIRATE_KINDS := {
@@ -1821,8 +1826,8 @@ func _build_grid() -> void:
 	if FileAccess.file_exists("res://data/route.json") and FileAccess.file_exists("res://data/route_offing.dat"):
 		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/route.json"))
 		if int(meta.width) == _gw and int(meta.height) == _gh and is_equal_approx(float(meta.cell), CELL):
-			_grid = FileAccess.get_file_as_bytes("res://data/route.dat")
-			_coast = FileAccess.get_file_as_bytes("res://data/route_offing.dat")
+			_grid = World.read_parts(meta.get("route_files", ["route.dat"]))       # Stage 1.44: in parts when big
+			_coast = World.read_parts(meta.get("offing_files", ["route_offing.dat"]))
 			return
 		push_warning("route.dat does not match the terrain: building the routing grid here")
 	_grid.resize(_gw * _gh)
@@ -1830,10 +1835,10 @@ func _build_grid() -> void:
 		for i in _gw:
 			var c := _cell_pos(i, j)
 			var open := 1
-			if World.coast_distance(c.x, c.y) > 36.0:
+			if World.coast_distance(c.x, c.y) > 72.0:
 				_grid[j * _gw + i] = 1       # well out at sea: every sample round it is deep (sea depth follows coast distance)
 				continue
-			for o: Vector2 in [Vector2.ZERO, Vector2(14, 0), Vector2(-14, 0), Vector2(0, 14), Vector2(0, -14)]:
+			for o: Vector2 in OPEN_SAMPLES:
 				if World.height_at(c.x + o.x, c.y + o.y) > -1.6:
 					open = 0
 					break
@@ -2056,7 +2061,7 @@ func _astar_native(start: Vector2i, goal: Vector2i, offing: float) -> Array:
 	if offing > 0.0 and absf(offing - OFFING_WEIGHT) > 0.001:
 		return _astar_impl(start, goal, offing)
 	# Stage 1.34: long voyages (down the African coasts, round the Cape) are found on the coarse grid first -- a full
-	# search of the 50 m grid took a third of a second -- and joined to the ports by short searches at 50 m
+	# search of the fine grid took a third of a second -- and joined to the ports by short searches on the fine grid
 	if offing == 0.0 and maxi(absi(start.x - goal.x), absi(start.y - goal.y)) > LONG_ROUTE_CELLS:
 		var lr := _astar_long(start, goal)
 		if not lr.is_empty():
@@ -2073,8 +2078,8 @@ func _astar_native(start: Vector2i, goal: Vector2i, offing: float) -> Array:
 	return Array(ag.get_id_path(start, goal))
 
 
-const LONG_ROUTE_CELLS := 240      # routes longer than this (50 m cells, ~12 km) use the coarse grid
-var _cg := PackedByteArray()       # coarse routing grid (data/route_coarse.dat): 1 = every 50 m cell in it is open
+const LONG_ROUTE_CELLS := 240      # routes longer than this (100 m cells, ~24 km) use the coarse grid
+var _cg := PackedByteArray()       # coarse routing grid (data/route_coarse.dat): 1 = every fine cell in it is open
 var _cgw := 0
 var _cgh := 0
 var _cblock := 4
@@ -2107,7 +2112,7 @@ func _load_coarse_route() -> bool:
 	return true
 
 
-## The nearest open coarse cell to a 50 m cell (searching outward a few rings), or (-1, -1).
+## The nearest open coarse cell to a fine cell (searching outward a few rings), or (-1, -1).
 func _coarse_open_near(c: Vector2i) -> Vector2i:
 	var cc := Vector2i(c.x / _cblock, c.y / _cblock)
 	for r in range(0, 6):
@@ -2137,17 +2142,27 @@ func _astar_long(start: Vector2i, goal: Vector2i) -> Array:
 		return []
 	var mid := _agc.get_id_path(cs, ce)
 	if mid.is_empty():
-		return []                      # (a strait narrower than the coarse grid: the caller searches at 50 m)
+		return []                      # (no way through on the coarse grid: the caller searches the fine grid)
+	# Stage 1.44: a coarse cell is open where any of its fine cells is (so narrow straits stay open), so the coarse path
+	# is only a guide: every LONG_STRIDE coarse cells a waypoint on open fine water, joined by short fine searches
 	var half := Vector2i(_cblock / 2, _cblock / 2)
-	var head := Array(_ag.get_id_path(start, cs * _cblock + half))
-	var tail := Array(_ag.get_id_path(ce * _cblock + half, goal))
-	if head.is_empty() or tail.is_empty():
-		return []
-	var out := head
-	for k in range(1, mid.size() - 1):
-		out.append(mid[k] * _cblock + half)
-	out.append_array(tail)
+	var out: Array = [start]
+	var at := start
+	var k := LONG_STRIDE
+	while true:
+		var last := k >= mid.size() - 1
+		var wp := goal if last else _nearest_open(mid[k] * _cblock + half)
+		if wp != at:
+			var seg := Array(_ag.get_id_path(at, wp))
+			if seg.is_empty():
+				return []
+			out.append_array(seg.slice(1))
+			at = wp
+		if last:
+			break
+		k = mini(k + LONG_STRIDE, mid.size() - 1)
 	return out
+const LONG_STRIDE := 16             # coarse cells (400 m) between the waypoints of a long voyage
 
 
 func _astar_impl(start: Vector2i, goal: Vector2i, offing := 0.0) -> Array:
@@ -2237,13 +2252,30 @@ func _heap_pop(h: Array) -> Array:
 
 func _clear_line(a: Vector2, b: Vector2) -> bool:
 	var d := a.distance_to(b)
-	var steps := int(d / 12.0) + 1
 	var perp := (b - a).normalized().orthogonal() * 15.0
-	for k in steps + 1:
-		var p := a.lerp(b, float(k) / steps)
-		if World.height_at(p.x, p.y) > -1.8 or World.height_at(p.x + perp.x, p.y + perp.y) > -1.4 or World.height_at(p.x - perp.x, p.y - perp.y) > -1.4:
+	# Stage 1.44: walked a routing cell (100 m) at a time; only where the cell lies within CLEAR_CELLS of a blocked cell
+	# (land or shoal) are the heights sampled every 12 m -- on the doubled map, sampling the whole of every long
+	# open-sea leg made the merchants' start three times slower
+	var n := int(d / CELL) + 1
+	for s in n:
+		var p0 := a.lerp(b, float(s) / n)
+		var c := _cell_of(p0)
+		if c.x < 0 or c.y < 0 or c.x >= _gw or c.y >= _gh:
 			return false
+		if not _coast.is_empty() and _coast[c.y * _gw + c.x] >= CLEAR_CELLS:
+			continue
+		var p1 := a.lerp(b, float(s + 1) / n)
+		var steps := int(p0.distance_to(p1) / 12.0) + 1
+		for k in steps + 1:
+			var p := p0.lerp(p1, float(k) / steps)
+			if World.height_at(p.x, p.y) > -1.8 or World.height_at(p.x + perp.x, p.y + perp.y) > -1.4 or World.height_at(p.x - perp.x, p.y - perp.y) > -1.4:
+				return false
 	return true
+const CLEAR_CELLS := 2              # cells from the nearest blocked cell beyond which open water needs no closer look
+# a cell is open water if these points round its centre are all deeper than 1.6 m (Stage 1.44: nine, for 100 m cells;
+# tools/terrain/build_terrain.py uses the same rule)
+const OPEN_SAMPLES := [Vector2.ZERO, Vector2(14, 0), Vector2(-14, 0), Vector2(0, 14), Vector2(0, -14),
+	Vector2(32, 32), Vector2(-32, 32), Vector2(32, -32), Vector2(-32, -32)]
 
 
 func _smooth(pts: PackedVector2Array) -> PackedVector2Array:

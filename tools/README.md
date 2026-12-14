@@ -62,6 +62,12 @@ ffmpeg (with libvorbis) on the PATH: `python tools/audio/build_music.py`. The `M
 ## `terrain/build_sea.py` — swell, exposure and currents
 Writes `godot/data/sea.dat` / `sea.json` (see the README, Stage 1.27). Run after `build_terrain.py`.
 
+## `terrain/parts.py` — data files in parts (Stage 1.44)
+`write_parts(dir, name, data)`: writes a data file as `name` plus numbered parts (`sea.dat`, `sea_1.dat`, ...) so that
+none passes 20 MB, removing the parts of an earlier, bigger build; returns the list of names, which the builder puts in
+the file's JSON (`terrain.json` "coarse_files", `route.json` "route_files" / "offing_files", `sea.json` "sea_files" /
+"tex_files"). The game joins them with `World.read_parts`. Used by `build_terrain.py` and `build_sea.py`.
+
 ## `flags/build_flags.py` — Portuguese flags of c. 1500
 Draws `godot/assets/textures/flags/royal_arms.png`, `order_of_christ.png` and `pennant.png` (numpy + Pillow).
 Godot puts them on each ship's `Flag`, `Ensign` and `Pennant*` meshes.

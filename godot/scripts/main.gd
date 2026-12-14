@@ -258,6 +258,7 @@ func _process(delta: float) -> void:
 	elif not _debug.has("steer"):
 		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
+	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
 		rig.set_first_person(false)               # ashore, in a cutscene or abandoning ship: back to the orbit view
 	var centre: Vector3 = ship.position if cine_focus == null else cine_focus
@@ -624,43 +625,72 @@ func _make_clouds() -> void:
 	var mat := ToonMaterials.make(Color(1, 1, 1))
 	mat.set_shader_parameter("emission", Color(0.32, 0.36, 0.42))
 	mat.set_shader_parameter("shade_softness", 0.35)
-	var sphere := SphereMesh.new()
-	sphere.radial_segments = 12
-	sphere.rings = 6
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1502
+	_cloud_mesh = SphereMesh.new()
+	_cloud_mesh.radial_segments = 12
+	_cloud_mesh.rings = 6
+	_cloud_mat = mat
+
+
+## Stage 1.44: clouds are made tile by tile round the camera (each 4 km tile from its own seed, so a tile always looks
+## the same), and dropped when it moves away -- at the old density of 420 clouds per 18.75 x 14.25 km, the whole map
+## made at the start was tens of thousands of clouds and a long wait. Each tile is drawn to 9 km (visibility range).
+const CLOUD_TILE := 4000.0
+const CLOUD_REACH := 3                     # tiles each side of the camera's
+const CLOUDS_PER_TILE := 420.0 * CLOUD_TILE * CLOUD_TILE / (18750.0 * 14250.0)
+var _cloud_mesh: SphereMesh
+var _cloud_tiles := {}                     # Vector2i -> MultiMeshInstance3D (or null where the tile has none)
+var _cloud_at := Vector2i(1 << 30, 0)
+
+
+func _update_clouds(p: Vector3) -> void:
+	var at := Vector2i(int(floor(p.x / CLOUD_TILE)), int(floor(p.z / CLOUD_TILE)))
+	if at == _cloud_at:
+		return
+	_cloud_at = at
+	for key: Vector2i in _cloud_tiles.keys():
+		if absi(key.x - at.x) > CLOUD_REACH + 1 or absi(key.y - at.y) > CLOUD_REACH + 1:
+			if _cloud_tiles[key] != null: _cloud_tiles[key].queue_free()
+			_cloud_tiles.erase(key)
 	var wr := World.terrain_rect()
-	# Stage 1.22: the same density of clouds as before over the bigger map, in tiles that are only drawn near
-	# the camera (one multimesh over the whole world would be drawn whole every frame)
-	const TILE := 4000.0
-	var tiles := {}
-	var count := int(420.0 * (wr.z * wr.w) / (18750.0 * 14250.0))
-	for i in count:
-		var c := Vector3(rng.randf_range(wr.x, wr.x + wr.z), rng.randf_range(420, 620), rng.randf_range(wr.y, wr.y + wr.w))
-		var key := Vector2i(int(floor(c.x / TILE)), int(floor(c.z / TILE)))
-		if not tiles.has(key): tiles[key] = []
+	for dz in range(-CLOUD_REACH, CLOUD_REACH + 1):
+		for dx in range(-CLOUD_REACH, CLOUD_REACH + 1):
+			var key := at + Vector2i(dx, dz)
+			if not _cloud_tiles.has(key):
+				_cloud_tiles[key] = _cloud_tile(key, wr)
+
+
+func _cloud_tile(key: Vector2i, wr: Vector4) -> MultiMeshInstance3D:
+	var x0 := key.x * CLOUD_TILE
+	var z0 := key.y * CLOUD_TILE
+	if x0 + CLOUD_TILE < wr.x or x0 > wr.x + wr.z or z0 + CLOUD_TILE < wr.y or z0 > wr.y + wr.w:
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(key.x * 7919 + 1502, key.y))
+	var n := int(CLOUDS_PER_TILE + rng.randf())
+	var origin := Vector3(x0 + CLOUD_TILE * 0.5, 0.0, z0 + CLOUD_TILE * 0.5)
+	var xforms: Array = []
+	for i in n:
+		var c := Vector3(rng.randf_range(x0, x0 + CLOUD_TILE), rng.randf_range(420, 620), rng.randf_range(z0, z0 + CLOUD_TILE))
 		for j in rng.randi_range(4, 7):
 			var r := rng.randf_range(35, 75)
 			var b := Basis().scaled(Vector3(r * 1.5, r * 0.6, r))
-			tiles[key].append(Transform3D(b, c + Vector3((j - 3) * 55 + rng.randf_range(-15, 15), rng.randf_range(0, 18), rng.randf_range(-30, 30))))
-	for key: Vector2i in tiles:
-		var origin := Vector3((key.x + 0.5) * TILE, 0.0, (key.y + 0.5) * TILE)
-		var xforms: Array = tiles[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = sphere
-		mm.instance_count = xforms.size()
-		for k in xforms.size():
-			var t: Transform3D = xforms[k]
-			mm.set_instance_transform(k, Transform3D(t.basis, t.origin - origin))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = mat
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.position = origin
-		mmi.visibility_range_end = 9000.0
-		add_child(mmi)
-	_cloud_mat = mat
+			xforms.append(Transform3D(b, c - origin + Vector3((j - 3) * 55 + rng.randf_range(-15, 15), rng.randf_range(0, 18), rng.randf_range(-30, 30))))
+	if xforms.is_empty():
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _cloud_mesh
+	mm.instance_count = xforms.size()
+	for k in xforms.size():
+		mm.set_instance_transform(k, xforms[k])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _cloud_mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.position = origin
+	mmi.visibility_range_end = 9000.0
+	add_child(mmi)
+	return mmi
 
 
 # ---------------------------------------------------------------- developer tools

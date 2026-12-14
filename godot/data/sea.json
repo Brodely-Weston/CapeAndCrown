@@ -1,9 +1,16 @@
 {
- "width": 1984,
- "height": 1248,
- "cell": 60.0,
- "x0": -4500.0,
- "z0": -20250.0,
+ "width": 1976,
+ "height": 1240,
+ "cell": 120.0,
+ "x0": -9000.0,
+ "z0": -40500.0,
  "format": 2,
+ "sea_files": [
+  "sea.dat",
+  "sea_1.dat"
+ ],
+ "tex_files": [
+  "sea_tex.dat"
+ ],
  "layout": "sea.dat: 5 planar float16 channels (swell_x, swell_z, exposure, current_x, current_z); sea_tex.dat: RGBA float16 (swell_x, swell_z, exposure, 0)"
 }

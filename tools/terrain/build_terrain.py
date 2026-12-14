@@ -5,22 +5,24 @@ Cape & Crown terrain builder: coastline polygons -> tiled heightmap for Godot.
 
 Reads tools/terrain/land.json and tools/terrain/ports_src.json, writes (Stage 1.34, format 2):
     godot/data/terrain.json      grid metadata and the tile index
-    godot/data/terrain_c.dat     the coarse grid: float16 pairs (height, coast distance) every 60 m over the whole map,
-                                 row-major (z rows, x columns), (H/4 + 1) x (W/4 + 1) points
+    godot/data/terrain_c.dat     the coarse grid: float16 pairs (height, coast distance) every 120 m over the whole map,
+                                 row-major (z rows, x columns), (H/8 + 1) x (W/8 + 1) points; in parts (terrain_c_1.dat,
+                                 ...) when it passes 20 MB, listed in terrain.json "coarse_files" (tools/terrain/parts.py)
     godot/data/terrain_tN.dat    the fine tiles: 64 x 64 cells of 15 m, float16 pairs (height, coast distance), stored
                                  only where the ground near a coast needs them (index in terrain.json "tiles": -1 =
                                  coarse); split so that no file passes 20 MB
-    godot/data/route.dat         the merchants' sea-routing grid (50 m): one byte per cell, 1 = open water
+    godot/data/route.dat         the merchants' sea-routing grid (100 m; 50 m before Stage 1.44): one byte per cell, 1 = open water (in parts
+                                 like terrain_c.dat; route.json "route_files", and "offing_files" for route_offing)
     godot/data/route_offing.dat  ...and each cell's distance from land in cells (capped at OFFING_CELLS); see merchants.gd
     godot/data/route_band.dat    the runs of open cells near land that offshore routes weigh (start, length; int32)
-    godot/data/route_coarse.dat  the 200 m grid long voyages are planned on (Stage 1.34)
+    godot/data/route_coarse.dat  the 400 m grid long voyages are planned on (Stage 1.34; 200 m before 1.44)
     godot/data/ports.json        ports with dock (water) and town (land) positions
-    godot/assets/textures/world_map.png   the minimap / chart image, one pixel per 30 m
+    godot/assets/textures/world_map.png   the minimap / chart image, one pixel per 60 m
 Heights are in metres; sea level is 0.
 
 Why tiles: beyond ~250 m offshore the sea floor is flat (-14.6 m) and beyond ~900 m inland the hills no longer depend on
 the distance to the shore, so only a band along each coast needs the 15 m grid. Everywhere else the game interpolates
-the 60 m grid. Where a fine tile meets a coarse one, the fine tile is blended to the coarse surface over its last 8
+the 120 m grid. Where a fine tile meets a coarse one, the fine tile is blended to the coarse surface over its last 8
 cells, so the two always join. The world can now grow to the whole globe without one huge raster.
 
 SCALE stretches the whole map (coastlines and the distances between ports; land.json holds the coastlines at
@@ -30,6 +32,8 @@ themselves — keep their size in metres, so a larger SCALE means more sea and c
 import json, os, math, sys, time
 import numpy as np
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from parts import write_parts
 import shapely
 from scipy.spatial import cKDTree
 from shapely.geometry import Polygon as SPoly, box as sbox
@@ -37,13 +41,13 @@ from shapely.geometry import Polygon as SPoly, box as sbox
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAND = json.load(open(os.path.join(ROOT, 'tools/terrain/land.json')))
 PORTS_SRC = json.load(open(os.path.join(ROOT, 'tools/terrain/ports_src.json')))
-SCALE = 2.5                       # Stage 1.19: the world is 2.5x the size it was (ports 2.5x further apart)
+SCALE = 5.0                       # Stage 1.19: the world 2.5x the size it was; Stage 1.44: twice that again (1500 m/deg)
 K = LAND['K'] * SCALE              # metres per degree of longitude / latitude
 CELL = 15.0
 TILE = 64                          # fine cells per tile side
-CS = 4                             # fine cells per coarse cell (60 m)
+CS = 8                             # fine cells per coarse cell (Stage 1.44: 120 m, was 60 m at half the scale)
 CCELL = CELL * CS
-MAP_CELL = 30.0                    # world_map.png pixel
+MAP_CELL = 60.0                    # world_map.png pixel (Stage 1.44: 60 m, was 30 m at half the scale)
 B = LAND['bounds']
 X0, Z0 = B['x0'] * SCALE, B['z0'] * SCALE
 W = int(math.ceil((B['x1'] * SCALE - X0) / CELL / TILE)) * TILE
@@ -303,7 +307,7 @@ def field(gx0, gz0, step, nx, nz):
     return sd, hgt, np.clip(sd, -1500, 1500)
 
 
-# ---- pass 1: the coarse grid (60 m) over the whole map, in blocks
+# ---- pass 1: the coarse grid (120 m) over the whole map, in blocks
 CB = 64
 C_SD = np.zeros((CH, CW), np.float32); C_H = np.zeros((CH, CW), np.float32); C_C = np.zeros((CH, CW), np.float32)
 for j0 in range(0, CH, CB):
@@ -372,7 +376,7 @@ out_dir = os.path.join(ROOT, 'godot/data')
 for f in os.listdir(out_dir):
     if (f.startswith('terrain_t') and f.endswith('.dat')) or f in ('terrain.dat', 'terrain_s.dat'):
         os.remove(os.path.join(out_dir, f))
-np.stack([C_H16, C_C16], -1).tofile(os.path.join(out_dir, 'terrain_c.dat'))
+coarse_files = write_parts(out_dir, 'terrain_c.dat', np.stack([C_H16, C_C16], -1))
 per_file = MAX_FILE // (TILE * TILE * 4)
 files = []
 for k in range(0, len(order), per_file):
@@ -380,7 +384,7 @@ for k in range(0, len(order), per_file):
     FINE[k:k + per_file].tofile(os.path.join(out_dir, name)); files.append(name)
 json.dump({'format': 2, 'width': W, 'height': H, 'cell': CELL, 'x0': X0, 'z0': Z0, 'sea_level': 0.0,
            'tile': TILE, 'coarse': CS, 'coarse_width': CW, 'coarse_height': CH, 'tiles_w': TW, 'tiles_h': TH,
-           'tile_files': files, 'tiles_per_file': per_file, 'map_cell': MAP_CELL,
+           'tile_files': files, 'tiles_per_file': per_file, 'map_cell': MAP_CELL, 'coarse_files': coarse_files,
            'channels': ['height', 'coast_distance'], 'tiles': index.ravel().tolist()},
           open(os.path.join(out_dir, 'terrain.json'), 'w'), separators=(',', ':'))
 
@@ -412,7 +416,8 @@ for x, z, p in PORT_XZ:
     tx, tz = x, z
     if hat(x, z) <= 0.5:
         best = None
-        for r in range(6, 600, 6):
+        for r in range(6, int(240 * SCALE), 6):      # (Stage 1.44: the search grows with the map: a port given
+                                                      # a little offshore is further off in metres)
             a = np.arange(32) / 32 * math.tau
             px, pz = x + np.cos(a) * r, z + np.sin(a) * r
             ok = np.nonzero(sample(px, pz, 0) > 0.8)[0]
@@ -436,19 +441,30 @@ for x, z, p in PORT_XZ:
 json.dump(out, open(os.path.join(ROOT, 'godot/data/ports.json'), 'w'), indent=1, ensure_ascii=False)
 print('ports', len(out), '(%.0f s)' % (time.time() - t_start))
 
-# ---- the merchants' routing grid (scripts/merchants.gd: CELL 50 m, open where well out at sea or where the centre and
-# four points 14 m round it are all deeper than 1.6 m), and each open cell's distance from land in cells, capped
-RCELL, OFFING = 50.0, 30
+# ---- the merchants' routing grid (scripts/merchants.gd: CELL 100 m, open where well out at sea or where the centre and
+# the eight points of OPEN_SAMPLES round it are all deeper than 1.6 m), and each open cell's distance from land in
+# cells, capped. Stage 1.44: 100 m cells (50 m before), so the grid keeps its size as the map doubles: the game's
+# path-finding grids take some 56 bytes a cell
+RCELL, OFFING = 100.0, 30
 GW, GH = int(W * CELL / RCELL), int(H * CELL / RCELL)
 route = np.zeros((GH, GW), np.uint8)
 for j0 in range(0, GH, 256):
     jj, ii = np.mgrid[j0:min(GH, j0 + 256), 0:GW]
     cx, cz = X0 + (ii + 0.5) * RCELL, Z0 + (jj + 0.5) * RCELL
-    op = -sample(cx, cz, 1) > 36.0
+    op = -sample(cx, cz, 1) > 72.0
     shallow = np.zeros(cx.shape, bool)
-    for ox, oz in ((0, 0), (14, 0), (-14, 0), (0, 14), (0, -14)):
+    for ox, oz in ((0, 0), (14, 0), (-14, 0), (0, 14), (0, -14), (32, 32), (-32, 32), (32, -32), (-32, -32)):
         shallow |= sample(cx + ox, cz + oz, 0) > -1.6
     route[j0:j0 + cx.shape[0]] = np.where(op | ~shallow, 1, 0)
+# Stage 1.44: pockets of open water cut off from the sea (a few cells in a creek or behind a sand spit) are closed, so a
+# port's nearest open cell is always on the sea itself -- one such pocket by Arakan's berth stranded every route there
+from scipy import ndimage
+lab, nlab = ndimage.label(route == 1)
+sizes = np.bincount(lab.ravel())
+small = sizes < 1000
+small[0] = False
+route[small[lab]] = 0
+print('route grid: %d pockets of open water closed (%d cells)' % (int(small.sum()), int(sizes[small].sum())))
 # distance from land (4-neighbour, in cells) for the open cells, by repeated dilation
 dist = np.where(route == 0, 0, OFFING).astype(np.uint8)
 frontier = route == 0
@@ -460,26 +476,28 @@ for k in range(1, OFFING):
     frontier = new
 # Stage 1.36: two files the game reads as they are: route.dat (1 = open, 0 = blocked) and route_offing.dat (cells from
 # land, capped; 0 on land)
-route.astype(np.uint8).tofile(os.path.join(out_dir, 'route.dat'))
-np.where(route == 0, 0, dist).astype(np.uint8).tofile(os.path.join(out_dir, 'route_offing.dat'))
+route_files = write_parts(out_dir, 'route.dat', route.astype(np.uint8))
+offing_files = write_parts(out_dir, 'route_offing.dat', np.where(route == 0, 0, dist).astype(np.uint8))
 # ...and the runs of open water within OFFING_CELLS of land (flat index of each run's start, then its length, int32), the
 # only cells an offshore route weighs -- so the game sets those without scanning the whole grid
 band = ((route != 0) & (dist < 30)).astype(np.int8).ravel()
 edges = np.diff(np.concatenate([[0], band, [0]]))
 starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
 np.stack([starts, ends - starts], axis=1).astype(np.int32).tofile(os.path.join(out_dir, 'route_band.dat'))
-# the coarse routing grid for long voyages (Stage 1.34): a 200 m cell is open only if all 16 of its 50 m cells are,
-# so a path from centre to centre of open coarse cells never touches land
+# the coarse routing grid for long voyages (Stage 1.34): Stage 1.44: a coarse cell is open if any of its 16 fine cells
+# is, so the narrow straits (Singapore's) stay open on it; the game uses the coarse path only as a guide, joining its
+# waypoints by short searches on the fine grid
 RB = 4
 CGW, CGH = GW // RB, GH // RB
 blk = route[:CGH * RB, :CGW * RB].reshape(CGH, RB, CGW, RB)
-coarse_route = blk.min(axis=(1, 3)).astype(np.uint8)
+coarse_route = blk.max(axis=(1, 3)).astype(np.uint8)
 coarse_route.tofile(os.path.join(out_dir, 'route_coarse.dat'))
-json.dump({'cell': RCELL, 'width': GW, 'height': GH, 'offing_cap': OFFING, 'coarse_block': RB, 'coarse_width': CGW, 'coarse_height': CGH},
+json.dump({'cell': RCELL, 'width': GW, 'height': GH, 'offing_cap': OFFING, 'coarse_block': RB, 'coarse_width': CGW, 'coarse_height': CGH,
+           'route_files': route_files, 'offing_files': offing_files},
           open(os.path.join(out_dir, 'route.json'), 'w'))
 print('route grid %d x %d, %.0f%% open (%.0f s)' % (GW, GH, 100 * (route == 1).mean(), time.time() - t_start))
 
-# ---- the chart image for the minimap and the prologue (one pixel per 30 m)
+# ---- the chart image for the minimap and the prologue (one pixel per MAP_CELL)
 deep, shallow_c = np.array([0.16, 0.42, 0.66]), np.array([0.30, 0.66, 0.78])
 sand, grass, hill = np.array([0.90, 0.83, 0.60]), np.array([0.55, 0.72, 0.42]), np.array([0.62, 0.55, 0.42])
 MW, MH = int(W * CELL / MAP_CELL), int(H * CELL / MAP_CELL)
