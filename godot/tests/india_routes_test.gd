@@ -31,7 +31,7 @@ func _initialize() -> void:
 			["diu", "goa"], ["goa", "cochin"], ["cochin", "colombo"], ["colombo", "pulicat"], ["male", "cochin"],
 			["pulicat", "chittagong"], ["malindi", "calicut"],
 			["cambay", "malacca"], ["pulicat", "malacca"], ["kedah", "singapura"], ["lisbon", "malacca"],
-			["basra", "hormuz"], ["bahrain", "cambay"], ["masulipatnam", "pegu"], ["arakan", "chittagong"], ["pegu", "malacca"], ["malacca", "ayutthaya"], ["patani", "pahang"], ["malacca", "preynokor"], ["panduranga", "thanglong"], ["kampot", "vandon"], ["ligor", "thuanhoa"], ["malacca", "gresik"], ["gresik", "banda"], ["kalapa", "palembang"], ["tuban", "ternate"], ["brunei", "manila"], ["sulu", "cebu"], ["butuan", "tidore"], ["hitu", "banda"], ["gelgel", "demak"],
+			["basra", "hormuz"], ["bahrain", "cambay"], ["masulipatnam", "pegu"], ["arakan", "chittagong"], ["pegu", "malacca"], ["malacca", "ayutthaya"], ["patani", "pahang"], ["malacca", "preynokor"], ["panduranga", "thanglong"], ["kampot", "vandon"], ["ligor", "thuanhoa"], ["malacca", "gresik"], ["gresik", "banda"], ["kalapa", "palembang"], ["tuban", "ternate"], ["brunei", "manila"], ["sulu", "cebu"], ["butuan", "tidore"], ["hitu", "banda"], ["gelgel", "demak"], ["malacca", "guangzhou"], ["guangzhou", "naha"], ["naha", "fuzhou"], ["ningbo", "hakata"], ["busan", "fuchu"], ["kyoto", "sakai"], ["sakai", "akamagaseki"], ["hanseong", "busan"], ["nanjing", "shanghai"], ["tianjin", "dengzhou"], ["odawara", "hyogo"], ["kagoshima", "naha"], ["hirado", "jeju"], ["obama", "busan"], ["qiongzhou", "yuegang"],
 			["martaban", "tenasserim"], ["pasai", "malacca"], ["barus", "pedir"], ["lamuri", "calicut"]]:
 		var t1 := Time.get_ticks_msec()
 		var pth: PackedVector2Array = M.route_path(pair[0], pair[1], false)

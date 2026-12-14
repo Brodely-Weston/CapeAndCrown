@@ -85,7 +85,11 @@ def make_materials():
     br = planks_tex('board_red', 512, 10, [0.58, 0.17, 0.11], seed=23, nails=False)
     bo = planks_tex('board_ochre', 512, 10, [0.78, 0.58, 0.25], seed=24, nails=False)
     tf = flat_noise_tex('turf', 256, (0.30, 0.42, 0.18), 0.4, 14, 49)
+    # East Asia (Stage 1.46): grey fired tiles laid in rolls, and red lacquer for posts and gates
+    ry, ryn = tiles_tex('rooftile_grey', base=(0.33, 0.34, 0.36), rows=16, cols=18, seed=19)
     return {
+        'RoofGrey': material('RoofGrey', img=ry, normal=ryn, normal_strength=0.9),
+        'Lacquer': material('Lacquer', (0.55, 0.11, 0.07), rough=0.45),
         'Plaster': material('Plaster', img=pl, normal=pln, normal_strength=0.4),
         'Stone': material('Stone', img=st, normal=stn, normal_strength=0.8),
         'Trim': material('Trim', img=tr, normal=trn, normal_strength=0.5),
@@ -683,6 +687,135 @@ def north_buildings(M):
 # ======================================================================= smaller Portuguese towns and villages
 NAMES_X = NAMES_BLD + ['Field', 'Salt', 'Brine', 'PaintRed']
 
+# ======================================================================= East Asia (Stage 1.46)
+NAMES_ASIA = NAMES_N + ['RoofGrey', 'Lacquer']
+
+def asia_roof(p, cx, cy, z0, w, d, h, over, curl, mat, hip=True):
+    """A hipped roof on the Chinese / Korean / Japanese pattern: the slopes concave (steep under the ridge, easing toward
+    the eaves), the corners of the eaves swept up by `curl` metres, a raised ridge with upturned ends. Ridge along X."""
+    mb = p.mb
+    a, b = w / 2 + over, d / 2 + over
+    ins = min(b, a * 0.9) if hip else 0.0
+    E = [Vector((-a, -b)), Vector((a, -b)), Vector((a, b)), Vector((-a, b))]
+    R = [Vector((-a + ins, 0)), Vector((a - ins, 0))]
+    sides = [(E[0], E[1], R[0], R[1]), (E[2], E[3], R[1], R[0])]
+    if hip:
+        sides += [(E[1], E[2], R[1], R[1]), (E[3], E[0], R[0], R[0])]
+    NU, NS = 10, 6
+    for (Ea, Eb, Ra, Rb) in sides:
+        ids = {}
+        for i in range(NU + 1):
+            u = i / NU; e = Ea + (Eb - Ea) * u; r = Ra + (Rb - Ra) * u
+            corner = abs(2 * u - 1) ** 4
+            for j in range(NS + 1):
+                s_ = j / NS; q = e + (r - e) * s_
+                z = z0 + h * (0.3 * s_ + 0.7 * s_ * s_) + curl * corner * (1 - s_) ** 2
+                ids[(i, j)] = mb.add_v(Vector((cx + q.x, cy + q.y, z)))
+        span = (Eb - Ea).length
+        for i in range(NU):
+            for j in range(NS):
+                mb.face([ids[(i, j)], ids[(i + 1, j)], ids[(i + 1, j + 1)], ids[(i, j + 1)]],
+                        [(i / NU * span / 2, j / NS * 1.5), ((i + 1) / NU * span / 2, j / NS * 1.5), ((i + 1) / NU * span / 2, (j + 1) / NS * 1.5), (i / NU * span / 2, (j + 1) / NS * 1.5)], mat, False)
+    if not hip:                                   # gable ends: plastered triangles
+        for sx in (-1, 1):
+            ids = [mb.add_v(Vector((cx + sx * (a - over), cy + yy, z0 + zz))) for (yy, zz) in ((-b + over, 0), (b - over, 0), (0, h * 0.92))]
+            mb.face(ids if sx > 0 else list(reversed(ids)), [(0, 0), (1, 0), (0.5, 1)], p.m('Plaster'), False)
+    # soffit
+    ids = [mb.add_v(Vector((cx + v.x, cy + v.y, z0 + 0.02))) for v in (E[0], E[3], E[2], E[1])]
+    mb.face(ids, [(0, 0), (0, 1), (1, 1), (1, 0)], p.m('Timber'), False)
+    # the ridge, its ends turned up
+    rl = max(0.6, (a - ins) * 2)
+    mb.box((cx, cy, z0 + h + 0.12), (rl, 0.38, 0.32), mat, uv_scale=2)
+    for sx in (-1, 1):
+        mb.box((cx + sx * rl / 2, cy, z0 + h + 0.38), (0.32, 0.34, 0.6), mat, rot=(0, sx * 0.5, 0))
+
+def asia_frame(p, w, d, H, posts='Timber', wall='Plaster', plinth='GreyStone'):
+    """Plastered (or boarded) walls between exposed posts and a rail, on a stone platform."""
+    p.mb.box((0, 0, H / 2), (w, d, H), p.m(wall), uv_scale=4.0)
+    p.mb.box((0, 0, -1.1), (w + 0.9, d + 0.9, 2.8), p.m(plinth), uv_scale=3.0)
+    for k in range(int(w / 2.2) + 1):
+        x = -w / 2 + k * w / int(w / 2.2)
+        for sy in (-1, 1): p.mb.box((x, sy * (d / 2 + 0.06), H / 2), (0.24, 0.14, H), p.m(posts))
+    for k in range(int(d / 2.2) + 1):
+        y = -d / 2 + k * d / int(d / 2.2)
+        for sx in (-1, 1): p.mb.box((sx * (w / 2 + 0.06), y, H / 2), (0.14, 0.24, H), p.m(posts))
+    for sy in (-1, 1): p.mb.box((0, sy * (d / 2 + 0.07), H - 0.25), (w, 0.12, 0.22), p.m(posts))
+    for sx in (-1, 1): p.mb.box((sx * (w / 2 + 0.07), 0, H - 0.25), (0.12, d, 0.22), p.m(posts))
+
+def lattice_window(p, x, y, z, w=1.2, h=1.0, mat='Timber'):
+    p.mb.box((x, y - 0.06, z), (w, 0.08, h), p.m('Dark'))
+    for k in range(4): p.mb.box((x - w / 2 + w * (k + 0.5) / 4, y - 0.11, z), (0.05, 0.04, h), p.m(mat))
+    for k in range(3): p.mb.box((x, y - 0.11, z - h / 2 + h * (k + 0.5) / 3), (w, 0.04, 0.05), p.m(mat))
+
+def house_china(M, name, w, d, floors):
+    """South Chinese town house: whitewashed walls on a stone base, red-lacquered door posts, a grey tiled roof with
+    its eaves swept up at the corners (two-storey shop-houses with a skirt roof between the floors)."""
+    p = Prop(M, NAMES_ASIA); fh = 3.0; H = floors * fh
+    asia_frame(p, w, d, H, 'Lacquer' if floors == 1 else 'Timber')
+    p.mb.box((0, -d / 2 - 0.1, 1.2), (1.6, 0.12, 2.4), p.m('Door'))
+    for sx in (-1, 1): p.mb.box((sx * 0.95, -d / 2 - 0.15, 1.3), (0.22, 0.22, 2.6), p.m('Lacquer'))
+    for f in range(floors):
+        for x in (-w / 3, w / 3): lattice_window(p, x, -d / 2, f * fh + 1.6)
+    if floors > 1:
+        asia_roof(p, 0, 0, fh + 0.1, w, d, 0.5, 0.8, 0.25, p.m('RoofGrey'))
+    asia_roof(p, 0, 0, H, w, d, 0.36 * min(w, d), 1.0, 0.7, p.m('RoofGrey'))
+    return p.build(name)
+
+def house_japan(M, name, w, d, thatch):
+    """Japanese house: dark timber walls and plaster panels, deep eaves; a steep thatched hip (farm and fishing
+    villages) or a low tiled roof (the town house of Sakai or Hakata)."""
+    p = Prop(M, NAMES_ASIA); H = 3.0
+    asia_frame(p, w, d, H, 'Timber', 'Plaster', 'Stone')
+    for k in range(int(w / 1.8)):
+        p.mb.box((-w / 2 + (k + 0.5) * w / int(w / 1.8), -d / 2 - 0.1, 1.0), (w / int(w / 1.8) - 0.1, 0.06, 2.0), p.m('Wood'))   # sliding board doors
+    lattice_window(p, 0, -d / 2, 2.35, w * 0.6, 0.6)
+    if thatch:
+        asia_roof(p, 0, 0, H, w, d, 0.62 * min(w, d), 0.9, 0.1, p.m('Thatch'))
+    else:
+        asia_roof(p, 0, 0, H, w, d, 0.3 * min(w, d), 1.0, 0.18, p.m('RoofGrey'), hip=False)
+    return p.build(name)
+
+def house_korea(M, name, w, d, tile):
+    """Korean house (hanok): white walls framed in dark timber on a raised stone platform, under a strongly curved
+    grey tiled roof (giwajip), or a low rounded thatch (choga) in the villages."""
+    p = Prop(M, NAMES_ASIA); H = 2.8
+    asia_frame(p, w, d, H, 'Timber', 'Plaster', 'GreyStone')
+    p.mb.box((0, -d / 2 - 0.1, 1.1), (1.3, 0.1, 2.2), p.m('Wood'))
+    for x in (-w / 3, w / 3): lattice_window(p, x, -d / 2, 1.6, 1.0, 0.9, 'Wood')
+    if tile:
+        asia_roof(p, 0, 0, H, w, d, 0.42 * min(w, d), 1.1, 0.9, p.m('RoofGrey'))
+    else:
+        asia_roof(p, 0, 0, H, w, d, 0.36 * min(w, d), 0.7, 0.0, p.m('Thatch'))
+    return p.build(name)
+
+def pagoda(M, name='Pagoda'):
+    """A five-storeyed pagoda (China, Korea, Japan): square storeys stepping in, each with its own swept roof, and the
+    bronze finial (sorin) with its rings."""
+    p = Prop(M, NAMES_ASIA); z = 0.0; w = 7.0
+    p.mb.box((0, 0, -1.0), (w + 2.4, w + 2.4, 2.6), p.m('GreyStone'), uv_scale=3)
+    for k in range(5):
+        hh = 3.2 if k == 0 else 2.4
+        p.mb.box((0, 0, z + hh / 2), (w, w, hh), p.m('Plaster'), uv_scale=3)
+        for sx in (-1, 1):
+            for sy in (-1, 1): p.mb.box((sx * w / 2, sy * w / 2, z + hh / 2), (0.32, 0.32, hh), p.m('Lacquer'))
+        p.mb.box((0, -w / 2 - 0.05, z + hh * 0.45), (w * 0.35, 0.1, hh * 0.6), p.m('Lacquer'))
+        asia_roof(p, 0, 0, z + hh, w, w, 0.9, 1.5 - k * 0.12, 0.55, p.m('RoofGrey'))
+        z += hh + 0.75; w *= 0.84
+    p.mb.cyl((0, 0, z - 0.4), (0, 0, z + 6.0), 0.16, 0.1, p.m('Iron'), 8)
+    for k in range(9): p.mb.torus((0, 0, z + 0.6 + k * 0.45), 0.42 - k * 0.025, 0.07, p.m('Iron'), 12, 4)
+    p.mb.lathe((0, 0, z + 5.0), [(0.001, 0), (0.35, 0.3), (0.001, 0.8)], p.m('Iron'), 10)
+    return p.build(name)
+
+def asia_buildings(M):
+    house_china(M, 'House_China_A', 9, 6.5, 1)
+    house_china(M, 'House_China_B', 7, 8, 2)
+    house_japan(M, 'House_Japan_A', 9, 6.5, True)
+    house_japan(M, 'House_Japan_B', 8, 6, False)
+    house_korea(M, 'House_Korea_A', 10, 5.5, True)
+    house_korea(M, 'House_Korea_B', 8, 5, False)
+    pagoda(M)
+
+
 def chapel(M):
     """Small whitewashed chapel (ermida) with a bell-gable over the door."""
     p = Prop(M, NAMES_X); w, d, H = 6, 9, 5.2
@@ -789,6 +922,7 @@ def main():
     chapel(M); castle_keep(M); square_tower(M); beach_boat(M); salt_pans(M); terrace(M)
     church(M); minaret(M); round_tower(M); wall_segment(M); warehouse(M); windmill(M); quay(M); pier(M); cargo(M)
     north_buildings(M)
+    asia_buildings(M)
     stone_pine(M); cypress(M); olive(M); palm(M); oak(M); fir(M); bush(M); rock(M, 'Rock_A', 81); rock(M, 'Rock_B', 82)
     export_glb(OUT)
     if PREVIEW:

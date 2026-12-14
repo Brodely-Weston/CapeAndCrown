@@ -80,11 +80,14 @@ const RUDDER_MAX := 0.6       # rudder angle at full helm (rad, ~34 degrees)
 const ROLL_MAX := 0.32         # ~18 degrees: the most she will ever heel; no sea in this game can capsize her
 const PITCH_MAX := 0.2
 const HULL_MASK := Vector2(0.47, 0.45)   # the waterline footprint, as a share of length and beam (a little inside the hull)
-const HEEL_K := {"lateen": 0.11, "square": 0.075, "mixed": 0.09}   # heel under full sail with the wind abeam
+const HEEL_K := {"lateen": 0.11, "square": 0.075, "mixed": 0.09, "junk": 0.085}   # heel under full sail with the wind abeam
 
 const POINTS_OF_SAIL := {
 	"square": [[0, 0.85], [45, 1.0], [90, 0.85], [115, 0.5], [135, 0.15], [180, 0.06]],
 	"lateen": [[0, 0.68], [45, 0.85], [90, 1.0], [120, 0.82], [140, 0.48], [160, 0.14], [180, 0.06]],
+	# Stage 1.46: the battened junk sail -- fore-and-aft, so it points nearly as high as a lateen, but the battens hold
+	# it flat and square to the wind when running, so it does not lose the lateen's drive before the wind
+	"junk": [[0, 0.82], [45, 0.93], [90, 1.0], [120, 0.8], [140, 0.44], [160, 0.13], [180, 0.06]],
 }
 
 

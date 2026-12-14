@@ -100,6 +100,17 @@ const FLAGS := {
 	"Tidore": preload("res://assets/textures/flags/tidore.png"),
 	"Banda": preload("res://assets/textures/flags/banda.png"),
 	"Hitu": preload("res://assets/textures/flags/hitu.png"),
+	# Stage 1.46: East Asia
+	"Ming": preload("res://assets/textures/flags/ming.png"),
+	"Joseon": preload("res://assets/textures/flags/joseon.png"),
+	"Ashikaga": preload("res://assets/textures/flags/ashikaga.png"),
+	"Hosokawa": preload("res://assets/textures/flags/hosokawa.png"),
+	"Ouchi": preload("res://assets/textures/flags/ouchi.png"),
+	"Shimazu": preload("res://assets/textures/flags/shimazu.png"),
+	"So": preload("res://assets/textures/flags/so.png"),
+	"Matsura": preload("res://assets/textures/flags/matsura.png"),
+	"Hojo": preload("res://assets/textures/flags/hojo.png"),
+	"Ryukyu": preload("res://assets/textures/flags/ryukyu.png"),
 }
 
 var camera: Camera3D

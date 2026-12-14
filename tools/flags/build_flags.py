@@ -648,6 +648,98 @@ def mainland():
     banner('daiviet.png', Y_, put(lambda xx, yy, w, h: box(xx, yy, w * 0.1, h * 0.16, w * 0.9, h * 0.84), [0.1, 0.32, 0.22]))
 
 
+def east_asia():
+    """Stage 1.46. The Japanese houses fly their kamon, black on white, as on their banners and sails: Ashikaga's
+    maru ni futatsubiki (two bars in a ring), Hosokawa's kuyō (nine stars), the Ōuchi-bishi (a lozenge of four
+    lozenges), Shimazu's maru ni jūji (a cross in a ring), Sō's sumitate yotsume-yui (four hollow lozenges), the
+    Matsura mitsuboshi (three stars) and the Hōjō mitsu-uroko (three scales). Ryukyu: the Shō family's hidari
+    mitsudomoe on the yellow of Ryukyu's ship banners. Ming: the dynasty's name, 明, in a white roundel on imperial
+    yellow; Joseon: a command banner (令) -- neither had a flag in the modern sense, so both are reconstructions."""
+    from PIL import ImageDraw, ImageFont
+    W_, K_ = [0.95, 0.94, 0.90], [0.07, 0.07, 0.08]
+    def put(mask_fn, col):
+        def d(a, xx, yy, w, h):
+            a[mask_fn(xx, yy, w, h)] = np.array(col)
+        return d
+    def both(*ds):
+        def d(a, xx, yy, w, h):
+            for f in ds: f(a, xx, yy, w, h)
+        return d
+    def ring(xx, yy, cx, cy, r0, r1):
+        d = np.hypot(xx - cx, yy - cy); return (d < r1) & (d > r0)
+    def diamond(xx, yy, cx, cy, r):
+        return (np.abs(xx - cx) + np.abs(yy - cy)) < r
+    def glyph(ch, col, cx, cy, size):
+        def d(a, xx, yy, w, h):
+            H_, W2 = a.shape[0], a.shape[1]
+            im = Image.new('L', (W2, H_), 0); dr = ImageDraw.Draw(im)
+            font = ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc', int(size * H_ / h))
+            dr.text((cx * W2 / w, cy * H_ / h), ch, fill=255, font=font, anchor='mm')
+            a[np.asarray(im) > 127] = np.array(col)
+        return d
+    cx, cy = 256, 160; R = 110
+    # Ashikaga: two horizontal bars in a ring
+    banner('ashikaga.png', W_, put(lambda xx, yy, w, h: ring(xx, yy, cx, cy, R * 0.8, R)
+           | ((np.hypot(xx - cx, yy - cy) < R * 0.8) & ((np.abs(yy - (cy - R * 0.3)) < R * 0.13) | (np.abs(yy - (cy + R * 0.3)) < R * 0.13))), K_))
+    # Hosokawa: kuyō -- a great star and eight round it
+    def kuyo(xx, yy, w, h):
+        m = np.hypot(xx - cx, yy - cy) < R * 0.34
+        for k in range(8):
+            a_ = k * np.pi / 4; m |= np.hypot(xx - cx - np.cos(a_) * R * 0.74, yy - cy - np.sin(a_) * R * 0.74) < R * 0.22
+        return m
+    banner('hosokawa.png', W_, put(kuyo, K_))
+    # Ōuchi: the Ōuchi-bishi -- a flower lozenge: a lozenge outline holding a four-petalled flower
+    def ouchi(xx, yy, w, h):
+        m = diamond(xx, yy, cx, cy, R * 1.1) & ~diamond(xx, yy, cx, cy, R * 0.9)
+        for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+            px, py = cx + dx * R * 0.36, cy + dy * R * 0.36
+            m |= ((np.abs(xx - px) / (R * (0.2 if dx == 0 else 0.3)) + np.abs(yy - py) / (R * (0.3 if dx == 0 else 0.2))) < 1)
+        m |= diamond(xx, yy, cx, cy, R * 0.12)
+        return m
+    banner('ouchi.png', W_, put(ouchi, K_))
+    # Shimazu: a cross in a ring
+    banner('shimazu.png', W_, put(lambda xx, yy, w, h: ring(xx, yy, cx, cy, R * 0.82, R)
+           | ((np.hypot(xx - cx, yy - cy) < R * 0.82) & ((np.abs(xx - cx) < R * 0.13) | (np.abs(yy - cy) < R * 0.13))), K_))
+    # Sō: four hollow lozenges set as a lozenge
+    def yotsume(xx, yy, w, h):
+        m = np.zeros(xx.shape, bool)
+        for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+            m |= diamond(xx, yy, cx + dx * R * 0.5, cy + dy * R * 0.5, R * 0.42) & ~diamond(xx, yy, cx + dx * R * 0.5, cy + dy * R * 0.5, R * 0.22)
+        return m
+    banner('so.png', W_, put(yotsume, K_))
+    # Matsura: three stars (one above, two below)
+    banner('matsura.png', W_, put(lambda xx, yy, w, h: (np.hypot(xx - cx, yy - cy + R * 0.45) < R * 0.36)
+           | (np.hypot(xx - cx + R * 0.5, yy - cy - R * 0.4) < R * 0.36) | (np.hypot(xx - cx - R * 0.5, yy - cy - R * 0.4) < R * 0.36), K_))
+    # Hōjō: three scales -- three triangles stacked into a triangle
+    def uroko(xx, yy, w, h):
+        s_ = R * 1.0; top = cy - s_ * 0.8; bot = cy + s_ * 0.8; half = (bot - top) / 2
+        m = np.zeros(xx.shape, bool)
+        for (ax, ay) in ((cx, top), (cx - half / np.sqrt(3) * 1.0, top + half), (cx + half / np.sqrt(3) * 1.0, top + half)):
+            m |= poly(xx, yy, [(ax, ay), (ax + half / np.sqrt(3), ay + half), (ax - half / np.sqrt(3), ay + half)])
+        return m
+    banner('hojo.png', W_, put(uroko, K_))
+    # Ryukyu: hidari mitsudomoe, black on yellow
+    def tomoe(xx, yy, w, h):
+        dx, dy = xx - cx, yy - cy; r = np.hypot(dx, dy); th = np.arctan2(dy, dx)
+        m = np.zeros(xx.shape, bool)
+        for k in range(3):
+            a0 = k * 2 * np.pi / 3
+            hx, hy = cx + np.cos(a0) * R * 0.45, cy + np.sin(a0) * R * 0.45
+            m |= np.hypot(xx - hx, yy - hy) < R * 0.27                                  # the head
+            ph = (th - a0) % (2 * np.pi)                                               # the tail sweeps round, thinning
+            f = ph / (2 * np.pi / 3 * 1.15)
+            tail = (f < 1.0) & (np.abs(r - (R * 0.45 + f * R * 0.42)) < R * 0.27 * np.clip(1 - f, 0, None) ** 0.8)
+            m |= tail & (r < R)
+        return m
+    banner('ryukyu.png', [0.93, 0.76, 0.18], put(tomoe, K_))
+    # Ming: 明 in a white roundel on imperial yellow
+    banner('ming.png', [0.93, 0.74, 0.12], both(put(lambda xx, yy, w, h: np.hypot(xx - 180, yy - cy) < 118, W_),
+                                               glyph('明', [0.55, 0.06, 0.05], 180, cy, 170)))
+    # Joseon: a command banner -- 令 in red on a white roundel, on blue
+    banner('joseon.png', [0.14, 0.26, 0.52], both(put(lambda xx, yy, w, h: np.hypot(xx - cx, yy - cy) < 116, W_),
+                                                  glyph('令', [0.70, 0.08, 0.06], cx, cy + 4, 170)))
+
+
 def archipelago():
     """Stage 1.43: Bali's poleng check, Majapahit's eight-rayed sun (the Surya Majapahit; the field is ours), and
     placeholder banners for the other states of Java, Borneo, the Philippines and the Spice Islands."""
@@ -694,3 +786,4 @@ historical()
 bay()
 mainland()
 archipelago()
+east_asia()

@@ -200,7 +200,9 @@ BUMPS = [(-16.64, 28.27, 85 * SCALE, 160 * 1.4), (-5.355, 36.14, 22 * SCALE, 45 
 FLAT_ISLANDS = {'Ceylon',
                 # (Stage 1.43) the middling islands of the archipelago: Java's neighbours, the Visayas, the Moluccas' big ones
                 'Bali', 'Lombok', 'Sumbawa', 'Flores', 'Timor', 'Halmahera', 'Seram', 'Buru', 'Panay', 'Negros', 'Cebu', 'Bohol',
-                'Leyte', 'Samar', 'Mindoro', 'Palawan', 'Jolo', 'Bangka', 'Belitung', 'Madura', 'Taiwan', 'Sumba', 'Kyushu'}
+                'Leyte', 'Samar', 'Mindoro', 'Palawan', 'Jolo', 'Bangka', 'Belitung', 'Madura', 'Sumba',
+                # (Stage 1.46) East Asia
+                'Jeju', 'Tsushima', 'Okinawa', 'Awaji', 'Sado', 'Iki', 'Goto', 'Ganghwa', 'Hainan'}
 # (Stage 1.37) ...and the low mangrove and peat islands of the Strait of Malacca's Sumatran side (Rupat, Bengkalis and
 # their neighbours): no cone, just the low rolling coast. Penang, Langkawi and the Riau islands keep theirs.
 FLAT_BOX = (99.8, 103.6, 0.3, 3.4)      # lon0, lon1, lat0, lat1 of an island's centre

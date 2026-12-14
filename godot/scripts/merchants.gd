@@ -118,6 +118,24 @@ const KINDS := {
 		"nations": ["Gresik", "Tuban", "Demak", "Malacca", "Ternate", "Banda", "Hitu"],
 		"goods": ["spices", "rice", "calico", "porcelain", "pepper", "silk", "iron"],
 		"dist": [3000.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE], "region": "indian", "lon": [100.0, 132.0]},
+	# Stage 1.46: East Asia. Ming's coastal junks (the sea ban forbade going abroad, not the coasting trade); the Japanese
+	# tally ships to Ningbo, the one port Ming opened to them; the Tsushima and Kyushu trade with Korea's three ports;
+	# Japan's own coasting; and the Ryukyu junks, the middlemen of the East, from Naha to Fuzhou, Japan, Malacca and Siam
+	"china_coast": {"name": "Chinese junk", "weight": 7, "ships": ["shachuan", "shachuan", "wangkang"], "size": [1, 3],
+		"nations": ["Ming"], "goods": ["silk", "porcelain", "rice", "cotton", "salt", "sugar", "timber", "fish", "pearls", "aloeswood"],
+		"dist": [400.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE], "region": "indian", "lon": [108.0, 123.0]},
+	"tally_trade": {"name": "Tally ships", "weight": 2, "ships": ["kenminsen", "kenminsen", "kenminsen"], "size": [2, 3],
+		"nations": ["Ouchi", "Hosokawa", "Ashikaga"], "goods": ["swords", "sulfur", "copper", "lacquerware", "silk", "porcelain"],
+		"dist": [3000.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE], "region": "indian", "lon": [117.0, 141.0]},
+	"korea_trade": {"name": "Tsushima trader", "weight": 4, "ships": ["kenminsen", "kenminsen", "jounseon"], "size": [1, 2],
+		"nations": ["So", "Ouchi", "Matsura", "Joseon"], "goods": ["copper", "sulfur", "cotton", "ginseng", "rice", "swords", "fish"],
+		"dist": [300.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE], "region": "indian", "lon": [125.0, 136.0]},
+	"japan_coast": {"name": "Japanese coaster", "weight": 5, "ships": ["kenminsen", "kenminsen", "kobaya"], "size": [1, 2],
+		"nations": ["Ashikaga", "Hosokawa", "Ouchi", "Shimazu", "So", "Matsura", "Hojo"], "goods": ["rice", "copper", "sulfur", "timber", "fish", "swords", "lacquerware", "salt"],
+		"dist": [300.0 * WORLD_SCALE, 8000.0 * WORLD_SCALE], "region": "indian", "lon": [128.0, 146.0]},
+	"ryukyu_trade": {"name": "Ryukyu junk", "weight": 3, "ships": ["wangkang", "shachuan", "wangkang"], "size": [1, 2],
+		"nations": ["Ryukyu"], "goods": ["sulfur", "porcelain", "silk", "swords", "pepper", "sappanwood", "lacquerware"],
+		"dist": [1500.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE], "region": "indian", "lon": [99.0, 136.0]},
 	# ...and the balangays and praus of the Philippines, Sulu, Brunei and the Moluccas
 	"prahu": {"name": "Island prau", "weight": 5, "ships": ["balangay", "balangay", "lancaran"], "size": [1, 2],
 		"nations": ["Brunei", "Sulu", "Cebu", "Butuan", "Ternate", "Tidore", "Hitu", "Banda"],
@@ -144,6 +162,7 @@ const BUDGETS := {
 	"genoese": [10000.0, 28000.0], "ragusan": [5000.0, 14000.0],
 	"guinea": [5000.0, 16000.0], "swahili": [600.0, 2500.0], "redsea": [4000.0, 12000.0],
 	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0], "wangkang": [2500.0, 8000.0], "spice_run": [5000.0, 14000.0], "prahu": [800.0, 3000.0],
+	"china_coast": [2500.0, 9000.0], "tally_trade": [15000.0, 40000.0], "korea_trade": [1500.0, 5000.0], "japan_coast": [1200.0, 4000.0], "ryukyu_trade": [5000.0, 15000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -184,7 +203,7 @@ const ESCORT_LARGE_CHANCE := 0.45  # a large fleet: a great warship leading...
 const ESCORT_REAR_CHANCE := 0.4    # ...and, as often as not, another bringing up the rear
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
-	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2}
+	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2, "china_coast": 0.35, "tally_trade": 0.1, "korea_trade": 0.3, "japan_coast": 0.3, "ryukyu_trade": 0.3}
 
 const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -262,7 +281,9 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Patani": "Patani", "Cambodia": "Khmer", "Champa": "Cham", "DaiViet": "Vietnamese",
 	"Demak": "Javanese", "Tuban": "Tuban", "Gresik": "Gresik", "Majapahit": "Majapahit", "Sunda": "Sundanese", "Palembang": "Palembang",
 	"Bali": "Balinese", "Brunei": "Bruneian", "Sulu": "Tausug", "Cebu": "Cebuano", "Butuan": "Butuan", "Ternate": "Ternatan",
-	"Tidore": "Tidorese", "Banda": "Bandanese", "Hitu": "Hitu"}
+	"Tidore": "Tidorese", "Banda": "Bandanese", "Hitu": "Hitu",
+	"Ming": "Chinese", "Joseon": "Korean", "Ashikaga": "Shogunal", "Hosokawa": "Hosokawa", "Ouchi": "Ouchi", "Shimazu": "Shimazu",
+	"So": "Tsushima", "Matsura": "Matsura", "Hojo": "Hojo", "Ryukyu": "Ryukyuan"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -276,6 +297,20 @@ const MALAY := {"barca": ["dhoni", "lancaran"], "barinel": ["dhoni", "lancaran"]
 const BURMA := {"barca": ["dhoni", "parao"], "barinel": ["dhoni", "parao"], "bergantim": ["parao", "parao"], "lightCaravel": ["dhoni", "parao"],
 	"caravelaRedonda": ["jong", "parao"], "nau": ["jong", "parao"], "fusta": ["parao", "parao"], "galley": ["parao", "parao"],
 	"mtepe": ["dhoni", "dhoni"], "sambuk": ["jong", "parao"], "lancaran": ["dhoni", "parao"], "carraque": ["jong", "parao"]}
+## Stage 1.46: Ming China (shachuan and wangkang for trade, the fuchuan for war), Japan (the kenminsen; the kobaya and
+## sekibune for war), Korea (the joun-seon; the maengseon)
+const CHINA := {"barca": ["wangkang", "fuchuan"], "barinel": ["shachuan", "fuchuan"], "bergantim": ["fuchuan", "fuchuan"], "lightCaravel": ["wangkang", "fuchuan"],
+	"caravelaRedonda": ["shachuan", "fuchuan"], "nau": ["shachuan", "fuchuan"], "fusta": ["fuchuan", "fuchuan"], "galley": ["fuchuan", "fuchuan"],
+	"dhoni": ["wangkang", "fuchuan"], "mtepe": ["wangkang", "wangkang"], "parao": ["fuchuan", "fuchuan"], "sambuk": ["shachuan", "fuchuan"],
+	"lancaran": ["wangkang", "fuchuan"], "carraque": ["shachuan", "fuchuan"], "jong": ["shachuan", "fuchuan"]}
+const JAPAN := {"barca": ["kenminsen", "kobaya"], "barinel": ["kenminsen", "sekibune"], "bergantim": ["kobaya", "kobaya"], "lightCaravel": ["kenminsen", "kobaya"],
+	"caravelaRedonda": ["kenminsen", "sekibune"], "nau": ["kenminsen", "sekibune"], "fusta": ["kobaya", "kobaya"], "galley": ["sekibune", "sekibune"],
+	"dhoni": ["kenminsen", "kobaya"], "mtepe": ["kenminsen", "kenminsen"], "parao": ["sekibune", "sekibune"], "sambuk": ["kenminsen", "sekibune"],
+	"lancaran": ["kenminsen", "kobaya"], "carraque": ["kenminsen", "sekibune"], "jong": ["kenminsen", "sekibune"]}
+const KOREA := {"barca": ["jounseon", "maengseon"], "barinel": ["jounseon", "maengseon"], "bergantim": ["maengseon", "maengseon"], "lightCaravel": ["jounseon", "maengseon"],
+	"caravelaRedonda": ["jounseon", "maengseon"], "nau": ["jounseon", "maengseon"], "fusta": ["maengseon", "maengseon"], "galley": ["maengseon", "maengseon"],
+	"dhoni": ["jounseon", "maengseon"], "mtepe": ["jounseon", "jounseon"], "parao": ["maengseon", "maengseon"], "sambuk": ["jounseon", "maengseon"],
+	"lancaran": ["jounseon", "maengseon"], "carraque": ["jounseon", "maengseon"], "jong": ["jounseon", "maengseon"]}
 ## Stage 1.43: the Philippines and Sulu -- the balangay for trade, the karakoa for war
 const PHILIPPINES := {"barca": ["balangay", "karakoa"], "barinel": ["balangay", "karakoa"], "bergantim": ["karakoa", "karakoa"], "lightCaravel": ["balangay", "karakoa"],
 	"caravelaRedonda": ["balangay", "karakoa"], "nau": ["balangay", "karakoa"], "fusta": ["karakoa", "karakoa"], "galley": ["karakoa", "karakoa"],
@@ -350,6 +385,8 @@ const LOCAL_SHIPS := {
 	"Patani": MALAY, "Cambodia": SOUTH_CHINA_SEA, "Champa": SOUTH_CHINA_SEA, "DaiViet": SOUTH_CHINA_SEA,
 	"Demak": MALAY, "Tuban": MALAY, "Gresik": MALAY, "Majapahit": MALAY, "Sunda": MALAY, "Palembang": MALAY, "Bali": MALAY, "Brunei": MALAY,
 	"Sulu": PHILIPPINES, "Cebu": PHILIPPINES, "Butuan": PHILIPPINES, "Ternate": MOLUCCAS, "Tidore": MOLUCCAS, "Banda": MOLUCCAS, "Hitu": MOLUCCAS,
+	"Ming": CHINA, "Ryukyu": CHINA, "Joseon": KOREA, "Ashikaga": JAPAN, "Hosokawa": JAPAN, "Ouchi": JAPAN, "Shimazu": JAPAN, "So": JAPAN,
+	"Matsura": JAPAN, "Hojo": JAPAN,
 }
 
 
@@ -3331,6 +3368,8 @@ func _in_lon(p: Dictionary, band: Array) -> bool:
 func _african(p: Dictionary) -> String:
 	var lat := World.latitude(float(p.dock[1]))
 	var lon := World.longitude(float(p.dock[0]))
+	if lon >= 60.0:
+		return "indian"            # (Stage 1.46: all of Asia's waters east of Arabia, China, Korea and Japan included)
 	if (lat < 30.5 and lon >= 32.0) or (lat < 27.5 and lon >= 25.0):
 		return "indian"
 	if lat < 27.5:

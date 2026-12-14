@@ -718,6 +718,33 @@ tools/            content generators (Blender model script, terrain builder)
     as in action while a corsair or patrol is hunting or fighting it (or it them), and for 8 s after; the player's ships
     while a corsair is after them. Test: `tests/regroup_test.gd` (in 20 minutes of traffic 99.9% of consorts held
     within 300 m of station; consorts stranded 600 m and 2 km off came back).
+  - **1.46 — East Asia** (`tools/data/east_asia_ports.py`). The map reaches 146°E: China, Korea, Japan, Ryukyu and
+    Taiwan (Hokkaido, Sakhalin and the Russian coast come along unpeopled). Channels open the rivers to the inland
+    cities (the Yangtze to Nanjing, the Pearl to Guangzhou, the Han to Hanseong, the Yodo to Kyoto, the Hai to Tianjin,
+    the Min, Qiantang, Huangpu and Yong) and Japan's narrow straits (Kanmon, Akashi, Kitan). **28 ports in 10 states:**
+    **Ming China** under the sea ban -- Nanjing (the southern capital), Guangzhou, Quanzhou, Fuzhou, Ningbo (the Japan
+    tribute port), Hangzhou, Tianjin, Dengzhou, Shanghai, the smugglers' Yuegang, Qiongzhou on Hainan; **Joseon Korea**
+    -- Hanseong, and the three ports open to Japanese ships (Busanpo, Jepo, Yeompo), and Jeju; Japan at the start of
+    the Warring States -- the **Ashikaga** shogun's Kyoto (and Obama), the **Hosokawa**'s Sakai and Hyogo, the **Ouchi**'s
+    Akamagaseki and Hakata, the **Shimazu**'s Kagoshima and Bonotsu, the **So** of Tsushima (Fuchu), the **Matsura** of
+    Hirado, the **Hojo** of Odawara (taken 1495); and **Ryukyu** (Naha) under Sho Shin. Four new goods: **Japanese
+    swords**, **sulphur**, **ginseng**, **lacquerware**. Currents: the Kuroshio, the Tsushima Current and the China
+    Coastal Current. **Seven new ships**, and the generator learned their features: a **junk rig** (battened lug sails
+    of cloth or matting on unstayed masts, set fore-and-aft and swung like a lateen, a crowfoot of sheets to the batten
+    ends; a new "junk" point-of-sail curve), a **transom bow**, painted **oculi**, **mat sails** (Japanese straw
+    matting) and **shield walls** (tate-ita). The Ming **fuchuan** (war junk) and **shachuan** (flat-bottomed trader);
+    the Japanese **kenminsen** (the tally-trade ship), **sekibune** and **kobaya** (oared fighting ships, no guns --
+    firearms reached Japan only in 1543); the Korean **maengseon** (the early Joseon warship, with chongtong cannon)
+    and **joun-seon** (grain transport). The wangkang now carries the junk rig too. Five new trades: Chinese coastal
+    junks, the Japanese tally ships to Ningbo, the Tsushima trade with Korea's three ports, Japanese coasters and the
+    Ryukyu junks (Naha to Fuzhou, Japan, Malacca and Siam). New town buildings: Chinese, Japanese and Korean houses
+    under tiled roofs with up-swept eaves (or thatch), and a five-storeyed pagoda for a landmark. **Flags**: the
+    Japanese houses fly their kamon -- Ashikaga's two bars in a ring, Hosokawa's nine stars, the Ouchi flower lozenge,
+    Shimazu's cross in a ring, So's four eyes, the Matsura three stars, the Hojo three scales; Ryukyu the Sho family's
+    mitsudomoe on yellow; Ming the character 明 on imperial yellow, Joseon a 令 command banner (both reconstructions:
+    neither state had a flag in the modern sense). Scenarios: Guangzhou (shachuan), Hanseong (maengseon), Sakai
+    (kenminsen), Hakata (sekibune), Naha (wangkang). The data files split themselves further as planned (sea_tex.dat
+    now in two parts; the terrain in five files).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

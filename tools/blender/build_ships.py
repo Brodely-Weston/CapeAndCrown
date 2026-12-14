@@ -429,11 +429,12 @@ SPECS = {
                ('crate', 0.3, 0.0)]),
     # ---- Stage 1.42: the mainland of South-East Asia (prototypes)
     'wangkang': dict(  # the wangkang: the Chinese-style trading junk of Siam, Dai Viet and the Gulf -- a flat transom stern,
-                       # a high poop, a single deep rudder, and battened lug sails (drawn as raked square sails for now)
-        L=24.0, B=7.0, D=1.9, FB=2.2, bulwark=0.5, bow_rise=0.8, stern_rise=1.4, stern_w=0.82, bow_p=0.9, tmax=0.55,
-        aft=[(0.18, 1.2)], fore=[(0.92, 0.4)], band=(0.55, 0.16, 0.10), upper=(0.40, 0.30, 0.22), sail_cross='none',
-        masts=[dict(name='SqMain', kind='square', t=0.5, h=15.0, r0=0.26, rake=0.06, course=10.0, drop=9.6),
-               dict(name='SqFore', kind='square', t=0.8, h=10.5, r0=0.18, rake=0.16, course=6.6, drop=6.4)],
+                       # a high poop, a single deep rudder, and battened lug sails (Stage 1.46: the junk rig proper)
+        L=24.0, B=7.0, D=1.9, FB=2.2, bulwark=0.5, bow_rise=0.8, stern_rise=1.4, stern_w=0.82, bow_p=0.9, tmax=0.55, bow_w=0.3,
+        aft=[(0.18, 1.2)], fore=[(0.92, 0.4)], band=(0.55, 0.16, 0.10), upper=(0.40, 0.30, 0.22), sail_cross='none', eyes=True,
+        junk_color=(0.66, 0.46, 0.30),
+        masts=[dict(name='JMain', kind='junk', t=0.5, h=15.0, r0=0.26, rake=0.0, w=10.0, drop=10.5, lead=0.22, battens=7),
+               dict(name='JFore', kind='junk', t=0.82, h=10.5, r0=0.18, rake=0.14, w=6.5, drop=7.0, lead=0.28, battens=5)],
         guns=dict(swivels=1), steering='tiller', tiller=2.2,
         crew=[('haul', 0.5, 0.8, None, 0), ('lookout', 0.9, 0.0, None, 0), ('coil', 0.15, 0.4, None, 180)],
         props=[('sacks', 0.38, 1.2), ('sacks', 0.38, -1.2), ('crate', 0.64, 1.0), ('barrel', 0.64, -1.0)]),
@@ -446,6 +447,75 @@ SPECS = {
         guns=dict(swivels=2), steering='tiller', tiller=1.8,
         crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.08, 0.3, None, 180)],
         props=[('coil', 0.5, 0.0), ('barrel', 0.7, 0.3), ('crate', 0.7, -0.3)]),
+    # ---- Stage 1.46: East Asia
+    'fuchuan': dict(  # the fuchuan (Fujian ship): the Ming navy's sea-going war junk -- a deep V hull, transom bow and
+                      # towering stern castle, eyes on the bow, three battened sails on unstayed masts, the foremast raked
+        L=30.0, B=8.6, D=2.4, FB=3.0, bulwark=0.8, bow_rise=1.6, stern_rise=2.2, stern_w=0.85, bow_w=0.42, bow_p=1.2, tmax=0.5,
+        aft=[(0.22, 1.8), (0.1, 1.3)], fore=[(0.86, 1.0)], band=(0.60, 0.14, 0.09), upper=(0.42, 0.30, 0.20), eyes=True,
+        sail_cross='none', junk_color=(0.60, 0.38, 0.24),
+        masts=[dict(name='JMain', kind='junk', t=0.5, h=20.0, r0=0.42, rake=0.0, w=12.0, drop=14.0, lead=0.22, battens=8),
+               dict(name='JFore', kind='junk', t=0.8, h=14.0, r0=0.3, rake=0.14, w=8.0, drop=10.0, lead=0.28, battens=6),
+               dict(name='JMizzen', kind='junk', t=0.1, h=9.0, r0=0.2, rake=-0.04, w=5.0, drop=6.0, lead=0.3, battens=4)],
+        guns=dict(swivels=4), steering='tiller', tiller=3.0,
+        crew=[('haul', 0.5, 1.2, None, 0), ('lookout', 0.86, 0.0, None, 0), ('idle', 0.62, -1.4, None, 90), ('coil', 0.3, 0.6, None, 180)],
+        props=[('barrel', 0.6, 1.8), ('barrel', 0.6, -1.8), ('crate', 0.4, 1.6), ('coil', 0.7, 0.0)]),
+    'shachuan': dict(  # the shachuan (sand ship): the flat-bottomed trading junk of the Yangtze and the northern coasts --
+                       # broad, shallow, square at both ends, built to sit on the mud flats at low water
+        L=28.0, B=7.6, D=1.2, FB=2.2, bulwark=0.6, bow_rise=0.6, stern_rise=1.4, stern_w=0.88, bow_w=0.5, bow_p=1.0, tmax=0.5,
+        aft=[(0.16, 1.6)], fore=[], band=(0.22, 0.24, 0.20), upper=(0.50, 0.38, 0.24), eyes=True, sail_cross='none',
+        junk_color=(0.56, 0.42, 0.28),
+        masts=[dict(name='JMain', kind='junk', t=0.52, h=17.0, r0=0.36, rake=0.0, w=10.0, drop=12.0, lead=0.22, battens=7),
+               dict(name='JFore', kind='junk', t=0.8, h=13.0, r0=0.26, rake=0.08, w=7.0, drop=9.0, lead=0.28, battens=6),
+               dict(name='JMizzen', kind='junk', t=0.1, h=8.0, r0=0.18, rake=-0.04, w=4.5, drop=5.0, lead=0.3, battens=4)],
+        guns=dict(swivels=1), steering='tiller', tiller=2.8,
+        crew=[('haul', 0.52, 1.0, None, 0), ('lookout', 0.88, 0.0, None, 0), ('carry', 0.4, -1.4, 0.7, None), ('coil', 0.3, 0.5, None, 180)],
+        props=[('sacks', 0.42, 1.8), ('sacks', 0.42, -1.8), ('crate', 0.64, 1.6), ('sacks', 0.64, -1.6), ('barrel', 0.3, 1.2)]),
+    'kenminsen': dict(  # the kenminsen: the great Japanese ships that carried the tally trade to Ming -- a broad wasen hull,
+                        # a deckhouse (yagura) aft, one great sail of straw matting and a small fore sail
+        L=26.0, B=7.2, D=1.6, FB=2.3, bulwark=0.7, bow_rise=1.6, stern_rise=1.0, stern_w=0.75, bow_p=1.3, tmax=0.48,
+        aft=[(0.2, 1.6)], fore=[], band=(0.25, 0.18, 0.12), upper=(0.56, 0.43, 0.29), sail_cross='none', sail_cloth='mat',
+        masts=[dict(name='SqMain', kind='square', t=0.5, h=15.0, r0=0.34, rake=0.0, course=10.0, drop=11.0),
+               dict(name='SqFore', kind='square', t=0.86, h=8.0, r0=0.16, rake=0.3, course=4.0, drop=4.0)],
+        guns=dict(swivels=1), steering='tiller', tiller=2.6,
+        crew=[('haul', 0.52, 1.0, None, 0), ('lookout', 0.9, 0.0, None, 0), ('carry', 0.4, -1.3, 0.7, None), ('coil', 0.25, 0.5, None, 180)],
+        props=[('crate', 0.4, 1.6), ('crate', 0.4, -1.6), ('barrel', 0.64, 1.5), ('sacks', 0.64, -1.5)]),
+    'sekibune': dict(  # the sekibune: the Japanese sea-lords' fighting ship -- long and narrow, rowed by many oars, its rail
+                       # walled with plank shields (tate-ita), one mat sail
+        L=22.0, B=4.6, D=1.0, FB=1.3, bulwark=0.35, bow_rise=1.3, stern_rise=0.9, stern_w=0.55, bow_p=1.4, galley=True,
+        aft=[(0.15, 0.8)], fore=[], oars=dict(n=14, t0=0.18, t1=0.82), band=(0.20, 0.15, 0.10), upper=(0.52, 0.40, 0.27),
+        sail_cross='none', sail_cloth='mat', shields=(0.12, 0.88),
+        masts=[dict(name='SqMain', kind='square', t=0.55, h=10.0, r0=0.2, rake=0.0, course=6.5, drop=6.2)],
+        guns=dict(swivels=1), steering='tiller', tiller=2.0,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0), ('idle', 0.08, 0.3, None, 180)],
+        props=[('coil', 0.5, 0.0), ('crate', 0.7, 0.3), ('barrel', 0.7, -0.3)]),
+    'kobaya': dict(  # the kobaya: the small, fast Japanese war boat -- a handful of oars a side, shields along the rail
+        L=14.0, B=3.0, D=0.8, FB=1.0, bulwark=0.3, bow_rise=1.0, stern_rise=0.6, stern_w=0.5, bow_p=1.4, galley=True,
+        aft=[], fore=[], oars=dict(n=8, t0=0.2, t1=0.8), band=(0.20, 0.15, 0.10), upper=(0.55, 0.42, 0.28),
+        sail_cross='none', sail_cloth='mat', shields=(0.15, 0.85),
+        masts=[dict(name='SqMain', kind='square', t=0.5, h=7.0, r0=0.13, rake=0.0, course=4.5, drop=4.4)],
+        guns=dict(swivels=0), steering='tiller', tiller=1.5,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.5, 0.0, None, 0)],
+        props=[('coil', 0.5, 0.0), ('crate', 0.72, 0.0)]),
+    'maengseon': dict(  # the maengseon: the early Joseon navy's warship -- a flat-bottomed, square-ended Korean hull, rowed
+                        # and sailed, two battened sails of cotton
+        L=20.0, B=6.0, D=1.2, FB=1.8, bulwark=0.6, bow_rise=0.8, stern_rise=1.0, stern_w=0.8, bow_w=0.55, bow_p=1.0, tmax=0.5,
+        aft=[(0.15, 0.8)], fore=[], oars=dict(n=8, t0=0.25, t1=0.75), band=(0.30, 0.22, 0.14), upper=(0.58, 0.46, 0.32),
+        sail_cross='none', junk_color=(0.82, 0.75, 0.62),
+        masts=[dict(name='JMain', kind='junk', t=0.55, h=13.0, r0=0.26, rake=0.0, w=8.0, drop=9.0, lead=0.22, battens=6),
+               dict(name='JFore', kind='junk', t=0.84, h=9.0, r0=0.18, rake=0.06, w=5.0, drop=6.0, lead=0.28, battens=5)],
+        guns=dict(swivels=2), steering='tiller', tiller=2.2,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.55, 0.8, None, 0), ('idle', 0.1, 0.3, None, 180)],
+        props=[('coil', 0.5, 0.0), ('barrel', 0.68, 0.9), ('crate', 0.68, -0.9)]),
+    'jounseon': dict(  # the joun-seon: the Joseon grain transport that carried the provinces' tax rice to the capital --
+                       # the same square-ended hull, broader, two cotton battened sails
+        L=22.0, B=7.0, D=1.3, FB=2.0, bulwark=0.6, bow_rise=0.7, stern_rise=0.9, stern_w=0.82, bow_w=0.55, bow_p=1.0, tmax=0.5,
+        aft=[(0.14, 1.0)], fore=[], band=(0.30, 0.22, 0.14), upper=(0.58, 0.46, 0.32), sail_cross='none',
+        junk_color=(0.80, 0.72, 0.58),
+        masts=[dict(name='JMain', kind='junk', t=0.52, h=15.0, r0=0.3, rake=0.0, w=9.0, drop=10.0, lead=0.22, battens=7),
+               dict(name='JFore', kind='junk', t=0.8, h=10.0, r0=0.2, rake=0.06, w=5.5, drop=7.0, lead=0.28, battens=5)],
+        guns=dict(swivels=0), steering='tiller', tiller=2.4,
+        crew=[('haul', 0.52, 0.9, None, 0), ('lookout', 0.9, 0.0, None, 0), ('carry', 0.4, -1.2, 0.7, None)],
+        props=[('sacks', 0.4, 1.6), ('sacks', 0.4, -1.6), ('sacks', 0.62, 1.5), ('sacks', 0.62, -1.5), ('crate', 0.3, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 
@@ -461,7 +531,8 @@ class Hull:
         s.aft = sorted(sp.get('aft', []), key=lambda a: -a[0]); s.fore = sp.get('fore', [])
     def half_beam(s, t):
         tm = s.sp.get('tmax', 0.45); B = s.B
-        if t > tm: return B / 2 * max(0.0, 1 - ((t - tm) / (1 - tm)) ** s.sp.get('bow_p', 2.2)) ** 0.62
+        bw = s.sp.get('bow_w', 0.0)                   # Stage 1.46: a flat transom bow (Chinese and Korean hulls)
+        if t > tm: return B / 2 * (bw + (1 - bw) * max(0.0, 1 - ((t - tm) / (1 - tm)) ** s.sp.get('bow_p', 2.2)) ** 0.62)
         return B / 2 * (1 - (1 - s.sp['stern_w']) * ((tm - t) / tm) ** 1.8)
     def keel_z(s, t):
         D = s.sp['D']
@@ -528,9 +599,30 @@ def lateen_tex(name, corners, cross=True, style='christ'):
     if cross: _cross(a, (tu + pu + cu) / 3 * S, (tv + pv + cv) / 3 * S, 180, weave, seam, style)
     return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + weave * 0.05, 2.0), colorspace='Non-Color')
 
-def square_tex(name, cross=True, bonnet=True, style='christ'):
-    """Square sail: vertical cloths, a laced-on bonnet along the foot, reef points, the cross on courses."""
+def junk_tex(name, base, battens):
+    """Stage 1.46: a junk sail -- cloth (or matting) in narrow vertical panels, darker where each batten is lashed."""
     S = 1024; yy, xx = np.mgrid[0:S, 0:S] / S
+    a = np.ones((S, S, 3)) * np.array(base); hgt = np.zeros((S, S))
+    weave = periodic_noise(S, 64, 7, 2); a *= (0.94 + 0.1 * weave)[..., None]
+    seam = (np.abs(((xx * 22) % 1) - 0.5) > 0.46).astype(float); a *= (1 - 0.12 * seam)[..., None]; hgt += seam * 0.4
+    for k in range(1, battens + 2):
+        v = min(0.985, k / (battens + 1))
+        band = np.abs(yy - v) < 0.008; a[band] *= 0.62; hgt[band] += 0.8
+        a[(np.abs(yy - v) < 0.02) & ((xx * 40) % 1 < 0.12)] *= 0.7            # the lashings
+    stain = periodic_noise(S, 6, 9, 3); a *= (0.9 + 0.14 * stain)[..., None]
+    return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + weave * 0.05, 2.0), colorspace='Non-Color')
+
+def square_tex(name, cross=True, bonnet=True, style='christ', cloth='linen'):
+    """Square sail: vertical cloths, a laced-on bonnet along the foot, reef points, the cross on courses.
+    cloth 'mat' (Stage 1.46): the woven straw matting (mushiro) of Japanese sails, in horizontal strips, no bonnet."""
+    S = 1024; yy, xx = np.mgrid[0:S, 0:S] / S
+    if cloth == 'mat':
+        a = np.ones((S, S, 3)) * np.array([0.74, 0.63, 0.43]); hgt = np.zeros((S, S))
+        weave = periodic_noise(S, 128, 5, 2); a *= (0.9 + 0.16 * weave)[..., None]
+        strip = (np.abs(((yy * 14) % 1) - 0.5) > 0.44).astype(float); a *= (1 - 0.2 * strip)[..., None]; hgt += strip * 0.6
+        diag = ((xx * 90 + yy * 90) % 1 < 0.5).astype(float); a *= (0.97 + 0.04 * diag)[..., None]; hgt += diag * 0.1
+        a[(xx < 0.02) | (xx > 0.98)] *= 0.8
+        return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + weave * 0.05, 2.0), colorspace='Non-Color')
     a = np.ones((S, S, 3)) * np.array([0.93, 0.89, 0.80]); hgt = np.zeros((S, S))
     weave = periodic_noise(S, 64, 5, 2); a *= (0.97 + 0.05 * weave)[..., None]
     seam = (np.abs(((xx * 16) % 1) - 0.5) > 0.465).astype(float)
@@ -584,6 +676,7 @@ def pennant_tex():
 def build(key, sp):
     bpy.ops.wm.read_factory_settings(use_empty=True); _SQ_TEX.clear()
     global XSTYLE; XSTYLE = sp.get('sail_cross', 'christ')
+    cloth = sp.get('sail_cloth', 'linen')
     H = Hull(sp); L, B = H.L, H.B
     rng = np.random.default_rng(abs(hash(key)) % 9999)
     up = sp.get('upper', (0.60, 0.42, 0.25)); bandc = sp['band']
@@ -712,7 +805,33 @@ def build(key, sp):
             hb.lathe((0, ys - 0.1, zs0 + 0.5), [(0.001, 0), (0.25, 0.1), (0.2, 0.6), (0.001, 0.75)], GOLD, 10)   # carved crest
     hb.tube([(0, -L / 2 + i / 50 * L, H.keel_z(i / 50) - 0.08) for i in range(51)], 0.1 + 0.003 * L, DARK, 6)
     stem = [(0, H.hull_pt(1, j / 14).y + 0.06, H.hull_pt(1, j / 14).z) for j in range(15)] + [(0, H.hull_pt(1, 1).y + 0.25, H.sheer(1) + 0.5)]
-    hb.tube(stem, 0.1 + 0.002 * L, DARK, 8)
+    if sp.get('bow_w'):
+        # Stage 1.46: the transom bow, closed like the stern, with a heavy bow plank across its head
+        bp = [H.hull_pt(1, j / 18) for j in range(19)]
+        loopb = [(p.x, p.y + 0.01, p.z) for p in reversed(bp)] + [(-p.x, p.y + 0.01, p.z) for p in bp[1:]]
+        base = len(hb.v); hb.v += [Vector(p) for p in loopb]
+        hb.face([base + i for i in range(len(loopb))], [((p[0] + 2) / 2, p[2] / 1.5) for p in loopb], HULL)
+        hb.box((0, bp[-1].y + 0.06, H.sheer(1) - 0.15), (bp[-1].x * 2 + 0.2, 0.16, 0.32), DARK)
+        for x in (-0.3, 0.3): hb.box((x, bp[-1].y + 0.1, H.sheer(1) + 0.35), (0.16, 0.16, 0.7), DARK)   # mooring bitts
+    else:
+        hb.tube(stem, 0.1 + 0.002 * L, DARK, 8)
+    if sp.get('eyes'):
+        # Stage 1.46: the oculi painted on a Chinese junk's bow, so she can see her way
+        for sd in (1, -1):
+            q = H.hull_pt(0.94, 0.84); n = Vector((sd, 0.25, 0)).normalized()
+            c = Vector((q.x * sd, q.y, q.z)) + n * 0.02
+            hb.cyl(tuple(c), tuple(c + n * 0.03), 0.42, 0.42, CANVAS, 14)
+            hb.cyl(tuple(c + n * 0.02), tuple(c + n * 0.05), 0.2, 0.2, DARK, 12)
+    if sp.get('shields'):
+        # Stage 1.46: a Japanese warship's tate-ita -- a wall of plank shields along the rail, loopholed between
+        t0, t1 = sp['shields']
+        n_sh = int((t1 - t0) * L / 0.95)
+        for sd in (1, -1):
+            for k in range(n_sh):
+                ta, tb = t0 + (t1 - t0) * k / n_sh, t0 + (t1 - t0) * (k + 0.92) / n_sh
+                pa, pb = H.hull_pt(ta, 1.0), H.hull_pt(tb, 1.0)
+                mid = (pa + pb) / 2; ang = math.atan2(pb.x - pa.x, pb.y - pa.y)
+                hb.box((sd * (mid.x + 0.03), mid.y, mid.z + 0.55), (0.07, (pb - pa).length, 1.1), WOOD, (0, 0, -sd * ang))
     hb.cyl((0, -L / 2 - 0.02, H.keel_z(0)), (0, -L / 2 - 0.02 - 0.012 * L, zs0 + 0.1), 0.12, 0.12, DARK, 8)
     for z in np.linspace(H.keel_z(0) * 0.6, H.MD * 0.8, 3): hb.torus((0, -L / 2 - 0.1 - z * 0.012 * L / 1.5 * 0.1, z), 0.12, 0.035, IRON, 10, 4)
 
@@ -891,7 +1010,8 @@ def build(key, sp):
                 else:
                     hp_ = H.hull_pt(tt, 0.9); bot = Vector(((hp_.x + 0.38) * sd, hp_.y, hp_.z + 0.05))
                 bottoms[sd].append(bot)
-        rg.shrouds(md['name'], top, bottoms, ratlines=not galley)
+        if md['kind'] != 'junk':                       # (Stage 1.46: junk masts stood unstayed)
+            rg.shrouds(md['name'], top, bottoms, ratlines=not galley)
         # stays: square masts only (lateen masts were stayed by their shrouds and halyard), forward to the next
         # square mast's foot, the bowsprit or the stem
         if md['kind'] == 'square':
@@ -940,6 +1060,20 @@ def build(key, sp):
             stf = MB(); stf.cyl(tuple(peak_local), tuple(peak_local + Vector((0, 0, 1.4))), 0.03, 0.03, SPAR, 5)
             stf.build('FlagStaff_' + nm, M, yo)
             flag_tops.append((attach + O + Rm @ (peak_local + Vector((0, 0, 1.4))), yo, peak_local + Vector((0, 0, 1.0))))
+        elif md['kind'] == 'junk':                     # Stage 1.46: the battened lug sail of China and Korea
+            zy = foot + h * 0.9
+            ya_ = y + (zy - foot) * math.tan(rake)
+            sw = md['w']; aft_len = (1 - md.get('lead', 0.28)) * sw
+            st = H.t_of(max(-L / 2 + 0.8, ya_ - aft_len * 0.9))
+            sheet_to = Vector((0, H.y(st), H.deck_z(st) + 1.0))
+            nm = md['name']
+            jkey = ('junk', md.get('battens', 6))
+            if jkey not in _SQ_TEX: _SQ_TEX[jkey] = junk_tex('sail_junk_%d' % md.get('battens', 6), sp.get('junk_color', (0.70, 0.50, 0.32)), md.get('battens', 6))
+            # the foot clears, by head height, every deck the sail can swing over
+            req = max_deck(H.t_of(max(-L / 2, ya_ - aft_len * 1.1)), H.t_of(min(L / 2, ya_ + sw * md.get('lead', 0.28)))) + 2.0
+            rg.junk(nm, (0, ya_, zy), top, r0, sw, min(md['drop'], zy - req), md.get('lead', 0.28), md.get('battens', 6), _SQ_TEX[jkey], sheet_to)
+            flag_tops.append((top + Vector((0, 0, 1.4)), root, top + Vector((0, 0, 1.0))))
+            rig.cyl(tuple(top + Vector((0, 0, -0.1))), tuple(top + Vector((0, 0, 1.4))), 0.03, 0.03, SPAR, 5)
         else:
             zy = foot + h * 0.82
             yp = y + (zy - foot) * math.tan(rake) + r0 + 0.12
@@ -951,7 +1085,8 @@ def build(key, sp):
             braces = {sx: rail_pt(tb, sx, 0.25) for sx in (-1, 1)}
             sheets = {sx: rail_pt(H.t_of(yp - 2.5), sx, 0.1) for sx in (-1, 1)}
             key = (True, True)
-            if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_11', cross=True, bonnet=True, style=XSTYLE)
+            if cloth == 'mat': key = ('mat',)
+            if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_11', cross=True, bonnet=True, style=XSTYLE) if cloth != 'mat' else square_tex('sail_mat', cloth='mat')
             cyo, cso = rg.square(md['name'], (0, yp, zy), md['course'], drop, True, top, braces, sheets, _SQ_TEX[key], lim)
             if md.get('top'):
                 zt = foot + h * 0.93; zy2 = zt + md['topmast'] * 0.82

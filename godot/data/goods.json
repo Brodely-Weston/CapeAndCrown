@@ -417,6 +417,34 @@
   "kind": "specialty",
   "blurb": "Stick-lac of Pegu and Martaban: a crimson dye and a varnish, wanted from Cambay to Venice."
  },
+ "swords": {
+  "name": "Japanese Swords",
+  "base": 300,
+  "icon": "🗡️",
+  "kind": "specialty",
+  "blurb": "Tachi and katana from the forges of Bizen, Mino and Sagami: tens of thousands went to Ming with every tally fleet."
+ },
+ "sulfur": {
+  "name": "Sulphur",
+  "base": 80,
+  "icon": "🟨",
+  "kind": "specialty",
+  "blurb": "From Japan's and Ryukyu's volcanoes, for China's gunpowder."
+ },
+ "ginseng": {
+  "name": "Ginseng",
+  "base": 260,
+  "icon": "🌱",
+  "kind": "specialty",
+  "blurb": "Korea's wild mountain root, the best in the world, prized by every physician in China and Japan."
+ },
+ "lacquerware": {
+  "name": "Lacquerware",
+  "base": 200,
+  "icon": "🍱",
+  "kind": "specialty",
+  "blurb": "Japanese and Ryukyuan lacquered boxes, trays and screens, gold on black and red."
+ },
  "aloeswood": {
   "name": "Aloeswood",
   "base": 300,

@@ -120,6 +120,60 @@ class Rig:
         for q in sheets: s.rope(so, Cp, root, q, 0.04, 0.02)                                      # sheets
         return yo, so
 
+    # ------------------------------------------------------------------ junk (Stage 1.46)
+    def junk(s, name, attach, top, mast_r, w, drop, lead, battens, tex, sheet_to, brace_limit=1.25):
+        """A battened lug sail of the Chinese and Korean kind, set fore-and-aft on an unstayed mast. Pivot_<name> sits
+        on the mast at the yard; in its frame the sail lies in the plane x = just beside the mast, `lead` of its length
+        forward of the mast and the rest aft, the yard rising aft to a peak and the leech fanned out. Full-length
+        bamboo battens stiffen it (Battens_<name>, a child of the sail, so they reef with it); a crowfoot of sheetlets
+        from the batten ends runs to one block at `sheet_to`. The game swings and fills it like a lateen (a name that
+        does not begin "Sq")."""
+        root = s.root
+        piv = empty('Pivot_' + name, tuple(attach), root)
+        empty('BraceLimit_' + name, (brace_limit, 0, 0), piv)
+        off = mast_r + 0.1
+        fwd, aft = lead * w, (1 - lead) * w
+        peak = 0.24 * drop
+        T, P = Vector((off, fwd, 0.0)), Vector((off, -aft, peak))
+        F, C = Vector((off, fwd * 0.92, -drop)), Vector((off, -aft * 1.06, -drop))
+        def pt(u, v):
+            h = T + (P - T) * u; f = F + (C - F) * u
+            q = h + (f - h) * v
+            q.y -= 0.09 * w * math.sin(math.pi * v) * u ** 3          # the fanned, rounded leech
+            q.x += 0.035 * w * math.sin(math.pi * u) * math.sin(math.pi * v)
+            return q
+        yd = MB()
+        yd.cyl(tuple(T + Vector((0.02, 0.3, 0.06))), tuple(P + Vector((0.02, -0.2, 0.06))), 0.07 + 0.002 * w, 0.05 + 0.001 * w, s.SPAR, 8)
+        yd.lathe((off, 0.0, 0.3), [(0.001, -0.15), (0.09, -0.08), (0.1, 0), (0.09, 0.08), (0.001, 0.15)], s.DARK, 6)   # halyard block
+        yo = yd.build('Yard_' + name, s.M, piv)
+        NU, NV = 16, 14; sm = MB(); sm.w2 = []; idx = {}
+        for i in range(NU + 1):
+            for j in range(NV + 1):
+                u, v = i / NU, j / NV
+                idx[(i, j)] = sm.add_v(pt(u, v))
+                sm.w2.append((0.6 * math.sin(math.pi * u) * math.sin(math.pi * v), 0.55 * v ** 0.8))   # stiff: battens hold it
+        for i in range(NU):
+            for j in range(NV):
+                q = [idx[(i, j)], idx[(i, j + 1)], idx[(i + 1, j + 1)], idx[(i + 1, j)]]
+                sm.face(q, [(i / NU, 1 - j / NV), (i / NU, 1 - (j + 1) / NV), ((i + 1) / NU, 1 - (j + 1) / NV), ((i + 1) / NU, 1 - j / NV)], 0)
+        img, nimg = tex
+        smat = material('Sail_' + name, img=img, normal=nimg, normal_strength=0.5, rough=1)
+        so = sm.build('Sail_' + name, [smat], piv, smooth=True)
+        empty('Clew_' + name, tuple(C), so)
+        bt = MB(); ends = []
+        for k in range(1, battens + 2):
+            v = min(1.0, k / (battens + 1))
+            a, b = pt(0.0, v) + Vector((0.04, 0.15, 0)), pt(1.0, v) + Vector((0.04, -0.15, 0))
+            bt.cyl(tuple(a), tuple(b), 0.045 + 0.0015 * w, 0.035 + 0.001 * w, s.SPAR, 6)
+            ends.append(b)
+        bt.build('Battens_' + name, s.M, so)
+        # running rigging: halyard to the masthead, a parrel round the mast, sheetlets from every other batten end
+        s.rope(yo, (off, 0.0, 0.3), root, Vector(top) - Vector((0, 0, 0.3)), 0.004, 0.03)
+        for k, e in enumerate(ends):
+            if k % 2 == len(ends) % 2 or k == len(ends) - 1:
+                s.rope(so, e, root, sheet_to, 0.04, 0.018)
+        return yo, so
+
     # ------------------------------------------------------------------ square
     def square(s, name, pivot_pos, w, drop, course, mast_top, braces, sheets, tex, brace_limit=0.55, sheet_parent=None):
         """A square sail hanging from its yard. Pivot_<name> sits at the yard's centre; the sail hangs along -Z

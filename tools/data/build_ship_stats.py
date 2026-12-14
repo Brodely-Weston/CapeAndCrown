@@ -79,12 +79,20 @@ HULLS = {
     # Stage 1.41: the great junk of Java, Pegu and the Malay ports
     "jong":            ("Jong", "cargo", "carrack", "square", 32.0, 9.0, 350, 0, 0, "tiller", "ships/jong"),
     # Stage 1.42: the mainland of South-East Asia
-    "wangkang":        ("Wangkang", "cargo", "carrack", "square", 24.0, 7.0, 100, 0, 0, "tiller", "ships/wangkang"),
+    "wangkang":        ("Wangkang", "cargo", "carrack", "junk", 24.0, 7.0, 100, 0, 0, "tiller", "ships/wangkang"),
     "ghe":             ("Ghe", "combat", "galley", "square", 20.0, 3.6, 30, 12, 1, "tiller", "ships/ghe"),
     # Stage 1.43: the Spice Islands and the Philippines (B is the hull's; the outriggers reach far beyond it)
     "korakora":        ("Kora-kora", "combat", "galley", "square", 22.0, 2.6, 20, 10, 1, "tiller", "ships/korakora"),
     "karakoa":         ("Karakoa", "combat", "galley", "square", 24.0, 3.0, 25, 11, 2, "tiller", "ships/karakoa"),
     "balangay":        ("Balangay", "cargo", "caravel", "square", 16.0, 4.2, 40, 0, 0, "tiller", "ships/balangay"),
+    # Stage 1.46: East Asia ("junk" rig: battened lug sails, fore-and-aft)
+    "fuchuan":         ("Fuchuan", "combat", "carrack", "junk", 30.0, 8.6, 300, 0, 0, "tiller", "ships/fuchuan"),
+    "shachuan":        ("Shachuan", "cargo", "carrack", "junk", 28.0, 7.6, 250, 0, 0, "tiller", "ships/shachuan"),
+    "kenminsen":       ("Kenminsen", "cargo", "carrack", "square", 26.0, 7.2, 150, 0, 0, "tiller", "ships/kenminsen"),
+    "sekibune":        ("Sekibune", "combat", "galley", "square", 22.0, 4.6, 40, 14, 1, "tiller", "ships/sekibune"),
+    "kobaya":          ("Kobaya", "courier", "galley", "square", 14.0, 3.0, 12, 8, 1, "tiller", "ships/kobaya"),
+    "maengseon":       ("Maengseon", "combat", "barca", "junk", 20.0, 6.0, 80, 8, 1, "tiller", "ships/maengseon"),
+    "jounseon":        ("Joun-seon", "cargo", "barca", "junk", 22.0, 7.0, 120, 0, 0, "tiller", "ships/jounseon"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
     # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
     "tubeboat":        ("Tubeboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/tubeboat"),
@@ -92,7 +100,10 @@ HULLS = {
 ## Hand-set values where the size formulas don't fit (the rowboat: one man, no guns, oars only, free).
 OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4, "cannons": 0, "hull_hp": 15, "price": 0, "turn": 1.8,
                          "accel": 0.5, "sail_rate": 0.5},
-             "knarr": {"cannons": 0}, "djerm": {"cannons": 0}, "caique": {"cannons": 0}, "mtepe": {"cannons": 0}, "dhoni": {"cannons": 0}, "jong": {"cannons": 2}, "wangkang": {"cannons": 2}}
+             "knarr": {"cannons": 0}, "djerm": {"cannons": 0}, "caique": {"cannons": 0}, "mtepe": {"cannons": 0}, "dhoni": {"cannons": 0}, "jong": {"cannons": 2}, "wangkang": {"cannons": 2},
+             # Stage 1.46: the Ming navy's bronze fire-tubes; the Joseon navy's chongtong; no guns at all in Japan until 1543
+             "fuchuan": {"cannons": 8}, "shachuan": {"cannons": 2}, "maengseon": {"cannons": 4}, "jounseon": {"cannons": 0},
+             "kenminsen": {"cannons": 0}, "sekibune": {"cannons": 0}, "kobaya": {"cannons": 0}}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
 OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
@@ -101,11 +112,13 @@ SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatS
              "fragata": "none", "galiot": "none", "rowboat": "none", "tubeboat": "none",
              "galeaGrossa": "none", "bastarda": "none", "tarida": "none", "naveLatina": "none", "marciliana": "none",
              "caramoussal": "none", "feluca": "none", "djerm": "none", "caique": "none",
-             "sambuk": "none", "mtepe": "none", "parao": "none", "dhoni": "none", "lancaran": "none", "jong": "none", "wangkang": "none", "ghe": "none", "korakora": "none", "karakoa": "none", "balangay": "none"}
+             "sambuk": "none", "mtepe": "none", "parao": "none", "dhoni": "none", "lancaran": "none", "jong": "none", "wangkang": "none", "ghe": "none", "korakora": "none", "karakoa": "none", "balangay": "none",
+             "fuchuan": "none", "shachuan": "none", "kenminsen": "none", "sekibune": "none", "kobaya": "none", "maengseon": "none", "jounseon": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
              "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600),
              "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "caique": (9.0, 300),
-             "parao": (13.5, 150), "lancaran": (12.5, 150), "ghe": (13.0, 150), "korakora": (14.0, 150), "karakoa": (13.5, 150)}   # (speed, endurance s)
+             "parao": (13.5, 150), "lancaran": (12.5, 150), "ghe": (13.0, 150), "korakora": (14.0, 150), "karakoa": (13.5, 150),
+             "sekibune": (13.5, 150), "kobaya": (14.5, 140), "maengseon": (10.0, 150)}   # (speed, endurance s)
 NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatShip": "England",
           "nef": "France", "barque": "France", "pinasse": "France", "carraque": "France",
           "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Denmark", "birlinn": "Scotland",
@@ -113,7 +126,9 @@ NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatS
           "galeaGrossa": "Venice", "bastarda": "Ottoman", "tarida": "Ottoman", "naveLatina": "Venice", "marciliana": "Venice",
           "caramoussal": "Ottoman", "feluca": "Genoa", "djerm": "Mamluk", "caique": "Ottoman",
           "sambuk": "Arabia", "mtepe": "Swahili coast", "parao": "Malabar", "dhoni": "Maldives", "lancaran": "Malacca", "jong": "Java, Pegu and the Malay ports", "wangkang": "Siam and Dai Viet", "ghe": "Dai Viet and Champa",
-          "korakora": "Ternate, Tidore and the Moluccas", "karakoa": "Cebu and the Visayas", "balangay": "the Philippines and Sulu"}   # where built; the rest Portuguese/Iberian
+          "korakora": "Ternate, Tidore and the Moluccas", "karakoa": "Cebu and the Visayas", "balangay": "the Philippines and Sulu",
+          "fuchuan": "Ming China (Fujian)", "shachuan": "Ming China (the Yangtze and the north)", "kenminsen": "Japan", "sekibune": "Japan",
+          "kobaya": "Japan", "maengseon": "Joseon Korea", "jounseon": "Joseon Korea"}   # where built; the rest Portuguese/Iberian
 ERA = {"cog": "13th–14th c.", "knarr": "Norse, 9th–14th c.", "nef": "13th–15th c.", "hulk": "15th c.", "balinger": "14th–15th c.",
        "birlinn": "12th–17th c.", "tarida": "12th–16th c.", "naveLatina": "13th–15th c."}       # older designs still to be met with (shown in the ship summary)
 

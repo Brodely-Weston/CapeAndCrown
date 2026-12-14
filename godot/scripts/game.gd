@@ -90,6 +90,11 @@ const SCENARIOS := [
 	["brunei", "Brunei", "brunei", "jong", "Sultan Bolkiah's water-town. A jong."],
 	["cebu", "Cebu", "cebu", "karakoa", "The rajahnate of the Visayas. A karakoa."],
 	["ternate", "Ternate", "ternate", "korakora", "The clove sultanate under its volcano. A kora-kora."],
+	["guangzhou", "Ming China", "guangzhou", "shachuan", "Canton, up the Pearl River. A shachuan."],
+	["hanseong", "Joseon", "hanseong", "maengseon", "The capital of Joseon on the Han. A maengseon."],
+	["sakai", "Sakai", "sakai", "kenminsen", "The free merchant city of Japan. A kenminsen."],
+	["hakata", "Hakata", "hakata", "sekibune", "The Ouchi's port on the China seas. A sekibune."],
+	["naha", "Ryukyu", "naha", "wangkang", "King Sho Shin's harbour, crossroads of the eastern seas. A wangkang."],
 ]
 
 

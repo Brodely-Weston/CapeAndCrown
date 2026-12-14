@@ -4765,7 +4765,10 @@
    "horses": 1.2,
    "salt": 1.2,
    "aloeswood": 1.3,
-   "sappanwood": 1.25
+   "sappanwood": 1.25,
+   "swords": 1.25,
+   "lacquerware": 1.25,
+   "sulfur": 1.2
   },
   "ships": [
    "rowboat",
@@ -6185,5 +6188,760 @@
    "wine",
    "beer"
   ]
+ },
+ {
+  "id": "nanjing",
+  "name": "Nanjing",
+  "nation": "Ming",
+  "lon": 118.75,
+  "lat": 32.08,
+  "blurb": "The southern capital, up the Yangtze: the Ming founder's walled city, its shipyards at Longjiang where Zheng He's fleets were built. Silk, porcelain, and the court's wants.",
+  "sells": [
+   "silk",
+   "porcelain"
+  ],
+  "demand": {
+   "pepper": 1.45,
+   "sappanwood": 1.4,
+   "horses": 1.3,
+   "sulfur": 1.3,
+   "swords": 1.25,
+   "spices": 1.3,
+   "aloeswood": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "shachuan",
+   "wangkang",
+   "fuchuan"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 400,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "guangzhou",
+  "name": "Guangzhou",
+  "nation": "Ming",
+  "lon": 113.27,
+  "lat": 23.12,
+  "blurb": "Canton, up the Pearl River: the port where the South Seas' tribute missions land -- and where pepper and sappanwood come in.",
+  "sells": [
+   "silk",
+   "porcelain"
+  ],
+  "demand": {
+   "pepper": 1.5,
+   "spices": 1.4,
+   "sappanwood": 1.4,
+   "aloeswood": 1.35,
+   "ivory": 1.3,
+   "camphor": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "shachuan",
+   "wangkang",
+   "fuchuan"
+  ],
+  "big": false,
+  "kind": "port",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 350,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "quanzhou",
+  "name": "Quanzhou",
+  "nation": "Ming",
+  "lon": 118.6,
+  "lat": 24.88,
+  "blurb": "Zaitun of Marco Polo and Ibn Battuta, the great port of the Song and Yuan, quieter under the sea ban.",
+  "sells": [
+   "porcelain",
+   "sugar"
+  ],
+  "demand": {
+   "pepper": 1.4,
+   "spices": 1.35,
+   "sappanwood": 1.3,
+   "pearls": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "shachuan",
+   "wangkang",
+   "fuchuan"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "yuegang",
+  "name": "Yuegang",
+  "nation": "Ming",
+  "lon": 117.85,
+  "lat": 24.42,
+  "blurb": "Zhangzhou's Moon Harbour: smugglers' junks slip out of here to Luzon, Malacca and Japan whatever the ban says.",
+  "sells": [
+   "porcelain",
+   "silk"
+  ],
+  "demand": {
+   "silver": 1.5,
+   "pepper": 1.35,
+   "sappanwood": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wangkang"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "fuzhou",
+  "name": "Fuzhou",
+  "nation": "Ming",
+  "lon": 119.3,
+  "lat": 26.06,
+  "blurb": "Fujian's capital on the Min: since 1472 the port of the Ryukyu tribute ships.",
+  "sells": [
+   "silk",
+   "timber"
+  ],
+  "demand": {
+   "sulfur": 1.4,
+   "horses": 1.3,
+   "pepper": 1.3,
+   "sappanwood": 1.3,
+   "lacquerware": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "shachuan",
+   "wangkang",
+   "fuchuan"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "ningbo",
+  "name": "Ningbo",
+  "nation": "Ming",
+  "lon": 121.55,
+  "lat": 29.87,
+  "blurb": "Up the Yong: the one port the Japanese tally ships may enter.",
+  "sells": [
+   "silk",
+   "porcelain"
+  ],
+  "demand": {
+   "swords": 1.45,
+   "sulfur": 1.35,
+   "copper": 1.35,
+   "lacquerware": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "shachuan",
+   "wangkang",
+   "fuchuan"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "hangzhou",
+  "name": "Hangzhou",
+  "nation": "Ming",
+  "lon": 120.2,
+  "lat": 30.25,
+  "blurb": "Lin'an of the Southern Song, at the head of the Qiantang and the Grand Canal: silk and rice.",
+  "sells": [
+   "silk",
+   "rice"
+  ],
+  "demand": {
+   "pepper": 1.35,
+   "sappanwood": 1.3,
+   "ginseng": 1.3,
+   "copper": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "shachuan",
+   "wangkang",
+   "fuchuan"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "shanghai",
+  "name": "Shanghai",
+  "nation": "Ming",
+  "lon": 121.49,
+  "lat": 31.24,
+  "blurb": "A county town on the Huangpu, rich on the cotton cloth of Songjiang.",
+  "sells": [
+   "cotton",
+   "rice"
+  ],
+  "demand": {
+   "iron": 1.3,
+   "salt": 1.25,
+   "pepper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wangkang"
+  ],
+  "big": false,
+  "kind": "village",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 250,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "dengzhou",
+  "name": "Dengzhou",
+  "nation": "Ming",
+  "lon": 120.75,
+  "lat": 37.82,
+  "blurb": "Shandong's naval base on the strait to Liaodong.",
+  "sells": [
+   "salt",
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.35,
+   "silk": 1.2,
+   "iron": 1.25,
+   "ginseng": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "shachuan",
+   "wangkang",
+   "fuchuan"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "tianjin",
+  "name": "Tianjin",
+  "nation": "Ming",
+  "lon": 117.2,
+  "lat": 39.13,
+  "blurb": "The garrison port on the Hai River, where the Grand Canal's grain barges meet the sea, below Beijing.",
+  "sells": [
+   "salt",
+   "rice"
+  ],
+  "demand": {
+   "silk": 1.35,
+   "porcelain": 1.3,
+   "pepper": 1.4,
+   "spices": 1.3,
+   "sugar": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "shachuan",
+   "wangkang",
+   "fuchuan"
+  ],
+  "big": false,
+  "kind": "port",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "qiongzhou",
+  "name": "Qiongzhou",
+  "nation": "Ming",
+  "lon": 110.33,
+  "lat": 20.04,
+  "blurb": "Hainan's prefecture: aloeswood and pearls.",
+  "sells": [
+   "aloeswood",
+   "pearls"
+  ],
+  "demand": {
+   "rice": 1.35,
+   "iron": 1.3,
+   "silk": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "wangkang"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "hanseong",
+  "name": "Hanseong",
+  "nation": "Joseon",
+  "lon": 126.94,
+  "lat": 37.54,
+  "blurb": "King Yeonsangun's capital on the Han, behind its walls and gates: ginseng, cotton cloth and the court's trade with Ming.",
+  "sells": [
+   "ginseng",
+   "cotton"
+  ],
+  "demand": {
+   "silk": 1.45,
+   "porcelain": 1.35,
+   "pepper": 1.35,
+   "sappanwood": 1.35,
+   "copper": 1.3,
+   "sulfur": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "jounseon",
+   "maengseon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.015
+   }
+  ]
+ },
+ {
+  "id": "busan",
+  "name": "Busanpo",
+  "nation": "Joseon",
+  "lon": 129.04,
+  "lat": 35.1,
+  "blurb": "The largest of the three harbours open to the Japanese, with its Japan House (waegwan).",
+  "sells": [
+   "cotton",
+   "rice"
+  ],
+  "demand": {
+   "copper": 1.4,
+   "sulfur": 1.35,
+   "pepper": 1.3,
+   "sappanwood": 1.3,
+   "swords": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "jounseon",
+   "maengseon"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "jepo",
+  "name": "Jepo",
+  "nation": "Joseon",
+  "lon": 128.7,
+  "lat": 35.13,
+  "blurb": "Naeipo, the second of the three ports open to Japanese ships, crowded with Tsushima men.",
+  "sells": [
+   "cotton"
+  ],
+  "demand": {
+   "copper": 1.35,
+   "sulfur": 1.3,
+   "rice": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "jounseon"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "yeompo",
+  "name": "Yeompo",
+  "nation": "Joseon",
+  "lon": 129.38,
+  "lat": 35.52,
+  "blurb": "The third port open to the Japanese, by Ulsan.",
+  "sells": [
+   "fish",
+   "cotton"
+  ],
+  "demand": {
+   "copper": 1.3,
+   "salt": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "jounseon"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "jeju",
+  "name": "Jeju",
+  "nation": "Joseon",
+  "lon": 126.52,
+  "lat": 33.52,
+  "blurb": "The island of horses and fishermen under Hallasan.",
+  "sells": [
+   "horses",
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.4,
+   "cotton": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "jounseon"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "kyoto",
+  "name": "Kyoto",
+  "nation": "Ashikaga",
+  "lon": 135.76,
+  "lat": 34.95,
+  "blurb": "The emperor's and the shogun's city, still half in ruins from the Ōnin War, reached up the Yodo River: swords, lacquer, and the court's hunger for Chinese silk and books.",
+  "sells": [
+   "swords",
+   "lacquerware"
+  ],
+  "demand": {
+   "silk": 1.5,
+   "porcelain": 1.4,
+   "cotton": 1.35,
+   "ginseng": 1.3,
+   "sappanwood": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "sekibune",
+   "kobaya"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.015
+   }
+  ]
+ },
+ {
+  "id": "obama",
+  "name": "Obama",
+  "nation": "Ashikaga",
+  "lon": 135.75,
+  "lat": 35.5,
+  "blurb": "Wakasa's harbour on the Sea of Japan, Kyoto's back door.",
+  "sells": [
+   "fish",
+   "timber"
+  ],
+  "demand": {
+   "rice": 1.3,
+   "silk": 1.25,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "kobaya"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "sakai",
+  "name": "Sakai",
+  "nation": "Hosokawa",
+  "lon": 135.47,
+  "lat": 34.57,
+  "blurb": "The free merchant city behind its moat, run by its council of rich men, Hosokawa's port for the Ming trade.",
+  "sells": [
+   "swords",
+   "lacquerware"
+  ],
+  "demand": {
+   "silk": 1.45,
+   "porcelain": 1.35,
+   "cotton": 1.35,
+   "pepper": 1.3,
+   "sappanwood": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "kobaya",
+   "sekibune"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "hyogo",
+  "name": "Hyogo",
+  "nation": "Hosokawa",
+  "lon": 135.18,
+  "lat": 34.68,
+  "blurb": "The old port of the capital at the head of the Inland Sea.",
+  "sells": [
+   "copper",
+   "rice"
+  ],
+  "demand": {
+   "silk": 1.35,
+   "cotton": 1.3,
+   "porcelain": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "kobaya",
+   "sekibune"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "akamagaseki",
+  "name": "Akamagaseki",
+  "nation": "Ouchi",
+  "lon": 130.94,
+  "lat": 33.95,
+  "blurb": "The Ōuchi's port on the Kanmon strait, below their capital at Yamaguchi -- the richest house in the west.",
+  "sells": [
+   "copper",
+   "sulfur"
+  ],
+  "demand": {
+   "silk": 1.45,
+   "porcelain": 1.35,
+   "cotton": 1.35,
+   "ginseng": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "sekibune",
+   "kobaya"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "hakata",
+  "name": "Hakata",
+  "nation": "Ouchi",
+  "lon": 130.4,
+  "lat": 33.6,
+  "blurb": "Japan's oldest gate to China and Korea, its merchants partners in the Ōuchi's tally ships.",
+  "sells": [
+   "sulfur",
+   "swords"
+  ],
+  "demand": {
+   "silk": 1.45,
+   "porcelain": 1.35,
+   "cotton": 1.35,
+   "pepper": 1.3,
+   "ginseng": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "kobaya",
+   "sekibune"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "kagoshima",
+  "name": "Kagoshima",
+  "nation": "Shimazu",
+  "lon": 130.56,
+  "lat": 31.6,
+  "blurb": "The Shimazu's seat on its bay under the smoking Sakurajima.",
+  "sells": [
+   "sulfur",
+   "timber"
+  ],
+  "demand": {
+   "silk": 1.4,
+   "porcelain": 1.3,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "sekibune",
+   "kobaya"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "bonotsu",
+  "name": "Bonotsu",
+  "nation": "Shimazu",
+  "lon": 130.23,
+  "lat": 31.27,
+  "blurb": "Satsuma's port for Ryukyu and the China coast.",
+  "sells": [
+   "sulfur"
+  ],
+  "demand": {
+   "silk": 1.35,
+   "pepper": 1.3,
+   "sappanwood": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "kobaya",
+   "sekibune"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "fuchu",
+  "name": "Fuchu",
+  "nation": "So",
+  "lon": 129.29,
+  "lat": 34.2,
+  "blurb": "Tsushima's harbour, the Sō lords' seat: all trade with Korea passes through their hands.",
+  "sells": [
+   "copper",
+   "fish"
+  ],
+  "demand": {
+   "rice": 1.5,
+   "cotton": 1.45,
+   "silk": 1.3,
+   "ginseng": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "sekibune",
+   "kobaya"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "hirado",
+  "name": "Hirado",
+  "nation": "Matsura",
+  "lon": 129.55,
+  "lat": 33.37,
+  "blurb": "The Matsura's island harbour off Hizen, home of sea-lords who were sometimes merchants and sometimes wakō.",
+  "sells": [
+   "swords",
+   "fish"
+  ],
+  "demand": {
+   "silk": 1.4,
+   "porcelain": 1.3,
+   "pepper": 1.3,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "sekibune",
+   "kobaya"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "odawara",
+  "name": "Odawara",
+  "nation": "Hojo",
+  "lon": 139.16,
+  "lat": 35.25,
+  "blurb": "The castle town Ise Sōzui took in 1495, now the Hōjō's seat on Sagami Bay.",
+  "sells": [
+   "lacquerware",
+   "timber"
+  ],
+  "demand": {
+   "silk": 1.4,
+   "cotton": 1.35,
+   "porcelain": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "kenminsen",
+   "sekibune",
+   "kobaya"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "naha",
+  "name": "Naha",
+  "nation": "Ryukyu",
+  "lon": 127.67,
+  "lat": 26.21,
+  "blurb": "King Shō Shin's harbour below Shuri castle, the crossroads of the eastern seas: Chinese silk and porcelain, Japanese swords, sulphur, and the pepper and sappanwood of Malacca and Siam.",
+  "sells": [
+   "sulfur",
+   "porcelain"
+  ],
+  "demand": {
+   "pepper": 1.4,
+   "sappanwood": 1.4,
+   "swords": 1.3,
+   "silk": 1.3,
+   "ivory": 1.25,
+   "spices": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wangkang",
+   "shachuan"
+  ],
+  "big": true,
+  "kind": "capital"
  }
 ]

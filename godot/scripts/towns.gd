@@ -52,6 +52,12 @@ const SOUTH_INDIA := {"houses": ["House_Flat_A", "House_C", "House_Flat_B", "Hou
 ## Malacca (Stage 1.37): timber and thatch houses on the shore; no minaret (the Malay mosques had tiered roofs,
 ## not modelled yet)
 const MALAY := {"houses": ["Cottage_Thatch", "Cottage_Thatch", "House_D"], "tints": [Color(0.78, 0.6, 0.42), Color(0.7, 0.52, 0.36), Color(0.86, 0.7, 0.5)], "landmark": ""}
+## East Asia (Stage 1.46): Chinese towns of whitewash, red lacquer and grey tile with up-swept eaves; Korean hanok and
+## thatched choga; Japanese timber houses under tile or thatch; a five-storeyed pagoda in place of a church
+const CHINA := {"houses": ["House_China_A", "House_China_B", "House_China_A"], "tints": [Color(1, 1, 1), Color(0.97, 0.95, 0.9), Color(0.94, 0.93, 0.9)], "landmark": "Pagoda"}
+const JAPAN := {"houses": ["House_Japan_B", "House_Japan_A", "House_Japan_B"], "tints": [Color(1, 1, 1), Color(0.96, 0.94, 0.9), Color(0.92, 0.9, 0.86)], "landmark": "Pagoda"}
+const KOREA := {"houses": ["House_Korea_A", "House_Korea_B", "House_Korea_A"], "tints": [Color(1, 1, 1), Color(0.97, 0.96, 0.94), Color(0.93, 0.92, 0.9)], "landmark": "Pagoda"}
+const RYUKYU := {"houses": ["House_China_A", "House_Japan_A", "House_China_A"], "tints": [Color(1, 0.96, 0.9), Color(0.96, 0.92, 0.86)], "landmark": ""}
 const STYLE_AFRICA := {
 	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
 	"Bengal": SWAHILI, "Maldives": SWAHILI,
@@ -64,6 +70,8 @@ const STYLE_AFRICA := {
 	"Patani": MALAY, "Cambodia": MALAY, "Champa": SOUTH_INDIA, "DaiViet": MALAY,
 	"Demak": MALAY, "Tuban": MALAY, "Gresik": MALAY, "Majapahit": SOUTH_INDIA, "Sunda": MALAY, "Palembang": MALAY, "Bali": SOUTH_INDIA,
 	"Brunei": MALAY, "Sulu": MALAY, "Cebu": MALAY, "Butuan": MALAY, "Ternate": MALAY, "Tidore": MALAY, "Banda": MALAY, "Hitu": MALAY,
+	"Ming": CHINA, "Ryukyu": RYUKYU, "Joseon": KOREA, "Ashikaga": JAPAN, "Hosokawa": JAPAN, "Ouchi": JAPAN, "Shimazu": JAPAN, "So": JAPAN,
+	"Matsura": JAPAN, "Hojo": JAPAN,
 	"Kilwa": SWAHILI, "Mombasa": SWAHILI, "Malindi": SWAHILI, "Swahili": SWAHILI, "Mogadishu": SWAHILI, "Adal": SWAHILI, "Tahirid": SWAHILI,
 	"Ethiopia": {"houses": ["House_Flat_A", "House_Flat_B"], "tints": [Color(0.95, 0.88, 0.76), Color(0.9, 0.82, 0.7), Color(1, 0.95, 0.86)]},
 	"Jolof": AFRICA_WEST, "Mali": AFRICA_WEST, "Benin": AFRICA_WEST, "Kongo": AFRICA_WEST, "Sapes": AFRICA_WEST, "Kru": AFRICA_WEST, "Khoikhoi": AFRICA_WEST,
@@ -144,7 +152,9 @@ const UNWALLED := ["aberdeen", "bergen", "milford", "stavanger", "kirkwall", "pl
 	"masulipatnam", "puri", "arakan", "cosmin", "pegu", "martaban", "tenasserim", "lamuri", "pedir", "pasai", "aru", "barus", "qatif", "julfar",
 	"chanthaburi", "ligor", "patani", "kelantan", "pahang", "kampot", "preynokor", "panduranga", "kauthara", "thuanhoa", "vandon",
 	"kalapa", "banten", "japara", "gresik", "pasuruan", "palembang", "gelgel", "brunei", "manila", "cebu", "butuan", "sulu", "ternate", "tidore",
-	"banda", "hitu"]   # Stage 1.37: Malacca's palisade isn't modelled
+	"banda", "hitu",
+	"yuegang", "shanghai", "qiongzhou", "jepo", "yeompo", "jeju", "obama", "hyogo", "bonotsu", "fuchu", "hirado", "naha", "sakai", "hakata",
+	"akamagaseki"]   # Stage 1.37: Malacca's palisade isn't modelled
 const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hamburg", "london"]
 var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
 var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}
@@ -1378,6 +1388,15 @@ var _yard_count := 0
 var _dbg := {}
 
 
+## Stage 1.46: a cross only stands in a Christian town's square -- one whose landmark is a church (not the Muslim,
+## Hindu, Buddhist and East Asian ports, which before this had crosses in their squares too)
+func _christian(p: Dictionary) -> bool:
+	if p.nation in MUSLIM:
+		return false
+	var style := style_for(p)
+	return String(style.get("landmark", "Minaret" if style.get("minaret", false) else "Church")).begins_with("Church")
+
+
 ## A square's furniture: market stalls round the edge, and at its heart a well — or in Portugal the town's
 ## pelourinho, in England and Scotland a market cross. Church squares get a cross or just stay open.
 func _square_decor(p: Dictionary, c: Vector2, r: float, market: bool, rng: RandomNumberGenerator) -> void:
@@ -1402,7 +1421,7 @@ func _square_decor(p: Dictionary, c: Vector2, r: float, market: bool, rng: Rando
 			var a := a0 + rng.randf() * TAU
 			var q := c + Vector2(cos(a), sin(a)) * r * 0.35
 			put.call(["cart", "barrels", "jars"][rng.randi() % 3], q, rng.randf() * TAU)
-	elif rng.randf() < 0.5 and p.nation not in MUSLIM:
+	elif rng.randf() < 0.5 and _christian(p):
 		put.call("cross" if p.nation != "Portugal" else "pelourinho", c, rng.randf() * TAU)
 	for name in bits:
 		add_child(Decor.multimesh(name, bits[name]))

@@ -15,6 +15,9 @@ Chao Phraya to Ayutthaya, the Saigon river to Prey Nokor and the Red River to Th
 Stage 1.43: east to 131.5 E, for the archipelago (Java, Borneo, the Philippines, the Moluccas and Banda): a channel up
 the Musi to Palembang; Java, Sulawesi, Luzon and Mindanao take the mainland's terrain; Ternate, Tidore and Banda are
 helped out as islets.
+Stage 1.46: east to 146 E, for China, Korea, Japan and Ryukyu: channels up the Yangtze to Nanjing, the Pearl River to
+Guangzhou, the Han to Hanseong, the Yodo to Kyoto, the Hai to Tianjin, the Min to Fuzhou, the Qiantang to Hangzhou, the
+Huangpu to Shanghai and the Yong to Ningbo; Japan's narrow straits (Kanmon, Akashi, Kitan) opened.
 
     python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
     python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
@@ -42,7 +45,7 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson'
 
-LON0, LON1, LAT0, LAT1 = -26.0, 131.5, -36.0, 63.0
+LON0, LON1, LAT0, LAT1 = -26.0, 146.0, -36.0, 63.0
 SEAM_AFRICA = 27.0        # Natural Earth everywhere south of this latitude (Stage 1.34)
 SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
 SEAM_NORTH = 10.9         # ...and east of this further north
@@ -68,6 +71,19 @@ CHANNELS = [
     ('Red River', [(106.62, 20.2), (106.35, 20.42), (106.1, 20.62), (105.92, 20.85), (105.85, 21.03)], 0.2),
     # Stage 1.43: up the Musi to Palembang
     ('Musi', [(105.0, -2.25), (104.92, -2.42), (104.86, -2.62), (104.8, -2.82), (104.76, -2.98)], 0.2),
+    # Stage 1.46: East Asia -- the rivers to the inland cities, and Japan's straits
+    ('Yangtze', [(121.95, 31.3), (121.5, 31.55), (121.1, 31.78), (120.6, 31.9), (120.2, 32.0), (119.75, 32.25), (119.3, 32.25), (118.95, 32.18), (118.75, 32.08)], 0.25),
+    ('Huangpu', [(121.52, 31.4), (121.5, 31.3), (121.49, 31.24)], 0.2),
+    ('Pearl River', [(113.75, 22.45), (113.65, 22.75), (113.55, 22.95), (113.4, 23.06), (113.27, 23.12)], 0.2),
+    ('Han River', [(126.45, 37.72), (126.62, 37.66), (126.75, 37.6), (126.85, 37.56), (126.94, 37.54)], 0.2),
+    ('Yodo River', [(135.38, 34.66), (135.5, 34.72), (135.6, 34.8), (135.68, 34.88), (135.76, 34.95)], 0.2),
+    ('Hai River', [(117.75, 38.97), (117.5, 39.03), (117.3, 39.1), (117.2, 39.13)], 0.2),
+    ('Min River', [(119.68, 26.1), (119.5, 26.05), (119.3, 26.06)], 0.2),
+    ('Qiantang', [(121.0, 30.38), (120.65, 30.32), (120.4, 30.28), (120.2, 30.25)], 0.2),
+    ('Yong River', [(121.78, 29.98), (121.65, 29.92), (121.55, 29.87)], 0.2),
+    ('Kanmon Strait', [(130.85, 33.92), (130.93, 33.96), (131.02, 33.96), (131.1, 33.93)], 0.2),
+    ('Akashi Strait', [(134.92, 34.58), (135.0, 34.62), (135.1, 34.64)], 0.2),
+    ('Kitan Strait', [(135.0, 34.33), (135.05, 34.27), (135.1, 34.2)], 0.2),
 ]
 
 # names for the larger islands Natural Earth gives (any point inside the island)
@@ -105,8 +121,13 @@ ISLANDS = {
     'Mindoro': (121.0, 13.0), 'Palawan': (118.66, 9.83), 'Jolo': (121.0, 5.97), 'Bangka': (106.1, -2.1), 'Belitung': (107.9, -2.85),
     'Madura': (113.3, -7.05), 'Taiwan': (121.0, 23.7), 'Kyushu': (131.04, 32.51),
     'Australia': (122.58, -23.58),     # its west, unpeopled (and unknown to the Old World)
+    # Stage 1.46: East Asia
+    'Honshu': (138.0, 36.0), 'Shikoku': (133.5, 33.7), 'Hokkaido': (142.8, 43.4), 'Sakhalin': (142.8, 50.0),
+    'Jeju': (126.55, 33.38), 'Tsushima': (129.3, 34.4), 'Okinawa': (127.95, 26.55), 'Awaji': (134.85, 34.4),
+    'Sado': (138.4, 38.0), 'Hirado': (129.5, 33.3), 'Iki': (129.72, 33.79), 'Goto': (128.83, 32.7),
+    'New Guinea': (141.26, -4.86),     # unpeopled on this map
 }
-FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo'}    # big enough to have the mainland's coasts and hills, not an island's single cone
+FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan'}    # big enough to have the mainland's coasts and hills, not an island's single cone
 # (name, lon, lat, radius in degrees): islets added where the 1:50m data has nothing or too little, so a port has ground
 # (Hormuz and Diu lie too close to the mainland at this scale -- a 60 m strait -- so their towns stand on the shore)
 EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 0.12), ('South Male Atoll', 73.42, 3.75, 0.1),
