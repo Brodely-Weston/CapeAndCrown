@@ -253,6 +253,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_wrap_player()
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer"):
@@ -637,6 +638,38 @@ func _make_clouds() -> void:
 const CLOUD_TILE := 4000.0
 const CLOUD_REACH := 3                     # tiles each side of the camera's
 const CLOUDS_PER_TILE := 420.0 * CLOUD_TILE * CLOUD_TILE / (18750.0 * 14250.0)
+## Stage 1.51: the world wraps round. When the player sails across the seam (165 W) he is moved round the globe by its
+## whole circumference, back into the map's one turn of it, and everything that goes with him -- his escorts and
+## prizes, the terrain already built round him, the camera and the clouds -- moves the same way. The seam lies in open
+## sea and every lookup wraps, so nothing on screen changes.
+func _wrap_player() -> void:
+	if World.wrap_w == 0.0:
+		return
+	var x := ship.position.x
+	var dx := 0.0
+	if x < World.x0:
+		dx = World.wrap_w
+	elif x >= World.x0 + World.wrap_w:
+		dx = -World.wrap_w
+	if dx == 0.0:
+		return
+	if _debug.has("log"): print("WRAP the player moved %+.0f m round the world at z %.0f" % [dx, ship.position.z])
+	ship.position.x += dx
+	rig.cam.global_position.x += dx
+	if cine_focus != null:
+		cine_focus = cine_focus + Vector3(dx, 0, 0)
+	terrain.shift(dx)
+	Merchants.shift_player_side(dx)
+	$Wake._pts.clear()
+	for key: Vector2i in _cloud_tiles.keys():
+		if _cloud_tiles[key] != null: _cloud_tiles[key].queue_free()
+	_cloud_tiles.clear()
+	_cloud_at = Vector2i(1 << 30, 0)
+	World.update_height_window(Vector2(rig.cam.global_position.x, rig.cam.global_position.z), true)
+	ocean.follow(rig.cam.global_position, sun.global_transform.basis.z)
+	(ocean.material_override as ShaderMaterial).set_shader_parameter("terrain_rect", World.height_window_rect)
+
+
 var _cloud_mesh: SphereMesh
 var _cloud_tiles := {}                     # Vector2i -> MultiMeshInstance3D (or null where the tile has none)
 var _cloud_at := Vector2i(1 << 30, 0)

@@ -4,8 +4,9 @@ seen (Magellan reached Guam in 1521; Tasman, Cook and the rest came long after).
 
     python tools/data/oceania_ports.py   (then tools/data/shipyards.py, build_trade.py and tools/terrain/build_terrain.py)
 
-Edits tools/terrain/ports_src.json (idempotent). Longitudes east of 180 are written as lon + 360 (Hawai'i at 204 E is
-156 W), as the map now runs on to 212 E.
+Edits tools/terrain/ports_src.json (idempotent). The map wraps round the globe with its seam at 165 W (Stage 1.51):
+longitudes from 180 to 195 are written as lon + 360 (Tonga, Samoa, Lakeba), those further east as ordinary west
+longitudes (Hawai'i at -155.6, Ra'iatea at -151.4).
 
 The Pacific about 1500, briefly.
 - Tonga: the Tu'i Tonga, sacred paramount of a maritime chiefdom whose reach ran to 'Uvea, Futuna, Samoa and Fiji's
@@ -60,19 +61,19 @@ PORTS = {
         "The seat of A'ana on Upolu, where Salamasina holds all four of Samoa's great titles; fine mats and tapa."),
     "safotulafai": ("Safotulafai", "Samoa", 187.79, -13.68, "village",
         "The meeting ground of the orators of Savai'i, the largest island of Samoa."),
-    "opoa": ("Opoa", "Society Islands", 208.58, -16.86, "capital",
+    "opoa": ("Opoa", "Society Islands", -151.42, -16.86, "capital",
         "Ra'iatea's sacred shore and the great marae Taputapuatea, where voyagers from all eastern Polynesia come to "
         "the god 'Oro."),
-    "papara": ("Papara", "Society Islands", 210.46, -17.76, "village",
+    "papara": ("Papara", "Society Islands", -149.54, -17.76, "village",
         "The Teva chiefs' district on Tahiti's south coast, under the island's high peaks."),
-    "waipio": ("Waipi'o", "Hawaii", 204.43, 20.13, "capital",
+    "waipio": ("Waipi'o", "Hawaii", -155.57, 20.13, "capital",
         "The royal valley on Hawai'i's windward coast, between cliffs a thousand feet high, where the young 'Umi has "
         "taken the rule."),
-    "kailua": ("Kailua", "Hawaii", 204.0, 19.64, "port",
+    "kailua": ("Kailua", "Hawaii", -156.00, 19.64, "port",
         "The sheltered Kona coast in the lee of Hualalai, its fishponds and royal surf."),
-    "lahaina": ("Lahaina", "Maui", 203.32, 20.87, "capital",
+    "lahaina": ("Lahaina", "Maui", -156.68, 20.87, "capital",
         "Pi'ilani's royal seat on Maui's sunny lee shore, with its breadfruit groves and taro patches."),
-    "waikiki": ("Waikiki", "Oahu", 202.17, 21.27, "capital",
+    "waikiki": ("Waikiki", "Oahu", -157.83, 21.27, "capital",
         "The O'ahu chiefs' court among coconut groves and fishponds by the surf."),
     "tamaki": ("Tamaki", "Maori", 174.8, -36.85, "capital",
         "The narrow isthmus between two harbours, crowned with terraced pa on its volcanic cones: the richest gardens "

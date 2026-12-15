@@ -14,6 +14,7 @@ uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap, repeat_enab
 uniform sampler2D foam_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sea_map : filter_linear, repeat_disable;     // RG = swell direction, B = exposure
 uniform vec4 sea_rect = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float sea_period = 0.0;     // Stage 1.51: metres round the world when the map wraps (World.wrap_w), else 0
 uniform vec2 sea_size = vec2(1.0, 1.0);                         // texels
 uniform vec2 sea_wind = vec2(0.0, 1.0);                         // which way the wind sea runs
 
@@ -76,6 +77,7 @@ const float SHORT_W = 1.18;
 
 // swell direction (xy) and exposure (z) from the sea map; off the map, the open Atlantic
 vec3 sea_at(vec2 p) {
+	if (sea_period > 0.0) { p.x = sea_rect.x + mod(p.x - sea_rect.x, sea_period); }
 	vec2 uv = ((p - sea_rect.xy) / sea_rect.zw * sea_size + 0.5) / sea_size;
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return vec3(0.917, 0.399, 1.0); }
 	vec3 s = textureLod(sea_map, uv, 0.0).rgb;

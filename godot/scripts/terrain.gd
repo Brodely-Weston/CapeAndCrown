@@ -54,6 +54,20 @@ func update_around(p: Vector3, sync := false) -> void:
 			_chunks.erase(key)
 
 
+## Stage 1.51: the player has been moved round the world by dx metres (main.gd): move the chunks with him, so the ones
+## already built stay where they are on screen.
+func shift(dx: float) -> void:
+	var size := CHUNK * World.cell
+	var dk := int(round(dx / size))
+	var moved := {}
+	for key: Vector2i in _chunks.keys():
+		var node: Node3D = _chunks[key]
+		if node:
+			node.position.x += dk * size
+		moved[Vector2i(key.x + dk, key.y)] = node
+	_chunks = moved
+
+
 ## Rebuild every chunk (after a quality setting that changes them).
 func rebuild(p: Vector3) -> void:
 	for key in _chunks.keys():
@@ -70,8 +84,10 @@ func _h(ix: int, iz: int) -> float:
 func _build_chunk(key: Vector2i) -> Node3D:
 	var ix0 := key.x * CHUNK
 	var iz0 := key.y * CHUNK
-	if ix0 >= World.tw or iz0 >= World.th or ix0 + CHUNK < 0 or iz0 + CHUNK < 0:
+	if iz0 >= World.th or iz0 + CHUNK < 0:
 		return null
+	if World.wrap_w == 0.0 and (ix0 >= World.tw or ix0 + CHUNK < 0):
+		return null                      # (Stage 1.51: a wrapping map has no east or west edge -- cell_height wraps)
 	# source block with a 2-cell apron for the cubic filter
 	var sn := CHUNK + 5
 	var src := PackedFloat32Array()

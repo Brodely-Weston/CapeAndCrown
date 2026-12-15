@@ -18,6 +18,7 @@ func _ready() -> void:
 	m.set_shader_parameter("foam_tex", load("res://assets/textures/foam_noise.png"))
 	m.set_shader_parameter("sea_map", World.sea_texture)
 	m.set_shader_parameter("sea_rect", World.sea_rect())
+	m.set_shader_parameter("sea_period", World.wrap_w)
 	m.set_shader_parameter("sea_size", Vector2(World.sea_w, World.sea_h))
 
 

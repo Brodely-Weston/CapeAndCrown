@@ -1060,7 +1060,76 @@ def oceania():
     save('motu.png', a, w, h)
 
 
+def melanesia_ainu():
+    """Stage 1.51: STAND-INS for Melanesia and the Ainu (none of them flew flags), from their own art; and the Kakizaki's
+    real crest, the Takeda split diamond (wari-bishi) in a ring, later the arms of the Matsumae."""
+    w, h = 512, 320
+    BLACK = np.array([0.08, 0.06, 0.05]); RED = np.array([0.72, 0.12, 0.08]); CREAM = np.array([0.92, 0.88, 0.78])
+    OCHRE = np.array([0.80, 0.58, 0.22]); INDIGO = np.array([0.12, 0.16, 0.32]); GREEN = np.array([0.25, 0.50, 0.30])
+    # Kiriwina: the kula canoe's splashboard (lagim) -- red, black and white scrolls
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    for cx, s in ((150, 1), (362, -1)):
+        for r, col in ((110, RED), (82, CREAM), (60, BLACK), (36, CREAM), (18, RED)):
+            a[ell(xx, yy, cx, h / 2, r, r * 0.9)] = col
+    a[box(xx, yy, 0, 0, w, 26)] = BLACK; a[box(xx, yy, 0, h - 26, w, h)] = BLACK
+    save('kiriwina.png', a, w, h)
+    # Dobu: the volcano over the island, black on red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    a[poly(xx, yy, [(90, 270), (230, 90), (282, 90), (422, 270)])] = BLACK
+    a[box(xx, yy, 0, 270, w, h)] = CREAM
+    save('dobu.png', a, w, h)
+    # New Georgia: the tomoko's black hull inlaid with shell chevrons
+    a, xx, yy = canvas(w, h); a[:] = BLACK
+    for k in range(9):
+        x = 30 + k * 56
+        a[poly(xx, yy, [(x, 120), (x + 24, 160), (x, 200), (x + 12, 200), (x + 36, 160), (x + 12, 120)])] = CREAM
+    a[box(xx, yy, 0, 60, w, 70)] = RED; a[box(xx, yy, 0, 250, w, 260)] = RED
+    save('new_georgia.png', a, w, h)
+    # Malaita: strings of shell money -- red, white and black discs in rows
+    a, xx, yy = canvas(w, h); a[:] = OCHRE
+    for j, col in enumerate((RED, CREAM, BLACK, RED, CREAM)):
+        y = 40 + j * 60
+        for k in range(26):
+            a[ell(xx, yy, 10 + k * 19.6, y, 9, 14)] = col
+    save('malaita.png', a, w, h)
+    # Efate: the green of the kava gardens, a band of woven mat
+    a, xx, yy = canvas(w, h); a[:] = GREEN
+    a[box(xx, yy, 0, 110, w, 210)] = OCHRE
+    for k in range(-8, 30):
+        a[(np.abs((xx - yy * 0.6) - k * 24) < 5) & (yy > 110) & (yy < 210)] = np.array([0.6, 0.42, 0.16])
+    save('efate.png', a, w, h)
+    # the Kanak: the great house's carved roof spire (fleche faitiere), black on ochre
+    a, xx, yy = canvas(w, h); a[:] = OCHRE
+    a[box(xx, yy, w / 2 - 10, 40, w / 2 + 10, 290)] = BLACK
+    a[ell(xx, yy, w / 2, 150, 46, 40)] = BLACK
+    a[ell(xx, yy, w / 2, 150, 22, 18)] = OCHRE
+    for y in (60, 90, 230, 260): a[box(xx, yy, w / 2 - 60, y, w / 2 + 60, y + 10)] = BLACK
+    save('kanak.png', a, w, h)
+    # the Ainu: the embroidery of an attush robe -- indigo, a band of morew spirals and aiushi thorns in cream and red
+    a, xx, yy = canvas(w, h); a[:] = INDIGO
+    a[box(xx, yy, 0, 100, w, 220)] = CREAM
+    for k in range(5):
+        cx = 52 + k * 102
+        a[ell(xx, yy, cx, 160, 40, 40) & ~ell(xx, yy, cx, 160, 30, 30)] = INDIGO
+        a[ell(xx, yy, cx + 8, 160, 14, 14) & ~ell(xx, yy, cx + 8, 160, 6, 6)] = RED
+    for x in range(0, w, 32):
+        a[poly(xx, yy, [(x, 100), (x + 16, 84), (x + 32, 100)])] = CREAM
+        a[poly(xx, yy, [(x, 220), (x + 16, 236), (x + 32, 220)])] = CREAM
+    save('ainu.png', a, w, h)
+    # the Kakizaki: a ring round the Takeda split diamond, black on white
+    a, xx, yy = canvas(w, h); a[:] = WHITE
+    cx, cy = w / 2, h / 2
+    a[ell(xx, yy, cx, cy, 120, 120) & ~ell(xx, yy, cx, cy, 104, 104)] = BLACK
+    g = 7
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            ox, oy = cx + sx * (34 + g), cy + sy * (28 + g)
+            a[poly(xx, yy, [(ox - 40, oy), (ox, oy - 30), (ox + 40, oy), (ox, oy + 30)])] = BLACK
+    save('kakizaki.png', a, w, h)
+
+
 east_europe()
 nordic()
 norway()
 oceania()
+melanesia_ainu()

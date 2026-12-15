@@ -108,10 +108,14 @@ GOODS = {
     # --- Oceania (Stage 1.50): the island peoples' valuables and their exchange voyages
     "tapa": ("Tapa & Fine Mats", 70, "🟫", "specialty", "Bark cloth beaten from the paper mulberry and painted, and the finely plaited mats of Samoa and Tonga: the wealth that changes hands at every Polynesian wedding and funeral."),
     "feathers": ("Red Feathers", 180, "🪶", "specialty", "The scarlet feathers of Fiji's parrots and Hawai'i's honeycreepers, and Papua's birds of paradise: the colour of the gods and of chiefs' cloaks."),
-    "pounamu": ("Pounamu", 220, "🟩", "specialty", "Greenstone from the rivers of the South Island's west coast: the Maori's hardest adzes and their treasured heirlooms."),
+    "pounamu": ("Greenstone", 220, "🟩", "specialty", "Pounamu from the rivers of the South Island's west coast, the Maori's hardest adzes and heirlooms; New Caledonia's jade ceremonial axes; Woodlark's axe stone (Stage 1.51)."),
     "sago": ("Sago", 25, "🍚", "specialty", "Sago starch from the palm swamps of the Gulf of Papua, packed in leaf bundles: the food the Motu sail west for."),
     "pots": ("Clay Pots", 40, "🏺", "specialty", "The Motu women's uro cooking pots and Fiji's pottery, carried by the canoe-load to islands with no clay of their own."),
     "kava": ("Kava", 90, "🌿", "specialty", "The root of the pepper plant, pounded and drunk at every chiefly ceremony from Fiji and Tonga to Pohnpei's sakau."),
+    # Stage 1.51: Melanesia and Ezo
+    "shellmoney": ("Shell Valuables", 150, "🐚", "specialty", "Kula necklaces of red spondylus and armshells of white cone shell, and Malaita's strings of shell-disc money: what a Melanesian chief's wealth is counted in."),
+    "kelp": ("Kelp", 45, "🌿", "specialty", "Ezo's konbu, dried in bundles: carried south to Obama and Tsuruga and on to Kyoto's kitchens."),
+    "hawks": ("Hawks & Eagle Feathers", 170, "🦅", "specialty", "Hawks for the falconers of Japan, and the black-and-white tail feathers of Ezo's sea eagles that fletch a samurai's arrows."),
     "tortoiseshell": ("Tortoiseshell", 160, "🐢", "specialty", "Hawksbill turtle shell of the Marianas and the islands, for combs and ornaments -- and in China and Japan for the finest inlay."),
 }
 
@@ -519,9 +523,9 @@ PORTS = {
     "jepo": (["cotton"], {"copper": 1.35, "sulfur": 1.3, "rice": 1.2}, [], "Cotton cloth for the Tsushima men."),
     "yeompo": (["fish", "cotton"], {"copper": 1.3, "salt": 1.2}, [], "Fish and cloth."),
     "jeju": (["horses", "fish"], {"rice": 1.4, "cotton": 1.3, "salt": 1.25}, [], "Horses for the Ming tribute."),
-    "kyoto": (["swords", "lacquerware"], {"silk": 1.5, "porcelain": 1.4, "cotton": 1.35, "ginseng": 1.3, "sappanwood": 1.25}, [],
+    "kyoto": (["swords", "lacquerware"], {"kelp": 1.35, "hawks": 1.4, "silk": 1.5, "porcelain": 1.4, "cotton": 1.35, "ginseng": 1.3, "sappanwood": 1.25}, [],
         "Swords and lacquer; the court and the temples wanted Chinese silk and porcelain."),
-    "obama": (["fish", "timber"], {"rice": 1.3, "silk": 1.25, "cotton": 1.3}, [], "Fish and timber of Wakasa."),
+    "obama": (["fish", "timber"], {"kelp": 1.4, "rice": 1.3, "silk": 1.25, "cotton": 1.3}, [], "Fish and timber of Wakasa."),
     "sakai": (["swords", "lacquerware"], {"tortoiseshell": 1.35, "silk": 1.45, "porcelain": 1.35, "cotton": 1.35, "pepper": 1.3, "sappanwood": 1.3}, [],
         "The merchants' city: swords and lacquer out, silk and cloth in."),
     "hyogo": (["copper", "rice"], {"silk": 1.35, "cotton": 1.3, "porcelain": 1.25}, [], "Copper and rice."),
@@ -718,6 +722,30 @@ PORTS = {
     "hagatna": (["tortoiseshell", "rice"], {"pearls": 1.35, "pots": 1.3, "tapa": 1.3}, [], "Turtle shell and rice -- the only rice in Remote Oceania."),
     "hanuabada": (["pots"], {"sago": 1.6, "feathers": 1.4, "pearls": 1.35}, [], "Uro pots for the hiri; sago, plumes and shell valuables in return."),
     "orokolo": (["sago", "feathers"], {"pots": 1.55, "pearls": 1.3}, [], "Sago and bird-of-paradise plumes."),
+    # ---------------------------------------------------------------- Melanesia (Stage 1.51)
+    "kiriwina": (["shellmoney"], {"pots": 1.45, "pounamu": 1.4, "tortoiseshell": 1.3, "timber": 1.3}, [],
+        "Kula armshells and yams; pots from the Amphletts, axe stone and canoe hulls from Woodlark."),
+    "muyuw": (["timber", "pounamu"], {"shellmoney": 1.35, "pots": 1.3}, [], "Canoe hulls and axe stone."),
+    "dobu": (["shellmoney", "sago"], {"pots": 1.4, "pounamu": 1.35, "tortoiseshell": 1.3, "timber": 1.25}, [],
+        "Kula necklaces from the south, sago from the mainland shore."),
+    "amphlett": (["pots"], {"sago": 1.45, "fish": 1.25}, [], "The Amphlett potters' wares."),
+    "roviana": (["tortoiseshell"], {"shellmoney": 1.5, "pots": 1.3, "pearls": 1.35, "feathers": 1.3}, [],
+        "Turtle shell; shell rings and money were a chief's wealth."),
+    "langalanga": (["shellmoney"], {"tortoiseshell": 1.4, "feathers": 1.4, "pearls": 1.3, "fish": 1.2}, [],
+        "Shell money, strung by the fathom."),
+    "mele": (["kava", "tapa"], {"shellmoney": 1.4, "pots": 1.35, "tortoiseshell": 1.3}, [], "Kava, mats and yams."),
+    "hienghene": (["pounamu"], {"shellmoney": 1.45, "kava": 1.3, "feathers": 1.35, "tapa": 1.25}, [],
+        "Greenstone ceremonial axes and shell valuables."),
+    "mare": (["fish", "timber"], {"pounamu": 1.35, "tapa": 1.3}, [], "Fish and timber of the Loyalty Islands."),
+    # ---------------------------------------------------------------- Ezo (Stage 1.51)
+    "kaminokuni": (["lacquerware", "swords"], {"kelp": 1.5, "hawks": 1.5, "furs": 1.4, "fish": 1.3}, [],
+        "Rice, sake, iron, lacquerware and swords out; salmon, kelp, furs, hawks and eagle feathers in."),
+    "yoichi": (["fish", "kelp"], {"rice": 1.5, "iron": 1.45, "lacquerware": 1.3}, [], "Salmon and kelp."),
+    "ishikari": (["fish", "furs"], {"rice": 1.5, "iron": 1.4, "lacquerware": 1.35, "swords": 1.3, "cotton": 1.25}, [],
+        "Dried salmon and deer and bear skins."),
+    "soya": (["fish", "kelp"], {"rice": 1.45, "iron": 1.4, "silk": 1.2}, [], "Fish and kelp; the way to Sakhalin."),
+    "akkeshi": (["furs", "hawks"], {"rice": 1.5, "iron": 1.4, "lacquerware": 1.35}, [], "Sea-otter pelts and eagle feathers."),
+    "shiranushi": (["silk", "furs"], {"iron": 1.5, "rice": 1.4, "lacquerware": 1.35}, [], "Chinese silk and beads from the Amur."),
 }
 
 

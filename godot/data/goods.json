@@ -516,11 +516,11 @@
   "blurb": "The scarlet feathers of Fiji's parrots and Hawai'i's honeycreepers, and Papua's birds of paradise: the colour of the gods and of chiefs' cloaks."
  },
  "pounamu": {
-  "name": "Pounamu",
+  "name": "Greenstone",
   "base": 220,
   "icon": "🟩",
   "kind": "specialty",
-  "blurb": "Greenstone from the rivers of the South Island's west coast: the Maori's hardest adzes and their treasured heirlooms."
+  "blurb": "Pounamu from the rivers of the South Island's west coast, the Maori's hardest adzes and heirlooms; New Caledonia's jade ceremonial axes; Woodlark's axe stone (Stage 1.51)."
  },
  "sago": {
   "name": "Sago",
@@ -542,6 +542,27 @@
   "icon": "🌿",
   "kind": "specialty",
   "blurb": "The root of the pepper plant, pounded and drunk at every chiefly ceremony from Fiji and Tonga to Pohnpei's sakau."
+ },
+ "shellmoney": {
+  "name": "Shell Valuables",
+  "base": 150,
+  "icon": "🐚",
+  "kind": "specialty",
+  "blurb": "Kula necklaces of red spondylus and armshells of white cone shell, and Malaita's strings of shell-disc money: what a Melanesian chief's wealth is counted in."
+ },
+ "kelp": {
+  "name": "Kelp",
+  "base": 45,
+  "icon": "🌿",
+  "kind": "specialty",
+  "blurb": "Ezo's konbu, dried in bundles: carried south to Obama and Tsuruga and on to Kyoto's kitchens."
+ },
+ "hawks": {
+  "name": "Hawks & Eagle Feathers",
+  "base": 170,
+  "icon": "🦅",
+  "kind": "specialty",
+  "blurb": "Hawks for the falconers of Japan, and the black-and-white tail feathers of Ezo's sea eagles that fletch a samurai's arrows."
  },
  "tortoiseshell": {
   "name": "Tortoiseshell",

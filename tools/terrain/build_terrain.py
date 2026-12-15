@@ -206,7 +206,9 @@ FLAT_ISLANDS = {'Ceylon',
                 # (Stage 1.47) the low islands of the north: the White Sea's monastery island, the tundra islands, the Baltic's
                 'Solovetsky', 'Kolguyev', 'Vaygach', 'Saaremaa', 'Hiiumaa', 'Gotland', 'Oland', 'Rugen',
                 # (Stage 1.50) the Pacific's raised-coral islands: Tongatapu, Vava'u, the Lau group, Guam and Saipan
-                'Tongatapu', "Vava'u", 'Lakeba', 'Guam', 'Saipan'}
+                'Tongatapu', "Vava'u", 'Lakeba', 'Guam', 'Saipan',
+                # (Stage 1.51) the Trobriands and the Loyalty Islands
+                'Kiriwina', 'Mare'}
 # (Stage 1.37) ...and the low mangrove and peat islands of the Strait of Malacca's Sumatran side (Rupat, Bengkalis and
 # their neighbours): no cone, just the low rolling coast. Penang, Langkawi and the Riau islands keep theirs.
 FLAT_BOX = (99.8, 103.6, 0.3, 3.4)      # lon0, lon1, lat0, lat1 of an island's centre
@@ -377,6 +379,32 @@ for n, (ty, tx) in enumerate(order):
     if n % 300 == 0: print('  fine tiles %d/%d (%.0f s)' % (n, len(order), time.time() - t_start))
 print('fine tiles done (%.0f s)' % (time.time() - t_start))
 
+# ---- Stage 1.51: the map wraps round the globe. The grid runs a few cells past the seam (its width rounds up to whole
+# tiles) and those cells were drawn from the same coastlines as the first ones, but the hills' noise depends on x, so
+# the first few cells are blended into the run past the seam: across the seam the ground then runs on smoothly.
+WRAP_P = int(round(360.0 * K / CELL))
+if W * CELL >= 360.0 * K - 0.5:
+    PC = WRAP_P // CS
+    for c in range(min(4, CW - PC)):
+        k = c / 4.0
+        for A in (C_H16, C_C16):
+            A[:, c] = (A[:, PC + c].astype(float) * (1 - k) + A[:, c].astype(float) * k).astype('<f2')
+    tx_e = WRAP_P // TILE; off = WRAP_P - tx_e * TILE; band = min(32, W - WRAP_P)
+    for ty in range(TH):
+        n0 = index[ty, 0]
+        if n0 < 0: continue
+        ne = index[ty, tx_e]
+        rows = ty * TILE + li
+        for c in range(band):
+            k = c / float(band)
+            for ch, A in enumerate((C_H16, C_C16)):
+                if ne >= 0:
+                    east = FINE[ne, :, off + c, ch].astype(float)
+                else:
+                    east = coarse_bilinear(np.full(TILE, float(WRAP_P + c)), rows.astype(float), A)
+                FINE[n0, :, c, ch] = (east * (1 - k) + FINE[n0, :, c, ch].astype(float) * k).astype('<f2')
+    print('seam blended (the map wraps: %d cells round)' % WRAP_P)
+
 # ---- write the terrain
 out_dir = os.path.join(ROOT, 'godot/data')
 for f in os.listdir(out_dir):
@@ -471,6 +499,22 @@ small = sizes < 1000
 small[0] = False
 route[small[lab]] = 0
 print('route grid: %d pockets of open water closed (%d cells)' % (int(small.sum()), int(sizes[small].sum())))
+# Stage 1.51: which body of open water each port's berth lies on ("sea" in ports.json). The routing grid does not wrap
+# at the seam, so the world's sea falls in two -- the game plans no route between ports on different ones (a search
+# that cannot succeed would otherwise comb the whole grid, at some gigabytes)
+lab, nlab = ndimage.label(route == 1)
+for q in out:
+    ci, cj = int((q['dock'][0] - X0) // RCELL), int((q['dock'][1] - Z0) // RCELL)
+    best = 0
+    for r in range(0, 40):
+        a0, a1, b0, b1 = max(0, cj - r), min(GH, cj + r + 1), max(0, ci - r), min(GW, ci + r + 1)
+        win = lab[a0:a1, b0:b1]
+        if (win > 0).any():
+            best = int(np.bincount(win[win > 0]).argmax()); break
+    q['sea'] = best
+json.dump(out, open(os.path.join(ROOT, 'godot/data/ports.json'), 'w'), indent=1, ensure_ascii=False)
+seas = sorted(set(q['sea'] for q in out))
+print('route grid: the ports lie on %d bodies of water %s' % (len(seas), [(s, sum(1 for q in out if q['sea'] == s)) for s in seas]))
 # distance from land (4-neighbour, in cells) for the open cells, by repeated dilation
 dist = np.where(route == 0, 0, OFFING).astype(np.uint8)
 frontier = route == 0

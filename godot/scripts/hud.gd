@@ -438,7 +438,9 @@ func _draw_minimap() -> void:
 				"Sweden": Color(0.55, 0.7, 1.0), "Norway": Color(1.0, 0.75, 0.45),
 				"Tonga": Color(0.85, 0.6, 0.4), "Fiji": Color(0.95, 0.45, 0.4), "Samoa": Color(0.8, 0.65, 0.45), "Society Islands": Color(1.0, 0.85, 0.3),
 				"Hawaii": Color(1.0, 0.5, 0.3), "Maui": Color(1.0, 0.8, 0.3), "Oahu": Color(0.95, 0.7, 0.35), "Maori": Color(0.8, 0.35, 0.3),
-				"Pohnpei": Color(0.75, 0.75, 0.7), "Kosrae": Color(0.5, 0.8, 0.6), "Chamorro": Color(0.45, 0.75, 0.95), "Motu": Color(0.95, 0.55, 0.5)}.get(fl.nation, Color(1.0, 0.45, 0.4))
+				"Pohnpei": Color(0.75, 0.75, 0.7), "Kosrae": Color(0.5, 0.8, 0.6), "Chamorro": Color(0.45, 0.75, 0.95), "Motu": Color(0.95, 0.55, 0.5),
+				"Kiriwina": Color(0.95, 0.45, 0.35), "Dobu": Color(0.7, 0.3, 0.3), "New Georgia": Color(0.6, 0.6, 0.6), "Malaita": Color(0.95, 0.7, 0.4),
+				"Efate": Color(0.5, 0.8, 0.5), "Kanak": Color(0.85, 0.65, 0.3), "Ainu": Color(0.55, 0.6, 0.95), "Kakizaki": Color(0.9, 0.9, 0.9)}.get(fl.nation, Color(1.0, 0.45, 0.4))
 			var flh := Merchants.lead_heading(fl)
 			var hd := Vector2(-sin(flh), -cos(flh))
 			var hr := Vector2(-hd.y, hd.x)

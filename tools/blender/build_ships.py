@@ -627,6 +627,33 @@ SPECS = {
         guns=dict(), steering='sweep', tiller=2.0,
         crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.6, 0.0, None, 0)],
         props=[('coil', 0.45, 0.0)]),
+    # ---- Stage 1.51: Melanesia and Ezo
+    'masawa': dict(  # the masawa: the Massim's kula canoe -- a dugout hull built up with planks, one outrigger, carved and
+                     # painted splashboards at both ends, a tall sail of pandanus matting; sailed either way (no bow, no stern)
+        L=13.0, B=1.5, D=0.8, FB=0.95, bulwark=0.3, bow_rise=0.55, stern_rise=0.55, stern_w=0.12, tmax=0.5,
+        outrigger=dict(off=3.2, n=3, sides=(1,)), aft=[], fore=[], oars=dict(n=3, t0=0.3, t1=0.7),
+        band=(0.85, 0.82, 0.74), upper=(0.60, 0.16, 0.10), paint=(0.86, 0.84, 0.78), sail_cross='pandanus',
+        masts=[dict(name='Main', kind='lateen', crab=True, ang=1.2, t=0.5, h=8.0, r0=0.13, rake=0.06, yard=11.5)],
+        guns=dict(), steering='sweep', tiller=1.7,
+        crew=[('lookout', 0.88, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0)],
+        props=[('sacks', 0.4, 0.0), ('coil', 0.7, 0.0)]),
+    'tomoko': dict(  # the tomoko: the Solomons' war canoe -- sewn planks on a keel, no outrigger and no sail, the stem and
+                     # sternpost rising high and inlaid with shell, black with a red line; thirty paddlers
+        L=15.0, B=1.4, D=0.6, FB=0.75, bulwark=0.2, bow_rise=1.1, stern_rise=1.2, stern_w=0.1, tmax=0.5, sewn=True,
+        stem_posts=3.2, aft=[], fore=[], oars=dict(n=12, t0=0.12, t1=0.88), band=(0.70, 0.14, 0.10),
+        upper=(0.10, 0.09, 0.08), paint=(0.10, 0.09, 0.08), sail_cross='none', masts=[],
+        guns=dict(), steering='sweep', tiller=1.8,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)],
+        props=[('coil', 0.45, 0.0)]),
+    'itaomachip': dict(  # the Ainu itaomachip: a dugout bottom built up with sewn plank sides, a square sail of mat, oars
+                         # and a steering oar -- the boat that carried salmon, kelp and furs to the Japanese
+        L=11.0, B=2.2, D=0.8, FB=1.0, bulwark=0.35, bow_rise=0.6, stern_rise=0.5, stern_w=0.2, sewn=True,
+        aft=[], fore=[], oars=dict(n=3, t0=0.3, t1=0.7), band=(0.40, 0.30, 0.20), upper=(0.55, 0.42, 0.28), sail_cross='none',
+        sail_cloth='mat',
+        masts=[dict(name='SqMain', kind='square', t=0.55, h=7.0, r0=0.12, rake=0.02, course=4.6, drop=4.2)],
+        guns=dict(), steering='sweep', tiller=1.6,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0)],
+        props=[('barrel', 0.7, 0.0), ('sacks', 0.3, 0.0), ('coil', 0.45, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

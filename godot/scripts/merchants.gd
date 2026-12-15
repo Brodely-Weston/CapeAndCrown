@@ -126,13 +126,13 @@ const KINDS := {
 		"dist": [400.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE], "region": "indian", "lon": [108.0, 123.0]},
 	"tally_trade": {"name": "Tally ships", "weight": 2, "ships": ["kenminsen", "kenminsen", "kenminsen"], "size": [2, 3],
 		"nations": ["Ouchi", "Hosokawa", "Ashikaga"], "goods": ["swords", "sulfur", "copper", "lacquerware", "silk", "porcelain"],
-		"dist": [3000.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE], "region": "indian", "lon": [117.0, 141.0]},
+		"dist": [3000.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE], "region": "indian", "lon": [117.0, 141.0], "lat": [20.0, 50.0]},
 	"korea_trade": {"name": "Tsushima trader", "weight": 4, "ships": ["kenminsen", "kenminsen", "jounseon"], "size": [1, 2],
 		"nations": ["So", "Ouchi", "Matsura", "Joseon"], "goods": ["copper", "sulfur", "cotton", "ginseng", "rice", "swords", "fish"],
-		"dist": [300.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE], "region": "indian", "lon": [125.0, 136.0]},
+		"dist": [300.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE], "region": "indian", "lon": [125.0, 136.0], "lat": [24.0, 50.0]},
 	"japan_coast": {"name": "Japanese coaster", "weight": 5, "ships": ["kenminsen", "kenminsen", "kobaya"], "size": [1, 2],
-		"nations": ["Ashikaga", "Hosokawa", "Ouchi", "Shimazu", "So", "Matsura", "Hojo"], "goods": ["rice", "copper", "sulfur", "timber", "fish", "swords", "lacquerware", "salt"],
-		"dist": [300.0 * WORLD_SCALE, 8000.0 * WORLD_SCALE], "region": "indian", "lon": [128.0, 146.0]},
+		"nations": ["Ashikaga", "Hosokawa", "Ouchi", "Shimazu", "So", "Matsura", "Hojo", "Kakizaki"], "goods": ["rice", "copper", "sulfur", "timber", "fish", "swords", "lacquerware", "salt", "kelp"],
+		"dist": [300.0 * WORLD_SCALE, 8000.0 * WORLD_SCALE], "region": "indian", "lon": [128.0, 146.0], "lat": [24.0, 50.0]},
 	"ryukyu_trade": {"name": "Ryukyu junk", "weight": 3, "ships": ["wangkang", "shachuan", "wangkang"], "size": [1, 2],
 		"nations": ["Ryukyu"], "goods": ["sulfur", "porcelain", "silk", "swords", "pepper", "sappanwood", "lacquerware"],
 		"dist": [1500.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE], "region": "indian", "lon": [99.0, 136.0]},
@@ -176,7 +176,7 @@ const KINDS := {
 	# Islands carrying tapa, mats, feathers and kava between the chiefdoms; Hawai'i's canoes between its islands; the
 	# Chamorro and Caroline proas; the Motu lakatoi on the hiri; the Maori waka along Aotearoa's coasts
 	"voyaging": {"name": "Voyaging canoe", "weight": 3, "ships": ["tongiaki", "tongiaki"], "size": [1, 2],
-		"ports": ["lapaha", "vavau", "verata", "lakeba", "leulumoega", "safotulafai", "opoa", "papara"],
+		"ports": ["lapaha", "vavau", "verata", "lakeba", "leulumoega", "safotulafai"],   # (Stage 1.51: not across the seam to Ra'iatea)
 		"goods": ["tapa", "feathers", "kava", "pots", "pearls", "timber", "fish"], "dist": [300.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE]},
 	"hawaii_canoe": {"name": "Hawaiian double canoe", "weight": 3, "ships": ["kaulua"], "size": [1, 2],
 		"ports": ["waipio", "kailua", "lahaina", "waikiki"], "goods": ["tapa", "feathers", "fish", "salt"],
@@ -185,6 +185,16 @@ const KINDS := {
 		"goods": ["tortoiseshell", "kava", "rice", "pearls", "fish"], "dist": [300.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE]},
 	"hiri": {"name": "Hiri lakatoi", "weight": 2, "ships": ["lakatoi"], "size": [1, 3], "ports": ["hanuabada", "orokolo"],
 		"goods": ["pots", "sago", "feathers", "pearls"], "dist": [150.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
+	# Stage 1.51: the kula expeditions of the Massim; the Solomons' war canoes; Kanak double canoes between New Caledonia,
+	# the Loyalty Islands and Efate; Ainu boats round Ezo and to the Japanese at Kaminokuni
+	"kula": {"name": "Kula expedition", "weight": 2, "ships": ["masawa"], "size": [2, 4], "ports": ["kiriwina", "muyuw", "dobu", "amphlett"],
+		"goods": ["shellmoney", "pots", "sago", "timber", "pounamu"], "dist": [150.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
+	"solomons": {"name": "Tomoko", "weight": 1, "ships": ["tomoko"], "size": [1, 2], "ports": ["roviana", "langalanga"],
+		"goods": ["shellmoney", "tortoiseshell"], "dist": [300.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
+	"kanak": {"name": "Kanak double canoe", "weight": 1, "ships": ["tongiaki"], "size": [1, 1], "ports": ["hienghene", "mare", "mele"],
+		"goods": ["pounamu", "kava", "tapa", "fish"], "dist": [300.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
+	"ezo": {"name": "Ainu boat", "weight": 3, "ships": ["itaomachip"], "size": [1, 2], "ports": ["kaminokuni", "yoichi", "ishikari", "soya", "akkeshi", "shiranushi"],
+		"goods": ["fish", "kelp", "furs", "hawks", "silk", "rice", "iron", "lacquerware"], "dist": [300.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
 	"waka": {"name": "Maori waka", "weight": 2, "ships": ["wakataua"], "size": [1, 1], "ports": ["tamaki", "turanganui", "arahura"],
 		"goods": ["pounamu", "hemp", "fish"], "dist": [300.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
 }
@@ -202,6 +212,7 @@ const BUDGETS := {
 	"china_coast": [2500.0, 9000.0], "tally_trade": [15000.0, 40000.0], "korea_trade": [1500.0, 5000.0], "japan_coast": [1200.0, 4000.0], "ryukyu_trade": [5000.0, 15000.0],
 	"baltic": [3000.0, 9000.0], "ommeland": [5000.0, 15000.0], "pomor": [1200.0, 4000.0], "peasant": [600.0, 2500.0], "nordland": [800.0, 3000.0],
 	"voyaging": [600.0, 2500.0], "hawaii_canoe": [400.0, 1500.0], "proa": [400.0, 1500.0], "hiri": [400.0, 1500.0], "waka": [400.0, 1500.0],
+	"kula": [400.0, 1500.0], "solomons": [400.0, 1500.0], "kanak": [400.0, 1500.0], "ezo": [600.0, 2500.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -244,7 +255,7 @@ const LADEN := 0.88               # merchantmen sail deep-laden: a little slower
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
 	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2, "china_coast": 0.35, "tally_trade": 0.1, "korea_trade": 0.3, "japan_coast": 0.3, "ryukyu_trade": 0.3,
 	"baltic": 0.4, "ommeland": 0.5, "pomor": 0.15, "peasant": 0.2, "nordland": 0.25,
-	"voyaging": 0.5, "hawaii_canoe": 0.3, "proa": 0.5, "hiri": 0.2, "waka": 0.2}
+	"voyaging": 0.5, "hawaii_canoe": 0.3, "proa": 0.5, "hiri": 0.2, "waka": 0.2, "kula": 0.3, "solomons": 0.2, "kanak": 0.3, "ezo": 0.2}
 
 const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -328,7 +339,9 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Muscovy": "Muscovite", "Poland": "Polish", "Lithuania": "Lithuanian", "Teutonic Order": "Prussian", "Livonia": "Livonian",
 	"Pomerania": "Pomeranian", "Crimea": "Crimean", "Hungary": "Hungarian", "Sweden": "Swedish", "Norway": "Norwegian",
 	"Tonga": "Tongan", "Fiji": "Fijian", "Samoa": "Samoan", "Society Islands": "Ra'iatean", "Hawaii": "Hawaiian", "Maui": "Maui",
-	"Oahu": "O'ahu", "Maori": "Maori", "Pohnpei": "Pohnpeian", "Kosrae": "Kosraean", "Chamorro": "Chamorro", "Motu": "Motu"}
+	"Oahu": "O'ahu", "Maori": "Maori", "Pohnpei": "Pohnpeian", "Kosrae": "Kosraean", "Chamorro": "Chamorro", "Motu": "Motu",
+	"Kiriwina": "Trobriand", "Dobu": "Dobu", "New Georgia": "Roviana", "Malaita": "Malaitan", "Efate": "Efate", "Kanak": "Kanak",
+	"Ainu": "Ainu", "Kakizaki": "Kakizaki"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -377,6 +390,9 @@ const HAWAII := {"barca": ["kaulua", "kaulua"], "barinel": ["kaulua", "kaulua"],
 const MAORI := {"barca": ["wakataua", "wakataua"], "barinel": ["wakataua", "wakataua"], "bergantim": ["wakataua", "wakataua"], "lightCaravel": ["wakataua", "wakataua"], "caravelaRedonda": ["wakataua", "wakataua"], "nau": ["wakataua", "wakataua"], "fusta": ["wakataua", "wakataua"], "galley": ["wakataua", "wakataua"], "dhoni": ["wakataua", "wakataua"], "mtepe": ["wakataua", "wakataua"], "parao": ["wakataua", "wakataua"], "sambuk": ["wakataua", "wakataua"], "lancaran": ["wakataua", "wakataua"], "carraque": ["wakataua", "wakataua"], "jong": ["wakataua", "wakataua"], "wangkang": ["wakataua", "wakataua"], "ghe": ["wakataua", "wakataua"], "naveLatina": ["wakataua", "wakataua"]}
 const MICRONESIA := {"barca": ["proa", "proa"], "barinel": ["proa", "proa"], "bergantim": ["proa", "proa"], "lightCaravel": ["proa", "proa"], "caravelaRedonda": ["proa", "proa"], "nau": ["proa", "proa"], "fusta": ["proa", "proa"], "galley": ["proa", "proa"], "dhoni": ["proa", "proa"], "mtepe": ["proa", "proa"], "parao": ["proa", "proa"], "sambuk": ["proa", "proa"], "lancaran": ["proa", "proa"], "carraque": ["proa", "proa"], "jong": ["proa", "proa"], "wangkang": ["proa", "proa"], "ghe": ["proa", "proa"], "naveLatina": ["proa", "proa"]}
 const PAPUA := {"barca": ["lakatoi", "proa"], "barinel": ["lakatoi", "proa"], "bergantim": ["lakatoi", "proa"], "lightCaravel": ["lakatoi", "proa"], "caravelaRedonda": ["lakatoi", "proa"], "nau": ["lakatoi", "proa"], "fusta": ["lakatoi", "proa"], "galley": ["lakatoi", "proa"], "dhoni": ["lakatoi", "proa"], "mtepe": ["lakatoi", "proa"], "parao": ["lakatoi", "proa"], "sambuk": ["lakatoi", "proa"], "lancaran": ["lakatoi", "proa"], "carraque": ["lakatoi", "proa"], "jong": ["lakatoi", "proa"], "wangkang": ["lakatoi", "proa"], "ghe": ["lakatoi", "proa"], "naveLatina": ["lakatoi", "proa"]}
+const MASSIM := {"barca": ["masawa", "masawa"], "barinel": ["masawa", "masawa"], "bergantim": ["masawa", "masawa"], "lightCaravel": ["masawa", "masawa"], "caravelaRedonda": ["masawa", "masawa"], "nau": ["masawa", "masawa"], "fusta": ["masawa", "masawa"], "galley": ["masawa", "masawa"], "dhoni": ["masawa", "masawa"], "mtepe": ["masawa", "masawa"], "parao": ["masawa", "masawa"], "sambuk": ["masawa", "masawa"], "lancaran": ["masawa", "masawa"], "carraque": ["masawa", "masawa"], "jong": ["masawa", "masawa"], "wangkang": ["masawa", "masawa"], "ghe": ["masawa", "masawa"], "naveLatina": ["masawa", "masawa"]}
+const SOLOMONS := {"barca": ["tomoko", "tomoko"], "barinel": ["tomoko", "tomoko"], "bergantim": ["tomoko", "tomoko"], "lightCaravel": ["tomoko", "tomoko"], "caravelaRedonda": ["tomoko", "tomoko"], "nau": ["tomoko", "tomoko"], "fusta": ["tomoko", "tomoko"], "galley": ["tomoko", "tomoko"], "dhoni": ["tomoko", "tomoko"], "mtepe": ["tomoko", "tomoko"], "parao": ["tomoko", "tomoko"], "sambuk": ["tomoko", "tomoko"], "lancaran": ["tomoko", "tomoko"], "carraque": ["tomoko", "tomoko"], "jong": ["tomoko", "tomoko"], "wangkang": ["tomoko", "tomoko"], "ghe": ["tomoko", "tomoko"], "naveLatina": ["tomoko", "tomoko"]}
+const EZO := {"barca": ["itaomachip", "itaomachip"], "barinel": ["itaomachip", "itaomachip"], "bergantim": ["itaomachip", "itaomachip"], "lightCaravel": ["itaomachip", "itaomachip"], "caravelaRedonda": ["itaomachip", "itaomachip"], "nau": ["itaomachip", "itaomachip"], "fusta": ["itaomachip", "itaomachip"], "galley": ["itaomachip", "itaomachip"], "dhoni": ["itaomachip", "itaomachip"], "mtepe": ["itaomachip", "itaomachip"], "parao": ["itaomachip", "itaomachip"], "sambuk": ["itaomachip", "itaomachip"], "lancaran": ["itaomachip", "itaomachip"], "carraque": ["itaomachip", "itaomachip"], "jong": ["itaomachip", "itaomachip"], "wangkang": ["itaomachip", "itaomachip"], "ghe": ["itaomachip", "itaomachip"], "naveLatina": ["itaomachip", "itaomachip"]}
 const MOLUCCAS := {"barca": ["lancaran", "korakora"], "barinel": ["lancaran", "korakora"], "bergantim": ["korakora", "korakora"], "lightCaravel": ["lancaran", "korakora"],
 	"caravelaRedonda": ["lancaran", "korakora"], "nau": ["lancaran", "korakora"], "fusta": ["korakora", "korakora"], "galley": ["korakora", "korakora"],
 	"dhoni": ["lancaran", "korakora"], "mtepe": ["lancaran", "lancaran"], "parao": ["korakora", "korakora"], "sambuk": ["lancaran", "korakora"],
@@ -459,6 +475,9 @@ const LOCAL_SHIPS := {
 	"Society Islands": POLYNESIA, "Hawaii": HAWAII, "Maui": HAWAII,
 	"Oahu": HAWAII, "Maori": MAORI, "Pohnpei": MICRONESIA,
 	"Kosrae": MICRONESIA, "Chamorro": MICRONESIA, "Motu": PAPUA,
+	# Stage 1.51
+	"Kiriwina": MASSIM, "Dobu": MASSIM, "New Georgia": SOLOMONS, "Malaita": SOLOMONS, "Efate": MICRONESIA, "Kanak": POLYNESIA,
+	"Ainu": EZO, "Kakizaki": JAPAN,
 }
 
 
@@ -1148,11 +1167,15 @@ func _nav(s: Dictionary, goal: Vector2, delta: float) -> Vector2:
 	var goal_moved: bool = path.is_empty() or (path[path.size() - 1] as Vector2).distance_to(goal) > 200.0
 	if float(s.nav_t) <= 0.0 and goal_moved:
 		s.nav_t = 15.0
-		var cells := _astar(_nearest_open(_cell_of(pos)), _nearest_open(_cell_of(goal)))
+		var c_from := _cell_of(pos)
+		var c_to := _cell_of(goal)
+		var cells: Array = []
+		if absi(c_from.x - c_to.x) < _gw / 2:        # (Stage 1.51: not across the seam, where the grid does not run on)
+			cells = _astar(_nearest_open(c_from), _nearest_open(c_to))
 		path = PackedVector2Array([pos])
 		for c in cells: path.append(_cell_pos(c.x, c.y))
 		path.append(goal)
-		path = _smooth(path)
+		path = _smooth(_unwrap_path(path, pos))
 		s.nav = path
 	while path.size() > 1 and pos.distance_to(path[1]) < ARRIVE:
 		path.remove_at(0)
@@ -1314,6 +1337,8 @@ func _reroute(f: Dictionary) -> void:
 		return
 	var lead: Dictionary = f.ships[0]
 	var b := World.port_by_id(f.to)
+	if World.wrap_w > 0.0 and absf(World.wrap_dx(roads(b).x - lead.pos.x) - (roads(b).x - lead.pos.x)) > 1.0:
+		return                                   # (Stage 1.51: her port lies round the seam from her -- no search)
 	var goal := _nearest_open(_cell_of(roads(b)))
 	var cells := _astar(_nearest_open(_cell_of(lead.pos)), goal)
 	if cells.is_empty():
@@ -1321,7 +1346,7 @@ func _reroute(f: Dictionary) -> void:
 	var pts := PackedVector2Array([lead.pos])
 	for c in cells: pts.append(_cell_pos(c.x, c.y))
 	pts.append(roads(b))
-	f.path = _smooth(pts)
+	f.path = _smooth(_unwrap_path(pts, lead.pos))
 	f.seg = 1
 	f.scatter = 20.0
 
@@ -1902,6 +1927,7 @@ func _kind_pairs(K: Dictionary) -> Array:
 		if K.get("capitals", false) and p.get("kind", "") != "capital": continue
 		if K.has("ports") and not (p.id in K.ports): continue
 		if K.has("lon") and not _in_lon(p, K.lon): continue
+		if K.has("lat") and not _in_lat(p, K.lat): continue
 		if K.has("region") and not _in_region(p, K.region): continue
 		if not K.has("region") and not K.has("ports") and _african(p) != "": continue
 		ok.append(p)
@@ -1913,6 +1939,7 @@ func _kind_pairs(K: Dictionary) -> Array:
 			if g in goods: focus = true
 		for b in ok:
 			if b.id == a.id: continue
+			if not same_sea(a, b): continue
 			if guinea_run and _african(a) == "" and _african(b) == "": continue
 			var d := Vector2(a.dock[0], a.dock[1]).distance_to(Vector2(b.dock[0], b.dock[1]))
 			if d < float(K.dist[0]) or d > float(K.dist[1]): continue
@@ -2009,7 +2036,45 @@ func _cell_pos(i: int, j: int) -> Vector2:
 
 
 func _cell_of(p: Vector2) -> Vector2i:
+	if World.wrap_w > 0.0:                 # Stage 1.51: round the seam
+		return Vector2i(posmod(floori((p.x - World.x0) / CELL), int(round(World.wrap_w / CELL))), clampi(int((p.y - World.z0) / CELL), 0, _gh - 1))
 	return Vector2i(clampi(int((p.x - World.x0) / CELL), 0, _gw - 1), clampi(int((p.y - World.z0) / CELL), 0, _gh - 1))
+
+
+## Stage 1.51: a path worked out on the grid (whose cells lie in the map's one turn of the globe) put back into the
+## frame of `ref` -- a ship just round the seam from the grid's own x.
+func _unwrap_path(path: PackedVector2Array, ref: Vector2) -> PackedVector2Array:
+	if World.wrap_w == 0.0:
+		return path
+	for i in path.size():
+		path[i] = Vector2(ref.x + World.wrap_dx(path[i].x - ref.x), path[i].y)
+	return path
+
+
+## Stage 1.51: the player has been moved round the world by dx (main.gd): his trail and his own ships go with him.
+func shift_player_side(dx: float) -> void:
+	for i in player_trail.size():
+		player_trail[i] = (player_trail[i] as Vector2) + Vector2(dx, 0.0)
+	for f in fleets:
+		if f.role == "escort":
+			_shift_dict(f, dx)
+			for s in f.ships:
+				_shift_dict(s, dx)
+
+
+func _shift_dict(d: Dictionary, dx: float) -> void:
+	for k in d.keys():
+		var v = d[k]
+		if v is Vector2:
+			d[k] = v + Vector2(dx, 0.0)
+		elif v is PackedVector2Array:
+			var pv: PackedVector2Array = v
+			for i in pv.size(): pv[i] = pv[i] + Vector2(dx, 0.0)
+			d[k] = pv
+		elif v is Array:
+			var a: Array = v
+			for i in a.size():
+				if a[i] is Vector2: a[i] = (a[i] as Vector2) + Vector2(dx, 0.0)
 
 
 func _nearest_open(c: Vector2i) -> Vector2i:
@@ -2026,12 +2091,21 @@ func _nearest_open(c: Vector2i) -> Vector2i:
 
 
 ## A sea route between two ports' roads: A* over the routing grid, then pulled taut where the water is clear.
+## Stage 1.51: whether two ports' berths lie on the same body of water on the routing grid ("sea" in ports.json, from
+## tools/terrain/build_terrain.py). The grid does not wrap at the seam, so ports either side of it are not.
+func same_sea(a: Dictionary, b: Dictionary) -> bool:
+	return not a.has("sea") or not b.has("sea") or int(a.sea) == int(b.sea)
+
+
 func route_path(a_id: String, b_id: String, offshore := false) -> PackedVector2Array:
 	var key := a_id + (">>" if offshore else ">") + b_id
 	if _paths.has(key):
 		return _paths[key]
 	var a := World.port_by_id(a_id)
 	var b := World.port_by_id(b_id)
+	if not same_sea(a, b):
+		_paths[key] = PackedVector2Array()       # (Stage 1.51: across the seam -- no route, and no search for one)
+		return _paths[key]
 	var sa: Vector2 = roads(a)
 	var sb: Vector2 = roads(b)
 	var start := _nearest_open(_cell_of(sa))
@@ -2132,7 +2206,7 @@ func _leg(a: Vector2, b: Vector2, offing: float) -> PackedVector2Array:
 	var pts := PackedVector2Array([a])
 	for c in cells: pts.append(_cell_pos(c.x, c.y))
 	pts.append(b)
-	return _smooth(pts)
+	return _smooth(_unwrap_path(pts, a))
 
 
 var astar_calls := 0
@@ -3433,6 +3507,12 @@ func _in_region(p: Dictionary, region: String) -> bool:
 
 
 ## Stage 1.36: a kind's "lon" band keeps it to its own waters (the Swahili coasters off India, say).
+## Stage 1.51: ...and a "lat" band (the Japanese coasters stay off Guam and Papua, which share their longitudes).
+func _in_lat(p: Dictionary, band: Array) -> bool:
+	var lat := World.latitude(float(p.dock[1]))
+	return lat >= float(band[0]) and lat <= float(band[1])
+
+
 func _in_lon(p: Dictionary, band: Array) -> bool:
 	var lon := World.longitude(float(p.dock[0]))
 	return lon >= float(band[0]) and lon <= float(band[1])
@@ -3445,6 +3525,8 @@ func _african(p: Dictionary) -> String:
 	var lon := World.longitude(float(p.dock[0]))
 	if lon >= 60.0:
 		return "indian"            # (Stage 1.46: all of Asia's waters east of Arabia, China, Korea and Japan included)
+	if lon < -32.0:
+		return "pacific"           # (Stage 1.51: the map wraps -- west of the Azores lie the Americas and the eastern Pacific)
 	if (lat < 30.5 and lon >= 32.0) or (lat < 27.5 and lon >= 25.0):
 		return "indian"
 	if lat < 27.5:

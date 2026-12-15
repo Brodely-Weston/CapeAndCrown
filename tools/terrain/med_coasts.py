@@ -53,8 +53,14 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson"
 
-LON0, LON1, LAT0, LAT1 = -26.0, 212.0, -48.0, 72.0   # Stage 1.50: east across the 180th meridian (lon 180..212 = 180 W..148 W) and south to New Zealand
+LON0, LON1, LAT0, LAT1 = -165.0, 195.0, -48.0, 72.0
+# Stage 1.50: east across the 180th meridian and south to New Zealand. Stage 1.51: THE WHOLE GLOBE, wrapping round: the
+# map runs from the seam at 165 W (LON0, open sea between Samoa and Hawai'i) east all the way round to the same meridian
+# (LON1 = LON0 + 360; lon 180..195 = 180 W..165 W). The terrain grid runs a few cells past LON1 (its width rounds up to
+# whole tiles), so the land there is the land just east of LON0 again (WRAP_PAD); the game wraps every lookup.
 SEAM_AFRICA = 27.0        # Natural Earth everywhere south of this latitude (Stage 1.34)
+SEAM_WEST = -19.5         # ...and everywhere west of this longitude (Stage 1.51: the Azores and the Americas)
+WRAP_PAD = 0.6            # Stage 1.51: land drawn this far past LON1 (= just east of LON0 again), for the grid's last cells
 SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
 SEAM_NORTH = 10.9         # ...and east of this further north
 SEAM_LAT = 46.5
@@ -158,18 +164,21 @@ ISLANDS = {
     'Sado': (138.4, 38.0), 'Hirado': (129.5, 33.3), 'Iki': (129.72, 33.79), 'Goto': (128.83, 32.7),
     'New Guinea': (141.26, -4.86),     # unpeopled on this map
     # Stage 1.47: the North
-    'Iceland': (-18.6, 64.9), 'Greenland': (-24.0, 70.5), 'Novaya Zemlya': (55.0, 71.5), 'Vaygach': (59.5, 70.1),
+    'Iceland': (-18.6, 64.9), 'Greenland': (-45.0, 65.0), 'Baffin Island': (-70.0, 68.0), 'Victoria Island': (-110.0, 70.7), 'Novaya Zemlya': (55.0, 71.5), 'Vaygach': (59.5, 70.1),
     'Kolguyev': (49.0, 69.1), 'Solovetsky': (35.71, 65.08), 'Lofoten': (14.2, 68.2), 'Senja': (17.4, 69.3),
     'Soroya': (22.5, 70.6), 'Mageroya': (25.8, 71.0), 'Hinnoya': (16.0, 68.5), 'Kildin': (34.1, 69.33),
-    # Stage 1.50: Oceania (east of 180 as lon + 360)
+    # Stage 1.50: Oceania (east of 180 as lon + 360 up to 195, the seam; beyond it negative)
     'North Island': (175.5, -39.0), 'South Island': (170.5, -44.0), 'Stewart Island': (167.98, -46.98), 'Tasmania': (146.6, -42.0),
     'Tongatapu': (184.8, -21.18), "Vava'u": (186.0, -18.65), 'Viti Levu': (178.0, -17.8), 'Vanua Levu': (179.2, -16.6),
     'Lakeba': (181.2, -18.2), 'Upolu': (188.25, -13.9), "Savai'i": (187.6, -13.6), 'Tutuila': (189.3, -14.3),
-    "Ra'iatea": (208.57, -16.82), 'Tahiti': (210.55, -17.65), "Hawai'i": (204.5, 19.6), 'Maui': (203.7, 20.8),
-    "O'ahu": (202.0, 21.45), "Kaua'i": (200.5, 22.05), "Moloka'i": (203.0, 21.13), 'Pohnpei': (158.22, 6.88),
+    "Ra'iatea": (-151.43, -16.82), 'Tahiti': (-149.45, -17.65), "Hawai'i": (-155.50, 19.6), 'Maui': (-156.30, 20.8),
+    "O'ahu": (-158.00, 21.45), "Kaua'i": (-159.50, 22.05), "Moloka'i": (-157.00, 21.13), 'Pohnpei': (158.22, 6.88),
     'Kosrae': (162.98, 5.32), 'Guam': (144.78, 13.45), 'Saipan': (145.75, 15.2), 'New Caledonia': (165.5, -21.3),
-    'Espiritu Santo': (166.9, -15.4), 'Guadalcanal': (160.0, -9.6), 'New Britain': (150.5, -5.6), 'Rarotonga': (200.23, -21.23),
-    'Kodiak': (207.5, 57.5), 'Alaska': (205.0, 63.0),
+    'Espiritu Santo': (166.9, -15.4), 'Guadalcanal': (160.0, -9.6), 'New Britain': (150.5, -5.6), 'Rarotonga': (-159.77, -21.23),
+    # Stage 1.51: Melanesia
+    'Kiriwina': (151.05, -8.6), 'Woodlark': (152.8, -9.1), 'Fergusson': (150.6, -9.5), 'Normanby': (151.0, -10.0),
+    'New Georgia': (157.5, -8.25), 'Malaita': (161.0, -9.0), 'Efate': (168.35, -17.65), 'Mare': (167.95, -21.5),
+    'Kodiak': (-152.50, 57.5), 'North America': (-100.0, 45.0), 'South America': (-60.0, -15.0),
 }
 FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
                   'Iceland', 'Greenland', 'Novaya Zemlya', 'North Island', 'South Island', 'Tasmania', 'New Caledonia', 'New Britain',
@@ -183,7 +192,9 @@ EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 
                  # Stage 1.49: Marstrand's island off Bohuslän
                  ('Marstrand', 11.57, 57.887, 0.05),
                  # Stage 1.50: Kosrae, below the 1:50m data's smallest islands
-                 ('Kosrae', 162.97, 5.32, 0.07)]
+                 ('Kosrae', 162.97, 5.32, 0.07),
+                 # Stage 1.51: Dobu and the Amphletts, below the 1:50m data's smallest islands
+                 ('Dobu', 150.87, -9.735, 0.04), ('Amphlett', 150.83, -9.265, 0.035)]
 # (Ternate and Tidore are drawn larger than life, so each town has room on its island, with a strait kept between them)
 
 
@@ -195,8 +206,8 @@ def refresh():
         print('downloading', NE_URL)
         with urllib.request.urlopen(NE_URL) as r:
             gj = json.load(r)
-    region = unary_union([box(SEAM_SOUTH - 0.5, LAT0 - 0.5, LON1 + 0.5, LAT1 + 1.0), box(LON0 - 1.0, LAT0 - 1.0, LON1 + 0.5, SEAM_AFRICA + 0.5),
-                          box(LON0 - 1.0, SEAM_ARCTIC - 0.5, LON1 + 0.5, LAT1 + 1.0)])
+    region = unary_union([box(SEAM_SOUTH - 0.5, LAT0 - 0.5, LON1 + 1.0, LAT1 + 1.0), box(LON0 - 1.0, LAT0 - 1.0, LON1 + 1.0, SEAM_AFRICA + 0.5),
+                          box(LON0 - 1.0, SEAM_ARCTIC - 0.5, LON1 + 1.0, LAT1 + 1.0), box(LON0 - 1.0, LAT0 - 1.0, SEAM_WEST + 0.5, LAT1 + 1.0)])
     out = []
     for f in gj['features']:
         g0 = shape(f['geometry'])
@@ -242,8 +253,9 @@ def main():
     to_ll = lambda x, z: (x / K - 20.0, 36.0 - z / K)
     # the part of the map that Natural Earth draws
     east = unary_union([box(SEAM_SOUTH, LAT0 - 1, LON1 + 1, SEAM_LAT), box(SEAM_NORTH, SEAM_LAT - 0.001, LON1 + 1, LAT1 + 2),
-                        box(LON0 - 2, LAT0 - 2, LON1 + 1, SEAM_AFRICA), box(LON0 - 2, SEAM_ARCTIC, LON1 + 1, LAT1 + 2)])
-    frame = box(LON0 - 1, LAT0 - 1, LON1, LAT1 + 1)
+                        box(LON0 - 2, LAT0 - 2, LON1 + 1, SEAM_AFRICA), box(LON0 - 2, SEAM_ARCTIC, LON1 + 1, LAT1 + 2),
+                        box(LON0 - 2, LAT0 - 2, SEAM_WEST, LAT1 + 2)])
+    frame = box(LON0 - 1, LAT0 - 1, LON1 + WRAP_PAD, LAT1 + 1)
     hand = []
     for p in L['land']:
         if p['name'] in DROP_WEST:

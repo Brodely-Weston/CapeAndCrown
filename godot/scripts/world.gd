@@ -51,6 +51,12 @@ var height_texture: ImageTexture        # RG float: height, coast distance round
 var height_window_rect := Vector4(0, 0, 1, 1)   # what height_texture covers: x, z, width, depth (m)
 const WINDOW_TILES := 16                # height_texture is 16 x 16 tiles (15.4 km) ...
 const WINDOW_SHIFT := 3500.0            # ... rebuilt when the camera is this far from its centre
+# Stage 1.51: the world wraps round. When the terrain spans the whole globe (360 degrees; its last few cells past the
+# seam repeat the first), every lookup takes x modulo wrap_w; the player is moved back by wrap_w on crossing the seam
+# (main.gd _wrap_player), so everything else always stays in [x0, x0 + wrap_w).
+var wrap_w := 0.0                       # metres round the world (0 = the map does not wrap)
+var _wrap_cells := 0                    # ...in 15 m cells
+var _sea_wrap := 0                      # ...in sea-map cells
 var ports: Array = []
 var ships: Dictionary = {}
 var ship_classes: Dictionary = {}   # adventure / cargo / combat / courier (data/ship_classes.json)
@@ -101,24 +107,48 @@ func _load_terrain() -> void:
 		var timg := Image.create_from_data(TILE, b.size() / (TILE * 4), false, Image.FORMAT_RGH, b)
 		timg.convert(Image.FORMAT_RGF)
 		_fine.append_array(timg.get_data().to_float32_array())
+	wrap_w = 0.0
+	_wrap_cells = 0
+	if tw * cell >= 360.0 * DEG - 0.5:
+		wrap_w = 360.0 * DEG
+		_wrap_cells = int(round(wrap_w / cell))
 	height_texture = null
 	update_height_window(Vector2(x0 + tw * cell * 0.5, z0 + th * cell * 0.5), true)
 
 
+## Stage 1.51: x brought into the map's one turn of the globe, [x0, x0 + wrap_w).
+func wrap_x(x: float) -> float:
+	return x0 + fposmod(x - x0, wrap_w) if wrap_w > 0.0 else x
+
+
+## The shortest way east (+) or west (-) from one x to another, round the seam if that is nearer.
+func wrap_dx(dx: float) -> float:
+	return wrapf(dx, -wrap_w * 0.5, wrap_w * 0.5) if wrap_w > 0.0 else dx
+
+
 ## The coarse grid interpolated at coarse coordinates (cx, cz); ch 0 = height, 1 = coast distance.
 func _coarse_at(cx: float, cz: float, ch: int) -> float:
-	var i := clampi(int(cx), 0, _cw - 2)
 	var j := clampi(int(cz), 0, _ch - 2)
-	var tx := cx - i
 	var tz := cz - j
-	var k := (j * _cw + i) * 2 + ch
 	var r := _cw * 2
+	if _wrap_cells > 0:
+		var pc := _wrap_cells / _cs
+		var fi := floorf(cx)
+		var tx0 := cx - fi
+		var i0 := posmod(int(fi), pc)
+		var i1 := (i0 + 1) % pc
+		var k0 := (j * _cw + i0) * 2 + ch
+		var k1 := (j * _cw + i1) * 2 + ch
+		return lerpf(lerpf(_coarse[k0], _coarse[k1], tx0), lerpf(_coarse[k0 + r], _coarse[k1 + r], tx0), tz)
+	var i := clampi(int(cx), 0, _cw - 2)
+	var tx := cx - i
+	var k := (j * _cw + i) * 2 + ch
 	return lerpf(lerpf(_coarse[k], _coarse[k + 2], tx), lerpf(_coarse[k + r], _coarse[k + r + 2], tx), tz)
 
 
 ## One 15 m cell's value (from its fine tile, or interpolated from the coarse grid).
 func _cellv(ix: int, iz: int, ch: int) -> float:
-	ix = clampi(ix, 0, tw - 1)
+	ix = posmod(ix, _wrap_cells) if _wrap_cells > 0 else clampi(ix, 0, tw - 1)
 	iz = clampi(iz, 0, th - 1)
 	var t := _tidx[(iz >> 6) * _tiles_w + (ix >> 6)]
 	if t >= 0:
@@ -142,37 +172,67 @@ func update_height_window(p: Vector2, force := false) -> bool:
 	var t0z := int(floor((p.y - z0) / cell / TILE)) - WINDOW_TILES / 2
 	var img := Image.create_empty(n, n, false, Image.FORMAT_RGF)
 	img.fill(Color(-20.0, -3000.0, 0.0))
-	# the coarse layer for the whole window at once (a block of the coarse grid, resized up _cs times), then the fine
-	# tiles over it
-	var ci0 := t0x * (TILE / _cs)
-	var cj0 := t0z * (TILE / _cs)
-	var cn := WINDOW_TILES * (TILE / _cs) + 1
-	var a0 := clampi(ci0, 0, _cw - 1)
-	var b0 := clampi(cj0, 0, _ch - 1)
-	var a1 := clampi(ci0 + cn, 0, _cw)
-	var b1 := clampi(cj0 + cn, 0, _ch)
-	if a1 - a0 > 1 and b1 - b0 > 1:
-		var block := PackedFloat32Array()
-		for j in range(b0, b1):
-			block.append_array(_coarse.slice((j * _cw + a0) * 2, (j * _cw + a1) * 2))
-		var cimg := Image.create_from_data(a1 - a0, b1 - b0, false, Image.FORMAT_RGF, block.to_byte_array())
-		cimg.resize((a1 - a0) * _cs, (b1 - b0) * _cs, Image.INTERPOLATE_BILINEAR)
-		img.blit_rect(cimg, Rect2i(0, 0, cimg.get_width(), cimg.get_height()), Vector2i((a0 - ci0) * _cs, (b0 - cj0) * _cs))
-	for tz in WINDOW_TILES:
-		for tx in WINDOW_TILES:
-			var gx := t0x + tx
-			var gz := t0z + tz
-			if gx < 0 or gz < 0 or gx >= _tiles_w or gz >= _tiles_h: continue
-			var t := _tidx[gz * _tiles_w + gx]
-			if t < 0: continue
-			var timg := Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGF, _fine.slice(t * TILE_CELLS * 2, (t + 1) * TILE_CELLS * 2).to_byte_array())
-			img.blit_rect(timg, Rect2i(0, 0, TILE, TILE), Vector2i(tx * TILE, tz * TILE))
+	# Stage 1.51: the window's columns may run across the seam -- then it is filled in two runs, each from its own
+	# stretch of the map
+	var c0 := t0x * TILE
+	if _wrap_cells > 0:
+		var s := posmod(c0, _wrap_cells)
+		var first := mini(n, _wrap_cells - s)
+		_fill_window(img, s, 0, first, t0z)
+		if first < n:
+			_fill_window(img, 0, first, n - first, t0z)
+	else:
+		_fill_window(img, c0, 0, n, t0z)
 	height_window_rect = Vector4(x0 + t0x * TILE * cell, z0 + t0z * TILE * cell, n * cell, n * cell)
 	if height_texture == null:
 		height_texture = ImageTexture.create_from_image(img)
 	else:
 		height_texture.update(img)
 	return true
+
+
+## Copy map columns [sc, sc + count) into the window image from column dc on (the window's rows start at tile row t0z):
+## the coarse layer first (a block of the coarse grid, resized up _cs times), then the fine tiles over it.
+func _fill_window(img: Image, sc: int, dc: int, count: int, t0z: int) -> void:
+	var n := img.get_height()
+	var r0 := t0z * TILE                                   # first cell row
+	# coarse: points ci0 .. ci1 cover columns sc .. sc + count
+	var ci0 := floori(float(sc) / _cs)
+	var ci1 := ceili(float(sc + count) / _cs) + 1
+	var cj0 := floori(float(r0) / _cs)
+	var cj1 := ceili(float(r0 + n) / _cs) + 1
+	var a0 := clampi(ci0, 0, _cw - 1)
+	var a1 := clampi(ci1, 0, _cw)
+	var b0 := clampi(cj0, 0, _ch - 1)
+	var b1 := clampi(cj1, 0, _ch)
+	if a1 - a0 > 1 and b1 - b0 > 1:
+		var block := PackedFloat32Array()
+		for j in range(b0, b1):
+			block.append_array(_coarse.slice((j * _cw + a0) * 2, (j * _cw + a1) * 2))
+		var cimg := Image.create_from_data(a1 - a0, b1 - b0, false, Image.FORMAT_RGF, block.to_byte_array())
+		cimg.resize((a1 - a0) * _cs, (b1 - b0) * _cs, Image.INTERPOLATE_BILINEAR)
+		# resized pixel (u, v) is cell (a0 * _cs + u, b0 * _cs + v); blit where that meets the window's columns and rows
+		var lo := maxi(sc, a0 * _cs)
+		var hi := mini(sc + count, a1 * _cs)
+		var lr := maxi(r0, b0 * _cs)
+		var hr := mini(r0 + n, b1 * _cs)
+		if hi > lo and hr > lr:
+			img.blit_rect(cimg, Rect2i(lo - a0 * _cs, lr - b0 * _cs, hi - lo, hr - lr), Vector2i(dc + lo - sc, lr - r0))
+	# fine tiles
+	var gx0 := sc >> 6
+	var gx1 := (sc + count - 1) >> 6
+	for tz in WINDOW_TILES:
+		var gz := t0z + tz
+		if gz < 0 or gz >= _tiles_h: continue
+		for gx in range(gx0, gx1 + 1):
+			if gx < 0 or gx >= _tiles_w: continue
+			var t := _tidx[gz * _tiles_w + gx]
+			if t < 0: continue
+			var col0 := maxi(gx * TILE, sc)
+			var col1 := mini(gx * TILE + TILE, sc + count)
+			if col1 <= col0: continue
+			var timg := Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGF, _fine.slice(t * TILE_CELLS * 2, (t + 1) * TILE_CELLS * 2).to_byte_array())
+			img.blit_rect(timg, Rect2i(col0 - gx * TILE, 0, col1 - col0, TILE), Vector2i(dc + col0 - sc, tz * TILE))
 
 
 ## Stage 1.44: a data file written in parts (tools/terrain/parts.py), joined in order: the names come from its JSON.
@@ -200,6 +260,7 @@ func _load_sea() -> void:
 		var ch := Image.create_from_data(sea_w, sea_h, false, Image.FORMAT_RH, bytes.slice(c * n, (c + 1) * n))
 		ch.convert(Image.FORMAT_RF)
 		_sea.append(ch.get_data().to_float32_array())
+	_sea_wrap = int(round(wrap_w / sea_cell)) if wrap_w > 0.0 else 0
 	var img := Image.create_from_data(sea_w, sea_h, false, Image.FORMAT_RGBAH, read_parts(meta.get("tex_files", ["sea_tex.dat"])))
 	sea_texture = ImageTexture.create_from_image(img)
 	_wave_dir.clear()
@@ -216,15 +277,22 @@ func sea_rect() -> Vector4:
 func _sea_sample(c: int, x: float, z: float, outside: float) -> float:
 	var fx := (x - sea_x0) / sea_cell
 	var fz := (z - sea_z0) / sea_cell
-	if fx < 0.0 or fz < 0.0 or fx >= sea_w - 1 or fz >= sea_h - 1:
+	if _sea_wrap > 0:
+		fx = fposmod(fx, _sea_wrap)
+		if fz < 0.0 or fz >= sea_h - 1:
+			return outside
+	elif fx < 0.0 or fz < 0.0 or fx >= sea_w - 1 or fz >= sea_h - 1:
 		return outside
 	var ix := int(fx)
 	var iz := int(fz)
 	var tx := fx - ix
 	var tz := fz - iz
 	var i := iz * sea_w + ix
+	var i1 := i + 1
+	if _sea_wrap > 0 and ix + 1 >= _sea_wrap:
+		i1 = iz * sea_w                 # (Stage 1.51: round the seam)
 	var a: PackedFloat32Array = _sea[c]
-	return lerpf(lerpf(a[i], a[i + 1], tx), lerpf(a[i + sea_w], a[i + sea_w + 1], tx), tz)
+	return lerpf(lerpf(a[i], a[i1], tx), lerpf(a[i + sea_w], a[i1 + sea_w], tx), tz)
 
 
 ## Which way the swell runs here (x, y: unit vector, x east, z south) and how exposed the water is (z: 0 .. ~1.1).
@@ -255,13 +323,17 @@ func terrain_rect() -> Vector4:
 func _sample(ch: int, x: float, z: float, outside: float) -> float:
 	var fx := (x - x0) / cell
 	var fz := (z - z0) / cell
-	if fx < 0.0 or fz < 0.0 or fx >= tw - 1 or fz >= th - 1:
+	if _wrap_cells > 0:
+		fx = fposmod(fx, _wrap_cells)
+		if fz < 0.0 or fz >= th - 1:
+			return outside
+	elif fx < 0.0 or fz < 0.0 or fx >= tw - 1 or fz >= th - 1:
 		return outside
 	var ix := int(fx)
 	var iz := int(fz)
 	var tx := fx - ix
 	var tz := fz - iz
-	if (ix & 63) != 63 and (iz & 63) != 63:
+	if (ix & 63) != 63 and (iz & 63) != 63 and (_wrap_cells == 0 or ix < _wrap_cells - 1):
 		# all four cells in one tile (63 times in 64): one lookup
 		var t := _tidx[(iz >> 6) * _tiles_w + (ix >> 6)]
 		if t < 0:
@@ -367,7 +439,7 @@ func wave_height(x: float, z: float, t: float = -1.0) -> float:
 ## NE trade winds dominate south-west of Madeira.
 func wind_at(x: float, z: float) -> Vector2:
 	var lat := 36.0 - z / DEG
-	var lon := x / DEG - 20.0
+	var lon := longitude(x)
 	var drift := wind_base + sin(time * 0.011) * 0.9 + sin(time * 0.0037 + 2.0) * 0.6
 	var dir := drift
 	var strength := 0.9 + 0.2 * sin(time * 0.02 + 1.0) + storm * 0.5
@@ -450,7 +522,8 @@ func climate(lon: float, lat: float) -> Vector2:
 	var horn := smoothstep(40.5, 42.0, lon) * smoothstep(1.0, 3.0, lat) * (1.0 - smoothstep(11.0, 12.5, lat)) * (1.0 - smoothstep(52.0, 54.0, lon))
 	var namib := (1.0 - smoothstep(16.0, 19.0, lon)) * smoothstep(-30.0, -28.0, lat) * (1.0 - smoothstep(-18.0, -16.0, lat))
 	var desert := clampf(maxf(maxf(sahara, arabia), maxf(horn, namib)), 0.0, 1.0)
-	return Vector2(clampf(maxf(maxf(med, sahel), maxf(savanna, karoo)) + desert, 0.0, 1.0), desert)
+	var ow := smoothstep(-32.0, -28.0, lon)          # Stage 1.51: the Old World's climates only (not the Americas)
+	return Vector2(clampf(maxf(maxf(med, sahel), maxf(savanna, karoo)) + desert, 0.0, 1.0), desert) * ow
 
 
 func dir_doldrums() -> float:
@@ -467,7 +540,7 @@ static func compass_name(deg: float) -> String:
 
 
 func longitude(x: float) -> float:
-	return x / DEG - 20.0
+	return wrap_x(x) / DEG - 20.0
 
 
 func latitude(z: float) -> float:

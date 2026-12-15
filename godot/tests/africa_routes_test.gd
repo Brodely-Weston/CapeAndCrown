@@ -12,7 +12,7 @@ func _initialize() -> void:
 	var bad: Array = []
 	var n := 0
 	for p in W.ports:
-		if M._african(p) == "":
+		if M._african(p) == "" or M._african(p) == "pacific":      # (Stage 1.51: the Americas and the eastern Pacific are not Africa)
 			continue
 		n += 1
 		var path: PackedVector2Array = M.route_path("lisbon", p.id, false)

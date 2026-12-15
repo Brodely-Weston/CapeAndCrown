@@ -6652,6 +6652,8 @@
    "lacquerware"
   ],
   "demand": {
+   "kelp": 1.35,
+   "hawks": 1.4,
    "silk": 1.5,
    "porcelain": 1.4,
    "cotton": 1.35,
@@ -6686,6 +6688,7 @@
    "timber"
   ],
   "demand": {
+   "kelp": 1.4,
    "rice": 1.3,
    "silk": 1.25,
    "cotton": 1.3
@@ -8389,7 +8392,7 @@
   "id": "opoa",
   "name": "Opoa",
   "nation": "Society Islands",
-  "lon": 208.58,
+  "lon": -151.42,
   "lat": -16.86,
   "blurb": "Ra'iatea's sacred shore and the great marae Taputapuatea, where voyagers from all eastern Polynesia come to the god 'Oro.",
   "sells": [
@@ -8411,7 +8414,7 @@
   "id": "papara",
   "name": "Papara",
   "nation": "Society Islands",
-  "lon": 210.46,
+  "lon": -149.54,
   "lat": -17.76,
   "blurb": "The Teva chiefs' district on Tahiti's south coast, under the island's high peaks.",
   "sells": [
@@ -8433,7 +8436,7 @@
   "id": "waipio",
   "name": "Waipi'o",
   "nation": "Hawaii",
-  "lon": 204.43,
+  "lon": -155.57,
   "lat": 20.13,
   "blurb": "The royal valley on Hawai'i's windward coast, between cliffs a thousand feet high, where the young 'Umi has taken the rule.",
   "sells": [
@@ -8456,7 +8459,7 @@
   "id": "kailua",
   "name": "Kailua",
   "nation": "Hawaii",
-  "lon": 204.0,
+  "lon": -156.0,
   "lat": 19.64,
   "blurb": "The sheltered Kona coast in the lee of Hualalai, its fishponds and royal surf.",
   "sells": [
@@ -8479,7 +8482,7 @@
   "id": "lahaina",
   "name": "Lahaina",
   "nation": "Maui",
-  "lon": 203.32,
+  "lon": -156.68,
   "lat": 20.87,
   "blurb": "Pi'ilani's royal seat on Maui's sunny lee shore, with its breadfruit groves and taro patches.",
   "sells": [
@@ -8501,7 +8504,7 @@
   "id": "waikiki",
   "name": "Waikiki",
   "nation": "Oahu",
-  "lon": 202.17,
+  "lon": -157.83,
   "lat": 21.27,
   "blurb": "The O'ahu chiefs' court among coconut groves and fishponds by the surf.",
   "sells": [
@@ -8693,6 +8696,352 @@
   "ships": [
    "rowboat",
    "lakatoi"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "kiriwina",
+  "name": "Kiriwina",
+  "nation": "Kiriwina",
+  "lon": 151.04,
+  "lat": -8.45,
+  "blurb": "The largest of the Trobriand Islands, rich in yams, whose Tabalu chiefs of Omarakana hold the highest rank in the kula ring; the great canoes set out from its lagoon for Dobu.",
+  "sells": [
+   "shellmoney"
+  ],
+  "demand": {
+   "pots": 1.45,
+   "pounamu": 1.4,
+   "tortoiseshell": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "masawa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "muyuw",
+  "name": "Muyuw",
+  "nation": "Kiriwina",
+  "lon": 152.72,
+  "lat": -9.11,
+  "blurb": "Woodlark Island, where the kula canoes' hulls are hewn and the axe stone is quarried.",
+  "sells": [
+   "timber",
+   "pounamu"
+  ],
+  "demand": {
+   "shellmoney": 1.35,
+   "pots": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "masawa"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "dobu",
+  "name": "Dobu",
+  "nation": "Dobu",
+  "lon": 150.87,
+  "lat": -9.77,
+  "blurb": "The small, feared island under the volcano at the Dawson Strait, a hub of the kula ring: necklaces come in from the south, armshells from the Trobriands.",
+  "sells": [
+   "shellmoney",
+   "sago"
+  ],
+  "demand": {
+   "pots": 1.4,
+   "pounamu": 1.35,
+   "tortoiseshell": 1.3,
+   "timber": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "masawa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "amphlett",
+  "name": "Amphlett",
+  "nation": "Dobu",
+  "lon": 150.83,
+  "lat": -9.29,
+  "blurb": "The steep little Amphlett islands, whose women's thin clay pots go round the whole ring.",
+  "sells": [
+   "pots"
+  ],
+  "demand": {
+   "sago": 1.45,
+   "fish": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "masawa"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "roviana",
+  "name": "Roviana",
+  "nation": "New Georgia",
+  "lon": 157.3,
+  "lat": -8.33,
+  "blurb": "The lagoon of New Georgia, home of the tomoko, the inlaid plank-built war canoe, and of its headhunting chiefs.",
+  "sells": [
+   "tortoiseshell"
+  ],
+  "demand": {
+   "shellmoney": 1.5,
+   "pots": 1.3,
+   "pearls": 1.35,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tomoko"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "langalanga",
+  "name": "Langalanga",
+  "nation": "Malaita",
+  "lon": 160.8,
+  "lat": -9.02,
+  "blurb": "The lagoon on Malaita's west coast where shell money is made, red, white and black discs strung by the fathom.",
+  "sells": [
+   "shellmoney"
+  ],
+  "demand": {
+   "tortoiseshell": 1.4,
+   "feathers": 1.4,
+   "pearls": 1.3,
+   "fish": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "tomoko"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "mele",
+  "name": "Mele",
+  "nation": "Efate",
+  "lon": 168.27,
+  "lat": -17.69,
+  "blurb": "The bay of Efate, seat of the island's paramount chiefs, among gardens of yams, taro and kava.",
+  "sells": [
+   "kava",
+   "tapa"
+  ],
+  "demand": {
+   "shellmoney": 1.4,
+   "pots": 1.35,
+   "tortoiseshell": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "proa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "hienghene",
+  "name": "Hienghene",
+  "nation": "Kanak",
+  "lon": 164.95,
+  "lat": -20.68,
+  "blurb": "A Kanak chiefdom of New Caledonia's north-east coast, its great houses with tall carved spires among the coconut palms; greenstone ceremonial axes.",
+  "sells": [
+   "pounamu"
+  ],
+  "demand": {
+   "shellmoney": 1.45,
+   "kava": 1.3,
+   "feathers": 1.35,
+   "tapa": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "mare",
+  "name": "Mare",
+  "nation": "Kanak",
+  "lon": 167.88,
+  "lat": -21.55,
+  "blurb": "The southernmost of the Loyalty Islands, raised coral, whose people sail to New Caledonia and know the Tongans.",
+  "sells": [
+   "fish",
+   "timber"
+  ],
+  "demand": {
+   "pounamu": 1.35,
+   "tapa": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "kaminokuni",
+  "name": "Kaminokuni",
+  "nation": "Kakizaki",
+  "lon": 140.09,
+  "lat": 41.79,
+  "blurb": "The Kakizaki's fort of Katsuyama-date on its hill above the harbour, the Japanese foothold in Ezo since the Ainu rising of 1457: rice, sake and iron out, salmon, kelp and furs in.",
+  "sells": [
+   "lacquerware",
+   "swords"
+  ],
+  "demand": {
+   "kelp": 1.5,
+   "hawks": 1.5,
+   "furs": 1.4,
+   "fish": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "kobaya",
+   "kenminsen"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "yoichi",
+  "name": "Yoichi",
+  "nation": "Ainu",
+  "lon": 140.78,
+  "lat": 43.21,
+  "blurb": "An Ainu village at a river mouth on the Sea of Japan, its people known for their boats and trading voyages.",
+  "sells": [
+   "fish",
+   "kelp"
+  ],
+  "demand": {
+   "rice": 1.5,
+   "iron": 1.45,
+   "lacquerware": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "itaomachip"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "ishikari",
+  "name": "Ishikari",
+  "nation": "Ainu",
+  "lon": 141.33,
+  "lat": 43.24,
+  "blurb": "The mouth of the great Ishikari river, whose autumn salmon run feeds the villages far up the valley.",
+  "sells": [
+   "fish",
+   "furs"
+  ],
+  "demand": {
+   "rice": 1.5,
+   "iron": 1.4,
+   "lacquerware": 1.35,
+   "swords": 1.3,
+   "cotton": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "itaomachip"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "soya",
+  "name": "Soya",
+  "nation": "Ainu",
+  "lon": 141.96,
+  "lat": 45.48,
+  "blurb": "The northern cape, where the Ainu cross to Sakhalin and the trade from the Amur comes south.",
+  "sells": [
+   "fish",
+   "kelp"
+  ],
+  "demand": {
+   "rice": 1.45,
+   "iron": 1.4,
+   "silk": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "itaomachip"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "akkeshi",
+  "name": "Akkeshi",
+  "nation": "Ainu",
+  "lon": 144.85,
+  "lat": 43.01,
+  "blurb": "A bay on the Pacific coast of the east, for sea-otter and seal pelts, and eagles from the cliffs.",
+  "sells": [
+   "furs",
+   "hawks"
+  ],
+  "demand": {
+   "rice": 1.5,
+   "iron": 1.4,
+   "lacquerware": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "itaomachip"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "shiranushi",
+  "name": "Shiranushi",
+  "nation": "Ainu",
+  "lon": 141.95,
+  "lat": 46.05,
+  "blurb": "The southern tip of Sakhalin, where Sakhalin Ainu bring Chinese silk and beads by way of the Amur.",
+  "sells": [
+   "silk",
+   "furs"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "rice": 1.4,
+   "lacquerware": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "itaomachip"
   ],
   "big": false,
   "kind": "village"

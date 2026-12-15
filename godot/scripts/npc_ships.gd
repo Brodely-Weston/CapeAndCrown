@@ -47,6 +47,11 @@ const FLAGS := {
 	"Oahu": preload("res://assets/textures/flags/oahu.png"), "Maori": preload("res://assets/textures/flags/maori.png"),
 	"Pohnpei": preload("res://assets/textures/flags/pohnpei.png"), "Kosrae": preload("res://assets/textures/flags/kosrae.png"),
 	"Chamorro": preload("res://assets/textures/flags/chamorro.png"), "Motu": preload("res://assets/textures/flags/motu.png"),
+	# Stage 1.51: Melanesia and the Ainu (stand-ins), and the Kakizaki's crest
+	"Kiriwina": preload("res://assets/textures/flags/kiriwina.png"), "Dobu": preload("res://assets/textures/flags/dobu.png"),
+	"New Georgia": preload("res://assets/textures/flags/new_georgia.png"), "Malaita": preload("res://assets/textures/flags/malaita.png"),
+	"Efate": preload("res://assets/textures/flags/efate.png"), "Kanak": preload("res://assets/textures/flags/kanak.png"),
+	"Ainu": preload("res://assets/textures/flags/ainu.png"), "Kakizaki": preload("res://assets/textures/flags/kakizaki.png"),
 	# the Mediterranean (Stage 1.32)
 	"Venice": preload("res://assets/textures/flags/venice.png"),
 	"Genoa": preload("res://assets/textures/flags/genoa.png"),

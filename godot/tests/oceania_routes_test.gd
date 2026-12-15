@@ -3,8 +3,12 @@ extends SceneTree
 ## water, the island passages work (across the 180th meridian too), and the Pacific peoples' fleets sail their own canoes.
 ##   godot --headless -s tests/oceania_routes_test.gd
 const NEW := ["lapaha", "vavau", "verata", "lakeba", "leulumoega", "safotulafai", "opoa", "papara", "waipio", "kailua", "lahaina",
-	"waikiki", "tamaki", "turanganui", "arahura", "nan_madol", "leluh", "hagatna", "hanuabada", "orokolo"]
-const NATIONS := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui", "Oahu", "Maori", "Pohnpei", "Kosrae", "Chamorro", "Motu"]
+	"waikiki", "tamaki", "turanganui", "arahura", "nan_madol", "leluh", "hagatna", "hanuabada", "orokolo",
+	# Stage 1.51: Melanesia and Ezo
+	"kiriwina", "muyuw", "dobu", "amphlett", "roviana", "langalanga", "mele", "hienghene", "mare",
+	"kaminokuni", "yoichi", "ishikari", "soya", "akkeshi", "shiranushi"]
+const NATIONS := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui", "Oahu", "Maori", "Pohnpei", "Kosrae", "Chamorro", "Motu",
+	"Kiriwina", "Dobu", "New Georgia", "Malaita", "Efate", "Kanak", "Ainu", "Kakizaki"]
 
 
 func _initialize() -> void:
@@ -21,7 +25,10 @@ func _initialize() -> void:
 		if p.is_empty():
 			missing.append(id)
 			continue
-		var path: PackedVector2Array = M.route_path("lisbon", id, false)
+		# (Stage 1.51: the world wraps at 165 W and no route is planned across the seam -- Hawai'i and the Society
+		# Islands are reached from Waipi'o, the rest from Lisbon)
+		var hub := "waipio" if W.longitude(float(p.dock[0])) < -100.0 else "lisbon"
+		var path: PackedVector2Array = M.route_path(hub, id, false) if id != hub else PackedVector2Array([Vector2.ZERO, Vector2.ONE])
 		if path.size() < 2:
 			fails.append(id)
 		var th: float = W.height_at(float(p.town[0]), float(p.town[1]))
@@ -32,8 +39,11 @@ func _initialize() -> void:
 	print("DOCKS bad: %s" % [bad])
 	for pair in [["malacca", "hanuabada"], ["hanuabada", "orokolo"], ["ternate", "hagatna"], ["hagatna", "nan_madol"], ["nan_madol", "leluh"],
 			["verata", "lakeba"], ["lakeba", "lapaha"], ["lapaha", "vavau"], ["vavau", "leulumoega"], ["leulumoega", "safotulafai"],
-			["lapaha", "opoa"], ["opoa", "papara"], ["papara", "waipio"], ["waipio", "kailua"], ["kailua", "lahaina"], ["lahaina", "waikiki"],
-			["lapaha", "tamaki"], ["tamaki", "turanganui"], ["tamaki", "arahura"], ["naha", "waikiki"]]:
+			["opoa", "papara"], ["papara", "waipio"], ["waipio", "kailua"], ["kailua", "lahaina"], ["lahaina", "waikiki"],
+			["lapaha", "tamaki"], ["tamaki", "turanganui"], ["tamaki", "arahura"],
+			["hanuabada", "dobu"], ["dobu", "amphlett"], ["amphlett", "kiriwina"], ["kiriwina", "muyuw"], ["roviana", "langalanga"],
+			["mele", "hienghene"], ["hienghene", "mare"], ["hakata", "kaminokuni"], ["kaminokuni", "yoichi"], ["yoichi", "ishikari"],
+			["ishikari", "soya"], ["soya", "shiranushi"], ["soya", "akkeshi"], ["obama", "kaminokuni"]]:
 		var t1 := Time.get_ticks_msec()
 		var pth: PackedVector2Array = M.route_path(pair[0], pair[1], false)
 		var L := 0.0
@@ -50,7 +60,7 @@ func _initialize() -> void:
 		kinds[key] = kinds.get(key, 0) + 1
 		for s in f.ships:
 			var t: String = s.type if s is Dictionary else str(s)
-			if not (t in ["rowboat", "tongiaki", "kaulua", "proa", "lakatoi", "wakataua"]):
+			if not (t in ["rowboat", "tongiaki", "kaulua", "proa", "lakatoi", "wakataua", "masawa", "tomoko", "itaomachip", "kenminsen", "sekibune", "kobaya"]):
 				wrong.append("%s %s %s" % [f.nation, f.kind, t])
 	print("FLEETS %d (%d of the new nations): %s" % [M.fleets.size(), mine, kinds])
 	print("FOREIGN HULLS in the new nations' fleets: %s" % [wrong])

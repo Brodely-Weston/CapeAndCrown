@@ -41,7 +41,8 @@ vec2 climate(float lon, float lat) {
 	float horn = smoothstep(40.5, 42.0, lon) * smoothstep(1.0, 3.0, lat) * (1.0 - smoothstep(11.0, 12.5, lat)) * (1.0 - smoothstep(52.0, 54.0, lon));
 	float namib = (1.0 - smoothstep(16.0, 19.0, lon)) * smoothstep(-30.0, -28.0, lat) * (1.0 - smoothstep(-18.0, -16.0, lat));
 	float desert = clamp(max(max(sahara, arabia), max(horn, namib)), 0.0, 1.0);
-	return vec2(clamp(max(max(med, sahel), max(savanna, karoo)) + desert, 0.0, 1.0), desert);
+	float ow = smoothstep(-32.0, -28.0, lon);       // Stage 1.51: the Old World's climates only (not the Americas)
+	return vec2(clamp(max(max(med, sahel), max(savanna, karoo)) + desert, 0.0, 1.0), desert) * ow;
 }
 
 void fragment() {
@@ -52,9 +53,9 @@ void fragment() {
 	float n2 = texture(tex_noise, p / 95.0).r;
 	float n3 = texture(tex_noise, p / 23.0).r;
 	// greener in the north, semi-arid toward Morocco, desert, savanna and tropics in Africa (Stage 1.34: 750 m to the
-	// degree -- this still used the old 300)
-	float lat = 36.0 - wpos.z / 750.0;
-	float lon = wpos.x / 750.0 - 20.0;
+	// degree -- this still used the old 300; Stage 1.51: 1500 since Stage 1.44, as World.DEG -- it had been left at 750)
+	float lat = 36.0 - wpos.z / 1500.0;
+	float lon = wpos.x / 1500.0 - 20.0;
 	vec2 cl = climate(lon, lat);
 	float dryness = clamp(cl.x + dryness_bias, 0.0, 1.0);
 

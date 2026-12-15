@@ -116,6 +116,11 @@ const SCENARIOS := [
 	["tamaki", "Tamaki", "tamaki", "wakataua", "The pa of the Tamaki isthmus, Aotearoa. A waka taua."],
 	["hagatna", "Hagatna", "hagatna", "proa", "The Chamorros of Guam. A flying proa."],
 	["hanuabada", "Hanuabada", "hanuabada", "lakatoi", "The Motu and the hiri. A lakatoi."],
+	# Stage 1.51: Melanesia and Ezo
+	["kiriwina", "Kiriwina", "kiriwina", "masawa", "The Trobriands and the kula ring. A masawa."],
+	["roviana", "Roviana", "roviana", "tomoko", "The war canoes of New Georgia. A tomoko."],
+	["kaminokuni", "Kaminokuni", "kaminokuni", "kobaya", "The Kakizaki's post in Ezo. A kobaya."],
+	["ishikari", "Ishikari", "ishikari", "itaomachip", "An Ainu salmon river. An itaomachip."],
 ]
 
 

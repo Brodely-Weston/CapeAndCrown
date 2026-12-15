@@ -817,6 +817,31 @@ tools/            content generators (Blender model script, terrain builder)
     Fijian masi, Samoan siapo, the Society Islands' red feather girdle, Hawaiian feather-cloak colours, Maori
     kowhaiwhai, Pohnpei's basalt walls, the Chamorro latte stone, the lakatoi's sails), for telling canoes apart.
     Scenarios: Lapaha (tongiaki), Waipi'o (kaulua), Tamaki (waka taua), Hagatna (proa), Hanuabada (lakatoi).
+  - **1.51 — The world wraps; Melanesia and Ezo** (`tools/data/melanesia_ports.py`, `tools/data/ainu_ports.py`). **The map
+    is now the whole globe and wraps round**: it runs from a seam at 165°W (open sea between Samoa and Hawai'i) east all
+    the way round to the same meridian. Sail across the seam and you come in at the other edge with nothing on screen
+    changing: every lookup (heights, coasts, the sea map, currents, winds, the routing grid) wraps, and the player, his
+    escorts and prizes, the terrain round him, the camera and the clouds are moved round the world together
+    (`World.wrap_x`, `main.gd _wrap_player`). The terrain builder blends the first few cells into the run past the seam
+    so the ground runs on smoothly. The Americas, Greenland and the Canadian Arctic are on the map now, unpeopled (their
+    peoples come in later stages); Hawai'i and the Society Islands are on the western side of the seam (as ordinary west
+    longitudes), Tonga, Samoa and Fiji on the eastern. Merchants plan no routes across the seam (none sailed across it in
+    1502), so the Tongan voyaging canoes no longer go to Ra'iatea. The Americas get no Old-World climate (the terrain
+    shader and `World.climate`), and the terrain shader's latitude, left at the old scale since Stage 1.44, is fixed.
+    **Melanesia**: the kula ring of the Massim -- **Kiriwina** (the Trobriands' Tabalu chiefs) and **Muyuw** (Woodlark),
+    **Dobu** and the **Amphletts** -- with kula expeditions of **masawa** canoes; the Solomons' **Roviana** (New
+    Georgia, the **tomoko** war canoe, paddled, no sail) and **Langalanga** (Malaita's shell money); **Mele** on Efate;
+    the Kanak of **Hienghene** and **Mare**. **Ezo**: the Ainu villages **Yoichi**, **Ishikari**, **Soya**, **Akkeshi**
+    and **Shiranushi** on Sakhalin, with the Ainu **itaomachip** (sewn plank sides, a mat sail), and the Kakizaki's
+    Japanese post at **Kaminokuni** (Katsuyama-date). New goods: **shell valuables**, **kelp** (wanted in Obama and
+    Kyoto), **hawks & eagle feathers**; pounamu becomes **greenstone** (New Caledonia's jade axes and Woodlark's axe stone
+    too). New trades: kula expeditions, tomoko, Kanak double canoes, Ainu boats; the Japanese coasters now call at
+    Kaminokuni and the Ainu villages, and keep to Japanese latitudes (they had been free to sail for Guam and Papua,
+    which share Japan's longitudes -- a "lat" band on a merchant kind). **Flags**: the Kakizaki's real crest, the Takeda
+    split diamond in a ring; STAND-INS for the rest (Kiriwina's lagim scrolls, Dobu's volcano, Roviana's inlaid black,
+    Malaita's shell money, Efate's mats, the Kanak roof spire, Ainu attush embroidery). Scenarios: Kiriwina (masawa),
+    Roviana (tomoko), Kaminokuni (kobaya), Ishikari (itaomachip). Windmills now stand only in European towns (East Asia had
+    been given them too).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

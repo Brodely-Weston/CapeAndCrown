@@ -85,11 +85,17 @@ const RYUKYU := {"houses": ["House_China_A", "House_Japan_A", "House_China_A"], 
 const POLYNESIA := {"houses": ["House_Fale_A", "House_Fale_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.86), Color(0.9, 0.86, 0.8)], "landmark": "Marae"}
 const HAWAII := {"houses": ["House_Hale_A", "House_Hale_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.86), Color(0.9, 0.86, 0.8)], "landmark": "Marae"}
 const MICRONESIA := {"houses": ["House_Hale_A", "House_Fale_B", "House_Hale_B"], "tints": [Color(0.95, 0.92, 0.88), Color(0.9, 0.86, 0.8)], "landmark": ""}
-const PACIFIC := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui", "Oahu", "Maori", "Pohnpei", "Kosrae", "Chamorro", "Motu"]
+const PACIFIC := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui", "Oahu", "Maori", "Pohnpei", "Kosrae", "Chamorro", "Motu",
+	"Kiriwina", "Dobu", "New Georgia", "Malaita", "Efate", "Kanak", "Ainu"]
 const STYLE_AFRICA := {
 	"Tonga": POLYNESIA, "Fiji": POLYNESIA, "Samoa": POLYNESIA, "Society Islands": POLYNESIA, "Hawaii": HAWAII, "Maui": HAWAII, "Oahu": HAWAII,
 	"Maori": {"houses": ["House_Hale_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.88, 0.82)], "landmark": ""},
 	"Pohnpei": MICRONESIA, "Kosrae": MICRONESIA, "Chamorro": MICRONESIA, "Motu": MICRONESIA,
+	# Stage 1.51: Melanesia's thatched houses (Efate and the Kanak with a marae-like dancing ground); the Ainu's chise of
+	# reed thatch; the Kakizaki's Japanese post
+	"Kiriwina": MICRONESIA, "Dobu": MICRONESIA, "New Georgia": MICRONESIA, "Malaita": MICRONESIA, "Efate": POLYNESIA, "Kanak": HAWAII,
+	"Ainu": {"houses": ["House_Hale_B", "House_Hale_A"], "tints": [Color(0.95, 0.92, 0.86), Color(0.88, 0.84, 0.78)], "landmark": ""},
+	"Kakizaki": JAPAN,
 	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
 	"Bengal": SWAHILI, "Maldives": SWAHILI,
 	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,
@@ -425,7 +431,8 @@ func _build_port(p: Dictionary) -> void:
 		# windmills on high ground behind the town
 		var mills := 0
 		# Stage 1.36: no European windmills south of 30 N (Africa, Arabia, the Gulf, India)
-		for t in (40 if World.latitude(shore.y) > 30.0 else 0):
+		# (Stage 1.51: nor in East Asia, Ezo or the Pacific -- windmills were Europe's)
+		for t in (40 if World.latitude(shore.y) > 30.0 and not STYLE_AFRICA.has(p.nation) else 0):
 			if mills >= (3 if big else (1 if village else 2)):
 				break
 			var c := origin - out * rng.randf_range(radius * 0.8, radius * 1.6) + side * rng.randf_range(-radius, radius)
