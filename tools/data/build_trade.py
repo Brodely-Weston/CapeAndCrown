@@ -108,12 +108,15 @@ GOODS = {
     # --- Oceania (Stage 1.50): the island peoples' valuables and their exchange voyages
     "tapa": ("Tapa & Fine Mats", 70, "🟫", "specialty", "Bark cloth beaten from the paper mulberry and painted, and the finely plaited mats of Samoa and Tonga: the wealth that changes hands at every Polynesian wedding and funeral."),
     "feathers": ("Red Feathers", 180, "🪶", "specialty", "The scarlet feathers of Fiji's parrots and Hawai'i's honeycreepers, and Papua's birds of paradise: the colour of the gods and of chiefs' cloaks."),
-    "pounamu": ("Greenstone", 220, "🟩", "specialty", "Pounamu from the rivers of the South Island's west coast, the Maori's hardest adzes and heirlooms; New Caledonia's jade ceremonial axes; Woodlark's axe stone (Stage 1.51)."),
+    "pounamu": ("Greenstone", 220, "🟩", "specialty", "Pounamu from the rivers of the South Island's west coast, the Maori's hardest adzes and heirlooms; New Caledonia's jade ceremonial axes; Woodlark's axe stone (Stage 1.51); Mesoamerica's jade (Stage 1.52)."),
     "sago": ("Sago", 25, "🍚", "specialty", "Sago starch from the palm swamps of the Gulf of Papua, packed in leaf bundles: the food the Motu sail west for."),
     "pots": ("Clay Pots", 40, "🏺", "specialty", "The Motu women's uro cooking pots and Fiji's pottery, carried by the canoe-load to islands with no clay of their own."),
     "kava": ("Kava", 90, "🌿", "specialty", "The root of the pepper plant, pounded and drunk at every chiefly ceremony from Fiji and Tonga to Pohnpei's sakau."),
     # Stage 1.51: Melanesia and Ezo
-    "shellmoney": ("Shell Valuables", 150, "🐚", "specialty", "Kula necklaces of red spondylus and armshells of white cone shell, and Malaita's strings of shell-disc money: what a Melanesian chief's wealth is counted in."),
+    "shellmoney": ("Shell Valuables", 150, "🐚", "specialty", "Kula necklaces of red spondylus and armshells of white cone shell, Malaita's strings of shell-disc money, the Chumash's olivella beads, the North-West Coast's dentalium, and the Andes' mullu -- the red spondylus the Inca offered to their gods."),
+    # Stage 1.52: the Americas' Pacific coast
+    "cacao": ("Cacao", 140, "🫘", "specialty", "Cacao beans from Xoconochco and the hot coasts: drunk frothed with chili by Mesoamerica's lords, and its small change in the markets."),
+    "cochineal": ("Cochineal", 200, "🟥", "specialty", "The dried scale insects of Oaxaca's cactus gardens, the finest crimson dye in the world."),
     "kelp": ("Kelp", 45, "🌿", "specialty", "Ezo's konbu, dried in bundles: carried south to Obama and Tsuruga and on to Kyoto's kitchens."),
     "hawks": ("Hawks & Eagle Feathers", 170, "🦅", "specialty", "Hawks for the falconers of Japan, and the black-and-white tail feathers of Ezo's sea eagles that fletch a samurai's arrows."),
     "tortoiseshell": ("Tortoiseshell", 160, "🐢", "specialty", "Hawksbill turtle shell of the Marianas and the islands, for combs and ornaments -- and in China and Japan for the finest inlay."),
@@ -745,6 +748,33 @@ PORTS = {
         "Dried salmon and deer and bear skins."),
     "soya": (["fish", "kelp"], {"rice": 1.45, "iron": 1.4, "silk": 1.2}, [], "Fish and kelp; the way to Sakhalin."),
     "akkeshi": (["furs", "hawks"], {"rice": 1.5, "iron": 1.4, "lacquerware": 1.35}, [], "Sea-otter pelts and eagle feathers."),
+    # ---------------------------------------------------------------- eastern Polynesia (Stage 1.52)
+    "avarua": (["tapa"], {"pearls": 1.4, "feathers": 1.4, "tortoiseshell": 1.3}, [], "Tapa and mats; red feathers from Ra'iatea and the south."),
+    "anaa": (["pearls"], {"tapa": 1.4, "timber": 1.45, "feathers": 1.35, "kava": 1.3}, [], "Pearl shell of the lagoons; canoe timber from the high islands."),
+    "taiohae": (["tortoiseshell"], {"pearls": 1.4, "feathers": 1.45, "tapa": 1.3}, [], "Turtle shell and sandalwood scent; feathers and pearl shell for ornaments."),
+    "atuona": (["tapa", "fish"], {"pearls": 1.35, "tortoiseshell": 1.3}, [], "Tapa and fish."),
+    "rikitea": (["pearls"], {"timber": 1.6, "tapa": 1.35, "feathers": 1.3, "kava": 1.25}, [], "Pearl shell; the island has felled its own trees and needs timber."),
+    "anakena": (["fish"], {"timber": 1.7, "tapa": 1.4, "pearls": 1.35, "feathers": 1.3}, [], "Fish -- and a hunger for wood on a treeless island."),
+    # ---------------------------------------------------------------- the north-west coast and California (Stage 1.52)
+    "skidegate": (["furs", "timber"], {"shellmoney": 1.45, "copper": 1.5, "pounamu": 1.3, "fish": 1.2}, [], "Sea-otter furs and red cedar; copper and dentalium shell in return."),
+    "ozette": (["fish", "furs"], {"shellmoney": 1.4, "copper": 1.4, "timber": 1.3}, [], "Whale oil and halibut; furs."),
+    "syuxtun": (["shellmoney"], {"furs": 1.4, "pounamu": 1.35, "copper": 1.3, "fish": 1.2}, [], "Olivella-shell bead money; acorns and fish."),
+    "limuw": (["shellmoney", "fish"], {"timber": 1.35, "furs": 1.25}, [], "The bead drillers' island."),
+    # ---------------------------------------------------------------- Mesoamerica and the Isthmus (Stage 1.52)
+    "tehuantepec": (["cochineal", "cotton"], {"cacao": 1.45, "feathers": 1.4, "pounamu": 1.35, "salt": 1.3}, [], "Cochineal and cotton cloth; salt from the lagoons."),
+    "xoconochco": (["cacao", "feathers"], {"cochineal": 1.4, "cotton": 1.35, "pounamu": 1.3, "salt": 1.3}, [], "Cacao, quetzal plumes and jaguar skins -- the Aztecs' tribute."),
+    "nata": (["gold"], {"cochineal": 1.3, "cacao": 1.35, "shellmoney": 1.35, "cotton": 1.3, "salt": 1.25}, [], "Gold ornaments of the Cueva smiths; maize."),
+    "terarequi": (["pearls", "fish"], {"gold": 1.3, "cotton": 1.3, "salt": 1.25}, [], "The Pearl Islands' pearls."),
+    # ---------------------------------------------------------------- Ecuador and Tawantinsuyu (Stage 1.52)
+    "jocay": (["shellmoney", "timber"], {"copper": 1.45, "silver": 1.4, "cotton": 1.3, "gold": 1.3}, [], "Spondylus and balsa logs; Andean copper and cloth in return."),
+    "salango": (["shellmoney", "fish"], {"copper": 1.4, "cotton": 1.3}, [], "The spondylus divers' shrine."),
+    "puna": (["timber", "fish"], {"shellmoney": 1.3, "copper": 1.35, "cotton": 1.3}, [], "Balsa logs from the Guayas and fish."),
+    "tumbes": (["cotton", "fish"], {"shellmoney": 1.5, "timber": 1.35, "gold": 1.25}, [], "Cotton cloth and fish; the Inca's gateway for spondylus."),
+    "chanchan": (["gold", "silver"], {"shellmoney": 1.5, "cotton": 1.3, "timber": 1.3}, [], "The Chimu goldsmiths' work, now made for the Inca."),
+    "pachacamac": (["silver", "cotton"], {"shellmoney": 1.6, "feathers": 1.4, "pearls": 1.35, "gold": 1.3, "timber": 1.3}, [], "Offerings for the oracle; cloth of the coast."),
+    "chincha": (["copper", "fish"], {"shellmoney": 1.55, "timber": 1.4, "cotton": 1.3, "gold": 1.25}, [], "Highland copper and dried fish; spondylus from the north."),
+    "arica": (["fish", "silver"], {"cotton": 1.35, "timber": 1.4, "shellmoney": 1.3}, [], "Fish and guano; highland silver comes down to the sea."),
+    "coquimbo": (["copper"], {"cotton": 1.35, "timber": 1.35, "shellmoney": 1.3}, [], "Copper from the mines."),
     "shiranushi": (["silk", "furs"], {"iron": 1.5, "rice": 1.4, "lacquerware": 1.35}, [], "Chinese silk and beads from the Amur."),
 }
 

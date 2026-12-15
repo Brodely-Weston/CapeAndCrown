@@ -52,6 +52,14 @@ const FLAGS := {
 	"New Georgia": preload("res://assets/textures/flags/new_georgia.png"), "Malaita": preload("res://assets/textures/flags/malaita.png"),
 	"Efate": preload("res://assets/textures/flags/efate.png"), "Kanak": preload("res://assets/textures/flags/kanak.png"),
 	"Ainu": preload("res://assets/textures/flags/ainu.png"), "Kakizaki": preload("res://assets/textures/flags/kakizaki.png"),
+	# Stage 1.52: the eastern Pacific (all stand-ins)
+	"Rarotonga": preload("res://assets/textures/flags/rarotonga.png"), "Marquesas": preload("res://assets/textures/flags/marquesas.png"),
+	"Tuamotu": preload("res://assets/textures/flags/tuamotu.png"), "Mangareva": preload("res://assets/textures/flags/mangareva.png"),
+	"Rapa Nui": preload("res://assets/textures/flags/rapa_nui.png"), "Haida": preload("res://assets/textures/flags/haida.png"),
+	"Makah": preload("res://assets/textures/flags/makah.png"), "Chumash": preload("res://assets/textures/flags/chumash.png"),
+	"Zapotec": preload("res://assets/textures/flags/zapotec.png"), "Aztec": preload("res://assets/textures/flags/aztec.png"),
+	"Cueva": preload("res://assets/textures/flags/cueva.png"), "Manteno": preload("res://assets/textures/flags/manteno.png"),
+	"Inca": preload("res://assets/textures/flags/inca.png"),
 	# the Mediterranean (Stage 1.32)
 	"Venice": preload("res://assets/textures/flags/venice.png"),
 	"Genoa": preload("res://assets/textures/flags/genoa.png"),

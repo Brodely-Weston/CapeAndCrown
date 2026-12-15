@@ -86,7 +86,10 @@ const POLYNESIA := {"houses": ["House_Fale_A", "House_Fale_B", "House_Hale_A"], 
 const HAWAII := {"houses": ["House_Hale_A", "House_Hale_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.86), Color(0.9, 0.86, 0.8)], "landmark": "Marae"}
 const MICRONESIA := {"houses": ["House_Hale_A", "House_Fale_B", "House_Hale_B"], "tints": [Color(0.95, 0.92, 0.88), Color(0.9, 0.86, 0.8)], "landmark": ""}
 const PACIFIC := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui", "Oahu", "Maori", "Pohnpei", "Kosrae", "Chamorro", "Motu",
-	"Kiriwina", "Dobu", "New Georgia", "Malaita", "Efate", "Kanak", "Ainu"]
+	"Kiriwina", "Dobu", "New Georgia", "Malaita", "Efate", "Kanak", "Ainu",
+	"Rarotonga", "Marquesas", "Tuamotu", "Mangareva", "Rapa Nui", "Haida", "Makah", "Chumash", "Zapotec", "Aztec", "Cueva", "Manteno", "Inca"]
+const MESOAMERICA := {"houses": ["House_Flat_A", "House_Hale_A", "House_Flat_A"], "tints": [Color(1, 0.95, 0.86), Color(0.95, 0.88, 0.76), Color(1, 0.98, 0.92)], "landmark": "Pyramid_Step"}
+const ANDES := {"houses": ["House_Flat_A", "House_Flat_A", "House_Flat_A"], "tints": [Color(0.86, 0.74, 0.58), Color(0.8, 0.68, 0.52), Color(0.9, 0.8, 0.64)], "landmark": "Pyramid_Step"}
 const STYLE_AFRICA := {
 	"Tonga": POLYNESIA, "Fiji": POLYNESIA, "Samoa": POLYNESIA, "Society Islands": POLYNESIA, "Hawaii": HAWAII, "Maui": HAWAII, "Oahu": HAWAII,
 	"Maori": {"houses": ["House_Hale_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.88, 0.82)], "landmark": ""},
@@ -96,6 +99,14 @@ const STYLE_AFRICA := {
 	"Kiriwina": MICRONESIA, "Dobu": MICRONESIA, "New Georgia": MICRONESIA, "Malaita": MICRONESIA, "Efate": POLYNESIA, "Kanak": HAWAII,
 	"Ainu": {"houses": ["House_Hale_B", "House_Hale_A"], "tints": [Color(0.95, 0.92, 0.86), Color(0.88, 0.84, 0.78)], "landmark": ""},
 	"Kakizaki": JAPAN,
+	# Stage 1.52: eastern Polynesia (Rapa Nui's ahu as its marae); the North-West Coast's plank houses and poles; the Chumash
+	# and the Isthmus's round thatched houses; adobe towns round a stepped temple platform in Mesoamerica and the Andes
+	"Rarotonga": POLYNESIA, "Marquesas": POLYNESIA, "Tuamotu": HAWAII, "Mangareva": HAWAII, "Rapa Nui": HAWAII,
+	"Haida": {"houses": ["House_Plank_A", "House_Plank_B", "House_Plank_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.88, 0.84)], "landmark": "Totem_Pole"},
+	"Makah": {"houses": ["House_Plank_A", "House_Plank_B"], "tints": [Color(1, 1, 1), Color(0.92, 0.88, 0.84)], "landmark": ""},
+	"Chumash": {"houses": ["House_Dome_A", "House_Dome_B", "House_Dome_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.9, 0.82)], "landmark": ""},
+	"Cueva": {"houses": ["House_Dome_A", "House_Dome_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.9, 0.82)], "landmark": ""},
+	"Zapotec": MESOAMERICA, "Aztec": MESOAMERICA, "Manteno": ANDES, "Inca": ANDES,
 	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
 	"Bengal": SWAHILI, "Maldives": SWAHILI,
 	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,

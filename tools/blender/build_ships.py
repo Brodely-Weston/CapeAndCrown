@@ -654,6 +654,36 @@ SPECS = {
         guns=dict(), steering='sweep', tiller=1.6,
         crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0)],
         props=[('barrel', 0.7, 0.0), ('sacks', 0.3, 0.0), ('coil', 0.45, 0.0)]),
+    # ---- Stage 1.52: the Pacific coast of the Americas
+    'balsa': dict(  # the sailing balsa raft of the Manteno and Chincha traders: an odd number of balsa logs lashed side by
+                    # side under a cane deck with a hut, a cotton square sail on a bipod-like mast, steered by dagger
+                    # boards (guaras) lifted and lowered; drawn here as seven logs
+        L=14.0, B=0.75, D=0.45, FB=0.6, bulwark=0.05, bow_rise=0.2, stern_rise=0.15, stern_w=0.3, tmax=0.5,
+        hulls=dict(offs=[-2.4, -1.6, -0.8, 0.8, 1.6, 2.4], scale=1.0, beams=6, platform=0.7), aft=[], fore=[],
+        band=(0.80, 0.70, 0.52), upper=(0.82, 0.72, 0.55), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.58, h=8.5, r0=0.14, rake=0.02, course=6.0, drop=5.6)],
+        guns=dict(), steering='sweep', tiller=2.0,
+        crew=[('lookout', 0.88, 0.0, None, 0), ('haul', 0.58, 0.0, None, 0)],
+        props=[('sacks', 0.35, 1.2), ('barrel', 0.3, -1.2), ('crate', 0.75, 0.9), ('sacks', 0.25, 0.0)]),
+    'tomol': dict(  # the Chumash tomol: planks of redwood driftwood sewn together and sealed with tar, no sail, paddled by
+                    # a crew of three or four -- out to the islands and back
+        L=8.0, B=1.3, D=0.6, FB=0.75, bulwark=0.15, bow_rise=0.6, stern_rise=0.55, stern_w=0.2, tmax=0.5, sewn=True,
+        aft=[], fore=[], oars=dict(n=3, t0=0.25, t1=0.75), band=(0.20, 0.13, 0.10), upper=(0.55, 0.18, 0.12),
+        sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.4,
+        crew=[('lookout', 0.85, 0.0, None, 0)], props=[('sacks', 0.5, 0.0)]),
+    'tluu': dict(  # the Haida tluu: a great cedar dugout, its sides spread with steam, a tall carved and painted prow,
+                   # paddled; the Haida's canoes were traded the length of the coast
+        L=16.0, B=2.0, D=0.8, FB=0.95, bulwark=0.2, bow_rise=1.4, stern_rise=0.9, stern_w=0.14, tmax=0.5, stem_posts=1.2,
+        aft=[], fore=[], oars=dict(n=9, t0=0.18, t1=0.82), band=(0.12, 0.10, 0.09), upper=(0.62, 0.14, 0.10),
+        paint=(0.10, 0.09, 0.08), sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.8,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('coil', 0.45, 0.0)]),
+    'acalli': dict(  # the acalli: the great dugout canoe of the Mesoamerican and Isthmian coasts, paddled, with an awning
+                     # amidships for the merchant and his goods
+        L=14.0, B=2.0, D=0.7, FB=0.85, bulwark=0.15, bow_rise=0.4, stern_rise=0.35, stern_w=0.3, tmax=0.5,
+        aft=[], fore=[], oars=dict(n=8, t0=0.15, t1=0.85), band=(0.36, 0.24, 0.15), upper=(0.50, 0.36, 0.22),
+        sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.7,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)],
+        props=[('sacks', 0.45, 0.0), ('crate', 0.55, 0.0), ('sacks', 0.62, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

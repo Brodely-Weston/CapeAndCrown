@@ -523,7 +523,10 @@ func climate(lon: float, lat: float) -> Vector2:
 	var namib := (1.0 - smoothstep(16.0, 19.0, lon)) * smoothstep(-30.0, -28.0, lat) * (1.0 - smoothstep(-18.0, -16.0, lat))
 	var desert := clampf(maxf(maxf(sahara, arabia), maxf(horn, namib)), 0.0, 1.0)
 	var ow := smoothstep(-32.0, -28.0, lon)          # Stage 1.51: the Old World's climates only (not the Americas)
-	return Vector2(clampf(maxf(maxf(med, sahel), maxf(savanna, karoo)) + desert, 0.0, 1.0), desert) * ow
+	# Stage 1.52: the coastal desert of Peru and northern Chile
+	var peru := smoothstep(-82.5, -80.5, lon) * (1.0 - smoothstep(-70.5, -68.5, lon)) * smoothstep(-31.0, -28.5, lat) * (1.0 - smoothstep(-5.0, -3.0, lat))
+	var old := Vector2(clampf(maxf(maxf(med, sahel), maxf(savanna, karoo)) + desert, 0.0, 1.0), desert) * ow
+	return Vector2(maxf(old.x, peru), maxf(old.y, peru))
 
 
 func dir_doldrums() -> float:

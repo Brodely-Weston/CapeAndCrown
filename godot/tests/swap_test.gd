@@ -2,6 +2,8 @@ extends SceneTree
 ## Stage 1.24b: swap from the barca to each other hull at the port screen, cast off and sail before the wind for a
 ## minute: every hull must gather way, and her crew must be her own full complement.
 ##   godot --headless -s tests/swap_test.gd
+## Stage 1.52: every hull's model stays loaded once used (some 100 MB each with its textures), so the whole fleet in one
+## run passes 6 GB; SWAP_PART=k/n (e.g. 0/3, 1/3, 2/3) tests every n-th hull from the k-th.
 func _initialize() -> void:
 	await process_frame
 	var G = root.get_node("Game")
@@ -12,8 +14,12 @@ func _initialize() -> void:
 	for i in 10: await process_frame
 	var m = current_scene
 	var open_sea := Vector2(17250.0, -14250.0)       # the open North Sea
+	var part := OS.get_environment("SWAP_PART").split("/") if OS.has_environment("SWAP_PART") else PackedStringArray(["0", "1"])
+	var idx := -1
 	for id in W.ships:
 		if id.begins_with("_"): continue
+		idx += 1
+		if idx % int(part[1]) != int(part[0]): continue
 		m.port_screen._select(id)
 		var s = m.ship
 		var crew_ok: bool = s.crew_count == int(W.ships[id].crew_max) and not s.undermanned

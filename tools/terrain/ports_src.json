@@ -9045,5 +9045,536 @@
   ],
   "big": false,
   "kind": "village"
+ },
+ {
+  "id": "avarua",
+  "name": "Avarua",
+  "nation": "Rarotonga",
+  "lon": -159.78,
+  "lat": -21.2,
+  "blurb": "Rarotonga's north shore, under the island's jagged green peaks, where the ariki's road runs round the island.",
+  "sells": [
+   "tapa"
+  ],
+  "demand": {
+   "pearls": 1.4,
+   "feathers": 1.4,
+   "tortoiseshell": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "anaa",
+  "name": "Anaa",
+  "nation": "Tuamotu",
+  "lon": -145.5,
+  "lat": -17.35,
+  "blurb": "The strongest of the Tuamotu atolls, its warriors feared across the Low Islands; pearl shell from the lagoons.",
+  "sells": [
+   "pearls"
+  ],
+  "demand": {
+   "tapa": 1.4,
+   "timber": 1.45,
+   "feathers": 1.35,
+   "kava": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "taiohae",
+  "name": "Taiohae",
+  "nation": "Marquesas",
+  "lon": -140.1,
+  "lat": -8.92,
+  "blurb": "A deep bay on Nuku Hiva, its valleys walled by cliffs, each valley's tribe at war with the next.",
+  "sells": [
+   "tortoiseshell"
+  ],
+  "demand": {
+   "pearls": 1.4,
+   "feathers": 1.45,
+   "tapa": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "atuona",
+  "name": "Atuona",
+  "nation": "Marquesas",
+  "lon": -139.03,
+  "lat": -9.8,
+  "blurb": "A valley of Hiva Oa under Mount Temetiu, its stone platforms carved with tiki.",
+  "sells": [
+   "tapa",
+   "fish"
+  ],
+  "demand": {
+   "pearls": 1.35,
+   "tortoiseshell": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "rikitea",
+  "name": "Rikitea",
+  "nation": "Mangareva",
+  "lon": -134.97,
+  "lat": -23.12,
+  "blurb": "The chief village of Mangareva, in a lagoon rich in pearl shell, its hills cleared of their old forests.",
+  "sells": [
+   "pearls"
+  ],
+  "demand": {
+   "timber": 1.6,
+   "tapa": 1.35,
+   "feathers": 1.3,
+   "kava": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "anakena",
+  "name": "Anakena",
+  "nation": "Rapa Nui",
+  "lon": -109.32,
+  "lat": -27.08,
+  "blurb": "The white beach where Hotu Matu'a landed and the Miru kings live, under a row of moai facing inland.",
+  "sells": [
+   "fish"
+  ],
+  "demand": {
+   "timber": 1.7,
+   "tapa": 1.4,
+   "pearls": 1.35,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "proa"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "skidegate",
+  "name": "Skidegate",
+  "nation": "Haida",
+  "lon": -131.97,
+  "lat": 53.27,
+  "blurb": "A Haida town of great cedar-plank houses and carved poles, on the inlet between the islands of Haida Gwaii.",
+  "sells": [
+   "furs",
+   "timber"
+  ],
+  "demand": {
+   "shellmoney": 1.45,
+   "copper": 1.5,
+   "pounamu": 1.3,
+   "fish": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "tluu"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "ozette",
+  "name": "Ozette",
+  "nation": "Makah",
+  "lon": -124.71,
+  "lat": 48.16,
+  "blurb": "The Makah whaling village at the cape, its long houses of cedar on the beach behind the reefs.",
+  "sells": [
+   "fish",
+   "furs"
+  ],
+  "demand": {
+   "shellmoney": 1.4,
+   "copper": 1.4,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tluu"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "syuxtun",
+  "name": "Syuxtun",
+  "nation": "Chumash",
+  "lon": -119.7,
+  "lat": 34.41,
+  "blurb": "A Chumash town on the Santa Barbara channel, its domed houses of tule on the shore and tomols on the beach.",
+  "sells": [
+   "shellmoney"
+  ],
+  "demand": {
+   "furs": 1.4,
+   "pounamu": 1.35,
+   "copper": 1.3,
+   "fish": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "tomol"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "limuw",
+  "name": "Limuw",
+  "nation": "Chumash",
+  "lon": -119.72,
+  "lat": 34.03,
+  "blurb": "Santa Cruz Island, where the Chumash drill the olivella-shell beads that are money along the whole coast.",
+  "sells": [
+   "shellmoney",
+   "fish"
+  ],
+  "demand": {
+   "timber": 1.35,
+   "furs": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tomol"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "tehuantepec",
+  "name": "Tehuantepec",
+  "nation": "Zapotec",
+  "lon": -95.19,
+  "lat": 16.16,
+  "blurb": "The Zapotec kingdom on the isthmus, its king Cosijoeza holding the fortress of Guiengola against the Aztecs.",
+  "sells": [
+   "cochineal",
+   "cotton"
+  ],
+  "demand": {
+   "cacao": 1.45,
+   "feathers": 1.4,
+   "pounamu": 1.35,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "xoconochco",
+  "name": "Xoconochco",
+  "nation": "Aztec",
+  "lon": -92.39,
+  "lat": 14.66,
+  "blurb": "The cacao coast, newly conquered by the Aztecs: cacao, quetzal plumes and jaguar skins go up to Tenochtitlan.",
+  "sells": [
+   "cacao",
+   "feathers"
+  ],
+  "demand": {
+   "cochineal": 1.4,
+   "cotton": 1.35,
+   "pounamu": 1.3,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "nata",
+  "name": "Nata",
+  "nation": "Cueva",
+  "lon": -80.46,
+  "lat": 8.17,
+  "blurb": "A Cueva chiefdom on the bay of Parita, rich in maize fields and in the gold of the hills.",
+  "sells": [
+   "gold"
+  ],
+  "demand": {
+   "cochineal": 1.3,
+   "cacao": 1.35,
+   "shellmoney": 1.35,
+   "cotton": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "terarequi",
+  "name": "Terarequi",
+  "nation": "Cueva",
+  "lon": -78.96,
+  "lat": 8.41,
+  "blurb": "The Pearl Islands' chief island, whose cacique's divers bring up the finest pearls of the coast.",
+  "sells": [
+   "pearls",
+   "fish"
+  ],
+  "demand": {
+   "gold": 1.3,
+   "cotton": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "jocay",
+  "name": "Jocay",
+  "nation": "Manteno",
+  "lon": -80.72,
+  "lat": -0.94,
+  "blurb": "The Manteno lords' town on its bay, among stone seats carved for chiefs; balsa rafts for the spondylus trade.",
+  "sells": [
+   "shellmoney",
+   "timber"
+  ],
+  "demand": {
+   "copper": 1.45,
+   "silver": 1.4,
+   "cotton": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "salango",
+  "name": "Salango",
+  "nation": "Manteno",
+  "lon": -80.83,
+  "lat": -1.59,
+  "blurb": "A Manteno shrine and port, where the divers go down for the red spondylus shell.",
+  "sells": [
+   "shellmoney",
+   "fish"
+  ],
+  "demand": {
+   "copper": 1.4,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "puna",
+  "name": "Puna",
+  "nation": "Manteno",
+  "lon": -80.17,
+  "lat": -2.73,
+  "blurb": "The island at the mouth of the Guayas, its lords enemies of Tumbes across the gulf; balsa logs from the river.",
+  "sells": [
+   "timber",
+   "fish"
+  ],
+  "demand": {
+   "shellmoney": 1.3,
+   "copper": 1.35,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "tumbes",
+  "name": "Tumbes",
+  "nation": "Inca",
+  "lon": -80.49,
+  "lat": -3.53,
+  "blurb": "The Inca's northernmost port, with a fortress, a temple of the Sun and a house of the chosen women.",
+  "sells": [
+   "cotton",
+   "fish"
+  ],
+  "demand": {
+   "shellmoney": 1.5,
+   "timber": 1.35,
+   "gold": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "chanchan",
+  "name": "Chan Chan",
+  "nation": "Inca",
+  "lon": -79.08,
+  "lat": -8.12,
+  "blurb": "The vast adobe city of the Chimu kings, conquered by the Inca a generation ago; its smiths now work for Cuzco.",
+  "sells": [
+   "gold",
+   "silver"
+  ],
+  "demand": {
+   "shellmoney": 1.5,
+   "cotton": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "pachacamac",
+  "name": "Pachacamac",
+  "nation": "Inca",
+  "lon": -76.91,
+  "lat": -12.27,
+  "blurb": "The oracle of the creator god on its pyramids above the sea, to which pilgrims come from the whole empire.",
+  "sells": [
+   "silver",
+   "cotton"
+  ],
+  "demand": {
+   "shellmoney": 1.6,
+   "feathers": 1.4,
+   "pearls": 1.35,
+   "gold": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "chincha",
+  "name": "Chincha",
+  "nation": "Inca",
+  "lon": -76.21,
+  "lat": -13.44,
+  "blurb": "The rich valley whose lord's merchants sail north for spondylus and trade up into the highlands to Cuzco.",
+  "sells": [
+   "copper",
+   "fish"
+  ],
+  "demand": {
+   "shellmoney": 1.55,
+   "timber": 1.4,
+   "cotton": 1.3,
+   "gold": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "arica",
+  "name": "Arica",
+  "nation": "Inca",
+  "lon": -70.34,
+  "lat": -18.48,
+  "blurb": "A fishing town under its headland, at the foot of the road up to Lake Titicaca.",
+  "sells": [
+   "fish",
+   "silver"
+  ],
+  "demand": {
+   "cotton": 1.35,
+   "timber": 1.4,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "coquimbo",
+  "name": "Coquimbo",
+  "nation": "Inca",
+  "lon": -71.34,
+  "lat": -29.95,
+  "blurb": "A bay of the empire's far south, where copper comes down from the mines of the hills.",
+  "sells": [
+   "copper"
+  ],
+  "demand": {
+   "cotton": 1.35,
+   "timber": 1.35,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village"
  }
 ]

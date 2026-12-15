@@ -1128,8 +1128,115 @@ def melanesia_ainu():
     save('kakizaki.png', a, w, h)
 
 
+def east_pacific():
+    """Stage 1.52: STAND-INS for eastern Polynesia and the Americas' Pacific coast -- none of these peoples flew flags
+    (the Inca 'rainbow flag' is modern) -- from each one's own art."""
+    w, h = 512, 320
+    BLACK = np.array([0.08, 0.06, 0.05]); RED = np.array([0.72, 0.12, 0.08]); CREAM = np.array([0.92, 0.88, 0.78])
+    OCHRE = np.array([0.80, 0.58, 0.22]); GOLDC = np.array([0.95, 0.75, 0.2]); SEA = np.array([0.10, 0.42, 0.58])
+    TURQ = np.array([0.20, 0.65, 0.62]); GREEN = np.array([0.15, 0.48, 0.30]); NAVY = np.array([0.08, 0.14, 0.30])
+    # Rarotonga: a staff god's notched outline, black on red-brown tapa
+    a, xx, yy = canvas(w, h); a[:] = np.array([0.62, 0.32, 0.18])
+    a[box(xx, yy, w / 2 - 14, 30, w / 2 + 14, 290)] = BLACK
+    for k in range(6): a[box(xx, yy, w / 2 - 40, 50 + k * 40, w / 2 + 40, 62 + k * 40)] = BLACK
+    a[ell(xx, yy, w / 2, 40, 34, 26)] = BLACK
+    save('rarotonga.png', a, w, h)
+    # the Marquesas: tattoo bands, black on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    for y0 in (40, 140, 240):
+        a[box(xx, yy, 0, y0, w, y0 + 40)] = BLACK
+        for k in range(16):
+            x = k * 32
+            a[poly(xx, yy, [(x, y0 + 40), (x + 16, y0 + 58), (x + 32, y0 + 40)])] = BLACK
+    save('marquesas.png', a, w, h)
+    # the Tuamotu: an atoll's white ring round its lagoon
+    a, xx, yy = canvas(w, h); a[:] = NAVY
+    a[ell(xx, yy, w / 2, h / 2, 140, 100) & ~ell(xx, yy, w / 2, h / 2, 110, 74)] = CREAM
+    a[ell(xx, yy, w / 2, h / 2, 110, 74)] = TURQ
+    save('tuamotu.png', a, w, h)
+    # Mangareva: the pearl shell, white disc and gold lip on blue
+    a, xx, yy = canvas(w, h); a[:] = SEA
+    a[ell(xx, yy, w / 2, h / 2, 100, 100)] = GOLDC
+    a[ell(xx, yy, w / 2, h / 2, 86, 86)] = CREAM
+    save('mangareva.png', a, w, h)
+    # Rapa Nui: a moai on its ahu, black on ochre
+    a, xx, yy = canvas(w, h); a[:] = OCHRE
+    a[box(xx, yy, 120, 260, 392, 290)] = BLACK
+    a[poly(xx, yy, [(216, 260), (206, 120), (222, 70), (290, 70), (306, 120), (296, 260)])] = BLACK
+    a[box(xx, yy, 214, 62, 298, 80)] = RED
+    save('rapa_nui.png', a, w, h)
+    # the Haida: formline ovoids, red and black on white
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    for cx, col in ((150, BLACK), (362, BLACK)):
+        a[ell(xx, yy, cx, h / 2, 100, 70)] = col
+        a[ell(xx, yy, cx, h / 2, 70, 44)] = CREAM
+        a[ell(xx, yy, cx, h / 2, 46, 26)] = RED
+    save('haida.png', a, w, h)
+    # the Makah: a whale's flukes, white on the sea
+    a, xx, yy = canvas(w, h); a[:] = SEA
+    a[poly(xx, yy, [(w / 2, 250), (w / 2 - 10, 160), (w / 2 - 120, 90), (w / 2 - 20, 120), (w / 2, 140),
+                    (w / 2 + 20, 120), (w / 2 + 120, 90), (w / 2 + 10, 160)])] = CREAM
+    save('makah.png', a, w, h)
+    # the Chumash: a sun from the painted caves, red and black rings on white
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    for r, col in ((110, RED), (90, CREAM), (70, BLACK), (52, CREAM), (36, RED)):
+        a[ell(xx, yy, w / 2, h / 2, r, r)] = col
+    for k in range(12):
+        ang = k * math.pi / 6
+        a[ell(xx, yy, w / 2 + math.cos(ang) * 135, h / 2 + math.sin(ang) * 135, 9, 9)] = BLACK
+    save('chumash.png', a, w, h)
+    # the Zapotec: the step-fret of Mitla's walls, white on red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    for k in range(8):
+        x = k * 64
+        a[box(xx, yy, x + 8, 120, x + 20, 200)] = CREAM
+        a[box(xx, yy, x + 8, 120, x + 52, 132)] = CREAM
+        a[box(xx, yy, x + 40, 132, x + 52, 176)] = CREAM
+        a[box(xx, yy, x + 28, 164, x + 52, 176)] = CREAM
+    save('zapotec.png', a, w, h)
+    # the Aztecs: a feather standard's quetzal green round a turquoise and gold disc
+    a, xx, yy = canvas(w, h); a[:] = GREEN
+    a[ell(xx, yy, w / 2, h / 2, 96, 96)] = GOLDC
+    a[ell(xx, yy, w / 2, h / 2, 74, 74)] = TURQ
+    a[ell(xx, yy, w / 2, h / 2, 30, 30)] = GOLDC
+    for k in range(10):
+        ang = k * math.pi / 5
+        a[ell(xx, yy, w / 2 + math.cos(ang) * 52, h / 2 + math.sin(ang) * 52, 8, 8)] = CREAM
+    save('aztec.png', a, w, h)
+    # the Cueva: a hammered gold plaque, gold on red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    a[ell(xx, yy, w / 2, h / 2, 90, 90)] = GOLDC
+    for r in (70, 46, 22):
+        a[ell(xx, yy, w / 2, h / 2, r, r) & ~ell(xx, yy, w / 2, h / 2, r - 8, r - 8)] = RED
+    for x in (60, w - 60):
+        a[poly(xx, yy, [(x, 60), (x + 26, h / 2), (x, h - 60), (x - 26, h / 2)])] = GOLDC
+    save('cueva.png', a, w, h)
+    # the Manteno: the spondylus shell, red on white
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    a[ell(xx, yy, w / 2, h / 2 + 10, 90, 80)] = RED
+    for k in range(9):
+        ang = math.pi * (0.1 + 0.8 * k / 8)
+        a[poly(xx, yy, [(w / 2 + math.cos(ang) * 70, h / 2 + 10 - math.sin(ang) * 62), (w / 2 + math.cos(ang) * 120, h / 2 + 10 - math.sin(ang) * 110),
+                        (w / 2 + math.cos(ang + 0.08) * 80, h / 2 + 10 - math.sin(ang + 0.08) * 70)])] = RED
+    a[box(xx, yy, w / 2 - 50, h / 2 + 80, w / 2 + 50, h / 2 + 92)] = RED
+    save('manteno.png', a, w, h)
+    # the Inca: the Sapa Inca's red fringe (mascaypacha) under a gold sun
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    a[ell(xx, yy, w / 2, 120, 60, 60)] = GOLDC
+    for k in range(16):
+        ang = k * math.pi / 8
+        a[ell(xx, yy, w / 2 + math.cos(ang) * 80, 120 + math.sin(ang) * 80, 10, 10)] = GOLDC
+    for k in range(13):
+        x = w / 2 - 120 + k * 20
+        a[box(xx, yy, x, 220, x + 12, 290)] = RED
+    a[box(xx, yy, w / 2 - 130, 210, w / 2 + 130, 222)] = BLACK
+    save('inca.png', a, w, h)
+
+
+
 east_europe()
 nordic()
 norway()
 oceania()
 melanesia_ainu()
+east_pacific()

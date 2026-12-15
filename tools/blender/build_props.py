@@ -806,6 +806,60 @@ def marae(M, name='Marae'):
     p.mb.cyl((0, 8.0, 2.5), (0, 8.0, 7.5), 0.22, 0.18, p.m('BoardRed'), 8)                   # a carved post (ti'i) on the top step
     return p.build(name)
 
+# ======================================================================= the Americas' Pacific coast (Stage 1.52)
+def plank_house(M, name='House_Plank', w=12.0, d=15.0):
+    """A North-West Coast house of split cedar planks: a low gabled roof of planks on massive posts and beams, the
+    gable end facing the beach painted with a crest, an oval door."""
+    p = Prop(M, NAMES_N); H = 3.2
+    p.mb.box((0, 0, H / 2), (w, d, H), p.m('Timber'), uv_scale=3)
+    roof(p, 0, 0, H, w, d, 1.6, 0.6, p.m('Timber'), p.m('Timber'), 'y')
+    for sx in (-1, 1): p.mb.cyl((sx * w * 0.32, -d / 2 - 0.7, H + 1.55), (sx * w * 0.32, d / 2 + 0.7, H + 1.55), 0.3, 0.3, p.m('Timber'), 8)
+    p.mb.box((0, -d / 2 - 0.06, 2.0), (w * 0.7, 0.1, 2.0), p.m('BoardRed'))                      # the painted crest
+    p.mb.box((0, -d / 2 - 0.1, 1.9), (2.2, 0.12, 1.2), p.m('Dark'))
+    p.mb.box((0, -d / 2 - 0.12, 0.7), (0.9, 0.14, 1.4), p.m('Dark'))                             # the door
+    return p.build(name)
+
+def totem_pole(M, name='Totem_Pole'):
+    """Two carved cedar poles before a chief's house, stacked figures painted red and black."""
+    p = Prop(M, NAMES_N)
+    for x in (-2.0, 2.0):
+        p.mb.cyl((x, 0, 0), (x, 0, 11.0), 0.55, 0.42, p.m('Timber'), 12)
+        for k in range(5):
+            z = 1.2 + k * 2.0
+            p.mb.box((x, -0.42, z), (0.9, 0.3, 0.7), p.m('BoardRed' if k % 2 else 'Dark'))
+            p.mb.box((x, -0.5, z + 0.6), (1.3, 0.2, 0.2), p.m('Dark'))
+        p.mb.box((x, 0, 9.0), (3.0, 0.3, 0.5), p.m('Timber'))                                    # spread wings
+    return p.build(name)
+
+def dome_house(M, name='House_Dome', r=3.4):
+    """A round house domed with tule reeds or thatch, the Chumash ap and the Isthmus' bohio."""
+    p = Prop(M, NAMES_N)
+    p.mb.lathe((0, 0, -0.2), [(r, 0), (r * 0.98, 1.0), (r * 0.82, 2.4), (r * 0.5, 3.6), (0.01, 4.2)], p.m('Thatch'), 20)
+    p.mb.box((0, -r + 0.1, 0.7), (0.9, 0.5, 1.4), p.m('Dark'))
+    p.mb.cyl((0, 0, 3.9), (0, 0, 4.7), 0.08, 0.06, p.m('Timber'), 6)
+    return p.build(name)
+
+def step_pyramid(M, name='Pyramid_Step'):
+    """A stepped platform of adobe with a stair and a shrine on top: the huacas of the Peruvian coast (Pachacamac,
+    the temples of Chan Chan) and the temple platforms of Mesoamerica."""
+    p = Prop(M, NAMES_N)
+    for k, s in enumerate((22.0, 17.0, 12.0)):
+        p.mb.box((0, 2.0, 1.4 + k * 2.8), (s, s, 2.8), p.m('Plaster'), uv_scale=3)
+    p.mb.box((0, -8.5, 3.2), (4.0, 7.0, 0.4), p.m('Stone'), rot=(0.62, 0, 0), uv_scale=2)          # the stair
+    p.mb.box((0, 2.0, 9.6), (6.0, 5.0, 2.8), p.m('Plaster'), uv_scale=2)                             # the shrine
+    roof(p, 0, 2.0, 11.0, 6.0, 5.0, 2.4, 0.4, p.m('Thatch'), p.m('Thatch'), 'x')
+    p.mb.box((0, -0.55, 9.3), (1.2, 0.2, 2.0), p.m('Dark'))
+    return p.build(name)
+
+def americas_buildings(M):
+    plank_house(M, 'House_Plank_A', 12.0, 15.0)
+    plank_house(M, 'House_Plank_B', 9.0, 11.0)
+    totem_pole(M)
+    dome_house(M, 'House_Dome_A', 3.4)
+    dome_house(M, 'House_Dome_B', 2.6)
+    step_pyramid(M)
+
+
 def pacific_buildings(M):
     fale(M, 'House_Fale_A', 4.6, 3.4)
     fale(M, 'House_Fale_B', 3.6, 3.0)
@@ -1058,6 +1112,7 @@ def main():
     asia_buildings(M)
     russia_buildings(M)
     pacific_buildings(M)
+    americas_buildings(M)
     stone_pine(M); cypress(M); olive(M); palm(M); oak(M); fir(M); bush(M); rock(M, 'Rock_A', 81); rock(M, 'Rock_B', 82)
     export_glb(OUT)
     if PREVIEW:

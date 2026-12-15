@@ -842,6 +842,25 @@ tools/            content generators (Blender model script, terrain builder)
     Malaita's shell money, Efate's mats, the Kanak roof spire, Ainu attush embroidery). Scenarios: Kiriwina (masawa),
     Roviana (tomoko), Kaminokuni (kobaya), Ishikari (itaomachip). Windmills now stand only in European towns (East Asia had
     been given them too).
+  - **1.52 — The eastern Pacific** (`tools/data/east_pacific_ports.py`). Eastern Polynesia: **Avarua** (Rarotonga),
+    **Anaa** (the Tuamotu), **Taiohae** and **Atuona** (the Marquesas), **Rikitea** (Mangareva) and **Anakena** on Rapa
+    Nui. The Americas' Pacific coast: the **Haida** (Skidegate) and the **Makah** (Ozette); the **Chumash** (Syuxtun, and
+    Limuw where the shell-bead money was made); the **Zapotec** kingdom of Tehuantepec and the **Aztecs'** new cacao
+    province of Xoconochco; the **Cueva** chiefdoms of Panama (Nata, and the Pearl Islands at Terarequi); the **Manteno**
+    raft traders of Ecuador (Jocay, Salango, Puna); and **Tawantinsuyu**, the Inca Empire under Huayna Capac (Tumbes,
+    Chan Chan, Pachacamac, Chincha, Arica, Coquimbo). Four new ships: the **balsa** sailing raft of the spondylus trade
+    (seven logs under a cane deck and a cotton sail -- the "more hulls" feature again), the Chumash **tomol**, the Haida
+    **tluu** and the Mesoamerican **acalli** (the last three paddled, no sail). New goods: **cacao** and **cochineal**;
+    shell valuables now include the Andes' spondylus (mullu), the Chumash beads and the North-West Coast's dentalium,
+    and greenstone Mesoamerica's jade. New trades: canoes between the Society Islands, the Tuamotu, the Cooks, the
+    Marquesas and Mangareva; balsa rafts from the Pearl Islands to Coquimbo; coasting canoes from Tehuantepec to Panama;
+    tomols; cedar canoes. New buildings: the North-West Coast's cedar **plank house** and carved **poles**, the round
+    **thatched house** of the Chumash and the Isthmus, and a **stepped adobe temple platform** for the towns of
+    Mesoamerica and the Andes. Currents: the Humboldt and the California. **Flags: STAND-INS** for all thirteen (the
+    Inca "rainbow flag" is a 20th-century invention; the Inca's stand-in is the Sapa Inca's red fringe under the sun).
+    Scenarios: Anakena, Jocay (balsa), Chincha (balsa), Skidegate (tluu), Syuxtun (tomol). The coast of Peru and northern
+    Chile is desert (the first climate of the Americas). `tests/swap_test.gd` now runs in parts (`SWAP_PART=k/n`): every
+    hull's model stays loaded once used, and the whole fleet in one run had passed 6 GB.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

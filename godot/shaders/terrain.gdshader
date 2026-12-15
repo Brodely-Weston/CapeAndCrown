@@ -42,7 +42,10 @@ vec2 climate(float lon, float lat) {
 	float namib = (1.0 - smoothstep(16.0, 19.0, lon)) * smoothstep(-30.0, -28.0, lat) * (1.0 - smoothstep(-18.0, -16.0, lat));
 	float desert = clamp(max(max(sahara, arabia), max(horn, namib)), 0.0, 1.0);
 	float ow = smoothstep(-32.0, -28.0, lon);       // Stage 1.51: the Old World's climates only (not the Americas)
-	return vec2(clamp(max(max(med, sahel), max(savanna, karoo)) + desert, 0.0, 1.0), desert) * ow;
+	// Stage 1.52: the coastal desert of Peru and northern Chile
+	float peru = smoothstep(-82.5, -80.5, lon) * (1.0 - smoothstep(-70.5, -68.5, lon)) * smoothstep(-31.0, -28.5, lat) * (1.0 - smoothstep(-5.0, -3.0, lat));
+	vec2 old = vec2(clamp(max(max(med, sahel), max(savanna, karoo)) + desert, 0.0, 1.0), desert) * ow;
+	return vec2(max(old.x, peru), max(old.y, peru));
 }
 
 void fragment() {

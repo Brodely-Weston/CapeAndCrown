@@ -121,6 +121,12 @@ const SCENARIOS := [
 	["roviana", "Roviana", "roviana", "tomoko", "The war canoes of New Georgia. A tomoko."],
 	["kaminokuni", "Kaminokuni", "kaminokuni", "kobaya", "The Kakizaki's post in Ezo. A kobaya."],
 	["ishikari", "Ishikari", "ishikari", "itaomachip", "An Ainu salmon river. An itaomachip."],
+	# Stage 1.52: the eastern Pacific
+	["anakena", "Anakena", "anakena", "proa", "Rapa Nui, the most remote of all. A small canoe."],
+	["jocay", "Jocay", "jocay", "balsa", "The Manteno spondylus traders. A balsa raft."],
+	["chincha", "Chincha", "chincha", "balsa", "The Inca's merchant valley. A balsa raft."],
+	["skidegate", "Skidegate", "skidegate", "tluu", "The Haida of Haida Gwaii. A cedar canoe."],
+	["syuxtun", "Syuxtun", "syuxtun", "tomol", "The Chumash and the channel islands. A tomol."],
 ]
 
 

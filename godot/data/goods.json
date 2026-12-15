@@ -520,7 +520,7 @@
   "base": 220,
   "icon": "🟩",
   "kind": "specialty",
-  "blurb": "Pounamu from the rivers of the South Island's west coast, the Maori's hardest adzes and heirlooms; New Caledonia's jade ceremonial axes; Woodlark's axe stone (Stage 1.51)."
+  "blurb": "Pounamu from the rivers of the South Island's west coast, the Maori's hardest adzes and heirlooms; New Caledonia's jade ceremonial axes; Woodlark's axe stone (Stage 1.51); Mesoamerica's jade (Stage 1.52)."
  },
  "sago": {
   "name": "Sago",
@@ -548,7 +548,21 @@
   "base": 150,
   "icon": "🐚",
   "kind": "specialty",
-  "blurb": "Kula necklaces of red spondylus and armshells of white cone shell, and Malaita's strings of shell-disc money: what a Melanesian chief's wealth is counted in."
+  "blurb": "Kula necklaces of red spondylus and armshells of white cone shell, Malaita's strings of shell-disc money, the Chumash's olivella beads, the North-West Coast's dentalium, and the Andes' mullu -- the red spondylus the Inca offered to their gods."
+ },
+ "cacao": {
+  "name": "Cacao",
+  "base": 140,
+  "icon": "🫘",
+  "kind": "specialty",
+  "blurb": "Cacao beans from Xoconochco and the hot coasts: drunk frothed with chili by Mesoamerica's lords, and its small change in the markets."
+ },
+ "cochineal": {
+  "name": "Cochineal",
+  "base": 200,
+  "icon": "🟥",
+  "kind": "specialty",
+  "blurb": "The dried scale insects of Oaxaca's cactus gardens, the finest crimson dye in the world."
  },
  "kelp": {
   "name": "Kelp",

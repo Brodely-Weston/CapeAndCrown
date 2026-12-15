@@ -440,7 +440,11 @@ func _draw_minimap() -> void:
 				"Hawaii": Color(1.0, 0.5, 0.3), "Maui": Color(1.0, 0.8, 0.3), "Oahu": Color(0.95, 0.7, 0.35), "Maori": Color(0.8, 0.35, 0.3),
 				"Pohnpei": Color(0.75, 0.75, 0.7), "Kosrae": Color(0.5, 0.8, 0.6), "Chamorro": Color(0.45, 0.75, 0.95), "Motu": Color(0.95, 0.55, 0.5),
 				"Kiriwina": Color(0.95, 0.45, 0.35), "Dobu": Color(0.7, 0.3, 0.3), "New Georgia": Color(0.6, 0.6, 0.6), "Malaita": Color(0.95, 0.7, 0.4),
-				"Efate": Color(0.5, 0.8, 0.5), "Kanak": Color(0.85, 0.65, 0.3), "Ainu": Color(0.55, 0.6, 0.95), "Kakizaki": Color(0.9, 0.9, 0.9)}.get(fl.nation, Color(1.0, 0.45, 0.4))
+				"Efate": Color(0.5, 0.8, 0.5), "Kanak": Color(0.85, 0.65, 0.3), "Ainu": Color(0.55, 0.6, 0.95), "Kakizaki": Color(0.9, 0.9, 0.9),
+				"Rarotonga": Color(0.9, 0.7, 0.4), "Marquesas": Color(0.6, 0.6, 0.6), "Tuamotu": Color(0.5, 0.85, 0.9), "Mangareva": Color(0.85, 0.85, 0.6),
+				"Rapa Nui": Color(0.75, 0.55, 0.4), "Haida": Color(0.9, 0.35, 0.3), "Makah": Color(0.55, 0.7, 0.8), "Chumash": Color(0.85, 0.75, 0.5),
+				"Zapotec": Color(0.95, 0.4, 0.55), "Aztec": Color(0.35, 0.8, 0.6), "Cueva": Color(1.0, 0.85, 0.3), "Manteno": Color(0.95, 0.5, 0.35),
+				"Inca": Color(1.0, 0.75, 0.2)}.get(fl.nation, Color(1.0, 0.45, 0.4))
 			var flh := Merchants.lead_heading(fl)
 			var hd := Vector2(-sin(flh), -cos(flh))
 			var hr := Vector2(-hd.y, hd.x)

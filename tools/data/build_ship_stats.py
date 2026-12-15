@@ -113,6 +113,11 @@ HULLS = {
     "masawa":          ("Masawa", "adventure", "barca", "lateen", 13.0, 4.4, 10, 3, 1, "tiller", "ships/masawa"),
     "tomoko":          ("Tomoko", "combat", "galley", "square", 15.0, 1.4, 8, 12, 1, "tiller", "ships/tomoko"),
     "itaomachip":      ("Itaomachip", "cargo", "barca", "square", 11.0, 2.2, 10, 3, 1, "tiller", "ships/itaomachip"),
+    # Stage 1.52: the Pacific coast of the Americas
+    "balsa":           ("Balsa raft", "cargo", "barca", "square", 14.0, 5.6, 25, 0, 0, "tiller", "ships/balsa"),
+    "tomol":           ("Tomol", "adventure", "barca", "square", 8.0, 1.3, 3, 3, 1, "tiller", "ships/tomol"),
+    "tluu":            ("Tluu", "combat", "galley", "square", 16.0, 2.0, 10, 9, 1, "tiller", "ships/tluu"),
+    "acalli":          ("Acalli", "cargo", "barca", "square", 14.0, 2.0, 8, 8, 1, "tiller", "ships/acalli"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
     # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
     "tubeboat":        ("Tubeboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/tubeboat"),
@@ -128,7 +133,8 @@ OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4,
              "koch": {"cannons": 0}, "lodya": {"cannons": 2}, "ushkuy": {"cannons": 0}, "shnyaka": {"cannons": 0}, "skuta": {"cannons": 0}, "femboring": {"cannons": 0},
              # Stage 1.50: no iron, no guns in the Pacific
              "tongiaki": {"cannons": 0}, "kaulua": {"cannons": 0}, "proa": {"cannons": 0}, "lakatoi": {"cannons": 0}, "wakataua": {"cannons": 0},
-             "masawa": {"cannons": 0}, "tomoko": {"cannons": 0}, "itaomachip": {"cannons": 0}}
+             "masawa": {"cannons": 0}, "tomoko": {"cannons": 0}, "itaomachip": {"cannons": 0},
+             "balsa": {"cannons": 0}, "tomol": {"cannons": 0}, "tluu": {"cannons": 0}, "acalli": {"cannons": 0}}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
 OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
@@ -140,7 +146,8 @@ SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatS
              "sambuk": "none", "mtepe": "none", "parao": "none", "dhoni": "none", "lancaran": "none", "jong": "none", "wangkang": "none", "ghe": "none", "korakora": "none", "karakoa": "none", "balangay": "none",
              "fuchuan": "none", "shachuan": "none", "kenminsen": "none", "sekibune": "none", "kobaya": "none", "maengseon": "none", "jounseon": "none",
              "koch": "none", "lodya": "none", "ushkuy": "none", "shnyaka": "none", "skuta": "none", "femboring": "none",
-             "tongiaki": "none", "kaulua": "none", "proa": "none", "lakatoi": "none", "wakataua": "none", "masawa": "none", "tomoko": "none", "itaomachip": "none"}
+             "tongiaki": "none", "kaulua": "none", "proa": "none", "lakatoi": "none", "wakataua": "none", "masawa": "none", "tomoko": "none", "itaomachip": "none",
+             "balsa": "none", "tomol": "none", "tluu": "none", "acalli": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
              "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600),
              "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "caique": (9.0, 300),
@@ -148,7 +155,8 @@ OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 15
              "sekibune": (13.5, 150), "kobaya": (14.5, 140), "maengseon": (10.0, 150),
              "koch": (6.5, 200), "ushkuy": (12.5, 170), "shnyaka": (10.0, 220), "skuta": (5.5, 240), "femboring": (9.5, 220),
              "tongiaki": (6.5, 220), "kaulua": (8.0, 220), "proa": (7.0, 240), "wakataua": (13.0, 180),
-             "masawa": (7.0, 240), "tomoko": (13.5, 180), "itaomachip": (6.5, 240)}   # (speed, endurance s)
+             "masawa": (7.0, 240), "tomoko": (13.5, 180), "itaomachip": (6.5, 240),
+             "tomol": (9.0, 240), "tluu": (12.0, 200), "acalli": (9.0, 240)}   # (speed, endurance s)
 NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatShip": "England",
           "nef": "France", "barque": "France", "pinasse": "France", "carraque": "France",
           "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Norway", "birlinn": "Scotland",
@@ -163,7 +171,9 @@ NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatS
           "shnyaka": "the Pomors (the Murman cod fishery)", "skuta": "the peasants of Sweden, Finland and Åland", "femboring": "Norway (Nordland and Lofoten)",
           "tongiaki": "Tonga, Samoa, Fiji and the Society Islands", "kaulua": "Hawai'i", "proa": "the Chamorros and the Carolines",
           "lakatoi": "the Motu of Papua", "wakataua": "the Maori of Aotearoa",
-          "masawa": "the Massim islands (the kula ring)", "tomoko": "the Solomon Islands (New Georgia)", "itaomachip": "the Ainu of Ezo"}   # where built; the rest Portuguese/Iberian
+          "masawa": "the Massim islands (the kula ring)", "tomoko": "the Solomon Islands (New Georgia)", "itaomachip": "the Ainu of Ezo",
+          "balsa": "the Manteno and the Chincha (Ecuador and Peru)", "tomol": "the Chumash of California",
+          "tluu": "the Haida and the North-West Coast", "acalli": "Mesoamerica and the Isthmus"}   # where built; the rest Portuguese/Iberian
 ERA = {"cog": "13th–14th c.", "knarr": "Norse, 9th–14th c.", "nef": "13th–15th c.", "hulk": "15th c.", "balinger": "14th–15th c.",
        "birlinn": "12th–17th c.", "tarida": "12th–16th c.", "naveLatina": "13th–15th c.",
        "ushkuy": "14th–15th c."}       # older designs still to be met with (shown in the ship summary)

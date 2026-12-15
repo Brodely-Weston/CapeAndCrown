@@ -2985,10 +2985,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    76050.0,
    -1320.0
@@ -2997,7 +2993,11 @@
    76063.6,
    -1216.9
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "varna",
@@ -3100,10 +3100,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    82685.1,
    -9003.3
@@ -3112,7 +3108,11 @@
    82721.1,
    -9065.7
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "trebizond",
@@ -3229,10 +3229,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    74853.3,
    7205.0
@@ -3241,7 +3237,11 @@
    74821.3,
    7149.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "damietta",
@@ -3266,10 +3266,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    77715.0,
    6870.0
@@ -3278,7 +3274,11 @@
    77840.6,
    6922.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "jaffa",
@@ -3302,10 +3302,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    82125.0,
    5925.0
@@ -3314,7 +3310,11 @@
    82055.5,
    5906.4
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "beirut",
@@ -3343,10 +3343,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    83288.8,
    3166.1
@@ -3355,7 +3351,11 @@
    83229.7,
    3141.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "tripoli_syria",
@@ -3384,10 +3384,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    83745.0,
    2340.0
@@ -3396,7 +3392,11 @@
    83706.0,
    2289.2
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "tunis",
@@ -3429,10 +3429,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    45450.0,
    -1230.0
@@ -3441,7 +3437,11 @@
    45530.0,
    -1230.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "bona",
@@ -3465,10 +3465,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    41659.6,
    -1338.9
@@ -3477,7 +3473,11 @@
    41669.0,
    -1410.3
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "djerba",
@@ -3501,10 +3501,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    46290.0,
    3180.0
@@ -3513,7 +3509,11 @@
    46271.4,
    3110.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "tripoli",
@@ -3542,10 +3542,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    49778.5,
    4658.5
@@ -3554,7 +3550,11 @@
    49750.9,
    4592.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "cagliari",
@@ -3736,8 +3736,8 @@
    165.0
   ],
   "dock": [
-   51812.0,
-   109.6
+   51814.1,
+   120.6
   ],
   "sea": 2
  },
@@ -4152,10 +4152,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    82095.0,
    84225.0
@@ -4164,7 +4160,11 @@
    82167.0,
    84225.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "mozambique",
@@ -4188,10 +4188,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    91032.0,
    76545.0
@@ -4200,7 +4196,11 @@
    91104.0,
    76545.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "kilwa",
@@ -4225,10 +4225,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    89231.7,
    67489.9
@@ -4237,7 +4233,11 @@
    89275.5,
    67432.8
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "zanzibar",
@@ -4260,10 +4260,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    88791.0,
    63240.0
@@ -4272,7 +4268,11 @@
    88740.2,
    63279.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "mombasa",
@@ -4296,10 +4296,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    89505.0,
    60090.0
@@ -4308,7 +4304,11 @@
    89578.9,
    60120.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "malindi",
@@ -4332,10 +4332,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    90162.0,
    58830.0
@@ -4344,7 +4340,11 @@
    90234.0,
    58830.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "pate",
@@ -4367,10 +4367,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    91620.0,
    57150.0
@@ -4379,7 +4375,11 @@
    91676.6,
    57206.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "barawa",
@@ -4401,10 +4401,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    96045.7,
    52316.6
@@ -4413,7 +4409,11 @@
    96108.0,
    52352.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "mogadishu",
@@ -4438,10 +4438,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    97998.2,
    50937.7
@@ -4450,7 +4446,11 @@
    98037.2,
    50988.4
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "berbera",
@@ -4472,10 +4472,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    97515.0,
    38340.0
@@ -4484,7 +4480,11 @@
    97451.0,
    38229.1
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "zeila",
@@ -4508,10 +4508,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    95154.1,
    37025.9
@@ -4520,7 +4516,11 @@
    95190.1,
    36963.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "aden",
@@ -4550,10 +4550,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    97501.7,
    34765.1
@@ -4562,7 +4558,11 @@
    97541.3,
    34804.7
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "mocha",
@@ -4583,10 +4583,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    94893.0,
    34020.0
@@ -4595,7 +4591,11 @@
    94838.9,
    34034.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "massawa",
@@ -4650,10 +4650,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    85995.0,
    25350.0
@@ -4662,7 +4658,11 @@
    86098.5,
    25307.1
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "jeddah",
@@ -4688,10 +4688,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    88755.0,
    21765.0
@@ -4700,7 +4696,11 @@
    88651.5,
    21807.9
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "suez",
@@ -4723,10 +4723,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    78825.0,
    9045.0
@@ -4735,7 +4731,11 @@
    78793.9,
    9160.9
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "hormuz",
@@ -4764,10 +4764,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    114690.0,
    13218.0
@@ -4776,7 +4772,11 @@
    114708.6,
    13287.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "muscat",
@@ -4799,10 +4799,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    117885.0,
    18570.0
@@ -4811,7 +4807,11 @@
    117885.0,
    18506.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "qalhat",
@@ -4832,10 +4832,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    119055.0,
    19950.0
@@ -4844,7 +4840,11 @@
    119118.5,
    19901.3
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "shihr",
@@ -4867,10 +4867,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    104400.0,
    31860.0
@@ -4879,7 +4875,11 @@
    104433.7,
    31941.3
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "zafar",
@@ -4899,10 +4899,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    111145.8,
    28495.8
@@ -4911,7 +4907,11 @@
    111162.3,
    28557.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "socotra",
@@ -4962,10 +4962,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    131100.0,
    16875.0
@@ -4974,7 +4970,11 @@
    130745.2,
    17022.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "diu",
@@ -5000,10 +5000,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    136451.6,
    22890.7
@@ -5012,7 +5008,11 @@
    136487.6,
    22953.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "cambay",
@@ -5045,10 +5045,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    138930.0,
    20550.0
@@ -5057,7 +5053,11 @@
    138866.0,
    20660.9
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "surat",
@@ -5080,10 +5080,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    139245.0,
    22245.0
@@ -5092,7 +5088,11 @@
    139126.2,
    22363.8
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "chaul",
@@ -5116,10 +5116,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    139395.0,
    26175.0
@@ -5128,7 +5124,11 @@
    139321.1,
    26205.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "dabhol",
@@ -5153,10 +5153,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    139770.0,
    27630.0
@@ -5165,7 +5161,11 @@
    139673.9,
    27669.8
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "goa",
@@ -5191,10 +5191,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    140775.0,
    30750.0
@@ -5203,7 +5199,11 @@
    140735.0,
    30819.3
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "bhatkal",
@@ -5586,10 +5586,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    140265.0,
    47745.0
@@ -5598,7 +5594,11 @@
    140641.0,
    47745.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "chittagong",
@@ -5624,10 +5624,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    167739.1,
    20506.2
@@ -5636,7 +5632,11 @@
    167699.1,
    20575.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "malacca",
@@ -5669,10 +5669,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    183379.7,
    50691.5
@@ -5681,7 +5677,11 @@
    183379.7,
    50763.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "kedah",
@@ -5703,10 +5703,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    180540.0,
    44850.0
@@ -5715,7 +5711,11 @@
    180415.3,
    44922.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "singapura",
@@ -5736,10 +5736,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    185775.0,
    52065.0
@@ -5748,7 +5744,11 @@
    185807.0,
    52120.4
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "basra",
@@ -5772,10 +5772,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    101638.0,
    8300.5
@@ -5784,7 +5780,11 @@
    101693.5,
    8268.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "bahrain",
@@ -5807,10 +5807,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    105858.9,
    14659.6
@@ -5819,7 +5815,11 @@
    105914.9,
    14659.6
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "qatif",
@@ -5840,10 +5840,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    105000.0,
    14160.0
@@ -5852,7 +5848,11 @@
    105096.1,
    14120.2
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "julfar",
@@ -5873,10 +5873,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    113925.0,
    15315.0
@@ -5885,7 +5881,11 @@
    113862.8,
    15252.8
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "masulipatnam",
@@ -6131,10 +6131,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    172980.0,
    45660.0
@@ -6143,7 +6139,11 @@
    172911.8,
    45571.1
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "pedir",
@@ -6168,10 +6168,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    174000.0,
    45942.0
@@ -6180,7 +6176,11 @@
    174018.6,
    45872.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "pasai",
@@ -6205,10 +6205,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    175725.0,
    46275.0
@@ -6217,7 +6213,11 @@
    175725.0,
    46099.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "aru",
@@ -6240,10 +6240,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    178020.0,
    48330.0
@@ -6252,7 +6248,11 @@
    178112.5,
    48209.4
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "barus",
@@ -6405,10 +6405,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    181875.0,
    43695.0
@@ -6417,7 +6413,11 @@
    181848.1,
    43594.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "kelantan",
@@ -6438,10 +6438,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    183345.0,
    44805.0
@@ -6450,7 +6446,11 @@
    183366.9,
    44638.4
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "pahang",
@@ -6472,10 +6472,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    185025.0,
    48750.0
@@ -6484,7 +6480,11 @@
    185225.0,
    48750.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "kampot",
@@ -6791,10 +6791,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    195900.0,
    64260.0
@@ -6803,7 +6799,11 @@
    195789.0,
    64245.4
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "japara",
@@ -6826,10 +6826,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    196026.0,
    63870.0
@@ -6838,7 +6834,11 @@
    195954.0,
    63870.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "tuban",
@@ -6863,10 +6863,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    198075.0,
    64335.0
@@ -6875,7 +6871,11 @@
    198104.0,
    64226.8
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "gresik",
@@ -6901,10 +6901,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    198947.6,
    64767.4
@@ -6913,7 +6909,11 @@
    199019.0,
    64758.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "pasuruan",
@@ -7037,10 +7037,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    202470.0,
    46620.0
@@ -7049,7 +7045,11 @@
    202610.4,
    46561.8
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "manila",
@@ -7073,10 +7073,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    211440.0,
    32115.0
@@ -7085,7 +7081,11 @@
    211362.7,
    32135.7
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "cebu",
@@ -7175,10 +7175,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    211500.0,
    44910.0
@@ -7187,7 +7183,11 @@
    211442.9,
    44866.2
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "ternate",
@@ -7212,10 +7212,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    221075.0,
    52776.7
@@ -7224,7 +7220,11 @@
    221131.0,
    52776.7
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "tidore",
@@ -7248,10 +7248,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    221172.3,
    53081.5
@@ -7260,7 +7256,11 @@
    221204.3,
    53136.9
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "banda",
@@ -7284,19 +7284,19 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    224850.0,
    60780.0
   ],
   "dock": [
-   224913.3,
-   60697.5
+   224954.0,
+   60780.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "hitu",
@@ -7320,10 +7320,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    222300.0,
    59370.0
@@ -7332,7 +7328,11 @@
    222226.5,
    59296.5
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "nanjing",
@@ -7688,12 +7688,12 @@
   "big": false,
   "kind": "village",
   "town": [
-   195495.0,
-   23964.0
+   195488.1,
+   23956.6
   ],
   "dock": [
-   195511.6,
-   23902.2
+   195496.5,
+   23893.2
   ],
   "sea": 2
  },
@@ -7843,12 +7843,12 @@
   "big": false,
   "kind": "village",
   "town": [
-   219803.3,
-   3754.9
+   219791.5,
+   3747.7
   ],
   "dock": [
-   219778.8,
-   3695.8
+   219759.5,
+   3692.3
   ],
   "sea": 2
  },
@@ -8869,10 +8869,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    80055.0,
    -13785.0
@@ -8881,7 +8877,11 @@
    80077.8,
    -13700.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "ozu",
@@ -8903,10 +8903,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    77366.7,
    -16014.8
@@ -8915,7 +8911,11 @@
    77350.1,
    -15953.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "azak",
@@ -8945,10 +8945,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    89292.0,
    -16665.0
@@ -8957,7 +8953,11 @@
    89228.0,
    -16665.0
   ],
-  "sea": 2
+  "sea": 2,
+  "shuns": [
+   "wine",
+   "beer"
+  ]
  },
  {
   "id": "senj",
@@ -9203,8 +9203,8 @@
    -42105.0
   ],
   "dock": [
-   -2997.0,
-   -42229.7
+   -3017.5,
+   -42225.6
   ],
   "sea": 2
  },
@@ -9814,12 +9814,12 @@
   "big": true,
   "kind": "capital",
   "town": [
-   307213.4,
-   85716.9
+   307210.0,
+   85723.3
   ],
   "dock": [
-   307213.4,
-   85644.9
+   307210.0,
+   85651.3
   ],
   "sea": 2
  },
@@ -9847,8 +9847,8 @@
    81975.0
   ],
   "dock": [
-   309115.0,
-   81997.8
+   309107.3,
+   81995.7
   ],
   "sea": 2
  },
@@ -9903,12 +9903,12 @@
   "big": false,
   "kind": "village",
   "town": [
-   301780.5,
-   81310.5
+   301771.7,
+   81309.9
   ],
   "dock": [
-   301713.9,
-   81282.9
+   301747.2,
+   81250.8
   ],
   "sea": 2
  },
@@ -9995,8 +9995,8 @@
    79290.0
   ],
   "dock": [
-   -197081.3,
-   79353.5
+   -197099.4,
+   79363.9
   ],
   "sea": 6
  },
@@ -10462,12 +10462,12 @@
   "big": true,
   "kind": "capital",
   "town": [
-   256300.0,
-   68651.7
+   256300.8,
+   68650.8
   ],
   "dock": [
-   256359.1,
-   68676.2
+   256359.9,
+   68675.2
   ],
   "sea": 2
  },
@@ -10490,12 +10490,12 @@
   "big": false,
   "kind": "village",
   "town": [
-   256239.1,
-   67933.8
+   256239.5,
+   67932.7
   ],
   "dock": [
-   256260.5,
-   67985.6
+   256254.0,
+   67986.8
   ],
   "sea": 2
  },
@@ -10524,8 +10524,8 @@
    66488.3
   ],
   "dock": [
-   265932.7,
-   66543.9
+   265925.5,
+   66542.4
   ],
   "sea": 2
  },
@@ -10764,11 +10764,11 @@
   "kind": "village",
   "town": [
    242940.0,
-   -14184.0
+   -14220.0
   ],
   "dock": [
-   242949.4,
-   -14255.4
+   242967.6,
+   -14286.5
   ],
   "sea": 2
  },
@@ -10831,5 +10831,697 @@
    -15017.9
   ],
   "sea": 2
+ },
+ {
+  "id": "avarua",
+  "name": "Avarua",
+  "nation": "Rarotonga",
+  "blurb": "Rarotonga's north shore, under the island's jagged green peaks, where the ariki's road runs round the island.",
+  "sells": [
+   "tapa"
+  ],
+  "demand": {
+   "pearls": 1.4,
+   "feathers": 1.4,
+   "tortoiseshell": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -209670.0,
+   85800.0
+  ],
+  "dock": [
+   -209679.4,
+   85728.6
+  ],
+  "sea": 6
+ },
+ {
+  "id": "anaa",
+  "name": "Anaa",
+  "nation": "Tuamotu",
+  "blurb": "The strongest of the Tuamotu atolls, its warriors feared across the Low Islands; pearl shell from the lagoons.",
+  "sells": [
+   "pearls"
+  ],
+  "demand": {
+   "tapa": 1.4,
+   "timber": 1.45,
+   "feathers": 1.35,
+   "kava": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -188250.0,
+   80025.0
+  ],
+  "dock": [
+   -188250.0,
+   79937.0
+  ],
+  "sea": 6
+ },
+ {
+  "id": "taiohae",
+  "name": "Taiohae",
+  "nation": "Marquesas",
+  "blurb": "A deep bay on Nuku Hiva, its valleys walled by cliffs, each valley's tribe at war with the next.",
+  "sells": [
+   "tortoiseshell"
+  ],
+  "demand": {
+   "pearls": 1.4,
+   "feathers": 1.45,
+   "tapa": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -180158.5,
+   67371.5
+  ],
+  "dock": [
+   -180118.9,
+   67411.1
+  ],
+  "sea": 6
+ },
+ {
+  "id": "atuona",
+  "name": "Atuona",
+  "nation": "Marquesas",
+  "blurb": "A valley of Hiva Oa under Mount Temetiu, its stone platforms carved with tiki.",
+  "sells": [
+   "tapa",
+   "fish"
+  ],
+  "demand": {
+   "pearls": 1.35,
+   "tortoiseshell": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -178545.0,
+   68700.0
+  ],
+  "dock": [
+   -178493.0,
+   68790.1
+  ],
+  "sea": 6
+ },
+ {
+  "id": "rikitea",
+  "name": "Rikitea",
+  "nation": "Mangareva",
+  "blurb": "The chief village of Mangareva, in a lagoon rich in pearl shell, its hills cleared of their old forests.",
+  "sells": [
+   "pearls"
+  ],
+  "demand": {
+   "timber": 1.6,
+   "tapa": 1.35,
+   "feathers": 1.3,
+   "kava": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -172455.0,
+   88680.0
+  ],
+  "dock": [
+   -172513.4,
+   88603.8
+  ],
+  "sea": 6
+ },
+ {
+  "id": "anakena",
+  "name": "Anakena",
+  "nation": "Rapa Nui",
+  "blurb": "The white beach where Hotu Matu'a landed and the Miru kings live, under a row of moai facing inland.",
+  "sells": [
+   "fish"
+  ],
+  "demand": {
+   "timber": 1.7,
+   "tapa": 1.4,
+   "pearls": 1.35,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "proa"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -133975.0,
+   94623.3
+  ],
+  "dock": [
+   -133989.5,
+   94569.2
+  ],
+  "sea": 6
+ },
+ {
+  "id": "skidegate",
+  "name": "Skidegate",
+  "nation": "Haida",
+  "blurb": "A Haida town of great cedar-plank houses and carved poles, on the inlet between the islands of Haida Gwaii.",
+  "sells": [
+   "furs",
+   "timber"
+  ],
+  "demand": {
+   "shellmoney": 1.45,
+   "copper": 1.5,
+   "pounamu": 1.3,
+   "fish": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "tluu"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -167980.5,
+   -25930.5
+  ],
+  "dock": [
+   -167918.6,
+   -25913.9
+  ],
+  "sea": 6
+ },
+ {
+  "id": "ozette",
+  "name": "Ozette",
+  "nation": "Makah",
+  "blurb": "The Makah whaling village at the cape, its long houses of cedar on the beach behind the reefs.",
+  "sells": [
+   "fish",
+   "furs"
+  ],
+  "demand": {
+   "shellmoney": 1.4,
+   "copper": 1.4,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tluu"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -157029.0,
+   -18240.0
+  ],
+  "dock": [
+   -157091.4,
+   -18204.0
+  ],
+  "sea": 6
+ },
+ {
+  "id": "syuxtun",
+  "name": "Syuxtun",
+  "nation": "Chumash",
+  "blurb": "A Chumash town on the Santa Barbara channel, its domed houses of tule on the shore and tomols on the beach.",
+  "sells": [
+   "shellmoney"
+  ],
+  "demand": {
+   "furs": 1.4,
+   "pounamu": 1.35,
+   "copper": 1.3,
+   "fish": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "tomol"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -149550.0,
+   2385.0
+  ],
+  "dock": [
+   -149525.5,
+   2444.1
+  ],
+  "sea": 6
+ },
+ {
+  "id": "limuw",
+  "name": "Limuw",
+  "nation": "Chumash",
+  "blurb": "Santa Cruz Island, where the Chumash drill the olivella-shell beads that are money along the whole coast.",
+  "sells": [
+   "shellmoney",
+   "fish"
+  ],
+  "demand": {
+   "timber": 1.35,
+   "furs": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tomol"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -149580.0,
+   2955.0
+  ],
+  "dock": [
+   -149589.4,
+   2883.6
+  ],
+  "sea": 6
+ },
+ {
+  "id": "tehuantepec",
+  "name": "Tehuantepec",
+  "nation": "Zapotec",
+  "blurb": "The Zapotec kingdom on the isthmus, its king Cosijoeza holding the fortress of Guiengola against the Aztecs.",
+  "sells": [
+   "cochineal",
+   "cotton"
+  ],
+  "demand": {
+   "cacao": 1.45,
+   "feathers": 1.4,
+   "pounamu": 1.35,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -112785.0,
+   29760.0
+  ],
+  "dock": [
+   -112717.1,
+   29827.9
+  ],
+  "sea": 6
+ },
+ {
+  "id": "xoconochco",
+  "name": "Xoconochco",
+  "nation": "Aztec",
+  "blurb": "The cacao coast, newly conquered by the Aztecs: cacao, quetzal plumes and jaguar skins go up to Tenochtitlan.",
+  "sells": [
+   "cacao",
+   "feathers"
+  ],
+  "demand": {
+   "cochineal": 1.4,
+   "cotton": 1.35,
+   "pounamu": 1.3,
+   "salt": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -108555.0,
+   31965.1
+  ],
+  "dock": [
+   -108573.6,
+   32034.6
+  ],
+  "sea": 6
+ },
+ {
+  "id": "nata",
+  "name": "Nata",
+  "nation": "Cueva",
+  "blurb": "A Cueva chiefdom on the bay of Parita, rich in maize fields and in the gold of the hills.",
+  "sells": [
+   "gold"
+  ],
+  "demand": {
+   "cochineal": 1.3,
+   "cacao": 1.35,
+   "shellmoney": 1.35,
+   "cotton": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -90690.0,
+   41745.0
+  ],
+  "dock": [
+   -90626.5,
+   41753.4
+  ],
+  "sea": 6
+ },
+ {
+  "id": "terarequi",
+  "name": "Terarequi",
+  "nation": "Cueva",
+  "blurb": "The Pearl Islands' chief island, whose cacique's divers bring up the finest pearls of the coast.",
+  "sells": [
+   "pearls",
+   "fish"
+  ],
+  "demand": {
+   "gold": 1.3,
+   "cotton": 1.3,
+   "salt": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -88434.0,
+   41385.0
+  ],
+  "dock": [
+   -88493.1,
+   41409.5
+  ],
+  "sea": 6
+ },
+ {
+  "id": "jocay",
+  "name": "Jocay",
+  "nation": "Manteno",
+  "blurb": "The Manteno lords' town on its bay, among stone seats carved for chiefs; balsa rafts for the spondylus trade.",
+  "sells": [
+   "shellmoney",
+   "timber"
+  ],
+  "demand": {
+   "copper": 1.45,
+   "silver": 1.4,
+   "cotton": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -91080.0,
+   55410.0
+  ],
+  "dock": [
+   -91107.6,
+   55343.5
+  ],
+  "sea": 6
+ },
+ {
+  "id": "salango",
+  "name": "Salango",
+  "nation": "Manteno",
+  "blurb": "A Manteno shrine and port, where the divers go down for the red spondylus shell.",
+  "sells": [
+   "shellmoney",
+   "fish"
+  ],
+  "demand": {
+   "copper": 1.4,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -91221.0,
+   56385.0
+  ],
+  "dock": [
+   -91287.5,
+   56412.6
+  ],
+  "sea": 6
+ },
+ {
+  "id": "puna",
+  "name": "Puna",
+  "nation": "Manteno",
+  "blurb": "The island at the mouth of the Guayas, its lords enemies of Tumbes across the gulf; balsa logs from the river.",
+  "sells": [
+   "timber",
+   "fish"
+  ],
+  "demand": {
+   "shellmoney": 1.3,
+   "copper": 1.35,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -90255.0,
+   58095.0
+  ],
+  "dock": [
+   -90244.6,
+   58015.7
+  ],
+  "sea": 6
+ },
+ {
+  "id": "tumbes",
+  "name": "Tumbes",
+  "nation": "Inca",
+  "blurb": "The Inca's northernmost port, with a fortress, a temple of the Sun and a house of the chosen women.",
+  "sells": [
+   "cotton",
+   "fish"
+  ],
+  "demand": {
+   "shellmoney": 1.5,
+   "timber": 1.35,
+   "gold": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -90735.0,
+   59295.0
+  ],
+  "dock": [
+   -90825.1,
+   59243.0
+  ],
+  "sea": 6
+ },
+ {
+  "id": "chanchan",
+  "name": "Chan Chan",
+  "nation": "Inca",
+  "blurb": "The vast adobe city of the Chimu kings, conquered by the Inca a generation ago; its smiths now work for Cuzco.",
+  "sells": [
+   "gold",
+   "silver"
+  ],
+  "demand": {
+   "shellmoney": 1.5,
+   "cotton": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -88620.0,
+   66180.0
+  ],
+  "dock": [
+   -88650.6,
+   66253.9
+  ],
+  "sea": 6
+ },
+ {
+  "id": "pachacamac",
+  "name": "Pachacamac",
+  "nation": "Inca",
+  "blurb": "The oracle of the creator god on its pyramids above the sea, to which pilgrims come from the whole empire.",
+  "sells": [
+   "silver",
+   "cotton"
+  ],
+  "demand": {
+   "shellmoney": 1.6,
+   "feathers": 1.4,
+   "pearls": 1.35,
+   "gold": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -85365.0,
+   72405.0
+  ],
+  "dock": [
+   -85395.6,
+   72478.9
+  ],
+  "sea": 6
+ },
+ {
+  "id": "chincha",
+  "name": "Chincha",
+  "nation": "Inca",
+  "blurb": "The rich valley whose lord's merchants sail north for spondylus and trade up into the highlands to Cuzco.",
+  "sells": [
+   "copper",
+   "fish"
+  ],
+  "demand": {
+   "shellmoney": 1.55,
+   "timber": 1.4,
+   "cotton": 1.3,
+   "gold": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -84291.0,
+   74160.0
+  ],
+  "dock": [
+   -84360.3,
+   74200.0
+  ],
+  "sea": 6
+ },
+ {
+  "id": "arica",
+  "name": "Arica",
+  "nation": "Inca",
+  "blurb": "A fishing town under its headland, at the foot of the road up to Lake Titicaca.",
+  "sells": [
+   "fish",
+   "silver"
+  ],
+  "demand": {
+   "cotton": 1.35,
+   "timber": 1.4,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -75510.0,
+   81720.0
+  ],
+  "dock": [
+   -75576.5,
+   81747.6
+  ],
+  "sea": 6
+ },
+ {
+  "id": "coquimbo",
+  "name": "Coquimbo",
+  "nation": "Inca",
+  "blurb": "A bay of the empire's far south, where copper comes down from the mines of the hills.",
+  "sells": [
+   "copper"
+  ],
+  "demand": {
+   "cotton": 1.35,
+   "timber": 1.35,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -77010.0,
+   98925.0
+  ],
+  "dock": [
+   -77097.2,
+   98936.5
+  ],
+  "sea": 6
  }
 ]

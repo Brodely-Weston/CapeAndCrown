@@ -178,7 +178,10 @@ ISLANDS = {
     # Stage 1.51: Melanesia
     'Kiriwina': (151.05, -8.6), 'Woodlark': (152.8, -9.1), 'Fergusson': (150.6, -9.5), 'Normanby': (151.0, -10.0),
     'New Georgia': (157.5, -8.25), 'Malaita': (161.0, -9.0), 'Efate': (168.35, -17.65), 'Mare': (167.95, -21.5),
-    'Kodiak': (-152.50, 57.5), 'North America': (-100.0, 45.0), 'South America': (-60.0, -15.0),
+    'Kodiak': (-152.50, 57.5),
+    # Stage 1.52: the eastern Pacific
+    'Nuku Hiva': (-140.1, -8.85), 'Hiva Oa': (-139.0, -9.78), 'Rapa Nui': (-109.35, -27.12), 'Moresby Island': (-131.8, 52.8),
+    'Graham Island': (-132.4, 53.6), 'Santa Cruz Island': (-119.75, 34.0), 'Puna': (-80.2, -2.85), 'Isla del Rey': (-78.95, 8.38), 'North America': (-100.0, 45.0), 'South America': (-60.0, -15.0),
 }
 FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
                   'Iceland', 'Greenland', 'Novaya Zemlya', 'North Island', 'South Island', 'Tasmania', 'New Caledonia', 'New Britain',
@@ -194,7 +197,9 @@ EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 
                  # Stage 1.50: Kosrae, below the 1:50m data's smallest islands
                  ('Kosrae', 162.97, 5.32, 0.07),
                  # Stage 1.51: Dobu and the Amphletts, below the 1:50m data's smallest islands
-                 ('Dobu', 150.87, -9.735, 0.04), ('Amphlett', 150.83, -9.265, 0.035)]
+                 ('Dobu', 150.87, -9.735, 0.04), ('Amphlett', 150.83, -9.265, 0.035),
+                 # Stage 1.52: Anaa atoll in the Tuamotu, and Mangareva, below the 1:50m data's smallest islands
+                 ('Anaa', -145.52, -17.38, 0.06), ('Mangareva', -134.97, -23.14, 0.05)]
 # (Ternate and Tidore are drawn larger than life, so each town has room on its island, with a strait kept between them)
 
 
