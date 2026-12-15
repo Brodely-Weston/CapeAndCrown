@@ -861,6 +861,19 @@ tools/            content generators (Blender model script, terrain builder)
     Scenarios: Anakena, Jocay (balsa), Chincha (balsa), Skidegate (tluu), Syuxtun (tomol). The coast of Peru and northern
     Chile is desert (the first climate of the Americas). `tests/swap_test.gd` now runs in parts (`SWAP_PART=k/n`): every
     hull's model stays loaded once used, and the whole fleet in one run had passed 6 GB.
+  - **1.53 — The Caribbean** (`tools/data/caribbean_ports.py`). Spain's Hispaniola in the year of Ovando's arrival:
+    **Santo Domingo** (Castile, the Indies' capital, rebuilt in stone after the hurricane of 1502) and **Puerto Plata**,
+    founded that year. The Taino chiefdoms: **Xaragua** (Yaguana, Anacaona's court) and **Higuey** (Boca de Yuma) on
+    Hispaniola, **Boriken** (Guaynia, Agueybana's seat), **Cuba** (Baracoa, Jagua), **Jamaica** (Maima), and the
+    **Lucayans** of Guanahani; the **Kalinago** of Waitukubuli (Dominica), Karukera (Guadeloupe) and Hairouna
+    (St Vincent). Two new ships: the Taino **canoa** -- the word is theirs -- a great painted dugout for up to eighty
+    paddlers, and the Kalinago **piragua**, a dugout raised with a plank strake, the raiders' boat. New goods: **cassava
+    bread** (casabe) and **tobacco**; Hispaniola's gold goes home to Seville. New trades: the Indies fleet between
+    Seville, the Canaries and Hispaniola; Taino canoes between the islands; Kalinago piraguas raiding into Boriken. Taino
+    towns are round thatched bohios about the cacique's caney and a new **batey**, the ball court ringed with standing
+    stones. Currents: the Atlantic North Equatorial, the Caribbean, the Antilles and the Florida Current. **Flags**:
+    Santo Domingo flies Castile's; STAND-INS for the island peoples (a three-pointed zemi, petroglyph spirals, a duho
+    seat, a conch, Kalinago body paint). Scenarios: Santo Domingo (caravel), Guaynia (canoa), Waitukubuli (piragua).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

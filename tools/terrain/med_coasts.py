@@ -181,7 +181,10 @@ ISLANDS = {
     'Kodiak': (-152.50, 57.5),
     # Stage 1.52: the eastern Pacific
     'Nuku Hiva': (-140.1, -8.85), 'Hiva Oa': (-139.0, -9.78), 'Rapa Nui': (-109.35, -27.12), 'Moresby Island': (-131.8, 52.8),
-    'Graham Island': (-132.4, 53.6), 'Santa Cruz Island': (-119.75, 34.0), 'Puna': (-80.2, -2.85), 'Isla del Rey': (-78.95, 8.38), 'North America': (-100.0, 45.0), 'South America': (-60.0, -15.0),
+    'Graham Island': (-132.4, 53.6),
+    # Stage 1.53: the Caribbean
+    'Hispaniola': (-71.0, 19.0), 'Cuba': (-79.0, 21.8), 'Jamaica': (-77.3, 18.1), 'Puerto Rico': (-66.5, 18.2),
+    'San Salvador': (-74.48, 24.05), 'Dominica': (-61.35, 15.42), 'Guadeloupe': (-61.55, 16.2), 'St Vincent': (-61.2, 13.25), 'Santa Cruz Island': (-119.75, 34.0), 'Puna': (-80.2, -2.85), 'Isla del Rey': (-78.95, 8.38), 'North America': (-100.0, 45.0), 'South America': (-60.0, -15.0),
 }
 FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
                   'Iceland', 'Greenland', 'Novaya Zemlya', 'North Island', 'South Island', 'Tasmania', 'New Caledonia', 'New Britain',

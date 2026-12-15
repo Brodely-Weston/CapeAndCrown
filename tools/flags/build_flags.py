@@ -1234,9 +1234,70 @@ def east_pacific():
 
 
 
+def caribbean():
+    """Stage 1.53: STAND-INS for the Taino chiefdoms, the Lucayans and the Kalinago (none flew flags), from their own
+    art: the three-pointed stone zemi, petroglyph spirals, the cacique's duho seat, the conch, the Kalinago's red
+    roucou body paint. Santo Domingo flies Castile's own colours."""
+    w, h = 512, 320
+    BLACK = np.array([0.08, 0.06, 0.05]); RED = np.array([0.72, 0.18, 0.08]); CREAM = np.array([0.92, 0.88, 0.78])
+    YEL = np.array([0.92, 0.72, 0.22]); GREEN = np.array([0.20, 0.50, 0.30]); SEA = np.array([0.12, 0.45, 0.65])
+
+    def spiral(a, xx, yy, cx, cy, r, col, turns=2.5, wdt=7):
+        for k in range(260):
+            t = k / 260.0
+            ang = t * turns * 2 * math.pi
+            rr = r * t
+            a[ell(xx, yy, cx + math.cos(ang) * rr, cy + math.sin(ang) * rr, wdt, wdt)] = col
+
+    # Xaragua: the three-pointed zemi stone, black on annatto red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    a[ell(xx, yy, 256, 215, 140, 40)] = BLACK
+    a[poly(xx, yy, [(206, 205), (256, 78), (306, 205)])] = BLACK
+    a[ell(xx, yy, 124, 196, 34, 30)] = BLACK; a[ell(xx, yy, 388, 200, 28, 26)] = BLACK
+    a[ell(xx, yy, 114, 190, 9, 7)] = CREAM; a[ell(xx, yy, 134, 192, 9, 7)] = CREAM
+    a[box(xx, yy, 110, 208, 140, 212)] = CREAM
+    save('xaragua.png', a, w, h)
+    # Higuey: a petroglyph sun spiral, red on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    spiral(a, xx, yy, w / 2, h / 2, 110, RED)
+    save('higuey.png', a, w, h)
+    # Boriken: zigzag bands of the island's pottery, black on yellow
+    a, xx, yy = canvas(w, h); a[:] = YEL
+    for y0 in (70, 170):
+        for k in range(16):
+            x = k * 32
+            a[poly(xx, yy, [(x, y0 + 60), (x + 16, y0), (x + 32, y0 + 60), (x + 24, y0 + 60), (x + 16, y0 + 24), (x + 8, y0 + 60)])] = BLACK
+    save('boriken.png', a, w, h)
+    # Cuba: twin spirals, white on black
+    a, xx, yy = canvas(w, h); a[:] = BLACK
+    spiral(a, xx, yy, 160, h / 2, 90, CREAM); spiral(a, xx, yy, 352, h / 2, 90, CREAM)
+    save('cuba_taino.png', a, w, h)
+    # Jamaica: the cacique's duho seat, black on green
+    a, xx, yy = canvas(w, h); a[:] = GREEN
+    a[poly(xx, yy, [(150, 200), (360, 120), (380, 140), (176, 222)])] = BLACK
+    a[box(xx, yy, 170, 210, 190, 260)] = BLACK; a[box(xx, yy, 320, 160, 340, 260)] = BLACK
+    a[ell(xx, yy, 140, 190, 26, 22)] = BLACK
+    save('jamaica_taino.png', a, w, h)
+    # the Lucayans: a conch, white on the sea
+    a, xx, yy = canvas(w, h); a[:] = SEA
+    spiral(a, xx, yy, w / 2, h / 2, 100, CREAM, 2.2, 14)
+    for k in range(7):
+        ang = -0.4 + k * 0.45
+        a[poly(xx, yy, [(w / 2 + math.cos(ang) * 95, h / 2 + math.sin(ang) * 95), (w / 2 + math.cos(ang + 0.12) * 130, h / 2 + math.sin(ang + 0.12) * 130),
+                        (w / 2 + math.cos(ang + 0.22) * 98, h / 2 + math.sin(ang + 0.22) * 98)])] = CREAM
+    save('lucayans.png', a, w, h)
+    # the Kalinago: roucou red with black zigzags of body paint
+    a, xx, yy = canvas(w, h); a[:] = RED
+    for y0 in (40, 140, 240):
+        for k in range(10):
+            x = k * 52
+            a[poly(xx, yy, [(x, y0 + 30), (x + 26, y0), (x + 52, y0 + 30), (x + 52, y0 + 44), (x + 26, y0 + 14), (x, y0 + 44)])] = BLACK
+    save('kalinago.png', a, w, h)
+
 east_europe()
 nordic()
 norway()
 oceania()
 melanesia_ainu()
 east_pacific()
+caribbean()

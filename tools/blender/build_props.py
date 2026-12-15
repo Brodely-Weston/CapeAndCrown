@@ -851,7 +851,24 @@ def step_pyramid(M, name='Pyramid_Step'):
     p.mb.box((0, -0.55, 9.3), (1.2, 0.2, 2.0), p.m('Dark'))
     return p.build(name)
 
+def batey(M, name='Batey'):
+    """The Taino batey: a cleared ball court and dance ground ringed by upright stone slabs, some carved, with the
+    cacique's thatched caney at one end."""
+    p = Prop(M, NAMES_N)
+    p.mb.box((0, 0, -0.9), (26.0, 16.0, 2.0), p.m('Paving'), uv_scale=4)
+    for k in range(22):
+        t = k / 22.0
+        x = -12.0 + 24.0 * t
+        for y in (-7.6, 7.6):
+            h = 1.1 if k % 3 else 1.6
+            p.mb.box((x, y, h / 2), (0.7, 0.3, h), p.m('Stone'))
+    hale_like = (0, 11.5)
+    p.mb.box((0, 11.5, 1.2), (9.0, 5.0, 2.2), p.m('Thatch'), uv_scale=3)
+    roof(p, 0, 11.5, 2.3, 9.0, 5.0, 3.6, 0.5, p.m('Thatch'), p.m('Thatch'), 'x')
+    return p.build(name)
+
 def americas_buildings(M):
+    batey(M)
     plank_house(M, 'House_Plank_A', 12.0, 15.0)
     plank_house(M, 'House_Plank_B', 9.0, 11.0)
     totem_pole(M)

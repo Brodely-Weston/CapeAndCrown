@@ -115,6 +115,9 @@ GOODS = {
     # Stage 1.51: Melanesia and Ezo
     "shellmoney": ("Shell Valuables", 150, "🐚", "specialty", "Kula necklaces of red spondylus and armshells of white cone shell, Malaita's strings of shell-disc money, the Chumash's olivella beads, the North-West Coast's dentalium, and the Andes' mullu -- the red spondylus the Inca offered to their gods."),
     # Stage 1.52: the Americas' Pacific coast
+    # Stage 1.53: the Caribbean
+    "cassava": ("Cassava Bread", 30, "🫓", "specialty", "Casabe, the flat bread of grated, pressed and baked manioc: it keeps for months, the Taino's and the Kalinago's staple and the Spaniards' ship's biscuit in the Indies."),
+    "tobacco": ("Tobacco", 90, "🍂", "specialty", "Cured leaves the Taino roll and smoke, and snuff in their ceremonies; the Spaniards have not yet acquired the habit."),
     "cacao": ("Cacao", 140, "🫘", "specialty", "Cacao beans from Xoconochco and the hot coasts: drunk frothed with chili by Mesoamerica's lords, and its small change in the markets."),
     "cochineal": ("Cochineal", 200, "🟥", "specialty", "The dried scale insects of Oaxaca's cactus gardens, the finest crimson dye in the world."),
     "kelp": ("Kelp", 45, "🌿", "specialty", "Ezo's konbu, dried in bundles: carried south to Obama and Tsuruga and on to Kyoto's kitchens."),
@@ -775,6 +778,21 @@ PORTS = {
     "chincha": (["copper", "fish"], {"shellmoney": 1.55, "timber": 1.4, "cotton": 1.3, "gold": 1.25}, [], "Highland copper and dried fish; spondylus from the north."),
     "arica": (["fish", "silver"], {"cotton": 1.35, "timber": 1.4, "shellmoney": 1.3}, [], "Fish and guano; highland silver comes down to the sea."),
     "coquimbo": (["copper"], {"cotton": 1.35, "timber": 1.35, "shellmoney": 1.3}, [], "Copper from the mines."),
+    # ---------------------------------------------------------------- the Caribbean (Stage 1.53)
+    "santo_domingo": (["gold", "cotton"], {"wheat": 1.6, "wine": 1.5, "oil": 1.4, "cloth": 1.5, "iron": 1.45, "horses": 1.35, "linen": 1.3}, [],
+        "Gold washed from the Cibao's rivers and cotton; everything a Spanish town needs comes from Seville."),
+    "puerto_plata": (["gold", "cassava"], {"wheat": 1.5, "wine": 1.45, "iron": 1.4, "cloth": 1.35}, [], "Gold and cassava; Spanish goods wanted."),
+    "yaguana": (["cotton", "cassava"], {"gold": 1.4, "shellmoney": 1.35, "feathers": 1.3, "tobacco": 1.2}, [],
+        "Cotton cloth, hammocks and cassava; guanin gold and shell beads."),
+    "boca_yuma": (["cassava", "cotton"], {"gold": 1.35, "shellmoney": 1.35, "feathers": 1.3}, [], "Cassava and cotton."),
+    "guaynia": (["tobacco", "cotton"], {"gold": 1.45, "shellmoney": 1.35, "feathers": 1.3, "cassava": 1.2}, [], "Tobacco and cotton of Boriken."),
+    "maima": (["cassava", "fish"], {"gold": 1.4, "shellmoney": 1.35, "tobacco": 1.35}, [], "Cassava and fish."),
+    "baracoa": (["tobacco", "cassava"], {"gold": 1.4, "shellmoney": 1.35, "feathers": 1.3}, [], "Tobacco and cassava of eastern Cuba."),
+    "jagua": (["fish", "tobacco"], {"cassava": 1.3, "gold": 1.3}, [], "Fish and tobacco."),
+    "guanahani": (["cotton", "fish"], {"cassava": 1.5, "gold": 1.35, "shellmoney": 1.3}, [], "Spun cotton and fish; the low islands need cassava."),
+    "waitukubuli": (["cassava"], {"gold": 1.4, "cotton": 1.35, "shellmoney": 1.3, "tobacco": 1.3}, [], "Cassava of the mountain gardens."),
+    "karukera": (["fish", "cassava"], {"gold": 1.3, "cotton": 1.3}, [], "Fish and cassava."),
+    "hairouna": (["cassava", "cotton"], {"shellmoney": 1.3, "gold": 1.3}, [], "Cassava and cotton."),
     "shiranushi": (["silk", "furs"], {"iron": 1.5, "rice": 1.4, "lacquerware": 1.35}, [], "Chinese silk and beads from the Amur."),
 }
 

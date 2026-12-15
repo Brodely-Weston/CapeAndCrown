@@ -444,7 +444,9 @@ func _draw_minimap() -> void:
 				"Rarotonga": Color(0.9, 0.7, 0.4), "Marquesas": Color(0.6, 0.6, 0.6), "Tuamotu": Color(0.5, 0.85, 0.9), "Mangareva": Color(0.85, 0.85, 0.6),
 				"Rapa Nui": Color(0.75, 0.55, 0.4), "Haida": Color(0.9, 0.35, 0.3), "Makah": Color(0.55, 0.7, 0.8), "Chumash": Color(0.85, 0.75, 0.5),
 				"Zapotec": Color(0.95, 0.4, 0.55), "Aztec": Color(0.35, 0.8, 0.6), "Cueva": Color(1.0, 0.85, 0.3), "Manteno": Color(0.95, 0.5, 0.35),
-				"Inca": Color(1.0, 0.75, 0.2)}.get(fl.nation, Color(1.0, 0.45, 0.4))
+				"Inca": Color(1.0, 0.75, 0.2),
+				"Xaragua": Color(0.95, 0.6, 0.4), "Higuey": Color(0.85, 0.5, 0.3), "Boriken": Color(0.95, 0.8, 0.45), "Cuba": Color(0.6, 0.85, 0.5),
+				"Jamaica": Color(0.5, 0.8, 0.75), "Lucayans": Color(0.6, 0.8, 1.0), "Kalinago": Color(0.9, 0.3, 0.3)}.get(fl.nation, Color(1.0, 0.45, 0.4))
 			var flh := Merchants.lead_heading(fl)
 			var hd := Vector2(-sin(flh), -cos(flh))
 			var hr := Vector2(-hd.y, hd.x)

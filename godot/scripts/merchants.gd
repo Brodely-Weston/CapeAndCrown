@@ -210,6 +210,17 @@ const KINDS := {
 		"goods": ["shellmoney", "fish", "furs"], "dist": [150.0 * WORLD_SCALE, 3000.0 * WORLD_SCALE]},
 	"northwest": {"name": "Cedar canoe", "weight": 1, "ships": ["tluu"], "size": [1, 2], "ports": ["skidegate", "ozette"],
 		"goods": ["furs", "fish", "timber", "shellmoney"], "dist": [300.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE]},
+	# Stage 1.53: the Caribbean -- the Indies fleets between Seville, the Canaries and Hispaniola; the Taino's great canoes
+	# between the islands; the Kalinago's piraguas raiding north into Boriken and Hispaniola
+	"indies": {"name": "Indies caravel", "weight": 3, "ships": ["caravelaRedonda", "nau", "lightCaravel"], "size": [1, 3],
+		"ports": ["seville", "laspalmas", "santacruz", "santo_domingo", "puerto_plata"], "nations": ["Castile"], "long_haul": true, "escort": 0.5,
+		"goods": ["gold", "cotton", "wheat", "wine", "oil", "cloth", "iron", "horses", "linen"], "dist": [3000.0 * WORLD_SCALE, 80000.0 * WORLD_SCALE]},
+	"taino": {"name": "Taino canoe", "weight": 3, "ships": ["canoa"], "size": [1, 2],
+		"ports": ["yaguana", "boca_yuma", "guaynia", "maima", "baracoa", "jagua", "guanahani"],
+		"goods": ["cassava", "cotton", "tobacco", "fish", "gold", "shellmoney"], "dist": [300.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE]},
+	"kalinago": {"name": "Kalinago piragua", "weight": 1, "ships": ["piragua"], "size": [1, 3],
+		"ports": ["waitukubuli", "karukera", "hairouna", "guaynia"], "goods": ["cassava", "cotton", "fish"],
+		"dist": [300.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE]},
 	"waka": {"name": "Maori waka", "weight": 2, "ships": ["wakataua"], "size": [1, 1], "ports": ["tamaki", "turanganui", "arahura"],
 		"goods": ["pounamu", "hemp", "fish"], "dist": [300.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
 }
@@ -228,6 +239,7 @@ const BUDGETS := {
 	"baltic": [3000.0, 9000.0], "ommeland": [5000.0, 15000.0], "pomor": [1200.0, 4000.0], "peasant": [600.0, 2500.0], "nordland": [800.0, 3000.0],
 	"voyaging": [600.0, 2500.0], "hawaii_canoe": [400.0, 1500.0], "proa": [400.0, 1500.0], "hiri": [400.0, 1500.0], "waka": [400.0, 1500.0],
 	"kula": [400.0, 1500.0], "solomons": [400.0, 1500.0], "kanak": [400.0, 1500.0], "ezo": [600.0, 2500.0],
+	"indies": [8000.0, 22000.0], "taino": [400.0, 1500.0], "kalinago": [300.0, 1200.0],
 	"east_polynesia": [400.0, 1500.0], "spondylus": [1200.0, 4000.0], "acalli": [600.0, 2500.0], "tomol": [300.0, 1200.0], "northwest": [400.0, 1500.0],
 }
 const WALLET_CAP := 1.5
@@ -272,7 +284,7 @@ const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal
 	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2, "china_coast": 0.35, "tally_trade": 0.1, "korea_trade": 0.3, "japan_coast": 0.3, "ryukyu_trade": 0.3,
 	"baltic": 0.4, "ommeland": 0.5, "pomor": 0.15, "peasant": 0.2, "nordland": 0.25,
 	"voyaging": 0.5, "hawaii_canoe": 0.3, "proa": 0.5, "hiri": 0.2, "waka": 0.2, "kula": 0.3, "solomons": 0.2, "kanak": 0.3, "ezo": 0.2,
-	"east_polynesia": 0.4, "spondylus": 0.3, "acalli": 0.15, "tomol": 0.1, "northwest": 0.2}
+	"east_polynesia": 0.4, "spondylus": 0.3, "acalli": 0.15, "tomol": 0.1, "northwest": 0.2, "indies": 0.6, "taino": 0.3, "kalinago": 0.3}
 
 const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -361,7 +373,8 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Ainu": "Ainu", "Kakizaki": "Kakizaki",
 	"Rarotonga": "Rarotongan", "Marquesas": "Marquesan", "Tuamotu": "Paumotu", "Mangareva": "Mangarevan", "Rapa Nui": "Rapa Nui",
 	"Haida": "Haida", "Makah": "Makah", "Chumash": "Chumash", "Zapotec": "Zapotec", "Aztec": "Aztec", "Cueva": "Cueva",
-	"Manteno": "Manteno", "Inca": "Inca"}
+	"Manteno": "Manteno", "Inca": "Inca",
+	"Xaragua": "Taino", "Higuey": "Taino", "Boriken": "Taino", "Cuba": "Taino", "Jamaica": "Taino", "Lucayans": "Lucayan", "Kalinago": "Kalinago"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -417,6 +430,8 @@ const CEDAR := {"barca": ["tluu", "tluu"], "barinel": ["tluu", "tluu"], "bergant
 const CHUMASH := {"barca": ["tomol", "tomol"], "barinel": ["tomol", "tomol"], "bergantim": ["tomol", "tomol"], "lightCaravel": ["tomol", "tomol"], "caravelaRedonda": ["tomol", "tomol"], "nau": ["tomol", "tomol"], "fusta": ["tomol", "tomol"], "galley": ["tomol", "tomol"], "dhoni": ["tomol", "tomol"], "mtepe": ["tomol", "tomol"], "parao": ["tomol", "tomol"], "sambuk": ["tomol", "tomol"], "lancaran": ["tomol", "tomol"], "carraque": ["tomol", "tomol"], "jong": ["tomol", "tomol"], "wangkang": ["tomol", "tomol"], "ghe": ["tomol", "tomol"], "naveLatina": ["tomol", "tomol"]}
 const DUGOUT := {"barca": ["acalli", "acalli"], "barinel": ["acalli", "acalli"], "bergantim": ["acalli", "acalli"], "lightCaravel": ["acalli", "acalli"], "caravelaRedonda": ["acalli", "acalli"], "nau": ["acalli", "acalli"], "fusta": ["acalli", "acalli"], "galley": ["acalli", "acalli"], "dhoni": ["acalli", "acalli"], "mtepe": ["acalli", "acalli"], "parao": ["acalli", "acalli"], "sambuk": ["acalli", "acalli"], "lancaran": ["acalli", "acalli"], "carraque": ["acalli", "acalli"], "jong": ["acalli", "acalli"], "wangkang": ["acalli", "acalli"], "ghe": ["acalli", "acalli"], "naveLatina": ["acalli", "acalli"]}
 const BALSA := {"barca": ["balsa", "balsa"], "barinel": ["balsa", "balsa"], "bergantim": ["balsa", "balsa"], "lightCaravel": ["balsa", "balsa"], "caravelaRedonda": ["balsa", "balsa"], "nau": ["balsa", "balsa"], "fusta": ["balsa", "balsa"], "galley": ["balsa", "balsa"], "dhoni": ["balsa", "balsa"], "mtepe": ["balsa", "balsa"], "parao": ["balsa", "balsa"], "sambuk": ["balsa", "balsa"], "lancaran": ["balsa", "balsa"], "carraque": ["balsa", "balsa"], "jong": ["balsa", "balsa"], "wangkang": ["balsa", "balsa"], "ghe": ["balsa", "balsa"], "naveLatina": ["balsa", "balsa"]}
+const CANOA := {"barca": ["canoa", "canoa"], "barinel": ["canoa", "canoa"], "bergantim": ["canoa", "canoa"], "lightCaravel": ["canoa", "canoa"], "caravelaRedonda": ["canoa", "canoa"], "nau": ["canoa", "canoa"], "fusta": ["canoa", "canoa"], "galley": ["canoa", "canoa"], "dhoni": ["canoa", "canoa"], "mtepe": ["canoa", "canoa"], "parao": ["canoa", "canoa"], "sambuk": ["canoa", "canoa"], "lancaran": ["canoa", "canoa"], "carraque": ["canoa", "canoa"], "jong": ["canoa", "canoa"], "wangkang": ["canoa", "canoa"], "ghe": ["canoa", "canoa"], "naveLatina": ["canoa", "canoa"]}
+const PIRAGUA := {"barca": ["piragua", "piragua"], "barinel": ["piragua", "piragua"], "bergantim": ["piragua", "piragua"], "lightCaravel": ["piragua", "piragua"], "caravelaRedonda": ["piragua", "piragua"], "nau": ["piragua", "piragua"], "fusta": ["piragua", "piragua"], "galley": ["piragua", "piragua"], "dhoni": ["piragua", "piragua"], "mtepe": ["piragua", "piragua"], "parao": ["piragua", "piragua"], "sambuk": ["piragua", "piragua"], "lancaran": ["piragua", "piragua"], "carraque": ["piragua", "piragua"], "jong": ["piragua", "piragua"], "wangkang": ["piragua", "piragua"], "ghe": ["piragua", "piragua"], "naveLatina": ["piragua", "piragua"]}
 const MOLUCCAS := {"barca": ["lancaran", "korakora"], "barinel": ["lancaran", "korakora"], "bergantim": ["korakora", "korakora"], "lightCaravel": ["lancaran", "korakora"],
 	"caravelaRedonda": ["lancaran", "korakora"], "nau": ["lancaran", "korakora"], "fusta": ["korakora", "korakora"], "galley": ["korakora", "korakora"],
 	"dhoni": ["lancaran", "korakora"], "mtepe": ["lancaran", "lancaran"], "parao": ["korakora", "korakora"], "sambuk": ["lancaran", "korakora"],
@@ -506,6 +521,8 @@ const LOCAL_SHIPS := {
 	"Rarotonga": POLYNESIA, "Marquesas": POLYNESIA, "Tuamotu": POLYNESIA, "Mangareva": POLYNESIA, "Rapa Nui": MICRONESIA,
 	"Haida": CEDAR, "Makah": CEDAR, "Chumash": CHUMASH, "Zapotec": DUGOUT, "Aztec": DUGOUT, "Cueva": DUGOUT,
 	"Manteno": BALSA, "Inca": BALSA,
+	# Stage 1.53
+	"Xaragua": CANOA, "Higuey": CANOA, "Boriken": CANOA, "Cuba": CANOA, "Jamaica": CANOA, "Lucayans": CANOA, "Kalinago": PIRAGUA,
 }
 
 
@@ -3554,7 +3571,8 @@ func _african(p: Dictionary) -> String:
 	if lon >= 60.0:
 		return "indian"            # (Stage 1.46: all of Asia's waters east of Arabia, China, Korea and Japan included)
 	if lon < -32.0:
-		return "pacific"           # (Stage 1.51: the map wraps -- west of the Azores lie the Americas and the eastern Pacific)
+		return "pacific"           # (Stage 1.51: the map wraps -- west of the Azores lie the Americas and the eastern Pacific;
+		                           # Stage 1.53: the Caribbean too -- its trades are given by their ports)
 	if (lat < 30.5 and lon >= 32.0) or (lat < 27.5 and lon >= 25.0):
 		return "indian"
 	if lat < 27.5:

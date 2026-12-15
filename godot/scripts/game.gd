@@ -127,6 +127,10 @@ const SCENARIOS := [
 	["chincha", "Chincha", "chincha", "balsa", "The Inca's merchant valley. A balsa raft."],
 	["skidegate", "Skidegate", "skidegate", "tluu", "The Haida of Haida Gwaii. A cedar canoe."],
 	["syuxtun", "Syuxtun", "syuxtun", "tomol", "The Chumash and the channel islands. A tomol."],
+	# Stage 1.53: the Caribbean
+	["santo_domingo", "Santo Domingo", "santo_domingo", "lightCaravel", "Hispaniola in Ovando's year. A caravel."],
+	["guaynia", "Guaynia", "guaynia", "canoa", "Agueybana's Boriken. A Taino canoe."],
+	["waitukubuli", "Waitukubuli", "waitukubuli", "piragua", "The Kalinago of Dominica. A war piragua."],
 ]
 
 

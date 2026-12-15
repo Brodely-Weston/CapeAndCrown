@@ -9576,5 +9576,287 @@
   ],
   "big": false,
   "kind": "village"
+ },
+ {
+  "id": "santo_domingo",
+  "name": "Santo Domingo",
+  "nation": "Castile",
+  "lon": -69.89,
+  "lat": 18.44,
+  "blurb": "The Spaniards' capital of the Indies at the mouth of the Ozama, being rebuilt in stone by the new governor Ovando: gold from the Cibao goes home to Seville, and every ship from Spain brings colonists.",
+  "sells": [
+   "gold",
+   "cotton"
+  ],
+  "demand": {
+   "wheat": 1.6,
+   "wine": 1.5,
+   "oil": 1.4,
+   "cloth": 1.5,
+   "iron": 1.45,
+   "horses": 1.35,
+   "linen": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "lightCaravel"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "puerto_plata",
+  "name": "Puerto Plata",
+  "nation": "Castile",
+  "lon": -70.69,
+  "lat": 19.79,
+  "blurb": "Ovando's new harbour town on Hispaniola's north coast, under the mountain the Spaniards call Isabel de Torres.",
+  "sells": [
+   "gold",
+   "cassava"
+  ],
+  "demand": {
+   "wheat": 1.5,
+   "wine": 1.45,
+   "iron": 1.4,
+   "cloth": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "lightCaravel"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "yaguana",
+  "name": "Yaguana",
+  "nation": "Xaragua",
+  "lon": -72.63,
+  "lat": 18.52,
+  "blurb": "The court of Xaragua in the west of Hispaniola, where the cacica Anacaona, poet and dancer, rules her brother's lands: cotton, cassava and fine wooden seats.",
+  "sells": [
+   "cotton",
+   "cassava"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "shellmoney": 1.35,
+   "feathers": 1.3,
+   "tobacco": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "boca_yuma",
+  "name": "Boca de Yuma",
+  "nation": "Higuey",
+  "lon": -68.58,
+  "lat": 18.37,
+  "blurb": "The river mouth of Higuey, the eastern chiefdom of Hispaniola, where Cotubanama's people hold out against the Spaniards.",
+  "sells": [
+   "cassava",
+   "cotton"
+  ],
+  "demand": {
+   "gold": 1.35,
+   "shellmoney": 1.35,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "guaynia",
+  "name": "Guaynia",
+  "nation": "Boriken",
+  "lon": -66.75,
+  "lat": 17.99,
+  "blurb": "The south coast of Boriken, seat of the great cacique Agueybana, whose ball courts are ringed with carved stones.",
+  "sells": [
+   "tobacco",
+   "cotton"
+  ],
+  "demand": {
+   "gold": 1.45,
+   "shellmoney": 1.35,
+   "feathers": 1.3,
+   "cassava": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "maima",
+  "name": "Maima",
+  "nation": "Jamaica",
+  "lon": -77.2,
+  "lat": 18.44,
+  "blurb": "A Taino town on Xaymaca's north shore, a bay where the great canoes of the island put out.",
+  "sells": [
+   "cassava",
+   "fish"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "shellmoney": 1.35,
+   "tobacco": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "baracoa",
+  "name": "Baracoa",
+  "nation": "Cuba",
+  "lon": -74.49,
+  "lat": 20.36,
+  "blurb": "The bay at the eastern end of Cuba, where the Taino of Maisi grow cassava and cotton below the flat-topped mountain.",
+  "sells": [
+   "tobacco",
+   "cassava"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "shellmoney": 1.35,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "jagua",
+  "name": "Jagua",
+  "nation": "Cuba",
+  "lon": -80.46,
+  "lat": 22.11,
+  "blurb": "A sheltered bay on Cuba's south coast, rich in fish, in the chiefdom of Jagua.",
+  "sells": [
+   "fish",
+   "tobacco"
+  ],
+  "demand": {
+   "cassava": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "guanahani",
+  "name": "Guanahani",
+  "nation": "Lucayans",
+  "lon": -74.53,
+  "lat": 24.05,
+  "blurb": "The Lucayan island where Columbus first came ashore in 1492, its people fishers and cotton spinners.",
+  "sells": [
+   "cotton",
+   "fish"
+  ],
+  "demand": {
+   "cassava": 1.5,
+   "gold": 1.35,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "waitukubuli",
+  "name": "Waitukubuli",
+  "nation": "Kalinago",
+  "lon": -61.39,
+  "lat": 15.3,
+  "blurb": "Dominica, the Kalinago's mountain stronghold, its rivers in deep forest; their war piraguas raid the Taino islands.",
+  "sells": [
+   "cassava"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "cotton": 1.35,
+   "shellmoney": 1.3,
+   "tobacco": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "piragua"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "karukera",
+  "name": "Karukera",
+  "nation": "Kalinago",
+  "lon": -61.6,
+  "lat": 16.0,
+  "blurb": "Guadeloupe, 'the island of beautiful waters', a Kalinago island of villages along the rivers.",
+  "sells": [
+   "fish",
+   "cassava"
+  ],
+  "demand": {
+   "gold": 1.3,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "piragua"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "hairouna",
+  "name": "Hairouna",
+  "nation": "Kalinago",
+  "lon": -61.15,
+  "lat": 13.25,
+  "blurb": "St Vincent, the Kalinago's southern island, green and steep under its volcano.",
+  "sells": [
+   "cassava",
+   "cotton"
+  ],
+  "demand": {
+   "shellmoney": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "piragua"
+  ],
+  "big": false,
+  "kind": "village"
  }
 ]

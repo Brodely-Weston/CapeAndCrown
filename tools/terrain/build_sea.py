@@ -185,6 +185,12 @@ STREAMS = [   # [(lon, lat), ...], knots, half-width (deg)
     # the Galapagos; the California current running south down the coast from Cape Flattery
     ([(-75.5, -45.0), (-74.0, -36.0), (-72.5, -28.0), (-71.8, -20.0), (-77.0, -12.0), (-81.5, -6.0), (-85.0, -2.0), (-92.0, -1.0)], 0.6, 1.8),  # Humboldt
     ([(-126.0, 49.0), (-125.5, 44.0), (-124.0, 39.0), (-121.5, 35.0), (-118.5, 31.0), (-115.5, 26.0)], 0.4, 1.4),                   # California
+    # Stage 1.53: the Atlantic's North Equatorial Current into the Caribbean, the Caribbean Current running west to
+    # Yucatan, the Antilles Current outside the islands, and the Florida Current out through the Straits
+    ([(-20.0, 15.0), (-35.0, 14.5), (-50.0, 14.0), (-58.0, 13.5)], 0.4, 3.0),                                         # North Equatorial (Atlantic)
+    ([(-60.0, 13.8), (-66.0, 14.2), (-72.0, 14.6), (-78.0, 15.5), (-83.0, 17.5), (-86.0, 20.5)], 0.6, 2.0),          # Caribbean Current
+    ([(-60.0, 18.5), (-66.0, 20.5), (-72.0, 23.5), (-77.0, 26.5)], 0.25, 1.5),                                         # Antilles Current
+    ([(-86.5, 23.5), (-83.0, 24.0), (-80.0, 24.5), (-79.7, 26.0), (-79.8, 28.5), (-80.0, 31.0)], 1.5, 0.6),            # Florida Current
     ([(-2.2, 59.6), (-1.6, 57.6), (-0.4, 54.6), (1.6, 53.0), (3.6, 52.5), (5.2, 53.6), (7.6, 54.1), (8.1, 55.6), (8.6, 57.4)], 0.3, 0.55),  # North Sea
     ([(-5.6, 49.5), (-2.0, 50.1), (1.0, 50.6), (2.2, 51.2)], 0.25, 0.4),                             # English Channel
     ([(-5.4, 51.8), (-5.0, 53.9), (-5.5, 55.6)], 0.2, 0.35),                                         # Irish Sea

@@ -60,6 +60,11 @@ const FLAGS := {
 	"Zapotec": preload("res://assets/textures/flags/zapotec.png"), "Aztec": preload("res://assets/textures/flags/aztec.png"),
 	"Cueva": preload("res://assets/textures/flags/cueva.png"), "Manteno": preload("res://assets/textures/flags/manteno.png"),
 	"Inca": preload("res://assets/textures/flags/inca.png"),
+	# Stage 1.53: the Caribbean (stand-ins)
+	"Xaragua": preload("res://assets/textures/flags/xaragua.png"), "Higuey": preload("res://assets/textures/flags/higuey.png"),
+	"Boriken": preload("res://assets/textures/flags/boriken.png"), "Cuba": preload("res://assets/textures/flags/cuba_taino.png"),
+	"Jamaica": preload("res://assets/textures/flags/jamaica_taino.png"), "Lucayans": preload("res://assets/textures/flags/lucayans.png"),
+	"Kalinago": preload("res://assets/textures/flags/kalinago.png"),
 	# the Mediterranean (Stage 1.32)
 	"Venice": preload("res://assets/textures/flags/venice.png"),
 	"Genoa": preload("res://assets/textures/flags/genoa.png"),

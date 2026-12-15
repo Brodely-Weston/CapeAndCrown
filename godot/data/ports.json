@@ -11523,5 +11523,371 @@
    98936.5
   ],
   "sea": 6
+ },
+ {
+  "id": "santo_domingo",
+  "name": "Santo Domingo",
+  "nation": "Castile",
+  "blurb": "The Spaniards' capital of the Indies at the mouth of the Ozama, being rebuilt in stone by the new governor Ovando: gold from the Cibao goes home to Seville, and every ship from Spain brings colonists.",
+  "sells": [
+   "gold",
+   "cotton"
+  ],
+  "demand": {
+   "wheat": 1.6,
+   "wine": 1.5,
+   "oil": 1.4,
+   "cloth": 1.5,
+   "iron": 1.45,
+   "horses": 1.35,
+   "linen": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "lightCaravel"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -74835.0,
+   26340.0
+  ],
+  "dock": [
+   -74798.3,
+   26428.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "puerto_plata",
+  "name": "Puerto Plata",
+  "nation": "Castile",
+  "blurb": "Ovando's new harbour town on Hispaniola's north coast, under the mountain the Spaniards call Isabel de Torres.",
+  "sells": [
+   "gold",
+   "cassava"
+  ],
+  "demand": {
+   "wheat": 1.5,
+   "wine": 1.45,
+   "iron": 1.4,
+   "cloth": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "lightCaravel"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -76035.0,
+   24315.0
+  ],
+  "dock": [
+   -76024.6,
+   24235.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "yaguana",
+  "name": "Yaguana",
+  "nation": "Xaragua",
+  "blurb": "The court of Xaragua in the west of Hispaniola, where the cacica Anacaona, poet and dancer, rules her brother's lands: cotton, cassava and fine wooden seats.",
+  "sells": [
+   "cotton",
+   "cassava"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "shellmoney": 1.35,
+   "feathers": 1.3,
+   "tobacco": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -78945.0,
+   26220.0
+  ],
+  "dock": [
+   -79007.4,
+   26184.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "boca_yuma",
+  "name": "Boca de Yuma",
+  "nation": "Higuey",
+  "blurb": "The river mouth of Higuey, the eastern chiefdom of Hispaniola, where Cotubanama's people hold out against the Spaniards.",
+  "sells": [
+   "cassava",
+   "cotton"
+  ],
+  "demand": {
+   "gold": 1.35,
+   "shellmoney": 1.35,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -72870.0,
+   26445.0
+  ],
+  "dock": [
+   -72779.9,
+   26497.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "guaynia",
+  "name": "Guaynia",
+  "nation": "Boriken",
+  "blurb": "The south coast of Boriken, seat of the great cacique Agueybana, whose ball courts are ringed with carved stones.",
+  "sells": [
+   "tobacco",
+   "cotton"
+  ],
+  "demand": {
+   "gold": 1.45,
+   "shellmoney": 1.35,
+   "feathers": 1.3,
+   "cassava": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -70125.0,
+   27015.0
+  ],
+  "dock": [
+   -70108.4,
+   27076.8
+  ],
+  "sea": 2
+ },
+ {
+  "id": "maima",
+  "name": "Maima",
+  "nation": "Jamaica",
+  "blurb": "A Taino town on Xaymaca's north shore, a bay where the great canoes of the island put out.",
+  "sells": [
+   "cassava",
+   "fish"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "shellmoney": 1.35,
+   "tobacco": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -85796.7,
+   26345.0
+  ],
+  "dock": [
+   -85796.7,
+   26289.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "baracoa",
+  "name": "Baracoa",
+  "nation": "Cuba",
+  "blurb": "The bay at the eastern end of Cuba, where the Taino of Maisi grow cassava and cotton below the flat-topped mountain.",
+  "sells": [
+   "tobacco",
+   "cassava"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "shellmoney": 1.35,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -81735.0,
+   23460.0
+  ],
+  "dock": [
+   -81714.3,
+   23382.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "jagua",
+  "name": "Jagua",
+  "nation": "Cuba",
+  "blurb": "A sheltered bay on Cuba's south coast, rich in fish, in the chiefdom of Jagua.",
+  "sells": [
+   "fish",
+   "tobacco"
+  ],
+  "demand": {
+   "cassava": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -90690.0,
+   20835.0
+  ],
+  "dock": [
+   -90712.8,
+   20920.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "guanahani",
+  "name": "Guanahani",
+  "nation": "Lucayans",
+  "blurb": "The Lucayan island where Columbus first came ashore in 1492, its people fishers and cotton spinners.",
+  "sells": [
+   "cotton",
+   "fish"
+  ],
+  "demand": {
+   "cassava": 1.5,
+   "gold": 1.35,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -81795.0,
+   17925.0
+  ],
+  "dock": [
+   -81858.5,
+   17933.4
+  ],
+  "sea": 2
+ },
+ {
+  "id": "waitukubuli",
+  "name": "Waitukubuli",
+  "nation": "Kalinago",
+  "blurb": "Dominica, the Kalinago's mountain stronghold, its rivers in deep forest; their war piraguas raid the Taino islands.",
+  "sells": [
+   "cassava"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "cotton": 1.35,
+   "shellmoney": 1.3,
+   "tobacco": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "piragua"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -62085.0,
+   31050.0
+  ],
+  "dock": [
+   -62133.5,
+   31078.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "karukera",
+  "name": "Karukera",
+  "nation": "Kalinago",
+  "blurb": "Guadeloupe, 'the island of beautiful waters', a Kalinago island of villages along the rivers.",
+  "sells": [
+   "fish",
+   "cassava"
+  ],
+  "demand": {
+   "gold": 1.3,
+   "cotton": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "piragua"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -62405.5,
+   29997.7
+  ],
+  "dock": [
+   -62357.0,
+   30025.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "hairouna",
+  "name": "Hairouna",
+  "nation": "Kalinago",
+  "blurb": "St Vincent, the Kalinago's southern island, green and steep under its volcano.",
+  "sells": [
+   "cassava",
+   "cotton"
+  ],
+  "demand": {
+   "shellmoney": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "piragua"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -61725.0,
+   34125.0
+  ],
+  "dock": [
+   -61637.0,
+   34125.0
+  ],
+  "sea": 2
  }
 ]

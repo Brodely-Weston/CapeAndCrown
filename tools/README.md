@@ -130,6 +130,10 @@ seam; a stream across the seam in `terrain/build_sea.py` is given in two pieces.
 Adds the ports of Stage 1.52 (eastern Polynesia; the Americas' Pacific coast from Haida Gwaii to Coquimbo) to
 `terrain/ports_src.json`; run after `data/ainu_ports.py`. All lie west of the seam, as west longitudes.
 
+## `data/caribbean_ports.py` — the Caribbean
+Adds the ports of Stage 1.53 (Spanish Hispaniola, the Taino chiefdoms, the Lucayans, the Kalinago) to
+`terrain/ports_src.json`; run after `data/east_pacific_ports.py`.
+
 ## `data/east_asia_ports.py` — East Asia
 Adds the ports of Stage 1.46 (Ming China, Joseon Korea, Japan's shogun and clans, Ryukyu) to `terrain/ports_src.json`.
 The map reaches 146°E for them; channels in `terrain/med_coasts.py` open the rivers to the inland capitals and
@@ -155,7 +159,7 @@ reaches 105°E for them (`terrain/med_coasts.py`, `LON1`); the rest of South-Eas
 ## `data/india_ports.py` — Indian Ocean ports
 Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/norway_ports.py` → `data/oceania_ports.py` → `data/melanesia_ports.py` → `data/ainu_ports.py` → `data/east_pacific_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/norway_ports.py` → `data/oceania_ports.py` → `data/melanesia_ports.py` → `data/ainu_ports.py` → `data/east_pacific_ports.py` → `data/caribbean_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
 `data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
 ## `data/shipyards.py` — local shipyards

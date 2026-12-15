@@ -684,6 +684,20 @@ SPECS = {
         sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.7,
         crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)],
         props=[('sacks', 0.45, 0.0), ('crate', 0.55, 0.0), ('sacks', 0.62, 0.0)]),
+    # ---- Stage 1.53: the Caribbean
+    'canoa': dict(  # the Taino canoa (the word is theirs): a great dugout of ceiba or cedar, broad and flat-floored, painted,
+                    # paddled by as many as seventy or eighty; no sail
+        L=18.0, B=2.4, D=0.75, FB=0.9, bulwark=0.15, bow_rise=0.35, stern_rise=0.3, stern_w=0.25, tmax=0.5,
+        aft=[], fore=[], oars=dict(n=11, t0=0.12, t1=0.88), band=(0.62, 0.22, 0.12), upper=(0.52, 0.38, 0.24),
+        paint=(0.72, 0.30, 0.15), sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.9,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)],
+        props=[('sacks', 0.4, 0.0), ('sacks', 0.6, 0.0)]),
+    'piragua': dict(  # the Kalinago piragua: a dugout raised with a plank strake on each side, high-ended, painted, paddled
+                      # by the raiders of the Lesser Antilles
+        L=14.0, B=1.8, D=0.8, FB=0.95, bulwark=0.25, bow_rise=0.8, stern_rise=0.7, stern_w=0.18, tmax=0.5, clinker=2,
+        aft=[], fore=[], oars=dict(n=9, t0=0.15, t1=0.85), band=(0.20, 0.12, 0.09), upper=(0.68, 0.16, 0.10),
+        paint=(0.70, 0.18, 0.10), sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.7,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('coil', 0.45, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

@@ -550,6 +550,20 @@
   "kind": "specialty",
   "blurb": "Kula necklaces of red spondylus and armshells of white cone shell, Malaita's strings of shell-disc money, the Chumash's olivella beads, the North-West Coast's dentalium, and the Andes' mullu -- the red spondylus the Inca offered to their gods."
  },
+ "cassava": {
+  "name": "Cassava Bread",
+  "base": 30,
+  "icon": "🫓",
+  "kind": "specialty",
+  "blurb": "Casabe, the flat bread of grated, pressed and baked manioc: it keeps for months, the Taino's and the Kalinago's staple and the Spaniards' ship's biscuit in the Indies."
+ },
+ "tobacco": {
+  "name": "Tobacco",
+  "base": 90,
+  "icon": "🍂",
+  "kind": "specialty",
+  "blurb": "Cured leaves the Taino roll and smoke, and snuff in their ceremonies; the Spaniards have not yet acquired the habit."
+ },
  "cacao": {
   "name": "Cacao",
   "base": 140,
