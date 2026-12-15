@@ -103,6 +103,8 @@ GOODS = {
     "hemp": ("Flax & Hemp", 55, "🌿", "specialty", "From Livonia, Lithuania and Muscovy by way of Riga, Danzig and Narva: the West's ropes, sailcloth and linen begin here."),
     "walrus": ("Walrus Ivory", 240, "🦭", "specialty", "'Fish tooth' from the White Sea and the Barents coasts: knife handles for the Turks and Persians, carvings for the West."),
     "caviar": ("Caviar", 150, "🫧", "specialty", "Salted sturgeon roe of the Don and the Sea of Azov, sold at Tana since the Venetians' day."),
+    # --- Sweden and Finland (Stage 1.48)
+    "butter": ("Butter", 60, "🧈", "specialty", "Salted butter in casks from Swedish and Finnish farms: with iron and copper, Stockholm's great export to Lübeck and Danzig."),
 }
 
 M = ("wine", "beer")   # Muslim ports' markets don't deal in these
@@ -599,7 +601,7 @@ PORTS = {
         "Salted salmon of the Varzuga, the Tersky coast's living."),
     "pustozersk": (["furs", "walrus"], {"wheat": 1.6, "iron": 1.45, "cloth": 1.35, "salt": 1.3}, [],
         "Sable, Arctic fox and walrus ivory from the Samoyeds and Yugra, for iron, grain and cloth."),
-    "danzig": (["wheat", "timber", "tar", "hemp"], {"salt": 1.45, "cloth": 1.45, "wine": 1.35, "fish": 1.3, "spices": 1.3, "pepper": 1.3, "sugar": 1.25}, [],
+    "danzig": (["wheat", "timber", "tar", "hemp"], {"butter": 1.25, "salt": 1.45, "cloth": 1.45, "wine": 1.35, "fish": 1.3, "spices": 1.3, "pepper": 1.3, "sugar": 1.25}, [],
         "The granary of the West: Polish rye and wheat, timber, pitch and flax down the Vistula; Bay salt, cloth, wine and herring in."),
     "puck": (["fish", "wheat"], {"salt": 1.35, "beer": 1.25, "cloth": 1.2}, [],
         "Herring and a little grain."),
@@ -611,7 +613,7 @@ PORTS = {
         "Lithuanian timber floated down the Neman, and lagoon fish."),
     "riga": (["hemp", "furs", "timber"], {"salt": 1.5, "cloth": 1.45, "wine": 1.3, "fish": 1.3, "silver": 1.25, "spices": 1.25}, [],
         "Flax, hemp, furs and timber from up the Daugava; salt and herring above all were what Livonia bought."),
-    "reval": (["wax", "furs", "wheat"], {"salt": 1.5, "cloth": 1.4, "wine": 1.3, "beer": 1.25}, [],
+    "reval": (["wax", "furs", "wheat"], {"butter": 1.2, "salt": 1.5, "cloth": 1.4, "wine": 1.3, "beer": 1.25}, [],
         "Russian wax and furs, Estonian rye; Bay salt for the Russians."),
     "pernau": (["hemp", "wheat"], {"salt": 1.4, "cloth": 1.3}, [],
         "Flax and rye."),
@@ -623,7 +625,7 @@ PORTS = {
         "Beer, herring and grain."),
     "kolberg": (["salt", "fish"], {"wheat": 1.3, "beer": 1.25, "timber": 1.2}, [],
         "Salt from its brine springs, and herring."),
-    "lubeck": (["salt", "beer", "copper"], {"furs": 1.4, "wax": 1.4, "hemp": 1.3, "amber": 1.35, "walrus": 1.25, "stockfish": 1.3, "wheat": 1.3}, [],
+    "lubeck": (["salt", "beer", "copper"], {"butter": 1.3, "iron": 1.25, "furs": 1.4, "wax": 1.4, "hemp": 1.3, "amber": 1.35, "walrus": 1.25, "stockfish": 1.3, "wheat": 1.3}, [],
         "Lüneburg salt, beer and Swedish copper west to east; furs, wax, flax and amber east to west."),
     "gozleve": (["salt", "wheat", "horses", "leather"], {"cloth": 1.45, "silk": 1.35, "iron": 1.3, "carpets": 1.25, "spices": 1.25}, M,
         "The Crimean lakes' salt, grain, horses and hides."),
@@ -645,6 +647,31 @@ PORTS = {
         "Cod, walrus ivory and furs at the edge of the world."),
     "hafnarfjordur": (["stockfish", "wool"], {"wheat": 1.6, "beer": 1.4, "timber": 1.5, "iron": 1.4, "cloth": 1.3, "wine": 1.25}, [],
         "Icelandic stockfish and wadmal wool for everything an island without trees or grain needs."),
+    # ---------------------------------------------------------------- Stage 1.48: Sweden, Finland and the Sound
+    "stockholm": (["iron", "copper", "butter"], {"salt": 1.5, "cloth": 1.45, "wine": 1.35, "beer": 1.3, "spices": 1.3, "linen": 1.25, "wheat": 1.25}, [],
+        "Bergslagen's osmund iron and Falun copper, and butter; Lüneburg and Bay salt, cloth, wine and beer came in."),
+    "kalmar": (["timber", "leather", "butter"], {"salt": 1.45, "cloth": 1.3, "beer": 1.25}, [],
+        "Småland's timber, hides and butter."),
+    "soderkoping": (["iron", "wheat"], {"salt": 1.4, "cloth": 1.3}, [],
+        "Iron and the grain of Östergötland's plain."),
+    "lodose": (["timber", "fish", "leather"], {"salt": 1.45, "wine": 1.3, "cloth": 1.3}, [],
+        "Västergötland's timber, salmon and hides, west past the Danes' Sound dues."),
+    "gavle": (["iron", "fish"], {"salt": 1.45, "wheat": 1.35, "cloth": 1.25}, [],
+        "Iron, and salmon from the river."),
+    "abo": (["butter", "fish", "furs", "timber"], {"salt": 1.5, "cloth": 1.4, "wine": 1.25, "iron": 1.2}, [],
+        "Finnish butter, dried fish, furs and timber; salt was what every Finnish farm bought."),
+    "viborg": (["furs", "wax", "fish"], {"salt": 1.5, "cloth": 1.4, "wine": 1.3, "silver": 1.25}, [],
+        "Furs and wax from the Karelian and Russian trade."),
+    "borga": (["timber", "fish", "butter"], {"salt": 1.45, "cloth": 1.3}, [],
+        "Timber, fish and butter of Nyland."),
+    "rauma": (["timber", "fish"], {"salt": 1.45, "wheat": 1.3}, [],
+        "Timber and fish of the Bothnian coast."),
+    "copenhagen": (["fish", "leather", "horses"], {"salt": 1.4, "wine": 1.35, "cloth": 1.4, "spices": 1.3, "linen": 1.25, "iron": 1.25}, [],
+        "Herring, the hides of Jutland's oxen and Danish horses; salt, wine and cloth for the court and the town."),
+    "malmo": (["fish", "wheat"], {"salt": 1.55, "beer": 1.3, "cloth": 1.3}, [],
+        "Scanian herring and grain; salt for the herring above all."),
+    "visby": (["fish", "wool", "leather"], {"salt": 1.4, "wheat": 1.35, "cloth": 1.3}, [],
+        "Gotland's fish, wool and hides."),
 }
 
 

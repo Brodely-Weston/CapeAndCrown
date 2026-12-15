@@ -103,6 +103,10 @@ const SCENARIOS := [
 	["riga", "Riga", "riga", "hulk", "Livonia's Hanseatic town up the Daugava. A hulk."],
 	["lubeck", "Lübeck", "lubeck", "hulk", "Queen of the Hanse. A hulk."],
 	["gozleve", "Gözleve", "gozleve", "fusta", "The Crimean khan's port. A fusta."],
+	# Stage 1.48
+	["stockholm", "Stockholm", "stockholm", "hulk", "Sten Sture's Sweden. A hulk."],
+	["abo", "Åbo", "abo", "skuta", "Finland's chief town. A peasant skuta."],
+	["copenhagen", "Copenhagen", "copenhagen", "cog", "King Hans's Denmark, on the Sound. A cog."],
 ]
 
 

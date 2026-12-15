@@ -23,6 +23,7 @@ SEAM_ARCTIC (Norway's north, Iceland, a corner of Greenland, the Russian Arctic 
 channels up the Northern Dvina to Kholmogory, the Pechora to Pustozersk, the Narva to Ivangorod, the Daugava to Riga,
 the Trave to Lubeck, the Swine and the Oder to Stettin, across the Frisches Haff to Konigsberg, up the Don to Azak and
 into the Bay of Kotor; the Sound opened.
+Stage 1.48: Sweden and Finland -- channels up the Göta älv, Slätbaken, the Gavleån and Vyborg Bay.
 
     python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
     python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
@@ -102,6 +103,12 @@ CHANNELS = [
     ('Pechora', [(53.5, 68.3), (53.35, 68.05), (53.1, 67.8), (52.85, 67.62), (52.62, 67.54)], 0.25),
     ('Don', [(39.2, 47.13), (39.3, 47.12), (39.42, 47.11)], 0.2),
     ('Bay of Kotor', [(18.5, 42.43), (18.6, 42.46), (18.69, 42.47), (18.74, 42.45), (18.77, 42.42)], 0.2),
+    # Stage 1.48: Sweden and Finland -- up the Göta älv to Nya Lödöse, Slätbaken to Söderköping, the Gavleån to Gävle and the
+    # head of Vyborg Bay to Viborg
+    ('Gota alv', [(11.84, 57.67), (11.91, 57.7), (11.97, 57.72)], 0.2),
+    ('Slatbaken', [(16.45, 58.59), (16.37, 58.53), (16.32, 58.49)], 0.2),
+    ('Gavlean', [(17.28, 60.71), (17.2, 60.69), (17.15, 60.67)], 0.2),
+    ('Vyborg Bay', [(28.6, 60.59), (28.68, 60.65), (28.75, 60.71)], 0.2),
 ]
 
 # names for the larger islands Natural Earth gives (any point inside the island)

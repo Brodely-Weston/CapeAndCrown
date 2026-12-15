@@ -873,6 +873,23 @@ def east_europe():
     save('crimea.png', a, w, h)
 
 
+def nordic():
+    """Stage 1.48: Sweden's three gold crowns on blue, two over one (the realm's banner of the 14th and 15th centuries)."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h); a[:] = np.array([0.12, 0.30, 0.62])
+    for cx, cy in ((w * 0.34, h * 0.32), (w * 0.66, h * 0.32), (w * 0.5, h * 0.7)):
+        s = h * 0.2
+        c = box(xx, yy, cx - s * 0.62, cy + s * 0.08, cx + s * 0.62, cy + s * 0.36)                    # the band
+        c |= poly(xx, yy, [(cx - s * 0.62, cy + s * 0.1), (cx - s * 0.72, cy - s * 0.42), (cx - s * 0.36, cy - s * 0.05), (cx, cy - s * 0.5),
+                           (cx + s * 0.36, cy - s * 0.05), (cx + s * 0.72, cy - s * 0.42), (cx + s * 0.62, cy + s * 0.1)])
+        for bx, by in ((-0.72, -0.48), (0.0, -0.57), (0.72, -0.48)):
+            c |= ell(xx, yy, cx + bx * s, cy + by * s, s * 0.1, s * 0.1)
+        a[c] = GOLD
+        for bx in (-0.36, 0.0, 0.36):                                                                  # stones on the band
+            a[ell(xx, yy, cx + bx * s, cy + s * 0.22, s * 0.07, s * 0.07)] = np.array([0.7, 0.1, 0.12])
+    save('sweden.png', a, w, h)
+
+
 def archipelago():
     """Stage 1.43: Bali's poleng check, Majapahit's eight-rayed sun (the Surya Majapahit; the field is ours), and
     placeholder banners for the other states of Java, Borneo, the Philippines and the Spice Islands."""
@@ -921,3 +938,4 @@ mainland()
 archipelago()
 east_asia()
 east_europe()
+nordic()

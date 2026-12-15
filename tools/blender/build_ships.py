@@ -557,6 +557,16 @@ SPECS = {
         guns=dict(), steering='tiller', tiller=1.6,
         crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0)],
         props=[('barrel', 0.8, 0.3), ('coil', 0.4, 0.0), ('sacks', 0.25, 0.0)]),
+    # ---- Stage 1.48: Sweden and Finland
+    'skuta': dict(  # the skuta of the Swedish and Finnish peasants, who sailed their own produce -- butter, fish, firewood,
+                    # timber -- across to Stockholm and Reval: a beamy clinker-built boat, half-decked, one square sail
+        L=14.0, B=4.4, D=1.2, FB=1.4, bulwark=0.45, bow_rise=0.75, stern_rise=0.6, stern_w=0.3, tmax=0.48, clinker=7,
+        aft=[(0.16, 0.6)], fore=[], oars=dict(n=2, t0=0.38, t1=0.62), band=(0.26, 0.2, 0.15), upper=(0.58, 0.45, 0.30),
+        sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.54, h=10.0, r0=0.19, rake=0.02, course=7.4, drop=6.4)],
+        guns=dict(), steering='tiller', tiller=1.9,
+        crew=[('haul', 0.52, 0.5, None, 0), ('lookout', 0.92, 0.0, None, 0), ('carry', 0.36, 0.9, 0.68, None)],
+        props=[('barrel', 0.66, 1.0), ('barrel', 0.66, 0.4), ('sacks', 0.42, -1.0), ('crate', 0.72, -0.9), ('coil', 0.86, -0.4)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 
@@ -606,6 +616,9 @@ class Hull:
         x = hb * math.sin(a) ** p
         tf = s.sp.get('tumble_from', 0.78)                    # Stage 1.47: the Pomors' egg-shaped sides (see 'koch')
         x *= 1 - s.sp.get('tumble', 0.05) * max(0.0, (sv - tf) / (1.0 - tf)) ** 2
+        if s.sp.get('clinker'):           # Stage 1.48: lapstrake planking -- each strake laps outside the one below it
+            n = s.sp['clinker']; lap = 0.035 + 0.002 * s.B
+            x += lap * ((sv * n) % 1.0) * min(1.0, x / 0.35)
         z = zk + (zs - zk) * (1 - math.cos(a))
         y = s.y(t); v = (z - zk) / max(0.01, zs - zk)
         if t > 0.8: y += (t - 0.8) / 0.2 * 0.05 * s.L * v * v

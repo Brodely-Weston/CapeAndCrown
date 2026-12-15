@@ -774,6 +774,17 @@ tools/            content generators (Blender model script, terrain builder)
     Scenarios: Kholmogory (koch), Ivangorod (lodya), Danzig, Riga and Lübeck (hulk), Königsberg (cog), Gözleve (fusta).
     Test: `tests/north_routes_test.gd` (every new port reached from Lisbon -- Kholmogory is 112 km, about two hours at
     8 knots -- and every berth in open water). The terrain is 86 MB in five files.
+  - **1.48 — Sweden and Finland** (`tools/data/nordic_ports.py`). **Sweden** under the regent Sten Sture, who had
+    taken power again in 1501 when the council rose against King Hans, with **Finland** as the eastern half of the
+    realm: Stockholm, Kalmar, Söderköping, Nya Lödöse (Sweden's one port on the western sea, 1473) and Gävle; and Åbo,
+    Viborg, Borgå and Rauma, four of Finland's six medieval towns. Denmark gains the towns round them: Copenhagen and
+    Malmö on the Sound (Scania was Danish) and Visby on Gotland. Channels open the Göta älv, Slätbaken, the Gavleån and
+    the head of Vyborg Bay. A new good, **butter** (with iron and copper, Stockholm's great export). A new ship, the
+    peasants' **skuta**, and a new generator feature for it: **clinker (lapstrake) planking**, each strake lapping the
+    one below. A new trade: the Swedish and Finnish peasants sailing their own boats across to Stockholm, Åbo and Reval;
+    Swedish and Danish ships join the Baltic traders. **Flag**: Sweden's three gold crowns on blue, the realm's banner
+    since the 14th century (the blue flag with the gold cross came only after 1521). Scenarios: Stockholm (hulk), Åbo
+    (skuta), Copenhagen (cog).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

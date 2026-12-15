@@ -2901,10 +2901,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    76050.0,
    -1320.0
@@ -2912,6 +2908,10 @@
   "dock": [
    76092.9,
    -1216.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3013,10 +3013,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    82695.3,
    -9000.3
@@ -3024,6 +3020,10 @@
   "dock": [
    82767.3,
    -9000.3
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3139,10 +3139,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    74853.3,
    7205.0
@@ -3150,6 +3146,10 @@
   "dock": [
    74821.3,
    7149.6
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3175,10 +3175,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    77715.0,
    6870.0
@@ -3186,6 +3182,10 @@
   "dock": [
    77840.6,
    6922.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3210,10 +3210,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    82125.0,
    5925.0
@@ -3221,6 +3217,10 @@
   "dock": [
    82063.2,
    5908.4
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3250,10 +3250,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    83297.1,
    3159.4
@@ -3261,6 +3257,10 @@
   "dock": [
    83241.7,
    3127.4
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3290,10 +3290,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    83745.0,
    2340.0
@@ -3301,6 +3297,10 @@
   "dock": [
    83699.7,
    2294.7
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3334,10 +3334,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    45450.0,
    -1230.0
@@ -3345,6 +3341,10 @@
   "dock": [
    45530.0,
    -1230.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3369,10 +3369,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    41659.6,
    -1338.9
@@ -3380,6 +3376,10 @@
   "dock": [
    41669.0,
    -1410.3
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3404,10 +3404,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    46290.0,
    3180.0
@@ -3415,6 +3411,10 @@
   "dock": [
    46271.4,
    3110.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -3444,10 +3444,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    49771.2,
    4655.9
@@ -3455,6 +3451,10 @@
   "dock": [
    49735.2,
    4593.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4036,10 +4036,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    82095.0,
    84225.0
@@ -4047,6 +4043,10 @@
   "dock": [
    82175.0,
    84225.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4071,10 +4071,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    91027.6,
    76528.6
@@ -4082,6 +4078,10 @@
   "dock": [
    91099.6,
    76528.6
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4107,10 +4107,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    89231.1,
    67473.9
@@ -4118,6 +4114,10 @@
   "dock": [
    89286.5,
    67441.9
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4141,10 +4141,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    88791.0,
    63240.0
@@ -4152,6 +4148,10 @@
   "dock": [
    88740.2,
    63279.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4176,10 +4176,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    89505.0,
    60090.0
@@ -4187,6 +4183,10 @@
   "dock": [
    89578.9,
    60120.6
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4211,10 +4211,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    90162.3,
    58833.5
@@ -4222,6 +4218,10 @@
   "dock": [
    90234.3,
    58833.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4245,10 +4245,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    91620.0,
    57150.0
@@ -4256,6 +4252,10 @@
   "dock": [
    91683.5,
    57198.7
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4278,10 +4278,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    96055.1,
    52311.7
@@ -4289,6 +4285,10 @@
   "dock": [
    96117.4,
    52347.7
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4314,10 +4314,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    97998.2,
    50937.7
@@ -4325,6 +4321,10 @@
   "dock": [
    98037.2,
    50988.4
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4347,10 +4347,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    97515.0,
    38340.0
@@ -4358,6 +4354,10 @@
   "dock": [
    97437.1,
    38238.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4382,10 +4382,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    95154.1,
    37025.9
@@ -4393,6 +4389,10 @@
   "dock": [
    95190.1,
    36963.6
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4423,10 +4423,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    97501.7,
    34765.1
@@ -4434,6 +4430,10 @@
   "dock": [
    97541.3,
    34804.7
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4455,10 +4455,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    94893.0,
    34020.0
@@ -4466,6 +4462,10 @@
   "dock": [
    94830.6,
    34056.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4520,10 +4520,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    85995.0,
    25350.0
@@ -4531,6 +4527,10 @@
   "dock": [
    86092.0,
    25294.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4557,10 +4557,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    88755.0,
    21765.0
@@ -4568,6 +4564,10 @@
   "dock": [
    88659.8,
    21777.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4591,10 +4591,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    78825.0,
    9045.0
@@ -4602,6 +4598,10 @@
   "dock": [
    78825.0,
    9165.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4631,10 +4631,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    114690.0,
    13218.0
@@ -4642,6 +4638,10 @@
   "dock": [
    114708.6,
    13287.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4665,10 +4665,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    117889.6,
    18581.1
@@ -4676,6 +4672,10 @@
   "dock": [
    117889.6,
    18509.1
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4697,10 +4697,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    119055.0,
    19950.0
@@ -4708,6 +4704,10 @@
   "dock": [
    119111.6,
    19893.4
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4731,10 +4731,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    104400.0,
    31860.0
@@ -4742,6 +4738,10 @@
   "dock": [
    104433.7,
    31941.3
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4762,10 +4762,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    111140.0,
    28493.3
@@ -4773,6 +4769,10 @@
   "dock": [
    111176.0,
    28555.7
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4823,10 +4823,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    131100.0,
    16875.0
@@ -4834,6 +4830,10 @@
   "dock": [
    130745.2,
    17022.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4860,10 +4860,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    136451.6,
    22890.7
@@ -4871,6 +4867,10 @@
   "dock": [
    136495.5,
    22947.8
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4904,10 +4904,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    138930.0,
    20550.0
@@ -4915,6 +4911,10 @@
   "dock": [
    138866.0,
    20660.9
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4938,10 +4938,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    139245.0,
    22245.0
@@ -4949,6 +4945,10 @@
   "dock": [
    139157.0,
    22397.4
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -4973,10 +4973,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    139395.0,
    26175.0
@@ -4984,6 +4980,10 @@
   "dock": [
    139321.1,
    26205.6
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5009,10 +5009,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    139770.0,
    27630.0
@@ -5020,6 +5016,10 @@
   "dock": [
    139673.9,
    27669.8
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5046,10 +5046,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    140775.0,
    30750.0
@@ -5057,6 +5053,10 @@
   "dock": [
    140735.0,
    30819.3
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5429,10 +5429,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    140265.0,
    47745.0
@@ -5440,6 +5436,10 @@
   "dock": [
    140641.0,
    47745.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5466,10 +5466,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    167739.1,
    20506.2
@@ -5477,6 +5473,10 @@
   "dock": [
    167699.1,
    20575.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5510,10 +5510,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    183379.7,
    50691.5
@@ -5521,6 +5517,10 @@
   "dock": [
    183379.7,
    50763.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5543,10 +5543,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    180540.0,
    44850.0
@@ -5554,6 +5550,10 @@
   "dock": [
    180415.3,
    44922.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5575,10 +5575,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    185775.0,
    52065.0
@@ -5586,6 +5582,10 @@
   "dock": [
    185807.0,
    52120.4
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5610,10 +5610,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    101638.0,
    8300.5
@@ -5621,6 +5617,10 @@
   "dock": [
    101693.5,
    8268.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5644,10 +5644,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    105865.8,
    14659.2
@@ -5655,6 +5651,10 @@
   "dock": [
    105921.8,
    14659.2
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5676,10 +5676,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    105000.0,
    14160.0
@@ -5687,6 +5683,10 @@
   "dock": [
    105108.2,
    14131.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5708,10 +5708,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    113925.0,
    15315.0
@@ -5719,6 +5715,10 @@
   "dock": [
    113862.8,
    15252.8
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5958,10 +5958,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    172980.0,
    45660.0
@@ -5969,6 +5965,10 @@
   "dock": [
    172911.8,
    45571.1
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -5994,10 +5994,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    174002.3,
    45941.8
@@ -6005,6 +6001,10 @@
   "dock": [
    174021.0,
    45872.2
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6030,10 +6030,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    175725.0,
    46275.0
@@ -6041,6 +6037,10 @@
   "dock": [
    175725.0,
    46099.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6064,10 +6064,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    178020.0,
    48330.0
@@ -6075,6 +6071,10 @@
   "dock": [
    178121.8,
    48228.2
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6224,10 +6224,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    181875.0,
    43695.0
@@ -6235,6 +6231,10 @@
   "dock": [
    181848.1,
    43594.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6256,10 +6256,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    183345.0,
    44805.0
@@ -6267,6 +6263,10 @@
   "dock": [
    183406.2,
    44657.2
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6289,10 +6289,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    185025.0,
    48750.0
@@ -6300,6 +6296,10 @@
   "dock": [
    185217.0,
    48750.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6598,10 +6598,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    195900.0,
    64260.0
@@ -6609,6 +6605,10 @@
   "dock": [
    195789.0,
    64245.4
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6632,10 +6632,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    196026.0,
    63870.0
@@ -6643,6 +6639,10 @@
   "dock": [
    195954.0,
    63870.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6668,10 +6668,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    198075.0,
    64335.0
@@ -6679,6 +6675,10 @@
   "dock": [
    198114.8,
    64238.9
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6705,10 +6705,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    198947.6,
    64767.4
@@ -6716,6 +6712,10 @@
   "dock": [
    199019.0,
    64758.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6837,10 +6837,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    202470.0,
    46620.0
@@ -6848,6 +6844,10 @@
   "dock": [
    202610.4,
    46561.8
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6872,10 +6872,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    211440.0,
    32115.0
@@ -6883,6 +6879,10 @@
   "dock": [
    211355.0,
    32137.8
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -6971,10 +6971,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    211500.0,
    44910.0
@@ -6982,6 +6978,10 @@
   "dock": [
    211442.9,
    44866.2
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -7007,10 +7007,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    221075.0,
    52776.7
@@ -7018,6 +7014,10 @@
   "dock": [
    221131.0,
    52776.7
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -7042,10 +7042,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    221172.3,
    53081.5
@@ -7053,6 +7049,10 @@
   "dock": [
    221204.3,
    53136.9
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -7077,10 +7077,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    224850.0,
    60780.0
@@ -7088,6 +7084,10 @@
   "dock": [
    224954.0,
    60780.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -7112,10 +7112,6 @@
   ],
   "big": true,
   "kind": "capital",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    222300.0,
    59370.0
@@ -7123,6 +7119,10 @@
   "dock": [
    222226.5,
    59296.5
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -8182,6 +8182,7 @@
    "hemp"
   ],
   "demand": {
+   "butter": 1.25,
    "salt": 1.45,
    "cloth": 1.45,
    "wine": 1.35,
@@ -8373,6 +8374,7 @@
    "wheat"
   ],
   "demand": {
+   "butter": 1.2,
    "salt": 1.5,
    "cloth": 1.4,
    "wine": 1.3,
@@ -8555,6 +8557,8 @@
    "copper"
   ],
   "demand": {
+   "butter": 1.3,
+   "iron": 1.25,
    "furs": 1.4,
    "wax": 1.4,
    "hemp": 1.3,
@@ -8604,10 +8608,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    80055.0,
    -13785.0
@@ -8615,6 +8615,10 @@
   "dock": [
    80065.4,
    -13705.7
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -8637,10 +8641,6 @@
   ],
   "big": false,
   "kind": "village",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    77366.7,
    -16014.8
@@ -8648,6 +8648,10 @@
   "dock": [
    77350.1,
    -15953.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -8678,10 +8682,6 @@
   ],
   "big": false,
   "kind": "port",
-  "shuns": [
-   "wine",
-   "beer"
-  ],
   "town": [
    89292.0,
    -16665.0
@@ -8689,6 +8689,10 @@
   "dock": [
    89228.0,
    -16665.0
+  ],
+  "shuns": [
+   "wine",
+   "beer"
   ]
  },
  {
@@ -8929,6 +8933,381 @@
   "dock": [
    -3012.7,
    -42219.2
+  ]
+ },
+ {
+  "id": "stockholm",
+  "name": "Stockholm",
+  "nation": "Sweden",
+  "blurb": "The town on its island where Lake Mälaren meets the sea, under the castle of the Three Crowns: the regent Sten Sture's seat. Bergslagen's iron and copper, butter and hides go out to Lübeck and Danzig.",
+  "sells": [
+   "iron",
+   "copper",
+   "butter"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "cloth": 1.45,
+   "wine": 1.35,
+   "beer": 1.3,
+   "spices": 1.3,
+   "linen": 1.25,
+   "wheat": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   57105.0,
+   -34971.0
+  ],
+  "dock": [
+   57297.2,
+   -35050.6
+  ]
+ },
+ {
+  "id": "kalmar",
+  "name": "Kalmar",
+  "nation": "Sweden",
+  "blurb": "The key of the realm, its castle facing Danish Öland across the sound; the Union was sealed here in 1397.",
+  "sells": [
+   "timber",
+   "leather",
+   "butter"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "cloth": 1.3,
+   "beer": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   54460.8,
+   -31029.0
+  ],
+  "dock": [
+   54499.7,
+   -30978.3
+  ]
+ },
+ {
+  "id": "soderkoping",
+  "name": "Söderköping",
+  "nation": "Sweden",
+  "blurb": "An old trading town of Östergötland at the head of Slätbaken.",
+  "sells": [
+   "iron",
+   "wheat"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   54480.0,
+   -33573.0
+  ],
+  "dock": [
+   54480.0,
+   -33637.0
+  ]
+ },
+ {
+  "id": "lodose",
+  "name": "Nya Lödöse",
+  "nation": "Sweden",
+  "blurb": "Sweden's one window on the western sea, on the Göta älv between Danish Halland and Norwegian Bohuslän, founded in 1473.",
+  "sells": [
+   "timber",
+   "fish",
+   "leather"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "wine": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   48117.0,
+   -32580.0
+  ],
+  "dock": [
+   48053.0,
+   -32580.0
+  ]
+ },
+ {
+  "id": "gavle",
+  "name": "Gävle",
+  "nation": "Sweden",
+  "blurb": "The northern iron and salmon town at the Gavleån's mouth, the last port of Norrland.",
+  "sells": [
+   "iron",
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "wheat": 1.35,
+   "cloth": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   55787.0,
+   -36855.3
+  ],
+  "dock": [
+   55762.5,
+   -36914.5
+  ]
+ },
+ {
+  "id": "abo",
+  "name": "Åbo",
+  "nation": "Sweden",
+  "blurb": "Turku, Finland's oldest and greatest town, with its cathedral and the castle at the Aura's mouth: butter, fish, furs and timber across to Stockholm and Reval.",
+  "sells": [
+   "butter",
+   "fish",
+   "furs",
+   "timber"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "cloth": 1.4,
+   "wine": 1.25,
+   "iron": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   63405.0,
+   -36675.0
+  ],
+  "dock": [
+   63212.8,
+   -36595.4
+  ]
+ },
+ {
+  "id": "viborg",
+  "name": "Viborg",
+  "nation": "Sweden",
+  "blurb": "Viipuri, the walled town under the castle at the head of its bay, the realm's bulwark against Muscovy, trading furs and wax with the Russians.",
+  "sells": [
+   "furs",
+   "wax",
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "cloth": 1.4,
+   "wine": 1.3,
+   "silver": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   73287.0,
+   -37065.0
+  ],
+  "dock": [
+   73223.0,
+   -37065.0
+  ]
+ },
+ {
+  "id": "borga",
+  "name": "Borgå",
+  "nation": "Sweden",
+  "blurb": "Porvoo, one of Finland's six medieval towns, on its river by the old castle hill.",
+  "sells": [
+   "timber",
+   "fish",
+   "butter"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   68490.0,
+   -36570.0
+  ],
+  "dock": [
+   68490.0,
+   -36386.0
+  ]
+ },
+ {
+  "id": "rauma",
+  "name": "Rauma",
+  "nation": "Sweden",
+  "blurb": "A small town of the Bothnian coast, chartered in 1442, round its Franciscan friary.",
+  "sells": [
+   "timber",
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "wheat": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   62265.0,
+   -37695.0
+  ],
+  "dock": [
+   62132.0,
+   -37750.1
+  ]
+ },
+ {
+  "id": "copenhagen",
+  "name": "Copenhagen",
+  "nation": "Denmark",
+  "blurb": "King Hans's town on the Sound: herring, oxen and horses out, salt, wine and cloth in; the Sound dues are taken at Helsingør up the strait.",
+  "sells": [
+   "fish",
+   "leather",
+   "horses"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "wine": 1.35,
+   "cloth": 1.4,
+   "spices": 1.3,
+   "linen": 1.25,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   48827.3,
+   -29531.5
+  ],
+  "dock": [
+   48908.6,
+   -29565.2
+  ]
+ },
+ {
+  "id": "malmo",
+  "name": "Malmö",
+  "nation": "Denmark",
+  "blurb": "Danish Scania's town across the Sound, beside the great herring markets of Skanör and Falsterbo.",
+  "sells": [
+   "fish",
+   "wheat"
+  ],
+  "demand": {
+   "salt": 1.55,
+   "beer": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   49500.0,
+   -29400.0
+  ],
+  "dock": [
+   49380.0,
+   -29400.0
+  ]
+ },
+ {
+  "id": "visby",
+  "name": "Visby",
+  "nation": "Denmark",
+  "blurb": "Gotland's walled town of churches and warehouses, once the Hanse's queen of the Baltic, Danish since 1408.",
+  "sells": [
+   "fish",
+   "wool",
+   "leather"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "wheat": 1.35,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   57435.0,
+   -32460.0
+  ],
+  "dock": [
+   57351.9,
+   -32508.0
   ]
  }
 ]

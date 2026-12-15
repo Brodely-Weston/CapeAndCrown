@@ -493,5 +493,12 @@
   "icon": "🫧",
   "kind": "specialty",
   "blurb": "Salted sturgeon roe of the Don and the Sea of Azov, sold at Tana since the Venetians' day."
+ },
+ "butter": {
+  "name": "Butter",
+  "base": 60,
+  "icon": "🧈",
+  "kind": "specialty",
+  "blurb": "Salted butter in casks from Swedish and Finnish farms: with iron and copper, Stockholm's great export to Lübeck and Danzig."
  }
 }

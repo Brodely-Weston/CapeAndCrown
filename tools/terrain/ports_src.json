@@ -7114,6 +7114,7 @@
    "hemp"
   ],
   "demand": {
+   "butter": 1.25,
    "salt": 1.45,
    "cloth": 1.45,
    "wine": 1.35,
@@ -7290,6 +7291,7 @@
    "wheat"
   ],
   "demand": {
+   "butter": 1.2,
    "salt": 1.5,
    "cloth": 1.4,
    "wine": 1.3,
@@ -7443,6 +7445,8 @@
    "copper"
   ],
   "demand": {
+   "butter": 1.3,
+   "iron": 1.25,
    "furs": 1.4,
    "wax": 1.4,
    "hemp": 1.3,
@@ -7757,5 +7761,322 @@
   ],
   "big": false,
   "kind": "village"
+ },
+ {
+  "id": "stockholm",
+  "name": "Stockholm",
+  "nation": "Sweden",
+  "lon": 18.07,
+  "lat": 59.33,
+  "blurb": "The town on its island where Lake Mälaren meets the sea, under the castle of the Three Crowns: the regent Sten Sture's seat. Bergslagen's iron and copper, butter and hides go out to Lübeck and Danzig.",
+  "sells": [
+   "iron",
+   "copper",
+   "butter"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "cloth": 1.45,
+   "wine": 1.35,
+   "beer": 1.3,
+   "spices": 1.3,
+   "linen": 1.25,
+   "wheat": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 260,
+    "slope": 0.015
+   }
+  ]
+ },
+ {
+  "id": "kalmar",
+  "name": "Kalmar",
+  "nation": "Sweden",
+  "lon": 16.37,
+  "lat": 56.66,
+  "blurb": "The key of the realm, its castle facing Danish Öland across the sound; the Union was sealed here in 1397.",
+  "sells": [
+   "timber",
+   "leather",
+   "butter"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "cloth": 1.3,
+   "beer": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "soderkoping",
+  "name": "Söderköping",
+  "nation": "Sweden",
+  "lon": 16.32,
+  "lat": 58.49,
+  "blurb": "An old trading town of Östergötland at the head of Slätbaken.",
+  "sells": [
+   "iron",
+   "wheat"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "lodose",
+  "name": "Nya Lödöse",
+  "nation": "Sweden",
+  "lon": 11.97,
+  "lat": 57.72,
+  "blurb": "Sweden's one window on the western sea, on the Göta älv between Danish Halland and Norwegian Bohuslän, founded in 1473.",
+  "sells": [
+   "timber",
+   "fish",
+   "leather"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "wine": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "gavle",
+  "name": "Gävle",
+  "nation": "Sweden",
+  "lon": 17.15,
+  "lat": 60.67,
+  "blurb": "The northern iron and salmon town at the Gavleån's mouth, the last port of Norrland.",
+  "sells": [
+   "iron",
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "wheat": 1.35,
+   "cloth": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "abo",
+  "name": "Åbo",
+  "nation": "Sweden",
+  "lon": 22.27,
+  "lat": 60.45,
+  "blurb": "Turku, Finland's oldest and greatest town, with its cathedral and the castle at the Aura's mouth: butter, fish, furs and timber across to Stockholm and Reval.",
+  "sells": [
+   "butter",
+   "fish",
+   "furs",
+   "timber"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "cloth": 1.4,
+   "wine": 1.25,
+   "iron": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "viborg",
+  "name": "Viborg",
+  "nation": "Sweden",
+  "lon": 28.75,
+  "lat": 60.71,
+  "blurb": "Viipuri, the walled town under the castle at the head of its bay, the realm's bulwark against Muscovy, trading furs and wax with the Russians.",
+  "sells": [
+   "furs",
+   "wax",
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "cloth": 1.4,
+   "wine": 1.3,
+   "silver": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "borga",
+  "name": "Borgå",
+  "nation": "Sweden",
+  "lon": 25.66,
+  "lat": 60.38,
+  "blurb": "Porvoo, one of Finland's six medieval towns, on its river by the old castle hill.",
+  "sells": [
+   "timber",
+   "fish",
+   "butter"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "rauma",
+  "name": "Rauma",
+  "nation": "Sweden",
+  "lon": 21.51,
+  "lat": 61.13,
+  "blurb": "A small town of the Bothnian coast, chartered in 1442, round its Franciscan friary.",
+  "sells": [
+   "timber",
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "wheat": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "skuta"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "copenhagen",
+  "name": "Copenhagen",
+  "nation": "Denmark",
+  "lon": 12.57,
+  "lat": 55.68,
+  "blurb": "King Hans's town on the Sound: herring, oxen and horses out, salt, wine and cloth in; the Sound dues are taken at Helsingør up the strait.",
+  "sells": [
+   "fish",
+   "leather",
+   "horses"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "wine": 1.35,
+   "cloth": 1.4,
+   "spices": 1.3,
+   "linen": 1.25,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "skuta",
+   "cog",
+   "hulk"
+  ],
+  "big": true,
+  "kind": "capital",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 300,
+    "slope": 0.01
+   }
+  ]
+ },
+ {
+  "id": "malmo",
+  "name": "Malmö",
+  "nation": "Denmark",
+  "lon": 13.0,
+  "lat": 55.6,
+  "blurb": "Danish Scania's town across the Sound, beside the great herring markets of Skanör and Falsterbo.",
+  "sells": [
+   "fish",
+   "wheat"
+  ],
+  "demand": {
+   "salt": 1.55,
+   "beer": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "visby",
+  "name": "Visby",
+  "nation": "Denmark",
+  "lon": 18.29,
+  "lat": 57.64,
+  "blurb": "Gotland's walled town of churches and warehouses, once the Hanse's queen of the Baltic, Danish since 1408.",
+  "sells": [
+   "fish",
+   "wool",
+   "leather"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "wheat": 1.35,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port"
  }
 ]

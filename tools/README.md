@@ -23,7 +23,7 @@ Extra node names Godot reads: `Pivot_<Name>`/`Sail_<Name>` for every sail (names
 Hull features a spec can ask for (Stage 1.46-1.47): `bow_w` (transom bow), `eyes`, `shields`, `sail_cloth`
 ('linen', 'mat' or 'hide'), `tumble`/`tumble_from` (sides curving in above the waterline, the Pomors' egg-shaped
 ice hulls), `ice_belt` (a second skin of planking round the waterline), `sewn` (planks sewn with withies, no nails)
-and `steering='sweep'` (a steering sweep over the sternpost; it still carries the `Rudder` > `Tiller` > `TillerGrip`
+`clinker` (strakes from keel to sheer, lapstrake planking) and `steering='sweep'` (a steering sweep over the sternpost; it still carries the `Rudder` > `Tiller` > `TillerGrip`
 nodes, swinging on a vertical axis).
 
 ## `blender/ship_rig.py` — shared rigging
@@ -101,6 +101,10 @@ Earth everywhere north of `SEAM_ARCTIC`); channels open the Northern Dvina, the 
 Trave, the Swine and Oder, the Frisches Haff, the Don, the Bay of Kotor and the Sound. A nation already on the map
 gives a new port the yard of its other ports of the same size.
 
+## `data/nordic_ports.py` — Sweden, Finland and the Sound
+Adds the ports of Stage 1.48 (Sweden with Finland; Denmark's Copenhagen, Malmö and Visby) to `terrain/ports_src.json`;
+run after `data/east_europe_ports.py`.
+
 ## `data/east_asia_ports.py` — East Asia
 Adds the ports of Stage 1.46 (Ming China, Joseon Korea, Japan's shogun and clans, Ryukyu) to `terrain/ports_src.json`.
 The map reaches 146°E for them; channels in `terrain/med_coasts.py` open the rivers to the inland capitals and
@@ -126,7 +130,7 @@ reaches 105°E for them (`terrain/med_coasts.py`, `LON1`); the rest of South-Eas
 ## `data/india_ports.py` — Indian Ocean ports
 Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
 `data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
 ## `data/shipyards.py` — local shipyards

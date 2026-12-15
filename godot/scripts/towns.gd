@@ -36,6 +36,9 @@ const STYLE := {
 		"landmark": "Church_Brick", "warehouse": "Warehouse_North"},
 	"Lithuania": {"houses": ["House_Russia_A", "House_Nordic_A", "House_Russia_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.93, 0.9)],
 		"landmark": "Church_Gothic", "warehouse": "Warehouse_North"},     # (Catholic Samogitia: no onion domes)
+	# Stage 1.48: Swedish and Finnish towns of painted timber round a brick or stone church (Stockholm's gabled brick)
+	"Sweden": {"houses": ["House_Nordic_B", "House_Nordic_A", "House_Hanse", "House_Nordic_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.95, 0.95), Color(0.92, 0.9, 0.88)],
+		"landmark": "Church_Brick", "warehouse": "Warehouse_North"},
 	"Muscovy": {"houses": ["House_Russia_A", "House_Russia_B", "House_Russia_A"], "tints": [Color(1, 1, 1), Color(0.96, 0.94, 0.9), Color(0.9, 0.88, 0.85)],
 		"landmark": "Church_Wooden", "warehouse": "Warehouse_North"},
 }
@@ -172,7 +175,7 @@ const UNWALLED := ["aberdeen", "bergen", "milford", "stavanger", "kirkwall", "pl
 	"banda", "hitu",
 	"yuegang", "shanghai", "qiongzhou", "jepo", "yeompo", "jeju", "obama", "hyogo", "bonotsu", "fuchu", "hirado", "naha", "sakai", "hakata",
 	"akamagaseki",
-	"kholmogory", "trondheim"]   # Stage 1.37: Malacca's palisade isn't modelled
+	"kholmogory", "trondheim", "abo"]   # Stage 1.37: Malacca's palisade isn't modelled
 const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hamburg", "london"]
 var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
 var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}
