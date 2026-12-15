@@ -233,6 +233,7 @@ var _holder: Node3D               # the town being built: its nodes go here (see
 var _cur_pid := ""
 var _stream_t := 0.0
 var build_ms := {}                # port id -> ms its last build took (for the tests)
+var lod_tris := {}                # port id -> [its buildings' triangles in full, in its far version]
 
 
 func build() -> void:
@@ -289,6 +290,9 @@ func _load(pid: String) -> void:
 	World.obstacle_tag = ""
 	_cur_pid = ""
 	_holder = null
+	# Stage 1.55: its far version (the buildings as blocks, past a kilometre) and its small things' range
+	if not OS.has_environment("TW_NOLOD"):
+		lod_tris[pid] = TownLod.dress(h, Vector3(t.at.x, 0.0, t.at.y))
 	add_child(h)
 	# only the near ones are drawn (fading out over 300 m)
 	var d := Settings.view("towns")

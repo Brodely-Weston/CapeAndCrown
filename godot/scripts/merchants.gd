@@ -836,6 +836,11 @@ func _depart(f: Dictionary) -> void:
 	f.trail = [lead.pos]
 	f.blocked = 0.0
 	f.stuck = 0.0
+	f.progress_t = 0.0
+	f.progress_d = INF
+	# Stage 1.55: the way out of the roads is sailed, not assumed: where the first leg cuts across land (a river
+	# bend, a fjord's turn) a proper sea route out takes its place
+	_splice_leg(f)
 	# weigh anchor one after another: each ship once the one ahead has made room
 	for i in (f.ships as Array).size():
 		var s: Dictionary = f.ships[i]
@@ -1274,6 +1279,8 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 				return
 			if pos.distance_to(goal) < ARRIVE:
 				f.seg += 1
+				f.progress_d = INF
+				f.progress_t = 0.0
 				if f.seg >= path.size():
 					_enter_port(f)
 					return
@@ -1358,6 +1365,19 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 		f.stuck = (float(f.stuck) + delta) if float(s.speed) < 0.4 else 0.0
 		if float(f.stuck) > 25.0:
 			_reroute(f)
+		# Stage 1.55: sailing but getting no nearer her mark (round and round in a narrow river, beating off the same
+		# shore): after a minute, a fresh sea route to it from where she is
+		var dg := pos.distance_to(goal)
+		if dg < float(f.get("progress_d", INF)) - 30.0:
+			f.progress_d = dg
+			f.progress_t = 0.0
+		else:
+			f.progress_t = float(f.get("progress_t", 0.0)) + delta
+			if float(f.progress_t) > 60.0:
+				f.progress_t = 0.0
+				f.progress_d = INF
+				nav_log.replans = int(nav_log.get("replans", 0)) + 1
+				_splice_leg(f, true)
 	# how long she has been held dead in the water by other shipping
 	var held_up: bool = float(s.speed) < 0.5 and float(s.throttle) < 0.5 and String(s.blocker) != ""
 	if held_up:
@@ -1564,6 +1584,27 @@ func _detour(f: Dictionary, s: Dictionary) -> void:
 
 
 ## Stuck for good (beating against a lee shore, boxed in): find a fresh sea route from where the fleet is.
+var nav_log := {}
+## Replace the flagship's current leg by a sea route from where she lies, if it cuts across land (or `force`).
+func _splice_leg(f: Dictionary, force := false) -> void:
+	var path: PackedVector2Array = f.path
+	var seg: int = f.seg
+	if seg >= path.size():
+		return
+	var from: Vector2 = f.ships[0].pos
+	if not force and _clear_line(from, path[seg]):
+		return
+	var leg := _leg(from, path[seg], 0.0)
+	if leg.size() < 2:
+		nav_log.splice_fail = int(nav_log.get("splice_fail", 0)) + 1
+		return
+	nav_log.spliced = int(nav_log.get("spliced", 0)) + 1
+	for k in range(seg + 1, path.size()):
+		leg.append(path[k])
+	f.path = leg
+	f.seg = 1
+
+
 func _reroute(f: Dictionary) -> void:
 	f.stuck = 0.0
 	if f.role == "pirate" or f.role == "patrol":

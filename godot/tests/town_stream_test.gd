@@ -34,6 +34,12 @@ func _initialize() -> void:
 	print("RINGS missing %d %s; moved by a full build %d %s" % [no_ring.size(), no_ring, moved.size(), moved.slice(0, 10)])
 	print("OBSTACLES %d after the harbour pass, %d with every town built" % [obst, W.obstacles.size()])
 	print("BUILT %d towns: %.0f ms in all, slowest %s %.0f ms" % [T.built_count(), total_ms, worst, worst_ms])
+	var tf := 0
+	var tp := 0
+	for k in T.lod_tris:
+		tf += int(T.lod_tris[k][0])
+		tp += int(T.lod_tris[k][1])
+	print("FAR TOWNS: buildings %d triangles in full, %d as blocks (%.1f%%)" % [tf, tp, 100.0 * tp / maxf(1, tf)])
 	# the camera far from everything: all are freed; then back at one: it is built again, the same
 	var cam: Camera3D = sc.get_viewport().get_camera_3d()
 	var lis = W.port_by_id("lisbon")

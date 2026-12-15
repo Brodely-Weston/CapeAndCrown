@@ -887,6 +887,20 @@ tools/            content generators (Blender model script, terrain builder)
     fighting strength; a departure looks only at its own port's pairs. Measured headless: the merchants' frame cost
     from 9.1 ms to about 2 ms; building the towns at start from 6.5 s to 0.5 s, the town nodes from 5,200 to ~120.
     New tests: `lod_test.gd`, `town_stream_test.gd`, and the benchmark `merchants_bench.gd`.
+  - **1.55 — River and fjord harbours; levels of detail.** Nine ports had roads the routing grid could not reach --
+    Skien's and Oslo's harbours were basins with no way out, Söderköping's had a thread of water, and Trondheim's,
+    Stockholm's, Kagoshima's, Sakai's, Damietta's and Van Don's water was too narrow to sail -- so fleets leaving
+    them went round in circles. Each now has a channel to the sea (`med_coasts.py`), and `harbour_access_test.gd`
+    checks every port. Fleets also find a sea route out of the roads when the first leg cuts across land, and a
+    flagship that gets no nearer her mark for a minute plans a fresh route. **Terrain levels of detail**: chunks
+    within 800 m are the 6 m mesh, out to 1.5 km the 12 m heightmap itself, beyond that every other sample (24 m);
+    each chunk hangs a skirt from its edges so no crack shows between levels, and trees are scattered only on chunks
+    within their range. **Town levels of detail** (`town_lod.gd`): past a kilometre a town's buildings are drawn as
+    one merged mesh of blocks in their own colours with pitched roofs (one draw call, no outline pass), and small
+    things (cargo, beached boats, windmill sails, stalls) are not drawn past 600 m. Measured: the terrain round
+    Lisbon at 22% of the triangles; the far towns at 4% of their buildings' triangles; a view of Lisbon from 1.4 km
+    with 39% fewer triangles and 29% fewer draw calls, the Trondheimsfjord 42% fewer triangles. Debug: `TW_NOLOD=1`
+    draws everything in full, `--nonpc` hides the shipping (for comparisons). New tests: `terrain_lod_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

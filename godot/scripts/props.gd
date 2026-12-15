@@ -18,6 +18,8 @@ const NAMES := ["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "Hou
 static var _meshes := {}
 static var _offsets := {}
 static var _boxes := {}          # name -> AABB in the prop's own space (for footprints)
+static var _src := {}            # name -> the glTF materials of its surfaces, as imported (Stage 1.55: for TownLod)
+static var _names := {}          # mesh -> prop name
 
 
 static func _load() -> void:
@@ -28,9 +30,13 @@ static func _load() -> void:
 			push_warning("props.glb is missing " + n)
 			continue
 		var m: ArrayMesh = mi.mesh.duplicate()
+		var src: Array = []
 		for i in m.get_surface_count():
+			src.append(m.surface_get_material(i))
 			m.surface_set_material(i, ToonMaterials.convert_material(m.surface_get_material(i)))
 		_meshes[n] = m
+		_src[n] = src
+		_names[m] = n
 		_offsets[n] = mi.transform
 		_boxes[n] = mi.transform * mi.mesh.get_aabb()
 	scene.free()
@@ -40,6 +46,20 @@ static func mesh(name: String) -> Mesh:
 	if _meshes.is_empty():
 		_load()
 	return _meshes.get(name)
+
+
+## The prop a mesh from mesh() is ("" for any other mesh).
+static func name_of(m: Mesh) -> String:
+	if _meshes.is_empty():
+		_load()
+	return _names.get(m, "")
+
+
+## The prop's surfaces' materials as imported from props.glb (names, colours, textures).
+static func source_materials(name: String) -> Array:
+	if _meshes.is_empty():
+		_load()
+	return _src.get(name, [])
 
 
 ## The prop's own transform inside props.glb (e.g. windmill sails sit at the hub).

@@ -56,6 +56,8 @@ func _ready() -> void:
 	npcs.name = "NpcShips"
 	add_child(npcs)
 	npcs.camera = rig.cam
+	if "--nonpc" in OS.get_cmdline_user_args():
+		npcs.set_process(false)          # (Stage 1.55: for render comparisons without the random shipping)
 	var sea := preload("res://scripts/sea_audio.gd").new()
 	sea.name = "SeaAudio"
 	sea.camera = rig.cam
@@ -978,4 +980,7 @@ func _debug_tick() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_debug.shot)
 		print("SHOT ", _debug.shot, " speed=", ship.speed, " pos=", ship.position)
+		# Stage 1.55: what the frame cost the renderer (for the LOD comparisons)
+		print("RENDER primitives %d, draw calls %d, objects %d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)])
 		get_tree().quit()

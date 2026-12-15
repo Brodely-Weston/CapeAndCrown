@@ -1,6 +1,9 @@
 extends Node3D
 ## Streams terrain chunks around the player. Heights are upsampled 2x from the 12 m heightmap with a
 ## Catmull-Rom filter (6 m mesh, smooth coastlines). Each chunk scatters regional vegetation and rocks.
+## Stage 1.55: levels of detail -- near chunks the 6 m mesh, further ones the 12 m heightmap itself, the furthest
+## every other sample (24 m), without trees past the trees' range; every chunk hangs a skirt from its edges so no
+## crack shows where a finer chunk meets a coarser one.
 
 const CHUNK := 48                 # source cells per chunk side (48 * 12 m = 576 m)
 const SUB := 2                    # mesh vertices per source cell
@@ -8,6 +11,12 @@ const SUB := 2                    # mesh vertices per source cell
 @export var tree_range := 1500.0
 
 var _chunks := {}
+var _lod := {}                     # chunk key -> how it was built: level * 2 + (1 with trees)
+const LOD_DIST := [800.0, 1500.0]  # chunk centres nearer than these are built at level 0 (6 m), 1 (12 m); beyond, 2 (24 m)
+const LOD_HYST := 100.0            # a chunk changes level only this far past the boundary
+const SKIRT := [3.0, 8.0, 20.0]    # skirt depth (m) at each level
+var tris := 0                      # triangles in the terrain now (for the tests)
+var NO_LOD := OS.has_environment("TW_NOLOD")    # (for comparisons: every chunk in full)
 var _mat: ShaderMaterial
 var _queue: Array = []
 
@@ -38,20 +47,50 @@ func update_around(p: Vector3, sync := false) -> void:
 			var d := center.distance_to(Vector2(p.x, p.z))
 			if d < view_radius + size * 0.7:
 				wanted[key] = true
+				var cur := int(_lod.get(key, -1))
+				var lod := lod_for(d, cur / 2 if cur >= 0 else -1)
+				# trees where the chunk's nearest part is within their range
+				var had := int(_lod.get(key, 0)) % 2 == 1
+				var trees := d - size * 0.71 < tree_range + (60.0 if had else 0.0)
+				var state := lod * 2 + (1 if trees else 0)
 				if not _chunks.has(key):
-					order.append([d, key])
+					order.append([d, key, state])
+				elif int(_lod.get(key, -1)) != state:
+					order.append([d + (0.0 if state / 2 < int(_lod[key]) / 2 or trees and not had else 600.0), key, state])     # finer first
 	order.sort_custom(func(a, b): return a[0] < b[0])
 	var budget := 1000 if sync else 1
 	for item in order:
 		if budget <= 0:
 			break
-		_chunks[item[1]] = _build_chunk(item[1])
+		var key: Vector2i = item[1]
+		if _chunks.get(key):
+			tris -= int(_chunks[key].get_meta("tris", 0))
+			_chunks[key].queue_free()
+		_chunks[key] = _build_chunk(key, int(item[2]) / 2, int(item[2]) % 2 == 1)
+		_lod[key] = item[2]
+		if _chunks[key]:
+			tris += int(_chunks[key].get_meta("tris", 0))
 		budget -= 1
 	for key in _chunks.keys():
 		if not wanted.has(key):
 			if _chunks[key]:
+				tris -= int(_chunks[key].get_meta("tris", 0))
 				_chunks[key].queue_free()
 			_chunks.erase(key)
+			_lod.erase(key)
+
+
+## The level of detail for a chunk this far off (its centre), given the level it has now (-1: none).
+func lod_for(d: float, now := -1) -> int:
+	var lod := 0
+	if NO_LOD:
+		return 0
+	for k in LOD_DIST.size():
+		var edge: float = LOD_DIST[k]
+		if now > k: edge -= LOD_HYST          # coarser now: stays coarse until well inside
+		elif now >= 0 and now <= k: edge += LOD_HYST
+		if d >= edge: lod = k + 1
+	return lod
 
 
 ## Stage 1.51: the player has been moved round the world by dx metres (main.gd): move the chunks with him, so the ones
@@ -60,12 +99,15 @@ func shift(dx: float) -> void:
 	var size := CHUNK * World.cell
 	var dk := int(round(dx / size))
 	var moved := {}
+	var lods := {}
 	for key: Vector2i in _chunks.keys():
 		var node: Node3D = _chunks[key]
 		if node:
 			node.position.x += dk * size
 		moved[Vector2i(key.x + dk, key.y)] = node
+		lods[Vector2i(key.x + dk, key.y)] = _lod.get(key, 0)
 	_chunks = moved
+	_lod = lods
 
 
 ## Rebuild every chunk (after a quality setting that changes them).
@@ -74,6 +116,8 @@ func rebuild(p: Vector3) -> void:
 		if _chunks[key]:
 			_chunks[key].queue_free()
 	_chunks.clear()
+	_lod.clear()
+	tris = 0
 	update_around(p, true)
 
 
@@ -81,7 +125,7 @@ func _h(ix: int, iz: int) -> float:
 	return World.cell_height(ix, iz)     # (clamped to the map; Stage 1.34: from the tiled terrain)
 
 
-func _build_chunk(key: Vector2i) -> Node3D:
+func _build_chunk(key: Vector2i, lod := 0, trees := true) -> Node3D:
 	var ix0 := key.x * CHUNK
 	var iz0 := key.y * CHUNK
 	if iz0 >= World.th or iz0 + CHUNK < 0:
@@ -101,6 +145,8 @@ func _build_chunk(key: Vector2i) -> Node3D:
 				maxh = maxf(maxh, h)
 	if maxh < -1.0:
 		return null
+	if lod > 0:
+		return _build_coarse(key, src, sn, lod, trees)
 	# upsample x then z (Catmull-Rom half-sample weights: -1/16, 9/16, 9/16, -1/16)
 	var on := CHUNK * SUB + 1
 	var rows := PackedFloat32Array()
@@ -148,6 +194,71 @@ func _build_chunk(key: Vector2i) -> Node3D:
 		for i in cells:
 			var a := j * on + i
 			idx.append_array([a, a + 1, a + on, a + 1, a + on + 1, a + on])
+	_skirt(verts, norms, idx, on, SKIRT[0])
+	return _finish(verts, norms, idx, ix0, iz0, trees)
+
+
+## Level 1 (the 12 m heightmap as it is) or 2 (every other sample, 24 m): normals from the samples round each one
+## (the apron reaches past the chunk's edge, so neighbouring chunks shade alike).
+func _build_coarse(key: Vector2i, src: PackedFloat32Array, sn: int, lod: int, trees: bool) -> Node3D:
+	var ix0 := key.x * CHUNK
+	var iz0 := key.y * CHUNK
+	var st := 1 if lod == 1 else 2             # source cells per vertex
+	var on := CHUNK / st + 1
+	var step := World.cell * st
+	var ox := World.x0 + ix0 * World.cell
+	var oz := World.z0 + iz0 * World.cell
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	verts.resize(on * on)
+	norms.resize(on * on)
+	for j in on:
+		for i in on:
+			var si := i * st + 2
+			var sj := j * st + 2
+			var h := src[sj * sn + si]
+			verts[j * on + i] = Vector3(ox + i * step, h, oz + j * step)
+			var hl := src[sj * sn + si - st]
+			var hr := src[sj * sn + si + st]
+			var hu := src[(sj - st) * sn + si]
+			var hd := src[(sj + st) * sn + si]
+			norms[j * on + i] = Vector3(hl - hr, 2.0 * step, hu - hd).normalized()
+	for j in on - 1:
+		for i in on - 1:
+			var a := j * on + i
+			idx.append_array([a, a + 1, a + on, a + 1, a + on + 1, a + on])
+	_skirt(verts, norms, idx, on, SKIRT[lod])
+	return _finish(verts, norms, idx, ix0, iz0, trees)
+
+
+## A skirt hanging `depth` metres down from all four edges of an on x on grid (front faces outward).
+func _skirt(verts: PackedVector3Array, norms: PackedVector3Array, idx: PackedInt32Array, on: int, depth: float) -> void:
+	var edges: Array = []
+	var e0: Array = []
+	var e1: Array = []
+	var e2: Array = []
+	var e3: Array = []
+	for i in on:
+		e0.append(i)                          # north edge, west to east
+		e1.append(i * on + on - 1)            # east edge, north to south
+		e2.append((on - 1) * on + (on - 1 - i))   # south edge, east to west
+		e3.append((on - 1 - i) * on)          # west edge, south to north
+	for e: Array in [e0, e1, e2, e3]:
+		var base := verts.size()
+		for k in e:
+			verts.append(verts[k] - Vector3(0, depth, 0))
+			norms.append(norms[k])
+		for n in e.size() - 1:
+			var a: int = e[n]
+			var b: int = e[n + 1]
+			var a2 := base + n
+			var b2 := base + n + 1
+			idx.append_array([a, a2, b, b, a2, b2])
+			idx.append_array([a, b, a2, b, b2, a2])     # (both faces: a skirt is seen from whichever side the gap is)
+
+
+func _finish(verts: PackedVector3Array, norms: PackedVector3Array, idx: PackedInt32Array, ix0: int, iz0: int, trees: bool) -> Node3D:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -161,7 +272,9 @@ func _build_chunk(key: Vector2i) -> Node3D:
 	mi.material_override = _mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(mi)
-	_scatter(node, ix0, iz0)
+	node.set_meta("tris", idx.size() / 3)
+	if trees:
+		_scatter(node, ix0, iz0)
 	add_child(node)
 	return node
 
