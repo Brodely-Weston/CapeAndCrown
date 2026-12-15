@@ -24,6 +24,7 @@ channels up the Northern Dvina to Kholmogory, the Pechora to Pustozersk, the Nar
 the Trave to Lubeck, the Swine and the Oder to Stettin, across the Frisches Haff to Konigsberg, up the Don to Azak and
 into the Bay of Kotor; the Sound opened.
 Stage 1.48: Sweden and Finland -- channels up the Göta älv, Slätbaken, the Gavleån and Vyborg Bay.
+Stage 1.49: Norway -- the inner Oslofjord, the Glomma and the Skienselva; Marstrand's island.
 
     python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
     python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
@@ -109,6 +110,10 @@ CHANNELS = [
     ('Slatbaken', [(16.45, 58.59), (16.37, 58.53), (16.32, 58.49)], 0.2),
     ('Gavlean', [(17.28, 60.71), (17.2, 60.69), (17.15, 60.67)], 0.2),
     ('Vyborg Bay', [(28.6, 60.59), (28.68, 60.65), (28.75, 60.71)], 0.2),
+    # Stage 1.49: Norway -- the inner Oslofjord (too narrow at 1:50m) to Oslo, the Glomma to Borg, the Skienselva to Skien
+    ('Oslofjord', [(10.58, 59.74), (10.6, 59.8), (10.64, 59.85), (10.69, 59.88), (10.75, 59.9)], 0.2),
+    ('Glomma', [(11.1, 59.13), (11.1, 59.2), (11.11, 59.28)], 0.2),
+    ('Skienselva', [(9.62, 59.1), (9.61, 59.16), (9.61, 59.21)], 0.2),
 ]
 
 # names for the larger islands Natural Earth gives (any point inside the island)
@@ -163,7 +168,9 @@ FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 
 EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 0.12), ('South Male Atoll', 73.42, 3.75, 0.1),
                  ('Ari Atoll', 72.85, 3.9, 0.1),
                  # Stage 1.43: the clove and nutmeg islands, too small at 1:50m
-                 ('Ternate', 127.31, 0.82, 0.08), ('Tidore', 127.41, 0.66, 0.07), ('Banda', 129.88, -4.53, 0.06)]
+                 ('Ternate', 127.31, 0.82, 0.08), ('Tidore', 127.41, 0.66, 0.07), ('Banda', 129.88, -4.53, 0.06),
+                 # Stage 1.49: Marstrand's island off Bohuslän
+                 ('Marstrand', 11.57, 57.887, 0.05)]
 # (Ternate and Tidore are drawn larger than life, so each town has room on its island, with a strait kept between them)
 
 

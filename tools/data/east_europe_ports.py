@@ -37,7 +37,8 @@ BALTIC = {"capital": ["rowboat", "cog", "hulk"], "port": ["rowboat", "cog", "hul
 MUSCOVY = {"port": ["rowboat", "shnyaka", "koch", "ushkuy", "lodya"], "village": ["rowboat", "shnyaka", "koch"]}
 CRIMEA = {"port": ["rowboat", "caique", "fusta"], "village": ["rowboat", "caique"]}
 HUNGARY = {"port": ["rowboat", "barca", "feluca", "bergantim", "fusta"]}
-YARDS = {"Poland": BALTIC, "Teutonic Order": BALTIC, "Livonia": BALTIC, "Pomerania": BALTIC, "Lithuania": {"village": ["rowboat", "cog"]},
+NORWAY = {"port": ["rowboat", "femboring", "knarr", "cog", "hulk"], "village": ["rowboat", "femboring", "knarr", "cog"]}
+YARDS = {"Norway": NORWAY, "Poland": BALTIC, "Teutonic Order": BALTIC, "Livonia": BALTIC, "Pomerania": BALTIC, "Lithuania": {"village": ["rowboat", "cog"]},
          "Muscovy": MUSCOVY, "Crimea": CRIMEA, "Hungary": HUNGARY}
 # nations already on the map build what their other ports of the same size build (see like())
 
@@ -113,13 +114,13 @@ PORTS = {
         "Split, a town built inside the Emperor Diocletian's palace, Venetian since 1420."),
     "cattaro": ("Cattaro", "Venice", 18.77, 42.42, "port",
         "Kotor at the end of its winding bay under the mountains, Venetian since 1420 and now on the Ottoman border."),
-    # ---- Norway's north and Iceland (Denmark-Norway)
-    "trondheim": ("Nidaros", "Denmark", 10.4, 63.43, "port",
+    # ---- Norway's north and Iceland (the Norwegian crown; Stage 1.49: Norway, not Denmark)
+    "trondheim": ("Nidaros", "Norway", 10.4, 63.43, "port",
         "Trondheim, the archbishop's city round St Olav's shrine: stockfish from the north and pilgrims from everywhere."),
-    "vardo": ("Vardø", "Denmark", 31.1, 70.37, "village",
+    "vardo": ("Vardø", "Norway", 31.1, 70.37, "village",
         "Vardøhus, the Norwegian crown's fortress at the end of the known world, facing the Russians across the "
         "Varanger fjord."),
-    "hafnarfjordur": ("Hafnarfjörður", "Denmark", -21.95, 64.07, "village",
+    "hafnarfjordur": ("Hafnarfjörður", "Norway", -21.95, 64.07, "village",
         "Iceland's harbour where English and Hanseatic ships come each summer for stockfish."),
 }
 

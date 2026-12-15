@@ -1516,7 +1516,7 @@
  {
   "id": "bergen",
   "name": "Bergen",
-  "nation": "Denmark",
+  "nation": "Norway",
   "lon": 5.32,
   "lat": 60.39,
   "blurb": "Placeholder: Norway's stockfish port under the crown of Denmark, where the Hanse keeps its Kontor on the Bryggen.",
@@ -1534,6 +1534,7 @@
   },
   "ships": [
    "rowboat",
+   "femboring",
    "knarr",
    "cog",
    "hulk"
@@ -1545,7 +1546,7 @@
  {
   "id": "stavanger",
   "name": "Stavanger",
-  "nation": "Denmark",
+  "nation": "Norway",
   "lon": 5.73,
   "lat": 58.97,
   "blurb": "Placeholder: a cathedral town of south-western Norway.",
@@ -1561,6 +1562,7 @@
   },
   "ships": [
    "rowboat",
+   "femboring",
    "knarr",
    "cog"
   ],
@@ -1596,7 +1598,7 @@
  {
   "id": "torshavn",
   "name": "Tórshavn",
-  "nation": "Denmark",
+  "nation": "Norway",
   "lon": -6.77,
   "lat": 62.01,
   "blurb": "Placeholder: the Faroes' meeting place and harbour.",
@@ -7684,7 +7686,7 @@
  {
   "id": "trondheim",
   "name": "Nidaros",
-  "nation": "Denmark",
+  "nation": "Norway",
   "lon": 10.4,
   "lat": 63.43,
   "blurb": "Trondheim, the archbishop's city round St Olav's shrine: stockfish from the north and pilgrims from everywhere.",
@@ -7702,6 +7704,7 @@
   },
   "ships": [
    "rowboat",
+   "femboring",
    "knarr",
    "cog",
    "hulk"
@@ -7712,7 +7715,7 @@
  {
   "id": "vardo",
   "name": "Vardø",
-  "nation": "Denmark",
+  "nation": "Norway",
   "lon": 31.1,
   "lat": 70.37,
   "blurb": "Vardøhus, the Norwegian crown's fortress at the end of the known world, facing the Russians across the Varanger fjord.",
@@ -7729,6 +7732,7 @@
   },
   "ships": [
    "rowboat",
+   "femboring",
    "knarr",
    "cog"
   ],
@@ -7738,7 +7742,7 @@
  {
   "id": "hafnarfjordur",
   "name": "Hafnarfjörður",
-  "nation": "Denmark",
+  "nation": "Norway",
   "lon": -21.95,
   "lat": 64.07,
   "blurb": "Iceland's harbour where English and Hanseatic ships come each summer for stockfish.",
@@ -8078,5 +8082,166 @@
   ],
   "big": false,
   "kind": "port"
+ },
+ {
+  "id": "oslo",
+  "name": "Oslo",
+  "nation": "Norway",
+  "lon": 10.75,
+  "lat": 59.9,
+  "blurb": "The bishop's town at the head of the Oslofjord, under the royal castle of Akershus, the seat of the union king's governors: timber and the eastern valleys' trade.",
+  "sells": [
+   "timber",
+   "iron",
+   "furs"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "wheat": 1.45,
+   "beer": 1.3,
+   "cloth": 1.3,
+   "wine": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "femboring",
+   "knarr",
+   "cog",
+   "hulk"
+  ],
+  "big": false,
+  "kind": "port",
+  "terrain": [
+   {
+    "op": "ramp",
+    "r": 280,
+    "slope": 0.012
+   }
+  ]
+ },
+ {
+  "id": "tonsberg",
+  "name": "Tønsberg",
+  "nation": "Norway",
+  "lon": 10.41,
+  "lat": 59.27,
+  "blurb": "Norway's oldest town by its own reckoning, under the ruins of King Haakon's castle on the hill.",
+  "sells": [
+   "timber",
+   "fish"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "salt": 1.35,
+   "beer": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "femboring",
+   "knarr",
+   "cog"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "borg",
+  "name": "Borg",
+  "nation": "Norway",
+  "lon": 11.11,
+  "lat": 59.28,
+  "blurb": "Sarpsborg, St Olav's town by the great falls of the Glomma, where the eastern valleys' timber comes down.",
+  "sells": [
+   "timber"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "salt": 1.35,
+   "iron": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "femboring",
+   "knarr",
+   "cog"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "skien",
+  "name": "Skien",
+  "nation": "Norway",
+  "lon": 9.61,
+  "lat": 59.21,
+  "blurb": "The market town of Telemark at the head of its river: timber, and iron from the hills.",
+  "sells": [
+   "timber",
+   "iron"
+  ],
+  "demand": {
+   "wheat": 1.4,
+   "salt": 1.35,
+   "cloth": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "femboring",
+   "knarr",
+   "cog"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "marstrand",
+  "name": "Marstrand",
+  "nation": "Norway",
+  "lon": 11.57,
+  "lat": 57.89,
+  "blurb": "Haakon IV's island town off Bohuslän, its harbour busy whenever the herring come to the coast.",
+  "sells": [
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "wheat": 1.35,
+   "beer": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "femboring",
+   "knarr",
+   "cog"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "vagan",
+  "name": "Vågan",
+  "nation": "Norway",
+  "lon": 14.47,
+  "lat": 68.2,
+  "blurb": "Vágar in Lofoten, the old market of the north: every winter thousands of fishermen come for the spawning cod, and the stockfish goes south to Bergen.",
+  "sells": [
+   "stockfish",
+   "fish"
+  ],
+  "demand": {
+   "wheat": 1.6,
+   "salt": 1.4,
+   "beer": 1.35,
+   "iron": 1.3,
+   "cloth": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "femboring",
+   "knarr",
+   "cog"
+  ],
+  "big": false,
+  "kind": "village"
  }
 ]

@@ -672,6 +672,19 @@ PORTS = {
         "Scanian herring and grain; salt for the herring above all."),
     "visby": (["fish", "wool", "leather"], {"salt": 1.4, "wheat": 1.35, "cloth": 1.3}, [],
         "Gotland's fish, wool and hides."),
+    # ---------------------------------------------------------------- Stage 1.49: Norway
+    "oslo": (["timber", "iron", "furs"], {"salt": 1.45, "wheat": 1.45, "beer": 1.3, "cloth": 1.3, "wine": 1.25}, [],
+        "Timber and iron of the eastern valleys and some furs; Norway could not feed itself, and bought grain and salt."),
+    "tonsberg": (["timber", "fish"], {"wheat": 1.4, "salt": 1.35, "beer": 1.25}, [],
+        "Timber and fish of Vestfold."),
+    "borg": (["timber"], {"wheat": 1.4, "salt": 1.35, "iron": 1.2}, [],
+        "Sawn timber from the Glomma's falls."),
+    "skien": (["timber", "iron"], {"wheat": 1.4, "salt": 1.35, "cloth": 1.2}, [],
+        "Telemark's timber and iron."),
+    "marstrand": (["fish"], {"salt": 1.5, "wheat": 1.35, "beer": 1.25}, [],
+        "Herring, when the shoals come to Bohuslän; salt for them above all."),
+    "vagan": (["stockfish", "fish"], {"wheat": 1.6, "salt": 1.4, "beer": 1.35, "iron": 1.3, "cloth": 1.25}, [],
+        "Lofoten's cod, dried on the racks; grain and everything else came north from Bergen."),
 }
 
 

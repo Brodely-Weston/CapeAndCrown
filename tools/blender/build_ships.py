@@ -567,6 +567,17 @@ SPECS = {
         guns=dict(), steering='tiller', tiller=1.9,
         crew=[('haul', 0.52, 0.5, None, 0), ('lookout', 0.92, 0.0, None, 0), ('carry', 0.36, 0.9, 0.68, None)],
         props=[('barrel', 0.66, 1.0), ('barrel', 0.66, 0.4), ('sacks', 0.42, -1.0), ('crate', 0.72, -0.9), ('coil', 0.86, -0.4)]),
+    # ---- Stage 1.49: Norway
+    'femboring': dict(  # the fembøring, biggest of the Nordland boats -- the Viking ship's heir that carried the north's
+                        # fishermen to the Lofoten cod: open, clinker-built, double-ended with tall stem posts, a square
+                        # sail and oars, a rudder on the sternpost and a little cabin (løfting) aft
+        L=13.0, B=3.4, D=0.75, FB=1.0, bulwark=0.3, bow_rise=1.0, stern_rise=0.9, stern_w=0.2, tmax=0.5, clinker=6, stem_posts=1.1,
+        aft=[(0.12, 0.45)], fore=[], oars=dict(n=5, t0=0.25, t1=0.75), band=(0.24, 0.2, 0.16), upper=(0.6, 0.46, 0.3),
+        sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.52, h=9.5, r0=0.15, rake=0.02, course=6.6, drop=5.6)],
+        guns=dict(), steering='tiller', tiller=1.8,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0), ('coil', 0.3, 0.0, None, 180)],
+        props=[('barrel', 0.68, 0.3), ('coil', 0.42, 0.0), ('sacks', 0.8, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 
@@ -791,6 +802,14 @@ def build(key, sp):
     f0 = hb.f[NJ * (NS // 2) + NJ // 2]; nrm = (hb.v[f0[1]] - hb.v[f0[0]]).cross(hb.v[f0[2]] - hb.v[f0[0]])
     if nrm.x < 0:
         hb.f = [list(reversed(f)) for f in hb.f]; hb.uv = [list(reversed(u)) for u in hb.uv]
+
+    # ---- Stage 1.49: tall stem posts (the Nordland boats' 'stavn'), rising well above the gunwale at both ends
+    if sp.get('stem_posts'):
+        hs = sp['stem_posts']
+        for t_, dirn in ((1.0, 1), (0.0, -1)):
+            tp = H.hull_pt(t_, 1.0); y0, z0 = tp.y, tp.z
+            hb.tube([(0, y0 - dirn * 0.12, z0 - 0.4), (0, y0 + dirn * 0.06, z0 + 0.45 * hs), (0, y0 + dirn * 0.02, z0 + hs)], 0.08, WOOD, 8)
+            hb.tube([(0, y0 + dirn * 0.02, z0 + hs), (0, y0 - dirn * 0.12, z0 + hs * 1.08)], 0.06, WOOD, 6)
 
     # ---- Stage 1.47: the ice skin (Russian 'kotsa', which gave the koch its name): a second layer of planking round the
     # waterline, from just below it to a little above, so floes grind on sacrificial boards and not on the hull

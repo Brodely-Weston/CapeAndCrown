@@ -24,6 +24,8 @@ const STYLE := {
 		"landmark": "Church_Brick", "warehouse": "Warehouse_North"},
 	"Denmark": {"houses": ["House_Nordic_A", "House_Nordic_B", "House_Nordic_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.95, 0.95), Color(0.9, 0.92, 0.95)],
 		"landmark": "Church_Gothic", "warehouse": "Warehouse_North"},
+	"Norway": {"houses": ["House_Nordic_A", "House_Nordic_B", "House_Nordic_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.95, 0.95), Color(0.9, 0.92, 0.95)],
+		"landmark": "Church_Gothic", "warehouse": "Warehouse_North"},
 	# Stage 1.47: the Baltic's towns are brick and gabled like the Hanse's (Danzig, Konigsberg, Riga, Reval, Stettin);
 	# Muscovy's are of logs, with a log church under an onion dome
 	"Poland": {"houses": ["House_Hanse", "House_Dutch_A", "House_Hanse", "House_Dutch_B"], "tints": [Color(1, 1, 1), Color(0.95, 0.91, 0.88), Color(0.9, 0.86, 0.84)],
@@ -175,7 +177,7 @@ const UNWALLED := ["aberdeen", "bergen", "milford", "stavanger", "kirkwall", "pl
 	"banda", "hitu",
 	"yuegang", "shanghai", "qiongzhou", "jepo", "yeompo", "jeju", "obama", "hyogo", "bonotsu", "fuchu", "hirado", "naha", "sakai", "hakata",
 	"akamagaseki",
-	"kholmogory", "trondheim", "abo"]   # Stage 1.37: Malacca's palisade isn't modelled
+	"kholmogory", "trondheim", "abo", "oslo"]   # Stage 1.37: Malacca's palisade isn't modelled
 const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hamburg", "london"]
 var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
 var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}

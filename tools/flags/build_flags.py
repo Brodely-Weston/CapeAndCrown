@@ -43,9 +43,10 @@ Cape & Crown â€” Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495â
                        Poland's crowned white eagle on red; Lithuania's Columns of Gediminas; the Teutonic Grand Master's
                        banner; Livonia the Order's black cross; Pomerania's red griffin; Hungary's bars and double cross;
                        the Crimean khans' tamga on blue (Muscovy's banner and Crimea's are reconstructions)
+  sweden.png, norway.png   (Stages 1.48-1.49) Sweden's three crowns on blue; Norway's crowned lion with St Olav's axe on red
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
-import os
+import math, os
 import numpy as np
 from PIL import Image
 
@@ -890,6 +891,42 @@ def nordic():
     save('sweden.png', a, w, h)
 
 
+def norway():
+    """Stage 1.49: the realm's arms in banner form -- a gold lion rampant, crowned, holding St Olav's axe with a silver
+    blade, on red (the kings of Norway's banner since Eirik Magnusson, c. 1280). He faces the hoist."""
+    w, h = 512, 320
+    a, xx, yy = canvas(w, h); a[:] = np.array([0.72, 0.08, 0.11])
+    cx, cy, s = w * 0.52, h * 0.55, h * 0.95
+    P = lambda pts: poly(xx, yy, _P(cx, cy, s, pts))
+    m = P([(-0.08, -0.16), (0.05, -0.18), (0.12, 0.02), (0.14, 0.2), (0.06, 0.28), (-0.03, 0.2), (-0.07, 0.0)])   # the body
+    mane = []
+    for k in range(18):                                                                                            # the mane, in flames
+        ang = math.pi * 2 * k / 18; rr = 0.135 if k % 2 == 0 else 0.095
+        mane.append((-0.06 + rr * math.cos(ang), -0.24 + rr * 1.05 * math.sin(ang)))
+    m |= P(mane)
+    m |= ell(xx, yy, cx - 0.1 * s, cy - 0.26 * s, 0.065 * s, 0.06 * s)                                            # the face
+    m |= P([(-0.15, -0.27), (-0.22, -0.24), (-0.2, -0.19), (-0.13, -0.19)])                                        # muzzle
+    m |= P([(-0.05, -0.12), (-0.18, -0.15), (-0.23, -0.2), (-0.25, -0.13), (-0.18, -0.08), (-0.04, -0.03)])        # fore-legs
+    m |= P([(-0.04, -0.01), (-0.2, 0.02), (-0.26, -0.02), (-0.27, 0.06), (-0.19, 0.1), (-0.04, 0.09)])
+    m |= P([(0.03, 0.2), (-0.06, 0.33), (-0.14, 0.36), (-0.14, 0.41), (0.0, 0.4), (0.09, 0.26)])                   # hind legs
+    m |= P([(0.1, 0.22), (0.12, 0.38), (0.21, 0.41), (0.21, 0.36), (0.16, 0.33), (0.15, 0.2)])
+    tail = [(0.12, 0.2), (0.2, 0.12), (0.24, 0.0), (0.22, -0.1), (0.25, -0.2), (0.31, -0.26)]                      # tail, rising in an S
+    for k in range(len(tail) - 1):
+        for f in np.linspace(0, 1, 8):
+            tx = tail[k][0] + (tail[k + 1][0] - tail[k][0]) * f; ty = tail[k][1] + (tail[k + 1][1] - tail[k][1]) * f
+            m |= ell(xx, yy, cx + tx * s, cy + ty * s, 0.022 * s, 0.022 * s)
+    m |= P([(0.29, -0.24), (0.36, -0.36), (0.35, -0.22), (0.4, -0.27), (0.34, -0.17)])                             # its tuft
+    crown = P([(-0.13, -0.36), (-0.13, -0.43), (-0.1, -0.39), (-0.07, -0.45), (-0.04, -0.39), (-0.01, -0.43), (-0.01, -0.35)])
+    a[m | crown] = GOLD
+    a[ell(xx, yy, cx - 0.12 * s, cy - 0.27 * s, 0.015 * s, 0.015 * s)] = np.array([0.72, 0.08, 0.11])            # the eye
+    # St Olav's axe, held upright in the fore-paws: a long gold haft and a silver bearded blade toward the hoist
+    haft = poly(xx, yy, _P(cx, cy, s, [(-0.3, 0.32), (-0.27, 0.33), (-0.2, -0.42), (-0.23, -0.43)]))
+    a[haft] = GOLD
+    blade = poly(xx, yy, _P(cx, cy, s, [(-0.215, -0.4), (-0.33, -0.47), (-0.36, -0.36), (-0.33, -0.27), (-0.23, -0.3)]))
+    a[blade] = np.array([0.88, 0.89, 0.9])
+    save('norway.png', a, w, h)
+
+
 def archipelago():
     """Stage 1.43: Bali's poleng check, Majapahit's eight-rayed sun (the Surya Majapahit; the field is ours), and
     placeholder banners for the other states of Java, Borneo, the Philippines and the Spice Islands."""
@@ -939,3 +976,4 @@ archipelago()
 east_asia()
 east_europe()
 nordic()
+norway()

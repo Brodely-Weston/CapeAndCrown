@@ -100,6 +100,8 @@ HULLS = {
     "shnyaka":         ("Shnyaka", "adventure", "barca", "square", 10.0, 2.6, 6, 3, 1, "tiller", "ships/shnyaka"),
     # Stage 1.48: the Swedish and Finnish peasants' trading boat
     "skuta":           ("Skuta", "cargo", "barca", "square", 14.0, 4.4, 35, 2, 1, "tiller", "ships/skuta"),
+    # Stage 1.49: the Nordland boat of the Lofoten fishery
+    "femboring":       ("Fembøring", "adventure", "barca", "square", 13.0, 3.4, 12, 5, 1, "tiller", "ships/femboring"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
     # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
     "tubeboat":        ("Tubeboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/tubeboat"),
@@ -112,7 +114,7 @@ OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4,
              "fuchuan": {"cannons": 8}, "shachuan": {"cannons": 2}, "maengseon": {"cannons": 4}, "jounseon": {"cannons": 0},
              "kenminsen": {"cannons": 0}, "sekibune": {"cannons": 0}, "kobaya": {"cannons": 0},
              # Stage 1.47: the Pomors went to sea unarmed; a lodya might carry a pair of light pieces
-             "koch": {"cannons": 0}, "lodya": {"cannons": 2}, "ushkuy": {"cannons": 0}, "shnyaka": {"cannons": 0}, "skuta": {"cannons": 0}}
+             "koch": {"cannons": 0}, "lodya": {"cannons": 2}, "ushkuy": {"cannons": 0}, "shnyaka": {"cannons": 0}, "skuta": {"cannons": 0}, "femboring": {"cannons": 0}}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
 OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
@@ -123,16 +125,16 @@ SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatS
              "caramoussal": "none", "feluca": "none", "djerm": "none", "caique": "none",
              "sambuk": "none", "mtepe": "none", "parao": "none", "dhoni": "none", "lancaran": "none", "jong": "none", "wangkang": "none", "ghe": "none", "korakora": "none", "karakoa": "none", "balangay": "none",
              "fuchuan": "none", "shachuan": "none", "kenminsen": "none", "sekibune": "none", "kobaya": "none", "maengseon": "none", "jounseon": "none",
-             "koch": "none", "lodya": "none", "ushkuy": "none", "shnyaka": "none", "skuta": "none"}
+             "koch": "none", "lodya": "none", "ushkuy": "none", "shnyaka": "none", "skuta": "none", "femboring": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
              "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600),
              "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "caique": (9.0, 300),
              "parao": (13.5, 150), "lancaran": (12.5, 150), "ghe": (13.0, 150), "korakora": (14.0, 150), "karakoa": (13.5, 150),
              "sekibune": (13.5, 150), "kobaya": (14.5, 140), "maengseon": (10.0, 150),
-             "koch": (6.5, 200), "ushkuy": (12.5, 170), "shnyaka": (10.0, 220), "skuta": (5.5, 240)}   # (speed, endurance s)
+             "koch": (6.5, 200), "ushkuy": (12.5, 170), "shnyaka": (10.0, 220), "skuta": (5.5, 240), "femboring": (9.5, 220)}   # (speed, endurance s)
 NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatShip": "England",
           "nef": "France", "barque": "France", "pinasse": "France", "carraque": "France",
-          "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Denmark", "birlinn": "Scotland",
+          "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Norway", "birlinn": "Scotland",
           "fragata": "Aragon", "galiot": "Morocco", "rowboat": "any", "tubeboat": "any",
           "galeaGrossa": "Venice", "bastarda": "Ottoman", "tarida": "Ottoman", "naveLatina": "Venice", "marciliana": "Venice",
           "caramoussal": "Ottoman", "feluca": "Genoa", "djerm": "Mamluk", "caique": "Ottoman",
@@ -141,7 +143,7 @@ NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatS
           "fuchuan": "Ming China (Fujian)", "shachuan": "Ming China (the Yangtze and the north)", "kenminsen": "Japan", "sekibune": "Japan",
           "kobaya": "Japan", "maengseon": "Joseon Korea", "jounseon": "Joseon Korea",
           "koch": "the Pomors of the White Sea", "lodya": "the Pomors of the White Sea", "ushkuy": "Novgorod and the Russian north",
-          "shnyaka": "the Pomors (the Murman cod fishery)", "skuta": "the peasants of Sweden, Finland and Åland"}   # where built; the rest Portuguese/Iberian
+          "shnyaka": "the Pomors (the Murman cod fishery)", "skuta": "the peasants of Sweden, Finland and Åland", "femboring": "Norway (Nordland and Lofoten)"}   # where built; the rest Portuguese/Iberian
 ERA = {"cog": "13th–14th c.", "knarr": "Norse, 9th–14th c.", "nef": "13th–15th c.", "hulk": "15th c.", "balinger": "14th–15th c.",
        "birlinn": "12th–17th c.", "tarida": "12th–16th c.", "naveLatina": "13th–15th c.",
        "ushkuy": "14th–15th c."}       # older designs still to be met with (shown in the ship summary)

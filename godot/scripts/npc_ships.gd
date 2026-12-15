@@ -39,6 +39,7 @@ const FLAGS := {
 	"Hungary": preload("res://assets/textures/flags/hungary.png"),
 	"Crimea": preload("res://assets/textures/flags/crimea.png"),
 	"Sweden": preload("res://assets/textures/flags/sweden.png"),
+	"Norway": preload("res://assets/textures/flags/norway.png"),
 	# the Mediterranean (Stage 1.32)
 	"Venice": preload("res://assets/textures/flags/venice.png"),
 	"Genoa": preload("res://assets/textures/flags/genoa.png"),

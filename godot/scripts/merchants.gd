@@ -146,6 +146,10 @@ const KINDS := {
 	"ommeland": {"name": "Dutch Baltic trader", "weight": 4, "ships": ["hulk", "hulk", "buss"], "size": [1, 3],
 		"nations": ["Netherlands"], "goods": ["wheat", "timber", "tar", "hemp", "salt", "fish", "wine", "cloth"],
 		"dist": [3000.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE], "region": "north"},
+	# Stage 1.49: Norway's stockfish -- the Nordland boats and knarrs carrying Lofoten's and the north's dried cod to Bergen
+	"nordland": {"name": "Nordland stockfish boat", "weight": 5, "ships": ["femboring", "knarr", "knarr"], "size": [1, 2], "nations": ["Norway"],
+		"ports": ["vagan", "trondheim", "vardo", "bergen", "stavanger"], "goods": ["stockfish", "fish", "wheat", "salt", "beer", "iron"],
+		"dist": [300.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE]},
 	# Stage 1.48: the Swedish and Finnish peasants' own boats across to Stockholm, Reval, Åbo and Danzig
 	"peasant": {"name": "Peasant skuta", "weight": 6, "ships": ["skuta"], "size": [1, 1], "nations": ["Sweden"],
 		"goods": ["butter", "fish", "timber", "tar", "leather", "wheat", "salt", "iron"],
@@ -181,7 +185,7 @@ const BUDGETS := {
 	"guinea": [5000.0, 16000.0], "swahili": [600.0, 2500.0], "redsea": [4000.0, 12000.0],
 	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0], "wangkang": [2500.0, 8000.0], "spice_run": [5000.0, 14000.0], "prahu": [800.0, 3000.0],
 	"china_coast": [2500.0, 9000.0], "tally_trade": [15000.0, 40000.0], "korea_trade": [1500.0, 5000.0], "japan_coast": [1200.0, 4000.0], "ryukyu_trade": [5000.0, 15000.0],
-	"baltic": [3000.0, 9000.0], "ommeland": [5000.0, 15000.0], "pomor": [1200.0, 4000.0], "peasant": [600.0, 2500.0],
+	"baltic": [3000.0, 9000.0], "ommeland": [5000.0, 15000.0], "pomor": [1200.0, 4000.0], "peasant": [600.0, 2500.0], "nordland": [800.0, 3000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -223,7 +227,7 @@ const ESCORT_REAR_CHANCE := 0.4    # ...and, as often as not, another bringing u
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
 	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2, "china_coast": 0.35, "tally_trade": 0.1, "korea_trade": 0.3, "japan_coast": 0.3, "ryukyu_trade": 0.3,
-	"baltic": 0.4, "ommeland": 0.5, "pomor": 0.15, "peasant": 0.2}
+	"baltic": 0.4, "ommeland": 0.5, "pomor": 0.15, "peasant": 0.2, "nordland": 0.25}
 
 const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -305,7 +309,7 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Ming": "Chinese", "Joseon": "Korean", "Ashikaga": "Shogunal", "Hosokawa": "Hosokawa", "Ouchi": "Ouchi", "Shimazu": "Shimazu",
 	"So": "Tsushima", "Matsura": "Matsura", "Hojo": "Hojo", "Ryukyu": "Ryukyuan",
 	"Muscovy": "Muscovite", "Poland": "Polish", "Lithuania": "Lithuanian", "Teutonic Order": "Prussian", "Livonia": "Livonian",
-	"Pomerania": "Pomeranian", "Crimea": "Crimean", "Hungary": "Hungarian", "Sweden": "Swedish"}
+	"Pomerania": "Pomeranian", "Crimea": "Crimean", "Hungary": "Hungarian", "Sweden": "Swedish", "Norway": "Norwegian"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -375,7 +379,9 @@ const LOCAL_SHIPS := {
 	"Hanse": {"barca": ["cog", "cog"], "barinel": ["cog", "cog"], "lightCaravel": ["cog", "cog"],
 		"caravelaRedonda": ["hulk", "hulk"], "nau": ["hulk", "hulk"], "fusta": ["cog", "cog"],
 		"galley": ["hulk", "hulk"], "bergantim": ["cog", "cog"]},
-	"Denmark": {"barca": ["knarr", "cog"], "barinel": ["knarr", "cog"], "lightCaravel": ["cog", "cog"],
+	"Norway": {"barca": ["knarr", "femboring"], "barinel": ["knarr", "cog"], "lightCaravel": ["cog", "cog"], "caravelaRedonda": ["hulk", "hulk"],
+		"nau": ["hulk", "hulk"], "fusta": ["femboring", "cog"], "galley": ["hulk", "hulk"], "bergantim": ["femboring", "femboring"]},
+	"Denmark": {"barca": ["cog", "cog"], "barinel": ["cog", "cog"], "lightCaravel": ["cog", "cog"],
 		"caravelaRedonda": ["hulk", "hulk"], "nau": ["hulk", "hulk"], "fusta": ["cog", "cog"],
 		"galley": ["hulk", "hulk"], "bergantim": ["cog", "cog"]},
 	"Aragon": {"bergantim": ["fragata", "fragata"], "barinel": ["feluca", "barinel"], "lightCaravel": ["naveLatina", "lightCaravel"]},

@@ -6,8 +6,9 @@ extends SceneTree
 const NEW := ["kholmogory", "ivangorod", "solovki", "varzuga", "pustozersk", "danzig", "puck", "palanga", "konigsberg", "memel",
 	"riga", "reval", "pernau", "windau", "stettin", "stralsund", "kolberg", "lubeck", "gozleve", "ozu", "azak", "senj",
 	"sebenico", "spalato", "cattaro", "trondheim", "vardo", "hafnarfjordur",
-	"stockholm", "kalmar", "soderkoping", "lodose", "gavle", "abo", "viborg", "borga", "rauma", "copenhagen", "malmo", "visby"]
-const NATIONS := ["Muscovy", "Poland", "Lithuania", "Teutonic Order", "Livonia", "Pomerania", "Crimea", "Hungary", "Sweden"]
+	"stockholm", "kalmar", "soderkoping", "lodose", "gavle", "abo", "viborg", "borga", "rauma", "copenhagen", "malmo", "visby",
+	"oslo", "tonsberg", "borg", "skien", "marstrand", "vagan"]
+const NATIONS := ["Muscovy", "Poland", "Lithuania", "Teutonic Order", "Livonia", "Pomerania", "Crimea", "Hungary", "Sweden", "Norway"]
 
 
 func _initialize() -> void:
@@ -40,7 +41,8 @@ func _initialize() -> void:
 			["constantinople", "azak"], ["kaffa", "gozleve"], ["gozleve", "ozu"], ["venice", "senj"], ["zara", "sebenico"], ["sebenico", "spalato"],
 			["ragusa", "cattaro"], ["lubeck", "stockholm"], ["stockholm", "abo"], ["abo", "reval"], ["reval", "viborg"], ["borga", "viborg"],
 			["stockholm", "gavle"], ["abo", "rauma"], ["kalmar", "visby"], ["copenhagen", "malmo"], ["soderkoping", "stockholm"], ["bergen", "lodose"],
-			["amsterdam", "copenhagen"]]:
+			["amsterdam", "copenhagen"], ["copenhagen", "oslo"], ["oslo", "tonsberg"], ["tonsberg", "skien"], ["oslo", "borg"],
+			["marstrand", "lodose"], ["bergen", "marstrand"], ["trondheim", "vagan"], ["vagan", "bergen"], ["vagan", "vardo"]]:
 		var t1 := Time.get_ticks_msec()
 		var pth: PackedVector2Array = M.route_path(pair[0], pair[1], false)
 		var L := 0.0

@@ -785,6 +785,16 @@ tools/            content generators (Blender model script, terrain builder)
     Swedish and Danish ships join the Baltic traders. **Flag**: Sweden's three gold crowns on blue, the realm's banner
     since the 14th century (the blue flag with the gold cross came only after 1521). Scenarios: Stockholm (hulk), Åbo
     (skuta), Copenhagen (cog).
+  - **1.49 — Norway** (`tools/data/norway_ports.py`). **Norway** becomes a nation of its own -- a kingdom in the union
+    under King Hans, not a Danish province -- and takes over Bergen, Stavanger, Nidaros, Vardø and the Norwegian
+    crown's islands, the Faroes (Tórshavn) and Iceland (Hafnarfjörður). New ports from its old market towns: **Oslo**
+    under Akershus, **Tønsberg**, **Borg** (Sarpsborg, up the Glomma), **Skien**, **Marstrand** in Bohuslän (still
+    Norwegian), and **Vågan** in Lofoten for the great winter cod fishery. Channels open the inner Oslofjord, the Glomma
+    and the Skienselva; Marstrand's island is added. A new ship, the **fembøring**, biggest of the Nordland boats (the
+    Viking ship's heir): clinker-built and double-ended, with a new generator feature, tall **stem posts**. A new
+    trade: Nordland boats and knarrs carrying Lofoten's stockfish to Bergen. **Flag**: the realm's banner, a gold
+    crowned lion holding St Olav's axe on red (since c. 1280). Denmark's own merchantmen are now cogs rather than
+    knarrs. Scenarios: Oslo (hulk), Vågan (fembøring).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)
