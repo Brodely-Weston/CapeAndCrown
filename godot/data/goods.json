@@ -465,5 +465,33 @@
   "icon": "🪢",
   "kind": "specialty",
   "blurb": "Coconut-fibre rope of the Maldives and Malabar: the Indian Ocean's ships are sewn and rigged with it."
+ },
+ "amber": {
+  "name": "Amber",
+  "base": 210,
+  "icon": "🟧",
+  "kind": "specialty",
+  "blurb": "Baltic amber from the beaches of Prussia and Samogitia -- the Teutonic Order's monopoly -- for rosaries in Bruges, Lübeck and Venice."
+ },
+ "hemp": {
+  "name": "Flax & Hemp",
+  "base": 55,
+  "icon": "🌿",
+  "kind": "specialty",
+  "blurb": "From Livonia, Lithuania and Muscovy by way of Riga, Danzig and Narva: the West's ropes, sailcloth and linen begin here."
+ },
+ "walrus": {
+  "name": "Walrus Ivory",
+  "base": 240,
+  "icon": "🦭",
+  "kind": "specialty",
+  "blurb": "'Fish tooth' from the White Sea and the Barents coasts: knife handles for the Turks and Persians, carvings for the West."
+ },
+ "caviar": {
+  "name": "Caviar",
+  "base": 150,
+  "icon": "🫧",
+  "kind": "specialty",
+  "blurb": "Salted sturgeon roe of the Don and the Sea of Azov, sold at Tana since the Venetians' day."
  }
 }

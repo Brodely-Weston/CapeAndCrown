@@ -87,7 +87,12 @@ def make_materials():
     tf = flat_noise_tex('turf', 256, (0.30, 0.42, 0.18), 0.4, 14, 49)
     # East Asia (Stage 1.46): grey fired tiles laid in rolls, and red lacquer for posts and gates
     ry, ryn = tiles_tex('rooftile_grey', base=(0.33, 0.34, 0.36), rows=16, cols=18, seed=19)
+    # Russia (Stage 1.47): walls of round logs, and the silver-grey aspen shingles of church domes
+    lg, lgn = logs_tex('logs')
+    sh, shn = tiles_tex('shingle_aspen', base=(0.62, 0.61, 0.57), rows=18, cols=14, seed=27)
     return {
+        'Logs': material('Logs', img=lg, normal=lgn, normal_strength=1.0),
+        'Shingle': material('Shingle', img=sh, normal=shn, normal_strength=0.9),
         'RoofGrey': material('RoofGrey', img=ry, normal=ryn, normal_strength=0.9),
         'Lacquer': material('Lacquer', (0.55, 0.11, 0.07), rough=0.45),
         'Plaster': material('Plaster', img=pl, normal=pln, normal_strength=0.4),
@@ -687,6 +692,81 @@ def north_buildings(M):
 # ======================================================================= smaller Portuguese towns and villages
 NAMES_X = NAMES_BLD + ['Field', 'Salt', 'Brine', 'PaintRed']
 
+# ======================================================================= Russia (Stage 1.47)
+NAMES_RUS = NAMES_N + ['Logs', 'Shingle']
+
+def logs_tex(name, n=512, rows=10, seed=29):
+    """Walls of round pine logs laid one on another: each row shaded like a cylinder, dark caulked seams of moss."""
+    rng = np.random.default_rng(seed); yy, xx = np.mgrid[0:n, 0:n] / n
+    v = (yy * rows) % 1.0; row = np.floor(yy * rows).astype(int)
+    a = np.ones((n, n, 3)) * np.array([0.52, 0.38, 0.24])
+    tint = 0.9 + 0.2 * rng.random(rows); a *= tint[row][..., None]
+    grain = periodic_noise(n, 48, seed + 1, 3); a *= (0.9 + 0.18 * grain)[..., None]
+    a *= (0.62 + 0.5 * np.sin(np.pi * v) ** 0.6)[..., None]
+    seam = (v < 0.05) | (v > 0.95); a[seam] = a[seam] * 0.3 + np.array([0.2, 0.22, 0.12]) * 0.4
+    hgt = np.sin(np.pi * v) ** 0.5
+    return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.9 + grain * 0.1, 2.5), colorspace='Non-Color')
+
+def onion(p, x, y, z, r, mat):
+    """An onion dome on its drum, shingled, with an Orthodox cross on top."""
+    p.mb.cyl((x, y, z), (x, y, z + 1.4 * r), r * 0.62, r * 0.62, p.m('Logs'), 12, uv_scale=2)
+    z2 = z + 1.4 * r
+    p.mb.lathe((x, y, z2), [(r * 0.62, 0), (r * 0.95, 0.35 * r), (r * 1.05, 0.85 * r), (r * 0.82, 1.45 * r), (r * 0.42, 1.95 * r),
+                            (r * 0.14, 2.35 * r), (0.03, 2.7 * r)], p.m(mat), 14)
+    zt = z2 + 2.7 * r
+    p.mb.box((x, y, zt + 0.9), (0.1, 0.1, 1.8), p.m('Iron'))
+    p.mb.box((x, y, zt + 1.35), (0.7, 0.1, 0.1), p.m('Iron'))
+    p.mb.box((x, y, zt + 1.6), (0.36, 0.1, 0.08), p.m('Iron'))
+    p.mb.box((x, y, zt + 0.55), (0.5, 0.1, 0.08), p.m('Iron'), rot=(0, 0.35, 0))
+
+def izba(M, name, w, d, floors, high=True):
+    """A Russian log house (izba): round-log walls on a raised log basement (podklet), small windows in carved frames,
+    and a steep gabled roof of boards with a carved ridge-log at the gable."""
+    p = Prop(M, NAMES_RUS); base = 1.2 if high else 0.4; fh = 2.8; H = base + floors * fh
+    p.mb.box((0, 0, H / 2 - 0.5), (w, d, H + 1.0), p.m('Logs'), uv_scale=3)
+    for sx in (-1, 1):                                           # the log ends sticking out at the corners
+        for sy in (-1, 1):
+            for k in range(int(H / 0.6)):
+                p.mb.cyl((sx * (w / 2 + 0.3), sy * (d / 2 - 0.15), 0.3 + k * 0.6), (sx * (w / 2 - 0.1), sy * (d / 2 - 0.15), 0.3 + k * 0.6), 0.16, 0.16, p.m('Logs'), 6)
+    door(p, -w * 0.3, -d / 2, (0, -1), 1.0, 2.0, 'Door')
+    p.mb.box((-w * 0.3, -d / 2 - 0.7, base / 2 - 0.4), (1.5, 1.4, base + 0.8), p.m('Wood'))          # the porch steps
+    for f in range(floors):
+        z = base + f * fh + 1.2
+        for x in ((0.15 * w, 0.38 * w) if w > 7 else (0.25 * w,)):
+            p.mb.box((x, -d / 2 - 0.06, z), (0.7, 0.12, 0.8), p.m('Dark'))
+            p.mb.box((x, -d / 2 - 0.1, z + 0.58), (1.15, 0.12, 0.32), p.m('Trim'))                       # the carved frame
+            p.mb.box((x, -d / 2 - 0.1, z - 0.5), (1.0, 0.14, 0.14), p.m('Trim'))
+        for sx in (-1, 1): p.mb.box((sx * w / 2, 0, z), (0.12, 0.7, 0.8), p.m('Dark'))
+    rh = 0.62 * w
+    roof(p, 0, 0, H, w, d, rh, 0.6, p.m('Wood'), p.m('Logs'), 'y')
+    p.mb.cyl((0, -d / 2 - 0.7, H + rh - 0.1), (0, d / 2 + 0.7, H + rh - 0.1), 0.2, 0.2, p.m('Logs'), 6)            # the ridge log
+    p.mb.box((0, -d / 2 - 0.8, H + rh + 0.25), (0.15, 0.5, 0.9), p.m('Logs'))                                 # its carved end (the okhlupen)
+    p.mb.box((w * 0.2, d * 0.15, H + rh * 0.6), (0.8, 0.8, rh * 1.0), p.m('GreyStone'), uv_scale=3)
+    return p.build(name)
+
+def church_wooden(M, name='Church_Wooden'):
+    """A Russian log church of the north (the 'cage' type, klet'): a log nave under a steep roof crowned by a drum and a
+    shingled onion dome with its cross, a smaller apse to the east, and a covered porch and gallery to the west."""
+    p = Prop(M, NAMES_RUS); w, d, H = 8.0, 11.0, 6.5
+    p.mb.box((0, 0, H / 2 - 0.6), (w, d, H + 1.2), p.m('Logs'), uv_scale=3)
+    roof(p, 0, 0, H, w, d, 5.5, 0.5, p.m('Shingle'), p.m('Logs'), 'y')
+    p.mb.box((0, d / 2 + 2.0, 2.4), (5.0, 4.0, 6.0), p.m('Logs'), uv_scale=3)                                 # the apse
+    roof(p, 0, d / 2 + 2.0, 5.4, 5.0, 4.0, 2.8, 0.4, p.m('Shingle'), p.m('Logs'), 'y')
+    onion(p, 0, d / 2 + 2.0, 7.6, 0.8, 'Shingle')
+    p.mb.box((0, -d / 2 - 2.2, 1.6), (w + 1.0, 4.4, 4.4), p.m('Logs'), uv_scale=3)                            # the refectory porch
+    roof(p, 0, -d / 2 - 2.2, 3.8, w + 1.0, 4.4, 2.2, 0.5, p.m('Wood'), p.m('Logs'), 'x')
+    door(p, 0, -d / 2 - 4.4, (0, -1), 1.4, 2.4, 'Door')
+    for y in (-d / 4, d / 4):
+        for sx in (-1, 1): p.mb.box((sx * w / 2, y, 3.6), (0.14, 0.6, 0.9), p.m('Dark'))
+    onion(p, 0, 0, H + 4.6, 1.3, 'Shingle')
+    return p.build(name)
+
+def russia_buildings(M):
+    izba(M, 'House_Russia_A', 7, 8, 1, high=True)
+    izba(M, 'House_Russia_B', 8, 9, 2, high=True)
+    church_wooden(M)
+
+
 # ======================================================================= East Asia (Stage 1.46)
 NAMES_ASIA = NAMES_N + ['RoofGrey', 'Lacquer']
 
@@ -923,6 +1003,7 @@ def main():
     church(M); minaret(M); round_tower(M); wall_segment(M); warehouse(M); windmill(M); quay(M); pier(M); cargo(M)
     north_buildings(M)
     asia_buildings(M)
+    russia_buildings(M)
     stone_pine(M); cypress(M); olive(M); palm(M); oak(M); fir(M); bush(M); rock(M, 'Rock_A', 81); rock(M, 'Rock_B', 82)
     export_glb(OUT)
     if PREVIEW:

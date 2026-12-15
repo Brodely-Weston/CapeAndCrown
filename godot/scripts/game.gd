@@ -95,6 +95,14 @@ const SCENARIOS := [
 	["sakai", "Sakai", "sakai", "kenminsen", "The free merchant city of Japan. A kenminsen."],
 	["hakata", "Hakata", "hakata", "sekibune", "The Ouchi's port on the China seas. A sekibune."],
 	["naha", "Ryukyu", "naha", "wangkang", "King Sho Shin's harbour, crossroads of the eastern seas. A wangkang."],
+	# Stage 1.47: the Baltic and the Russian north
+	["kholmogory", "Kholmogory", "kholmogory", "koch", "Muscovy's Pomor town up the Northern Dvina. A koch, built for the ice."],
+	["ivangorod", "Ivangorod", "ivangorod", "lodya", "Ivan III's fortress on the Narva, Muscovy's door on the Baltic. A lodya."],
+	["danzig", "Danzig", "danzig", "hulk", "The Vistula's port under the Polish crown. A hulk."],
+	["konigsberg", "Königsberg", "konigsberg", "cog", "The Teutonic Grand Master's seat. A cog."],
+	["riga", "Riga", "riga", "hulk", "Livonia's Hanseatic town up the Daugava. A hulk."],
+	["lubeck", "Lübeck", "lubeck", "hulk", "Queen of the Hanse. A hulk."],
+	["gozleve", "Gözleve", "gozleve", "fusta", "The Crimean khan's port. A fusta."],
 ]
 
 

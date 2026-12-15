@@ -136,6 +136,20 @@ const KINDS := {
 	"ryukyu_trade": {"name": "Ryukyu junk", "weight": 3, "ships": ["wangkang", "shachuan", "wangkang"], "size": [1, 2],
 		"nations": ["Ryukyu"], "goods": ["sulfur", "porcelain", "silk", "swords", "pepper", "sappanwood", "lacquerware"],
 		"dist": [1500.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE], "region": "indian", "lon": [99.0, 136.0]},
+	# Stage 1.47: the Baltic -- the Hanse's and the Baltic towns' cogs and hulks between Lubeck, Danzig, Konigsberg, Riga and
+	# Reval (and Ivangorod's Russian trade); the Dutch come in for Danzig's and Riga's grain, timber and flax; and the
+	# Pomors' kochs and lodyas work the White Sea's coasts and round Kola to the Pechora and to Vardo
+	"baltic": {"name": "Baltic trader", "weight": 9, "ships": ["cog", "cog", "hulk"], "size": [1, 2],
+		"nations": ["Hanse", "Poland", "Teutonic Order", "Livonia", "Pomerania", "Lithuania"],
+		"goods": ["wheat", "timber", "tar", "hemp", "furs", "wax", "amber", "salt", "fish", "beer", "cloth"],
+		"dist": [300.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE], "region": "north", "lon": [9.5, 30.5]},
+	"ommeland": {"name": "Dutch Baltic trader", "weight": 4, "ships": ["hulk", "hulk", "buss"], "size": [1, 3],
+		"nations": ["Netherlands"], "goods": ["wheat", "timber", "tar", "hemp", "salt", "fish", "wine", "cloth"],
+		"dist": [3000.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE], "region": "north"},
+	"pomor": {"name": "Pomor koch", "weight": 6, "ships": ["koch", "koch", "lodya"], "size": [1, 2], "nations": ["Muscovy"],
+		"ports": ["kholmogory", "solovki", "varzuga", "pustozersk", "vardo"],
+		"goods": ["furs", "walrus", "salt", "fish", "stockfish", "wheat", "iron", "cloth"],
+		"dist": [300.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE]},
 	# ...and the balangays and praus of the Philippines, Sulu, Brunei and the Moluccas
 	"prahu": {"name": "Island prau", "weight": 5, "ships": ["balangay", "balangay", "lancaran"], "size": [1, 2],
 		"nations": ["Brunei", "Sulu", "Cebu", "Butuan", "Ternate", "Tidore", "Hitu", "Banda"],
@@ -163,6 +177,7 @@ const BUDGETS := {
 	"guinea": [5000.0, 16000.0], "swahili": [600.0, 2500.0], "redsea": [4000.0, 12000.0],
 	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0], "wangkang": [2500.0, 8000.0], "spice_run": [5000.0, 14000.0], "prahu": [800.0, 3000.0],
 	"china_coast": [2500.0, 9000.0], "tally_trade": [15000.0, 40000.0], "korea_trade": [1500.0, 5000.0], "japan_coast": [1200.0, 4000.0], "ryukyu_trade": [5000.0, 15000.0],
+	"baltic": [3000.0, 9000.0], "ommeland": [5000.0, 15000.0], "pomor": [1200.0, 4000.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -203,7 +218,8 @@ const ESCORT_LARGE_CHANCE := 0.45  # a large fleet: a great warship leading...
 const ESCORT_REAR_CHANCE := 0.4    # ...and, as often as not, another bringing up the rear
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
-	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2, "china_coast": 0.35, "tally_trade": 0.1, "korea_trade": 0.3, "japan_coast": 0.3, "ryukyu_trade": 0.3}
+	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2, "china_coast": 0.35, "tally_trade": 0.1, "korea_trade": 0.3, "japan_coast": 0.3, "ryukyu_trade": 0.3,
+	"baltic": 0.4, "ommeland": 0.5, "pomor": 0.15}
 
 const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -283,7 +299,9 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Bali": "Balinese", "Brunei": "Bruneian", "Sulu": "Tausug", "Cebu": "Cebuano", "Butuan": "Butuan", "Ternate": "Ternatan",
 	"Tidore": "Tidorese", "Banda": "Bandanese", "Hitu": "Hitu",
 	"Ming": "Chinese", "Joseon": "Korean", "Ashikaga": "Shogunal", "Hosokawa": "Hosokawa", "Ouchi": "Ouchi", "Shimazu": "Shimazu",
-	"So": "Tsushima", "Matsura": "Matsura", "Hojo": "Hojo", "Ryukyu": "Ryukyuan"}
+	"So": "Tsushima", "Matsura": "Matsura", "Hojo": "Hojo", "Ryukyu": "Ryukyuan",
+	"Muscovy": "Muscovite", "Poland": "Polish", "Lithuania": "Lithuanian", "Teutonic Order": "Prussian", "Livonia": "Livonian",
+	"Pomerania": "Pomeranian", "Crimea": "Crimean", "Hungary": "Hungarian"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -311,6 +329,15 @@ const KOREA := {"barca": ["jounseon", "maengseon"], "barinel": ["jounseon", "mae
 	"caravelaRedonda": ["jounseon", "maengseon"], "nau": ["jounseon", "maengseon"], "fusta": ["maengseon", "maengseon"], "galley": ["maengseon", "maengseon"],
 	"dhoni": ["jounseon", "maengseon"], "mtepe": ["jounseon", "jounseon"], "parao": ["maengseon", "maengseon"], "sambuk": ["jounseon", "maengseon"],
 	"lancaran": ["jounseon", "maengseon"], "carraque": ["jounseon", "maengseon"], "jong": ["jounseon", "maengseon"]}
+## Stage 1.47: the Baltic's towns and orders sail cogs and hulks like the Hanse; Muscovy's Pomors the koch and the lodya,
+## with the old ushkuy for war; the Crimean Tatars the caique and the fusta
+const BALTIC := {"barca": ["cog", "cog"], "barinel": ["cog", "cog"], "lightCaravel": ["cog", "cog"],
+	"caravelaRedonda": ["hulk", "hulk"], "nau": ["hulk", "hulk"], "fusta": ["cog", "cog"], "galley": ["hulk", "hulk"], "bergantim": ["cog", "cog"]}
+const POMOR := {"barca": ["koch", "ushkuy"], "barinel": ["lodya", "ushkuy"], "lightCaravel": ["koch", "ushkuy"], "caravelaRedonda": ["lodya", "ushkuy"],
+	"nau": ["lodya", "lodya"], "fusta": ["ushkuy", "ushkuy"], "galley": ["ushkuy", "ushkuy"], "bergantim": ["shnyaka", "ushkuy"],
+	"cog": ["koch", "ushkuy"], "hulk": ["lodya", "lodya"], "knarr": ["koch", "koch"]}
+const TATAR := {"barca": ["caique", "fusta"], "barinel": ["caique", "fusta"], "lightCaravel": ["caique", "fusta"], "caravelaRedonda": ["caique", "fusta"],
+	"nau": ["caique", "fusta"], "fusta": ["fusta", "fusta"], "galley": ["fusta", "fusta"], "bergantim": ["caique", "fusta"]}
 ## Stage 1.43: the Philippines and Sulu -- the balangay for trade, the karakoa for war
 const PHILIPPINES := {"barca": ["balangay", "karakoa"], "barinel": ["balangay", "karakoa"], "bergantim": ["karakoa", "karakoa"], "lightCaravel": ["balangay", "karakoa"],
 	"caravelaRedonda": ["balangay", "karakoa"], "nau": ["balangay", "karakoa"], "fusta": ["karakoa", "karakoa"], "galley": ["karakoa", "karakoa"],
@@ -387,6 +414,9 @@ const LOCAL_SHIPS := {
 	"Sulu": PHILIPPINES, "Cebu": PHILIPPINES, "Butuan": PHILIPPINES, "Ternate": MOLUCCAS, "Tidore": MOLUCCAS, "Banda": MOLUCCAS, "Hitu": MOLUCCAS,
 	"Ming": CHINA, "Ryukyu": CHINA, "Joseon": KOREA, "Ashikaga": JAPAN, "Hosokawa": JAPAN, "Ouchi": JAPAN, "Shimazu": JAPAN, "So": JAPAN,
 	"Matsura": JAPAN, "Hojo": JAPAN,
+	"Poland": BALTIC, "Teutonic Order": BALTIC, "Livonia": BALTIC, "Pomerania": BALTIC, "Lithuania": BALTIC, "Muscovy": POMOR, "Crimea": TATAR,
+	"Hungary": {"barca": ["feluca", "fusta"], "lightCaravel": ["feluca", "fusta"], "caravelaRedonda": ["feluca", "fusta"], "nau": ["feluca", "fusta"],
+		"galley": ["fusta", "fusta"], "barinel": ["feluca", "bergantim"]},
 }
 
 
@@ -3346,15 +3376,18 @@ func _focus() -> Vector2:
 ## (Stage 1.32); "west": the rest of the south; anything else: the whole south.
 func _in_region(p: Dictionary, region: String) -> bool:
 	var lat := World.latitude(float(p.dock[1]))
-	var east := World.longitude(float(p.dock[0])) >= 6.5
+	var lon := World.longitude(float(p.dock[0]))
+	var east := lon >= 6.5
 	var af := _african(p)
+	# Stage 1.47: the Black Sea's and the Sea of Azov's north shores (Ozu, Azak) lie above 46.5 N but are the east's
+	var south := lat <= 46.5 or (lon > 27.0 and lon < 42.5 and lat < 48.0)
 	match region:
-		"north": return lat > 46.5
-		"east": return lat <= 46.5 and east and af == ""
-		"west": return lat <= 46.5 and not east and af == ""
-		"guinea_run": return af == "guinea" or (af == "" and lat <= 46.5 and not east)
+		"north": return not south
+		"east": return south and east and af == ""
+		"west": return south and not east and af == ""
+		"guinea_run": return af == "guinea" or (af == "" and south and not east)
 		"indian", "guinea": return af == region
-	return lat <= 46.5 and af == ""
+	return south and af == ""
 
 
 ## Stage 1.36: a kind's "lon" band keeps it to its own waters (the Swahili coasters off India, say).

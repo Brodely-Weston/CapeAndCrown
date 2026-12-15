@@ -18,6 +18,11 @@ helped out as islets.
 Stage 1.46: east to 146 E, for China, Korea, Japan and Ryukyu: channels up the Yangtze to Nanjing, the Pearl River to
 Guangzhou, the Han to Hanseong, the Yodo to Kyoto, the Hai to Tianjin, the Min to Fuzhou, the Qiantang to Hangzhou, the
 Huangpu to Shanghai and the Yong to Ningbo; Japan's narrow straits (Kanmon, Akashi, Kitan) opened.
+Stage 1.47: north to 72 N, for the White Sea, the Barents Sea and the North Cape: Natural Earth everywhere north of
+SEAM_ARCTIC (Norway's north, Iceland, a corner of Greenland, the Russian Arctic coast, unpeopled east of the Pechora);
+channels up the Northern Dvina to Kholmogory, the Pechora to Pustozersk, the Narva to Ivangorod, the Daugava to Riga,
+the Trave to Lubeck, the Swine and the Oder to Stettin, across the Frisches Haff to Konigsberg, up the Don to Azak and
+into the Bay of Kotor; the Sound opened.
 
     python tools/terrain/med_coasts.py             (then tools/terrain/build_terrain.py)
     python tools/terrain/med_coasts.py --refresh   (re-extract ne_east.json from Natural Earth first)
@@ -43,13 +48,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LAND = os.path.join(HERE, 'land.json')
 WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
-NE_URL = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson'
+NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson"
 
-LON0, LON1, LAT0, LAT1 = -26.0, 146.0, -36.0, 63.0
+LON0, LON1, LAT0, LAT1 = -26.0, 146.0, -36.0, 72.0
 SEAM_AFRICA = 27.0        # Natural Earth everywhere south of this latitude (Stage 1.34)
 SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
 SEAM_NORTH = 10.9         # ...and east of this further north
 SEAM_LAT = 46.5
+SEAM_ARCTIC = 62.6       # Stage 1.47: Natural Earth everywhere north of this (Norway's north, Iceland, the White Sea)
 SIMPLIFY = 0.012          # degrees (about 9 m on this map)
 MIN_ISLAND = 0.0025       # square degrees
 DROP_WEST = {'Corsica', 'Sardinia', 'Zealand'}
@@ -84,6 +90,18 @@ CHANNELS = [
     ('Kanmon Strait', [(130.85, 33.92), (130.93, 33.96), (131.02, 33.96), (131.1, 33.93)], 0.2),
     ('Akashi Strait', [(134.92, 34.58), (135.0, 34.62), (135.1, 34.64)], 0.2),
     ('Kitan Strait', [(135.0, 34.33), (135.05, 34.27), (135.1, 34.2)], 0.2),
+    # Stage 1.47: the Baltic, the White Sea and the Black Sea's north -- the rivers and lagoons to Muscovy's, Livonia's,
+    # Prussia's, Pomerania's and the Hanse's towns; the Sound (too narrow at 1:50m) opened; the Bay of Kotor
+    ('Oresund', [(12.55, 56.12), (12.62, 56.03), (12.68, 55.93), (12.72, 55.82)], 0.2),
+    ('Trave', [(10.92, 53.98), (10.8, 53.92), (10.69, 53.87)], 0.2),
+    ('Swine and Oder', [(14.27, 53.97), (14.29, 53.85), (14.4, 53.74), (14.55, 53.62), (14.6, 53.5), (14.57, 53.43)], 0.2),
+    ('Frisches Haff', [(19.84, 54.66), (20.0, 54.67), (20.2, 54.69), (20.38, 54.7), (20.5, 54.71)], 0.2),
+    ('Daugava', [(24.0, 57.08), (24.07, 56.99), (24.1, 56.95)], 0.2),
+    ('Narva', [(28.0, 59.5), (28.1, 59.43), (28.2, 59.38)], 0.2),
+    ('Northern Dvina', [(40.3, 64.85), (40.5, 64.62), (40.7, 64.5), (41.0, 64.42), (41.35, 64.32), (41.65, 64.23)], 0.25),
+    ('Pechora', [(53.5, 68.3), (53.35, 68.05), (53.1, 67.8), (52.85, 67.62), (52.62, 67.54)], 0.25),
+    ('Don', [(39.2, 47.13), (39.3, 47.12), (39.42, 47.11)], 0.2),
+    ('Bay of Kotor', [(18.5, 42.43), (18.6, 42.46), (18.69, 42.47), (18.74, 42.45), (18.77, 42.42)], 0.2),
 ]
 
 # names for the larger islands Natural Earth gives (any point inside the island)
@@ -126,8 +144,13 @@ ISLANDS = {
     'Jeju': (126.55, 33.38), 'Tsushima': (129.3, 34.4), 'Okinawa': (127.95, 26.55), 'Awaji': (134.85, 34.4),
     'Sado': (138.4, 38.0), 'Hirado': (129.5, 33.3), 'Iki': (129.72, 33.79), 'Goto': (128.83, 32.7),
     'New Guinea': (141.26, -4.86),     # unpeopled on this map
+    # Stage 1.47: the North
+    'Iceland': (-18.6, 64.9), 'Greenland': (-24.0, 70.5), 'Novaya Zemlya': (55.0, 71.5), 'Vaygach': (59.5, 70.1),
+    'Kolguyev': (49.0, 69.1), 'Solovetsky': (35.71, 65.08), 'Lofoten': (14.2, 68.2), 'Senja': (17.4, 69.3),
+    'Soroya': (22.5, 70.6), 'Mageroya': (25.8, 71.0), 'Hinnoya': (16.0, 68.5), 'Kildin': (34.1, 69.33),
 }
-FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan'}    # big enough to have the mainland's coasts and hills, not an island's single cone
+FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
+                  'Iceland', 'Greenland', 'Novaya Zemlya'}    # big enough to have the mainland's coasts and hills, not an island's single cone
 # (name, lon, lat, radius in degrees): islets added where the 1:50m data has nothing or too little, so a port has ground
 # (Hormuz and Diu lie too close to the mainland at this scale -- a 60 m strait -- so their towns stand on the shore)
 EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 0.12), ('South Male Atoll', 73.42, 3.75, 0.1),
@@ -139,10 +162,14 @@ EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 
 
 def refresh():
     import urllib.request
-    print('downloading', NE_URL)
-    with urllib.request.urlopen(NE_URL) as r:
-        gj = json.load(r)
-    region = unary_union([box(SEAM_SOUTH - 0.5, LAT0 - 0.5, LON1 + 0.5, LAT1 + 1.0), box(LON0 - 1.0, LAT0 - 1.0, LON1 + 0.5, SEAM_AFRICA + 0.5)])
+    if os.environ.get('NE_FILE'):           # a copy already downloaded (curl handles the proxy better than urllib)
+        gj = json.load(open(os.environ['NE_FILE']))
+    else:
+        print('downloading', NE_URL)
+        with urllib.request.urlopen(NE_URL) as r:
+            gj = json.load(r)
+    region = unary_union([box(SEAM_SOUTH - 0.5, LAT0 - 0.5, LON1 + 0.5, LAT1 + 1.0), box(LON0 - 1.0, LAT0 - 1.0, LON1 + 0.5, SEAM_AFRICA + 0.5),
+                          box(LON0 - 1.0, SEAM_ARCTIC - 0.5, LON1 + 0.5, LAT1 + 1.0)])
     out = []
     for f in gj['features']:
         g = shape(f['geometry'])
@@ -185,7 +212,7 @@ def main():
     to_ll = lambda x, z: (x / K - 20.0, 36.0 - z / K)
     # the part of the map that Natural Earth draws
     east = unary_union([box(SEAM_SOUTH, LAT0 - 1, LON1 + 1, SEAM_LAT), box(SEAM_NORTH, SEAM_LAT - 0.001, LON1 + 1, LAT1 + 2),
-                        box(LON0 - 2, LAT0 - 2, LON1 + 1, SEAM_AFRICA)])
+                        box(LON0 - 2, LAT0 - 2, LON1 + 1, SEAM_AFRICA), box(LON0 - 2, SEAM_ARCTIC, LON1 + 1, LAT1 + 2)])
     frame = box(LON0 - 1, LAT0 - 1, LON1, LAT1 + 1)
     hand = []
     for p in L['land']:
@@ -199,8 +226,8 @@ def main():
         ne = unary_union([ne, Point(lo, la).buffer(r, 16)])
         ISLANDS[nm] = (lo, la)
     cut = unary_union([LineString(pts).buffer(w / 2, cap_style='flat') for _, pts, w in CHANNELS])
-    ne = ne.difference(cut)
-    allland = unary_union([g for _, g in hand] + [ne])
+    # (Stage 1.47: cut from the hand-drawn coasts too -- the Trave to Lubeck crosses the seam)
+    allland = unary_union([g for _, g in hand] + [ne]).difference(cut)
     parts = list(allland.geoms) if hasattr(allland, 'geoms') else [allland]
     parts.sort(key=lambda g: -g.area)
     out = []

@@ -516,6 +516,47 @@ SPECS = {
         guns=dict(swivels=0), steering='tiller', tiller=2.4,
         crew=[('haul', 0.52, 0.9, None, 0), ('lookout', 0.9, 0.0, None, 0), ('carry', 0.4, -1.2, 0.7, None)],
         props=[('sacks', 0.4, 1.6), ('sacks', 0.4, -1.6), ('sacks', 0.62, 1.5), ('sacks', 0.62, -1.5), ('crate', 0.3, 0.0)]),
+
+    # ---- Stage 1.47: the Russian north -- the Pomors' ice ships and Novgorod's river boats
+    'koch': dict(  # the koch of the Pomors: an egg-shaped hull that floes squeeze upward instead of crushing, a second
+                   # skin of planks at the waterline against the ice (the 'kotsa'), planks sewn with withies, a flat deck
+                   # with a cabin aft, a square sail of reindeer leather on the main and a small one forward, sweeps for the leads
+        L=18.0, B=5.6, D=1.5, FB=1.75, bulwark=0.45, bow_rise=0.7, stern_rise=0.55, stern_w=0.42, tmax=0.48, bow_p=1.9,
+        tumble=0.2, tumble_from=0.42, ice_belt=True, sewn=True,
+        aft=[(0.17, 1.0)], fore=[], oars=dict(n=4, t0=0.32, t1=0.7), band=(0.28, 0.21, 0.14), upper=(0.52, 0.40, 0.27),
+        sail_cross='none', sail_cloth='hide',
+        masts=[dict(name='SqMain', kind='square', t=0.52, h=11.5, r0=0.22, rake=0.02, course=7.6, drop=6.6),
+               dict(name='SqFore', kind='square', t=0.84, h=7.0, r0=0.14, rake=0.06, course=4.2, drop=3.8)],
+        guns=dict(), steering='tiller', tiller=2.1,
+        crew=[('haul', 0.52, 0.6, None, 0), ('lookout', 0.93, 0.0, None, 0), ('carry', 0.36, 1.2, 0.68, None), ('coil', 0.26, -0.8, None, 180)],
+        props=[('barrel', 0.64, 1.3), ('barrel', 0.64, 0.7), ('sacks', 0.42, -1.3), ('crate', 0.72, -1.2), ('grating', 0.6, 0.0), ('coil', 0.86, -0.5)]),
+    'lodya': dict(  # the Pomors' sea lodya (morskaya lod'ya): their big decked cargo ship for the White Sea and the Murman
+                    # coast, two square-rigged masts, built for ice like the koch but larger and fuller
+        L=24.0, B=7.0, D=2.0, FB=2.2, bulwark=0.7, bow_rise=0.85, stern_rise=0.7, stern_w=0.5, tmax=0.48,
+        tumble=0.12, tumble_from=0.55, ice_belt=True,
+        aft=[(0.2, 1.3)], fore=[], band=(0.26, 0.19, 0.13), upper=(0.54, 0.41, 0.27), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.5, h=15.5, r0=0.32, rake=0.02, course=11.0, drop=9.6),
+               dict(name='SqFore', kind='square', t=0.82, h=10.5, r0=0.21, rake=0.06, course=6.8, drop=6.0)],
+        guns=dict(swivels=2), steering='tiller', tiller=2.6, boat=True,
+        crew=[('haul', 0.5, 0.7, None, 0), ('lookout', 0.93, 0.0, None, 0), ('carry', 0.36, 1.8, 0.7, None), ('repair', 0.62, 2.3, None, -90),
+              ('coil', 0.27, -1.0, None, 180)],
+        props=[('grating', 0.62, 0.0), ('barrel', 0.78, 1.8), ('barrel', 0.78, 1.2), ('sacks', 0.68, -2.0), ('crate', 0.4, -1.9), ('windlass', 0.88, 0.0)]),
+    'ushkuy': dict(  # the ushkuy of Novgorod's river raiders (ushkuiniki): a light, open, double-ended boat that could be
+                     # dragged over the portages between rivers, a square sail, oars along her length, steered by a sweep
+        L=15.0, B=3.4, D=0.7, FB=0.95, bulwark=0.3, bow_rise=1.05, stern_rise=0.95, stern_w=0.2, tmax=0.5,
+        aft=[], fore=[], oars=dict(n=8, t0=0.2, t1=0.8), band=(0.24, 0.20, 0.16), upper=(0.52, 0.40, 0.26), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.52, h=8.0, r0=0.15, rake=0.02, course=6.0, drop=5.0)],
+        guns=dict(), steering='sweep', tiller=2.2,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0)],
+        props=[('coil', 0.46, 0.0), ('barrel', 0.88, 0.3), ('sacks', 0.12, 0.0)]),
+    'shnyaka': dict(  # the shnyaka: the Pomors' small sewn boat for the cod fishery off the Murman coast -- open, pointed at
+                      # both ends, a square sail and two pairs of oars
+        L=10.0, B=2.6, D=0.65, FB=0.9, bulwark=0.3, bow_rise=0.7, stern_rise=0.6, stern_w=0.25, sewn=True,
+        aft=[], fore=[], oars=dict(n=3, t0=0.3, t1=0.7), band=(0.26, 0.20, 0.15), upper=(0.55, 0.43, 0.29), sail_cross='none',
+        masts=[dict(name='SqMain', kind='square', t=0.56, h=7.0, r0=0.12, rake=0.02, course=4.8, drop=4.2)],
+        guns=dict(), steering='tiller', tiller=1.6,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0)],
+        props=[('barrel', 0.8, 0.3), ('coil', 0.4, 0.0), ('sacks', 0.25, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 
@@ -563,7 +604,8 @@ class Hull:
         hb, zs, zk = s.half_beam(t), s.sheer(t), s.keel_z(t)
         a = sv * math.pi / 2; p = 0.62 + 0.9 * abs(t - 0.45)
         x = hb * math.sin(a) ** p
-        x *= 1 - 0.05 * max(0.0, (sv - 0.78) / 0.22) ** 2
+        tf = s.sp.get('tumble_from', 0.78)                    # Stage 1.47: the Pomors' egg-shaped sides (see 'koch')
+        x *= 1 - s.sp.get('tumble', 0.05) * max(0.0, (sv - tf) / (1.0 - tf)) ** 2
         z = zk + (zs - zk) * (1 - math.cos(a))
         y = s.y(t); v = (z - zk) / max(0.01, zs - zk)
         if t > 0.8: y += (t - 0.8) / 0.2 * 0.05 * s.L * v * v
@@ -614,8 +656,28 @@ def junk_tex(name, base, battens):
 
 def square_tex(name, cross=True, bonnet=True, style='christ', cloth='linen'):
     """Square sail: vertical cloths, a laced-on bonnet along the foot, reef points, the cross on courses.
-    cloth 'mat' (Stage 1.46): the woven straw matting (mushiro) of Japanese sails, in horizontal strips, no bonnet."""
+    cloth 'mat' (Stage 1.46): the woven straw matting (mushiro) of Japanese sails, in horizontal strips, no bonnet.
+    cloth 'hide' (Stage 1.47): the Pomors' sails of rovduga, soft reindeer leather -- a patchwork of tanned skins sewn
+    together with sinew, darker at the seams."""
     S = 1024; yy, xx = np.mgrid[0:S, 0:S] / S
+    if cloth == 'hide':
+        rng = np.random.default_rng(47)
+        a = np.ones((S, S, 3)) * np.array([0.66, 0.50, 0.33]); hgt = np.zeros((S, S))
+        grain = periodic_noise(S, 96, 13, 3); a *= (0.9 + 0.16 * grain)[..., None]
+        nr, nc = 6, 5
+        for i in range(nr):
+            for j in range(nc):
+                y0, y1 = i / nr, (i + 1) / nr; off = (0.5 / nc) if i % 2 else 0.0
+                x0, x1 = j / nc + off, (j + 1) / nc + off
+                m = (yy >= y0) & (yy < y1) & (((xx >= x0) & (xx < x1)) | ((xx + 1 >= x0) & (xx + 1 < x1)))
+                a[m] *= 0.86 + 0.22 * rng.random()
+        hs = (np.abs(((yy * nr) % 1) - 0.5) > 0.485)
+        vs = np.abs((((xx - (np.floor(yy * nr) % 2) * 0.5 / nc) * nc) % 1) - 0.5) > 0.488
+        seam = (hs | vs).astype(float); a *= (1 - 0.35 * seam)[..., None]; hgt += seam * 0.8
+        a[(hs | vs) & ((xx * 160 + yy * 160) % 1 < 0.3)] *= 0.7                     # the sinew stitches
+        a[yy < 0.025] *= 0.8; a[yy > 0.975] *= 0.8; a[(xx < 0.02) | (xx > 0.98)] *= 0.8
+        sag = np.sin(np.pi * xx) * np.sin(np.pi * np.clip(yy, 0, 1)); a *= (1 - 0.08 * sag)[..., None]
+        return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + grain * 0.12, 2.0), colorspace='Non-Color')
     if cloth == 'mat':
         a = np.ones((S, S, 3)) * np.array([0.74, 0.63, 0.43]); hgt = np.zeros((S, S))
         weave = periodic_noise(S, 128, 5, 2); a *= (0.9 + 0.16 * weave)[..., None]
@@ -680,8 +742,9 @@ def build(key, sp):
     H = Hull(sp); L, B = H.L, H.B
     rng = np.random.default_rng(abs(hash(key)) % 9999)
     up = sp.get('upper', (0.60, 0.42, 0.25)); bandc = sp['band']
-    hp, hpn = planks_tex('hull_planks', 1024, 20, list(up), 0.22, grime=0.25, seed=2)
-    hd, hdn = planks_tex('hull_tarred', 1024, 20, [0.30, 0.21, 0.14], 0.18, grime=0.15, seed=3)
+    sewn = sp.get('sewn', False)
+    hp, hpn = planks_tex('hull_planks', 1024, 20, list(up), 0.22, grime=0.25, seed=2, nails=not sewn, stitches=sewn)
+    hd, hdn = planks_tex('hull_tarred', 1024, 20, [0.30, 0.21, 0.14], 0.18, grime=0.15, seed=3, nails=not sewn, stitches=sewn)
     hb_, hbn = planks_tex('hull_band', 512, 6, list(bandc), 0.12, nails=False, seed=4)
     bt, btn = planks_tex('hull_bottom', 512, 10, [0.88, 0.84, 0.74], 0.08, 0.85, 0.03, grime=0.2, seed=5)
     dk, dkn = planks_tex('deck_planks', 1024, 14, [0.80, 0.64, 0.43], 0.16, seed=6)
@@ -715,6 +778,46 @@ def build(key, sp):
     f0 = hb.f[NJ * (NS // 2) + NJ // 2]; nrm = (hb.v[f0[1]] - hb.v[f0[0]]).cross(hb.v[f0[2]] - hb.v[f0[0]])
     if nrm.x < 0:
         hb.f = [list(reversed(f)) for f in hb.f]; hb.uv = [list(reversed(u)) for u in hb.uv]
+
+    # ---- Stage 1.47: the ice skin (Russian 'kotsa', which gave the koch its name): a second layer of planking round the
+    # waterline, from just below it to a little above, so floes grind on sacrificial boards and not on the hull
+    if sp.get('ice_belt'):
+        ib, ibn = planks_tex('hull_kotsa', 512, 8, [0.36, 0.27, 0.18], 0.2, grime=0.1, seed=8, nails=not sewn, stitches=sewn)
+        M.append(material('IceBelt', img=ib, normal=ibn, normal_strength=0.8)); ICE = len(M) - 1
+        def sv_at(t, z):
+            lo, hi = 0.0, 1.0
+            for _ in range(24):
+                mid = (lo + hi) / 2
+                if H.hull_pt(t, mid).z < z: lo = mid
+                else: hi = mid
+            return (lo + hi) / 2
+        NB, NJB, T0, T1, TH = 70, 5, 0.05, 0.95, 0.08
+        z_hi = min(0.8, H.MD * 0.55)
+        for side in (1, -1):
+            rows, inner = [], []
+            for i in range(NB + 1):
+                t = T0 + (T1 - T0) * i / NB
+                a_, b_ = sv_at(t, max(-0.45, H.keel_z(t) + 0.15)), sv_at(t, z_hi)
+                taper = min(1.0, min(t - T0, T1 - t) / 0.06)
+                row, inn = [], []
+                for j in range(NJB + 1):
+                    p = H.hull_pt(t, a_ + (b_ - a_) * j / NJB)
+                    off = TH * taper * (0.55 if j in (0, NJB) else 1.0) + 0.004
+                    row.append((side * (p.x + off), p.y, p.z))
+                    if j in (0, NJB): inn.append((side * p.x, p.y, p.z))
+                rows.append(row); inner.append(inn)
+            st = len(hb.f)
+            hb.grid(rows, ICE, uvs=lambda i, j: [(i / NB * L / 5, j / NJB), ((i + 1) / NB * L / 5, j / NJB), ((i + 1) / NB * L / 5, (j + 1) / NJB), (i / NB * L / 5, (j + 1) / NJB)])
+            fz = hb.f[st + (NB // 2) * NJB + NJB // 2]
+            nn = (hb.v[fz[1]] - hb.v[fz[0]]).cross(hb.v[fz[2]] - hb.v[fz[0]])
+            if nn.x * side < 0:
+                for k in range(st, len(hb.f)): hb.f[k] = list(reversed(hb.f[k])); hb.uv[k] = list(reversed(hb.uv[k]))
+            for e, j in ((0, 0), (1, NJB)):           # close the belt's top and bottom edges against the hull
+                for i in range(NB):
+                    q = [inner[i][e], rows[i][j], rows[i + 1][j], inner[i + 1][e]]
+                    b0 = len(hb.v); hb.v += [Vector(c) for c in q]
+                    hb.face([b0, b0 + 1, b0 + 2, b0 + 3], [(0, 0), (1, 0), (1, 1), (0, 1)], DARK)
+                    hb.face([b0 + 3, b0 + 2, b0 + 1, b0], [(0, 1), (1, 1), (1, 0), (0, 0)], DARK)
 
     # ---- decks (one grid per level), inner bulwarks, bulkheads at each castle step
     def deck_rows(t0, t1, n, z):
@@ -1085,8 +1188,10 @@ def build(key, sp):
             braces = {sx: rail_pt(tb, sx, 0.25) for sx in (-1, 1)}
             sheets = {sx: rail_pt(H.t_of(yp - 2.5), sx, 0.1) for sx in (-1, 1)}
             key = (True, True)
-            if cloth == 'mat': key = ('mat',)
-            if key not in _SQ_TEX: _SQ_TEX[key] = square_tex('sail_sq_11', cross=True, bonnet=True, style=XSTYLE) if cloth != 'mat' else square_tex('sail_mat', cloth='mat')
+            if cloth in ('mat', 'hide'): key = (cloth,)
+            if key not in _SQ_TEX:
+                _SQ_TEX[key] = (square_tex('sail_mat', cloth='mat') if cloth == 'mat' else square_tex('sail_hide', cloth='hide') if cloth == 'hide'
+                                else square_tex('sail_sq_11', cross=True, bonnet=True, style=XSTYLE))
             cyo, cso = rg.square(md['name'], (0, yp, zy), md['course'], drop, True, top, braces, sheets, _SQ_TEX[key], lim)
             if md.get('top'):
                 zt = foot + h * 0.93; zy2 = zt + md['topmast'] * 0.82
@@ -1258,6 +1363,35 @@ def build(key, sp):
             pr.box(c + Vector((0, 0, 0.75 * s_)), (0.08, 1.1 * s_, 0.08), WOOD)
 
     # ---- steering: rudder on the sternpost, tiller on the stock; whipstaff ships add the vertical lever
+    if sp.get('steering') == 'sweep':
+        # Stage 1.47: a steering sweep (the Russian 'potes'') over the sternpost, as on the river boats of Novgorod: it
+        # swings on a crutch at the stern head; the loom runs forward to the helmsman, the blade trails aft in the water
+        pv = Vector((0, H.y(0) + 0.15, H.sheer(0.0) + 0.1))
+        Lr = 0.3 * L; tip = Vector((0, -Lr, -0.75 - pv.z))
+        rud = MB()
+        rud.cyl((0, 0, 0), tip * 0.8, 0.075, 0.065, WOOD, 8)
+        bc = tip * 0.9
+        rud.box(tuple(bc), (0.07, 0.45 * Lr, 0.55), WOOD)
+        rud.box((0, 0, 0), (0.22, 0.22, 0.2), DARK)
+        ro = rud.build('Rudder', M, root); ro.location = tuple(pv)
+        pr.cyl((0, pv.y, H.deck_z(0.01)), (0, pv.y, pv.z - 0.08), 0.09, 0.08, DARK, 8)          # the crutch post
+        TL = sp.get('tiller', 2.0)
+        til = MB(); til.cyl((0, 0, 0), (0, TL, 0.3), 0.065, 0.045, WOOD, 8)
+        to = til.build('Tiller', M, ro); to.location = (0, 0, 0)
+        empty('TillerGrip', (0, TL - 0.08, 0.28), to)
+        empty('HelmStand', (0.45, pv.y + TL * 0.9, H.deck_z(H.t_of(pv.y + TL * 0.9))), root)
+        hb.build('Hull', M, root); rig.build('Rigging', M, root); pr.build('Props', M, root)
+        dp = empty('DeckProfile', (0, 0, 0), root)
+        for k in range(int(L / 0.25) + 1):
+            t = min(0.995, max(0.005, k * 0.25 / L)); empty('Deck_%03d' % k, (0, H.y(t), H.deck_z(t)), dp)
+        for k, (job, t, x, tb, yaw) in enumerate(sp.get('crew', [])):
+            def pt(tt, xx):
+                xx = max(-H.deck_half(tt) + 0.45, min(H.deck_half(tt) - 0.45, xx)); return (xx, H.y(tt), H.deck_z(tt))
+            if tb is None:
+                e = empty('Crew_%s_%d' % (job, k), pt(t, x), root); e.rotation_euler = (0, 0, math.radians(yaw))
+            else:
+                empty('Crew_%s_%d_A' % (job, k), pt(t, x), root); empty('Crew_%s_%d_B' % (job, k), pt(tb, x), root)
+        return root
     RAKE = 0.1
     hinge = Vector((0, -L / 2 - 0.12, 0.0))
     rud = MB(); kz = H.keel_z(0)

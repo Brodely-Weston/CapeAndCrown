@@ -20,6 +20,11 @@ Builds every other hull type at life size from the parameters in its `SPECS` tab
 Extra node names Godot reads: `Pivot_<Name>`/`Sail_<Name>` for every sail (names starting `Sq` are square sails),
 `FlagPole*`, `Whipstaff`, `Tiller` > `TillerGrip`, `Crew_<job>_<n>[_A|_B]` deck stations,
 `DeckProfile` (deck height every 0.25 m), `Rower_<L|R>_<n>` seats and `Oar_<L|R>_<n>` (with `OarGrip_*`).
+Hull features a spec can ask for (Stage 1.46-1.47): `bow_w` (transom bow), `eyes`, `shields`, `sail_cloth`
+('linen', 'mat' or 'hide'), `tumble`/`tumble_from` (sides curving in above the waterline, the Pomors' egg-shaped
+ice hulls), `ice_belt` (a second skin of planking round the waterline), `sewn` (planks sewn with withies, no nails)
+and `steering='sweep'` (a steering sweep over the sternpost; it still carries the `Rudder` > `Tiller` > `TillerGrip`
+nodes, swinging on a vertical axis).
 
 ## `blender/ship_rig.py` — shared rigging
 Used by both ship scripts: lateen and square yards and sails (with the second UV map the sail shader reads),
@@ -88,6 +93,14 @@ Adds the ports of Africa south of Morocco, the Swahili coast, the Horn and the R
 `data/africa_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` → `data/shipyards.py` →
 `data/build_trade.py` (check) → `build_sea.py`.
 
+## `data/east_europe_ports.py` — the Slavic lands, the Baltic and the Russian north
+Adds the ports of Stage 1.47 (Muscovy, Poland, Lithuania, the Teutonic Order, Livonia, Pomerania, the Hanse's Lübeck,
+the Crimean Khanate, Ottoman Azak, Hungary-Croatia's Senj, Venetian Dalmatia, Denmark-Norway's Nidaros, Vardø and
+Iceland) to `terrain/ports_src.json`. The map reaches 72°N for them (`terrain/med_coasts.py`, `LAT1`, with Natural
+Earth everywhere north of `SEAM_ARCTIC`); channels open the Northern Dvina, the Pechora, the Narva, the Daugava, the
+Trave, the Swine and Oder, the Frisches Haff, the Don, the Bay of Kotor and the Sound. A nation already on the map
+gives a new port the yard of its other ports of the same size.
+
 ## `data/east_asia_ports.py` — East Asia
 Adds the ports of Stage 1.46 (Ming China, Joseon Korea, Japan's shogun and clans, Ryukyu) to `terrain/ports_src.json`.
 The map reaches 146°E for them; channels in `terrain/med_coasts.py` open the rivers to the inland capitals and
@@ -113,7 +126,7 @@ reaches 105°E for them (`terrain/med_coasts.py`, `LON1`); the rest of South-Eas
 ## `data/india_ports.py` — Indian Ocean ports
 Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
 `data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
 ## `data/shipyards.py` — local shipyards

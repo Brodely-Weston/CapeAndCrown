@@ -39,6 +39,10 @@ Cape & Crown — Portuguese ship flags of c. 1500 (reign of King Manuel I, 1495�
                        (the field is ours); Siam: plain red, as its ships flew it in the seventeenth century (nothing
                        earlier is known); placeholder banners for the Musha'sha' of Basra, the Jabrids, the Gajapati
                        kings, Arakan, Aceh, Pedir, Pasai, Aru and Barus
+  muscovy.png ... crimea.png   the Slavic lands and the north (Stage 1.47): Muscovy's gold double-headed eagle on red;
+                       Poland's crowned white eagle on red; Lithuania's Columns of Gediminas; the Teutonic Grand Master's
+                       banner; Livonia the Order's black cross; Pomerania's red griffin; Hungary's bars and double cross;
+                       the Crimean khans' tamga on blue (Muscovy's banner and Crimea's are reconstructions)
 UV.x = 0 is the hoist (pole side). Godot assigns these by node name (scripts/toon_materials.gd).
 """
 import os
@@ -740,6 +744,135 @@ def east_asia():
                                                   glyph('令', [0.70, 0.08, 0.06], cx, cy + 4, 170)))
 
 
+def _P(cx, cy, s, pts, mirror=False):
+    """Points given in units of s about (cx, cy) -> pixel points (mirrored left-right if asked)."""
+    return [(cx + (-u if mirror else u) * s, cy + v * s) for u, v in pts]
+
+
+def eagle(a, xx, yy, cx, cy, s, col, double=False, beak=None, crown=None, field=None):
+    """A heraldic eagle displayed, wings raised: double-headed (Byzantine, Muscovy) or with one head turned to the hoist."""
+    beak = col if beak is None else beak
+    m = ell(xx, yy, cx, cy + 0.08 * s, 0.085 * s, 0.2 * s)
+    wing = [(0.06, -0.04), (0.14, -0.16), (0.24, -0.33), (0.3, -0.43), (0.35, -0.36), (0.39, -0.2), (0.41, -0.04), (0.37, 0.03), (0.34, -0.01),
+            (0.31, 0.06), (0.28, 0.0), (0.25, 0.09), (0.22, 0.03), (0.19, 0.11), (0.15, 0.05), (0.08, 0.1)]
+    wings = poly(xx, yy, _P(cx, cy, s, wing)) | poly(xx, yy, _P(cx, cy, s, wing, True))
+    m |= wings
+    m |= poly(xx, yy, _P(cx, cy, s, [(-0.05, 0.24), (0.05, 0.24), (0.13, 0.41), (0.05, 0.37), (0.0, 0.44), (-0.05, 0.37), (-0.13, 0.41)]))
+    talons = np.zeros_like(m)
+    for mir in (False, True):
+        m |= poly(xx, yy, _P(cx, cy, s, [(0.03, 0.2), (0.07, 0.19), (0.14, 0.31), (0.1, 0.33)], mir))
+        talons |= poly(xx, yy, _P(cx, cy, s, [(0.09, 0.31), (0.19, 0.31), (0.2, 0.36), (0.16, 0.34), (0.14, 0.37), (0.12, 0.34), (0.09, 0.36)], mir))
+    heads = [(0.15, False), (0.15, True)] if double else [(0.07, True)]
+    bk = np.zeros_like(m); cr = np.zeros_like(m)
+    for hx, mir in heads:
+        m |= poly(xx, yy, _P(cx, cy, s, [(0.0, -0.06), (0.05, -0.1), (hx + 0.01, -0.25), (hx - 0.03, -0.3), (0.03, -0.17), (-0.01, -0.11)], mir))
+        hxp = cx + (-hx if mir else hx) * s
+        m |= ell(xx, yy, hxp, cy - 0.29 * s, 0.05 * s, 0.05 * s)
+        bk |= poly(xx, yy, _P(cx, cy, s, [(hx + 0.035, -0.31), (hx + 0.1, -0.28), (hx + 0.035, -0.26)], mir))
+        cr |= poly(xx, yy, _P(cx, cy, s, [(hx - 0.045, -0.335), (hx - 0.045, -0.4), (hx - 0.02, -0.365), (hx, -0.42), (hx + 0.02, -0.365),
+                                         (hx + 0.045, -0.4), (hx + 0.045, -0.335)], mir))
+    a[m] = col
+    if field is not None:                                       # the feathers of the wings, drawn in the field's colour
+        for mir in (False, True):
+            sx, sy = cx + (-0.06 if mir else 0.06) * s, cy - 0.04 * s
+            ang = np.arctan2(yy - sy, (xx - sx) * (-1 if mir else 1)); rad = np.hypot(xx - sx, yy - sy)
+            a[wings & (np.abs(np.sin(ang * 9.0)) < 0.09) & (rad > 0.1 * s)] = field
+    a[talons | bk] = beak
+    if crown is not None:
+        a[cr] = crown
+
+
+def griffin(a, xx, yy, cx, cy, s, col, beak):
+    """A griffin rampant facing the hoist: eagle's head, wing and fore-talons, a lion's hind quarters and tail."""
+    P = lambda pts: poly(xx, yy, _P(cx, cy, s, pts))
+    m = P([(-0.07, -0.18), (0.05, -0.21), (0.13, 0.0), (0.16, 0.2), (0.08, 0.29), (-0.02, 0.21), (-0.07, 0.0)])
+    m |= P([(-0.07, -0.16), (-0.04, -0.27), (0.02, -0.2)])
+    m |= ell(xx, yy, cx - 0.08 * s, cy - 0.29 * s, 0.065 * s, 0.06 * s)
+    m |= P([(-0.04, -0.33), (0.03, -0.43), (0.0, -0.3)])                                     # the ear
+    m |= P([(0.03, -0.15), (0.12, -0.31), (0.22, -0.44), (0.27, -0.37), (0.29, -0.21), (0.25, -0.06), (0.2, -0.11), (0.17, -0.03), (0.11, -0.09)])
+    m |= P([(-0.04, -0.15), (-0.17, -0.17), (-0.21, -0.22), (-0.24, -0.15), (-0.18, -0.09), (-0.04, -0.04)])  # fore-legs
+    m |= P([(-0.04, -0.02), (-0.18, 0.0), (-0.24, -0.04), (-0.26, 0.04), (-0.19, 0.09), (-0.04, 0.09)])
+    m |= P([(0.04, 0.2), (-0.05, 0.33), (-0.13, 0.36), (-0.13, 0.41), (0.0, 0.4), (0.1, 0.26)])  # hind legs
+    m |= P([(0.11, 0.22), (0.12, 0.38), (0.21, 0.41), (0.21, 0.36), (0.17, 0.34), (0.16, 0.2)])
+    r = np.hypot(xx - (cx + 0.26 * s), yy - (cy + 0.12 * s))
+    m |= (r > 0.09 * s) & (r < 0.125 * s) & ((xx > cx + 0.22 * s) | (yy > cy + 0.12 * s)) & (xx > cx + 0.14 * s)
+    m |= ell(xx, yy, cx + 0.33 * s, cy + 0.01 * s, 0.035 * s, 0.05 * s)                      # the tail's tuft
+    a[m] = col
+    a[P([(-0.13, -0.31), (-0.21, -0.27), (-0.18, -0.24), (-0.13, -0.24)])] = beak
+    for ux, vy in ((-0.25, -0.2), (-0.27, -0.13), (-0.27, -0.02), (-0.28, 0.05)):                 # claws
+        a[P([(ux + 0.04, vy - 0.015), (ux - 0.02, vy), (ux + 0.04, vy + 0.015)])] = beak
+
+
+def east_europe():
+    """Stage 1.47: the Slavic lands, the Russian north, the Baltic orders and the Black Sea's north (see tools/data/east_europe_ports.py)."""
+    w, h = 512, 320
+    SCAR = np.array([0.70, 0.07, 0.10]); BLK = np.array([0.07, 0.06, 0.06]); GRN = np.array([0.15, 0.45, 0.2])
+    # Muscovy: Ivan III's gold double-headed eagle on red (the eagle of his seal and of the Kremlin's walls; as a banner,
+    # a reconstruction)
+    a, xx, yy = canvas(w, h); a[:] = SCAR
+    eagle(a, xx, yy, w * 0.5, h * 0.53, h * 0.95, GOLD, double=True, field=SCAR, crown=GOLD)
+    save('muscovy.png', a, w, h)
+    # Poland: the crowned white eagle on red, the kingdom's banner (the great banner of Krakow at Grunwald)
+    a, xx, yy = canvas(w, h); a[:] = SCAR
+    eagle(a, xx, yy, w * 0.5, h * 0.53, h * 0.95, WHITE, double=False, beak=GOLD, crown=GOLD, field=np.array([0.80, 0.78, 0.74]))
+    save('poland.png', a, w, h)
+    # Lithuania: the Columns of Gediminas, gold on red
+    a, xx, yy = canvas(w, h); a[:] = SCAR
+    cx, cy, s = w * 0.5, h * 0.55, h
+    # a base line with a pillar rising from each end; a square on the middle of the base, half their height, and a third
+    # stroke rising from the square's top
+    col = box(xx, yy, cx - 0.26 * s, cy + 0.17 * s, cx + 0.26 * s, cy + 0.25 * s)
+    col |= box(xx, yy, cx - 0.26 * s, cy - 0.3 * s, cx - 0.18 * s, cy + 0.25 * s)
+    col |= box(xx, yy, cx + 0.18 * s, cy - 0.3 * s, cx + 0.26 * s, cy + 0.25 * s)
+    col |= box(xx, yy, cx - 0.11 * s, cy - 0.06 * s, cx + 0.11 * s, cy + 0.2 * s)
+    col |= box(xx, yy, cx - 0.04 * s, cy - 0.3 * s, cx + 0.04 * s, cy - 0.04 * s)
+    a[col] = GOLD
+    a[box(xx, yy, cx - 0.05 * s, cy + 0.0 * s, cx + 0.05 * s, cy + 0.11 * s)] = SCAR
+    save('lithuania.png', a, w, h)
+    # The Teutonic Order: the Grand Master's banner -- the black cross, a gold cross fleury on it, the eagle on a gold shield
+    a, xx, yy = canvas(w, h)
+    cx, cy = w * 0.5, h * 0.5
+    a[(np.abs(xx - cx) < h * 0.1) | (np.abs(yy - cy) < h * 0.1)] = BLK
+    gold = (np.abs(xx - cx) < h * 0.022) | (np.abs(yy - cy) < h * 0.022)
+    gold &= (np.abs(xx - cx) < w * 0.44) & (np.abs(yy - cy) < h * 0.42)
+    for ex, ey in ((cx - w * 0.44, cy), (cx + w * 0.44, cy), (cx, cy - h * 0.42), (cx, cy + h * 0.42)):
+        gold |= ell(xx, yy, ex, ey, h * 0.05, h * 0.05)
+    a[gold] = GOLD
+    a[box(xx, yy, cx - h * 0.16, cy - h * 0.17, cx + h * 0.16, cy + h * 0.17)] = GOLD
+    eagle(a, xx, yy, cx, cy + h * 0.02, h * 0.36, BLK, double=False)
+    save('teutonic.png', a, w, h)
+    # Livonia: the Order's plain banner, the black cross on white
+    a, xx, yy = canvas(w, h)
+    a[(np.abs(xx - w * 0.38) < h * 0.09) | (np.abs(yy - h / 2) < h * 0.09)] = BLK
+    save('livonia.png', a, w, h)
+    # Pomerania: the red griffin of the dukes on white
+    a, xx, yy = canvas(w, h)
+    griffin(a, xx, yy, w * 0.5, h * 0.52, h * 0.95, SCAR, GOLD)
+    save('pomerania.png', a, w, h)
+    # Hungary (and Croatia): the Arpads' bars of red and silver beside the silver double cross on its green hills
+    a, xx, yy = canvas(w, h)
+    left = xx < w / 2
+    a[left & ((yy // (h / 8)).astype(int) % 2 == 0)] = SCAR
+    a[~left] = SCAR
+    cx = w * 0.75
+    hills = ell(xx, yy, cx, h * 1.0, w * 0.06, h * 0.2) | ell(xx, yy, cx - w * 0.1, h * 1.05, w * 0.06, h * 0.18) | ell(xx, yy, cx + w * 0.1, h * 1.05, w * 0.06, h * 0.18)
+    a[hills & ~left] = GRN
+    dc = box(xx, yy, cx - h * 0.035, h * 0.1, cx + h * 0.035, h * 0.82)
+    dc |= box(xx, yy, cx - h * 0.13, h * 0.24, cx + h * 0.13, h * 0.3) | box(xx, yy, cx - h * 0.18, h * 0.42, cx + h * 0.18, h * 0.48)
+    a[dc] = WHITE
+    save('hungary.png', a, w, h)
+    # The Crimean Khanate: the Giray family's tamga (the 'comb'), gold on blue -- the sign of the khans' coins and seals;
+    # the banner itself is a reconstruction
+    a, xx, yy = canvas(w, h); a[:] = np.array([0.27, 0.55, 0.80])
+    cx, cy, s = w * 0.5, h * 0.5, h
+    t = box(xx, yy, cx - 0.2 * s, cy + 0.02 * s, cx + 0.2 * s, cy + 0.1 * s)                         # the cross-bar
+    t |= box(xx, yy, cx - 0.04 * s, cy - 0.3 * s, cx + 0.04 * s, cy + 0.38 * s)                      # the stem (the middle tooth)
+    for sx in (-1, 1):                                                                                  # the outer teeth, flaring
+        t |= poly(xx, yy, _P(cx, cy, s, [(0.12, 0.1), (0.2, 0.1), (0.24, -0.22), (0.3, -0.3), (0.22, -0.3), (0.15, -0.2)], sx < 0))
+    a[t] = GOLD
+    save('crimea.png', a, w, h)
+
+
 def archipelago():
     """Stage 1.43: Bali's poleng check, Majapahit's eight-rayed sun (the Surya Majapahit; the field is ours), and
     placeholder banners for the other states of Java, Borneo, the Philippines and the Spice Islands."""
@@ -787,3 +920,4 @@ bay()
 mainland()
 archipelago()
 east_asia()
+east_europe()

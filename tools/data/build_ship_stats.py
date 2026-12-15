@@ -93,6 +93,11 @@ HULLS = {
     "kobaya":          ("Kobaya", "courier", "galley", "square", 14.0, 3.0, 12, 8, 1, "tiller", "ships/kobaya"),
     "maengseon":       ("Maengseon", "combat", "barca", "junk", 20.0, 6.0, 80, 8, 1, "tiller", "ships/maengseon"),
     "jounseon":        ("Joun-seon", "cargo", "barca", "junk", 22.0, 7.0, 120, 0, 0, "tiller", "ships/jounseon"),
+    # Stage 1.47: the Russian north -- the Pomors' ice ships and fishing boats, and Novgorod's river raider
+    "koch":            ("Koch", "adventure", "cog", "square", 18.0, 5.6, 45, 4, 1, "tiller", "ships/koch"),
+    "lodya":           ("Lodya", "cargo", "cog", "square", 24.0, 7.0, 150, 0, 0, "tiller", "ships/lodya"),
+    "ushkuy":          ("Ushkuy", "combat", "galley", "square", 15.0, 3.4, 15, 8, 1, "tiller", "ships/ushkuy"),
+    "shnyaka":         ("Shnyaka", "adventure", "barca", "square", 10.0, 2.6, 6, 3, 1, "tiller", "ships/shnyaka"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
     # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
     "tubeboat":        ("Tubeboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/tubeboat"),
@@ -103,7 +108,9 @@ OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4,
              "knarr": {"cannons": 0}, "djerm": {"cannons": 0}, "caique": {"cannons": 0}, "mtepe": {"cannons": 0}, "dhoni": {"cannons": 0}, "jong": {"cannons": 2}, "wangkang": {"cannons": 2},
              # Stage 1.46: the Ming navy's bronze fire-tubes; the Joseon navy's chongtong; no guns at all in Japan until 1543
              "fuchuan": {"cannons": 8}, "shachuan": {"cannons": 2}, "maengseon": {"cannons": 4}, "jounseon": {"cannons": 0},
-             "kenminsen": {"cannons": 0}, "sekibune": {"cannons": 0}, "kobaya": {"cannons": 0}}
+             "kenminsen": {"cannons": 0}, "sekibune": {"cannons": 0}, "kobaya": {"cannons": 0},
+             # Stage 1.47: the Pomors went to sea unarmed; a lodya might carry a pair of light pieces
+             "koch": {"cannons": 0}, "lodya": {"cannons": 2}, "ushkuy": {"cannons": 0}, "shnyaka": {"cannons": 0}}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
 OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
@@ -113,12 +120,14 @@ SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatS
              "galeaGrossa": "none", "bastarda": "none", "tarida": "none", "naveLatina": "none", "marciliana": "none",
              "caramoussal": "none", "feluca": "none", "djerm": "none", "caique": "none",
              "sambuk": "none", "mtepe": "none", "parao": "none", "dhoni": "none", "lancaran": "none", "jong": "none", "wangkang": "none", "ghe": "none", "korakora": "none", "karakoa": "none", "balangay": "none",
-             "fuchuan": "none", "shachuan": "none", "kenminsen": "none", "sekibune": "none", "kobaya": "none", "maengseon": "none", "jounseon": "none"}
+             "fuchuan": "none", "shachuan": "none", "kenminsen": "none", "sekibune": "none", "kobaya": "none", "maengseon": "none", "jounseon": "none",
+             "koch": "none", "lodya": "none", "ushkuy": "none", "shnyaka": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
              "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600),
              "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "caique": (9.0, 300),
              "parao": (13.5, 150), "lancaran": (12.5, 150), "ghe": (13.0, 150), "korakora": (14.0, 150), "karakoa": (13.5, 150),
-             "sekibune": (13.5, 150), "kobaya": (14.5, 140), "maengseon": (10.0, 150)}   # (speed, endurance s)
+             "sekibune": (13.5, 150), "kobaya": (14.5, 140), "maengseon": (10.0, 150),
+             "koch": (6.5, 200), "ushkuy": (12.5, 170), "shnyaka": (10.0, 220)}   # (speed, endurance s)
 NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatShip": "England",
           "nef": "France", "barque": "France", "pinasse": "France", "carraque": "France",
           "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Denmark", "birlinn": "Scotland",
@@ -128,9 +137,12 @@ NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatS
           "sambuk": "Arabia", "mtepe": "Swahili coast", "parao": "Malabar", "dhoni": "Maldives", "lancaran": "Malacca", "jong": "Java, Pegu and the Malay ports", "wangkang": "Siam and Dai Viet", "ghe": "Dai Viet and Champa",
           "korakora": "Ternate, Tidore and the Moluccas", "karakoa": "Cebu and the Visayas", "balangay": "the Philippines and Sulu",
           "fuchuan": "Ming China (Fujian)", "shachuan": "Ming China (the Yangtze and the north)", "kenminsen": "Japan", "sekibune": "Japan",
-          "kobaya": "Japan", "maengseon": "Joseon Korea", "jounseon": "Joseon Korea"}   # where built; the rest Portuguese/Iberian
+          "kobaya": "Japan", "maengseon": "Joseon Korea", "jounseon": "Joseon Korea",
+          "koch": "the Pomors of the White Sea", "lodya": "the Pomors of the White Sea", "ushkuy": "Novgorod and the Russian north",
+          "shnyaka": "the Pomors (the Murman cod fishery)"}   # where built; the rest Portuguese/Iberian
 ERA = {"cog": "13th–14th c.", "knarr": "Norse, 9th–14th c.", "nef": "13th–15th c.", "hulk": "15th c.", "balinger": "14th–15th c.",
-       "birlinn": "12th–17th c.", "tarida": "12th–16th c.", "naveLatina": "13th–15th c."}       # older designs still to be met with (shown in the ship summary)
+       "birlinn": "12th–17th c.", "tarida": "12th–16th c.", "naveLatina": "13th–15th c.",
+       "ushkuy": "14th–15th c."}       # older designs still to be met with (shown in the ship summary)
 
 DOC = ("Ship types (generated by tools/data/build_ship_stats.py — edit there). class = adventure | cargo | combat | courier "
        "(see ship_classes.json). speed = top speed under full sail at 100% efficiency (world units/s; knots = speed * 0.5). "

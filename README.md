@@ -745,6 +745,35 @@ tools/            content generators (Blender model script, terrain builder)
     neither state had a flag in the modern sense). Scenarios: Guangzhou (shachuan), Hanseong (maengseon), Sakai
     (kenminsen), Hakata (sekibune), Naha (wangkang). The data files split themselves further as planned (sea_tex.dat
     now in two parts; the terrain in five files).
+  - **1.47 — The Slavic lands, the Baltic and the Russian north** (`tools/data/east_europe_ports.py`). The map now
+    reaches **72°N**: Norway's north and the North Cape, Iceland, a corner of Greenland, Kola, the White Sea, the
+    Barents and Pechora Seas and the Arctic coast to Novaya Zemlya (Natural Earth everywhere north of 62.6°N; the
+    Gulf of Bothnia, Sweden, Finland and Siberia come along unpeopled). Channels open the Northern Dvina, the Pechora,
+    the Narva, the Daugava, the Trave, the Swine and Oder, the Frisches Haff, the Don and the Bay of Kotor, and the
+    Sound is widened. **27 new ports**: **Muscovy** -- Kholmogory, Ivangorod (1492), the Solovetsky Monastery, Varzuga
+    and Pustozersk (founded 1499); **Poland** -- Danzig and Puck; **Lithuania** -- Palanga; the **Teutonic Order** --
+    Königsberg and Memel; **Livonia** -- Riga, Reval, Pernau and Windau; **Pomerania** -- Stettin, Stralsund and Kolberg;
+    the Hanse's **Lübeck**; the **Crimean Khanate** -- Gözleve and Özü (Ochakiv, 1492); Ottoman **Azak**; **Hungary-Croatia**
+    -- Senj; Venetian Sebenico, Spalato and Cattaro; and Denmark-Norway's Nidaros, Vardø and Hafnarfjörður. Pskov,
+    Novgorod and Moscow have no harbour on the map; Narva faces Ivangorod across a river too narrow at this scale for
+    two towns, so Ivangorod stands for both. Four new goods: **amber**, **flax & hemp**, **walrus ivory** and
+    **caviar**. Currents: the Norwegian coastal current on round the North Cape, the Norwegian Atlantic and North Cape
+    currents, the East Greenland and Irminger currents round Iceland, the White Sea's outflow and the Baltic's slow
+    drift. **Four new ships**, and the generator learned their features -- an **egg-shaped hull** whose sides curve in
+    above the waterline so floes squeeze her up instead of crushing her, an **ice skin** of planking round the
+    waterline (the 'kotsa'), **sewn planking** (withies, no nails), sails of **reindeer leather** and a **steering sweep**
+    over the sternpost: the Pomors' **koch** (ice ship) and sea **lodya** (two-masted cargo ship), their **shnyaka**
+    (the Murman cod fishery's sewn boat), and Novgorod's **ushkuy** (the river raiders' boat, an older design). Three
+    new trades: Baltic traders (cogs and hulks between Lübeck, Danzig, Königsberg, Riga, Reval and Ivangorod), the
+    Dutch Baltic grain and timber trade, and the Pomor kochs of the White Sea and Barents coasts. New town buildings:
+    Russian log houses on raised basements and a log church under a shingled onion dome; the Baltic towns are brick and
+    gabled like the Hanse's, Gözleve flat-roofed with a mosque. **Flags**: Muscovy Ivan III's gold double-headed eagle on
+    red; Poland the crowned white eagle on red; Lithuania the Columns of Gediminas in gold on red; the Teutonic Order the
+    Grand Master's banner; Livonia the Order's black cross on white; Pomerania the red griffin; Hungary the Árpád bars
+    and the double cross; Crimea the Giray tamga on blue (Muscovy's and Crimea's as banners are reconstructions).
+    Scenarios: Kholmogory (koch), Ivangorod (lodya), Danzig, Riga and Lübeck (hulk), Königsberg (cog), Gözleve (fusta).
+    Test: `tests/north_routes_test.gd` (every new port reached from Lisbon -- Kholmogory is 112 km, about two hours at
+    8 knots -- and every berth in open water). The terrain is 86 MB in five files.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

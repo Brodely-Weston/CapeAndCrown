@@ -38,8 +38,10 @@ def save_png(name, arr, folder=None, colorspace='sRGB'):
     img.colorspace_settings.name = 'Non-Color' if colorspace != 'sRGB' else 'sRGB'
     return img
 
-def planks_tex(name, n, rows, base, var=0.2, seam=0.5, grain=0.10, nails=True, grime=0.0, seed=1):
-    """Painted plank texture + matching normal map. Returns (albedo_img, normal_img)."""
+def planks_tex(name, n, rows, base, var=0.2, seam=0.5, grain=0.10, nails=True, grime=0.0, seed=1, stitches=False):
+    """Painted plank texture + matching normal map. Returns (albedo_img, normal_img).
+    stitches (Stage 1.47): planks sewn together with withies (the Pomors' 'sewn' boats) -- a row of lashings across
+    every seam instead of nails."""
     r = np.random.default_rng(seed); a = np.zeros((n, n, 3)); hgt = np.ones((n, n))
     gn = periodic_noise(n, 8, seed + 3, 4)
     streak = periodic_noise(n, 4, seed + 9, 3)
@@ -65,6 +67,12 @@ def planks_tex(name, n, rows, base, var=0.2, seam=0.5, grain=0.10, nails=True, g
             x += ln
         sh = max(2, int(rh * 0.07))
         a[y0:y0 + sh] *= seam; hgt[y0:y0 + sh] = 0.2
+        if stitches:
+            step = max(6, n // 48); half = max(2, int(rh * 0.16))
+            for sx in range(int(r.random() * step), n - 3, step):
+                ya, yb = max(0, y0 - half), min(n, y0 + half)
+                a[ya:yb, sx:sx + 2] = a[ya:yb, sx:sx + 2] * 0.45 + np.array([0.20, 0.16, 0.09]) * 0.55
+                hgt[ya:yb, sx:sx + 2] = 0.85
         a[y1 - sh:y1] *= 0.9                                    # slight shading at plank bottoms
     a *= (0.92 + 0.16 * streak)[..., None]
     if grime > 0:
