@@ -761,6 +761,59 @@ def church_wooden(M, name='Church_Wooden'):
     onion(p, 0, 0, H + 4.6, 1.3, 'Shingle')
     return p.build(name)
 
+# ======================================================================= Oceania (Stage 1.50)
+def fale(M, name='House_Fale', rx=4.6, ry=3.4):
+    """The Samoan and Tongan fale: an oval house open all round, a domed thatch roof on a ring of posts and a tall centre
+    post, raised on a platform of stones (paepae) with a step."""
+    p = Prop(M, NAMES_N); H = 2.0; zb = 0.6
+    p.mb.lathe((0, 0, -1.2), [(rx + 1.2, 0), (rx + 1.2, 1.8), (0.01, 1.8)], p.m('GreyStone'), 20, scale=(1, ry / rx, 1))
+    p.mb.box((0, -ry - 1.6, 0.0), (2.0, 0.9, 0.6), p.m('GreyStone'))
+    for k in range(14):
+        a = 2 * math.pi * k / 14; x, y = rx * math.cos(a), ry * math.sin(a)
+        p.mb.cyl((x, y, zb), (x, y, zb + H), 0.12, 0.1, p.m('Timber'), 6)
+    p.mb.cyl((0, 0, zb), (0, 0, zb + H + 3.4), 0.18, 0.15, p.m('Timber'), 8)
+    p.mb.lathe((0, 0, zb + H - 0.5), [(rx + 0.9, 0), (rx * 0.92, 0.9), (rx * 0.7, 2.1), (rx * 0.38, 3.2), (0.01, 3.9)], p.m('Thatch'), 22,
+               scale=(1, ry / rx, 1))
+    return p.build(name)
+
+def hale(M, name='House_Hale', w=6.5, d=4.4):
+    """The Hawaiian hale and the Maori whare: a low house of thatch under a steep gabled roof of pili grass or raupo,
+    its ridge-pole projecting, on a low stone-edged platform, the door in the gable end."""
+    p = Prop(M, NAMES_N); H = 1.5
+    p.mb.box((0, 0, -0.6), (w + 1.6, d + 1.6, 1.6), p.m('GreyStone'), uv_scale=3)
+    p.mb.box((0, 0, H / 2 + 0.2), (w, d, H), p.m('Thatch'), uv_scale=3)
+    roof(p, 0, 0, H + 0.2, w, d, 0.85 * d + 1.2, 0.5, p.m('Thatch'), p.m('Thatch'), 'x')
+    p.mb.cyl((-w / 2 - 1.0, 0, H + 0.2 + 0.85 * d + 1.2), (w / 2 + 1.0, 0, H + 0.2 + 0.85 * d + 1.2), 0.12, 0.12, p.m('Timber'), 6)
+    p.mb.box((-w / 2 - 0.04, 0, 1.0), (0.1, 0.9, 1.3), p.m('Dark'))
+    for sy in (-1, 1): p.mb.box((-w / 2 - 0.1, sy * 0.55, 1.0), (0.16, 0.16, 1.6), p.m('BoardRed'))     # carved door posts
+    return p.build(name)
+
+def marae(M, name='Marae'):
+    """The marae: a paved court before a stepped platform of coral and basalt (ahu) with upright slabs -- Ra'iatea's
+    Taputapuatea, Tonga's stone-faced langi and Hawai'i's heiau -- and a small god-house of thatch on posts beside it."""
+    p = Prop(M, NAMES_N)
+    p.mb.box((0, 0, -0.9), (24.0, 18.0, 2.0), p.m('Paving'), uv_scale=3)                         # the court
+    for k, (wd, dp) in enumerate(((20.0, 5.5), (17.0, 4.3), (14.0, 3.1))):                      # the ahu, in three steps
+        p.mb.box((0, 6.0, 0.1 + 0.8 * k + 0.4), (wd, dp, 0.8), p.m('GreyStone'), uv_scale=2)
+    for k in range(9):                                                                         # its upright slabs
+        x = -9.0 + k * 2.25; h = 1.6 if k % 2 else 2.4
+        p.mb.box((x, 3.0, h / 2 + 0.1), (1.1, 0.35, h), p.m('Stone'))
+    for x in (-7.0, 7.0):                                                                      # the god-house (fare atua)
+        for sx in (-0.9, 0.9):
+            for sy in (-0.7, 0.7): p.mb.cyl((x + sx, -4.0 + sy, 0.1), (x + sx, -4.0 + sy, 2.4), 0.1, 0.1, p.m('Timber'), 6)
+        p.mb.box((x, -4.0, 2.5), (2.2, 1.8, 0.2), p.m('Timber'))
+        roof(p, x, -4.0, 2.6, 2.2, 1.8, 1.8, 0.3, p.m('Thatch'), p.m('Thatch'), 'x')
+    p.mb.cyl((0, 8.0, 2.5), (0, 8.0, 7.5), 0.22, 0.18, p.m('BoardRed'), 8)                   # a carved post (ti'i) on the top step
+    return p.build(name)
+
+def pacific_buildings(M):
+    fale(M, 'House_Fale_A', 4.6, 3.4)
+    fale(M, 'House_Fale_B', 3.6, 3.0)
+    hale(M, 'House_Hale_A', 6.5, 4.4)
+    hale(M, 'House_Hale_B', 8.0, 5.0)
+    marae(M)
+
+
 def russia_buildings(M):
     izba(M, 'House_Russia_A', 7, 8, 1, high=True)
     izba(M, 'House_Russia_B', 8, 9, 2, high=True)
@@ -1004,6 +1057,7 @@ def main():
     north_buildings(M)
     asia_buildings(M)
     russia_buildings(M)
+    pacific_buildings(M)
     stone_pine(M); cypress(M); olive(M); palm(M); oak(M); fir(M); bush(M); rock(M, 'Rock_A', 81); rock(M, 'Rock_B', 82)
     export_glb(OUT)
     if PREVIEW:

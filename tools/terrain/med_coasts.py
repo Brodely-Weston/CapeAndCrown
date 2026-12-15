@@ -45,6 +45,7 @@ import json, math, os, sys
 import shapely
 from shapely.geometry import Polygon, MultiPolygon, LineString, box, shape, Point
 from shapely.ops import unary_union
+from shapely.affinity import translate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAND = os.path.join(HERE, 'land.json')
@@ -52,7 +53,7 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson"
 
-LON0, LON1, LAT0, LAT1 = -26.0, 146.0, -36.0, 72.0
+LON0, LON1, LAT0, LAT1 = -26.0, 212.0, -48.0, 72.0   # Stage 1.50: east across the 180th meridian (lon 180..212 = 180 W..148 W) and south to New Zealand
 SEAM_AFRICA = 27.0        # Natural Earth everywhere south of this latitude (Stage 1.34)
 SEAM_SOUTH = 6.5          # Natural Earth east of this, south of SEAM_LAT
 SEAM_NORTH = 10.9         # ...and east of this further north
@@ -160,9 +161,19 @@ ISLANDS = {
     'Iceland': (-18.6, 64.9), 'Greenland': (-24.0, 70.5), 'Novaya Zemlya': (55.0, 71.5), 'Vaygach': (59.5, 70.1),
     'Kolguyev': (49.0, 69.1), 'Solovetsky': (35.71, 65.08), 'Lofoten': (14.2, 68.2), 'Senja': (17.4, 69.3),
     'Soroya': (22.5, 70.6), 'Mageroya': (25.8, 71.0), 'Hinnoya': (16.0, 68.5), 'Kildin': (34.1, 69.33),
+    # Stage 1.50: Oceania (east of 180 as lon + 360)
+    'North Island': (175.5, -39.0), 'South Island': (170.5, -44.0), 'Stewart Island': (167.98, -46.98), 'Tasmania': (146.6, -42.0),
+    'Tongatapu': (184.8, -21.18), "Vava'u": (186.0, -18.65), 'Viti Levu': (178.0, -17.8), 'Vanua Levu': (179.2, -16.6),
+    'Lakeba': (181.2, -18.2), 'Upolu': (188.25, -13.9), "Savai'i": (187.6, -13.6), 'Tutuila': (189.3, -14.3),
+    "Ra'iatea": (208.57, -16.82), 'Tahiti': (210.55, -17.65), "Hawai'i": (204.5, 19.6), 'Maui': (203.7, 20.8),
+    "O'ahu": (202.0, 21.45), "Kaua'i": (200.5, 22.05), "Moloka'i": (203.0, 21.13), 'Pohnpei': (158.22, 6.88),
+    'Kosrae': (162.98, 5.32), 'Guam': (144.78, 13.45), 'Saipan': (145.75, 15.2), 'New Caledonia': (165.5, -21.3),
+    'Espiritu Santo': (166.9, -15.4), 'Guadalcanal': (160.0, -9.6), 'New Britain': (150.5, -5.6), 'Rarotonga': (200.23, -21.23),
+    'Kodiak': (207.5, 57.5), 'Alaska': (205.0, 63.0),
 }
 FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
-                  'Iceland', 'Greenland', 'Novaya Zemlya'}    # big enough to have the mainland's coasts and hills, not an island's single cone
+                  'Iceland', 'Greenland', 'Novaya Zemlya', 'North Island', 'South Island', 'Tasmania', 'New Caledonia', 'New Britain',
+                  "Hawai'i", 'Viti Levu'}    # big enough to have the mainland's coasts and hills, not an island's single cone
 # (name, lon, lat, radius in degrees): islets added where the 1:50m data has nothing or too little, so a port has ground
 # (Hormuz and Diu lie too close to the mainland at this scale -- a 60 m strait -- so their towns stand on the shore)
 EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 0.12), ('South Male Atoll', 73.42, 3.75, 0.1),
@@ -170,7 +181,9 @@ EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 
                  # Stage 1.43: the clove and nutmeg islands, too small at 1:50m
                  ('Ternate', 127.31, 0.82, 0.08), ('Tidore', 127.41, 0.66, 0.07), ('Banda', 129.88, -4.53, 0.06),
                  # Stage 1.49: Marstrand's island off Bohuslän
-                 ('Marstrand', 11.57, 57.887, 0.05)]
+                 ('Marstrand', 11.57, 57.887, 0.05),
+                 # Stage 1.50: Kosrae, below the 1:50m data's smallest islands
+                 ('Kosrae', 162.97, 5.32, 0.07)]
 # (Ternate and Tidore are drawn larger than life, so each town has room on its island, with a strait kept between them)
 
 
@@ -186,11 +199,14 @@ def refresh():
                           box(LON0 - 1.0, SEAM_ARCTIC - 0.5, LON1 + 0.5, LAT1 + 1.0)])
     out = []
     for f in gj['features']:
-        g = shape(f['geometry'])
-        if not g.intersects(region):
-            continue
-        g = g.intersection(region)
-        for p in (g.geoms if hasattr(g, 'geoms') else [g]):
+        g0 = shape(f['geometry'])
+        # Stage 1.50: the map runs past 180 E, so the western hemisphere's land is taken again shifted by +360 degrees
+        pieces = [g0.intersection(region)] if g0.intersects(region) else []
+        g1 = translate(g0, 360.0)
+        if g1.intersects(region):
+            pieces.append(g1.intersection(region).intersection(box(180.0, -91, 400, 91)))
+        for g in pieces:
+          for p in (g.geoms if hasattr(g, 'geoms') else [g]):
             if isinstance(p, Polygon) and p.area > 1e-5:
                 out.append([[round(x, 4), round(y, 4)] for x, y in p.exterior.coords] + [])
                 for hole in p.interiors:

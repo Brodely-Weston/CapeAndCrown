@@ -71,9 +71,11 @@ class Rig:
         s.line(a, b, r + 0.03, 'stay')
 
     # ------------------------------------------------------------------ lateen
-    def lateen(s, name, attach, top, ang, yf, ya, mast_r, tack, clew, sheets, vangs, tex, brace_limit=1.05):
+    def lateen(s, name, attach, top, ang, yf, ya, mast_r, tack, clew, sheets, vangs, tex, brace_limit=1.05, crab=False):
         """attach: where the yard hangs on the mast; yf / ya: yard length forward / aft of the mast;
-        tack, clew: world points for the tack rope's end and the sail's clew; sheets, vangs: two world points each."""
+        tack, clew: world points for the tack rope's end and the sail's clew; sheets, vangs: two world points each.
+        crab (Stage 1.50): the Oceanic crab-claw sail -- a second spar (Boom_<name>, a child of the sail so it furls with
+        it) along the foot from the tack to the clew, and the free edge between the spars' ends cut deeply concave."""
         root = s.root
         Ly = yf + ya
         piv = empty('Pivot_' + name, tuple(attach), root)
@@ -102,6 +104,8 @@ class Rig:
                 p = Tp * a + Pp * b + Cp * c
                 inner = 27 * a * b * c
                 p.x += inner * size * 0.075 + math.sin(math.pi * (1 - c)) * c * 0.03 * size * (a * b * 4)
+                if crab and b + c > 1e-6:                    # the claw: the edge from peak to clew bites in toward the tack
+                    e = b / (b + c); p += (Tp - p) * (0.42 * math.sin(math.pi * e) * (1 - a) ** 4)
                 idx[(i, j)] = sm.add_v(p)
                 sm.w2.append((min(1.0, inner * 1.2), c ** 0.7 * (1.0 - c ** 6)))      # corners stay pinned (ropes are made fast there)
         for i in range(N):
@@ -113,6 +117,9 @@ class Rig:
         smat = material('Sail_' + name, img=img, normal=nimg, normal_strength=0.5, rough=1)
         so = sm.build('Sail_' + name, [smat], piv, smooth=True); so.location = O; so.rotation_euler = (-ang, 0, 0)
         empty('Clew_' + name, tuple(Cp), so)
+        if crab:
+            bm = MB(); bm.cyl(tuple(Tp + Vector((0.08, -0.2, 0.1))), tuple(Cp + Vector((0.08, 0, 0))), 0.07 + 0.002 * Ly, 0.05, s.SPAR, 8)
+            bm.build('Boom_' + name, s.M, so)
         # running rigging
         s.rope(yo, (0, 0.45, 0.25), root, Vector(top) - Vector((0, 0, 0.45)), 0.005, 0.03)        # halyard
         s.rope(yo, (0, yf - 0.1, -0.05), root, tack, 0.02, 0.028)                                 # tack

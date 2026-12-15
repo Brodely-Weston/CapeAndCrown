@@ -40,6 +40,13 @@ const FLAGS := {
 	"Crimea": preload("res://assets/textures/flags/crimea.png"),
 	"Sweden": preload("res://assets/textures/flags/sweden.png"),
 	"Norway": preload("res://assets/textures/flags/norway.png"),
+	# Stage 1.50: Oceania -- stand-in banners (no Pacific people flew flags; see tools/flags/build_flags.py oceania())
+	"Tonga": preload("res://assets/textures/flags/tonga.png"), "Fiji": preload("res://assets/textures/flags/fiji.png"),
+	"Samoa": preload("res://assets/textures/flags/samoa.png"), "Society Islands": preload("res://assets/textures/flags/society_islands.png"),
+	"Hawaii": preload("res://assets/textures/flags/hawaii.png"), "Maui": preload("res://assets/textures/flags/maui.png"),
+	"Oahu": preload("res://assets/textures/flags/oahu.png"), "Maori": preload("res://assets/textures/flags/maori.png"),
+	"Pohnpei": preload("res://assets/textures/flags/pohnpei.png"), "Kosrae": preload("res://assets/textures/flags/kosrae.png"),
+	"Chamorro": preload("res://assets/textures/flags/chamorro.png"), "Motu": preload("res://assets/textures/flags/motu.png"),
 	# the Mediterranean (Stage 1.32)
 	"Venice": preload("res://assets/textures/flags/venice.png"),
 	"Genoa": preload("res://assets/textures/flags/genoa.png"),

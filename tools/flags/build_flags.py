@@ -974,6 +974,93 @@ bay()
 mainland()
 archipelago()
 east_asia()
+def oceania():
+    """Stage 1.50: STAND-INS. No people of the Pacific flew a flag; these banners are made up for the game from each
+    people's own material culture -- tapa designs, feather colours, carving -- so their canoes can be told apart."""
+    w, h = 512, 320
+    TAPA = np.array([0.80, 0.66, 0.46]); BROWN = np.array([0.36, 0.18, 0.08]); BLACK = np.array([0.08, 0.06, 0.05])
+    FRED = np.array([0.80, 0.10, 0.08]); YEL = np.array([0.98, 0.80, 0.15]); OCHRE = np.array([0.62, 0.18, 0.10])
+    GREEN = np.array([0.22, 0.52, 0.36]); SAND = np.array([0.90, 0.84, 0.70])
+
+    def stripes(a, xx, yy, col, y0, y1):
+        a[box(xx, yy, 0, y0, w * 3, y1)] = col
+
+    def tri_band(a, xx, yy, y, hgt, n, col, down=False):
+        """A row of triangles across the banner (the commonest tapa border)."""
+        for k in range(n):
+            x0 = k * w / n; pts = [(x0, y + hgt), (x0 + w / n, y + hgt), (x0 + w / n / 2, y)] if not down else [(x0, y), (x0 + w / n, y), (x0 + w / n / 2, y + hgt)]
+            a[poly(xx, yy, pts)] = col
+
+    # Tonga: ngatu tapa -- brown panels on bark-cloth, a border of triangles, the Tu'i Tonga's red
+    a, xx, yy = canvas(w, h); a[:] = TAPA
+    stripes(a, xx, yy, BROWN, 0, 34); stripes(a, xx, yy, BROWN, h - 34, h)
+    tri_band(a, xx, yy, 34, 30, 12, BROWN, down=True); tri_band(a, xx, yy, h - 64, 30, 12, BROWN)
+    a[box(xx, yy, 0, 120, w, 200)] = FRED
+    for k in range(6): a[poly(xx, yy, [(40 + k * 80, 160), (80 + k * 80, 125), (120 + k * 80, 160), (80 + k * 80, 195)])] = TAPA
+    save('tonga.png', a, w, h)
+    # Fiji: masi -- black stencilled lattice on white bark-cloth, a red parrot-feather band at the hoist
+    a, xx, yy = canvas(w, h); a[:] = SAND
+    for k in range(-6, 14):
+        a[np.abs((xx - yy) - k * 48) < 4] = BLACK; a[np.abs((xx + yy) - k * 48) < 4] = BLACK
+    a[box(xx, yy, 0, 0, 110, h)] = FRED; a[box(xx, yy, 110, 0, 122, h)] = BLACK
+    save('fiji.png', a, w, h)
+    # Samoa: siapo -- brown on tan, a band of leaf shapes, the fine mat's red feather fringe below
+    a, xx, yy = canvas(w, h); a[:] = TAPA
+    stripes(a, xx, yy, BROWN, 60, 70); stripes(a, xx, yy, BROWN, 250, 260)
+    for k in range(8):
+        cx = 32 + k * 64; a[ell(xx, yy, cx, 160, 26, 60)] = BROWN; a[(np.abs(xx - cx) < 3) & (np.abs(yy - 160) < 56)] = TAPA
+    a[box(xx, yy, 0, h - 30, w, h)] = FRED
+    save('samoa.png', a, w, h)
+    # the Society Islands: the red feather girdle (maro 'ura) of the high chiefs and 'Oro, on yellow
+    a, xx, yy = canvas(w, h); a[:] = YEL
+    a[box(xx, yy, 0, 100, w, 220)] = FRED
+    for k in range(16): a[ell(xx, yy, 16 + k * 32, 220, 14, 22)] = FRED
+    save('society_islands.png', a, w, h)
+    # Hawai'i: the feather cloak's red and yellow, crescents of the 'ahu 'ula
+    def cloak(name, field, fig):
+        a, xx, yy = canvas(w, h); a[:] = field
+        r = np.hypot(xx - w / 2, yy + 140)
+        for k, rr in enumerate((300, 380)):
+            a[np.abs(r - rr) < 24] = fig
+        a[ell(xx, yy, w / 2, h * 0.55, 46, 46)] = fig
+        save(name, a, w, h)
+    cloak('hawaii.png', FRED, YEL); cloak('maui.png', YEL, FRED)
+    a, xx, yy = canvas(w, h); a[:] = FRED                     # O'ahu: red and yellow halved, black edging
+    a[box(xx, yy, 0, 0, w, h / 2)] = YEL; stripes(a, xx, yy, BLACK, h / 2 - 8, h / 2 + 8)
+    save('oahu.png', a, w, h)
+    # the Maori: kowhaiwhai -- the rafter patterns' white koru on red ochre and black
+    a, xx, yy = canvas(w, h); a[:] = OCHRE
+    a[box(xx, yy, 0, 0, w, 90)] = BLACK; a[box(xx, yy, 0, h - 90, w, h)] = BLACK
+    for k in range(5):
+        cx = 52 + k * 102
+        for (cy, sg) in ((90, 1), (h - 90, -1)):
+            a[ell(xx, yy, cx, cy, 40, 40) & ~ell(xx, yy, cx, cy, 28, 28)] = SAND
+            a[ell(xx, yy, cx + 6, cy + sg * 6, 12, 12)] = SAND
+    save('maori.png', a, w, h)
+    # Pohnpei and Kosrae: basalt black and coral white, the Saudeleur's walls in courses
+    a, xx, yy = canvas(w, h); a[:] = SAND
+    for k in range(5):
+        y0 = 40 + k * 52
+        for j in range(9): a[box(xx, yy, j * 60 + (k % 2) * 30, y0, j * 60 + (k % 2) * 30 + 50, y0 + 36)] = BLACK
+    save('pohnpei.png', a, w, h)
+    a, xx, yy = canvas(w, h); a[:] = BLACK
+    a[box(xx, yy, 0, 120, w, 200)] = SAND; a[ell(xx, yy, w / 2, h / 2, 60, 60)] = GREEN
+    save('kosrae.png', a, w, h)
+    # the Chamorros: the latte stone, white on the sea's blue
+    a, xx, yy = canvas(w, h); a[:] = np.array([0.10, 0.42, 0.58])
+    for cx in (w * 0.33, w * 0.67):
+        a[box(xx, yy, cx - 18, 140, cx + 18, 270)] = SAND
+        a[ell(xx, yy, cx, 140, 60, 40) & (yy < 140)] = SAND
+    save('chamorro.png', a, w, h)
+    # the Motu: the lakatoi's crab-claw sails in red on white, the hiri's sign
+    a, xx, yy = canvas(w, h); a[:] = SAND
+    for cx in (w * 0.36, w * 0.64):
+        a[poly(xx, yy, [(cx, 280), (cx - 110, 60), (cx - 40, 120), (cx + 20, 50)])] = FRED
+    a[box(xx, yy, 0, 285, w, h)] = BROWN
+    save('motu.png', a, w, h)
+
+
 east_europe()
 nordic()
 norway()
+oceania()

@@ -171,6 +171,13 @@ STREAMS = [   # [(lon, lat), ...], knots, half-width (deg)
     ([(-21.0, 69.6), (-23.5, 68.0), (-25.5, 66.6)], 0.6, 0.8),                                  # the East Greenland Current, south past Iceland's north-west
     ([(-14.0, 63.2), (-18.5, 63.2), (-22.5, 63.7), (-24.3, 65.0), (-23.0, 66.4), (-18.0, 66.6), (-14.2, 65.6)], 0.25, 0.35),  # the Irminger round Iceland, clockwise
     ([(12.0, 54.6), (14.0, 55.0), (16.0, 55.6), (19.0, 56.6), (21.0, 58.0), (22.0, 59.3)], 0.15, 0.6),  # the Baltic's slow drift, north and east
+    # Stage 1.50: the Pacific -- the South Equatorial Current running west under the trades, the East Australian Current
+    # down the coast toward Tasmania, the North Equatorial Current past Hawai'i to the Marianas and the Equatorial
+    # Countercurrent running east near 6 N past Pohnpei and Kosrae
+    ([(211.0, -14.0), (200.0, -15.0), (190.0, -15.5), (180.0, -16.0), (170.0, -15.5), (160.0, -13.0)], 0.5, 3.0),     # South Equatorial
+    ([(153.8, -26.0), (154.0, -30.0), (152.6, -34.0), (151.0, -37.5), (149.5, -41.0)], 0.9, 1.0),                    # East Australian
+    ([(211.0, 15.0), (200.0, 15.5), (185.0, 14.5), (170.0, 13.5), (155.0, 13.5), (146.5, 13.0), (135.0, 13.5)], 0.5, 3.0),  # North Equatorial
+    ([(130.0, 6.0), (145.0, 6.5), (160.0, 6.5), (175.0, 6.0), (190.0, 6.0)], 0.4, 1.6),                               # Equatorial Countercurrent
     ([(-2.2, 59.6), (-1.6, 57.6), (-0.4, 54.6), (1.6, 53.0), (3.6, 52.5), (5.2, 53.6), (7.6, 54.1), (8.1, 55.6), (8.6, 57.4)], 0.3, 0.55),  # North Sea
     ([(-5.6, 49.5), (-2.0, 50.1), (1.0, 50.6), (2.2, 51.2)], 0.25, 0.4),                             # English Channel
     ([(-5.4, 51.8), (-5.0, 53.9), (-5.5, 55.6)], 0.2, 0.35),                                         # Irish Sea

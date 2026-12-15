@@ -204,7 +204,9 @@ FLAT_ISLANDS = {'Ceylon',
                 # (Stage 1.46) East Asia
                 'Jeju', 'Tsushima', 'Okinawa', 'Awaji', 'Sado', 'Iki', 'Goto', 'Ganghwa', 'Hainan',
                 # (Stage 1.47) the low islands of the north: the White Sea's monastery island, the tundra islands, the Baltic's
-                'Solovetsky', 'Kolguyev', 'Vaygach', 'Saaremaa', 'Hiiumaa', 'Gotland', 'Oland', 'Rugen'}
+                'Solovetsky', 'Kolguyev', 'Vaygach', 'Saaremaa', 'Hiiumaa', 'Gotland', 'Oland', 'Rugen',
+                # (Stage 1.50) the Pacific's raised-coral islands: Tongatapu, Vava'u, the Lau group, Guam and Saipan
+                'Tongatapu', "Vava'u", 'Lakeba', 'Guam', 'Saipan'}
 # (Stage 1.37) ...and the low mangrove and peat islands of the Strait of Malacca's Sumatran side (Rupat, Bengkalis and
 # their neighbours): no cone, just the low rolling coast. Penang, Langkawi and the Riau islands keep theirs.
 FLAT_BOX = (99.8, 103.6, 0.3, 3.4)      # lon0, lon1, lat0, lat1 of an island's centre

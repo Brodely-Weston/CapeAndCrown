@@ -102,7 +102,7 @@ const KINDS := {
 		"dist": [20000.0 * WORLD_SCALE, 90000.0 * WORLD_SCALE]},
 	"malabar":  {"name": "Gujarati spice ship", "weight": 12, "ships": ["sambuk", "naveLatina", "sambuk"], "size": [1, 2],
 		"goods": ["pepper", "ginger", "spices", "cinnamon", "calico", "indigo", "horses", "rice", "pearls", "coir", "gems"],
-		"dist": [1500.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE], "region": "indian"},
+		"dist": [1500.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE], "region": "indian", "lon": [30.0, 141.0]},   # (Stage 1.50: not into the Pacific)
 	"coaster_in": {"name": "Malabar coaster", "weight": 12, "ships": ["dhoni", "parao", "dhoni"], "size": [1, 1],
 		"goods": ["rice", "coir", "cowries", "pepper", "fish", "calico", "iron", "sugar"],
 		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [66.0, 99.0]},
@@ -172,6 +172,21 @@ const KINDS := {
 	"malay": {"name": "Malay prau", "weight": 5, "ships": ["lancaran", "dhoni"], "size": [1, 2],
 		"goods": ["rice", "tin", "fish", "spices", "calico", "porcelain"],
 		"dist": [150.0 * WORLD_SCALE, 4000.0 * WORLD_SCALE], "region": "indian", "lon": [95.0, 132.0]},
+	# Stage 1.50: Oceania -- the island peoples' own voyages: the double canoes of Tonga, Samoa, Fiji and the Society
+	# Islands carrying tapa, mats, feathers and kava between the chiefdoms; Hawai'i's canoes between its islands; the
+	# Chamorro and Caroline proas; the Motu lakatoi on the hiri; the Maori waka along Aotearoa's coasts
+	"voyaging": {"name": "Voyaging canoe", "weight": 3, "ships": ["tongiaki", "tongiaki"], "size": [1, 2],
+		"ports": ["lapaha", "vavau", "verata", "lakeba", "leulumoega", "safotulafai", "opoa", "papara"],
+		"goods": ["tapa", "feathers", "kava", "pots", "pearls", "timber", "fish"], "dist": [300.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE]},
+	"hawaii_canoe": {"name": "Hawaiian double canoe", "weight": 3, "ships": ["kaulua"], "size": [1, 2],
+		"ports": ["waipio", "kailua", "lahaina", "waikiki"], "goods": ["tapa", "feathers", "fish", "salt"],
+		"dist": [150.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
+	"proa": {"name": "Flying proa", "weight": 2, "ships": ["proa"], "size": [1, 2], "ports": ["hagatna", "nan_madol", "leluh"],
+		"goods": ["tortoiseshell", "kava", "rice", "pearls", "fish"], "dist": [300.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE]},
+	"hiri": {"name": "Hiri lakatoi", "weight": 2, "ships": ["lakatoi"], "size": [1, 3], "ports": ["hanuabada", "orokolo"],
+		"goods": ["pots", "sago", "feathers", "pearls"], "dist": [150.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
+	"waka": {"name": "Maori waka", "weight": 2, "ships": ["wakataua"], "size": [1, 1], "ports": ["tamaki", "turanganui", "arahura"],
+		"goods": ["pounamu", "hemp", "fish"], "dist": [300.0 * WORLD_SCALE, 9000.0 * WORLD_SCALE]},
 }
 ## Budget table: a trading fleet's wallet (ducats) per ship at the outset, [low, high]. Profits are kept up to
 ## WALLET_CAP times the high figure (the rest is sent home to the owners); a fleet that has lost most of its money
@@ -186,6 +201,7 @@ const BUDGETS := {
 	"india_run": [20000.0, 50000.0], "malabar": [5000.0, 15000.0], "coaster_in": [600.0, 2500.0], "malay": [600.0, 2500.0], "junk": [4000.0, 12000.0], "wangkang": [2500.0, 8000.0], "spice_run": [5000.0, 14000.0], "prahu": [800.0, 3000.0],
 	"china_coast": [2500.0, 9000.0], "tally_trade": [15000.0, 40000.0], "korea_trade": [1500.0, 5000.0], "japan_coast": [1200.0, 4000.0], "ryukyu_trade": [5000.0, 15000.0],
 	"baltic": [3000.0, 9000.0], "ommeland": [5000.0, 15000.0], "pomor": [1200.0, 4000.0], "peasant": [600.0, 2500.0], "nordland": [800.0, 3000.0],
+	"voyaging": [600.0, 2500.0], "hawaii_canoe": [400.0, 1500.0], "proa": [400.0, 1500.0], "hiri": [400.0, 1500.0], "waka": [400.0, 1500.0],
 }
 const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
@@ -227,7 +243,8 @@ const ESCORT_REAR_CHANCE := 0.4    # ...and, as often as not, another bringing u
 const LADEN := 0.88               # merchantmen sail deep-laden: a little slower than the same hull in ballast
 const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal": 0.35, "barinels": 0.4, "caravels": 0.5, "grain": 0.55, "biscay": 0.6, "sugar": 0.6, "carracks": 0.6,
 	"aegean": 0.25, "levant": 0.55, "blacksea": 0.5, "venetian": 0.3, "genoese": 0.6, "ragusan": 0.5, "guinea": 0.6, "swahili": 0.3, "redsea": 0.4, "india_run": 0.0, "malabar": 0.45, "coaster_in": 0.3, "malay": 0.3, "junk": 0.4, "spice_run": 0.4, "prahu": 0.2, "china_coast": 0.35, "tally_trade": 0.1, "korea_trade": 0.3, "japan_coast": 0.3, "ryukyu_trade": 0.3,
-	"baltic": 0.4, "ommeland": 0.5, "pomor": 0.15, "peasant": 0.2, "nordland": 0.25}
+	"baltic": 0.4, "ommeland": 0.5, "pomor": 0.15, "peasant": 0.2, "nordland": 0.25,
+	"voyaging": 0.5, "hawaii_canoe": 0.3, "proa": 0.5, "hiri": 0.2, "waka": 0.2}
 
 const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -309,7 +326,9 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Ming": "Chinese", "Joseon": "Korean", "Ashikaga": "Shogunal", "Hosokawa": "Hosokawa", "Ouchi": "Ouchi", "Shimazu": "Shimazu",
 	"So": "Tsushima", "Matsura": "Matsura", "Hojo": "Hojo", "Ryukyu": "Ryukyuan",
 	"Muscovy": "Muscovite", "Poland": "Polish", "Lithuania": "Lithuanian", "Teutonic Order": "Prussian", "Livonia": "Livonian",
-	"Pomerania": "Pomeranian", "Crimea": "Crimean", "Hungary": "Hungarian", "Sweden": "Swedish", "Norway": "Norwegian"}
+	"Pomerania": "Pomeranian", "Crimea": "Crimean", "Hungary": "Hungarian", "Sweden": "Swedish", "Norway": "Norwegian",
+	"Tonga": "Tongan", "Fiji": "Fijian", "Samoa": "Samoan", "Society Islands": "Ra'iatean", "Hawaii": "Hawaiian", "Maui": "Maui",
+	"Oahu": "O'ahu", "Maori": "Maori", "Pohnpei": "Pohnpeian", "Kosrae": "Kosraean", "Chamorro": "Chamorro", "Motu": "Motu"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -352,6 +371,12 @@ const PHILIPPINES := {"barca": ["balangay", "karakoa"], "barinel": ["balangay", 
 	"dhoni": ["balangay", "karakoa"], "mtepe": ["balangay", "balangay"], "parao": ["karakoa", "karakoa"], "sambuk": ["balangay", "karakoa"],
 	"lancaran": ["balangay", "karakoa"], "carraque": ["balangay", "karakoa"]}
 ## ...and the Spice Islands: the kora-kora for war, Malay praus for trade
+## Stage 1.50: Oceania's own canoes stand in for every foreign type there (no other hulls reached the Pacific)
+const POLYNESIA := {"barca": ["tongiaki", "tongiaki"], "barinel": ["tongiaki", "tongiaki"], "bergantim": ["tongiaki", "tongiaki"], "lightCaravel": ["tongiaki", "tongiaki"], "caravelaRedonda": ["tongiaki", "tongiaki"], "nau": ["tongiaki", "tongiaki"], "fusta": ["tongiaki", "tongiaki"], "galley": ["tongiaki", "tongiaki"], "dhoni": ["tongiaki", "tongiaki"], "mtepe": ["tongiaki", "tongiaki"], "parao": ["tongiaki", "tongiaki"], "sambuk": ["tongiaki", "tongiaki"], "lancaran": ["tongiaki", "tongiaki"], "carraque": ["tongiaki", "tongiaki"], "jong": ["tongiaki", "tongiaki"], "wangkang": ["tongiaki", "tongiaki"], "ghe": ["tongiaki", "tongiaki"], "naveLatina": ["tongiaki", "tongiaki"]}
+const HAWAII := {"barca": ["kaulua", "kaulua"], "barinel": ["kaulua", "kaulua"], "bergantim": ["kaulua", "kaulua"], "lightCaravel": ["kaulua", "kaulua"], "caravelaRedonda": ["kaulua", "kaulua"], "nau": ["kaulua", "kaulua"], "fusta": ["kaulua", "kaulua"], "galley": ["kaulua", "kaulua"], "dhoni": ["kaulua", "kaulua"], "mtepe": ["kaulua", "kaulua"], "parao": ["kaulua", "kaulua"], "sambuk": ["kaulua", "kaulua"], "lancaran": ["kaulua", "kaulua"], "carraque": ["kaulua", "kaulua"], "jong": ["kaulua", "kaulua"], "wangkang": ["kaulua", "kaulua"], "ghe": ["kaulua", "kaulua"], "naveLatina": ["kaulua", "kaulua"]}
+const MAORI := {"barca": ["wakataua", "wakataua"], "barinel": ["wakataua", "wakataua"], "bergantim": ["wakataua", "wakataua"], "lightCaravel": ["wakataua", "wakataua"], "caravelaRedonda": ["wakataua", "wakataua"], "nau": ["wakataua", "wakataua"], "fusta": ["wakataua", "wakataua"], "galley": ["wakataua", "wakataua"], "dhoni": ["wakataua", "wakataua"], "mtepe": ["wakataua", "wakataua"], "parao": ["wakataua", "wakataua"], "sambuk": ["wakataua", "wakataua"], "lancaran": ["wakataua", "wakataua"], "carraque": ["wakataua", "wakataua"], "jong": ["wakataua", "wakataua"], "wangkang": ["wakataua", "wakataua"], "ghe": ["wakataua", "wakataua"], "naveLatina": ["wakataua", "wakataua"]}
+const MICRONESIA := {"barca": ["proa", "proa"], "barinel": ["proa", "proa"], "bergantim": ["proa", "proa"], "lightCaravel": ["proa", "proa"], "caravelaRedonda": ["proa", "proa"], "nau": ["proa", "proa"], "fusta": ["proa", "proa"], "galley": ["proa", "proa"], "dhoni": ["proa", "proa"], "mtepe": ["proa", "proa"], "parao": ["proa", "proa"], "sambuk": ["proa", "proa"], "lancaran": ["proa", "proa"], "carraque": ["proa", "proa"], "jong": ["proa", "proa"], "wangkang": ["proa", "proa"], "ghe": ["proa", "proa"], "naveLatina": ["proa", "proa"]}
+const PAPUA := {"barca": ["lakatoi", "proa"], "barinel": ["lakatoi", "proa"], "bergantim": ["lakatoi", "proa"], "lightCaravel": ["lakatoi", "proa"], "caravelaRedonda": ["lakatoi", "proa"], "nau": ["lakatoi", "proa"], "fusta": ["lakatoi", "proa"], "galley": ["lakatoi", "proa"], "dhoni": ["lakatoi", "proa"], "mtepe": ["lakatoi", "proa"], "parao": ["lakatoi", "proa"], "sambuk": ["lakatoi", "proa"], "lancaran": ["lakatoi", "proa"], "carraque": ["lakatoi", "proa"], "jong": ["lakatoi", "proa"], "wangkang": ["lakatoi", "proa"], "ghe": ["lakatoi", "proa"], "naveLatina": ["lakatoi", "proa"]}
 const MOLUCCAS := {"barca": ["lancaran", "korakora"], "barinel": ["lancaran", "korakora"], "bergantim": ["korakora", "korakora"], "lightCaravel": ["lancaran", "korakora"],
 	"caravelaRedonda": ["lancaran", "korakora"], "nau": ["lancaran", "korakora"], "fusta": ["korakora", "korakora"], "galley": ["korakora", "korakora"],
 	"dhoni": ["lancaran", "korakora"], "mtepe": ["lancaran", "lancaran"], "parao": ["korakora", "korakora"], "sambuk": ["lancaran", "korakora"],
@@ -428,7 +453,12 @@ const LOCAL_SHIPS := {
 	"Sweden": {"barca": ["skuta", "cog"], "barinel": ["skuta", "cog"], "lightCaravel": ["cog", "cog"], "caravelaRedonda": ["hulk", "hulk"],
 		"nau": ["hulk", "hulk"], "fusta": ["cog", "cog"], "galley": ["hulk", "hulk"], "bergantim": ["skuta", "cog"]},
 	"Hungary": {"barca": ["feluca", "fusta"], "lightCaravel": ["feluca", "fusta"], "caravelaRedonda": ["feluca", "fusta"], "nau": ["feluca", "fusta"],
-		"galley": ["fusta", "fusta"], "barinel": ["feluca", "bergantim"]},
+		"galley": ["fusta", "fusta"], "barinel": ["feluca", "feluca"], "bergantim": ["feluca", "fusta"]},     # (Stage 1.50: no Portuguese bergantins on the Danube)
+	# Stage 1.50: Oceania
+	"Tonga": POLYNESIA, "Fiji": POLYNESIA, "Samoa": POLYNESIA,
+	"Society Islands": POLYNESIA, "Hawaii": HAWAII, "Maui": HAWAII,
+	"Oahu": HAWAII, "Maori": MAORI, "Pohnpei": MICRONESIA,
+	"Kosrae": MICRONESIA, "Chamorro": MICRONESIA, "Motu": PAPUA,
 }
 
 

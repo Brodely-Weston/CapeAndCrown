@@ -24,7 +24,11 @@ Hull features a spec can ask for (Stage 1.46-1.47): `bow_w` (transom bow), `eyes
 ('linen', 'mat' or 'hide'), `tumble`/`tumble_from` (sides curving in above the waterline, the Pomors' egg-shaped
 ice hulls), `ice_belt` (a second skin of planking round the waterline), `sewn` (planks sewn with withies, no nails)
 `clinker` (strakes from keel to sheer, lapstrake planking), `stem_posts` (height of the stem posts above the sheer) and `steering='sweep'` (a steering sweep over the sternpost; it still carries the `Rudder` > `Tiller` > `TillerGrip`
-nodes, swinging on a vertical axis).
+nodes, swinging on a vertical axis). Stage 1.50: `hulls=dict(offs=[x, ...], scale, beams, platform)` (more hulls: copies
+of the shell at those offsets, decked over, joined by cross-beams and one platform -- double canoes, the lakatoi),
+`outrigger=dict(..., sides=(1,))` (one float only), `sail_cross='pandanus'` (plaited pandanus matting) and, on a
+lateen mast, `crab=True` (the Oceanic crab-claw sail: a `Boom_<name>` spar along the foot, a child of the sail so it
+furls with it, and the free edge cut deep; `ang` sets the yard's rake).
 
 ## `blender/ship_rig.py` — shared rigging
 Used by both ship scripts: lateen and square yards and sails (with the second UV map the sail shader reads),
@@ -109,6 +113,12 @@ run after `data/east_europe_ports.py`.
 Adds the ports of Stage 1.49 (Oslo, Tønsberg, Borg, Skien, Marstrand, Vågan) to `terrain/ports_src.json` and moves the
 Norwegian crown's existing ports from Denmark to Norway; run after `data/nordic_ports.py`.
 
+## `data/oceania_ports.py` — Oceania
+Adds the ports of Stage 1.50 (Tonga, Fiji, Samoa, the Society Islands, Hawai'i, Maui, O'ahu, the Maori, Pohnpei,
+Kosrae, the Chamorros, the Motu) to `terrain/ports_src.json`; run after `data/norway_ports.py`. Longitudes east of 180
+are written as lon + 360: the map runs to 212°E (`terrain/med_coasts.py`, `LON1`), and `refresh()` takes Natural
+Earth's western hemisphere again shifted by 360°. The flags are stand-ins (`flags/build_flags.py`, `oceania()`).
+
 ## `data/east_asia_ports.py` — East Asia
 Adds the ports of Stage 1.46 (Ming China, Joseon Korea, Japan's shogun and clans, Ryukyu) to `terrain/ports_src.json`.
 The map reaches 146°E for them; channels in `terrain/med_coasts.py` open the rivers to the inland capitals and
@@ -134,7 +144,7 @@ reaches 105°E for them (`terrain/med_coasts.py`, `LON1`); the rest of South-Eas
 ## `data/india_ports.py` — Indian Ocean ports
 Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/norway_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/norway_ports.py` → `data/oceania_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
 `data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
 ## `data/shipyards.py` — local shipyards

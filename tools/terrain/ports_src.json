@@ -6282,6 +6282,7 @@
    "sugar"
   ],
   "demand": {
+   "tortoiseshell": 1.3,
    "pepper": 1.4,
    "spices": 1.35,
    "sappanwood": 1.3,
@@ -6708,6 +6709,7 @@
    "lacquerware"
   ],
   "demand": {
+   "tortoiseshell": 1.35,
    "silk": 1.45,
    "porcelain": 1.35,
    "cotton": 1.35,
@@ -6939,6 +6941,7 @@
    "porcelain"
   ],
   "demand": {
+   "tortoiseshell": 1.3,
    "pepper": 1.4,
    "sappanwood": 1.4,
    "swords": 1.3,
@@ -8240,6 +8243,456 @@
    "femboring",
    "knarr",
    "cog"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "lapaha",
+  "name": "Lapaha",
+  "nation": "Tonga",
+  "lon": 184.82,
+  "lat": -21.14,
+  "blurb": "Mu'a on the Fanga'uta lagoon of Tongatapu, the seat of the sacred Tu'i Tonga among the stone-faced royal tombs; tribute comes in from 'Uvea, Samoa and the Lau islands.",
+  "sells": [
+   "tapa"
+  ],
+  "demand": {
+   "feathers": 1.6,
+   "pots": 1.35,
+   "kava": 1.25,
+   "pearls": 1.3,
+   "tortoiseshell": 1.3,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "vavau",
+  "name": "Vava'u",
+  "nation": "Tonga",
+  "lon": 186.02,
+  "lat": -18.65,
+  "blurb": "The northern islands of Tonga, round a deep sheltered harbour among steep green hills.",
+  "sells": [
+   "tapa",
+   "kava"
+  ],
+  "demand": {
+   "feathers": 1.45,
+   "timber": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "verata",
+  "name": "Verata",
+  "nation": "Fiji",
+  "lon": 178.58,
+  "lat": -17.85,
+  "blurb": "The old chiefdom on Viti Levu's east coast that Fijians hold the senior of all; red parrot feathers, pots and the great double canoes' hulls.",
+  "sells": [
+   "pots",
+   "feathers"
+  ],
+  "demand": {
+   "tapa": 1.4,
+   "pearls": 1.35,
+   "ivory": 1.4
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "lakeba",
+  "name": "Lakeba",
+  "nation": "Fiji",
+  "lon": 181.17,
+  "lat": -18.19,
+  "blurb": "The chief island of the Lau group, half in Tonga's world: Tongan canoes come here for timber and feathers.",
+  "sells": [
+   "feathers",
+   "timber",
+   "kava"
+  ],
+  "demand": {
+   "tapa": 1.35,
+   "pots": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "leulumoega",
+  "name": "Leulumoega",
+  "nation": "Samoa",
+  "lon": 188.12,
+  "lat": -13.83,
+  "blurb": "The seat of A'ana on Upolu, where Salamasina holds all four of Samoa's great titles; fine mats and tapa.",
+  "sells": [
+   "tapa"
+  ],
+  "demand": {
+   "feathers": 1.55,
+   "pots": 1.3,
+   "kava": 1.3,
+   "pearls": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "safotulafai",
+  "name": "Safotulafai",
+  "nation": "Samoa",
+  "lon": 187.79,
+  "lat": -13.68,
+  "blurb": "The meeting ground of the orators of Savai'i, the largest island of Samoa.",
+  "sells": [
+   "tapa",
+   "fish"
+  ],
+  "demand": {
+   "feathers": 1.4,
+   "kava": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "opoa",
+  "name": "Opoa",
+  "nation": "Society Islands",
+  "lon": 208.58,
+  "lat": -16.86,
+  "blurb": "Ra'iatea's sacred shore and the great marae Taputapuatea, where voyagers from all eastern Polynesia come to the god 'Oro.",
+  "sells": [
+   "pearls"
+  ],
+  "demand": {
+   "feathers": 1.65,
+   "tapa": 1.3,
+   "pots": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "papara",
+  "name": "Papara",
+  "nation": "Society Islands",
+  "lon": 210.46,
+  "lat": -17.76,
+  "blurb": "The Teva chiefs' district on Tahiti's south coast, under the island's high peaks.",
+  "sells": [
+   "pearls",
+   "fish"
+  ],
+  "demand": {
+   "feathers": 1.5,
+   "tapa": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "tongiaki"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "waipio",
+  "name": "Waipi'o",
+  "nation": "Hawaii",
+  "lon": 204.43,
+  "lat": 20.13,
+  "blurb": "The royal valley on Hawai'i's windward coast, between cliffs a thousand feet high, where the young 'Umi has taken the rule.",
+  "sells": [
+   "feathers"
+  ],
+  "demand": {
+   "pearls": 1.4,
+   "ivory": 1.55,
+   "tortoiseshell": 1.3,
+   "fish": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "kaulua"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "kailua",
+  "name": "Kailua",
+  "nation": "Hawaii",
+  "lon": 204.0,
+  "lat": 19.64,
+  "blurb": "The sheltered Kona coast in the lee of Hualalai, its fishponds and royal surf.",
+  "sells": [
+   "tapa",
+   "fish",
+   "salt"
+  ],
+  "demand": {
+   "feathers": 1.35,
+   "timber": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "kaulua"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "lahaina",
+  "name": "Lahaina",
+  "nation": "Maui",
+  "lon": 203.32,
+  "lat": 20.87,
+  "blurb": "Pi'ilani's royal seat on Maui's sunny lee shore, with its breadfruit groves and taro patches.",
+  "sells": [
+   "tapa"
+  ],
+  "demand": {
+   "feathers": 1.5,
+   "ivory": 1.45,
+   "pearls": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "kaulua"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "waikiki",
+  "name": "Waikiki",
+  "nation": "Oahu",
+  "lon": 202.17,
+  "lat": 21.27,
+  "blurb": "The O'ahu chiefs' court among coconut groves and fishponds by the surf.",
+  "sells": [
+   "tapa",
+   "fish"
+  ],
+  "demand": {
+   "feathers": 1.5,
+   "ivory": 1.45,
+   "pearls": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "kaulua"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "tamaki",
+  "name": "Tamaki",
+  "nation": "Maori",
+  "lon": 174.8,
+  "lat": -36.85,
+  "blurb": "The narrow isthmus between two harbours, crowned with terraced pa on its volcanic cones: the richest gardens of Aotearoa.",
+  "sells": [
+   "hemp"
+  ],
+  "demand": {
+   "pounamu": 1.6,
+   "ivory": 1.4,
+   "tapa": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "wakataua"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "turanganui",
+  "name": "Turanganui",
+  "nation": "Maori",
+  "lon": 178.03,
+  "lat": -38.68,
+  "blurb": "The east coast bay where the Horouta and Takitimu canoes landed in the old stories.",
+  "sells": [
+   "hemp",
+   "fish"
+  ],
+  "demand": {
+   "pounamu": 1.5,
+   "timber": 1.2
+  },
+  "ships": [
+   "rowboat",
+   "wakataua"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "arahura",
+  "name": "Arahura",
+  "nation": "Maori",
+  "lon": 170.97,
+  "lat": -42.71,
+  "blurb": "The river mouth on Te Wai Pounamu's west coast where the greenstone is found, prized from one end of Aotearoa to the other.",
+  "sells": [
+   "pounamu"
+  ],
+  "demand": {
+   "hemp": 1.35,
+   "fish": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wakataua"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "nan_madol",
+  "name": "Nan Madol",
+  "nation": "Pohnpei",
+  "lon": 158.31,
+  "lat": 6.84,
+  "blurb": "The Saudeleur kings' city of basalt-log walls built on the reef off Temwen: ninety-odd islets of stone and canals.",
+  "sells": [
+   "kava"
+  ],
+  "demand": {
+   "pearls": 1.4,
+   "feathers": 1.4,
+   "tortoiseshell": 1.3,
+   "fish": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "proa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "leluh",
+  "name": "Leluh",
+  "nation": "Kosrae",
+  "lon": 163.03,
+  "lat": 5.33,
+  "blurb": "The paramount chief's walled town of basalt on its island off Kosrae.",
+  "sells": [
+   "kava"
+  ],
+  "demand": {
+   "pearls": 1.35,
+   "feathers": 1.35,
+   "tapa": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "proa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "hagatna",
+  "name": "Hagatna",
+  "nation": "Chamorro",
+  "lon": 144.74,
+  "lat": 13.48,
+  "blurb": "The Chamorros' chief village on Guam, its houses raised on latte stones, its beach lined with proas.",
+  "sells": [
+   "tortoiseshell",
+   "rice"
+  ],
+  "demand": {
+   "pearls": 1.35,
+   "pots": 1.3,
+   "tapa": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "proa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "hanuabada",
+  "name": "Hanuabada",
+  "nation": "Motu",
+  "lon": 147.14,
+  "lat": -9.47,
+  "blurb": "The great Motu village built on piles over the water; its women's clay pots go west on the hiri every year.",
+  "sells": [
+   "pots"
+  ],
+  "demand": {
+   "sago": 1.6,
+   "feathers": 1.4,
+   "pearls": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "lakatoi"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "orokolo",
+  "name": "Orokolo",
+  "nation": "Motu",
+  "lon": 145.3,
+  "lat": -7.87,
+  "blurb": "A village of the Gulf of Papua at the far end of the hiri, where the lakatoi trade their pots for sago.",
+  "sells": [
+   "sago",
+   "feathers"
+  ],
+  "demand": {
+   "pots": 1.55,
+   "pearls": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "lakatoi"
   ],
   "big": false,
   "kind": "village"

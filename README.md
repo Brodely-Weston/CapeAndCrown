@@ -795,6 +795,28 @@ tools/            content generators (Blender model script, terrain builder)
     trade: Nordland boats and knarrs carrying Lofoten's stockfish to Bergen. **Flag**: the realm's banner, a gold
     crowned lion holding St Olav's axe on red (since c. 1280). Denmark's own merchantmen are now cogs rather than
     knarrs. Scenarios: Oslo (hulk), Vågan (fembøring).
+  - **1.50 — Oceania** (`tools/data/oceania_ports.py`). The map runs east across the 180th meridian to 212°E (148°W;
+    the western hemisphere's coasts are taken from Natural Earth shifted by 360°) and south to 48°S, taking in Hawai'i,
+    the Society Islands, New Zealand and Tasmania (and, unpeopled, Kamchatka, the Aleutians and Alaska). Twelve island
+    peoples, twenty ports: the **Tu'i Tonga** (Lapaha, Vava'u), **Fiji** (Verata, Lakeba), **Samoa** (Leulumoega,
+    Safotulafai), the **Society Islands** (Opoa by Taputapuatea on Ra'iatea, Papara on Tahiti), **Hawai'i** (Waipi'o,
+    Kailua), **Maui** (Lahaina), **O'ahu** (Waikiki), the **Maori** (Tamaki, Turanganui, Arahura), the Saudeleur of
+    **Pohnpei** (Nan Madol), **Kosrae** (Leluh), the **Chamorros** (Hagatna on Guam) and the **Motu** (Hanuabada,
+    Orokolo at the far end of the hiri). Australia, New Caledonia, Vanuatu and the Solomons stay unpeopled: no ports or
+    seafaring trade a ship could call at. Five new ships under a new rig, the **crab-claw sail** of plaited pandanus
+    (a second spar along the foot, the free edge cut deep; swung like a lateen), and a new generator feature, **more
+    hulls** (copies of the shell joined by beams and a deck): the Tongan **tongiaki** and Hawaiian **wa'a kaulua**
+    double canoes, the Chamorro **flying proa** (one outrigger, the fastest hull in the game), the Motu **lakatoi** of
+    four hulls and the Maori **waka taua**. Seven new goods: **tapa & fine mats, red feathers, pounamu, sago, clay
+    pots, kava, tortoiseshell** (wanted in Quanzhou, Sakai and Naha too). New trades: voyaging canoes between Tonga,
+    Fiji, Samoa and the Society Islands; Hawaiian canoes between the islands; proas between Guam, Pohnpei and Kosrae;
+    the hiri; Maori waka. Gujarati ships no longer sail east of 141°E. Pacific towns are built of open **fale** and
+    steep-thatched **hale**, with a **marae** for a landmark, no walls, forts or stone quays. Currents: the Pacific's
+    South and North Equatorial currents, the Countercurrent and the East Australian Current. **Flags: STAND-INS.** No
+    people of the Pacific flew a flag; each nation's banner is invented from its own material culture (Tongan ngatu,
+    Fijian masi, Samoan siapo, the Society Islands' red feather girdle, Hawaiian feather-cloak colours, Maori
+    kowhaiwhai, Pohnpei's basalt walls, the Chamorro latte stone, the lakatoi's sails), for telling canoes apart.
+    Scenarios: Lapaha (tongiaki), Waipi'o (kaulua), Tamaki (waka taua), Hagatna (proa), Hanuabada (lakatoi).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

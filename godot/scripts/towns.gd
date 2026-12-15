@@ -80,7 +80,16 @@ const CHINA := {"houses": ["House_China_A", "House_China_B", "House_China_A"], "
 const JAPAN := {"houses": ["House_Japan_B", "House_Japan_A", "House_Japan_B"], "tints": [Color(1, 1, 1), Color(0.96, 0.94, 0.9), Color(0.92, 0.9, 0.86)], "landmark": "Pagoda"}
 const KOREA := {"houses": ["House_Korea_A", "House_Korea_B", "House_Korea_A"], "tints": [Color(1, 1, 1), Color(0.97, 0.96, 0.94), Color(0.93, 0.92, 0.9)], "landmark": "Pagoda"}
 const RYUKYU := {"houses": ["House_China_A", "House_Japan_A", "House_China_A"], "tints": [Color(1, 0.96, 0.9), Color(0.96, 0.92, 0.86)], "landmark": ""}
+## Oceania (Stage 1.50): open-sided fale on stone platforms in Tonga, Samoa and Fiji; the steep-thatched hale of
+## Hawai'i and whare of the Maori; stone-and-thatch Micronesian and Papuan houses; a marae in place of a church
+const POLYNESIA := {"houses": ["House_Fale_A", "House_Fale_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.86), Color(0.9, 0.86, 0.8)], "landmark": "Marae"}
+const HAWAII := {"houses": ["House_Hale_A", "House_Hale_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.86), Color(0.9, 0.86, 0.8)], "landmark": "Marae"}
+const MICRONESIA := {"houses": ["House_Hale_A", "House_Fale_B", "House_Hale_B"], "tints": [Color(0.95, 0.92, 0.88), Color(0.9, 0.86, 0.8)], "landmark": ""}
+const PACIFIC := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui", "Oahu", "Maori", "Pohnpei", "Kosrae", "Chamorro", "Motu"]
 const STYLE_AFRICA := {
+	"Tonga": POLYNESIA, "Fiji": POLYNESIA, "Samoa": POLYNESIA, "Society Islands": POLYNESIA, "Hawaii": HAWAII, "Maui": HAWAII, "Oahu": HAWAII,
+	"Maori": {"houses": ["House_Hale_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.88, 0.82)], "landmark": ""},
+	"Pohnpei": MICRONESIA, "Kosrae": MICRONESIA, "Chamorro": MICRONESIA, "Motu": MICRONESIA,
 	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
 	"Bengal": SWAHILI, "Maldives": SWAHILI,
 	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,
@@ -322,6 +331,8 @@ func _build_port(p: Dictionary) -> void:
 	var kind0: String = p.get("kind", "capital" if p.big else "port")
 	var hb: Dictionary = HARBOURS.get(p.id, {})
 	var span: float = QUAY_SPAN.get(kind0, 40.0) if p.nation != "Portugal" or p.id == "lisbon" or kind0 == "capital" else (0.0 if kind0 == "village" else 30.0 + rng.randf() * 15.0)
+	if p.nation in PACIFIC:
+		span = 0.0              # (Stage 1.50: canoes are drawn up on the beach)
 	var qspec: Array = hb.get("quay", [-span, span, 7.0, "stone"])
 	var runs: Array = []
 	if float(qspec[1]) > float(qspec[0]):
@@ -393,7 +404,7 @@ func _build_port(p: Dictionary) -> void:
 
 		# fort towers flanking the harbour (the town wall itself is drawn round the town once the houses are up)
 		var tower_xf := []
-		for s: float in ([] if village else [-1.0, 1.0]):      # villages have no fort
+		for s: float in ([] if village or p.nation in PACIFIC else [-1.0, 1.0]):      # villages have no fort (nor the Pacific's towns)
 			for t in 10:
 				var c := shore + side * s * (70.0 + t * 6.0) - out * 9.0
 				if World.height_at(c.x, c.y) > 1.2 and _fits("Tower", c, 0.0, 1.0, 1.0):
@@ -407,7 +418,7 @@ func _build_port(p: Dictionary) -> void:
 		var radius: float = p.get("radius", RADIUS.get(kind, 120.0))
 		var origin := shore - out * 26.0
 		var houses := _lane_town(p, shore, out, side, radius, rng, place, style)
-		if not village and not (p.id in UNWALLED):
+		if not village and not (p.id in UNWALLED) and not (p.nation in PACIFIC):
 			_town_wall(shore, out, houses, rng)
 		_yards(p, houses, rng)
 

@@ -578,6 +578,55 @@ SPECS = {
         guns=dict(), steering='tiller', tiller=1.8,
         crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0), ('coil', 0.3, 0.0, None, 180)],
         props=[('barrel', 0.68, 0.3), ('coil', 0.42, 0.0), ('sacks', 0.8, 0.0)]),
+    # ---- Stage 1.50: Oceania -- double canoes, the proa, the lakatoi and the Maori war canoe, under crab-claw sails of
+    # plaited pandanus (the 'Oceanic lateen', swung end for end when they go about), steered by great paddles
+    'tongiaki': dict(  # the Tongan tongiaki: the great voyaging double canoe of the Tu'i Tonga's day, two hulls of equal
+                       # length under a deck, one raked mast and a crab-claw sail (the asymmetric kalia, from Fiji's drua,
+                       # replaced it only in the 18th century)
+        L=22.0, B=2.6, D=1.0, FB=1.25, bulwark=0.25, bow_rise=0.5, stern_rise=0.5, stern_w=0.14, tmax=0.5,
+        hulls=dict(offs=[4.2], scale=1.0, beams=6, platform=0.5), aft=[], fore=[], oars=dict(n=5, t0=0.25, t1=0.7),
+        band=(0.30, 0.20, 0.13), upper=(0.55, 0.40, 0.26), sail_cross='pandanus',
+        masts=[dict(name='Main', kind='lateen', crab=True, ang=1.12, t=0.52, h=11.0, r0=0.2, rake=0.18, yard=17.0)],
+        guns=dict(), steering='sweep', tiller=2.4,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0), ('idle', 0.3, 0.0, None, 180)],
+        props=[('crate', 0.45, 0.0), ('sacks', 0.68, 0.0), ('coil', 0.8, 0.0)]),
+    'kaulua': dict(  # the Hawaiian wa'a kaulua: a double canoe of two equal hulls under a platform (pola), the chiefs'
+                     # voyaging and war canoe, with a crab-claw sail
+        L=18.0, B=2.0, D=0.85, FB=1.05, bulwark=0.22, bow_rise=0.55, stern_rise=0.45, stern_w=0.14, tmax=0.5,
+        hulls=dict(offs=[3.4], scale=1.0, beams=5, platform=0.45), aft=[], fore=[], oars=dict(n=6, t0=0.22, t1=0.75),
+        band=(0.18, 0.14, 0.12), upper=(0.40, 0.28, 0.18), sail_cross='pandanus',
+        masts=[dict(name='Main', kind='lateen', crab=True, ang=1.15, t=0.5, h=10.0, r0=0.16, rake=0.15, yard=14.0)],
+        guns=dict(), steering='sweep', tiller=2.2,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.56, 0.0, None, 0)],
+        props=[('crate', 0.45, 0.0), ('coil', 0.75, 0.0)]),
+    'proa': dict(  # the Micronesian flying proa (Chamorro sakman): a narrow hull asymmetric across, one outrigger always
+                   # to windward, a crab-claw sail swung end for end to go about -- the fastest sail in the world in 1521
+        L=12.0, B=1.3, D=0.7, FB=0.85, bulwark=0.2, bow_rise=0.45, stern_rise=0.45, stern_w=0.12, tmax=0.5,
+        outrigger=dict(off=3.0, n=2, sides=(1,)), aft=[], fore=[], oars=dict(n=2, t0=0.35, t1=0.65),
+        band=(0.55, 0.12, 0.08), upper=(0.50, 0.36, 0.22), sail_cross='pandanus',
+        masts=[dict(name='Main', kind='lateen', crab=True, ang=1.18, t=0.5, h=7.5, r0=0.12, rake=0.1, yard=11.0)],
+        guns=dict(), steering='sweep', tiller=1.6,
+        crew=[('lookout', 0.86, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0)],
+        props=[('coil', 0.4, 0.0)]),
+    'lakatoi': dict(  # the Motu lakatoi of the hiri: dugout hulls lashed side by side under a wide deck, two crab-claw
+                      # sails, laden with clay pots going west and sago coming home
+        L=15.0, B=1.6, D=0.8, FB=0.95, bulwark=0.15, bow_rise=0.3, stern_rise=0.3, stern_w=0.18, tmax=0.5,
+        hulls=dict(offs=[-2.0, 2.0, 4.0], scale=1.0, beams=5, platform=0.6), aft=[], fore=[],
+        band=(0.32, 0.22, 0.14), upper=(0.52, 0.38, 0.24), sail_cross='pandanus',
+        masts=[dict(name='Main', kind='lateen', crab=True, ang=1.15, t=0.36, h=8.5, r0=0.15, rake=0.08, yard=11.0),
+               dict(name='Fore', kind='lateen', crab=True, ang=1.15, t=0.72, h=8.0, r0=0.14, rake=0.08, yard=10.0)],
+        guns=dict(), steering='sweep', tiller=2.0,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('haul', 0.55, 0.0, None, 0)],
+        props=[('barrel', 0.5, 0.0), ('barrel', 0.6, 0.0), ('sacks', 0.25, 0.0)]),
+    'wakataua': dict(  # the Maori waka taua: a long war canoe hollowed from one great totara, its carved prow and tall
+                       # sternpost, painted with red ochre, driven by paddlers; a small sail for a fair wind
+        L=22.0, B=1.9, D=0.6, FB=0.85, bulwark=0.25, bow_rise=0.7, stern_rise=0.9, stern_w=0.14, tmax=0.5, stem_posts=2.2,
+        aft=[], fore=[], oars=dict(n=14, t0=0.14, t1=0.86), band=(0.55, 0.12, 0.08), upper=(0.50, 0.16, 0.10),
+        paint=(0.58, 0.14, 0.09), sail_cross='pandanus',
+        masts=[dict(name='Main', kind='lateen', crab=True, ang=1.2, t=0.62, h=6.5, r0=0.11, rake=0.08, yard=9.0)],
+        guns=dict(), steering='sweep', tiller=2.0,
+        crew=[('lookout', 0.92, 0.0, None, 0), ('haul', 0.6, 0.0, None, 0)],
+        props=[('coil', 0.45, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 
@@ -651,6 +700,12 @@ class Hull:
 # ============================================================================ textures
 def lateen_tex(name, corners, cross=True, style='christ'):
     S = 1024; yy, xx = np.mgrid[0:S, 0:S] / S
+    if style == 'pandanus':          # Stage 1.50: the Pacific's sails of plaited pandanus leaf, sewn in strips
+        a = np.ones((S, S, 3)) * np.array([0.80, 0.69, 0.47]); hgt = np.zeros((S, S))
+        weave = periodic_noise(S, 128, 17, 2); a *= (0.9 + 0.14 * weave)[..., None]
+        diag = (((xx + yy) * 110) % 1 < 0.5) ^ (((xx - yy) * 110) % 1 < 0.5); a *= (0.95 + 0.07 * diag)[..., None]; hgt += diag * 0.15
+        strip = (np.abs(((xx * 9) % 1) - 0.5) > 0.47).astype(float); a *= (1 - 0.22 * strip)[..., None]; hgt += strip * 0.7
+        return save_png(name, a), save_png(name + '_n', normal_from_height(hgt * 0.4 + weave * 0.05, 2.0), colorspace='Non-Color')
     a = np.ones((S, S, 3)) * np.array([0.93, 0.89, 0.80]); hgt = np.zeros((S, S))
     weave = periodic_noise(S, 64, 3, 2); a *= (0.97 + 0.05 * weave)[..., None]
     seam = (np.abs(((xx * 26) % 1) - 0.5) > 0.47).astype(float)
@@ -726,7 +781,7 @@ def square_tex(name, cross=True, bonnet=True, style='christ', cloth='linen'):
 def _cross(a, cx, cy, A, weave, seam, style='christ'):
     S = a.shape[0]; yy, xx = np.mgrid[0:S, 0:S]
     X, Y = xx - cx, yy - cy; n, W = A * 0.19, A * 0.56
-    if style == 'none':
+    if style in ('none', 'pandanus'):
         return
     if style == 'stripes':
         # broad vertical stripes, red and white, right across the sail (cogs and Norse ships)
@@ -802,6 +857,32 @@ def build(key, sp):
     f0 = hb.f[NJ * (NS // 2) + NJ // 2]; nrm = (hb.v[f0[1]] - hb.v[f0[0]]).cross(hb.v[f0[2]] - hb.v[f0[0]])
     if nrm.x < 0:
         hb.f = [list(reversed(f)) for f in hb.f]; hb.uv = [list(reversed(u)) for u in hb.uv]
+
+    # ---- Stage 1.50: more hulls -- the Pacific's double canoes (Tonga's kalia with its smaller second hull, Hawaii's
+    # wa'a kaulua) and the Motu lakatoi of several hulls lashed together: copies of the shell beside the main one, each
+    # decked over, joined by cross-beams and a platform
+    if sp.get('hulls'):
+        hl = sp['hulls']; sc = hl.get('scale', 1.0)
+        nf0 = len(hb.f); src_f = [list(f) for f in hb.f[:nf0]]; src_uv = [list(u) for u in hb.uv[:nf0]]; src_m = list(hb.mat[:nf0])
+        for xo in hl['offs']:
+            vmap = {}
+            for fi in range(nf0):
+                nf = []
+                for vi in src_f[fi]:
+                    if vi not in vmap:
+                        v = hb.v[vi]; hb.v.append(Vector((xo + v.x * sc, v.y * sc, v.z))); vmap[vi] = len(hb.v) - 1
+                    nf.append(vmap[vi])
+                hb.face(nf, src_uv[fi], src_m[fi])
+            rows = []
+            for k in range(25):
+                t = 0.06 + 0.88 * k / 24; w = max(0.05, H.deck_half(t) * sc); z = H.main_deck(t) + 0.02
+                rows.append([(xo - w, H.y(t) * sc, z), (xo + w, H.y(t) * sc, z)])
+            hb.grid(rows, DECK)
+            for k in range(hl.get('beams', 5)):
+                t = 0.25 + 0.5 * k / max(1, hl.get('beams', 5) - 1); y = H.y(t); z = H.sheer(t) + 0.12
+                hb.cyl((0.0, y, z), (xo, y * sc, z), 0.09, 0.09, SPAR, 6)
+        x0, x1 = min(hl['offs'] + [0.0]), max(hl['offs'] + [0.0]); zp = H.sheer(0.5) + 0.22
+        hb.box(((x0 + x1) / 2, H.y(0.5), zp), (x1 - x0 - 0.4, hl.get('platform', 0.4) * L, 0.1), DECK, uv_scale=1.5)
 
     # ---- Stage 1.49: tall stem posts (the Nordland boats' 'stavn'), rising well above the gunwale at both ends
     if sp.get('stem_posts'):
@@ -1081,7 +1162,7 @@ def build(key, sp):
 
     if sp.get('outrigger'):                                           # (Stage 1.43) booms, floats and the paddlers' galleries
         og = sp['outrigger']; off = og['off']; nb = og.get('n', 3); zb = H.main_deck(0.5) + 0.35
-        for sd in (1, -1):
+        for sd in og.get('sides', (1, -1)):          # (Stage 1.50: the Micronesian proa carries one, on the windward side)
             xf = sd * (B / 2 + off)
             pr.cyl((xf, H.y(0.14), 0.12), (xf, H.y(0.22), 0.06), 0.05, 0.2, DARK, 10)
             pr.cyl((xf, H.y(0.22), 0.06), (xf, H.y(0.78), 0.06), 0.2, 0.2, DARK, 10)
@@ -1163,7 +1244,7 @@ def build(key, sp):
         behind = min([y - yy for yy in others if yy < y], default=None)
 
         if md['kind'] == 'lateen':
-            ang = 0.95; cosA = math.cos(ang)
+            ang = md.get('ang', 0.95); cosA = math.cos(ang)
             attach = Vector((0, y + h * 0.8 * math.sin(rake), foot + h * 0.8 * math.cos(rake)))
             Ly = md['yard']
             reach_f = (ahead - 1.4) if ahead is not None else (bow_y + 0.8 - attach.y)
@@ -1183,6 +1264,8 @@ def build(key, sp):
                 r = abs(py - attach.y) + 0.5
                 req = max_deck(H.t_of(attach.y - r), H.t_of(attach.y + r)) + 2.0
                 cz = max(cz, (req - Tp.z * (1 - f)) / f)
+            if md.get('crab'):                         # the claw's lower spar rises well aft: the V opens wide
+                cy = attach.y - min(Ly * 0.42, reach_a - 0.4); cz = max(cz, Tp.z + Ly * 0.3)
             clew = Vector((0, cy, cz))
             qt = H.t_of(min(cy - 1.5, attach.y - 1.0))
             sheets = [rail_pt(qt, sx) for sx in (-1, 1)]
@@ -1190,7 +1273,8 @@ def build(key, sp):
             cross = md['name'] == first_lateen or md['name'] == 'Main'
             nm = md['name']
             yo, so = rg.lateen(nm, attach, top, ang, yf, ya, r0, tack, clew, sheets, vangs,
-                               lambda corners, nm=nm, cross=cross: lateen_tex('sail_' + nm.lower(), corners, cross=cross, style=XSTYLE))
+                               lambda corners, nm=nm, cross=cross: lateen_tex('sail_' + nm.lower(), corners, cross=cross, style=XSTYLE),
+                               crab=md.get('crab', False))
             peak_local = Vector((0.1, -ya + 0.35, 0.2))
             stf = MB(); stf.cyl(tuple(peak_local), tuple(peak_local + Vector((0, 0, 1.4))), 0.03, 0.03, SPAR, 5)
             stf.build('FlagStaff_' + nm, M, yo)

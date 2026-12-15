@@ -110,6 +110,12 @@ const SCENARIOS := [
 	# Stage 1.49
 	["oslo", "Oslo", "oslo", "hulk", "The kingdom of Norway, under Akershus. A hulk."],
 	["vagan", "Vågan", "vagan", "femboring", "The Lofoten cod fishery. A fembøring."],
+	# Stage 1.50: Oceania
+	["lapaha", "Lapaha", "lapaha", "tongiaki", "The Tu'i Tonga's seat on Tongatapu. A tongiaki double canoe."],
+	["waipio", "Waipi'o", "waipio", "kaulua", "'Umi's royal valley on Hawai'i. A wa'a kaulua."],
+	["tamaki", "Tamaki", "tamaki", "wakataua", "The pa of the Tamaki isthmus, Aotearoa. A waka taua."],
+	["hagatna", "Hagatna", "hagatna", "proa", "The Chamorros of Guam. A flying proa."],
+	["hanuabada", "Hanuabada", "hanuabada", "lakatoi", "The Motu and the hiri. A lakatoi."],
 ]
 
 

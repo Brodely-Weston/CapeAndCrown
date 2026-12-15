@@ -500,5 +500,54 @@
   "icon": "🧈",
   "kind": "specialty",
   "blurb": "Salted butter in casks from Swedish and Finnish farms: with iron and copper, Stockholm's great export to Lübeck and Danzig."
+ },
+ "tapa": {
+  "name": "Tapa & Fine Mats",
+  "base": 70,
+  "icon": "🟫",
+  "kind": "specialty",
+  "blurb": "Bark cloth beaten from the paper mulberry and painted, and the finely plaited mats of Samoa and Tonga: the wealth that changes hands at every Polynesian wedding and funeral."
+ },
+ "feathers": {
+  "name": "Red Feathers",
+  "base": 180,
+  "icon": "🪶",
+  "kind": "specialty",
+  "blurb": "The scarlet feathers of Fiji's parrots and Hawai'i's honeycreepers, and Papua's birds of paradise: the colour of the gods and of chiefs' cloaks."
+ },
+ "pounamu": {
+  "name": "Pounamu",
+  "base": 220,
+  "icon": "🟩",
+  "kind": "specialty",
+  "blurb": "Greenstone from the rivers of the South Island's west coast: the Maori's hardest adzes and their treasured heirlooms."
+ },
+ "sago": {
+  "name": "Sago",
+  "base": 25,
+  "icon": "🍚",
+  "kind": "specialty",
+  "blurb": "Sago starch from the palm swamps of the Gulf of Papua, packed in leaf bundles: the food the Motu sail west for."
+ },
+ "pots": {
+  "name": "Clay Pots",
+  "base": 40,
+  "icon": "🏺",
+  "kind": "specialty",
+  "blurb": "The Motu women's uro cooking pots and Fiji's pottery, carried by the canoe-load to islands with no clay of their own."
+ },
+ "kava": {
+  "name": "Kava",
+  "base": 90,
+  "icon": "🌿",
+  "kind": "specialty",
+  "blurb": "The root of the pepper plant, pounded and drunk at every chiefly ceremony from Fiji and Tonga to Pohnpei's sakau."
+ },
+ "tortoiseshell": {
+  "name": "Tortoiseshell",
+  "base": 160,
+  "icon": "🐢",
+  "kind": "specialty",
+  "blurb": "Hawksbill turtle shell of the Marianas and the islands, for combs and ornaments -- and in China and Japan for the finest inlay."
  }
 }

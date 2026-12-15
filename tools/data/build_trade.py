@@ -105,6 +105,14 @@ GOODS = {
     "caviar": ("Caviar", 150, "🫧", "specialty", "Salted sturgeon roe of the Don and the Sea of Azov, sold at Tana since the Venetians' day."),
     # --- Sweden and Finland (Stage 1.48)
     "butter": ("Butter", 60, "🧈", "specialty", "Salted butter in casks from Swedish and Finnish farms: with iron and copper, Stockholm's great export to Lübeck and Danzig."),
+    # --- Oceania (Stage 1.50): the island peoples' valuables and their exchange voyages
+    "tapa": ("Tapa & Fine Mats", 70, "🟫", "specialty", "Bark cloth beaten from the paper mulberry and painted, and the finely plaited mats of Samoa and Tonga: the wealth that changes hands at every Polynesian wedding and funeral."),
+    "feathers": ("Red Feathers", 180, "🪶", "specialty", "The scarlet feathers of Fiji's parrots and Hawai'i's honeycreepers, and Papua's birds of paradise: the colour of the gods and of chiefs' cloaks."),
+    "pounamu": ("Pounamu", 220, "🟩", "specialty", "Greenstone from the rivers of the South Island's west coast: the Maori's hardest adzes and their treasured heirlooms."),
+    "sago": ("Sago", 25, "🍚", "specialty", "Sago starch from the palm swamps of the Gulf of Papua, packed in leaf bundles: the food the Motu sail west for."),
+    "pots": ("Clay Pots", 40, "🏺", "specialty", "The Motu women's uro cooking pots and Fiji's pottery, carried by the canoe-load to islands with no clay of their own."),
+    "kava": ("Kava", 90, "🌿", "specialty", "The root of the pepper plant, pounded and drunk at every chiefly ceremony from Fiji and Tonga to Pohnpei's sakau."),
+    "tortoiseshell": ("Tortoiseshell", 160, "🐢", "specialty", "Hawksbill turtle shell of the Marianas and the islands, for combs and ornaments -- and in China and Japan for the finest inlay."),
 }
 
 M = ("wine", "beer")   # Muslim ports' markets don't deal in these
@@ -495,7 +503,7 @@ PORTS = {
         "The southern capital: silk and porcelain; the court wanted pepper, dyewood and horses."),
     "guangzhou": (["silk", "porcelain"], {"pepper": 1.5, "spices": 1.4, "sappanwood": 1.4, "aloeswood": 1.35, "ivory": 1.3, "camphor": 1.25}, [],
         "Where the South Seas' goods came in: pepper, spices, dyewoods; silk and porcelain went out."),
-    "quanzhou": (["porcelain", "sugar"], {"pepper": 1.4, "spices": 1.35, "sappanwood": 1.3, "pearls": 1.25}, [], "Fujian's porcelain and sugar."),
+    "quanzhou": (["porcelain", "sugar"], {"tortoiseshell": 1.3, "pepper": 1.4, "spices": 1.35, "sappanwood": 1.3, "pearls": 1.25}, [], "Fujian's porcelain and sugar."),
     "yuegang": (["porcelain", "silk"], {"silver": 1.5, "pepper": 1.35, "sappanwood": 1.3, "gold": 1.3}, [], "The smugglers' wares, for silver."),
     "fuzhou": (["silk", "timber"], {"sulfur": 1.4, "horses": 1.3, "pepper": 1.3, "sappanwood": 1.3, "lacquerware": 1.25}, [], "The Ryukyu trade: silk out, sulphur and horses in."),
     "ningbo": (["silk", "porcelain"], {"swords": 1.45, "sulfur": 1.35, "copper": 1.35, "lacquerware": 1.3}, [], "The Japan trade: swords, sulphur and copper for silk."),
@@ -514,7 +522,7 @@ PORTS = {
     "kyoto": (["swords", "lacquerware"], {"silk": 1.5, "porcelain": 1.4, "cotton": 1.35, "ginseng": 1.3, "sappanwood": 1.25}, [],
         "Swords and lacquer; the court and the temples wanted Chinese silk and porcelain."),
     "obama": (["fish", "timber"], {"rice": 1.3, "silk": 1.25, "cotton": 1.3}, [], "Fish and timber of Wakasa."),
-    "sakai": (["swords", "lacquerware"], {"silk": 1.45, "porcelain": 1.35, "cotton": 1.35, "pepper": 1.3, "sappanwood": 1.3}, [],
+    "sakai": (["swords", "lacquerware"], {"tortoiseshell": 1.35, "silk": 1.45, "porcelain": 1.35, "cotton": 1.35, "pepper": 1.3, "sappanwood": 1.3}, [],
         "The merchants' city: swords and lacquer out, silk and cloth in."),
     "hyogo": (["copper", "rice"], {"silk": 1.35, "cotton": 1.3, "porcelain": 1.25}, [], "Copper and rice."),
     "akamagaseki": (["copper", "sulfur"], {"silk": 1.45, "porcelain": 1.35, "cotton": 1.35, "ginseng": 1.25}, [],
@@ -527,7 +535,7 @@ PORTS = {
         "Tsushima grows little rice: it lives by carrying Japanese copper to Korea and Korean cloth home."),
     "hirado": (["swords", "fish"], {"silk": 1.4, "porcelain": 1.3, "pepper": 1.3, "cotton": 1.3}, [], "Swords and fish."),
     "odawara": (["lacquerware", "timber"], {"silk": 1.4, "cotton": 1.35, "porcelain": 1.3}, [], "Odawara lacquer and Sagami timber."),
-    "naha": (["sulfur", "porcelain"], {"pepper": 1.4, "sappanwood": 1.4, "swords": 1.3, "silk": 1.3, "ivory": 1.25, "spices": 1.3}, [],
+    "naha": (["sulfur", "porcelain"], {"tortoiseshell": 1.3, "pepper": 1.4, "sappanwood": 1.4, "swords": 1.3, "silk": 1.3, "ivory": 1.25, "spices": 1.3}, [],
         "Ryukyu's sulphur, and the Chinese wares it carried south; pepper and sappanwood it carried north."),
     # ---- the archipelago: Java, Sunda, Palembang, Bali, Brunei, the Philippines and the Spice Islands (Stage 1.43)
     "kalapa": (["pepper", "rice"], {"calico": 1.5, "porcelain": 1.3, "iron": 1.3, "silk": 1.3, "spices": 1.25, "salt": 1.2}, [],
@@ -685,6 +693,31 @@ PORTS = {
         "Herring, when the shoals come to Bohuslän; salt for them above all."),
     "vagan": (["stockfish", "fish"], {"wheat": 1.6, "salt": 1.4, "beer": 1.35, "iron": 1.3, "cloth": 1.25}, [],
         "Lofoten's cod, dried on the racks; grain and everything else came north from Bergen."),
+    # ---------------------------------------------------------------- Oceania (Stage 1.50): gift exchange and tribute
+    # voyages rather than markets, but the same goods went the same ways
+    "lapaha": (["tapa"], {"feathers": 1.6, "pots": 1.35, "kava": 1.25, "pearls": 1.3, "tortoiseshell": 1.3, "timber": 1.3}, [],
+        "Tribute of fine mats and tapa; red feathers, pots and canoe timber came from Fiji."),
+    "vavau": (["tapa", "kava"], {"feathers": 1.45, "timber": 1.3}, [], "Tapa and kava."),
+    "verata": (["pots", "feathers"], {"tapa": 1.4, "pearls": 1.35, "ivory": 1.4}, [],
+        "Pots and red parrot feathers; whale teeth and Tongan tapa were the treasures in return."),
+    "lakeba": (["feathers", "timber", "kava"], {"tapa": 1.35, "pots": 1.3}, [], "Vesi timber for Tongan canoes, feathers and kava."),
+    "leulumoega": (["tapa"], {"feathers": 1.55, "pots": 1.3, "kava": 1.3, "pearls": 1.25}, [], "Samoa's fine mats, the 'ie toga."),
+    "safotulafai": (["tapa", "fish"], {"feathers": 1.4, "kava": 1.25}, [], "Fine mats and fish."),
+    "opoa": (["pearls"], {"feathers": 1.65, "tapa": 1.3, "pots": 1.25}, [], "Pearl shell of the lagoons; red feathers for 'Oro's cult."),
+    "papara": (["pearls", "fish"], {"feathers": 1.5, "tapa": 1.25}, [], "Pearl shell and fish."),
+    "waipio": (["feathers"], {"pearls": 1.4, "ivory": 1.55, "tortoiseshell": 1.3, "fish": 1.2}, [],
+        "Red and yellow feathers for the chiefs' cloaks; whale ivory for the lei niho palaoa."),
+    "kailua": (["tapa", "fish", "salt"], {"feathers": 1.35, "timber": 1.25}, [], "Kapa, fishpond fish and salt."),
+    "lahaina": (["tapa"], {"feathers": 1.5, "ivory": 1.45, "pearls": 1.35}, [], "Kapa and the lee shore's harvests."),
+    "waikiki": (["tapa", "fish"], {"feathers": 1.5, "ivory": 1.45, "pearls": 1.35}, [], "Kapa and fish from O'ahu's ponds."),
+    "tamaki": (["hemp"], {"pounamu": 1.6, "ivory": 1.4, "tapa": 1.35}, [], "Harakeke flax and its cloaks; greenstone from the south."),
+    "turanganui": (["hemp", "fish"], {"pounamu": 1.5, "timber": 1.2}, [], "Flax and fish."),
+    "arahura": (["pounamu"], {"hemp": 1.35, "fish": 1.3}, [], "Greenstone, carried north over the passes and by canoe."),
+    "nan_madol": (["kava"], {"pearls": 1.4, "feathers": 1.4, "tortoiseshell": 1.3, "fish": 1.25}, [], "Sakau, the Saudeleur's tribute."),
+    "leluh": (["kava"], {"pearls": 1.35, "feathers": 1.35, "tapa": 1.3}, [], "Seka and breadfruit, tribute to the paramount."),
+    "hagatna": (["tortoiseshell", "rice"], {"pearls": 1.35, "pots": 1.3, "tapa": 1.3}, [], "Turtle shell and rice -- the only rice in Remote Oceania."),
+    "hanuabada": (["pots"], {"sago": 1.6, "feathers": 1.4, "pearls": 1.35}, [], "Uro pots for the hiri; sago, plumes and shell valuables in return."),
+    "orokolo": (["sago", "feathers"], {"pots": 1.55, "pearls": 1.3}, [], "Sago and bird-of-paradise plumes."),
 }
 
 
