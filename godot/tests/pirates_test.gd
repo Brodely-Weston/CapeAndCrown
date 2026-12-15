@@ -151,7 +151,8 @@ func _initialize() -> void:
 				for s in f.ships:
 					if s.state != "sinking" and W.height_at(s.pos.x, s.pos.y) > -0.5:
 						over_land += 1
-						var lk := "%s %s %s" % [f.role, s.type, f.get("mode", f.state)]
+						var lk := "%s %s %s%s" % [f.role, s.type, f.get("mode", f.state), " (abstract)" if f.get("abstract", false) else ""]
+						if OS.has_environment("TW_DIAG"): lk += " %d seg %d/%d @%d,%d from %s" % [f.id, f.seg, (f.path as PackedVector2Array).size(), int(s.pos.x), int(s.pos.y), f.from]
 						land_by[lk] = land_by.get(lk, 0) + 1
 	var ms := Time.get_ticks_msec() - t0
 	var now := {}

@@ -547,6 +547,15 @@ const ADRIFT_GIVEUP := 90.0
 var player_engaged := 0.0           # seconds the player's ships still count as in action (a corsair hunting them)
 const LOD_DIST := 3500.0           # fleets further than this from the player are simulated coarsely...
 const LOD_STEP := 0.25             # ...a step every quarter second (the tests run at half-second steps anyway)
+## Stage 1.54: fleets well beyond the ships' view distance are held "abstract" -- one position moving along the
+## route at the fleet's pace, the consorts set on station behind it, with no steering, look-out or collisions.
+## They come back to the full simulation this far past the view distance, long before they could be seen.
+const ABSTRACT_MARGIN := 1600.0
+const ABSTRACT_HYST := 800.0      # ...and are let go again only this much further out
+const ABSTRACT_STEP := 1.0        # seconds between an abstract fleet's steps
+const ABSTRACT_CLEAR := 1500.0    # a fleet setting out is held abstract only once it is this far from where it weighed
+var abstract_far := true          # the full-simulation tests turn it off
+var abstract_log := {"held": 0, "woken": 0, "arrived": 0}
 
 var fleets: Array = []
 var player_trail: Array = []       # where the player's ship has been, newest first (Stage 1.31: escorts follow it)
@@ -597,6 +606,11 @@ func _ready() -> void:
 			f.seg = k
 			var lead: Vector2 = path[k - 1].lerp(path[k], _rng.randf())
 			_place_line(f, lead, _heading_to(lead, path[k]))
+	# Stage 1.54: every kind's port pairs up front (built on a kind's first departure they stalled a frame)
+	var tp := Time.get_ticks_msec()
+	for k in KINDS:
+		_kind_pairs_from(KINDS[k], "")
+	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants pairs %d ms" % (Time.get_ticks_msec() - tp))
 	_find_lairs()
 	for i in PIRATE_COUNT:
 		var pf := _new_pirate_fleet()
@@ -849,7 +863,7 @@ func _process(delta: float) -> void:
 
 func _step(delta: float) -> void:
 	_clock += delta
-	_refresh_prices(4)
+	_refresh_prices(delta)
 	# Stage 1.31: the flagship's wake, for the player's own ships to follow in line astern
 	if player and is_instance_valid(player) and not player.docked:
 		var pp := Vector2(player.position.x, player.position.z)
@@ -860,8 +874,24 @@ func _step(delta: float) -> void:
 	# Stage 1.22: fleets far from the player (beyond anything drawn) are stepped a few times a second with the
 	# time gathered since, not every frame — the sea is big now and most of it is out of sight
 	var focus := _focus()
+	var wake := Settings.view("ships") + ABSTRACT_MARGIN
 	for f in fleets:
-		var far := lead_pos(f).distance_squared_to(focus) > LOD_DIST * LOD_DIST
+		var d2 := lead_pos(f).distance_squared_to(focus)
+		var was: bool = f.get("abstract", false)
+		var lim := wake if was else wake + ABSTRACT_HYST
+		var held := abstract_far and d2 > lim * lim and _can_abstract(f)
+		if held != was:
+			if held: _to_abstract(f)
+			else: _to_full(f)
+		if held:
+			f.lod_acc = float(f.get("lod_acc", _rng.randf() * ABSTRACT_STEP)) + delta
+			if float(f.lod_acc) < ABSTRACT_STEP:
+				f.dt = 0.0
+				continue
+			f.dt = minf(float(f.lod_acc), 3.0)
+			f.lod_acc = 0.0
+			continue
+		var far := d2 > LOD_DIST * LOD_DIST
 		if far:
 			f.lod_acc = float(f.get("lod_acc", _rng.randf() * LOD_STEP)) + delta
 			if float(f.lod_acc) < LOD_STEP:
@@ -900,6 +930,8 @@ func _step(delta: float) -> void:
 				var tf := fleet_by_id(int(f.target))
 				if not tf.is_empty():
 					tf.engaged = ENGAGED_HOLD
+		if f.get("abstract", false):
+			_abstract_step(f, fdt)
 	player_engaged = maxf(0.0, player_engaged - delta)
 	_tick_backup(delta)
 	for f in fleets.duplicate():
@@ -909,6 +941,8 @@ func _step(delta: float) -> void:
 	var buckets := {}
 	var all: Array = []
 	for f in fleets:
+		if f.get("abstract", false):
+			continue
 		for i in (f.ships as Array).size():
 			var s: Dictionary = f.ships[i]
 			var key := Vector2i(int(floor(s.pos.x / 150.0)), int(floor(s.pos.y / 150.0)))
@@ -961,6 +995,161 @@ func _step(delta: float) -> void:
 	for key in _contact.keys():
 		_contact[key] -= delta
 		if _contact[key] <= 0.0: _contact.erase(key)
+
+
+## Stage 1.54: may this fleet be held abstract? Not the player's own ships, nor anything in a chase or a fight,
+## nor a fleet with a ship sinking or lashed alongside another.
+func _can_abstract(f: Dictionary) -> bool:
+	if f.role == "escort" or float(f.get("engaged", 0.0)) > 0.0:
+		return false
+	if (f.role == "pirate" or f.role == "patrol") and (f.mode == "hunt" or f.mode == "fight" or f.mode == "flee"):
+		return false
+	# working out of the roads (a narrow inlet, round a headland) wants the full simulation's steering
+	if f.state == "sail" and f.role == "trade" and (f.path as PackedVector2Array).size() > 0 and lead_pos(f).distance_to(f.path[0]) < ABSTRACT_CLEAR:
+		return false
+	for s in f.ships:
+		if s.state == "sinking" or s.get("held", false):
+			return false
+	return true
+
+
+func _to_abstract(f: Dictionary) -> void:
+	f.abstract = true
+	abstract_log.held += 1
+	if f.state == "port":
+		_snap_anchors(f)
+
+
+## Back to the full simulation: the ships keep their places and courses, with a fresh look-out.
+func _to_full(f: Dictionary) -> void:
+	f.abstract = false
+	f.lod_acc = 0.0
+	abstract_log.woken += 1
+	f.blocked = 0.0
+	f.stuck = 0.0
+	f.abs_seg = -1
+	f.abs_leg_end = -1
+	# a hull that came to rest on the shore (the track behind a flagship cutting a point) is put back afloat: the
+	# flagship in the nearest open water, the rest on station behind her
+	var lead: Dictionary = f.ships[0]
+	if f.state == "sail" and World.height_at(lead.pos.x, lead.pos.y) > -1.4:
+		lead.pos = _cell_pos(_nearest_open(_cell_of(lead.pos)).x, _nearest_open(_cell_of(lead.pos)).y)
+		f.trail = [lead.pos]
+		abstract_log.refloated = int(abstract_log.get("refloated", 0)) + 1
+	for i in range(1, (f.ships as Array).size()):
+		var s: Dictionary = f.ships[i]
+		if f.state == "sail" and s.state == "sail" and World.height_at(s.pos.x, s.pos.y) > -1.4:
+			var slot := _slot(f, i)
+			s.pos = slot[0] if World.height_at(slot[0].x, slot[0].y) < -1.4 else lead.pos - Vector2(-sin(lead.heading), -cos(lead.heading)) * (float(lead.L) + 16.0) * i
+			s.heading = lead.heading
+			abstract_log.refloated = int(abstract_log.get("refloated", 0)) + 1
+	for s in f.ships:
+		s.avoid_t = 0.0
+		s.steer = s.heading
+		s.throttle = 1.0
+		s.blocker = ""
+		s.clear_ahead = INF
+		s.stall = 0.0
+
+
+func _snap_anchors(f: Dictionary) -> void:
+	for s in f.ships:
+		if s.state == "sinking" or not s.has("anchor"): continue
+		s.pos = s.anchor
+		s.heading = s.get("anchor_heading", s.heading)
+		s.speed = 0.0
+		s.state = "anchor"
+
+
+## One step of an abstract fleet: the flagship runs along her route at her own pace (the wind on her course, her
+## hull and crew, as in _drive), the rest take station behind her on her track; in port they lie at anchor.
+func _abstract_step(f: Dictionary, dt: float) -> void:
+	if f.state == "port":
+		_snap_anchors(f)
+		return
+	if f.role == "patrol":
+		return                        # a patrol far off keeps its station (no fresh legs to plan round the roads)
+	var ships: Array = f.ships
+	var lead: Dictionary = ships[0]
+	for s in ships:
+		if s.state == "anchor": s.state = "sail"
+	var fighter: bool = f.role == "pirate" or f.role == "patrol"
+	var start: Vector2 = lead.pos
+	var pos := start
+	var v := _vmax(lead, World.wind_at(pos.x, pos.y), float(lead.heading)) * 0.92
+	var go := v * dt
+	var path: PackedVector2Array = f.path
+	var sig := [path.size(), path[0] if path.size() > 0 else Vector2.ZERO, path[-1] if path.size() > 0 else Vector2.ZERO]
+	if f.get("abs_sig", []) != sig:              # a fresh route (a departure, a patrol's next leg): look at it all
+		f.abs_seg = -1
+		f.abs_leg_end = -1
+	while go > 0.0:
+		# a leg the full simulation would steer along (out of the roads past a headland, say) is sailed here as a
+		# straight line: where that line crosses land, a short sea route takes its place
+		if f.seg < path.size() and int(f.get("abs_seg", -1)) != int(f.seg):
+			f.abs_seg = f.seg
+			if int(f.seg) > int(f.get("abs_leg_end", -1)) and pos.distance_to(path[f.seg]) > 20.0 and not _clear_line(pos, path[f.seg]):
+				var leg := _leg(pos, path[f.seg], 0.0)
+				if leg.size() < 2:
+					abstract_log.leg_fail = int(abstract_log.get("leg_fail", 0)) + 1
+					if OS.has_environment("TW_DIAG"): print("LEGFAIL %s %s seg %d/%d from %s to %s open %s %s" % [f.kind, f.from, f.seg, path.size(), pos, path[f.seg], _nearest_open(_cell_of(pos)), _nearest_open(_cell_of(path[f.seg]))])
+				else:
+					abstract_log.legs = int(abstract_log.get("legs", 0)) + 1
+				if leg.size() >= 2:
+					f.abs_leg_end = leg.size() - 1       # (the points of the new leg are not looked at again)
+					for k in range(f.seg + 1, path.size()):
+						leg.append(path[k])
+					path = leg
+					f.path = leg
+					f.seg = 1
+					f.abs_seg = 1
+		if f.seg >= path.size():
+			lead.pos = pos
+			if fighter:
+				_patrol(f)
+			else:
+				abstract_log.arrived += 1
+				_enter_port(f)
+				_snap_anchors(f)
+			return
+		var goal := path[f.seg]
+		if not fighter and f.seg == path.size() - 1 and pos.distance_to(goal) < ENTER_PORT:
+			lead.pos = pos
+			abstract_log.arrived += 1
+			_enter_port(f)
+			_snap_anchors(f)
+			return
+		var d := pos.distance_to(goal)
+		if d <= go:
+			pos = goal
+			go -= d
+			f.seg += 1
+		else:
+			pos = pos.move_toward(goal, go)
+			go = 0.0
+		# never left standing on land (where the routing grid has no water off a port in a narrow inlet): carried on
+		# along the route to the water beyond, at most a couple of kilometres
+		if go <= 0.0 and World.height_at(pos.x, pos.y) > -1.0 and float(f.get("abs_skip", 0.0)) < 2000.0:
+			go = 40.0
+			f.abs_skip = float(f.get("abs_skip", 0.0)) + 40.0
+		elif go <= 0.0:
+			f.abs_skip = 0.0
+	f.abs_sig = [path.size(), path[0] if path.size() > 0 else Vector2.ZERO, path[-1] if path.size() > 0 else Vector2.ZERO]
+	if pos.distance_to(start) > 0.5:
+		lead.heading = _heading_to(start, pos)
+	lead.pos = pos
+	lead.speed = v
+	var trail: Array = f.trail
+	if World.height_at(pos.x, pos.y) < -1.0 or trail.is_empty():
+		trail.push_front(pos)
+	if trail.size() > 120:
+		trail.resize(120)
+	for i in range(1, ships.size()):
+		var s: Dictionary = ships[i]
+		var slot := _slot(f, i)
+		s.pos = slot[0]
+		s.heading = slot[1]
+		s.speed = v
 
 
 ## Where a follower should be: on the leader's track, its share of hull lengths astern (or loosely abeam when
@@ -1949,10 +2138,16 @@ func _price_row(p: Dictionary) -> void:
 
 
 var _price_rr := 0
-## A few ports' prices a frame, round and round (every port every second or so at 30 frames a second).
-func _refresh_prices(n: int) -> void:
+var _price_acc := 0.0
+const PRICE_CYCLE := 12.0          # seconds to go round every port's prices once
+## A few ports' prices at a time, round and round. Stage 1.54: by the clock, not the frame (four ports a frame
+## cost 3 ms at 60 frames a second, and the tables are only read when a fleet picks its next voyage).
+func _refresh_prices(delta: float) -> void:
 	if _buy_tab.is_empty() or World.ports.is_empty():
 		return
+	_price_acc += delta * float(World.ports.size()) / PRICE_CYCLE
+	var n := int(_price_acc)
+	_price_acc -= float(n)
 	for k in n:
 		_price_row(World.ports[_price_rr % World.ports.size()])
 		_price_rr += 1
@@ -1993,6 +2188,20 @@ func _kind_pairs(K: Dictionary) -> Array:
 	return out
 
 
+## Stage 1.54: a kind's pairs out of one port (a departure looks at these, not at every pair of the kind).
+var _pairs_from := {}
+func _kind_pairs_from(K: Dictionary, from: String) -> Array:
+	var key: String = K.name
+	if not _pairs_from.has(key):
+		var by := {}
+		for pr in _kind_pairs(K):
+			var aid: String = pr[0].id
+			if not by.has(aid): by[aid] = []
+			by[aid].append(pr)
+		_pairs_from[key] = by
+	return _pairs_from[key].get(from, [])
+
+
 func _route_candidates(K: Dictionary, from: String, cands: Array) -> void:
 	var goods: Array = K.goods
 	var key: String = K.name
@@ -2001,12 +2210,10 @@ func _route_candidates(K: Dictionary, from: String, cands: Array) -> void:
 		for g in Economy.order: t.append(1 if g in goods else 0)
 		_theme[key] = t
 	var theme: PackedByteArray = _theme[key]
-	for pr in _kind_pairs(K):
+	for pr in (_kind_pairs(K) if from == "" else _kind_pairs_from(K, from)):
 		var a: Dictionary = pr[0]
 		var b: Dictionary = pr[1]
-		if from != "":
-			if a.id != from: continue
-		elif not pr[2]:
+		if from == "" and not pr[2]:
 			continue
 		var w := 0.05
 		var ba: PackedFloat32Array = _buy_tab[a.id]
@@ -2842,6 +3049,13 @@ func _unit_from_stats(st: Dictionary, role: String, hp: float, crew := -1.0) -> 
 	return {"guns": float(st.cannons), "crew": crew if crew >= 0.0 else float(st.crew_max), "hp": hp}
 
 
+## Where the first of a fleet's ships still afloat lies (INF if none).
+func _afloat_pos(f: Dictionary) -> Vector2:
+	for s in f.ships:
+		if s.state != "sinking": return s.pos
+	return Vector2.INF
+
+
 func _units_of_fleet(f: Dictionary) -> Array:
 	var out: Array = []
 	for s in f.ships:
@@ -3209,10 +3423,9 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 	if float(f.think) > 0.0:
 		return
 	f.think = 1.0
-	var me := _units_of_fleet(f)
-	if me.is_empty():
+	var lead := _afloat_pos(f)
+	if lead == Vector2.INF:
 		return
-	var lead: Vector2 = me[0].pos
 	var home: Vector2 = f.home
 	match String(f.mode):
 		"patrol", "return":
@@ -3228,9 +3441,8 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 				# a lone barca minding its own business is left for others (the player) to deal with; patrols go
 				# for corsairs that are attacking someone, or stronger ones inside the safe zone
 				if _tier_of(o) == 0 and o.mode != "hunt" and o.mode != "fight": continue
-				var units := _units_of_fleet(o)
-				if units.is_empty(): continue
-				var op: Vector2 = units[0].pos
+				var op := _afloat_pos(o)          # Stage 1.54: just where it is (not its full fighting strength)
+				if op == Vector2.INF: continue
 				if op.distance_to(home) > WATCH_RADIUS: continue
 				var d := op.distance_to(lead)
 				if d < bd:

@@ -63,6 +63,8 @@ var ship_classes: Dictionary = {}   # adventure / cargo / combat / courier (data
 var wind_base := 0.0
 var obstacles: Array = []              # harbour structures: {c: Vector2, ax: Vector2, he: Vector2}
 var _ob_grid: Dictionary = {}          # Stage 1.29: Vector2i bucket (OB_CELL m) -> the obstacles touching it
+var obstacle_tag := ""                 # Stage 1.54: the port whose harbour is being laid (see remove_obstacles)
+var berth_hook := Callable()           # Stage 1.54: Towns.ensure_town -- a port's town is built before a berth is found there
 const OB_CELL := 120.0
 
 
@@ -379,7 +381,7 @@ func obstacle_at(x: float, z: float) -> bool:
 
 ## Register an oriented rectangle (centre, axis direction, half extents along axis / across).
 func add_obstacle(center: Vector2, axis: Vector2, half_along: float, half_across: float) -> void:
-	var o := {"c": center, "ax": axis.normalized(), "he": Vector2(half_along, half_across)}
+	var o := {"c": center, "ax": axis.normalized(), "he": Vector2(half_along, half_across), "tag": obstacle_tag}
 	obstacles.append(o)
 	var r := Vector2(half_along, half_across).length()
 	for i in range(floori((center.x - r) / OB_CELL), floori((center.x + r) / OB_CELL) + 1):
@@ -387,6 +389,18 @@ func add_obstacle(center: Vector2, axis: Vector2, half_along: float, half_across
 			var k := Vector2i(i, j)
 			if not _ob_grid.has(k): _ob_grid[k] = []
 			_ob_grid[k].append(o)
+
+
+## Take away a port's harbour obstacles (Stage 1.54: before its town is built again, which lays them afresh).
+func remove_obstacles(tag: String) -> void:
+	if tag == "":
+		return
+	obstacles = obstacles.filter(func(o): return o.tag != tag)
+	for k in _ob_grid.keys():
+		var arr: Array = _ob_grid[k]
+		for i in range(arr.size() - 1, -1, -1):
+			if arr[i].tag == tag: arr.remove_at(i)
+		if arr.is_empty(): _ob_grid.erase(k)
 
 
 ## Sample points around a hull footprint (heading convention: forward = (-sin h, -cos h)).
@@ -577,6 +591,8 @@ func port_by_id(id: String) -> Dictionary:
 ## Find a clear berth for a hull of the given size: beside the pier where there is one, else just off the quay.
 ## Returns {pos, heading}.
 func find_berth(port: Dictionary, length: float, beam: float) -> Dictionary:
+	if berth_hook.is_valid():
+		berth_hook.call(port.id)
 	var out := Vector2(port.out[0], port.out[1])
 	var side := Vector2(-out.y, out.x) * float(port.berth_side)
 	var heading := atan2(-out.x, -out.y)

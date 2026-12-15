@@ -5,6 +5,7 @@ extends SceneTree
 ## then strands a few on purpose (one far off, one a little off) and checks they come back.
 ##   godot --headless -s tests/regroup_test.gd
 func _initialize() -> void:
+	root.get_node("Merchants").abstract_far = false               # (Stage 1.54: station-keeping is the full simulation's, wherever the fleet is)
 	await process_frame
 	var M = root.get_node("Merchants")
 	var W = root.get_node("World")

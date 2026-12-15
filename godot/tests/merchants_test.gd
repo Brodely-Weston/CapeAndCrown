@@ -3,6 +3,7 @@ extends SceneTree
 ## detours, ships over land, hulls overlapping, and fleets that never got going.
 ##   godot --headless -s tests/merchants_test.gd
 func _initialize() -> void:
+	root.get_node("Merchants").abstract_far = OS.has_environment("TW_ABSTRACT")      # the full simulation everywhere, unless asked
 	await process_frame
 	var M = root.get_node("Merchants")
 	var W = root.get_node("World")

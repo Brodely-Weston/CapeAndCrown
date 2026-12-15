@@ -874,6 +874,19 @@ tools/            content generators (Blender model script, terrain builder)
     stones. Currents: the Atlantic North Equatorial, the Caribbean, the Antilles and the Florida Current. **Flags**:
     Santo Domingo flies Castile's; STAND-INS for the island peoples (a three-pointed zemi, petroglyph spirals, a duho
     seat, a conch, Kalinago body paint). Scenarios: Santo Domingo (caravel), Guaynia (canoa), Waitukubuli (piragua).
+  - **1.54 — Performance: distant fleets and towns.** Fleets further than the ships' view distance plus 1.6 km (2.4 km
+    to let one go) are held **abstract**: the flagship runs along her route at her own pace in the wind, her consorts
+    take station on her track, they put into port, lie at anchor and sail again -- with no look-out, steering or
+    collisions. A leg that would cross land as a straight line is sailed by a short sea route instead. As the player
+    nears (or a corsair goes for them) they come back into the full simulation well before they can be seen, any hull
+    that ended on the shore set afloat again; far-off patrols keep their station. Towns are **streamed**: at the start
+    each port's harbour only is laid out (its pier, quays and works as obstacles, its berth and docking ring); the town
+    itself is built from its seed when the camera comes within reach (the towns' view distance, or the full
+    simulation's, plus 300 m) and freed 1.5 km further out. Also: port prices are refreshed by the clock (every port
+    every 12 s) rather than four ports a frame; patrols look for corsairs by position, not by working out each one's
+    fighting strength; a departure looks only at its own port's pairs. Measured headless: the merchants' frame cost
+    from 9.1 ms to about 2 ms; building the towns at start from 6.5 s to 0.5 s, the town nodes from 5,200 to ~120.
+    New tests: `lod_test.gd`, `town_stream_test.gd`, and the benchmark `merchants_bench.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

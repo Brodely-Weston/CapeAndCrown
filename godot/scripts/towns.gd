@@ -221,18 +221,130 @@ var _sails: Array = []
 ## Towns further than the view-distance setting (Settings.view("towns")) aren't drawn (fading out over 300 m).
 
 
+## Stage 1.54: towns are built as the camera nears them and freed again once it is well away. At the start only
+## each port's harbour is laid out (its pier, quays and harbour works, as obstacles for shipping, and the berth
+## and docking ring worked out from them); the whole town is built from the same seed when it is first wanted,
+## so it comes out the same every time.
+const TOWN_PAST := 300.0          # towns are built this far beyond what may be seen (the towns' view distance, or
+                                  # where the shipping off them comes into the full simulation, whichever is further)
+const TOWN_KEEP := 1500.0         # ...and freed only this much further out
+var _towns := {}                  # port id -> {p, at, node, building}
+var _holder: Node3D               # the town being built: its nodes go here (see _put)
+var _cur_pid := ""
+var _stream_t := 0.0
+var build_ms := {}                # port id -> ms its last build took (for the tests)
+
+
 func build() -> void:
 	for p in World.ports:
-		_build_port(p)
-	# with 22 towns spread over a big map, only the near ones need drawing
-	_view_ranged = []
-	for gi: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		var h := Node3D.new()
+		_holder = h
+		_cur_pid = p.id
+		World.obstacle_tag = p.id
+		_build_port(p, false)
+		World.obstacle_tag = ""
+		_cur_pid = ""
+		_holder = null
+		_drop_entries(p.id)
+		h.free()
+		_towns[p.id] = {"p": p, "at": Vector2(p.town[0], p.town[1]), "node": null, "building": false}
+	World.berth_hook = ensure_town
+	Settings.changed.connect(apply_view)
+
+
+func _put(n: Node) -> void:
+	_holder.add_child(n)
+
+
+## Build a port's town now if it isn't standing (a berth is about to be found there).
+func ensure_town(pid: String) -> void:
+	var t: Dictionary = _towns.get(pid, {})
+	if t.is_empty() or t.node != null or t.building:
+		return
+	_load(pid)
+
+
+func is_built(pid: String) -> bool:
+	return _towns.has(pid) and _towns[pid].node != null
+
+
+func built_count() -> int:
+	var n := 0
+	for k in _towns:
+		if _towns[k].node != null: n += 1
+	return n
+
+
+func _load(pid: String) -> void:
+	var t0 := Time.get_ticks_usec()
+	var t: Dictionary = _towns[pid]
+	t.building = true
+	World.remove_obstacles(pid)           # laid again just as before
+	var h := Node3D.new()
+	h.name = "Town_" + pid
+	_holder = h
+	_cur_pid = pid
+	World.obstacle_tag = pid
+	_build_port(t.p, true)
+	World.obstacle_tag = ""
+	_cur_pid = ""
+	_holder = null
+	add_child(h)
+	# only the near ones are drawn (fading out over 300 m)
+	var d := Settings.view("towns")
+	for gi: GeometryInstance3D in h.find_children("*", "GeometryInstance3D", true, false):
 		if gi.visibility_range_end <= 0.0:
 			_view_ranged.append(gi)
 			gi.visibility_range_end_margin = 300.0
 			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	apply_view()
-	Settings.changed.connect(apply_view)
+			gi.visibility_range_end = d
+	t.node = h
+	t.building = false
+	build_ms[pid] = (Time.get_ticks_usec() - t0) / 1000.0
+
+
+func _unload(pid: String) -> void:
+	var t: Dictionary = _towns[pid]
+	var h: Node3D = t.node
+	var mine := func(r): return is_instance_valid(r) and not h.is_ancestor_of(r)
+	rings = rings.filter(mine)
+	_sails = _sails.filter(mine)
+	_view_ranged = _view_ranged.filter(mine)
+	h.queue_free()
+	t.node = null
+	_drop_entries(pid)
+
+
+## Forget a town's ground and moored ships (freeing any that were drawn).
+func _drop_entries(pid: String) -> void:
+	for arr: Array in [_grounds, _moored]:
+		for k in range(arr.size() - 1, -1, -1):
+			if arr[k].get("pid", "") == pid:
+				if arr[k].node != null:
+					(arr[k].node as Node).queue_free()
+				arr.remove_at(k)
+
+
+## Build the nearest town wanted and not yet standing (all of them at once if one could already be seen -- after
+## a long jump), and free those left far behind.
+func _stream(cam: Vector2) -> void:
+	var want := maxf(Settings.view("towns"), Settings.view("ships") + Merchants.ABSTRACT_MARGIN) + TOWN_PAST
+	var seen := Settings.view("towns") + 300.0
+	var best := ""
+	var bd := INF
+	for pid in _towns:
+		var t: Dictionary = _towns[pid]
+		var d := cam.distance_to(t.at)
+		if t.node == null:
+			if d < seen:
+				_load(pid)
+			elif d < want and d < bd:
+				bd = d
+				best = pid
+		elif d > want + TOWN_KEEP:
+			_unload(pid)
+	if best != "":
+		_load(best)
 
 
 var _view_ranged: Array = []
@@ -244,6 +356,12 @@ func apply_view() -> void:
 
 
 func _process(delta: float) -> void:
+	_stream_t -= delta
+	if _stream_t <= 0.0 and not _towns.is_empty():
+		_stream_t = 0.25
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam:
+			_stream(Vector2(cam.global_position.x, cam.global_position.z))
 	_moored_t -= delta
 	if _moored_t <= 0.0:
 		_moored_t = 0.5
@@ -292,7 +410,7 @@ func _flat_ok(pos: Vector2, r: float, hmin := 1.4, hmax := 60.0) -> bool:
 	return mn > 0.6 and mx - mn < r * 0.55
 
 
-func _build_port(p: Dictionary) -> void:
+func _build_port(p: Dictionary, full := true) -> void:
 	var town := Vector2(p.town[0], p.town[1])
 	var dock := Vector2(p.dock[0], p.dock[1])
 	var out := (dock - town).normalized()
@@ -327,7 +445,7 @@ func _build_port(p: Dictionary) -> void:
 		for k in n_seg:
 			var c := shore + out * (k * seg + seg * 0.5 - 3.0)
 			pier_xf.append(Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, 0.0, c.y)))
-		add_child(Props.multimesh("Pier", pier_xf))
+		_put(Props.multimesh("Pier", pier_xf))
 		pier_end = shore + out * (pier_len - 3.0)
 		World.add_obstacle(shore + out * (pier_len * 0.5 - 3.0), out, pier_len * 0.5 + 0.5, 3.2)
 	else:
@@ -367,7 +485,7 @@ func _build_port(p: Dictionary) -> void:
 	var qstyle: Dictionary = Harbours.TIMBER if String(qspec[3]) == "timber" else Harbours.STONE
 	var quay_pts: Array = []
 	for run in runs:
-		add_child(Harbours.quay(run, float(qspec[2]), qstyle, String(qspec[3]) == "timber"))
+		_put(Harbours.quay(run, float(qspec[2]), qstyle, String(qspec[3]) == "timber"))
 		for i in run.size():
 			var q: Vector2 = run[i][0]
 			var nr: Vector2 = run[i][1]
@@ -379,7 +497,7 @@ func _build_port(p: Dictionary) -> void:
 		var pc := pier_end - out * 4.0 + side * 1.2
 		cargo_xf.append(Transform3D(Basis().rotated(Vector3.UP, face + 0.3), Vector3(pc.x, 1.6, pc.y)))
 	if not cargo_xf.is_empty():
-		add_child(Props.multimesh("Cargo", cargo_xf))
+		_put(Props.multimesh("Cargo", cargo_xf))
 
 	# what ground is already taken (rotated footprints in 16 m buckets); `place` claims a small round site
 	_occ = Occ.new()
@@ -403,6 +521,11 @@ func _build_port(p: Dictionary) -> void:
 		_occ.add(tc, Vector2(1, 0), Vector2(26.0, 26.0))
 	if not hb.is_empty():
 		_harbour_works(p, hb, shore, out, side, pier_end, quay_pts, rng, place, style)
+	if not full:
+		# Stage 1.54: the harbour only (everything ships steer round is laid by now): its berth ring, no town
+		var b0: Dictionary = World.find_berth(p, 18.0, 5.0)
+		p["ring"] = [b0.pos.x, b0.pos.y]
+		return
 
 	if p.nation == "Portugal" and p.id != "lisbon":
 		_portuguese_town(p, shore, out, side, face, rng, place, style, pier_end)
@@ -414,14 +537,14 @@ func _build_port(p: Dictionary) -> void:
 			if _flat_ok(c, 9.0, 1.0, 20.0) and _fits(String(style.get("warehouse", "Warehouse")), c, face, 1.0, 1.0):
 				wh_xf.append(Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, World.height_at(c.x, c.y) - 0.3, c.y)))
 		if not wh_xf.is_empty():
-			add_child(Props.multimesh(String(style.get("warehouse", "Warehouse")), wh_xf, [], true))
+			_put(Props.multimesh(String(style.get("warehouse", "Warehouse")), wh_xf, [], true))
 
 		# church (or minaret) a little inland
 		var landmark: String = style.get("landmark", "Minaret" if style.get("minaret", false) else "Church")
 		for t in (12 if landmark != "" else 0):
 			var c := shore - out * (55.0 + t * 8.0) + side * rng.randf_range(-20, 20)
 			if _flat_ok(c, 12.0) and _fits(landmark, c, face, 1.0, 2.0):
-				add_child(Props.multimesh(landmark, [Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, World.height_at(c.x, c.y) - 0.4, c.y))]))
+				_put(Props.multimesh(landmark, [Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, World.height_at(c.x, c.y) - 0.4, c.y))]))
 				_church_square(landmark, c, face, out, 10.0 if not big else 13.0)
 				break
 
@@ -434,7 +557,7 @@ func _build_port(p: Dictionary) -> void:
 					tower_xf.append(Transform3D(Basis(), Vector3(c.x, World.height_at(c.x, c.y) - 0.5, c.y)))
 					break
 		if not tower_xf.is_empty():
-			add_child(Props.multimesh("Tower", tower_xf))
+			_put(Props.multimesh("Tower", tower_xf))
 
 		# houses along lanes (Stage 1.29): a street along the waterfront that follows the shore, lanes winding
 		# inland from it, and a ring street or two round the town, with houses fronting each, so no grid shows
@@ -455,11 +578,11 @@ func _build_port(p: Dictionary) -> void:
 			var c := origin - out * rng.randf_range(radius * 0.8, radius * 1.6) + side * rng.randf_range(-radius, radius)
 			if World.height_at(c.x, c.y) > 14.0 and _flat_ok(c, 5.0, 10.0, 120.0) and place.call(c, 9.0):
 				var xf := Transform3D(Basis().rotated(Vector3.UP, face + rng.randf_range(-0.6, 0.6)), Vector3(c.x, World.height_at(c.x, c.y) - 0.4, c.y))
-				add_child(Props.multimesh("Windmill", [xf]))
+				_put(Props.multimesh("Windmill", [xf]))
 				var sails := MeshInstance3D.new()
 				sails.mesh = Props.mesh("Windmill_Sails")
 				sails.transform = xf * Props.local_transform("Windmill_Sails")
-				add_child(sails)
+				_put(sails)
 				_sails.append(sails)
 				_g.mills.append(c)
 				mills += 1
@@ -484,7 +607,7 @@ func _build_port(p: Dictionary) -> void:
 	ring.scale = Vector3(1, 0.05, 1)
 	ring.position = Vector3(berth.pos.x, 1.2, berth.pos.y)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ring)
+	_put(ring)
 	rings.append(ring)
 
 
@@ -780,11 +903,11 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 		var c: Vector2 = ms[1]
 		if not place.call(c, 14.0): continue
 		var xf := _xf(c, World.height_at(c.x, c.y) - 0.4, face + rng.randf_range(-0.6, 0.6))
-		add_child(Props.multimesh("Windmill", [xf]))
+		_put(Props.multimesh("Windmill", [xf]))
 		var sails := MeshInstance3D.new()
 		sails.mesh = Props.mesh("Windmill_Sails")
 		sails.transform = xf * Props.local_transform("Windmill_Sails")
-		add_child(sails)
+		_put(sails)
 		_sails.append(sails)
 		_g.mills.append(c)
 		mills += 1
@@ -852,7 +975,7 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 		print("TOWN %s mills=%d %s" % [p.id, mills, counts])
 	for name in groups:
 		var house_like := String(name).begins_with("House") or String(name).begins_with("Cottage")
-		add_child(Props.multimesh(name, groups[name], tints[name] if house_like else []))
+		_put(Props.multimesh(name, groups[name], tints[name] if house_like else []))
 	_yards(p, pt_houses, rng)
 
 
@@ -968,7 +1091,7 @@ func _lane_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, radi
 		placed.append([c, rot, name, sc])
 		extra -= 1
 	for name in groups:
-		add_child(Props.multimesh(name, groups[name], tints[name]))
+		_put(Props.multimesh(name, groups[name], tints[name]))
 	if OS.get_cmdline_user_args().has("--townlog"): print("LANES %s lanes=%d houses=%d %s" % [p.id, lanes.size(), placed.size(), _dbg])
 	_dbg = {}
 	return placed
@@ -1064,13 +1187,13 @@ func _harbour_works(p: Dictionary, hb: Dictionary, shore: Vector2, out: Vector2,
 		var length := float(j[1]) + (0.0 if on_quay else 3.5)
 		var res: Array = Harbours.jetty(start, nr, length, float(j[2]), st, float(j[4]) * signf(float(j[0])) * -1.0, String(j[3]) == "timber",
 			Harbours.TOP + 0.18 if on_quay else Harbours.TOP)
-		add_child(res[0])
+		_put(res[0])
 	for t in hb.get("cranes", []):
 		var e: Array = at.call(float(t))
 		if e.is_empty(): continue
 		var c: Vector2 = (e[0] as Vector2) - (e[1] as Vector2) * 2.6
 		if clear_of_pier.call(c, 8.0):
-			add_child(Harbours.crane(c, e[1]))
+			_put(Harbours.crane(c, e[1]))
 	if hb.has("sheds"):
 		var sh: Array = hb.sheds
 		var xfs: Array = []
@@ -1082,21 +1205,21 @@ func _harbour_works(p: Dictionary, hb: Dictionary, shore: Vector2, out: Vector2,
 			if _flat_ok(c, 8.0, 0.8, 24.0) and _fits(String(style.get("warehouse", "Warehouse")), c, atan2(nr.x, nr.y), 1.0, 1.0):
 				xfs.append(Transform3D(Basis().rotated(Vector3.UP, atan2(nr.x, nr.y)), Vector3(c.x, World.height_at(c.x, c.y) - 0.3, c.y)))
 		if not xfs.is_empty():
-			add_child(Props.multimesh(String(style.get("warehouse", "Warehouse")), xfs, [], true))
+			_put(Props.multimesh(String(style.get("warehouse", "Warehouse")), xfs, [], true))
 	if hb.has("keep"):
 		var k: Array = hb.keep
 		var e: Array = at.call(float(k[0]))
 		var c: Vector2 = (e[0] as Vector2) - (e[1] as Vector2) * float(k[1]) if not e.is_empty() else Vector2.INF
 		if c != Vector2.INF and _fits("Castle_Keep", c, atan2((e[1] as Vector2).x, (e[1] as Vector2).y), float(k[2]), 1.0):
 			var s := float(k[2])
-			add_child(Props.multimesh("Castle_Keep", [Transform3D(Basis().rotated(Vector3.UP, atan2((e[1] as Vector2).x, (e[1] as Vector2).y)).scaled(Vector3(s, s, s)), Vector3(c.x, maxf(World.height_at(c.x, c.y), 1.0) - 0.6, c.y))]))
+			_put(Props.multimesh("Castle_Keep", [Transform3D(Basis().rotated(Vector3.UP, atan2((e[1] as Vector2).x, (e[1] as Vector2).y)).scaled(Vector3(s, s, s)), Vector3(c.x, maxf(World.height_at(c.x, c.y), 1.0) - 0.6, c.y))]))
 	if hb.has("tower"):
 		var k: Array = hb.tower
 		var e: Array = at.call(float(k[0]))
 		var c: Vector2 = (e[0] as Vector2) - (e[1] as Vector2) * float(k[1]) if not e.is_empty() else Vector2.INF
 		if c != Vector2.INF and _fits("Tower", c, 0.0, float(k[2]), 1.0):
 			var s := float(k[2])
-			add_child(Props.multimesh("Tower", [Transform3D(Basis().scaled(Vector3(s, s * 1.3, s)), Vector3(c.x, maxf(World.height_at(c.x, c.y), 1.0) - 0.6, c.y))], [(k[3] as Color).srgb_to_linear()]))
+			_put(Props.multimesh("Tower", [Transform3D(Basis().scaled(Vector3(s, s * 1.3, s)), Vector3(c.x, maxf(World.height_at(c.x, c.y), 1.0) - 0.6, c.y))], [(k[3] as Color).srgb_to_linear()]))
 	if hb.has("islets"):
 		var xfs: Array = []
 		for il in hb.islets:
@@ -1105,7 +1228,7 @@ func _harbour_works(p: Dictionary, hb: Dictionary, shore: Vector2, out: Vector2,
 			var c: Vector2 = (e[0] as Vector2) + (e[1] as Vector2) * float(il[1])
 			xfs.append_array(Harbours.islet(c, float(il[2]), rng))
 		if not xfs.is_empty():
-			add_child(Props.multimesh("Rock_B", xfs, [], true))
+			_put(Props.multimesh("Rock_B", xfs, [], true))
 	for m in hb.get("moored", []):
 		var e: Array = at.call(float(m[2]))
 		if e.is_empty(): continue
@@ -1136,7 +1259,7 @@ func _harbour_works(p: Dictionary, hb: Dictionary, shore: Vector2, out: Vector2,
 		if not clear: continue
 		# built only when the camera comes near (a ship model is costly); the berth is kept clear meanwhile
 		World.add_obstacle(c, Vector2(-sin(hdg), -cos(hdg)), float(stt.length) * 0.5, float(stt.beam) * 0.5 + 0.5)
-		_moored.append({"type": m[0], "nation": m[1], "pos": c, "heading": hdg, "node": null})
+		_moored.append({"type": m[0], "nation": m[1], "pos": c, "heading": hdg, "node": null, "pid": _cur_pid})
 
 
 # ------------------------------------------------------------------ the town's ground (Stage 1.30)
@@ -1195,7 +1318,7 @@ func _build_ground(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, v
 			lanes.append([pts, 2.2, 0.0])
 	var north := World.latitude(shore.y) > 46.5
 	# built when the camera first comes near (a few hundred ms for all 53 towns at once otherwise)
-	_grounds.append({"at": shore, "args": [lanes, squares, [shore - out * radius * 0.45, radius * (0.75 if village else 0.95)], north], "node": null})
+	_grounds.append({"at": shore, "args": [lanes, squares, [shore - out * radius * 0.45, radius * (0.75 if village else 0.95)], north], "node": null, "pid": _cur_pid})
 
 
 # ------------------------------------------------------------------ footprints (Stage 1.31)
@@ -1366,8 +1489,8 @@ func _town_wall(shore: Vector2, out: Vector2, houses: Array, rng: RandomNumberGe
 		var rot := atan2(-tan.y, tan.x)
 		if _fits_wall("Wall", c, rot):
 			walls.append(_xf(c, h - 1.2, rot))
-	if not walls.is_empty(): add_child(Props.multimesh("Wall", walls))
-	if not towers.is_empty(): add_child(Props.multimesh("Tower_Square", towers))
+	if not walls.is_empty(): _put(Props.multimesh("Wall", walls))
+	if not towers.is_empty(): _put(Props.multimesh("Tower_Square", towers))
 
 
 # ------------------------------------------------------------------ yards and decor (Stage 1.31)
@@ -1434,13 +1557,13 @@ func _yards(p: Dictionary, houses: Array, rng: RandomNumberGenerator) -> void:
 			if _flat_ok(q, 2.0) and _claim(q, Vector2(1, 0), Decor.SIZE[nm] + Vector2(0.3, 0.3)):
 				add.call(nm, Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU), Vector3(q.x, World.height_at(q.x, q.y) - 0.1, q.y)))
 	for name in bits:
-		add_child(Decor.multimesh(name, bits[name]))
+		_put(Decor.multimesh(name, bits[name]))
 	var tg := {}
 	for t in trees:
 		if not tg.has(t[0]): tg[t[0]] = []
 		tg[t[0]].append(t[1])
 	for name in tg:
-		add_child(Props.multimesh(name, tg[name]))
+		_put(Props.multimesh(name, tg[name]))
 
 var _yard_count := 0
 var _dbg := {}
@@ -1482,4 +1605,4 @@ func _square_decor(p: Dictionary, c: Vector2, r: float, market: bool, rng: Rando
 	elif rng.randf() < 0.5 and _christian(p):
 		put.call("cross" if p.nation != "Portugal" else "pelourinho", c, rng.randf() * TAU)
 	for name in bits:
-		add_child(Decor.multimesh(name, bits[name]))
+		_put(Decor.multimesh(name, bits[name]))
