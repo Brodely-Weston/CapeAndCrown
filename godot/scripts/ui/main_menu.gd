@@ -88,17 +88,46 @@ func _new_game() -> void:
 		+ "150,000 ducats. No prologue or introduction.", 14, UIKit.GOLD)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(690, 0)
+	# Stage 1.61: the starting ports (70-odd now) in a scrolling list sized to the window, with a filter box
+	var find := LineEdit.new()
+	find.placeholder_text = "Filter ports (name or description)…"
+	find.clear_button_enabled = true
+	find.custom_minimum_size = Vector2(0, 36)
+	find.add_theme_font_size_override("font_size", 16)
+	v.add_child(find)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	# the panel's other rows (title, story button, note, filter, back) and its margins take about 360 px
+	var room := get_viewport_rect().size.y - 380.0
+	scroll.custom_minimum_size = Vector2(696, clampf(room, 160.0, 520.0))
+	v.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	v.add_child(grid)
+	scroll.add_child(grid)
+	var buttons: Array = []
 	for i in range(1, Game.SCENARIOS.size()):
 		var sc: Array = Game.SCENARIOS[i]
 		var b := UIKit.button(grid, String(sc[1]), func(): Game.start_scenario(String(sc[0])), 44)
-		b.custom_minimum_size = Vector2(224, 44)
+		b.custom_minimum_size = Vector2(220, 44)
 		b.add_theme_font_size_override("font_size", 16)
 		b.tooltip_text = String(sc[4])
+		b.clip_text = true
+		buttons.append([b, (String(sc[1]) + " " + String(sc[4])).to_lower()])
+	var none := UIKit.label(v, "No starting port matches.", 14, UIKit.GOLD)
+	none.visible = false
+	find.text_changed.connect(func(q: String):
+		var key := q.strip_edges().to_lower()
+		var shown := 0
+		for e in buttons:
+			var ok: bool = key == "" or String(e[1]).contains(key)
+			(e[0] as Button).visible = ok
+			if ok: shown += 1
+		none.visible = shown == 0
+		scroll.scroll_vertical = 0)
 	UIKit.button(v, "Back", func():
 		layer.queue_free()
 		_menu.visible = true, 40)

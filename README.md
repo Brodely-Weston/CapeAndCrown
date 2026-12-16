@@ -973,6 +973,9 @@ tools/            content generators (Blender model script, terrain builder)
     short track behind its flagship, had the rest of its line stationed straight back past the track's end -- over
     the town and inland (an abstract fleet's ships were put there); those stations now stop short on the water. New
     test: `land_watch_test.gd`.
+  - **1.61 — New Game list scrolls.** The starting ports (71 test scenarios now) sit in a scrolling list sized to the
+    window, with a filter box above it (matches a port's name or its description, e.g. "birch" finds the birchbark
+    starts).
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)
