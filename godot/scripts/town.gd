@@ -65,6 +65,7 @@ var pause: CanvasLayer
 
 func _ready() -> void:
 	Merchants.player = null
+	Game.at_sea = false
 	_parse_debug_args()
 	_setup_input()
 	town = TOWN_GLB.instantiate()
@@ -449,7 +450,7 @@ func _process(delta: float) -> void:
 		hud.set_prompt("F  —  Board your ship")
 	else:
 		hud.set_prompt("")
-	hud.set_place("Lisbon", "Ribeira district  ·  %s  %s  ·  %s" % [Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
+	hud.set_place("Lisbon", "Ribeira district  ·  %s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	fx.indoors = inside != ""
 	hud.minimap.player_pos = Vector2(p.x, p.z)
 	hud.minimap.player_dir = player.facing()

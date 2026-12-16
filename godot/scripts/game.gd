@@ -20,13 +20,21 @@ var pending_load: Dictionary = {}  # the scene state of a save being loaded (rea
 var debug_trips := 0           # used by the --roundtrip test flag
 var scenario := ""              # the test scenario this game began as ("" = the story)
 
-## Time of day, in minutes after midnight. One real second = one game minute (a day lasts 24 real minutes).
+## Time of day, in minutes after midnight. Ashore and in port one real second = one game minute (a day lasts 24
+## real minutes); under way at sea the clock runs Settings.sea_clock() times faster (Stage 1.59: 8 by default, so an
+## ocean crossing takes about the weeks it took in 1502 -- a day at sea lasts 3 real minutes).
 var minutes := 8.0 * 60.0
-var time_scale := 1.0
+var time_scale := 1.0          # a developer multiplier (--timescale) on top of the sea clock
+var at_sea := false            # the player's ship is under way (set each frame by the sea scene; false ashore and docked)
+
+
+## Game minutes per real second now.
+func rate() -> float:
+	return time_scale * (Settings.sea_clock() if at_sea else 1.0)
 
 
 func _process(delta: float) -> void:
-	minutes += delta * time_scale
+	minutes += delta * rate()
 	while minutes >= 1440.0:
 		minutes -= 1440.0
 		day += 1
@@ -173,6 +181,21 @@ func start_scenario(id: String) -> void:
 	arrival = "scenario"
 	scenario = String(sc[1])
 	travel("res://scenes/main.tscn", "%s, 1502…" % sc[1])
+
+
+const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+
+## The day and month, e.g. "14 Mar" (the game begins on 1 March: World.START_DAY_OF_YEAR; no leap years). No year:
+## the game stays in 1502 until the story moves the date on (README, design notes); the seasons go round meanwhile.
+func date_text() -> String:
+	var d := (World.START_DAY_OF_YEAR + day) % 365
+	var m := 0
+	while d >= int(MONTH_DAYS[m]):
+		d -= int(MONTH_DAYS[m])
+		m += 1
+	return "%d %s" % [d + 1, MONTHS[m]]
 
 
 func clock_text() -> String:

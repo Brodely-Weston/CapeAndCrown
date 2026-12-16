@@ -294,10 +294,12 @@ func _process(delta: float) -> void:
 				_near_port = p
 				break
 	hud.set_prompt(("F  —  Dock at %s" % _near_port.name) if not _near_port.is_empty() else boarding.prompt())
-	hud.set_weather("%s  %s  ·  %s" % [Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
+	hud.set_weather("%s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
+	# Stage 1.59: the sea clock runs while she is under way (docked, the port's slower day)
+	Game.at_sea = not ship.docked and not ship.wrecked
 	# the crew eats and drinks at sea (in port they are fed ashore)
 	if not ship.docked and not ship.wrecked and not get_tree().paused:
-		var lost := Economy.consume(delta * Game.time_scale, ship.crew_mix)
+		var lost := Economy.consume(delta * Game.rate(), ship.crew_mix)
 		if lost > 0:
 			ship.set_crew_mix(CrewTypes.trim(ship.crew_mix, lost))
 	_debug_tick()
@@ -394,6 +396,7 @@ func _on_collision(a: String, b: String, closing: float, da: float, db: float, i
 
 func _exit_tree() -> void:
 	# leaving the sea (ashore, a loaded game, the main menu): the traffic stops tracking our ship
+	Game.at_sea = false
 	if Merchants.player == ship:
 		Merchants.player = null
 	get_tree().paused = false

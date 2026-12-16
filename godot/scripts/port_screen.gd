@@ -3,7 +3,7 @@ extends CanvasLayer
 ## your daily wages. Tabs:
 ##   Harbour     — the town, and going ashore where the town is built
 ##   Market      — buy and sell trade goods from the port's own stock (prices follow the stock; Economy autoload)
-##   Provisions  — food and water for the voyage (eaten at sea; a unit of either keeps one hand for 30 days)
+##   Provisions  — food and water for the voyage (eaten at sea; a unit of either keeps one hand for 100 days)
 ##   Crew        — who is aboard, their wages, and who can be signed on here today (data/crew_types.json)
 ##   Ships       — a temporary handling test to try each hull type (shipyard trading comes later)
 
@@ -17,7 +17,7 @@ const NAVY := Color(0.09, 0.2, 0.32)
 const GOLD := Color(0.6, 0.45, 0.15)
 const GREEN := Color(0.15, 0.42, 0.18)
 const RED := Color(0.62, 0.16, 0.1)
-const PROVISION_DAYS := 10.0
+const PROVISION_DAYS := [10, 20, 40]     # the provisioning buttons (Stage 1.59: voyages last weeks now)
 
 var ship: Node3D               # the player's Ship (set by the sea scene)
 var _port: Dictionary = {}
@@ -330,7 +330,8 @@ func _refresh_provisions() -> void:
 	var pid: String = _port.id
 	_label(_prov, 14, INK).text = "Your %d hands eat %.2f units of food and drink %.2f units of water a day at sea (in port they are fed ashore)." % [
 		ship.crew_count, r.food, r.water]
-	_label(_prov, 13, GOLD).text = "One unit of either keeps one hand for 30 days and takes one unit of hold space."
+	_label(_prov, 13, GOLD).text = "One unit of either keeps one hand for %d days and takes one unit of hold space. At sea a day passes in %s real minutes." % [
+		int(Economy.RATIONS), str(snappedf(24.0 / Settings.sea_clock(), 0.1)).trim_suffix(".0")]
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 14)
@@ -343,7 +344,7 @@ func _refresh_provisions() -> void:
 		_label(grid, 15, INK).text = "%.1f" % Economy.carried(g)
 		var d := Economy.days_left(g, ship.crew_mix)
 		var dl := _label(grid, 15, RED if d < 3.0 else INK)
-		dl.text = "∞" if d == INF else "%.1f days" % d
+		dl.text = "∞" if d == INF else ("%.1f days" % d if d < 10.0 else "%d days" % int(d))
 		_label(grid, 15, INK).text = "%d" % Economy.buy_price(pid, g)
 		var free := int(floor(Economy.hold_free() + 0.001))
 		var can := mini(free, Economy.affordable(pid, g, Game.gold, free))
@@ -355,25 +356,28 @@ func _refresh_provisions() -> void:
 		var sb := HBoxContainer.new()
 		grid.add_child(sb)
 		_button(sb, "−1", func(): _sell(g, 1), have < 1)
-	var need_f := Economy.provision_need("food", PROVISION_DAYS, ship.crew_mix)
-	var need_w := Economy.provision_need("water", PROVISION_DAYS, ship.crew_mix)
-	var cost := Economy.quote_buy(pid, "food", need_f) + Economy.quote_buy(pid, "water", need_w)
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(0, 42)
-	b.add_theme_font_size_override("font_size", 16)
-	if need_f + need_w == 0:
-		b.text = "Provisioned for %d days" % int(PROVISION_DAYS)
-		b.disabled = true
-	else:
-		b.text = "Provision for %d days:  %d food, %d water  ·  %d ducats" % [int(PROVISION_DAYS), need_f, need_w, cost]
-		b.disabled = cost > Game.gold or need_f + need_w > int(floor(Economy.hold_free() + 0.001))
-	b.pressed.connect(func():
-		Economy.player_buy(pid, "food", need_f)
-		Economy.player_buy(pid, "water", need_w)
-		_refresh())
-	_prov.add_child(b)
-	if b.disabled and need_f + need_w > 0:
-		_label(_prov, 13, RED).text = "Not enough ducats or hold space for that — buy what you can above."
+	var any_short := false
+	for days: int in PROVISION_DAYS:
+		var need_f := Economy.provision_need("food", float(days), ship.crew_mix)
+		var need_w := Economy.provision_need("water", float(days), ship.crew_mix)
+		var cost := Economy.quote_buy(pid, "food", need_f) + Economy.quote_buy(pid, "water", need_w)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 38)
+		b.add_theme_font_size_override("font_size", 15)
+		if need_f + need_w == 0:
+			b.text = "Provisioned for %d days" % days
+			b.disabled = true
+		else:
+			b.text = "Provision for %d days:  %d food, %d water  ·  %d ducats" % [days, need_f, need_w, cost]
+			b.disabled = cost > Game.gold or need_f + need_w > int(floor(Economy.hold_free() + 0.001))
+			any_short = any_short or b.disabled
+		b.pressed.connect(func():
+			Economy.player_buy(pid, "food", need_f)
+			Economy.player_buy(pid, "water", need_w)
+			_refresh())
+		_prov.add_child(b)
+	if any_short:
+		_label(_prov, 13, RED).text = "Not enough ducats or hold space for some of these — buy what you can above."
 
 
 # ------------------------------------------------------------------ crew

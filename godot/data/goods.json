@@ -2,21 +2,21 @@
  "_doc": "Trade goods (Stage 1.27, written by tools/data/build_trade.py). base = the price in ducats of one cargo unit at a port holding a normal stock. kind: supply (provisions, sold everywhere), general (every market deals in them) or specialty (only where made or wanted). Every good takes one cargo unit per unit.",
  "food": {
   "name": "Food",
-  "base": 14,
+  "base": 30,
   "icon": "🍞",
   "kind": "supply",
-  "blurb": "Ship's biscuit, salt meat, beans and oil: one unit feeds a hand for thirty days.",
+  "blurb": "Ship's biscuit, salt meat, beans and oil: one unit feeds a hand for a hundred days.",
   "supply": true,
-  "rations": 30
+  "rations": 100
  },
  "water": {
   "name": "Water",
-  "base": 5,
+  "base": 10,
   "icon": "💧",
   "kind": "supply",
-  "blurb": "Fresh water in casks: one unit waters a hand for thirty days.",
+  "blurb": "Fresh water in casks: one unit waters a hand for a hundred days.",
   "supply": true,
-  "rations": 30
+  "rations": 100
  },
  "wheat": {
   "name": "Grain",

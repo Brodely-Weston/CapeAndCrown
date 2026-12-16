@@ -1,6 +1,6 @@
 extends Control
 ## The settings screen (used by the start menu and the in-game pause menu). Every change applies at once and is
-## saved (Settings autoload). Tabs: Audio, Display, Graphics.
+## saved (Settings autoload). Tabs: Audio, Display, Graphics, Gameplay.
 
 signal closed
 
@@ -53,6 +53,13 @@ func _ready() -> void:
 	_choice(g, "View distance", "view", [["near", "Near"], ["normal", "Normal"], ["far", "Far"]])
 	_slider(g, "Trees and bushes", "vegetation", 0.0, 1.0, 0.1, true)
 	_slider(g, "Rain particles", "weather_particles", 0.1, 1.0, 0.05, true)
+	# --- gameplay
+	var gp := _page(tabs, "Gameplay")
+	var clocks: Array = []
+	for c in Settings.SEA_CLOCKS:
+		clocks.append([c, "%dx  (a day at sea: %s real min)%s" % [c, str(snappedf(24.0 / c, 0.1)).trim_suffix(".0"), "  — historical" if c == 8 else ""]])
+	_choice(gp, "Time at sea", "sea_clock", clocks)
+	UIKit.label(gp, "How fast days pass while the ship is under way. Ashore and in port, a day lasts 24 real minutes. Faster time at sea makes voyages longer in days: more food, water and wages.", 13, Color(0.45, 0.33, 0.12))
 	UIKit.button(v, "Back", func(): closed.emit(); queue_free())
 	Settings.changed.connect(_refresh)
 

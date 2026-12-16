@@ -27,8 +27,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # id: (name, base price in ducats per cargo unit, icon, kind, blurb)
 GOODS = {
     # --- provisions (sold everywhere, eaten at sea)
-    "food":   ("Food", 14, "🍞", "supply", "Ship's biscuit, salt meat, beans and oil: one unit feeds a hand for thirty days."),
-    "water":  ("Water", 5, "💧", "supply", "Fresh water in casks: one unit waters a hand for thirty days."),
+    # Stage 1.59: a unit holds 100 rations (was 30), a ration a little cheaper than before (the voyages are longer in days)
+    "food":   ("Food", 30, "🍞", "supply", "Ship's biscuit, salt meat, beans and oil: one unit feeds a hand for a hundred days."),
+    "water":  ("Water", 10, "💧", "supply", "Fresh water in casks: one unit waters a hand for a hundred days."),
     # --- general goods
     "wheat":  ("Grain", 30, "🌾", "general", "Wheat, rye and barley. Towns that can't feed themselves pay well for it."),
     "salt":   ("Salt", 25, "🧂", "general", "Sea salt from the pans, for the fisheries and every larder."),
@@ -873,7 +874,7 @@ def main():
         e = {"name": name, "base": base, "icon": icon, "kind": kind, "blurb": blurb}
         if kind == "supply":
             e["supply"] = True
-            e["rations"] = 30
+            e["rations"] = 100
         out[g] = e
     json.dump(out, open(os.path.join(ROOT, "godot/data/goods.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 

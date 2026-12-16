@@ -243,7 +243,7 @@ func _process(delta: float) -> void:
 		_sync(false)
 	var pl: Node3D = Merchants.player
 	if pl and is_instance_valid(pl) and not pl.docked and not pl.wrecked and not get_tree().paused:
-		_eat(delta * Game.time_scale)
+		_eat(delta * Game.rate())
 
 
 ## Provisions: each ship eats from her own stores; with none left, hands are lost (Economy.STARVE_SHARE an hour).

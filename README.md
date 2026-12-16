@@ -16,7 +16,7 @@ At sea: **A/D** put the helm over (eases back amidships when released) · **W/S*
 
 The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
 
-In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (on the middle pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes.
+In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (on the middle pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes. At sea, under way, days pass 8 times faster (a day in 3 real minutes; **Settings → Gameplay → Time at sea** sets 4x–12x), so an ocean crossing takes about the weeks it did in 1502.
 
 ## Making a test build (export)
 Everything is set up in `godot/export_presets.cfg` (Windows and Linux, x86_64, each a single executable with the game
@@ -953,6 +953,18 @@ tools/            content generators (Blender model script, terrain builder)
     the low island profile (Montreal's island had come out a volcano); and the peoples of the Pacific and the Americas no
     longer get plastered garden walls, olive trees, wells, carts and haystacks behind their houses -- a garden plot or
     a woodpile instead.
+  - **1.59 — The sea clock and longer voyages.** Under way at sea the game clock runs 8 times faster than ashore
+    (Settings → Gameplay → Time at sea: 4x, 6x, 8x, 10x or 12x); docked or ashore a day still lasts 24 real minutes.
+    Real sailing time is unchanged, but voyages now last their historical weeks: Lisbon–London about 11 days,
+    Lisbon–Elmina 26, Bristol–Newfoundland 28, Lisbon–Brazil 35 (`tests/voyage_table.gd` prints the table).
+    Provisions: a unit of food or water now holds 100 rations (was 30; food 30 ducats, water 10 -- a ration a little
+    cheaper than before), a new game starts with 30 days of each, the crew grumbles at 3 days left, and the port
+    screen provisions for 10, 20 or 40 days. Wages fall to 1 / 2 / 4 ducats a day (novice / experienced / veteran;
+    were 5 / 10 / 18), so a voyage's wage bill is about 1.6 times what it was rather than 8. The HUD shows the date
+    (day and month; the year stays 1502) and days of stores left. Merchant fleets buy their provisions for the
+    passage in game days, at most 40 % of their holds; their ports of call (the legs of the route network) are
+    reckoned as before, and the markets still drift back to equilibrium on real time, the pace of the traffic that
+    moves them. Ship holds are unchanged. New test: `sea_clock_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

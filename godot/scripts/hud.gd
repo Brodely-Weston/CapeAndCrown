@@ -238,6 +238,12 @@ func toggle_help() -> void:
 	_help.visible = not _help.visible
 
 
+## Days of provisions as the stores readout shows them.
+func _days(d: float) -> String:
+	if d == INF: return "∞"
+	return "%.1fd" % d if d < 10.0 else "%dd" % int(d)
+
+
 func set_weather(text: String) -> void:
 	_lbl_weather.text = text
 
@@ -337,8 +343,8 @@ func _process(_delta: float) -> void:
 		var df := Economy.days_left("food", ship.crew_mix)
 		var dw := Economy.days_left("water", ship.crew_mix)
 		var low := minf(df, dw)
-		_lbl_stores.text = "Food %s · Water %s" % ["∞" if df == INF else "%.1fd" % df, "∞" if dw == INF else "%.1fd" % dw]
-		_lbl_stores.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if low < 1.0 else (Color(1.0, 0.75, 0.35) if low < 3.0 else INK))
+		_lbl_stores.text = "Food %s · Water %s" % [_days(df), _days(dw)]
+		_lbl_stores.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if low < 3.0 else (Color(1.0, 0.75, 0.35) if low < 7.0 else INK))
 		_lbl_purse.text = "%d ducats · hold %d/%d" % [Game.gold, int(ceil(Economy.hold_used() - 0.001)), Economy.hold_capacity()]
 	_lbl_crew_state.text = state
 	_lbl_crew_state.add_theme_color_override("font_color", col)

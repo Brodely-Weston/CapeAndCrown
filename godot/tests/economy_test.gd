@@ -14,7 +14,7 @@ func _initialize() -> void:
 	print("new game: gold %d, cargo %s, food lasts %.1f days, wages %d a day" % [GM.gold, GM.cargo, E.days_left("food"), E.daily_wages()])
 	var lost := 0
 	var mins := 0.0
-	while E.carried("food") > 0.0 and mins < 20.0 * 1440.0:
+	while E.carried("food") > 0.0 and mins < 60.0 * 1440.0:
 		lost += E.consume(1.0, GM.crew_mix)
 		mins += 1.0
 	print("food ran out after %.2f days at sea (lost %d hands on the way)" % [mins / 1440.0, lost])
@@ -38,8 +38,8 @@ func _initialize() -> void:
 		var m60: Dictionary = CT.make_mix(int(ceil(float(st.crew_max) * 0.6)), "start")
 		var need := 0
 		for g in ["food", "water"]:
-			need += int(ceil(float(E.daily_rations(m60)[g]) * 10.0))
-		print("  %-10s hold %3d: 10 days at 60%% crew = %d units, %d left for trade" % [t, int(st.cargo), need, int(st.cargo) - need])
+			need += int(ceil(float(E.daily_rations(m60)[g]) * 33.0))
+		print("  %-10s hold %3d: 33 days at 60%% crew = %d units, %d left for trade" % [t, int(st.cargo), need, int(st.cargo) - need])
 	var sizes := {}
 	var trade := 0
 	var ships := 0

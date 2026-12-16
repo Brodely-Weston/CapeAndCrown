@@ -28,7 +28,11 @@ var data := {
 	"window": "windowed", "vsync": true, "fps_cap": 0,
 	"preset": "high", "render_scale": 1.0, "msaa": 2, "shadows": "high", "ssao": true, "glow": true,
 	"view": "normal", "vegetation": 1.0, "weather_particles": 1.0,
+	"sea_clock": 8,
 }
+## Gameplay (Stage 1.59): game minutes that pass per real second while the ship is under way (ashore and in port the
+## clock runs at 1). 8 makes ocean crossings take about their historical weeks.
+const SEA_CLOCKS := [4, 6, 8, 10, 12]
 
 
 func _ready() -> void:
@@ -69,6 +73,11 @@ func set_value(key: String, value) -> void:
 		data.preset = "custom"
 	save_settings()
 	apply()
+
+
+## Game minutes per real second at sea.
+func sea_clock() -> float:
+	return clampf(float(data.get("sea_clock", 8)), 1.0, 24.0)
 
 
 func apply() -> void:

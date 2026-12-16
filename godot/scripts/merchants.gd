@@ -305,7 +305,8 @@ const WALLET_CAP := 1.5
 const REFINANCE := 0.4             # refinanced when the wallet falls under this share of the low figure
 const STOCK_SHARE := 0.35          # buy at most this share of a port's stock of any one good
 const MIN_MARGIN := 0.08           # ...and only goods expected to sell for this much more where bound
-const SUPPLY_DAYS := [2.0, 10.0]   # provisions bought: twice the passage plus a day, within these bounds
+const SUPPLY_DAYS := [3.0, 90.0]   # provisions bought: half as much again as the passage and two days, within these
+                                   # bounds (Stage 1.59: game days at the sea clock; was twice and a day, 2-10)
 const PASSAGE_SPEED := 9.0         # world units/s a laden merchantman averages over a passage (for provisioning)
 
 ## Stage 1.38: where merchants choose to go. A pair of ports is worth its price gaps per day spent on the voyage, not
@@ -317,8 +318,11 @@ const PORT_TURN := 880.0 * WORLD_SCALE          # a call in port, counted as the
 const DIST_NORM := 4800.0 * WORLD_SCALE         # a voyage this long keeps the weight its price gaps give it
 const REACH_BASE := 6000.0 * WORLD_SCALE     # how far (straight line) a fleet will trade: this...
 const REACH_PER_TON := 24.0 * WORLD_SCALE    # ...and this per ton of its ships (one 30-ton barca 33.6 km; two 250-ton naus 90 km)
-const LEG_DAYS := 5.0              # the longest passage between ports of call (game days; Stage 1.44: 2.5 at half the
-                                   # scale -- the same stretch of coast, twice the days)
+const LEG_DAYS := 5.0              # the longest passage between ports of call (Stage 1.44: 2.5 at half the scale -- the
+                                   # same stretch of coast, twice the days). Stage 1.59: kept in the clock's old units
+                                   # (a day = 1440 s of sailing) with LEG_RATIONS, so the route network -- the ports of
+                                   # call, tuned and tested since -- doesn't move with the sea clock
+const LEG_RATIONS := 30.0          # the rations a unit held when legs were reckoned (Economy.RATIONS is now 100)
 const PROVISION_SHARE := 0.4       # the most of a hold given over to food and water
 const STOP_OFFSET := 1600.0 * WORLD_SCALE        # a port of call lies within this of the route
 
@@ -2160,7 +2164,7 @@ func _leg_max(types: Array, crews: Array) -> float:
 	var per_day := 0.0
 	for i in types.size():
 		cap += float(World.ships[types[i]].cargo)
-		per_day += 2.0 * float(crews[i]) / Economy.RATIONS
+		per_day += 2.0 * float(crews[i]) / LEG_RATIONS
 	var days := LEG_DAYS
 	if per_day > 0.0:
 		days = minf(days, (PROVISION_SHARE * cap / per_day - 1.0) / 2.0)
@@ -3753,8 +3757,8 @@ func _load_cargo(f: Dictionary) -> void:
 	var path: PackedVector2Array = f.path
 	for i in range(1, path.size()):
 		length += path[i - 1].distance_to(path[i])
-	var passage_days := length / PASSAGE_SPEED / 1440.0
-	var days := clampf(passage_days * 2.0 + 1.0, SUPPLY_DAYS[0], SUPPLY_DAYS[1])
+	var passage_days := length / PASSAGE_SPEED * Settings.sea_clock() / 1440.0     # game days at sea (Stage 1.59)
+	var days := clampf(passage_days * 1.5 + 2.0, SUPPLY_DAYS[0], SUPPLY_DAYS[1])
 	var food := 0.0
 	var water := 0.0
 	var share_m := 0.0            # the merchantmen's share of the rations: the escorts stow theirs in their own holds
@@ -3770,6 +3774,9 @@ func _load_cargo(f: Dictionary) -> void:
 		share_all += float(r.food)
 		if not s.get("escort", false): share_m += float(r.food)
 	var merchant_part := share_m / share_all if share_all > 0.0 else 1.0
+	# no more than PROVISION_SHARE of the merchantmen's holds (big oared crews on long legs would fill them; Stage 1.59)
+	if food + water > 0.0:
+		days = minf(days, maxf(SUPPLY_DAYS[0], PROVISION_SHARE * float(f.loaded_cap) / ((food + water) * maxf(0.05, merchant_part))))
 	var supply_cost := 0
 	for pair: Array in [["food", food], ["water", water]]:
 		var want := int(ceil(float(pair[1]) * days))

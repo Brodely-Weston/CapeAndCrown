@@ -19,7 +19,8 @@ signal supplies_low(what: String, days: float)      # under SUPPLY_WARN days of 
 signal supplies_out(what: String, lost: int)        # out at sea: hands lost this hour
 signal wages_paid(paid: int, owed: float)
 
-const RATIONS := 30.0              # hands fed for a day by one unit of food (or watered by one of water)
+const RATIONS := 100.0             # hands fed for a day by one unit of food (or watered by one of water); Stage 1.59:
+                                   # was 30 -- with the sea clock (Game.rate) voyages last weeks, not days
 const SIZE := {"capital": 1.0, "port": 0.6, "village": 0.3}
 const MADE_STOCK := 800.0          # equilibrium stock of a good a capital makes (x SIZE)
 const OTHER_STOCK := 200.0         # ...of a good it neither makes nor especially wants
@@ -29,11 +30,11 @@ const PRICE_EXP := 0.4             # how strongly price answers stock
 const PRICE_MIN := 0.45
 const PRICE_MAX := 2.6
 const SELL_SPREAD := 0.85          # a port pays this share of its own selling price
-const RELAX_PER_HOUR := 1.0 / 36.0 # fraction of the gap to equilibrium closed each game hour
-const SUPPLY_WARN := 2.0           # days of provisions left at sea before the crew grumbles
+const RELAX_PER_HOUR := 1.0 / 36.0 # fraction of the gap to equilibrium closed each "hour" (60 real seconds)
+const SUPPLY_WARN := 3.0           # days of provisions left at sea before the crew grumbles (9 real minutes at 8x)
 const STARVE_SHARE := 0.01         # with no food or no water, this share of the crew is lost each game hour (~a fifth a day)
 const START_GOLD := 150000         # test builds: plenty to try the bigger ships (was 3000)
-const START_SUPPLY_DAYS := 10.0    # a new game's provisions: this many days for a full crew of the barca
+const START_SUPPLY_DAYS := 30.0    # a new game's provisions: this many days for a full crew of the barca
 
 var goods: Dictionary = {}         # id -> data/goods.json entry
 var order: Array = []              # trade goods (not provisions), in data order
@@ -113,8 +114,10 @@ func _equilibrium(p: Dictionary) -> Dictionary:
 
 
 func _process(delta: float) -> void:
-	# stocks drift back toward equilibrium once a game hour (one real second = one game minute)
-	_hour_acc += delta * Game.time_scale
+	# stocks drift back toward equilibrium once every 60 real seconds. Stage 1.59: on real time, not the game clock --
+	# the merchant traffic that moves the stocks sails in real time, so the markets keep its pace whether the
+	# player's clock runs at the sea's rate or the port's
+	_hour_acc += delta
 	while _hour_acc >= 60.0:
 		_hour_acc -= 60.0
 		for pid in stocks:
