@@ -642,6 +642,15 @@ const LOD_STEP := 0.25             # ...a step every quarter second (the tests r
 ## route at the fleet's pace, the consorts set on station behind it, with no steering, look-out or collisions.
 ## They come back to the full simulation this far past the view distance, long before they could be seen.
 const ABSTRACT_MARGIN := 1600.0
+## Stage 1.60: ships on land. Every LAND_CHECK seconds (and as a fleet is made) each ship is looked at: one standing
+## where the ground is higher than LAND_H is aground. Merchantmen (with their cargo and provisions), patrols and the
+## player's own ships are floated off into the nearest safe water; a pirate fleet is scrapped and another spawned
+## elsewhere -- unless the player can see it, when it too is floated off rather than vanishing before his eyes.
+const LAND_H := -0.5
+const LAND_CHECK := 2.0
+const PIRATE_SPAWN_TRIES := 8
+var land_log := {}                 # for tests: merchants_floated, pirates_scrapped, pirates_redrawn, ...
+var _land_t := 0.0
 const ABSTRACT_HYST := 800.0      # ...and are let go again only this much further out
 const ABSTRACT_STEP := 1.0        # seconds between an abstract fleet's steps
 const ABSTRACT_CLEAR := 1500.0    # a fleet setting out is held abstract only once it is this far from where it weighed
@@ -711,6 +720,11 @@ func _ready() -> void:
 		var pt := _new_patrol(pid)
 		if not pt.is_empty():
 			fleets.append(pt)
+	# Stage 1.60: nobody starts the game aground (merchants and patrols are floated off, pirates drawn again)
+	for f in fleets.duplicate():
+		_land_watch(f, true)
+	for f in fleets.duplicate():
+		if f.get("remove", false): fleets.erase(f)
 	ready_done = true
 	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants ready %d ms (astar %d calls, %.0f ms; route picking %.0f ms)" % [Time.get_ticks_msec() - t0, astar_calls, astar_ms, pick_ms])
 
@@ -1030,6 +1044,11 @@ func _step(delta: float) -> void:
 			_abstract_step(f, fdt)
 	player_engaged = maxf(0.0, player_engaged - delta)
 	_tick_backup(delta)
+	_land_t -= delta
+	if _land_t <= 0.0:
+		_land_t = LAND_CHECK
+		for f in fleets:
+			_land_watch(f, false)
 	for f in fleets.duplicate():
 		if f.get("remove", false):
 			fleets.erase(f)
@@ -1088,6 +1107,7 @@ func _step(delta: float) -> void:
 				nf.final = ""
 				nf.stops = []
 				_enter_port(nf, true)
+				_land_watch(nf, true)
 	for key in _contact.keys():
 		_contact[key] -= delta
 		if _contact[key] <= 0.0: _contact.erase(key)
@@ -1294,6 +1314,12 @@ func _slot(f: Dictionary, i: int) -> Array:
 	if trail.size() >= 2 and (trail[-2] as Vector2).distance_to(end) > 0.5:
 		dir = (end - (trail[-2] as Vector2)).normalized()
 	var p := end + dir * left
+	# Stage 1.60: past the end of a short track (a fleet just out of the roads) the line astern was carried on
+	# straight back -- over the town and inland, where an abstract fleet's ships were put. Back off toward the
+	# track's end until the station is afloat.
+	for k in 8:
+		if World.height_at(p.x, p.y) < LAND_H - 1.0: break
+		p = p.lerp(end, 0.5)
 	return [p, _heading_to(p, end)]
 
 
@@ -2971,7 +2997,21 @@ func _pick_pirate_kind() -> String:
 	return "skiff"
 
 
+## Stage 1.60: a pirate fleet whose ships would start on land is not used -- it is drawn again (another haunt, another
+## spot), up to PIRATE_SPAWN_TRIES times; failing that, none now (a respawn is queued in its place).
 func _new_pirate_fleet(kind := "") -> Dictionary:
+	for attempt in PIRATE_SPAWN_TRIES:
+		var f := _make_pirate_fleet(kind)
+		if f.is_empty():
+			return f
+		if _aground(f).is_empty():
+			return f
+		land_log.pirates_redrawn = int(land_log.get("pirates_redrawn", 0)) + 1
+	_respawn.append([_rng.randf_range(20.0, 60.0), "pirate"])
+	return {}
+
+
+func _make_pirate_fleet(kind := "") -> Dictionary:
 	if _lairs.is_empty():
 		return {}
 	if kind == "":
@@ -3029,6 +3069,75 @@ func _sea_point_near(c: Vector2, radius: float) -> Vector2:
 					return cp
 	var cc := _nearest_open(c0)
 	return _cell_pos(cc.x, cc.y)
+
+
+## Stage 1.60: the indices of a fleet's ships (not sinking) that stand on land.
+func _aground(f: Dictionary) -> Array:
+	var out: Array = []
+	for i in (f.ships as Array).size():
+		var s: Dictionary = f.ships[i]
+		if s.state == "sinking": continue
+		if World.height_at(s.pos.x, s.pos.y) > LAND_H:
+			out.append(i)
+	return out
+
+
+## Safe water near `p`: an open routing cell over deep water (the nearest, searching outward).
+func _safe_water(p: Vector2) -> Vector2:
+	return _sea_point_near(p, 40.0)
+
+
+## Stage 1.60: a fleet with ships on land. `spawn`: it has just been made (a pirate fleet is then always scrapped).
+func _land_watch(f: Dictionary, spawn: bool) -> void:
+	if f.get("remove", false):
+		return
+	var bad := _aground(f)
+	if bad.is_empty():
+		return
+	if f.role == "pirate":
+		var seen := false
+		if not spawn and player and is_instance_valid(player):
+			var pp := Vector2(player.position.x, player.position.z)
+			seen = lead_pos(f).distance_to(pp) < Settings.view("ships") + 200.0
+		if not seen:
+			f.remove = true
+			_respawn.append([_rng.randf_range(20.0, 60.0), "pirate"])
+			land_log.pirates_scrapped = int(land_log.get("pirates_scrapped", 0)) + 1
+			if OS.has_environment("TW_DIAG"): print("LANDWATCH scrapped pirates %s %d at %s" % [f.kind, f.id, lead_pos(f)])
+			return
+	# float her off: the flagship into the nearest safe water, the rest on station behind her (or beside her)
+	var key := "merchants_floated" if f.role == "trade" else String(f.role) + "_floated"
+	land_log[key] = int(land_log.get(key, 0)) + bad.size()
+	if OS.has_environment("TW_DIAG"): print("LANDWATCH floated %s %s %d (%d ships) at %s state %s" % [f.role, f.kind, f.id, bad.size(), lead_pos(f), f.state])
+	var lead: Dictionary = f.ships[0]
+	if 0 in bad:
+		lead.pos = _safe_water(lead.pos)
+		lead.speed = 0.0
+		if f.state == "sail":
+			f.trail = [lead.pos]
+			# carry on from here: a fresh leg to the next point of the route
+			if f.role == "pirate" or f.role == "patrol":
+				_patrol(f)
+			elif f.role == "trade" and f.seg < (f.path as PackedVector2Array).size():
+				var path: PackedVector2Array = f.path
+				path[f.seg - 1] = lead.pos
+				f.path = path
+				_splice_leg(f)
+	for i in bad:
+		if i == 0: continue
+		var s: Dictionary = f.ships[i]
+		var q: Vector2 = (_slot(f, i)[0]) if f.state == "sail" else (s.get("anchor", s.pos) as Vector2)
+		if World.height_at(q.x, q.y) > LAND_H - 1.0:
+			q = _safe_water(lead.pos + Vector2.from_angle(_rng.randf() * TAU) * (float(s.L) + 20.0))
+		s.pos = q
+		s.speed = 0.0
+		if s.state == "anchor" or f.state == "port":
+			s.anchor = q
+	for i in bad:
+		var s: Dictionary = f.ships[i]
+		s.stall = 0.0
+		s.avoid_t = 0.0
+		s.blocker = ""
 
 
 ## A fresh beat: pirates across their hunting ground (kept as far out as their tier demands), patrols on their

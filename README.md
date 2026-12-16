@@ -965,6 +965,14 @@ tools/            content generators (Blender model script, terrain builder)
     passage in game days, at most 40 % of their holds; their ports of call (the legs of the route network) are
     reckoned as before, and the markets still drift back to equilibrium on real time, the pace of the traffic that
     moves them. Ship holds are unchanged. New test: `sea_clock_test.gd`.
+  - **1.60 — No ships on land.** A watch over every fleet, every 2 seconds and as each is made: a ship standing on
+    land is aground. Merchant fleets (with their cargo and provisions), patrols and the player's own ships are floated
+    off into the nearest safe water and carry on; a pirate fleet is scrapped and another spawned elsewhere -- unless
+    the player can see it, when it too is floated off rather than vanishing. A pirate fleet that would spawn on land is
+    drawn again (another haunt, another spot). The cause of the last cases: a fleet just out of the roads, with only a
+    short track behind its flagship, had the rest of its line stationed straight back past the track's end -- over
+    the town and inland (an abstract fleet's ships were put there); those stations now stop short on the water. New
+    test: `land_watch_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)
