@@ -714,6 +714,13 @@ SPECS = {
         band=(0.26, 0.18, 0.11), upper=(0.42, 0.30, 0.19), sail_cross='none', masts=[], guns=dict(), steering='sweep',
         tiller=1.6, crew=[('lookout', 0.88, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)],
         props=[('sacks', 0.45, 1.0), ('coil', 0.6, 0.6)]),
+    # ---- Stage 1.57: Brazil
+    'igara': dict(  # the Tupi igara: a long canoe of one great sheet of bark (or a dugout), its seams sewn and caulked,
+                    # paddled by twenty or thirty; the Tupinamba went to war in fleets of them along the coast
+        L=15.0, B=1.6, D=0.55, FB=0.7, bulwark=0.1, bow_rise=0.7, stern_rise=0.6, stern_w=0.12, tmax=0.5, sewn=True,
+        aft=[], fore=[], oars=dict(n=9, t0=0.12, t1=0.88), band=(0.42, 0.34, 0.26), upper=(0.50, 0.40, 0.29),
+        sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.7,
+        crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('sacks', 0.45, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

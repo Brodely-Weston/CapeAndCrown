@@ -122,6 +122,8 @@ GOODS = {
     "cochineal": ("Cochineal", 200, "🟥", "specialty", "The dried scale insects of Oaxaca's cactus gardens, the finest crimson dye in the world."),
     # Stage 1.56: the Gulf and Yucatan
     "vanilla": ("Vanilla", 230, "🌼", "specialty", "The cured pods of the Totonac's forest orchid (xanath), which flavour the Aztec lords' chocolate: a tribute the Totonac send up to Tenochtitlan."),
+    # Stage 1.57: Brazil
+    "brazilwood": ("Brazilwood", 120, "🪵", "specialty", "Pau-brasil, the red dyewood of the Brazilian coast, cut by the Tupi for iron tools and loaded by the shipload: the dyers of Flanders and Florence make crimson of it, and it has given the new land its name."),
     "rubber": ("Rubber", 110, "⚫", "specialty", "Olli, the latex of the Gulf's rubber trees boiled into balls and sheets: for the ball game, for offerings, and to waterproof cloth and sandals."),
     "kelp": ("Kelp", 45, "🌿", "specialty", "Ezo's konbu, dried in bundles: carried south to Obama and Tsuruga and on to Kyoto's kitchens."),
     "hawks": ("Hawks & Eagle Feathers", 170, "🦅", "specialty", "Hawks for the falconers of Japan, and the black-and-white tail feathers of Ezo's sea eagles that fletch a samurai's arrows."),
@@ -133,7 +135,7 @@ M = ("wine", "beer")   # Muslim ports' markets don't deal in these
 # port id: (makes, wants {good: keenness}, shuns, note)
 PORTS = {
     # ---------------------------------------------------------------- Portugal
-    "lisbon": (["pepper", "salt"], {"porcelain": 1.35, "copper": 1.6, "linen": 1.4, "cloth": 1.4, "coral": 1.4, "tin": 1.25, "lead": 1.25, "wheat": 1.5, "tar": 1.3, "timber": 1.3,
+    "lisbon": (["pepper", "salt"], {"brazilwood": 1.3, "porcelain": 1.35, "copper": 1.6, "linen": 1.4, "cloth": 1.4, "coral": 1.4, "tin": 1.25, "lead": 1.25, "wheat": 1.5, "tar": 1.3, "timber": 1.3,
         "gold": 1.4, "ivory": 1.3, "malagueta": 1.35, "cinnamon": 1.4, "pearls": 1.3, "gems": 1.3}, [],
         "Pepper from the India fleets (from 1501), Setúbal salt. Copper, lead, coral and cloth are what the Portuguese traded in India "
         "and Guinea; canvas and naval stores fit out the fleets; Lisbon never grew enough grain."),
@@ -231,7 +233,7 @@ PORTS = {
     "kirkwall": (["fish", "wheat"], {"timber": 1.45, "salt": 1.3, "beer": 1.2}, [],
         "Orkney (Scottish since 1468): bere barley and fish; the islands have no trees."),
     # ---------------------------------------------------------------- the Low Countries
-    "antwerp": (["copper", "cloth"], {"amber": 1.35, "spices": 1.45, "glass": 1.25, "pepper": 1.45, "sugar": 1.4, "malagueta": 1.4, "gum": 1.25, "ivory": 1.3, "cinnamon": 1.35,
+    "antwerp": (["copper", "cloth"], {"brazilwood": 1.45, "amber": 1.35, "spices": 1.45, "glass": 1.25, "pepper": 1.45, "sugar": 1.4, "malagueta": 1.4, "gum": 1.25, "ivory": 1.3, "cinnamon": 1.35,
         "ginger": 1.3, "indigo": 1.35, "alum": 1.4, "tin": 1.3, "orchil": 1.3, "woad": 1.25,
         "saffron": 1.3, "coral": 1.2, "kermes": 1.3, "furs": 1.25, "wine": 1.35, "wool": 1.4}, [],
         "1502: the Portuguese spice staple has just come to Antwerp, and the Fuggers sell German copper there. Flemish "
@@ -274,13 +276,13 @@ PORTS = {
         "The Maona's monopoly of mastic, and Chian silk. Grain and western cloth came in."),
     "ajaccio": (["timber", "wine", "fish"], {"wheat": 1.35, "cloth": 1.25, "iron": 1.3, "salt": 1.25}, [],
         "Corsican chestnut and oak, wine and fish."),
-    "livorno": (["cloth", "silk"], {"wool": 1.5, "alum": 1.4, "kermes": 1.35, "woad": 1.25, "wheat": 1.4, "leather": 1.2}, [],
+    "livorno": (["cloth", "silk"], {"wool": 1.5, "alum": 1.4, "kermes": 1.35, "brazilwood": 1.35, "woad": 1.25, "wheat": 1.4, "leather": 1.2}, [],
         "Florence's fine woollens and silks, made from English and Spanish wool dyed with alum, kermes and woad."),
     "civitavecchia": (["alum", "salt"], {"spices": 1.3, "incense": 1.4, "wax": 1.4, "cloth": 1.3, "wheat": 1.4, "wine": 1.2, "fish": 1.25}, [],
         "Tolfa alum, the Pope's monopoly since 1462. Rome wanted wax and incense for its churches, and spices and cloth for its court."),
     "ancona": (["wheat", "oil"], {"carpets": 1.3, "leather": 1.25, "wax": 1.3, "cotton": 1.25, "silver": 1.2, "iron": 1.3}, [],
         "Marche grain and oil, traded across the Adriatic for Balkan hides, wax and silver and Ottoman carpets."),
-    "venice": (["glass", "salt"], {"caviar": 1.35, "amber": 1.25, "lac": 1.25, "aloeswood": 1.3, "spices": 1.5, "cotton": 1.4, "silk": 1.3, "alum": 1.35, "mastic": 1.25, "incense": 1.3, "silver": 1.3, "gold": 1.3,
+    "venice": (["glass", "salt"], {"brazilwood": 1.3, "caviar": 1.35, "amber": 1.25, "lac": 1.25, "aloeswood": 1.3, "spices": 1.5, "cotton": 1.4, "silk": 1.3, "alum": 1.35, "mastic": 1.25, "incense": 1.3, "silver": 1.3, "gold": 1.3,
         "ivory": 1.3, "gum": 1.25, "ambergris": 1.3, "cinnamon": 1.4, "ginger": 1.3, "indigo": 1.3, "pearls": 1.35, "gems": 1.35,
         "carpets": 1.25, "wheat": 1.45, "timber": 1.35, "wool": 1.3, "oil": 1.25}, [],
         "Murano glass and Chioggia salt. The Rialto bought everything the Levant sent: spices, cotton, silk, alum, mastic, "
@@ -819,6 +821,28 @@ PORTS = {
     "caxinas": (["cacao", "timber"], {"cotton": 1.3, "salt": 1.35, "copper": 1.3}, [], "Cacao and pine from the Honduras coast."),
     "veragua": (["gold"], {"cotton": 1.35, "salt": 1.35, "cacao": 1.3, "shellmoney": 1.3}, [], "Gold washed from Veragua's streams and beaten into discs."),
     "cerebaro": (["gold", "fish"], {"cotton": 1.3, "salt": 1.3, "copper": 1.25}, [], "Gold discs traded in from the hills."),
+    # ---------------------------------------------------------------- the Azores and St Helena (Stage 1.57)
+    "angra": (["wheat", "woad"], {"cloth": 1.4, "wine": 1.35, "iron": 1.35, "linen": 1.3, "oil": 1.3}, [], "Wheat and woad of the islands; the India fleets put in for water and food."),
+    "vila_franca": (["woad", "wheat"], {"cloth": 1.35, "iron": 1.35, "wine": 1.3}, [], "Woad and wheat of Sao Miguel."),
+    "santa_helena": (["fish"], {"wine": 1.4, "wheat": 1.4, "oil": 1.3, "iron": 1.25}, [], "Fresh water, fish and goats for the India fleets."),
+    # ---------------------------------------------------------------- Brazil (Stage 1.57)
+    "marajo": (["pots", "feathers"], {"iron": 1.5, "cloth": 1.4, "pounamu": 1.35, "shellmoney": 1.3, "copper": 1.3}, [], "The Arua's painted pottery and parrot feathers."),
+    "acajutibiro": (["brazilwood", "cotton"], {"iron": 1.6, "cloth": 1.4, "glass": 1.35, "copper": 1.35, "feathers": 1.3}, [], "Brazilwood and cotton hammocks; iron tools wanted above all."),
+    "pernambuco": (["brazilwood", "feathers"], {"iron": 1.6, "cloth": 1.4, "glass": 1.35, "copper": 1.3}, [], "The best brazilwood of the coast, and parrots' feathers."),
+    "kirimure": (["brazilwood", "cotton"], {"iron": 1.6, "cloth": 1.4, "glass": 1.4, "copper": 1.3, "feathers": 1.3}, [], "Brazilwood and cotton hammocks of the bay's villages."),
+    "porto_seguro": (["brazilwood", "feathers"], {"iron": 1.6, "glass": 1.4, "cloth": 1.35, "copper": 1.3}, [], "Brazilwood, parrots and monkeys; iron axes and knives wanted."),
+    "cabo_frio": (["brazilwood", "fish"], {"iron": 1.5, "glass": 1.35}, [], "Brazilwood behind the dunes."),
+    "guanabara": (["brazilwood", "cassava"], {"iron": 1.5, "glass": 1.3, "cloth": 1.3}, [], "Brazilwood and manioc flour."),
+    "sao_vicente": (["fish", "cassava"], {"iron": 1.45, "glass": 1.3}, [], "Fish and manioc flour."),
+    "meiembipe": (["cotton", "cassava"], {"iron": 1.5, "cloth": 1.35, "copper": 1.35, "glass": 1.3}, [], "Cotton and manioc of the Carijo's gardens."),
+    # ---------------------------------------------------------------- Tierra Firme (Stage 1.57)
+    "iere": (["tobacco", "cotton"], {"gold": 1.35, "shellmoney": 1.3, "iron": 1.4, "cloth": 1.3}, [], "Tobacco and cotton of Trinidad."),
+    "paraguachoa": (["pearls", "fish"], {"iron": 1.5, "cloth": 1.4, "glass": 1.35, "cassava": 1.3, "wine": 1.25}, [], "Pearls from the oyster beds, brought up by the Guaiqueri divers."),
+    "cumana": (["salt", "cotton"], {"iron": 1.45, "cloth": 1.35, "glass": 1.3, "gold": 1.3, "feathers": 1.25}, [], "Salt from the pans of Araya, and cotton."),
+    "coro": (["cotton", "salt"], {"gold": 1.35, "shellmoney": 1.35, "iron": 1.4, "feathers": 1.3}, [], "Cotton cloth and salt of the Caquetio."),
+    "maracaibo": (["tar", "cotton"], {"gold": 1.35, "feathers": 1.3, "iron": 1.35, "shellmoney": 1.3}, [], "Fish, cotton, and the lake's natural pitch for caulking canoes."),
+    "gaira": (["gold", "cotton"], {"salt": 1.4, "shellmoney": 1.35, "pounamu": 1.3, "feathers": 1.3, "fish": 1.3, "iron": 1.3}, [], "The Tairona goldsmiths' work and fine cotton mantles."),
+    "calamar": (["gold", "fish"], {"salt": 1.4, "shellmoney": 1.3, "pounamu": 1.3, "cotton": 1.3, "iron": 1.3}, [], "Gold ornaments of the Sinu country."),
     "shiranushi": (["silk", "furs"], {"iron": 1.5, "rice": 1.4, "lacquerware": 1.35}, [], "Chinese silk and beads from the Amur."),
 }
 

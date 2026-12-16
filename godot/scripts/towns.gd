@@ -89,11 +89,16 @@ const PACIFIC := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui",
 	"Kiriwina", "Dobu", "New Georgia", "Malaita", "Efate", "Kanak", "Ainu",
 	"Rarotonga", "Marquesas", "Tuamotu", "Mangareva", "Rapa Nui", "Haida", "Makah", "Chumash", "Zapotec", "Aztec", "Cueva", "Manteno", "Inca",
 	"Xaragua", "Higuey", "Boriken", "Cuba", "Jamaica", "Lucayans", "Kalinago",
-	"Ecab", "Cozumel", "Chetumal", "Champoton", "Campeche", "Chontal", "Coatzacualco", "Totonac", "Huastec", "Calusa", "Tocobaga", "Pech", "Veragua"]
+	"Ecab", "Cozumel", "Chetumal", "Champoton", "Campeche", "Chontal", "Coatzacualco", "Totonac", "Huastec", "Calusa", "Tocobaga", "Pech", "Veragua",
+	"Potiguara", "Caete", "Tupinamba", "Tupiniquim", "Carijo", "Arua", "Guaiqueri", "Cumanagoto", "Iere", "Caquetio", "Anu", "Tairona", "Kalamari"]
 const MESOAMERICA := {"houses": ["House_Flat_A", "House_Hale_A", "House_Flat_A"], "tints": [Color(1, 0.95, 0.86), Color(0.95, 0.88, 0.76), Color(1, 0.98, 0.92)], "landmark": "Pyramid_Step"}
 const ANDES := {"houses": ["House_Flat_A", "House_Flat_A", "House_Flat_A"], "tints": [Color(0.86, 0.74, 0.58), Color(0.8, 0.68, 0.52), Color(0.9, 0.8, 0.64)], "landmark": "Pyramid_Step"}
 ## Stage 1.56: Maya and Gulf towns -- whitewashed houses of stone and of wattle under steep thatch, round a stepped temple
 const MAYA := {"houses": ["House_Hale_A", "House_Flat_A", "House_Hale_B", "House_Flat_A"], "tints": [Color(1, 1, 1), Color(0.97, 0.95, 0.9), Color(0.94, 0.9, 0.82)], "landmark": "Pyramid_Step"}
+## Stage 1.57: a Tupi village -- a few great longhouses of palm thatch (oca) round the plaza, a smaller house or two
+const TUPI := {"houses": ["Longhouse", "Longhouse", "House_Hale_B"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.84)], "landmark": ""}
+## ...and the round houses of the Caribbean coast of South America (the Tairona's on stone foundations)
+const TIERRA_FIRME := {"houses": ["House_Dome_A", "House_Dome_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.94, 0.9, 0.82)], "landmark": ""}
 const TAINO := {"houses": ["House_Dome_A", "House_Dome_B", "House_Dome_A", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.84), Color(0.9, 0.86, 0.78)], "landmark": "Batey"}
 const STYLE_AFRICA := {
 	"Tonga": POLYNESIA, "Fiji": POLYNESIA, "Samoa": POLYNESIA, "Society Islands": POLYNESIA, "Hawaii": HAWAII, "Maui": HAWAII, "Oahu": HAWAII,
@@ -126,6 +131,10 @@ const STYLE_AFRICA := {
 	"Tocobaga": {"houses": ["House_Hale_A", "House_Hale_B", "House_Dome_A"], "tints": [Color(0.95, 0.92, 0.86), Color(0.9, 0.86, 0.8)], "landmark": ""},
 	"Pech": {"houses": ["House_Dome_A", "House_Dome_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.9, 0.82)], "landmark": ""},
 	"Veragua": {"houses": ["House_Dome_A", "House_Dome_B", "House_Hale_B"], "tints": [Color(1, 1, 1), Color(0.92, 0.9, 0.82)], "landmark": ""},
+	# Stage 1.57: Brazil's Tupi villages of longhouses (the Arua of Marajo's too), and Tierra Firme's round houses
+	"Potiguara": TUPI, "Caete": TUPI, "Tupinamba": TUPI, "Tupiniquim": TUPI, "Carijo": TUPI, "Arua": TUPI,
+	"Guaiqueri": TIERRA_FIRME, "Cumanagoto": TIERRA_FIRME, "Iere": TIERRA_FIRME, "Caquetio": TIERRA_FIRME, "Anu": TIERRA_FIRME,
+	"Tairona": TIERRA_FIRME, "Kalamari": TIERRA_FIRME,
 	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
 	"Bengal": SWAHILI, "Maldives": SWAHILI,
 	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,

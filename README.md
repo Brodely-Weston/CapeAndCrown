@@ -918,6 +918,22 @@ tools/            content generators (Blender model script, terrain builder)
     Tocobaga). Currents: the Yucatan Current and the Gulf's Loop Current. Stand-in banners for the thirteen new
     peoples (none flew flags). Scenarios: Cuzamil (chem), Cempoala (acalli), Calos (twin canoe). Cozumel and Guanaja
     are island-style terrain; Matecumbe an islet. New test: `gulf_routes_test.gd`.
+  - **1.57 — Brazil, Tierra Firme and the South Atlantic islands** (`tools/data/south_atlantic_ports.py`), 19 ports.
+    **Brazil**, two years after Cabral, with no Portuguese town yet: the Tupi peoples -- the Potiguara (Acajutibiro),
+    the Caete (Pernambuco), the Tupinamba of the Bay of All Saints (Kirimure), Cabo Frio and Guanabara, the
+    Tupiniquim of Porto Seguro and Sao Vicente, the Carijo of Meiembipe (Santa Catarina) -- and the Arua of Marajo at
+    the Amazon's mouth. **Tierra Firme**, the Pearl Coast of the Spanish licensed voyages: Iere (Trinidad), the
+    Guaiqueri pearl divers of Paraguachoa (Margarita), the Cumanagoto of Cumana, the Caquetio of Coro, the Anu's
+    houses on piles at Maracaibo ("Venezuela"), the Tairona of Gaira and the Kalamari of Calamar (Cartagena).
+    **The Azores**: Portuguese Angra (Terceira) and Vila Franca do Campo (Sao Miguel). **St Helena**, found by Joao da
+    Nova in May 1502. New ship: the Tupi **igara**, a long bark war canoe. New prop: the **Longhouse** (the Tupi oca of
+    palm thatch over a barrel vault). New good: **brazilwood**, wanted by the dyers of Lisbon, Antwerp, Florence and
+    Venice. Fleets: Noronha's brazilwood ships from Lisbon, the Azores caravels, the Spanish pearl caravels from
+    Seville and Santo Domingo, Tupi war canoes along the coast, canoes of the Pearl Coast and from Coro to Calamar.
+    Currents: the South Equatorial reaching Brazil and splitting into the North Brazil and Brazil Currents, and the
+    set along Tierra Firme. Marajo, Trinidad, Santa Catarina, Terceira, Sao Miguel and St Helena take the low island
+    profile (St Helena no longer counts as Guinea for the African trades). Stand-in banners for the thirteen new
+    peoples. Scenarios: Kirimure (igara), Paraguachoa (canoa), Angra (caravel). New test: `south_atlantic_routes_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

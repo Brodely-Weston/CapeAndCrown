@@ -9,7 +9,7 @@ const PROXY_DIST := 1000.0      # buildings drawn in full nearer than this, as b
 const DETAIL_DIST := 600.0      # small things not drawn beyond this
 const FADE := 80.0
 const BUILDINGS := ["House", "Cottage", "Church", "Chapel", "Minaret", "Tower", "Wall", "Warehouse", "Castle", "Pagoda",
-	"Marae", "Pyramid", "Windmill"]
+	"Marae", "Pyramid", "Windmill", "Longhouse"]
 const DETAILS := ["Cargo", "Boat_Beach", "Windmill_Sails", "Totem_Pole"]
 const ROOFS := ["RoofTile", "RoofTileGreen", "RoofTileDark", "Thatch", "Slate", "RoofGrey", "Shingle", "Turf"]
 ## surfaces left out of the blocks: the small dark bits (doors, shutters, ironwork, trim, windows)

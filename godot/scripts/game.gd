@@ -135,6 +135,10 @@ const SCENARIOS := [
 	["cuzamil", "Cuzamil", "cuzamil", "chem", "Ix Chel's island off Yucatan. A Maya trading canoe."],
 	["cempoala", "Cempoala", "cempoala", "acalli", "The Totonac, under the Aztecs' tax collectors. A coasting canoe."],
 	["calos", "Calos", "calos", "twincanoe", "The Calusa kingdom of Florida. Twin canoes."],
+	# Stage 1.57: Brazil, Tierra Firme and the South Atlantic
+	["kirimure", "Kirimure", "kirimure", "igara", "The Tupinamba of the Bay of All Saints. A war canoe."],
+	["paraguachoa", "Paraguachoa", "paraguachoa", "canoa", "Margarita's pearl divers. A canoe."],
+	["angra", "Angra", "angra", "lightCaravel", "Terceira in the Azores, where the India fleets call. A caravel."],
 ]
 
 

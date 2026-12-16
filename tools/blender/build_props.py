@@ -867,7 +867,21 @@ def batey(M, name='Batey'):
     roof(p, 0, 11.5, 2.3, 9.0, 5.0, 3.6, 0.5, p.m('Thatch'), p.m('Thatch'), 'x')
     return p.build(name)
 
+def longhouse(M, name='Longhouse', L=26.0, r=5.0):
+    """(Stage 1.57) The Tupi oca: a great longhouse of palm thatch over arched poles, the thatch running down nearly to
+    the ground in a long barrel vault, a low door at each end and one or two along the sides; a village was four to
+    eight of them round a plaza. (The Iroquoian longhouse of the north is of the same shape, in bark.)"""
+    p = Prop(M, NAMES_N); zc = -0.25 * r
+    p.mb.cyl((-L / 2, 0, zc), (L / 2, 0, zc), r, r, p.m('Thatch'), 18)
+    for sx in (-1, 1):                                                         # the doors, low in the ends
+        p.mb.box((sx * (L / 2 + 0.02), 0, 0.85), (0.12, 1.0, 1.7), p.m('Dark'))
+    for x in (-L * 0.22, L * 0.22):                                            # and along the sides
+        p.mb.box((x, -(r * 0.97) + 0.1, 0.75), (1.0, 0.12, 1.5), p.m('Dark'))
+    p.mb.cyl((-L / 2 - 0.4, 0, zc + r + 0.05), (L / 2 + 0.4, 0, zc + r + 0.05), 0.12, 0.12, p.m('Timber'), 6)   # the ridge
+    return p.build(name)
+
 def americas_buildings(M):
+    longhouse(M)
     batey(M)
     plank_house(M, 'House_Plank_A', 12.0, 15.0)
     plank_house(M, 'House_Plank_B', 9.0, 11.0)

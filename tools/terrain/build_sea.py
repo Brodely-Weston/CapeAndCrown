@@ -195,6 +195,13 @@ STREAMS = [   # [(lon, lat), ...], knots, half-width (deg)
     ([(-86.2, 19.5), (-86.3, 21.0), (-86.0, 22.5)], 1.4, 0.7),                                                       # Yucatan Current
     ([(-86.0, 23.0), (-87.0, 25.0), (-87.5, 26.5), (-86.0, 27.2), (-84.5, 26.0), (-84.0, 24.5), (-83.5, 23.8)], 0.7, 1.2),  # Loop Current
     ([(-94.5, 21.0), (-96.5, 21.5), (-97.0, 23.5), (-96.8, 26.0)], 0.25, 1.0),                                        # western Gulf, north along Mexico
+    # Stage 1.57: the South Equatorial Current reaching Brazil and splitting at Cape Sao Roque -- the North Brazil
+    # (Guiana) Current north-west to the Pearl Coast, the Brazil Current south down the coast; the Caribbean coast's
+    # westward set
+    ([(-26.0, -4.0), (-30.0, -5.0), (-33.5, -5.8)], 0.5, 2.0),                                                       # South Equatorial, to Brazil
+    ([(-34.5, -5.0), (-38.0, -2.5), (-44.0, -0.8), (-50.0, 2.5), (-55.0, 6.0), (-58.5, 8.0), (-61.0, 10.0)], 0.8, 1.4),  # North Brazil Current
+    ([(-35.0, -7.5), (-37.0, -12.0), (-39.0, -17.0), (-41.0, -22.5), (-46.0, -25.0), (-48.0, -29.0)], 0.4, 1.4),       # Brazil Current
+    ([(-63.0, 11.5), (-68.0, 12.0), (-72.0, 12.5), (-76.0, 11.5)], 0.4, 1.5),                                        # along Tierra Firme
     ([(-2.2, 59.6), (-1.6, 57.6), (-0.4, 54.6), (1.6, 53.0), (3.6, 52.5), (5.2, 53.6), (7.6, 54.1), (8.1, 55.6), (8.6, 57.4)], 0.3, 0.55),  # North Sea
     ([(-5.6, 49.5), (-2.0, 50.1), (1.0, 50.6), (2.2, 51.2)], 0.25, 0.4),                             # English Channel
     ([(-5.4, 51.8), (-5.0, 53.9), (-5.5, 55.6)], 0.2, 0.35),                                         # Irish Sea

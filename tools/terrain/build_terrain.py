@@ -210,7 +210,11 @@ FLAT_ISLANDS = {'Ceylon',
                 # (Stage 1.51) the Trobriands and the Loyalty Islands
                 'Kiriwina', 'Mare',
                 # (Stage 1.52) the Tuamotu
-                'Anaa'}
+                'Anaa',
+                # (Stage 1.57) the Amazon's delta island, Trinidad and Santa Catarina: low or hilly, not volcanic cones;
+                # and Terceira, Sao Miguel and St Helena -- a few hundred metres across at this scale, where a cone left
+                # Angra's and Vila Franca's houses no ground to stand on
+                'Marajo', 'Trinidad', 'Santa Catarina', 'Terceira', 'Sao Miguel', 'St Helena'}
 # (Stage 1.37) ...and the low mangrove and peat islands of the Strait of Malacca's Sumatran side (Rupat, Bengkalis and
 # their neighbours): no cone, just the low rolling coast. Penang, Langkawi and the Riau islands keep theirs.
 FLAT_BOX = (99.8, 103.6, 0.3, 3.4)      # lon0, lon1, lat0, lat1 of an island's centre

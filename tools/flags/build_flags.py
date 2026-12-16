@@ -1402,6 +1402,126 @@ def gulf():
     save('veragua.png', a, w, h)
 
 
+def south_atlantic():
+    """Stage 1.57: STAND-INS for the Tupi peoples of Brazil, the Arua of Marajo and the peoples of Tierra Firme (none flew
+    flags), from their own art: genipapo body paint, the feather crown, the Tupinamba's sacred maraca rattle, the
+    Guarani's maize, Marajoara pottery's painted meanders, Margarita's pearls, Trinidad's hummingbird, the Caquetio's
+    sun, the Anu's houses on piles, the Tairona's gold bat-man pectoral and the Sinu's filigree ear ornament. The Azores
+    and St Helena fly Portugal's own."""
+    w, h = 512, 320
+    BLACK = np.array([0.08, 0.06, 0.05]); RED = np.array([0.78, 0.20, 0.08]); CREAM = np.array([0.93, 0.89, 0.78])
+    YEL = np.array([0.92, 0.74, 0.18]); GREEN = np.array([0.14, 0.46, 0.24]); BLUE = np.array([0.16, 0.42, 0.66])
+    SKY = np.array([0.55, 0.75, 0.88]); BROWN = np.array([0.45, 0.28, 0.14]); GOLD = np.array([0.88, 0.68, 0.18])
+    ORANGE = np.array([0.88, 0.46, 0.14]); DARKG = np.array([0.08, 0.25, 0.16])
+    cx, cy = w / 2, h / 2
+    # the Potiguara: genipapo lattice on urucum red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    for k in range(-6, 14):
+        x0 = k * 48
+        a[poly(xx, yy, [(x0, 0), (x0 + 10, 0), (x0 + 10 + h * 0.6, h), (x0 + h * 0.6, h)])] = BLACK
+        a[poly(xx, yy, [(x0 + h * 0.6, 0), (x0 + 10 + h * 0.6, 0), (x0 + 10, h), (x0, h)])] = BLACK
+    save('potiguara.png', a, w, h)
+    # the Caete: the feather crown, red, yellow and blue on white
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    cols = [RED, YEL, BLUE]
+    for k in range(13):
+        ang = math.radians(-78 + k * 13)
+        bx, by = cx, 250
+        tx, ty = bx + math.sin(ang) * 190, by - math.cos(ang) * 190
+        a[poly(xx, yy, [(bx - 5, by), (tx - 13, ty), (tx, ty - 18), (tx + 13, ty), (bx + 5, by)])] = cols[k % 3]
+    a[ell(xx, yy, cx, 252, 120, 20)] = BLACK
+    save('caete.png', a, w, h)
+    # the Tupinamba: the sacred maraca, a gourd rattle crowned with red feathers, on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    a[box(xx, yy, cx - 8, 200, cx + 8, 300)] = BROWN
+    a[ell(xx, yy, cx, 160, 62, 74)] = BROWN
+    a[ell(xx, yy, cx - 18, 150, 9, 12)] = BLACK; a[ell(xx, yy, cx + 18, 150, 9, 12)] = BLACK
+    a[box(xx, yy, cx - 22, 180, cx + 22, 186)] = BLACK
+    for k in range(7):
+        ang = math.radians(-45 + k * 15)
+        a[poly(xx, yy, [(cx - 4, 92), (cx + math.sin(ang) * 80 - 9, 92 - math.cos(ang) * 80), (cx + math.sin(ang) * 80 + 9, 92 - math.cos(ang) * 80), (cx + 4, 92)])] = RED
+    save('tupinamba.png', a, w, h)
+    # the Tupiniquim: genipapo diamonds, cream on black
+    a, xx, yy = canvas(w, h); a[:] = BLACK
+    for j in range(3):
+        for i in range(6):
+            x = 43 + i * 85; y = 55 + j * 105
+            a[poly(xx, yy, [(x, y - 40), (x + 36, y), (x, y + 40), (x - 36, y)]) & ~poly(xx, yy, [(x, y - 22), (x + 20, y), (x, y + 22), (x - 20, y)])] = CREAM
+    save('tupiniquim.png', a, w, h)
+    # the Carijo: an ear of maize, yellow on green
+    a, xx, yy = canvas(w, h); a[:] = GREEN
+    a[ell(xx, yy, cx, cy, 46, 110)] = YEL
+    for j in range(-4, 5):
+        a[box(xx, yy, cx - 44, cy + j * 22 - 1, cx + 44, cy + j * 22 + 1) & ell(xx, yy, cx, cy, 46, 110)] = ORANGE
+    a[poly(xx, yy, [(cx - 30, cy + 100), (cx - 90, cy + 150), (cx - 10, cy + 70)])] = DARKG
+    a[poly(xx, yy, [(cx + 30, cy + 100), (cx + 90, cy + 150), (cx + 10, cy + 70)])] = DARKG
+    save('carijo.png', a, w, h)
+    # the Arua: Marajoara painted meander, red and black on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    for k, col in enumerate((RED, BLACK, RED, BLACK)):
+        m = 30 + k * 28
+        a[box(xx, yy, m, m - 10, w - m, m + 4) | box(xx, yy, m, h - m - 4, w - m, h - m + 10)] = col
+        a[box(xx, yy, m - 10, m - 10, m + 4, h - m + 10) | box(xx, yy, w - m - 4, m - 10, w - m + 10, h - m + 10)] = col
+    save('arua.png', a, w, h)
+    # the Guaiqueri: a string of pearls on the sea
+    a, xx, yy = canvas(w, h); a[:] = BLUE
+    for k in range(16):
+        ang = math.pi * (0.1 + 0.8 * k / 15)
+        a[ell(xx, yy, cx + math.cos(ang) * 170, 60 + math.sin(ang) * 170, 13, 13)] = CREAM
+    a[ell(xx, yy, cx, 255, 22, 26)] = CREAM
+    save('guaiqueri.png', a, w, h)
+    # the Cumanagoto: crossed arrows, black on orange
+    a, xx, yy = canvas(w, h); a[:] = ORANGE
+    for sg in (-1, 1):
+        x0, y0, x1, y1 = cx - 170, cy + sg * 110, cx + 170, cy - sg * 110
+        for t in range(120):
+            f = t / 120.0
+            a[ell(xx, yy, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 5, 5)] = BLACK
+        a[poly(xx, yy, [(x1, y1), (x1 - 40, y1 + sg * 6), (x1 - 26, y1 + sg * 30)])] = BLACK
+    save('cumanagoto.png', a, w, h)
+    # Iere (Trinidad): the hummingbird, green on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    a[ell(xx, yy, cx, cy + 10, 70, 36)] = GREEN
+    a[ell(xx, yy, cx + 70, cy - 10, 30, 28)] = GREEN
+    a[poly(xx, yy, [(cx + 96, cy - 14), (cx + 200, cy - 2), (cx + 96, cy - 4)])] = BLACK
+    a[poly(xx, yy, [(cx - 20, cy), (cx - 120, cy - 120), (cx + 30, cy - 10)])] = DARKG
+    a[poly(xx, yy, [(cx - 60, cy + 20), (cx - 170, cy + 60), (cx - 150, cy + 90)])] = GREEN
+    a[ell(xx, yy, cx + 78, cy - 16, 5, 5)] = BLACK
+    save('iere.png', a, w, h)
+    # the Caquetio: a sun, yellow on red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    for k in range(12):
+        ang = k * math.pi / 6
+        a[poly(xx, yy, [(cx + math.cos(ang - 0.12) * 70, cy + math.sin(ang - 0.12) * 70), (cx + math.cos(ang) * 135, cy + math.sin(ang) * 135),
+                        (cx + math.cos(ang + 0.12) * 70, cy + math.sin(ang + 0.12) * 70)])] = YEL
+    a[ell(xx, yy, cx, cy, 72, 72)] = YEL
+    save('caquetio.png', a, w, h)
+    # the Anu: a house on piles over the water, black on sky
+    a, xx, yy = canvas(w, h); a[:] = SKY
+    a[box(xx, yy, 0, 230, w, h)] = BLUE
+    for y in (250, 280): a[box(xx, yy, 0, y, w, y + 5)] = SKY
+    for x in (170, 220, 292, 342): a[box(xx, yy, x - 5, 160, x + 5, 290)] = BLACK
+    a[box(xx, yy, 150, 150, 362, 164)] = BLACK
+    a[box(xx, yy, 178, 100, 334, 150)] = BROWN
+    a[poly(xx, yy, [(150, 104), (cx, 40), (362, 104)])] = BLACK
+    save('anu.png', a, w, h)
+    # the Tairona: the gold bat-man pectoral, on deep green
+    a, xx, yy = canvas(w, h); a[:] = DARKG
+    a[poly(xx, yy, [(cx, 90), (cx + 170, 70), (cx + 140, 150), (cx + 60, 190), (cx, 230), (cx - 60, 190), (cx - 140, 150), (cx - 170, 70)])] = GOLD
+    a[ell(xx, yy, cx, 105, 34, 30)] = GOLD
+    a[ell(xx, yy, cx - 12, 100, 6, 6)] = DARKG; a[ell(xx, yy, cx + 12, 100, 6, 6)] = DARKG
+    for k in (-1, 1): a[poly(xx, yy, [(cx + k * 22, 80), (cx + k * 40, 50), (cx + k * 34, 86)])] = GOLD
+    save('tairona.png', a, w, h)
+    # the Kalamari: the Sinu filigree ear ornament, gold on black
+    a, xx, yy = canvas(w, h); a[:] = BLACK
+    a[ell(xx, yy, cx, cy - 20, 120, 120) & ~ell(xx, yy, cx, cy - 20, 70, 70) & (yy > cy - 20)] = GOLD
+    for k in range(9):
+        ang = math.pi * k / 8
+        a[box(xx, yy, cx + math.cos(ang) * 78 - 3, 0, cx + math.cos(ang) * 78 + 3, h) & ell(xx, yy, cx, cy - 20, 118, 118) & ~ell(xx, yy, cx, cy - 20, 72, 72) & (yy > cy - 20)] = BLACK
+    a[ell(xx, yy, cx, cy - 60, 14, 14)] = GOLD
+    save('kalamari.png', a, w, h)
+
+
 east_europe()
 nordic()
 norway()
@@ -1410,3 +1530,4 @@ melanesia_ainu()
 east_pacific()
 caribbean()
 gulf()
+south_atlantic()

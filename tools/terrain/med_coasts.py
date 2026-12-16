@@ -206,6 +206,9 @@ ISLANDS = {
     'San Salvador': (-74.48, 24.05), 'Dominica': (-61.35, 15.42), 'Guadeloupe': (-61.55, 16.2), 'St Vincent': (-61.2, 13.25), 'Santa Cruz Island': (-119.75, 34.0), 'Puna': (-80.2, -2.85), 'Isla del Rey': (-78.95, 8.38), 'North America': (-100.0, 45.0), 'South America': (-60.0, -15.0),
     # Stage 1.56: the Gulf, Yucatan and Central America
     'Cozumel': (-86.9, 20.42), 'Guanaja': (-85.88, 16.46),
+    # Stage 1.57: Brazil, Tierra Firme and the South Atlantic
+    'Terceira': (-27.2, 38.72), 'Sao Miguel': (-25.5, 37.78), 'St Helena': (-5.71, -15.96), 'Margarita': (-63.95, 11.0),
+    'Trinidad': (-61.3, 10.45), 'Marajo': (-49.5, -1.0), 'Santa Catarina': (-48.5, -27.6),
 }
 FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
                   'Iceland', 'Greenland', 'Novaya Zemlya', 'North Island', 'South Island', 'Tasmania', 'New Caledonia', 'New Britain',

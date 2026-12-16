@@ -13,7 +13,8 @@ const NAMES := ["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "Hou
 	"House_China_A", "House_China_B", "House_Japan_A", "House_Japan_B", "House_Korea_A", "House_Korea_B", "Pagoda",
 	"House_Russia_A", "House_Russia_B", "Church_Wooden",
 	"House_Fale_A", "House_Fale_B", "House_Hale_A", "House_Hale_B", "Marae",
-	"House_Plank_A", "House_Plank_B", "Totem_Pole", "House_Dome_A", "House_Dome_B", "Pyramid_Step", "Batey"]
+	"House_Plank_A", "House_Plank_B", "Totem_Pole", "House_Dome_A", "House_Dome_B", "Pyramid_Step", "Batey",
+	"Longhouse"]
 
 static var _meshes := {}
 static var _offsets := {}

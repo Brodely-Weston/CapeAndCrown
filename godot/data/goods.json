@@ -585,6 +585,13 @@
   "kind": "specialty",
   "blurb": "The cured pods of the Totonac's forest orchid (xanath), which flavour the Aztec lords' chocolate: a tribute the Totonac send up to Tenochtitlan."
  },
+ "brazilwood": {
+  "name": "Brazilwood",
+  "base": 120,
+  "icon": "🪵",
+  "kind": "specialty",
+  "blurb": "Pau-brasil, the red dyewood of the Brazilian coast, cut by the Tupi for iron tools and loaded by the shipload: the dyers of Flanders and Florence make crimson of it, and it has given the new land its name."
+ },
  "rubber": {
   "name": "Rubber",
   "base": 110,

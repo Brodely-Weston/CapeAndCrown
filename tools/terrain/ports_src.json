@@ -11,6 +11,7 @@
    "salt"
   ],
   "demand": {
+   "brazilwood": 1.3,
    "porcelain": 1.35,
    "copper": 1.6,
    "linen": 1.4,
@@ -1285,6 +1286,7 @@
    "cloth"
   ],
   "demand": {
+   "brazilwood": 1.45,
    "amber": 1.35,
    "spices": 1.45,
    "glass": 1.25,
@@ -1803,6 +1805,7 @@
    "wool": 1.5,
    "alum": 1.4,
    "kermes": 1.35,
+   "brazilwood": 1.35,
    "woad": 1.25,
    "wheat": 1.4,
    "leather": 1.2
@@ -1892,6 +1895,7 @@
    "salt"
   ],
   "demand": {
+   "brazilwood": 1.3,
    "caviar": 1.35,
    "amber": 1.25,
    "lac": 1.25,
@@ -10353,5 +10357,472 @@
   ],
   "big": false,
   "kind": "village"
+ },
+ {
+  "id": "angra",
+  "name": "Angra",
+  "nation": "Portugal",
+  "lon": -27.203,
+  "lat": 38.66,
+  "blurb": "Terceira's harbour in its bay under Monte Brasil, the Azores' chief port: the India fleets put in here on the way home, and wheat and woad go out to Lisbon and Flanders.",
+  "sells": [
+   "wheat",
+   "woad"
+  ],
+  "demand": {
+   "cloth": 1.4,
+   "wine": 1.35,
+   "iron": 1.35,
+   "linen": 1.3,
+   "oil": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "port"
+ },
+ {
+  "id": "vila_franca",
+  "name": "Vila Franca do Campo",
+  "nation": "Portugal",
+  "lon": -25.43,
+  "lat": 37.72,
+  "blurb": "The chief town of Sao Miguel, on the south shore behind its islet, among fields of wheat and woad.",
+  "sells": [
+   "woad",
+   "wheat"
+  ],
+  "demand": {
+   "cloth": 1.35,
+   "iron": 1.35,
+   "wine": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "santa_helena",
+  "name": "Santa Helena",
+  "nation": "Portugal",
+  "lon": -5.72,
+  "lat": -15.93,
+  "blurb": "A steep green island alone in the ocean, found by Joao da Nova this May: fresh water, wild goats and a chapel for the India fleets on their way home.",
+  "sells": [
+   "fish"
+  ],
+  "demand": {
+   "wine": 1.4,
+   "wheat": 1.4,
+   "oil": 1.3,
+   "iron": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barca",
+   "bergantim",
+   "lightCaravel",
+   "barinel"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "marajo",
+  "name": "Marajo",
+  "nation": "Arua",
+  "lon": -48.555,
+  "lat": -0.788,
+  "blurb": "The Arua's island at the mouth of the Amazon, where the river's fresh water runs far out to sea; Pinzon came this way in 1500.",
+  "sells": [
+   "pots",
+   "feathers"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "cloth": 1.4,
+   "pounamu": 1.35,
+   "shellmoney": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "acajutibiro",
+  "name": "Acajutibiro",
+  "nation": "Potiguara",
+  "lon": -34.95,
+  "lat": -6.69,
+  "blurb": "A Potiguara village of longhouses by the bay of cashew trees, on the coast that runs out to Cape Sao Roque.",
+  "sells": [
+   "brazilwood",
+   "cotton"
+  ],
+  "demand": {
+   "iron": 1.6,
+   "cloth": 1.4,
+   "glass": 1.35,
+   "copper": 1.35,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "pernambuco",
+  "name": "Pernambuco",
+  "nation": "Caete",
+  "lon": -34.874,
+  "lat": -8.023,
+  "blurb": "The Caete's coast behind its long reef of stone (paranambuco, 'the sea that breaks'), rich in brazilwood.",
+  "sells": [
+   "brazilwood",
+   "feathers"
+  ],
+  "demand": {
+   "iron": 1.6,
+   "cloth": 1.4,
+   "glass": 1.35,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "kirimure",
+  "name": "Kirimure",
+  "nation": "Tupinamba",
+  "lon": -38.489,
+  "lat": -12.939,
+  "blurb": "The great bay the Portuguese named for All Saints, its shores lined with Tupinamba villages, each a ring of longhouses inside a palisade.",
+  "sells": [
+   "brazilwood",
+   "cotton"
+  ],
+  "demand": {
+   "iron": 1.6,
+   "cloth": 1.4,
+   "glass": 1.4,
+   "copper": 1.3,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "porto_seguro",
+  "name": "Porto Seguro",
+  "nation": "Tupiniquim",
+  "lon": -39.07,
+  "lat": -16.45,
+  "blurb": "The safe harbour behind the reef where Cabral's fleet anchored in April 1500 and said the first mass; the Tupiniquim cut brazilwood for iron tools.",
+  "sells": [
+   "brazilwood",
+   "feathers"
+  ],
+  "demand": {
+   "iron": 1.6,
+   "glass": 1.4,
+   "cloth": 1.35,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "cabo_frio",
+  "name": "Cabo Frio",
+  "nation": "Tupinamba",
+  "lon": -42.02,
+  "lat": -22.88,
+  "blurb": "The cold cape, where the brazilwood grows thick behind the dunes and the Portuguese ships come to load it.",
+  "sells": [
+   "brazilwood",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "glass": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "guanabara",
+  "name": "Guanabara",
+  "nation": "Tupinamba",
+  "lon": -43.214,
+  "lat": -22.917,
+  "blurb": "The great bay among the sugar-loaf mountains, which the Portuguese took for a river's mouth on the first day of 1502; the Tupinamba here call themselves Tamoio, 'the grandfathers'.",
+  "sells": [
+   "brazilwood",
+   "cassava"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "glass": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "sao_vicente",
+  "name": "Sao Vicente",
+  "nation": "Tupiniquim",
+  "lon": -46.39,
+  "lat": -23.97,
+  "blurb": "An island in the mangrove channels below the coastal mountains, named by the Portuguese on St Vincent's day 1502; the trail up to the plateau begins here.",
+  "sells": [
+   "fish",
+   "cassava"
+  ],
+  "demand": {
+   "iron": 1.45,
+   "glass": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": false,
+  "kind": "village"
+ },
+ {
+  "id": "meiembipe",
+  "name": "Meiembipe",
+  "nation": "Carijo",
+  "lon": -48.531,
+  "lat": -27.585,
+  "blurb": "The island of the Carijo, the Guarani of the southern coast, farmers of maize and manioc, reputed the gentlest people of the coast.",
+  "sells": [
+   "cotton",
+   "cassava"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "cloth": 1.35,
+   "copper": 1.35,
+   "glass": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "iere",
+  "name": "Iere",
+  "nation": "Iere",
+  "lon": -61.465,
+  "lat": 10.6,
+  "blurb": "The land of the hummingbird -- Trinidad -- its Arawak villages on the shore of the Gulf of Paria, where the Orinoco's water turns the sea brown.",
+  "sells": [
+   "tobacco",
+   "cotton"
+  ],
+  "demand": {
+   "gold": 1.35,
+   "shellmoney": 1.3,
+   "iron": 1.4,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "paraguachoa",
+  "name": "Paraguachoa",
+  "nation": "Guaiqueri",
+  "lon": -63.85,
+  "lat": 10.98,
+  "blurb": "Margarita, the island of the Guaiqueri, the pearl divers; Spanish caravels have come for its pearls since 1499.",
+  "sells": [
+   "pearls",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "cloth": 1.4,
+   "glass": 1.35,
+   "cassava": 1.3,
+   "wine": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "cumana",
+  "name": "Cumana",
+  "nation": "Cumanagoto",
+  "lon": -64.165,
+  "lat": 10.445,
+  "blurb": "The Cumanagoto's river mouth on the Gulf of Cariaco, by the great salt pans of Araya.",
+  "sells": [
+   "salt",
+   "cotton"
+  ],
+  "demand": {
+   "iron": 1.45,
+   "cloth": 1.35,
+   "glass": 1.3,
+   "gold": 1.3,
+   "feathers": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "piragua"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "coro",
+  "name": "Coro",
+  "nation": "Caquetio",
+  "lon": -69.644,
+  "lat": 11.465,
+  "blurb": "The Caquetio country of the great cacique Manaure, among dunes and thorn scrub, whose people trade across to the islands of Curacao and Aruba.",
+  "sells": [
+   "cotton",
+   "salt"
+  ],
+  "demand": {
+   "gold": 1.35,
+   "shellmoney": 1.35,
+   "iron": 1.4,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "maracaibo",
+  "name": "Maracaibo",
+  "nation": "Anu",
+  "lon": -71.6,
+  "lat": 10.68,
+  "blurb": "The Anu's villages built on piles over the lagoons by the lake: little Venice, Ojeda called it -- Venezuela.",
+  "sells": [
+   "tar",
+   "cotton"
+  ],
+  "demand": {
+   "gold": 1.35,
+   "feathers": 1.3,
+   "iron": 1.35,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "gaira",
+  "name": "Gaira",
+  "nation": "Tairona",
+  "lon": -74.193,
+  "lat": 11.211,
+  "blurb": "A Tairona town of round stone-founded houses and stairways on the bay under the snows of the Sierra Nevada; its goldsmiths' work is the finest of the coast.",
+  "sells": [
+   "gold",
+   "cotton"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "shellmoney": 1.35,
+   "pounamu": 1.3,
+   "feathers": 1.3,
+   "fish": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
+ },
+ {
+  "id": "calamar",
+  "name": "Calamar",
+  "nation": "Kalamari",
+  "lon": -75.519,
+  "lat": 10.4,
+  "blurb": "The town of the Kalamari on the bay Bastidas named Cartagena, in 1501; its people fight with poisoned arrows.",
+  "sells": [
+   "gold",
+   "fish"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "shellmoney": 1.3,
+   "pounamu": 1.3,
+   "cotton": 1.3,
+   "iron": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital"
  }
 ]
