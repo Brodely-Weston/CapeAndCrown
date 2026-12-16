@@ -934,6 +934,25 @@ tools/            content generators (Blender model script, terrain builder)
     set along Tierra Firme. Marajo, Trinidad, Santa Catarina, Terceira, Sao Miguel and St Helena take the low island
     profile (St Helena no longer counts as Guinea for the African trades). Stand-in banners for the thirteen new
     peoples. Scenarios: Kirimure (igara), Paraguachoa (canoa), Angra (caravel). New test: `south_atlantic_routes_test.gd`.
+  - **1.58 — North America's Atlantic coast and Newfoundland** (`tools/data/north_atlantic_ports.py`), 16 ports in 1502,
+    with no European living there: Cabot had come from Bristol in 1497, the Corte-Reals were lost off the new found
+    land in 1501-02, and a Bristol syndicate with Azorean partners was sending a ship each summer. **Newfoundland and the
+    Gulf**: the Beothuk (Bonavista), the Mi'kmaq of Unama'ki (Cape Breton) and K'jipuktuk, the Innu at Tadoussac, the
+    St Lawrence Iroquoians of Stadacona (Quebec) and Hochelaga (Montreal) -- a channel opens the river above Stadacona.
+    **New England to the Carolinas**: the Wabanaki at Pentagoet, the Wampanoag of Sowams and Patuxet, the Lenape of
+    Manahatta, the Chesepians of Skicoak, and Roanoke on its island (through Roanoke Inlet, open in the 1500s).
+    **The south-east**: the Guale, the Timucua of Saturiwa and Seloy, and the Tequesta of the Miami river. New ships: the
+    **birchbark canoe** of the north-east and the **mishoon**, the Algonquian dugout. New props: the conical bark lodge
+    (**House_Cone_A/B**, the wigwam and the Beothuk's mamateek) and the bark-covered **Longhouse_Bark**. Fleets: the
+    Bristol ships and the Corte-Reals' caravels to Bonavista and Cape Breton, birchbark canoes from Cape Breton up the
+    St Lawrence, dugouts along the Algonquian coast and the south-east. Bristol now wants the new land's hawks.
+    Currents: the Gulf Stream and the Labrador Current. Newfoundland takes the mainland's terrain; Cape Breton, Long
+    Island, Prince Edward Island, Anticosti, Nantucket, Martha's Vineyard and Roanoke Island the low island profile.
+    Stand-in banners for the thirteen new peoples. Scenarios: Unama'ki and Hochelaga (birchbark), Manahatta (mishoon).
+    New test: `north_atlantic_routes_test.gd`. Also: every unnamed island of eastern North America and the Bahamas takes
+    the low island profile (Montreal's island had come out a volcano); and the peoples of the Pacific and the Americas no
+    longer get plastered garden walls, olive trees, wells, carts and haystacks behind their houses -- a garden plot or
+    a woodpile instead.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

@@ -1522,6 +1522,118 @@ def south_atlantic():
     save('kalamari.png', a, w, h)
 
 
+def north_atlantic():
+    """Stage 1.58: STAND-INS for the peoples of North America's Atlantic coast and Newfoundland (none flew flags), from
+    their own art: the Beothuk's red ochre and carved bone pendants, the Mi'kmaq's eight-pointed star, the Innu's
+    double curve, Stadacona's wampum (the esurgny Cartier was shown), Hochelaga's ring of palisades, the Wabanaki's
+    dawn, the Wampanoag's wampum belt, the Lenape's turtle, the Chesapeake's copper gorget, Roanoke's shell beads, the
+    sun cross and the forked eye of the south-east, and the Tequesta's shark teeth."""
+    w, h = 512, 320
+    BLACK = np.array([0.08, 0.06, 0.05]); RED = np.array([0.72, 0.18, 0.10]); CREAM = np.array([0.93, 0.89, 0.78])
+    OCHRE = np.array([0.66, 0.24, 0.14]); PURPLE = np.array([0.32, 0.16, 0.36]); GREEN = np.array([0.16, 0.42, 0.24])
+    YEL = np.array([0.94, 0.76, 0.22]); BLUE = np.array([0.14, 0.32, 0.55]); COPPER = np.array([0.76, 0.42, 0.20])
+    BROWN = np.array([0.40, 0.26, 0.14]); NAVY = np.array([0.08, 0.16, 0.30])
+    cx, cy = w / 2, h / 2
+    # the Beothuk: carved bone pendants, cream on red ochre
+    a, xx, yy = canvas(w, h); a[:] = OCHRE
+    for x in (150, 256, 362):
+        a[poly(xx, yy, [(x - 22, 70), (x + 22, 70), (x + 14, 250), (x, 270), (x - 14, 250)])] = CREAM
+        for k in range(5):
+            y = 95 + k * 32
+            a[poly(xx, yy, [(x - 16, y), (x, y + 12), (x + 16, y), (x + 16, y + 6), (x, y + 18), (x - 16, y + 6)])] = OCHRE
+    save('beothuk.png', a, w, h)
+    # the Mi'kmaq: the eight-pointed star, red on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    pts = []
+    for k in range(16):
+        ang = k * math.pi / 8 - math.pi / 2
+        r = 130 if k % 2 == 0 else 58
+        pts.append((cx + math.cos(ang) * r, cy + math.sin(ang) * r))
+    a[poly(xx, yy, pts)] = RED
+    a[ell(xx, yy, cx, cy, 30, 30)] = CREAM
+    save('mikmaq.png', a, w, h)
+    # the Innu: the double curve, red on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    for sg in (-1, 1):
+        for k in range(160):
+            t = k / 160.0; ang = math.pi * (0.5 + 1.4 * t)
+            x = cx + sg * (60 + math.cos(ang) * 60 * sg * -1) ; y = cy - 40 + math.sin(ang) * 80 * (1 - 0.4 * t)
+            a[ell(xx, yy, x, y, 11, 11)] = RED
+    a[box(xx, yy, cx - 8, cy - 20, cx + 8, cy + 120)] = RED
+    save('innu.png', a, w, h)
+    # Stadacona: wampum chevrons, white on purple
+    a, xx, yy = canvas(w, h); a[:] = PURPLE
+    for k in range(5):
+        x = 30 + k * 100
+        a[poly(xx, yy, [(x, 80), (x + 50, cy), (x, 240), (x + 26, 240), (x + 76, cy), (x + 26, 80)])] = CREAM
+    save('stadacona.png', a, w, h)
+    # Hochelaga: the town's ring of palisades round its longhouses, brown on green
+    a, xx, yy = canvas(w, h); a[:] = GREEN
+    for r in (130, 112, 94):
+        a[ell(xx, yy, cx, cy, r, r) & ~ell(xx, yy, cx, cy, r - 8, r - 8)] = BROWN
+    for k in range(-1, 2):
+        a[box(xx, yy, cx - 50, cy + k * 30 - 9, cx + 50, cy + k * 30 + 9)] = CREAM
+    save('hochelaga.png', a, w, h)
+    # the Wabanaki, the people of the dawn: the sun rising from the sea
+    a, xx, yy = canvas(w, h); a[:] = RED
+    a[ell(xx, yy, cx, 220, 110, 110)] = YEL
+    for k in range(9):
+        ang = math.pi + k * math.pi / 8
+        a[poly(xx, yy, [(cx + math.cos(ang - 0.06) * 125, 220 + math.sin(ang - 0.06) * 125), (cx + math.cos(ang) * 190, 220 + math.sin(ang) * 190),
+                        (cx + math.cos(ang + 0.06) * 125, 220 + math.sin(ang + 0.06) * 125)])] = YEL
+    a[box(xx, yy, 0, 220, w, h)] = BLUE
+    for y in (245, 275): a[box(xx, yy, 0, y, w, y + 6)] = CREAM
+    save('wabanaki.png', a, w, h)
+    # the Wampanoag: a wampum belt, white diamonds on purple
+    a, xx, yy = canvas(w, h); a[:] = PURPLE
+    a[box(xx, yy, 0, 40, w, 52)] = CREAM; a[box(xx, yy, 0, h - 52, w, h - 40)] = CREAM
+    for k in range(5):
+        x = 52 + k * 102
+        a[poly(xx, yy, [(x, cy - 70), (x + 50, cy), (x, cy + 70), (x - 50, cy)]) & ~poly(xx, yy, [(x, cy - 34), (x + 24, cy), (x, cy + 34), (x - 24, cy)])] = CREAM
+    save('wampanoag.png', a, w, h)
+    # the Lenape: the turtle, green on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    a[ell(xx, yy, cx, cy, 90, 70)] = GREEN
+    a[ell(xx, yy, cx + 110, cy, 26, 20)] = GREEN
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            a[ell(xx, yy, cx + sx * 60, cy + sy * 70, 22, 16)] = GREEN
+    a[poly(xx, yy, [(cx - 90, cy), (cx - 130, cy - 10), (cx - 130, cy + 10)])] = GREEN
+    for k in range(-1, 2):
+        a[poly(xx, yy, [(cx + k * 45, cy - 30), (cx + k * 45 + 22, cy), (cx + k * 45, cy + 30), (cx + k * 45 - 22, cy)])] = BLACK
+    save('lenape.png', a, w, h)
+    # the Chesapeake: a copper gorget, on blue
+    a, xx, yy = canvas(w, h); a[:] = BLUE
+    a[ell(xx, yy, cx, cy, 105, 105)] = COPPER
+    a[ell(xx, yy, cx, cy, 80, 80) & ~ell(xx, yy, cx, cy, 74, 74)] = BROWN
+    a[ell(xx, yy, cx - 50, cy - 70, 7, 7)] = BLUE; a[ell(xx, yy, cx + 50, cy - 70, 7, 7)] = BLUE
+    save('chesapeake.png', a, w, h)
+    # Roanoke: strings of shell beads, white on brown
+    a, xx, yy = canvas(w, h); a[:] = BROWN
+    for j in range(4):
+        y = 70 + j * 60
+        for i in range(15):
+            a[ell(xx, yy, 40 + i * 31, y, 12, 14)] = CREAM
+            a[ell(xx, yy, 40 + i * 31, y, 3, 3)] = BROWN
+    save('roanoke.png', a, w, h)
+    # the Guale: the sun cross in its circle, black on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    a[ell(xx, yy, cx, cy, 110, 110) & ~ell(xx, yy, cx, cy, 96, 96)] = BLACK
+    a[box(xx, yy, cx - 14, cy - 80, cx + 14, cy + 80) | box(xx, yy, cx - 80, cy - 14, cx + 80, cy + 14)] = BLACK
+    save('guale.png', a, w, h)
+    # the Timucua: the forked eye, black and cream on red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    a[ell(xx, yy, cx, cy - 20, 80, 40)] = CREAM; a[ell(xx, yy, cx, cy - 20, 26, 26)] = BLACK
+    a[poly(xx, yy, [(cx - 70, cy + 20), (cx - 20, cy + 20), (cx - 40, cy + 120)])] = BLACK
+    a[poly(xx, yy, [(cx + 20, cy + 20), (cx + 70, cy + 20), (cx + 40, cy + 120)])] = BLACK
+    save('timucua.png', a, w, h)
+    # the Tequesta: shark teeth, white on the deep sea
+    a, xx, yy = canvas(w, h); a[:] = NAVY
+    for x in (150, 256, 362):
+        a[poly(xx, yy, [(x - 40, 230), (x + 40, 230), (x + 6, 90), (x - 4, 80)])] = CREAM
+    save('tequesta.png', a, w, h)
+
+
 east_europe()
 nordic()
 norway()
@@ -1531,3 +1643,4 @@ east_pacific()
 caribbean()
 gulf()
 south_atlantic()
+north_atlantic()

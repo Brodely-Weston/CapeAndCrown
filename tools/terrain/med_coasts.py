@@ -140,6 +140,12 @@ CHANNELS = [
     ('Oslofjord inner', [(10.5487, 58.9933), (10.5487, 59.0467), (10.5487, 59.1533), (10.5487, 59.2600), (10.5487, 59.3667),
                          (10.5487, 59.4733), (10.5487, 59.5800), (10.5753, 59.6867), (10.6820, 59.7933), (10.6820, 59.9000)], 0.2),
     ('Frierfjord', [(9.7287, 58.7300), (9.7287, 58.7833), (9.7287, 58.8900), (9.6620, 58.9967), (9.5953, 59.1033), (9.5420, 59.2100)], 0.2),
+    # Stage 1.58: up the St Lawrence above Stadacona (Quebec) to Hochelaga (Montreal), where the river is far narrower
+    # than a cell of the routing grid at this scale; and Roanoke Inlet through the Outer Banks, open in the 1500s
+    # (it silted up in the 1800s) -- the way in to Roanoke Island and the sounds
+    ('St Lawrence', [(-70.3, 47.45), (-71.0, 46.95), (-71.2, 46.81), (-71.6, 46.66), (-72.0, 46.47), (-72.55, 46.3),
+                     (-73.05, 46.0), (-73.35, 45.75), (-73.55, 45.52)], 0.2),
+    ('Roanoke Inlet', [(-75.42, 35.93), (-75.55, 35.92), (-75.64, 35.91)], 0.15),
 ]
 
 # names for the larger islands Natural Earth gives (any point inside the island)
@@ -209,10 +215,13 @@ ISLANDS = {
     # Stage 1.57: Brazil, Tierra Firme and the South Atlantic
     'Terceira': (-27.2, 38.72), 'Sao Miguel': (-25.5, 37.78), 'St Helena': (-5.71, -15.96), 'Margarita': (-63.95, 11.0),
     'Trinidad': (-61.3, 10.45), 'Marajo': (-49.5, -1.0), 'Santa Catarina': (-48.5, -27.6),
+    # Stage 1.58: North America's Atlantic coast
+    'Newfoundland': (-56.0, 48.8), 'Cape Breton': (-60.8, 46.1), 'Long Island': (-73.0, 40.85), 'Prince Edward Island': (-63.3, 46.35),
+    'Anticosti': (-63.0, 49.45), 'Nantucket': (-70.08, 41.28), 'Marthas Vineyard': (-70.62, 41.4), 'Roanoke Island': (-75.67, 35.9),
 }
 FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
                   'Iceland', 'Greenland', 'Novaya Zemlya', 'North Island', 'South Island', 'Tasmania', 'New Caledonia', 'New Britain',
-                  "Hawai'i", 'Viti Levu'}    # big enough to have the mainland's coasts and hills, not an island's single cone
+                  "Hawai'i", 'Viti Levu', 'Newfoundland'}    # big enough to have the mainland's coasts and hills, not an island's single cone
 # (name, lon, lat, radius in degrees): islets added where the 1:50m data has nothing or too little, so a port has ground
 # (Hormuz and Diu lie too close to the mainland at this scale -- a 60 m strait -- so their towns stand on the shore)
 EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 0.12), ('South Male Atoll', 73.42, 3.75, 0.1),

@@ -144,6 +144,12 @@ Adds the ports of Stage 1.57 (the Tupi peoples of Brazil and the Arua of Marajo,
 of South America from Trinidad to Cartagena, Portuguese Angra and Vila Franca in the Azores and St Helena) to
 `terrain/ports_src.json`; run after `data/gulf_ports.py`.
 
+## `data/north_atlantic_ports.py` — North America's Atlantic coast and Newfoundland
+Adds the ports of Stage 1.58 (the Beothuk, Mi'kmaq, Innu, the St Lawrence Iroquoians of Stadacona and Hochelaga, the
+Wabanaki, Wampanoag, Lenape, the Algonquians of the Chesapeake and Roanoke, the Guale, Timucua and Tequesta) to
+`terrain/ports_src.json`; run after `data/south_atlantic_ports.py`. Channels in `terrain/med_coasts.py` open the St
+Lawrence above Stadacona and Roanoke Inlet.
+
 ## `data/east_asia_ports.py` — East Asia
 Adds the ports of Stage 1.46 (Ming China, Joseon Korea, Japan's shogun and clans, Ryukyu) to `terrain/ports_src.json`.
 The map reaches 146°E for them; channels in `terrain/med_coasts.py` open the rivers to the inland capitals and
@@ -169,7 +175,7 @@ reaches 105°E for them (`terrain/med_coasts.py`, `LON1`); the rest of South-Eas
 ## `data/india_ports.py` — Indian Ocean ports
 Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/norway_ports.py` → `data/oceania_ports.py` → `data/melanesia_ports.py` → `data/ainu_ports.py` → `data/east_pacific_ports.py` → `data/caribbean_ports.py` → `data/gulf_ports.py` → `data/south_atlantic_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/norway_ports.py` → `data/oceania_ports.py` → `data/melanesia_ports.py` → `data/ainu_ports.py` → `data/east_pacific_ports.py` → `data/caribbean_ports.py` → `data/gulf_ports.py` → `data/south_atlantic_ports.py` → `data/north_atlantic_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
 `data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
 ## `data/shipyards.py` — local shipyards

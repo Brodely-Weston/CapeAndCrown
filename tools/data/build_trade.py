@@ -194,7 +194,7 @@ PORTS = {
         "wine": 1.45, "oil": 1.35}, [],
         "English broadcloth, and beer from the Flemish brewers of Southwark. London wanted spices, sugar and fruit, "
         "Tyne coal, furs for the Skinners, and oil, alum and woad for its clothworkers."),
-    "bristol": (["cloth", "lead", "leather"], {"wine": 1.5, "oil": 1.35, "woad": 1.35, "cork": 1.25, "stockfish": 1.3, "iron": 1.3}, [],
+    "bristol": (["cloth", "lead", "leather"], {"hawks": 1.3, "wine": 1.5, "oil": 1.35, "woad": 1.35, "cork": 1.25, "stockfish": 1.3, "iron": 1.3}, [],
         "West Country cloth and Mendip lead; the great Gascon and Iberian wine port, which also imported woad and oil for "
         "the clothiers, cork, and stockfish (the Iceland trade)."),
     "southampton": (["wool", "cloth"], {"wine": 1.4, "alum": 1.35, "woad": 1.3, "soap": 1.2, "cork": 1.2, "oil": 1.3}, [],
@@ -843,6 +843,23 @@ PORTS = {
     "maracaibo": (["tar", "cotton"], {"gold": 1.35, "feathers": 1.3, "iron": 1.35, "shellmoney": 1.3}, [], "Fish, cotton, and the lake's natural pitch for caulking canoes."),
     "gaira": (["gold", "cotton"], {"salt": 1.4, "shellmoney": 1.35, "pounamu": 1.3, "feathers": 1.3, "fish": 1.3, "iron": 1.3}, [], "The Tairona goldsmiths' work and fine cotton mantles."),
     "calamar": (["gold", "fish"], {"salt": 1.4, "shellmoney": 1.3, "pounamu": 1.3, "cotton": 1.3, "iron": 1.3}, [], "Gold ornaments of the Sinu country."),
+    # ---------------------------------------------------------------- North America's Atlantic coast (Stage 1.58)
+    "bonavista": (["furs", "hawks", "fish"], {"iron": 1.5, "copper": 1.4, "shellmoney": 1.3, "cloth": 1.3}, [], "Seal and caribou skins, and the falcons the Bristol men take home."),
+    "unamaki": (["furs", "fish"], {"iron": 1.45, "copper": 1.4, "shellmoney": 1.4, "cloth": 1.3, "tobacco": 1.25}, [], "Beaver, moose and seal skins of the Mi'kmaq."),
+    "kjipuktuk": (["fish", "furs"], {"iron": 1.4, "shellmoney": 1.3}, [], "Fish and furs."),
+    "tadoussac": (["furs", "copper"], {"shellmoney": 1.4, "tobacco": 1.35, "cloth": 1.3, "iron": 1.4}, [], "Furs of the north and copper from the far lakes, at the Innu's summer fair."),
+    "stadacona": (["furs", "tobacco"], {"shellmoney": 1.45, "copper": 1.4, "cloth": 1.3, "iron": 1.4}, [], "Furs, eels and tobacco; they prize the white shell beads above all."),
+    "hochelaga": (["tobacco", "furs"], {"shellmoney": 1.5, "copper": 1.35, "cloth": 1.3, "iron": 1.35}, [], "Tobacco and furs from the great town's fields and forests."),
+    "pentagoet": (["furs", "fish"], {"shellmoney": 1.4, "copper": 1.35, "tobacco": 1.3, "iron": 1.35}, [], "Furs and fish of the Penobscot."),
+    "sowams": (["shellmoney", "tobacco"], {"copper": 1.45, "furs": 1.3, "cloth": 1.3, "iron": 1.35}, [], "Wampum -- white and purple beads of whelk and quahog shell -- and tobacco."),
+    "patuxet": (["fish", "shellmoney"], {"copper": 1.3, "furs": 1.25}, [], "Fish and wampum."),
+    "manahatta": (["shellmoney", "furs"], {"copper": 1.4, "tobacco": 1.3, "cloth": 1.3, "iron": 1.35}, [], "Wampum and furs at the river's mouth."),
+    "skicoak": (["pearls", "tobacco"], {"copper": 1.5, "shellmoney": 1.35, "cloth": 1.3, "iron": 1.35}, [], "Freshwater pearls and tobacco; copper above all."),
+    "roanoke": (["shellmoney", "tobacco"], {"copper": 1.5, "pearls": 1.3, "cloth": 1.3, "iron": 1.35}, [], "Shell beads (roanoke) and tobacco of the sounds."),
+    "guale": (["fish", "furs"], {"shellmoney": 1.35, "copper": 1.35, "tobacco": 1.3, "cloth": 1.25}, [], "Fish, deerskins and the sea islands' oysters."),
+    "saturiwa": (["furs", "fish"], {"copper": 1.4, "shellmoney": 1.35, "gold": 1.3, "tobacco": 1.3}, [], "Deerskins and fish of the river of May."),
+    "seloy": (["fish", "furs"], {"copper": 1.3, "shellmoney": 1.3}, [], "Fish and shellfish."),
+    "tequesta": (["fish", "tortoiseshell"], {"shellmoney": 1.35, "copper": 1.3, "cotton": 1.3, "cassava": 1.25}, [], "Fish and turtle shell of the Biscayne bay."),
     "shiranushi": (["silk", "furs"], {"iron": 1.5, "rice": 1.4, "lacquerware": 1.35}, [], "Chinese silk and beads from the Amur."),
 }
 

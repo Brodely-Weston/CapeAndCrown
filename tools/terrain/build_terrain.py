@@ -214,16 +214,23 @@ FLAT_ISLANDS = {'Ceylon',
                 # (Stage 1.57) the Amazon's delta island, Trinidad and Santa Catarina: low or hilly, not volcanic cones;
                 # and Terceira, Sao Miguel and St Helena -- a few hundred metres across at this scale, where a cone left
                 # Angra's and Vila Franca's houses no ground to stand on
-                'Marajo', 'Trinidad', 'Santa Catarina', 'Terceira', 'Sao Miguel', 'St Helena'}
+                'Marajo', 'Trinidad', 'Santa Catarina', 'Terceira', 'Sao Miguel', 'St Helena',
+                # (Stage 1.58) North America's low islands
+                'Cape Breton', 'Long Island', 'Prince Edward Island', 'Anticosti', 'Nantucket', 'Marthas Vineyard', 'Roanoke Island'}
 # (Stage 1.37) ...and the low mangrove and peat islands of the Strait of Malacca's Sumatran side (Rupat, Bengkalis and
 # their neighbours): no cone, just the low rolling coast. Penang, Langkawi and the Riau islands keep theirs.
 FLAT_BOX = (99.8, 103.6, 0.3, 3.4)      # lon0, lon1, lat0, lat1 of an island's centre
+# (Stage 1.58) ...and every island of eastern North America, the Gulf's barrier islands and the Bahamas: low ground, river
+# islands (Montreal's, Orleans) and sea islands -- none of them volcanoes
+FLAT_BOX_NA = (-90.0, -52.0, 24.0, 52.0)
 
 
 def is_flat(name, bb):
     if name in FLAT_ISLANDS: return True
     lon = (bb[0] + bb[2]) * 0.5 / K - 20.0
     lat = 36.0 - (bb[1] + bb[3]) * 0.5 / K
+    if FLAT_BOX_NA[0] <= lon <= FLAT_BOX_NA[1] and FLAT_BOX_NA[2] <= lat <= FLAT_BOX_NA[3]:
+        return True
     return FLAT_BOX[0] <= lon <= FLAT_BOX[1] and FLAT_BOX[2] <= lat <= FLAT_BOX[3] and name not in ('Sumatra', 'Penang', 'Langkawi')
 
 

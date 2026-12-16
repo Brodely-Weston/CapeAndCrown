@@ -90,7 +90,8 @@ const PACIFIC := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui",
 	"Rarotonga", "Marquesas", "Tuamotu", "Mangareva", "Rapa Nui", "Haida", "Makah", "Chumash", "Zapotec", "Aztec", "Cueva", "Manteno", "Inca",
 	"Xaragua", "Higuey", "Boriken", "Cuba", "Jamaica", "Lucayans", "Kalinago",
 	"Ecab", "Cozumel", "Chetumal", "Champoton", "Campeche", "Chontal", "Coatzacualco", "Totonac", "Huastec", "Calusa", "Tocobaga", "Pech", "Veragua",
-	"Potiguara", "Caete", "Tupinamba", "Tupiniquim", "Carijo", "Arua", "Guaiqueri", "Cumanagoto", "Iere", "Caquetio", "Anu", "Tairona", "Kalamari"]
+	"Potiguara", "Caete", "Tupinamba", "Tupiniquim", "Carijo", "Arua", "Guaiqueri", "Cumanagoto", "Iere", "Caquetio", "Anu", "Tairona", "Kalamari",
+	"Beothuk", "Mikmaq", "Innu", "Stadacona", "Hochelaga", "Wabanaki", "Wampanoag", "Lenape", "Chesapeake", "Roanoke", "Guale", "Timucua", "Tequesta"]
 const MESOAMERICA := {"houses": ["House_Flat_A", "House_Hale_A", "House_Flat_A"], "tints": [Color(1, 0.95, 0.86), Color(0.95, 0.88, 0.76), Color(1, 0.98, 0.92)], "landmark": "Pyramid_Step"}
 const ANDES := {"houses": ["House_Flat_A", "House_Flat_A", "House_Flat_A"], "tints": [Color(0.86, 0.74, 0.58), Color(0.8, 0.68, 0.52), Color(0.9, 0.8, 0.64)], "landmark": "Pyramid_Step"}
 ## Stage 1.56: Maya and Gulf towns -- whitewashed houses of stone and of wattle under steep thatch, round a stepped temple
@@ -99,6 +100,13 @@ const MAYA := {"houses": ["House_Hale_A", "House_Flat_A", "House_Hale_B", "House
 const TUPI := {"houses": ["Longhouse", "Longhouse", "House_Hale_B"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.84)], "landmark": ""}
 ## ...and the round houses of the Caribbean coast of South America (the Tairona's on stone foundations)
 const TIERRA_FIRME := {"houses": ["House_Dome_A", "House_Dome_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.94, 0.9, 0.82)], "landmark": ""}
+## Stage 1.58: North America's Atlantic coast -- the north-east's conical bark lodges (wigwams, the Beothuk's mamateeks);
+## the St Lawrence Iroquoians' bark longhouses; the Algonquian coast's longhouses and round wigwams of bark and mats; the
+## south-east's round thatched houses
+const NORTHEAST := {"houses": ["House_Cone_A", "House_Cone_B", "House_Cone_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.88, 0.82)], "landmark": ""}
+const IROQUOIAN := {"houses": ["Longhouse_Bark", "Longhouse_Bark", "House_Cone_B"], "tints": [Color(1, 1, 1), Color(0.9, 0.86, 0.8)], "landmark": ""}
+const ALGONQUIAN := {"houses": ["Longhouse_Bark", "House_Dome_A", "House_Dome_B", "House_Cone_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.88, 0.82)], "landmark": ""}
+const SOUTHEAST := {"houses": ["House_Dome_A", "House_Hale_A", "House_Dome_B"], "tints": [Color(1, 1, 1), Color(0.94, 0.9, 0.82)], "landmark": ""}
 const TAINO := {"houses": ["House_Dome_A", "House_Dome_B", "House_Dome_A", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.84), Color(0.9, 0.86, 0.78)], "landmark": "Batey"}
 const STYLE_AFRICA := {
 	"Tonga": POLYNESIA, "Fiji": POLYNESIA, "Samoa": POLYNESIA, "Society Islands": POLYNESIA, "Hawaii": HAWAII, "Maui": HAWAII, "Oahu": HAWAII,
@@ -135,6 +143,11 @@ const STYLE_AFRICA := {
 	"Potiguara": TUPI, "Caete": TUPI, "Tupinamba": TUPI, "Tupiniquim": TUPI, "Carijo": TUPI, "Arua": TUPI,
 	"Guaiqueri": TIERRA_FIRME, "Cumanagoto": TIERRA_FIRME, "Iere": TIERRA_FIRME, "Caquetio": TIERRA_FIRME, "Anu": TIERRA_FIRME,
 	"Tairona": TIERRA_FIRME, "Kalamari": TIERRA_FIRME,
+	# Stage 1.58
+	"Beothuk": NORTHEAST, "Mikmaq": NORTHEAST, "Innu": NORTHEAST, "Wabanaki": NORTHEAST,
+	"Stadacona": IROQUOIAN, "Hochelaga": IROQUOIAN,
+	"Wampanoag": ALGONQUIAN, "Lenape": ALGONQUIAN, "Chesapeake": ALGONQUIAN, "Roanoke": ALGONQUIAN,
+	"Guale": SOUTHEAST, "Timucua": SOUTHEAST, "Tequesta": SOUTHEAST,
 	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
 	"Bengal": SWAHILI, "Maldives": SWAHILI,
 	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,
@@ -1525,6 +1538,9 @@ func _town_wall(shore: Vector2, out: Vector2, houses: Array, rng: RandomNumberGe
 func _yards(p: Dictionary, houses: Array, rng: RandomNumberGenerator) -> void:
 	var north := World.latitude(float(p.dock[1])) > 46.5
 	var muslim: bool = p.nation in MUSLIM
+	# Stage 1.58: the peoples of the Pacific and the Americas keep a garden plot (maize, taro, manioc) or a woodpile
+	# behind the house -- no plastered garden walls, olive trees, wells, carts or haystacks
+	var native: bool = p.nation in PACIFIC
 	var bits := {}
 	var add := func(name: String, xf: Transform3D) -> void:
 		if not bits.has(name): bits[name] = []
@@ -1546,6 +1562,15 @@ func _yards(p: Dictionary, houses: Array, rng: RandomNumberGenerator) -> void:
 		if not _claim(yc, ax, Vector2(w, depth * 0.5)): continue
 		var y := World.height_at(yc.x, yc.y)
 		var wall_kind := "fence" if north else ("wall_white" if rng.randf() < 0.75 else "wall_stone")
+		if native:
+			var sp := yc + ax * rng.randf_range(-w * 0.3, w * 0.3)
+			var sh := World.height_at(sp.x, sp.y)
+			if north and rng.randf() < 0.35:
+				add.call("woodpile", Transform3D(Basis().rotated(Vector3.UP, rot), Vector3(sp.x, sh, sp.y)))
+			else:
+				add.call("plot", Transform3D(Basis().rotated(Vector3.UP, rot), Vector3(sp.x, sh - 0.05, sp.y)))
+			_yard_count += 1
+			continue
 		# the back and both sides, in 4 m lengths
 		var rear := yc - az * depth * 0.5
 		var nw := maxi(1, int(round(w * 2.0 / 4.0)))
@@ -1572,7 +1597,7 @@ func _yards(p: Dictionary, houses: Array, rng: RandomNumberGenerator) -> void:
 			else: add.call("plot", Transform3D(Basis().rotated(Vector3.UP, rot), Vector3(spot.x, sy - 0.05, spot.y)))
 		_yard_count += 1
 	# on the edge of a northern town, haystacks and carts by the outermost houses
-	if north and not houses.is_empty():
+	if north and not native and not houses.is_empty():
 		var c0 := Vector2(p.dock[0], p.dock[1])
 		var far := houses.duplicate()
 		far.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector2).distance_to(c0) > (b[0] as Vector2).distance_to(c0))

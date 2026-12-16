@@ -721,6 +721,20 @@ SPECS = {
         aft=[], fore=[], oars=dict(n=9, t0=0.12, t1=0.88), band=(0.42, 0.34, 0.26), upper=(0.50, 0.40, 0.29),
         sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.7,
         crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('sacks', 0.45, 0.0)]),
+    # ---- Stage 1.58: North America's Atlantic coast
+    'birchbark': dict(  # the birchbark canoe of the north-east: sheets of birch bark sewn with spruce root over cedar
+                        # ribs and gummed with spruce resin, high-ended; the Mi'kmaq's sea-going ones crossed open water
+                        # to Newfoundland, and the Beothuk's had a peaked, crescent sheer
+        L=8.0, B=1.2, D=0.45, FB=0.62, bulwark=0.08, bow_rise=0.95, stern_rise=0.9, stern_w=0.1, tmax=0.5, sewn=True,
+        aft=[], fore=[], oars=dict(n=3, t0=0.25, t1=0.75), band=(0.80, 0.74, 0.60), upper=(0.72, 0.64, 0.50),
+        sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.3,
+        crew=[('lookout', 0.85, 0.0, None, 0)], props=[('sacks', 0.5, 0.0)]),
+    'mishoon': dict(  # the mishoon: the dugout of the Algonquian coast south of Cape Cod and of the south-east, a pine or
+                      # chestnut log hollowed by fire and scraped with shells, low and plain, paddled by up to twenty
+        L=11.0, B=1.0, D=0.55, FB=0.65, bulwark=0.08, bow_rise=0.25, stern_rise=0.2, stern_w=0.3, tmax=0.5,
+        aft=[], fore=[], oars=dict(n=5, t0=0.2, t1=0.8), band=(0.22, 0.16, 0.11), upper=(0.38, 0.27, 0.17),
+        sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.5,
+        crew=[('lookout', 0.88, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('sacks', 0.5, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

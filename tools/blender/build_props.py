@@ -867,12 +867,12 @@ def batey(M, name='Batey'):
     roof(p, 0, 11.5, 2.3, 9.0, 5.0, 3.6, 0.5, p.m('Thatch'), p.m('Thatch'), 'x')
     return p.build(name)
 
-def longhouse(M, name='Longhouse', L=26.0, r=5.0):
+def longhouse(M, name='Longhouse', L=26.0, r=5.0, mat='Thatch'):
     """(Stage 1.57) The Tupi oca: a great longhouse of palm thatch over arched poles, the thatch running down nearly to
     the ground in a long barrel vault, a low door at each end and one or two along the sides; a village was four to
     eight of them round a plaza. (The Iroquoian longhouse of the north is of the same shape, in bark.)"""
-    p = Prop(M, NAMES_N); zc = -0.25 * r
-    p.mb.cyl((-L / 2, 0, zc), (L / 2, 0, zc), r, r, p.m('Thatch'), 18)
+    p = Prop(M, NAMES_N + ['Bark']); zc = -0.25 * r
+    p.mb.cyl((-L / 2, 0, zc), (L / 2, 0, zc), r, r, p.m(mat), 18)
     for sx in (-1, 1):                                                         # the doors, low in the ends
         p.mb.box((sx * (L / 2 + 0.02), 0, 0.85), (0.12, 1.0, 1.7), p.m('Dark'))
     for x in (-L * 0.22, L * 0.22):                                            # and along the sides
@@ -880,8 +880,22 @@ def longhouse(M, name='Longhouse', L=26.0, r=5.0):
     p.mb.cyl((-L / 2 - 0.4, 0, zc + r + 0.05), (L / 2 + 0.4, 0, zc + r + 0.05), 0.12, 0.12, p.m('Timber'), 6)   # the ridge
     return p.build(name)
 
+def cone_house(M, name='House_Cone', r=2.6, h=4.6):
+    """(Stage 1.58) The conical lodge of the north-east: the Mi'kmaq's and Innu's wigwam and the Beothuk's mamateek,
+    sheets of birch bark over a cone of poles, the poles' tops standing out at the smoke hole."""
+    p = Prop(M, NAMES_N + ['Bark'])
+    p.mb.lathe((0, 0, -0.1), [(r, 0), (r * 0.75, h * 0.3), (r * 0.42, h * 0.62), (0.18, h * 0.95), (0.01, h)], p.m('Bark'), 14)
+    for k in range(6):
+        a = k * math.pi / 3
+        p.mb.cyl((math.cos(a) * 0.15, math.sin(a) * 0.15, h * 0.9), (math.cos(a) * 0.45, math.sin(a) * 0.45, h + 0.7), 0.05, 0.04, p.m('Timber'), 5)
+    p.mb.box((0, -r * 0.88, 0.6), (0.8, 0.4, 1.2), p.m('Dark'))
+    return p.build(name)
+
 def americas_buildings(M):
     longhouse(M)
+    longhouse(M, 'Longhouse_Bark', 24.0, 4.2, 'Bark')
+    cone_house(M, 'House_Cone_A', 2.6, 4.6)
+    cone_house(M, 'House_Cone_B', 2.0, 3.8)
     batey(M)
     plank_house(M, 'House_Plank_A', 12.0, 15.0)
     plank_house(M, 'House_Plank_B', 9.0, 11.0)

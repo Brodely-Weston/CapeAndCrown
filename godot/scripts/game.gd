@@ -139,6 +139,10 @@ const SCENARIOS := [
 	["kirimure", "Kirimure", "kirimure", "igara", "The Tupinamba of the Bay of All Saints. A war canoe."],
 	["paraguachoa", "Paraguachoa", "paraguachoa", "canoa", "Margarita's pearl divers. A canoe."],
 	["angra", "Angra", "angra", "lightCaravel", "Terceira in the Azores, where the India fleets call. A caravel."],
+	# Stage 1.58: North America's Atlantic coast
+	["unamaki", "Unama'ki", "unamaki", "birchbark", "The Mi'kmaq of Cape Breton. A birchbark canoe."],
+	["hochelaga", "Hochelaga", "hochelaga", "birchbark", "The great town far up the St Lawrence. A birchbark canoe."],
+	["manahatta", "Manahatta", "manahatta", "mishoon", "The Lenape at the river's mouth. A dugout."],
 ]
 
 

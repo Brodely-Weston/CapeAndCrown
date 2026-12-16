@@ -879,6 +879,7 @@
    "leather"
   ],
   "demand": {
+   "hawks": 1.3,
    "wine": 1.5,
    "oil": 1.35,
    "woad": 1.35,
@@ -13133,6 +13134,498 @@
   "dock": [
    -83358.5,
    38400.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "bonavista",
+  "name": "Bonavista",
+  "nation": "Beothuk",
+  "blurb": "A cape of the new-found land where the Beothuk come in summer for seals, birds and salmon; John Cabot, they say, first saw land here in 1497.",
+  "sells": [
+   "furs",
+   "hawks",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "copper": 1.4,
+   "shellmoney": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "birchbark"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -49662.9,
+   -18929.9
+  ],
+  "dock": [
+   -49694.9,
+   -18985.3
+  ],
+  "sea": 2
+ },
+ {
+  "id": "unamaki",
+  "name": "Unama'ki",
+  "nation": "Mikmaq",
+  "blurb": "Cape Breton, 'the land of fog', the Mi'kmaq's island of lakes and coves, where their council meets.",
+  "sells": [
+   "furs",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.45,
+   "copper": 1.4,
+   "shellmoney": 1.4,
+   "cloth": 1.3,
+   "tobacco": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "birchbark"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -60306.0,
+   -15265.5
+  ],
+  "dock": [
+   -60293.5,
+   -15360.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "kjipuktuk",
+  "name": "K'jipuktuk",
+  "nation": "Mikmaq",
+  "blurb": "The great harbour of the Mi'kmaq's south coast, a summer fishing camp among the spruce.",
+  "sells": [
+   "fish",
+   "furs"
+  ],
+  "demand": {
+   "iron": 1.4,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "birchbark"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -65401.5,
+   -12982.5
+  ],
+  "dock": [
+   -65290.6,
+   -12936.6
+  ],
+  "sea": 2
+ },
+ {
+  "id": "tadoussac",
+  "name": "Tadoussac",
+  "nation": "Innu",
+  "blurb": "Where the dark Saguenay meets the St Lawrence and the whales come up to feed: the Innu meet here every summer to trade furs and copper.",
+  "sells": [
+   "furs",
+   "copper"
+  ],
+  "demand": {
+   "shellmoney": 1.4,
+   "tobacco": 1.35,
+   "cloth": 1.3,
+   "iron": 1.4
+  },
+  "ships": [
+   "rowboat",
+   "birchbark"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -74568.0,
+   -18315.0
+  ],
+  "dock": [
+   -74528.0,
+   -18245.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "stadacona",
+  "name": "Stadacona",
+  "nation": "Stadacona",
+  "blurb": "Donnacona's town under the great rock where the St Lawrence narrows, among fields of maize, beans and squash.",
+  "sells": [
+   "furs",
+   "tobacco"
+  ],
+  "demand": {
+   "shellmoney": 1.45,
+   "copper": 1.4,
+   "cloth": 1.3,
+   "iron": 1.4
+  },
+  "ships": [
+   "rowboat",
+   "birchbark"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -76685.1,
+   -16097.1
+  ],
+  "dock": [
+   -76747.5,
+   -16133.1
+  ],
+  "sea": 2
+ },
+ {
+  "id": "hochelaga",
+  "name": "Hochelaga",
+  "nation": "Hochelaga",
+  "blurb": "A town of some fifty longhouses inside a triple palisade at the foot of the mountain, far up the St Lawrence among its maize fields.",
+  "sells": [
+   "tobacco",
+   "furs"
+  ],
+  "demand": {
+   "shellmoney": 1.5,
+   "copper": 1.35,
+   "cloth": 1.3,
+   "iron": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "birchbark"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -80471.4,
+   -14201.8
+  ],
+  "dock": [
+   -80414.3,
+   -14245.6
+  ],
+  "sea": 2
+ },
+ {
+  "id": "pentagoet",
+  "name": "Pentagoet",
+  "nation": "Wabanaki",
+  "blurb": "The Penobscot's mouth among its islands, where the Wabanaki come down from the woods to fish and gather shell.",
+  "sells": [
+   "furs",
+   "fish"
+  ],
+  "demand": {
+   "shellmoney": 1.4,
+   "copper": 1.35,
+   "tobacco": 1.3,
+   "iron": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "birchbark"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -73161.0,
+   -12567.0
+  ],
+  "dock": [
+   -73238.3,
+   -12587.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "sowams",
+  "name": "Sowams",
+  "nation": "Wampanoag",
+  "blurb": "The Pokanoket sachem's village at the head of the great bay, among cornfields and shell middens.",
+  "sells": [
+   "shellmoney",
+   "tobacco"
+  ],
+  "demand": {
+   "copper": 1.45,
+   "furs": 1.3,
+   "cloth": 1.3,
+   "iron": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "mishoon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -76905.0,
+   -8580.0
+  ],
+  "dock": [
+   -76938.7,
+   -8498.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "patuxet",
+  "name": "Patuxet",
+  "nation": "Wampanoag",
+  "blurb": "A Wampanoag fishing village on its harbour by the cape, among cleared fields of maize.",
+  "sells": [
+   "fish",
+   "shellmoney"
+  ],
+  "demand": {
+   "copper": 1.3,
+   "furs": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "mishoon"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -75990.0,
+   -8940.0
+  ],
+  "dock": [
+   -75894.8,
+   -9013.1
+  ],
+  "sea": 2
+ },
+ {
+  "id": "manahatta",
+  "name": "Manahatta",
+  "nation": "Lenape",
+  "blurb": "The island of many hills at the mouth of the great river, where the Lenape fish for oysters and shad.",
+  "sells": [
+   "shellmoney",
+   "furs"
+  ],
+  "demand": {
+   "copper": 1.4,
+   "tobacco": 1.3,
+   "cloth": 1.3,
+   "iron": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "mishoon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -80967.0,
+   -7038.0
+  ],
+  "dock": [
+   -81067.0,
+   -6864.8
+  ],
+  "sea": 2
+ },
+ {
+  "id": "skicoak",
+  "name": "Skicoak",
+  "nation": "Chesapeake",
+  "blurb": "The chief town of the Chesepians at the mouth of the great bay of the Chesapeake, its people farmers, fishers and makers of shell beads.",
+  "sells": [
+   "pearls",
+   "tobacco"
+  ],
+  "demand": {
+   "copper": 1.5,
+   "shellmoney": 1.35,
+   "cloth": 1.3,
+   "iron": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "mishoon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -84468.0,
+   -1354.5
+  ],
+  "dock": [
+   -84425.1,
+   -1458.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "roanoke",
+  "name": "Roanoke",
+  "nation": "Roanoke",
+  "blurb": "A palisaded village of bark-covered longhouses on its island in the sounds behind the outer banks.",
+  "sells": [
+   "shellmoney",
+   "tobacco"
+  ],
+  "demand": {
+   "copper": 1.5,
+   "pearls": 1.3,
+   "cloth": 1.3,
+   "iron": 1.35
+  },
+  "ships": [
+   "rowboat",
+   "mishoon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -83473.4,
+   -8.9
+  ],
+  "dock": [
+   -83524.2,
+   30.1
+  ],
+  "sea": 2
+ },
+ {
+  "id": "guale",
+  "name": "Guale",
+  "nation": "Guale",
+  "blurb": "The Guale's chief town on its sea island among the salt marshes, round a great council house.",
+  "sells": [
+   "fish",
+   "furs"
+  ],
+  "demand": {
+   "shellmoney": 1.35,
+   "copper": 1.35,
+   "tobacco": 1.3,
+   "cloth": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "mishoon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -91788.1,
+   6557.4
+  ],
+  "dock": [
+   -91716.1,
+   6557.4
+  ],
+  "sea": 2
+ },
+ {
+  "id": "saturiwa",
+  "name": "Saturiwa",
+  "nation": "Timucua",
+  "blurb": "The Timucua chiefdom at the mouth of the river of May (the St Johns), whose chief rules thirty villages.",
+  "sells": [
+   "furs",
+   "fish"
+  ],
+  "demand": {
+   "copper": 1.4,
+   "shellmoney": 1.35,
+   "gold": 1.3,
+   "tobacco": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "mishoon"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -92145.0,
+   8400.0
+  ],
+  "dock": [
+   -92057.0,
+   8400.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "seloy",
+  "name": "Seloy",
+  "nation": "Timucua",
+  "blurb": "A Timucua village by the inlet behind the barrier islands, among shell mounds and live oaks.",
+  "sells": [
+   "fish",
+   "furs"
+  ],
+  "demand": {
+   "copper": 1.3,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "mishoon"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -91947.0,
+   9142.5
+  ],
+  "dock": [
+   -91865.7,
+   9108.8
+  ],
+  "sea": 2
+ },
+ {
+  "id": "tequesta",
+  "name": "Tequesta",
+  "nation": "Tequesta",
+  "blurb": "The Tequesta's town at the mouth of the Miami river, tributary to the Calusa king, its canoes on the Biscayne bay.",
+  "sells": [
+   "fish",
+   "tortoiseshell"
+  ],
+  "demand": {
+   "shellmoney": 1.35,
+   "copper": 1.3,
+   "cotton": 1.3,
+   "cassava": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "twincanoe"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -90316.5,
+   15307.5
+  ],
+  "dock": [
+   -90236.5,
+   15307.5
   ],
   "sea": 2
  }
