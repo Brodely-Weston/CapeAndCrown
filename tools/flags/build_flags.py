@@ -1294,6 +1294,114 @@ def caribbean():
             a[poly(xx, yy, [(x, y0 + 30), (x + 26, y0), (x + 52, y0 + 30), (x + 52, y0 + 44), (x + 26, y0 + 14), (x, y0 + 44)])] = BLACK
     save('kalinago.png', a, w, h)
 
+def gulf():
+    """Stage 1.56: STAND-INS for the Maya provinces of Yucatan, the Chontal, the peoples of the Gulf coast, the Calusa
+    and Tocobaga of Florida, the Pech and the Guaymi of Veragua (none flew flags), from their own art: the Maya sun
+    glyph (kin) and Ix Chel's moon, the step-fret, the cacao pod, jaguar spots, quetzal plumes, the feathered serpent,
+    El Tajin's niches, the Huastec wind jewel, the whelk, the hand-and-eye of the Gulf's mound builders, Veragua's
+    gold discs. Tochpan flies the Aztecs' own stand-in."""
+    w, h = 512, 320
+    BLACK = np.array([0.08, 0.06, 0.05]); RED = np.array([0.70, 0.16, 0.10]); CREAM = np.array([0.93, 0.89, 0.78])
+    MAYA = np.array([0.18, 0.55, 0.62]); OCHRE = np.array([0.80, 0.56, 0.20]); GREEN = np.array([0.12, 0.45, 0.28])
+    GOLD = np.array([0.88, 0.68, 0.18]); BROWN = np.array([0.42, 0.22, 0.10]); SEA = np.array([0.10, 0.38, 0.52])
+    cx, cy = w / 2, h / 2
+    # Ecab: the kin (sun) glyph, four petals round a centre, black on Maya blue
+    a, xx, yy = canvas(w, h); a[:] = MAYA
+    for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+        a[ell(xx, yy, cx + dx * 62, cy + dy * 62, 46 if dx else 40, 40 if dx else 46)] = BLACK
+    a[ell(xx, yy, cx, cy, 44, 44)] = CREAM; a[ell(xx, yy, cx, cy, 18, 18)] = BLACK
+    save('ecab.png', a, w, h)
+    # Cozumel: Ix Chel's crescent moon, white on Maya blue
+    a, xx, yy = canvas(w, h); a[:] = MAYA
+    a[ell(xx, yy, cx, cy, 100, 100) & ~ell(xx, yy, cx + 44, cy - 20, 92, 92)] = CREAM
+    save('cozumel.png', a, w, h)
+    # Chetumal: the cacao pod, brown on yellow
+    a, xx, yy = canvas(w, h); a[:] = GOLD
+    a[ell(xx, yy, cx, cy, 70, 120)] = BROWN
+    for k in (-36, 0, 36):
+        a[box(xx, yy, cx + k - 3, cy - 100, cx + k + 3, cy + 100) & ell(xx, yy, cx, cy, 66, 116)] = BLACK
+    a[box(xx, yy, cx - 6, cy - 150, cx + 6, cy - 112)] = GREEN
+    save('chetumal.png', a, w, h)
+    # Champoton (the Couoh): jaguar spots, black rosettes on ochre
+    a, xx, yy = canvas(w, h); a[:] = OCHRE
+    for j in range(3):
+        for i in range(5):
+            x = 60 + i * 98 + (49 if j % 2 else 0); y = 60 + j * 100
+            a[ell(xx, yy, x, y, 30, 26) & ~ell(xx, yy, x, y, 16, 13)] = BLACK
+            a[ell(xx, yy, x, y, 6, 6)] = BLACK
+    save('champoton.png', a, w, h)
+    # Campeche: the step-fret, red on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    for k in range(4):
+        x = 20 + k * 124
+        a[box(xx, yy, x, 210, x + 110, 240)] = RED; a[box(xx, yy, x, 80, x + 28, 240)] = RED
+        a[box(xx, yy, x, 80, x + 80, 108)] = RED; a[box(xx, yy, x + 52, 80, x + 80, 170)] = RED
+        a[box(xx, yy, x + 52, 142, x + 110, 170)] = RED
+    save('campeche.png', a, w, h)
+    # the Chontal: the traders' quetzal plumes, green on red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    for k in range(7):
+        ang = math.radians(-60 + k * 20)
+        bx, by = cx, h - 40
+        tx, ty = bx + math.sin(ang) * 220, by - math.cos(ang) * 220
+        a[poly(xx, yy, [(bx - 6, by), (tx - 14, ty), (tx, ty - 26), (tx + 14, ty), (bx + 6, by)])] = GREEN
+    a[ell(xx, yy, cx, h - 40, 34, 22)] = GOLD
+    save('chontal.png', a, w, h)
+    # Coatzacualco: the feathered serpent, a wavy black body on yellow
+    a, xx, yy = canvas(w, h); a[:] = GOLD
+    for k in range(200):
+        t = k / 200.0; x = 50 + t * 400; y = cy + math.sin(t * 3 * math.pi) * 70
+        a[ell(xx, yy, x, y, 22, 22)] = BLACK
+    a[ell(xx, yy, 466, cy, 36, 30)] = BLACK; a[ell(xx, yy, 474, cy - 8, 7, 7)] = CREAM
+    save('coatzacualco.png', a, w, h)
+    # the Totonac: El Tajin's niched pyramid, white on red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    for k in range(4):
+        y0 = 250 - k * 50; half = 190 - k * 40
+        a[box(xx, yy, cx - half, y0 - 44, cx + half, y0)] = CREAM
+        for n in range(-half + 20, half - 20, 36):
+            a[box(xx, yy, cx + n, y0 - 34, cx + n + 18, y0 - 10)] = RED
+    save('totonac.png', a, w, h)
+    # the Huastec: the wind jewel, a cut conch with curved blades, white on black
+    a, xx, yy = canvas(w, h); a[:] = BLACK
+    a[ell(xx, yy, cx, cy, 64, 64)] = CREAM; a[ell(xx, yy, cx, cy, 30, 30)] = BLACK
+    for k in range(5):
+        ang = k * 2 * math.pi / 5
+        p0 = (cx + math.cos(ang) * 60, cy + math.sin(ang) * 60)
+        p1 = (cx + math.cos(ang + 0.5) * 130, cy + math.sin(ang + 0.5) * 130)
+        p2 = (cx + math.cos(ang + 0.9) * 66, cy + math.sin(ang + 0.9) * 66)
+        a[poly(xx, yy, [p0, p1, p2])] = CREAM
+    save('huastec.png', a, w, h)
+    # the Calusa: the whelk, white on the sea
+    a, xx, yy = canvas(w, h); a[:] = SEA
+    a[ell(xx, yy, cx - 20, cy, 120, 70)] = CREAM
+    a[poly(xx, yy, [(cx + 80, cy - 30), (cx + 190, cy), (cx + 80, cy + 30)])] = CREAM
+    for k in range(4):
+        a[ell(xx, yy, cx - 100 + k * 40, cy, 6, 50)] = SEA
+    save('calusa.png', a, w, h)
+    # Tocobaga: the hand and eye of the Gulf's mound builders, black on cream
+    a, xx, yy = canvas(w, h); a[:] = CREAM
+    a[box(xx, yy, cx - 70, cy - 20, cx + 70, cy + 120)] = BLACK
+    for k in range(4):
+        a[box(xx, yy, cx - 70 + k * 37, cy - 120, cx - 44 + k * 37, cy - 10)] = BLACK
+    a[poly(xx, yy, [(cx + 70, cy + 40), (cx + 130, cy - 40), (cx + 150, cy - 20), (cx + 70, cy + 80)])] = BLACK
+    a[ell(xx, yy, cx, cy + 50, 40, 22)] = CREAM; a[ell(xx, yy, cx, cy + 50, 14, 14)] = BLACK
+    save('tocobaga.png', a, w, h)
+    # the Pech: a band of white diamonds on red, green borders
+    a, xx, yy = canvas(w, h); a[:] = RED
+    a[box(xx, yy, 0, 0, w, 50)] = GREEN; a[box(xx, yy, 0, h - 50, w, h)] = GREEN
+    for k in range(6):
+        x = 43 + k * 85
+        a[poly(xx, yy, [(x, cy - 50), (x + 34, cy), (x, cy + 50), (x - 34, cy)])] = CREAM
+    save('pech.png', a, w, h)
+    # Veragua: a beaten gold disc, on the forest's green
+    a, xx, yy = canvas(w, h); a[:] = GREEN
+    a[ell(xx, yy, cx, cy, 110, 110)] = GOLD
+    for r in (90, 60, 30):
+        a[ell(xx, yy, cx, cy, r, r) & ~ell(xx, yy, cx, cy, r - 6, r - 6)] = BROWN
+    save('veragua.png', a, w, h)
+
+
 east_europe()
 nordic()
 norway()
@@ -1301,3 +1409,4 @@ oceania()
 melanesia_ainu()
 east_pacific()
 caribbean()
+gulf()

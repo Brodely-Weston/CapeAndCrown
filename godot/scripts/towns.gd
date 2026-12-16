@@ -88,9 +88,12 @@ const MICRONESIA := {"houses": ["House_Hale_A", "House_Fale_B", "House_Hale_B"],
 const PACIFIC := ["Tonga", "Fiji", "Samoa", "Society Islands", "Hawaii", "Maui", "Oahu", "Maori", "Pohnpei", "Kosrae", "Chamorro", "Motu",
 	"Kiriwina", "Dobu", "New Georgia", "Malaita", "Efate", "Kanak", "Ainu",
 	"Rarotonga", "Marquesas", "Tuamotu", "Mangareva", "Rapa Nui", "Haida", "Makah", "Chumash", "Zapotec", "Aztec", "Cueva", "Manteno", "Inca",
-	"Xaragua", "Higuey", "Boriken", "Cuba", "Jamaica", "Lucayans", "Kalinago"]
+	"Xaragua", "Higuey", "Boriken", "Cuba", "Jamaica", "Lucayans", "Kalinago",
+	"Ecab", "Cozumel", "Chetumal", "Champoton", "Campeche", "Chontal", "Coatzacualco", "Totonac", "Huastec", "Calusa", "Tocobaga", "Pech", "Veragua"]
 const MESOAMERICA := {"houses": ["House_Flat_A", "House_Hale_A", "House_Flat_A"], "tints": [Color(1, 0.95, 0.86), Color(0.95, 0.88, 0.76), Color(1, 0.98, 0.92)], "landmark": "Pyramid_Step"}
 const ANDES := {"houses": ["House_Flat_A", "House_Flat_A", "House_Flat_A"], "tints": [Color(0.86, 0.74, 0.58), Color(0.8, 0.68, 0.52), Color(0.9, 0.8, 0.64)], "landmark": "Pyramid_Step"}
+## Stage 1.56: Maya and Gulf towns -- whitewashed houses of stone and of wattle under steep thatch, round a stepped temple
+const MAYA := {"houses": ["House_Hale_A", "House_Flat_A", "House_Hale_B", "House_Flat_A"], "tints": [Color(1, 1, 1), Color(0.97, 0.95, 0.9), Color(0.94, 0.9, 0.82)], "landmark": "Pyramid_Step"}
 const TAINO := {"houses": ["House_Dome_A", "House_Dome_B", "House_Dome_A", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.84), Color(0.9, 0.86, 0.78)], "landmark": "Batey"}
 const STYLE_AFRICA := {
 	"Tonga": POLYNESIA, "Fiji": POLYNESIA, "Samoa": POLYNESIA, "Society Islands": POLYNESIA, "Hawaii": HAWAII, "Maui": HAWAII, "Oahu": HAWAII,
@@ -113,6 +116,16 @@ const STYLE_AFRICA := {
 	"Xaragua": TAINO, "Higuey": TAINO, "Boriken": TAINO, "Cuba": TAINO, "Jamaica": TAINO,
 	"Lucayans": {"houses": ["House_Dome_B", "House_Dome_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.9, 0.82)], "landmark": ""},
 	"Kalinago": {"houses": ["House_Hale_B", "House_Dome_A", "House_Dome_B"], "tints": [Color(1, 1, 1), Color(0.92, 0.9, 0.82)], "landmark": ""},
+	# Stage 1.56: the Maya provinces, the Chontal, Coatzacualco and the Totonac (Cempoala's plaster shining white); the
+	# Huastec's round houses and temples; the Calusa's and Tocobaga's thatched houses on their shell and earth mounds;
+	# the Pech's and Guaymi's round houses
+	"Ecab": MAYA, "Cozumel": MAYA, "Chetumal": MAYA, "Champoton": MAYA, "Campeche": MAYA, "Chontal": MAYA,
+	"Coatzacualco": MAYA, "Totonac": MAYA,
+	"Huastec": {"houses": ["House_Dome_A", "House_Hale_A", "House_Dome_B"], "tints": [Color(1, 1, 1), Color(0.95, 0.92, 0.84)], "landmark": "Pyramid_Step"},
+	"Calusa": {"houses": ["House_Hale_A", "House_Hale_B"], "tints": [Color(0.95, 0.92, 0.86), Color(0.9, 0.86, 0.8)], "landmark": ""},
+	"Tocobaga": {"houses": ["House_Hale_A", "House_Hale_B", "House_Dome_A"], "tints": [Color(0.95, 0.92, 0.86), Color(0.9, 0.86, 0.8)], "landmark": ""},
+	"Pech": {"houses": ["House_Dome_A", "House_Dome_B", "House_Hale_A"], "tints": [Color(1, 1, 1), Color(0.92, 0.9, 0.82)], "landmark": ""},
+	"Veragua": {"houses": ["House_Dome_A", "House_Dome_B", "House_Hale_B"], "tints": [Color(1, 1, 1), Color(0.92, 0.9, 0.82)], "landmark": ""},
 	"Hormuz": SWAHILI, "Kathiri": SWAHILI, "Mahra": SWAHILI, "Samma": SWAHILI, "Gujarat": SWAHILI, "Ahmadnagar": SWAHILI, "Bijapur": SWAHILI,
 	"Bengal": SWAHILI, "Maldives": SWAHILI,
 	"Vijayanagara": SOUTH_INDIA, "Kolathiri": SOUTH_INDIA, "Calicut": SOUTH_INDIA, "Cochin": SOUTH_INDIA, "Venad": SOUTH_INDIA,

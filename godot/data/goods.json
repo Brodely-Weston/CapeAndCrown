@@ -578,6 +578,20 @@
   "kind": "specialty",
   "blurb": "The dried scale insects of Oaxaca's cactus gardens, the finest crimson dye in the world."
  },
+ "vanilla": {
+  "name": "Vanilla",
+  "base": 230,
+  "icon": "🌼",
+  "kind": "specialty",
+  "blurb": "The cured pods of the Totonac's forest orchid (xanath), which flavour the Aztec lords' chocolate: a tribute the Totonac send up to Tenochtitlan."
+ },
+ "rubber": {
+  "name": "Rubber",
+  "base": 110,
+  "icon": "⚫",
+  "kind": "specialty",
+  "blurb": "Olli, the latex of the Gulf's rubber trees boiled into balls and sheets: for the ball game, for offerings, and to waterproof cloth and sandals."
+ },
  "kelp": {
   "name": "Kelp",
   "base": 45,

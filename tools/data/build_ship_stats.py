@@ -120,6 +120,8 @@ HULLS = {
     "acalli":          ("Acalli", "cargo", "barca", "square", 14.0, 2.0, 8, 8, 1, "tiller", "ships/acalli"),
     # Stage 1.53: the Caribbean
     "canoa":           ("Canoa", "cargo", "barca", "square", 18.0, 2.4, 14, 11, 1, "tiller", "ships/canoa"),
+    "chem":            ("Chem", "cargo", "barca", "square", 20.0, 2.5, 16, 12, 1, "tiller", "ships/chem"),
+    "twincanoe":       ("Twin Canoe", "cargo", "barca", "square", 12.0, 3.2, 8, 5, 1, "tiller", "ships/twincanoe"),
     "piragua":         ("Piragua", "combat", "galley", "square", 14.0, 1.8, 8, 9, 1, "tiller", "ships/piragua"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
     # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
@@ -137,7 +139,8 @@ OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4,
              # Stage 1.50: no iron, no guns in the Pacific
              "tongiaki": {"cannons": 0}, "kaulua": {"cannons": 0}, "proa": {"cannons": 0}, "lakatoi": {"cannons": 0}, "wakataua": {"cannons": 0},
              "masawa": {"cannons": 0}, "tomoko": {"cannons": 0}, "itaomachip": {"cannons": 0},
-             "balsa": {"cannons": 0}, "tomol": {"cannons": 0}, "tluu": {"cannons": 0}, "acalli": {"cannons": 0}, "canoa": {"cannons": 0}, "piragua": {"cannons": 0}}
+             "balsa": {"cannons": 0}, "tomol": {"cannons": 0}, "tluu": {"cannons": 0}, "acalli": {"cannons": 0}, "canoa": {"cannons": 0}, "piragua": {"cannons": 0},
+             "chem": {"cannons": 0}, "twincanoe": {"cannons": 0}}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
 OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
@@ -150,7 +153,7 @@ SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatS
              "fuchuan": "none", "shachuan": "none", "kenminsen": "none", "sekibune": "none", "kobaya": "none", "maengseon": "none", "jounseon": "none",
              "koch": "none", "lodya": "none", "ushkuy": "none", "shnyaka": "none", "skuta": "none", "femboring": "none",
              "tongiaki": "none", "kaulua": "none", "proa": "none", "lakatoi": "none", "wakataua": "none", "masawa": "none", "tomoko": "none", "itaomachip": "none",
-             "balsa": "none", "tomol": "none", "tluu": "none", "acalli": "none", "canoa": "none", "piragua": "none"}
+             "balsa": "none", "tomol": "none", "tluu": "none", "acalli": "none", "canoa": "none", "piragua": "none", "chem": "none", "twincanoe": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
              "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600),
              "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "caique": (9.0, 300),
@@ -160,7 +163,7 @@ OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 15
              "tongiaki": (6.5, 220), "kaulua": (8.0, 220), "proa": (7.0, 240), "wakataua": (13.0, 180),
              "masawa": (7.0, 240), "tomoko": (13.5, 180), "itaomachip": (6.5, 240),
              "tomol": (9.0, 240), "tluu": (12.0, 200), "acalli": (9.0, 240),
-             "canoa": (10.0, 220), "piragua": (12.0, 200)}   # (speed, endurance s)
+             "canoa": (10.0, 220), "piragua": (12.0, 200), "chem": (9.5, 240), "twincanoe": (8.0, 220)}   # (speed, endurance s)
 NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatShip": "England",
           "nef": "France", "barque": "France", "pinasse": "France", "carraque": "France",
           "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Norway", "birlinn": "Scotland",
@@ -178,7 +181,8 @@ NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatS
           "masawa": "the Massim islands (the kula ring)", "tomoko": "the Solomon Islands (New Georgia)", "itaomachip": "the Ainu of Ezo",
           "balsa": "the Manteno and the Chincha (Ecuador and Peru)", "tomol": "the Chumash of California",
           "tluu": "the Haida and the North-West Coast", "acalli": "Mesoamerica and the Isthmus",
-          "canoa": "the Taino of the Greater Antilles", "piragua": "the Kalinago of the Lesser Antilles"}   # where built; the rest Portuguese/Iberian
+          "canoa": "the Taino of the Greater Antilles", "piragua": "the Kalinago of the Lesser Antilles",
+          "chem": "the Maya of Yucatan and the Gulf", "twincanoe": "the Calusa of Florida"}   # where built; the rest Portuguese/Iberian
 ERA = {"cog": "13th–14th c.", "knarr": "Norse, 9th–14th c.", "nef": "13th–15th c.", "hulk": "15th c.", "balinger": "14th–15th c.",
        "birlinn": "12th–17th c.", "tarida": "12th–16th c.", "naveLatina": "13th–15th c.",
        "ushkuy": "14th–15th c."}       # older designs still to be met with (shown in the ship summary)

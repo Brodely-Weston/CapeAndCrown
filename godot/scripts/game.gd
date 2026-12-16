@@ -131,6 +131,10 @@ const SCENARIOS := [
 	["santo_domingo", "Santo Domingo", "santo_domingo", "lightCaravel", "Hispaniola in Ovando's year. A caravel."],
 	["guaynia", "Guaynia", "guaynia", "canoa", "Agueybana's Boriken. A Taino canoe."],
 	["waitukubuli", "Waitukubuli", "waitukubuli", "piragua", "The Kalinago of Dominica. A war piragua."],
+	# Stage 1.56: the Gulf, Yucatan and Central America
+	["cuzamil", "Cuzamil", "cuzamil", "chem", "Ix Chel's island off Yucatan. A Maya trading canoe."],
+	["cempoala", "Cempoala", "cempoala", "acalli", "The Totonac, under the Aztecs' tax collectors. A coasting canoe."],
+	["calos", "Calos", "calos", "twincanoe", "The Calusa kingdom of Florida. Twin canoes."],
 ]
 
 

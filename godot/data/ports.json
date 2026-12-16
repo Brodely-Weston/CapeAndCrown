@@ -3184,12 +3184,12 @@
   "big": true,
   "kind": "capital",
   "town": [
-   72333.3,
-   -616.2
+   72336.8,
+   -633.8
   ],
   "dock": [
-   72340.6,
-   -671.7
+   72358.2,
+   -685.5
   ],
   "sea": 2
  },
@@ -4372,8 +4372,8 @@
    57150.0
   ],
   "dock": [
-   91676.6,
-   57206.6
+   91683.5,
+   57198.7
   ],
   "sea": 2,
   "shuns": [
@@ -5808,12 +5808,12 @@
   "big": false,
   "kind": "port",
   "town": [
-   105858.9,
-   14659.6
+   105865.8,
+   14659.2
   ],
   "dock": [
-   105914.9,
-   14659.6
+   105921.8,
+   14659.2
   ],
   "sea": 2,
   "shuns": [
@@ -6827,12 +6827,12 @@
   "big": false,
   "kind": "port",
   "town": [
-   196026.0,
-   63870.0
+   196025.3,
+   63877.0
   ],
   "dock": [
-   195954.0,
-   63870.0
+   195953.3,
+   63877.0
   ],
   "sea": 2,
   "shuns": [
@@ -7253,8 +7253,8 @@
    53081.5
   ],
   "dock": [
-   221204.3,
-   53136.9
+   221211.3,
+   53132.3
   ],
   "sea": 2,
   "shuns": [
@@ -7289,8 +7289,8 @@
    60780.0
   ],
   "dock": [
-   224954.0,
-   60780.0
+   224913.3,
+   60697.5
   ],
   "sea": 2,
   "shuns": [
@@ -7688,12 +7688,12 @@
   "big": false,
   "kind": "village",
   "town": [
-   195488.1,
-   23956.6
+   195495.0,
+   23964.0
   ],
   "dock": [
-   195496.5,
-   23893.2
+   195511.6,
+   23902.2
   ],
   "sea": 2
  },
@@ -9527,8 +9527,8 @@
    -29531.5
   ],
   "dock": [
-   48910.4,
-   -29579.5
+   48898.7,
+   -29540.9
   ],
   "sea": 2
  },
@@ -9847,8 +9847,8 @@
    81975.0
   ],
   "dock": [
-   309107.3,
-   81995.7
+   309115.0,
+   81997.8
   ],
   "sea": 2
  },
@@ -9903,12 +9903,12 @@
   "big": false,
   "kind": "village",
   "town": [
-   301771.7,
-   81309.9
+   301779.9,
+   81301.7
   ],
   "dock": [
-   301747.2,
-   81250.8
+   301722.8,
+   81257.8
   ],
   "sea": 2
  },
@@ -9995,8 +9995,8 @@
    79290.0
   ],
   "dock": [
-   -197099.4,
-   79363.9
+   -197081.3,
+   79353.5
   ],
   "sea": 6
  },
@@ -10466,8 +10466,8 @@
    68650.8
   ],
   "dock": [
-   256359.9,
-   68675.2
+   256370.3,
+   68669.4
   ],
   "sea": 2
  },
@@ -10490,12 +10490,12 @@
   "big": false,
   "kind": "village",
   "town": [
-   256239.5,
-   67932.7
+   256239.1,
+   67933.8
   ],
   "dock": [
-   256254.0,
-   67986.8
+   256260.5,
+   67985.6
   ],
   "sea": 2
  },
@@ -11887,6 +11887,648 @@
   "dock": [
    -61637.0,
    34125.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "ecab",
+  "name": "Ecab",
+  "nation": "Ecab",
+  "blurb": "The chief town of the north-eastern province, by Cape Catoche: stone temples above a town so large the first Spaniards to see it will call it the Great Cairo.",
+  "sells": [
+   "salt",
+   "wax"
+  ],
+  "demand": {
+   "cacao": 1.45,
+   "pounamu": 1.35,
+   "feathers": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "chem"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -100737.0,
+   21769.5
+  ],
+  "dock": [
+   -100853.0,
+   21568.6
+  ],
+  "sea": 2
+ },
+ {
+  "id": "zama",
+  "name": "Zama",
+  "nation": "Ecab",
+  "blurb": "A walled town on a cliff above the sea, its temple's lamp guiding canoes through the gap in the reef: the Spaniards will call it Tulum.",
+  "sells": [
+   "salt",
+   "fish"
+  ],
+  "demand": {
+   "cacao": 1.4,
+   "pounamu": 1.3,
+   "cotton": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "chem"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -101172.0,
+   23674.5
+  ],
+  "dock": [
+   -101090.7,
+   23708.2
+  ],
+  "sea": 2
+ },
+ {
+  "id": "cuzamil",
+  "name": "Cuzamil",
+  "nation": "Cozumel",
+  "blurb": "The island of swallows, sacred to Ix Chel: pilgrims cross from all Yucatan to her shrines, and the traders' canoes put in on their way round the peninsula.",
+  "sells": [
+   "wax",
+   "cotton"
+  ],
+  "demand": {
+   "cacao": 1.4,
+   "pounamu": 1.4,
+   "feathers": 1.35,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "chem"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -100426.5,
+   23262.0
+  ],
+  "dock": [
+   -100500.4,
+   23231.4
+  ],
+  "sea": 2
+ },
+ {
+  "id": "chactemal",
+  "name": "Chactemal",
+  "nation": "Chetumal",
+  "blurb": "The town on its bay at the foot of Yucatan, where the cacao groves are, and the canoe road south to Honduras begins.",
+  "sells": [
+   "cacao",
+   "wax"
+  ],
+  "demand": {
+   "salt": 1.5,
+   "pounamu": 1.35,
+   "cotton": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "chem"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -102463.5,
+   26284.5
+  ],
+  "dock": [
+   -102368.3,
+   26297.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "campeche",
+  "name": "Ah Kin Pech",
+  "nation": "Campeche",
+  "blurb": "A town of three thousand houses on the west coast of Yucatan, its temples painted, its people salt-makers and fishers.",
+  "sells": [
+   "salt",
+   "cotton"
+  ],
+  "demand": {
+   "cacao": 1.4,
+   "pounamu": 1.3,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "chem"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -105807.0,
+   24208.5
+  ],
+  "dock": [
+   -105895.7,
+   24171.8
+  ],
+  "sea": 2
+ },
+ {
+  "id": "champoton",
+  "name": "Chakan Putum",
+  "nation": "Champoton",
+  "blurb": "The Couoh lords' town at a river mouth, its warriors the fiercest on the coast; Moch Couoh's men will drive off the first Spaniards to land.",
+  "sells": [
+   "fish",
+   "cotton"
+  ],
+  "demand": {
+   "cacao": 1.4,
+   "pounamu": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "chem"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -106080.0,
+   24975.0
+  ],
+  "dock": [
+   -106211.4,
+   24939.8
+  ],
+  "sea": 2
+ },
+ {
+  "id": "xicalango",
+  "name": "Xicalango",
+  "nation": "Chontal",
+  "blurb": "The great market of the Gulf on the Laguna de Terminos, where Aztec merchants and Maya traders meet: cacao, cloth, feathers, obsidian, slaves and salt change hands.",
+  "sells": [
+   "cacao",
+   "cotton",
+   "feathers"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "pounamu": 1.4,
+   "copper": 1.35,
+   "wax": 1.3,
+   "rubber": 1.3,
+   "vanilla": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "chem"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -107619.0,
+   25984.5
+  ],
+  "dock": [
+   -107591.4,
+   26051.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "potonchan",
+  "name": "Potonchan",
+  "nation": "Chontal",
+  "blurb": "The Chontal Maya capital at the mouth of the Grijalva, among cacao groves and rivers, its people traders by canoe.",
+  "sells": [
+   "cacao",
+   "rubber"
+  ],
+  "demand": {
+   "salt": 1.45,
+   "cotton": 1.3,
+   "pounamu": 1.3,
+   "feathers": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "chem"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -108963.0,
+   26089.5
+  ],
+  "dock": [
+   -109003.0,
+   26020.2
+  ],
+  "sea": 2
+ },
+ {
+  "id": "coatzacualco",
+  "name": "Coatzacualco",
+  "nation": "Coatzacualco",
+  "blurb": "A lordship at the mouth of the river of the serpent's sanctuary, never conquered by the Aztecs; rubber and cacao from the forests behind.",
+  "sells": [
+   "rubber",
+   "cacao"
+  ],
+  "demand": {
+   "salt": 1.4,
+   "cotton": 1.35,
+   "feathers": 1.3,
+   "pounamu": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -111630.0,
+   26790.0
+  ],
+  "dock": [
+   -111659.0,
+   26681.8
+  ],
+  "sea": 2
+ },
+ {
+  "id": "cempoala",
+  "name": "Cempoala",
+  "nation": "Totonac",
+  "blurb": "The Totonac capital among gardens and canals, its plastered temples so white they shine like silver; the Aztecs' tax collectors are hated here. Vanilla, cotton and cloth.",
+  "sells": [
+   "vanilla",
+   "cotton"
+  ],
+  "demand": {
+   "cacao": 1.45,
+   "salt": 1.35,
+   "pounamu": 1.3,
+   "rubber": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -114495.0,
+   24825.0
+  ],
+  "dock": [
+   -114417.7,
+   24804.3
+  ],
+  "sea": 2
+ },
+ {
+  "id": "quiahuiztlan",
+  "name": "Quiahuiztlan",
+  "nation": "Totonac",
+  "blurb": "A Totonac hill town over the sea, its tombs like little temples.",
+  "sells": [
+   "vanilla",
+   "fish"
+  ],
+  "demand": {
+   "cacao": 1.35,
+   "cotton": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -114630.0,
+   24510.0
+  ],
+  "dock": [
+   -114546.9,
+   24462.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "tochpan",
+  "name": "Tochpan",
+  "nation": "Aztec",
+  "blurb": "The Aztecs' tribute province on the Gulf, at the Tuxpan's mouth: cotton mantles, chillies and feathers go up to Tenochtitlan.",
+  "sells": [
+   "cotton",
+   "feathers"
+  ],
+  "demand": {
+   "cacao": 1.5,
+   "vanilla": 1.45,
+   "rubber": 1.4,
+   "salt": 1.3,
+   "gold": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": false,
+  "kind": "port",
+  "town": [
+   -115980.0,
+   22512.0
+  ],
+  "dock": [
+   -115912.1,
+   22444.1
+  ],
+  "sea": 2
+ },
+ {
+  "id": "tamiahua",
+  "name": "Tamiahua",
+  "nation": "Huastec",
+  "blurb": "A Huastec fishing town on its long lagoon behind the sand bars.",
+  "sells": [
+   "fish",
+   "salt"
+  ],
+  "demand": {
+   "cotton": 1.3,
+   "cacao": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -116193.0,
+   22090.5
+  ],
+  "dock": [
+   -116065.0,
+   22090.5
+  ],
+  "sea": 2
+ },
+ {
+  "id": "panuco",
+  "name": "Panuco",
+  "nation": "Huastec",
+  "blurb": "The Huastec country at the mouth of the Panuco: round temples, weavers of fine cotton, and lords who still hold out against the Aztecs.",
+  "sells": [
+   "cotton",
+   "salt"
+  ],
+  "demand": {
+   "cacao": 1.4,
+   "feathers": 1.3,
+   "pounamu": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -116698.5,
+   20632.5
+  ],
+  "dock": [
+   -116602.5,
+   20632.5
+  ],
+  "sea": 2
+ },
+ {
+  "id": "calos",
+  "name": "Calos",
+  "nation": "Calusa",
+  "blurb": "The Calusa king's island town of shell mounds and canals in Estero Bay, capital of a fishing kingdom that takes tribute from all south Florida.",
+  "sells": [
+   "fish",
+   "shellmoney"
+  ],
+  "demand": {
+   "gold": 1.4,
+   "cotton": 1.35,
+   "cassava": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "twincanoe"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -92775.0,
+   14370.0
+  ],
+  "dock": [
+   -92851.2,
+   14428.4
+  ],
+  "sea": 2
+ },
+ {
+  "id": "matecumbe",
+  "name": "Matecumbe",
+  "nation": "Calusa",
+  "blurb": "An island town of the Keys under the Calusa, its canoes crossing to Cuba.",
+  "sells": [
+   "fish",
+   "tortoiseshell"
+  ],
+  "demand": {
+   "cassava": 1.3,
+   "cotton": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "twincanoe"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -90975.0,
+   16605.0
+  ],
+  "dock": [
+   -90879.0,
+   16605.0
+  ],
+  "sea": 2
+ },
+ {
+  "id": "tocobaga",
+  "name": "Tocobaga",
+  "nation": "Tocobaga",
+  "blurb": "The chief's town on its temple mound at the head of Tampa Bay, rival of the Calusa.",
+  "sells": [
+   "fish",
+   "furs"
+  ],
+  "demand": {
+   "shellmoney": 1.4,
+   "copper": 1.3,
+   "cotton": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "twincanoe"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -94035.0,
+   12030.0
+  ],
+  "dock": [
+   -94265.0,
+   11999.7
+  ],
+  "sea": 2
+ },
+ {
+  "id": "guanaja",
+  "name": "Guanaja",
+  "nation": "Pech",
+  "blurb": "The pine-covered island off Honduras where the Maya trading canoes put in on their way south.",
+  "sells": [
+   "cacao",
+   "fish"
+  ],
+  "demand": {
+   "cotton": 1.35,
+   "copper": 1.35,
+   "salt": 1.35,
+   "pounamu": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -98835.0,
+   29292.0
+  ],
+  "dock": [
+   -98768.5,
+   29319.6
+  ],
+  "sea": 2
+ },
+ {
+  "id": "caxinas",
+  "name": "Caxinas",
+  "nation": "Pech",
+  "blurb": "The point of the Honduras coast where Columbus will land in August 1502, among Pech villages and palms.",
+  "sells": [
+   "cacao",
+   "timber"
+  ],
+  "demand": {
+   "cotton": 1.3,
+   "salt": 1.35,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "canoa"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -98989.5,
+   30132.0
+  ],
+  "dock": [
+   -99047.9,
+   30055.8
+  ],
+  "sea": 2
+ },
+ {
+  "id": "veragua",
+  "name": "Veragua",
+  "nation": "Veragua",
+  "blurb": "The Quibian's country on the Veragua river, where the Guaymi wash gold from the streams and wear it in great discs; Columbus will try to found a town here and be driven out.",
+  "sells": [
+   "gold"
+  ],
+  "demand": {
+   "cotton": 1.35,
+   "salt": 1.35,
+   "cacao": 1.3,
+   "shellmoney": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -91729.5,
+   40825.5
+  ],
+  "dock": [
+   -91752.3,
+   40740.5
+  ],
+  "sea": 2
+ },
+ {
+  "id": "cerebaro",
+  "name": "Cerebaro",
+  "nation": "Veragua",
+  "blurb": "The great lagoon of Chiriqui, its islands and channels, where gold discs are traded for hawks' bells.",
+  "sells": [
+   "gold",
+   "fish"
+  ],
+  "demand": {
+   "cotton": 1.3,
+   "salt": 1.3,
+   "copper": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "acalli"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -93364.5,
+   40218.0
+  ],
+  "dock": [
+   -93392.1,
+   40151.5
   ],
   "sea": 2
  }

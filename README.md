@@ -901,6 +901,23 @@ tools/            content generators (Blender model script, terrain builder)
     Lisbon at 22% of the triangles; the far towns at 4% of their buildings' triangles; a view of Lisbon from 1.4 km
     with 39% fewer triangles and 29% fewer draw calls, the Trondheimsfjord 42% fewer triangles. Debug: `TW_NOLOD=1`
     draws everything in full, `--nonpc` hides the shipping (for comparisons). New tests: `terrain_lod_test.gd`.
+  - **1.56 — The Gulf of Mexico, Yucatan and Central America** (`tools/data/gulf_ports.py`), 21 ports in 1502, none
+    yet seen by Europeans except by Columbus on his fourth voyage that summer. **Yucatan's Maya provinces**: Ecab (its
+    town by Cape Catoche, and walled Zama -- Tulum), Cuzamil (Cozumel, Ix Chel's pilgrimage island), Chactemal
+    (Chetumal), Ah Kin Pech (Campeche) and Chakan Putum (Champoton). **The Chontal Maya** of Tabasco: Xicalango, the
+    Gulf's great market where Aztec pochteca met Maya traders, and Potonchan. **The Gulf coast**: Coatzacualco; the
+    Totonac of Cempoala and Quiahuiztlan; Aztec Tochpan; the Huastec of Panuco and Tamiahua. **Florida**: the Calusa
+    of Calos (Mound Key) and Matecumbe in the Keys; the Tocobaga of Tampa Bay. **Honduras and Veragua**: the Pech of
+    Guanaja and Caxinas; the Guaymi of Veragua and Cerebaro (Chiriqui lagoon). New ships: the **chem**, the Maya
+    trading canoe Columbus met off Guanaja (20 m, twelve paddles a side, a palm-thatched cabin amidships -- a new
+    `hut` feature of the ship builder), and the Calusa's **twin canoe** (two dugouts under a platform). New goods:
+    vanilla (the Totonac's) and rubber. Fleets: Maya canoes right round Yucatan from the Gulf to Honduras, Gulf
+    canoes from Tabasco to the Panuco, Calusa canoes, Guaymi canoes, and Columbus's "High Voyage" -- Castilian
+    caravels from Santo Domingo by Jamaica to Guanaja, Honduras and Veragua. Towns: whitewashed stone and thatched
+    houses round a stepped temple (Maya, Chontal, Totonac), round houses (Huastec, Pech, Guaymi), thatch (Calusa,
+    Tocobaga). Currents: the Yucatan Current and the Gulf's Loop Current. Stand-in banners for the thirteen new
+    peoples (none flew flags). Scenarios: Cuzamil (chem), Cempoala (acalli), Calos (twin canoe). Cozumel and Guanaja
+    are island-style terrain; Matecumbe an islet. New test: `gulf_routes_test.gd`.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)

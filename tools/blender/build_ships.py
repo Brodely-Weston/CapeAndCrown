@@ -698,6 +698,22 @@ SPECS = {
         aft=[], fore=[], oars=dict(n=9, t0=0.15, t1=0.85), band=(0.20, 0.12, 0.09), upper=(0.68, 0.16, 0.10),
         paint=(0.70, 0.18, 0.10), sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.7,
         crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('coil', 0.45, 0.0)]),
+    # ---- Stage 1.56: the Gulf, Yucatan and Central America
+    'chem': dict(  # the Maya trading canoe (chem): Columbus met one off Guanaja in 1502 "as long as a galley", eight feet
+                   # wide, twenty-five paddlers, a palm-thatched cabin amidships over the goods and the merchant's family
+        L=20.0, B=2.5, D=0.8, FB=0.95, bulwark=0.15, bow_rise=0.5, stern_rise=0.45, stern_w=0.22, tmax=0.5,
+        aft=[], fore=[], oars=dict(n=12, t0=0.1, t1=0.9), band=(0.30, 0.20, 0.12), upper=(0.46, 0.32, 0.20),
+        paint=(0.18, 0.36, 0.48), sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=2.0,
+        hut=dict(t0=0.4, t1=0.62, h=1.15),
+        crew=[('lookout', 0.9, 0.0, None, 0), ('idle', 0.3, 0.0, None, 0)],
+        props=[('sacks', 0.48, 0.3), ('crate', 0.55, -0.3), ('sacks', 0.72, 0.0)]),
+    'twincanoe': dict(  # the Calusa's two dugouts lashed side by side under a platform of poles, paddled: the Spaniards
+                        # saw them carrying the king's people and goods about the bays and to the Keys
+        L=12.0, B=1.2, D=0.6, FB=0.75, bulwark=0.12, bow_rise=0.35, stern_rise=0.3, stern_w=0.2, tmax=0.5,
+        hulls=dict(offs=[2.0], scale=1.0, beams=5, platform=0.4), aft=[], fore=[], oars=dict(n=5, t0=0.2, t1=0.8),
+        band=(0.26, 0.18, 0.11), upper=(0.42, 0.30, 0.19), sail_cross='none', masts=[], guns=dict(), steering='sweep',
+        tiller=1.6, crew=[('lookout', 0.88, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)],
+        props=[('sacks', 0.45, 1.0), ('coil', 0.6, 0.6)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 
@@ -906,8 +922,9 @@ def build(key, sp):
          material('Iron', (0.16, 0.16, 0.18), rough=0.5, metal=0.6), material('Bronze', (0.36, 0.21, 0.07), rough=0.4, metal=0.8),
          material('Glass', (1.0, 0.85, 0.5), emit=(1.0, 0.65, 0.25)), material('Canvas', (0.82, 0.76, 0.60), rough=1),
          material('HullTarred', img=hd, normal=hdn, normal_strength=0.8), material('HullBand', img=hb_, normal=hbn, normal_strength=0.5),
-         material('Paint', tuple(c ** 2.2 for c in paint)), material('Awning', (0.55, 0.06, 0.06), rough=1), material('Gold', (0.85, 0.62, 0.2), rough=0.4, metal=0.8)]
-    HULL, BOTTOM, DECK, WOOD, DARK, SPAR, ROPE, IRON, BRONZE, GLASS, CANVAS, TARRED, BAND, PAINT, AWNING, GOLD = range(16)
+         material('Paint', tuple(c ** 2.2 for c in paint)), material('Awning', (0.55, 0.06, 0.06), rough=1), material('Gold', (0.85, 0.62, 0.2), rough=0.4, metal=0.8),
+         material('Thatch', (0.62, 0.50, 0.28), rough=1)]
+    HULL, BOTTOM, DECK, WOOD, DARK, SPAR, ROPE, IRON, BRONZE, GLASS, CANVAS, TARRED, BAND, PAINT, AWNING, GOLD, THATCH = range(17)
     root = empty(key, (0, 0, 0))
     galley = sp.get('galley', False)
 
@@ -1230,6 +1247,22 @@ def build(key, sp):
         for x in (-0.6, 0, 0.6):                                     # stern lanterns
             pr.cyl((x, H.y(0.0) - 0.2, H.sheer(0)), (x, H.y(0.0) - 0.3, H.sheer(0) + 1.6), 0.04, 0.04, IRON, 5)
             pr.lathe((x, H.y(0.0) - 0.3, H.sheer(0) + 1.6), [(0.001, 0), (0.12, 0), (0.15, 0.35), (0.001, 0.45)], GLASS, 6)
+
+    if sp.get('hut'):                                                 # (Stage 1.56) a palm-thatched shelter amidships on posts
+        hu = sp['hut']; t0, t1, hh = hu['t0'], hu['t1'], hu.get('h', 1.1)
+        n_h = 5; rows = []
+        for k in range(n_h):
+            t = t0 + (t1 - t0) * k / (n_h - 1); z0 = H.main_deck(t); w = H.edge_x(t, H.sheer(t)) - 0.08
+            rows.append([(-w - 0.12, H.y(t), z0 + hh), (0.0, H.y(t), z0 + hh + 0.55 * w), (w + 0.12, H.y(t), z0 + hh)])
+            if k in (0, n_h - 1, n_h // 2):
+                for sd in (-1, 1):
+                    pr.cyl((sd * w, H.y(t), z0), (sd * w, H.y(t), z0 + hh), 0.045, 0.045, SPAR, 5)
+        th = MB()
+        th.grid(rows, THATCH, uvs=lambda i, j: [(i / 4, j / 2), ((i + 1) / 4, j / 2), ((i + 1) / 4, (j + 1) / 2), (i / 4, (j + 1) / 2)])
+        th.build('Hut', M, root)
+        # its underside too (the grid is one-sided)
+        th2 = MB(); th2.grid([list(reversed(r)) for r in rows], THATCH, uvs=lambda i, j: [(i / 4, j / 2), ((i + 1) / 4, j / 2), ((i + 1) / 4, (j + 1) / 2), (i / 4, (j + 1) / 2)])
+        th2.build('HutUnder', M, root)
 
     if sp.get('outrigger'):                                           # (Stage 1.43) booms, floats and the paddlers' galleries
         og = sp['outrigger']; off = og['off']; nb = og.get('n', 3); zb = H.main_deck(0.5) + 0.35

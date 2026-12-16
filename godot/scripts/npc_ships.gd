@@ -65,6 +65,14 @@ const FLAGS := {
 	"Boriken": preload("res://assets/textures/flags/boriken.png"), "Cuba": preload("res://assets/textures/flags/cuba_taino.png"),
 	"Jamaica": preload("res://assets/textures/flags/jamaica_taino.png"), "Lucayans": preload("res://assets/textures/flags/lucayans.png"),
 	"Kalinago": preload("res://assets/textures/flags/kalinago.png"),
+	# Stage 1.56: the Gulf, Yucatan and Central America (stand-ins)
+	"Ecab": preload("res://assets/textures/flags/ecab.png"), "Cozumel": preload("res://assets/textures/flags/cozumel.png"),
+	"Chetumal": preload("res://assets/textures/flags/chetumal.png"), "Champoton": preload("res://assets/textures/flags/champoton.png"),
+	"Campeche": preload("res://assets/textures/flags/campeche.png"), "Chontal": preload("res://assets/textures/flags/chontal.png"),
+	"Coatzacualco": preload("res://assets/textures/flags/coatzacualco.png"), "Totonac": preload("res://assets/textures/flags/totonac.png"),
+	"Huastec": preload("res://assets/textures/flags/huastec.png"), "Calusa": preload("res://assets/textures/flags/calusa.png"),
+	"Tocobaga": preload("res://assets/textures/flags/tocobaga.png"), "Pech": preload("res://assets/textures/flags/pech.png"),
+	"Veragua": preload("res://assets/textures/flags/veragua.png"),
 	# the Mediterranean (Stage 1.32)
 	"Venice": preload("res://assets/textures/flags/venice.png"),
 	"Genoa": preload("res://assets/textures/flags/genoa.png"),

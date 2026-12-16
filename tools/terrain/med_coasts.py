@@ -204,6 +204,8 @@ ISLANDS = {
     # Stage 1.53: the Caribbean
     'Hispaniola': (-71.0, 19.0), 'Cuba': (-79.0, 21.8), 'Jamaica': (-77.3, 18.1), 'Puerto Rico': (-66.5, 18.2),
     'San Salvador': (-74.48, 24.05), 'Dominica': (-61.35, 15.42), 'Guadeloupe': (-61.55, 16.2), 'St Vincent': (-61.2, 13.25), 'Santa Cruz Island': (-119.75, 34.0), 'Puna': (-80.2, -2.85), 'Isla del Rey': (-78.95, 8.38), 'North America': (-100.0, 45.0), 'South America': (-60.0, -15.0),
+    # Stage 1.56: the Gulf, Yucatan and Central America
+    'Cozumel': (-86.9, 20.42), 'Guanaja': (-85.88, 16.46),
 }
 FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
                   'Iceland', 'Greenland', 'Novaya Zemlya', 'North Island', 'South Island', 'Tasmania', 'New Caledonia', 'New Britain',
@@ -221,7 +223,9 @@ EXTRA_ISLANDS = [('Male', 73.51, 4.17, 0.22), ('North Male Atoll', 73.45, 4.75, 
                  # Stage 1.51: Dobu and the Amphletts, below the 1:50m data's smallest islands
                  ('Dobu', 150.87, -9.735, 0.04), ('Amphlett', 150.83, -9.265, 0.035),
                  # Stage 1.52: Anaa atoll in the Tuamotu, and Mangareva, below the 1:50m data's smallest islands
-                 ('Anaa', -145.52, -17.38, 0.06), ('Mangareva', -134.97, -23.14, 0.05)]
+                 ('Anaa', -145.52, -17.38, 0.06), ('Mangareva', -134.97, -23.14, 0.05),
+                 # Stage 1.56: Matecumbe in the Florida Keys, below the 1:50m data's smallest islands
+                 ('Matecumbe', -80.65, 24.93, 0.04)]
 # (Ternate and Tidore are drawn larger than life, so each town has room on its island, with a strait kept between them)
 
 
