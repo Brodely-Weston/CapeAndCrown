@@ -33,7 +33,7 @@ func _ready() -> void:
 	_slider(a, "Music", "music", 0.0, 1.0, 0.05, true)
 	_slider(a, "Sound effects", "sfx", 0.0, 1.0, 0.05, true)
 	_slider(a, "Ambience (sea, wind, rain)", "ambience", 0.0, 1.0, 0.05, true)
-	UIKit.label(a, "There is no music in the game yet; its volume is kept for when there is.", 13, Color(0.45, 0.33, 0.12))
+	UIKit.label(a, "Music plays now and then, with quiet spells between tunes so the sea and wind can be heard; no new tune starts in a heavy storm.", 13, Color(0.45, 0.33, 0.12)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# --- display
 	var d := _page(tabs, "Display")
 	_choice(d, "Window", "window", [["windowed", "Windowed"], ["borderless", "Borderless fullscreen"], ["fullscreen", "Exclusive fullscreen"]])
