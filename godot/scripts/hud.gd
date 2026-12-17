@@ -6,6 +6,7 @@ signal rescue_requested
 var ship: Ship
 var _wreck_panel: PanelContainer
 const MINIMAP_SPAN := 7200.0     # metres across the minimap (Stage 1.44: twice the old 3.6 km, as the world doubled)
+const MINIMAP_PX := 230.0        # its width on screen (the World Map's closest zoom matches this scale)
 var _lbl_crew: Label
 var _lbl_stores: Label
 var _lbl_purse: Label
@@ -137,7 +138,7 @@ func _ready() -> void:
 	tr.add_theme_constant_override("separation", 10)
 	root.add_child(tr)
 	_minimap = Control.new()
-	_minimap.custom_minimum_size = Vector2(230, 230)
+	_minimap.custom_minimum_size = Vector2(MINIMAP_PX, MINIMAP_PX)
 	_minimap.draw.connect(_draw_minimap)
 	tr.add_child(_minimap)
 	_compass = Control.new()
@@ -226,7 +227,7 @@ func _ready() -> void:
 	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var hl := Label.new()
-	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
 	hl.add_theme_font_size_override("font_size", 16)
 	hl.add_theme_color_override("font_color", INK)
 	_help.add_child(hl)

@@ -33,6 +33,7 @@ var cine_focus = null           # Vector3 while the prologue's camera is away fr
 var prologue: CanvasLayer
 var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.gd)
 var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_panel.gd)
+var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
 
 
 func _ready() -> void:
@@ -97,6 +98,9 @@ func _ready() -> void:
 	add_child(boarding)
 	fleet_panel = preload("res://scripts/fleet_panel.gd").new()
 	add_child(fleet_panel)
+	world_map = preload("res://scripts/ui/world_map.gd").new()
+	world_map.ship = ship
+	add_child(world_map)
 	port_screen.open_fleet.connect(func(): fleet_panel.open())
 	_parse_debug_args()
 	if _debug.has("port"):
@@ -192,7 +196,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -204,6 +208,20 @@ func _setup_input() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Stage 1.65: the World Map takes M, Esc and C while it is open
+	if world_map.visible:
+		if event.is_action_pressed("map") or event.is_action_pressed("pause"):
+			world_map.close()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("camera_reset"):
+			world_map.centre_on_ship()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("map") and not port_screen.visible and cine_focus == null:
+		fleet_panel.close()
+		world_map.open()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause"):
 		pause.toggle()
 		get_viewport().set_input_as_handled()
@@ -256,10 +274,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_wrap_player()
+	# Stage 1.65: the World Map gives way to a boarding, a wreck, or the port screen
+	if world_map.visible and (boarding.active or ship.wrecked or port_screen.visible):
+		world_map.close()
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer"):
-		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible else Input.get_axis("turn_right", "turn_left")
+		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
@@ -780,6 +801,16 @@ func _debug_tick() -> void:
 		rig.cam.global_position = f3 + Vector3(dir2.x * cos(pitch), sin(pitch), dir2.y * cos(pitch)) * float(v[3])
 		rig.cam.look_at(f3, Vector3.UP)
 		if _frame == 2: terrain.update_around(f3, true)
+	if _debug.has("worldmap") and _frame == 4:
+		port_screen.close()
+		world_map.open()
+	if _debug.has("worldmap") and _frame == 8:
+		# --worldmap=<zoom: times the closest scale>[,<dx m>,<dz m>]: the World Map open (e.g. --worldmap=1, =999)
+		var wv: PackedStringArray = String(_debug.worldmap).split(",")
+		world_map.set_zoom(float(wv[0]))
+		if wv.size() >= 3:
+			world_map._center += Vector2(float(wv[1]), float(wv[2]))
+			world_map._clamp()
 	if _debug.has("porttab") and _frame == 3:
 		# e.g. --porttab=1 (market) after buying a little, to show a laden hold
 		if _debug.has("buysome"):

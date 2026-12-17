@@ -987,6 +987,12 @@ tools/            content generators (Blender model script, terrain builder)
     went on steering alongside the wreck; now every crew drops it the moment the player is wrecked, and the
     "come alongside" steering never aims at a wreck. A direct start of a boarding also refuses a sunk ship. New
     test: `board_wreck_test.gd`.
+  - **1.65 — The World Map (M at sea).** The whole chart in a window: drag with the mouse to move it, the wheel to
+    zoom about the pointer, from the whole world (all the way out) to the minimap's own scale (all the way in). East
+    and west wrap round as the world does. Ports are marked (capitals named from a middling zoom, every port once
+    close in), with your ship and her wreck, if any; the pointer's latitude and longitude and the scale are shown
+    beneath. C centres on your ship; M or Esc closes it. The game runs on while it is open (the helm stays
+    amidships); a boarding, a wreck or the port screen closes it. New test: `world_map_test.gd`.
   - **1.62 — Rescued into a rowboat.** After a wreck the rescued captain is landed at the nearest port with a
     rowboat (he rows it himself) instead of a barca. A ship taken by boarders still leaves him a barca.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
