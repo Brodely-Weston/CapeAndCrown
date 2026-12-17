@@ -2,7 +2,7 @@ extends Node
 ## Stage 1.28: background music (autoload "Music"). Mild instrumentals from assets/audio/music/ (made by
 ## tools/audio/build_music.py), one at a time with a quiet spell between them, so the sea and the wind are heard
 ## too. At night the quiet night piece is the likelier choice; no new tune starts in a heavy storm. Plays on the
-## Music bus (Settings: Music volume) and carries on across scene changes.
+## Music bus (Settings: Music volume) and carries on across scene changes. Silent while the game is paused.
 
 const TRACKS := {
 	"leaving_the_tagus": {"day": 1.0, "night": 0.3},
@@ -23,7 +23,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS      # the tune plays on under the pause menu
+	process_mode = Node.PROCESS_MODE_ALWAYS      # (it watches the pause itself, below)
 	_rng.randomize()
 	_player = AudioStreamPlayer.new()
 	_player.bus = "Music" if AudioServer.get_bus_index("Music") >= 0 else "Master"
@@ -41,6 +41,14 @@ func stop(fade := 2.0) -> void:
 
 func _process(delta: float) -> void:
 	if not enabled:
+		return
+	# Stage 1.63: the game paused (the pause menu, and the settings or saves opened from it): the tune holds where
+	# it is and goes on from there when play resumes; the quiet spell between tunes waits too. (The port screen
+	# doesn't pause the game, so the music plays on there.)
+	var paused := get_tree().paused
+	if _player.stream_paused != paused:
+		_player.stream_paused = paused
+	if paused:
 		return
 	if _player.playing:
 		if _fade < 0.0:
