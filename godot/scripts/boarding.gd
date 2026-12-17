@@ -181,7 +181,7 @@ func candidate() -> Dictionary:
 		if not hostile(fl):
 			continue
 		for sh in fl.ships:
-			if sh.state == "sinking" or sh.get("held", false): continue
+			if not _afloat(sh) or sh.get("held", false): continue
 			if (sh.pos as Vector2).distance_to(me.pos) > 120.0: continue
 			var g := _geo_npc(sh)
 			var gap := float(contact(me, g)[2])
@@ -215,6 +215,11 @@ func _process(delta: float) -> void:
 	_step(delta)
 
 
+## Stage 1.64: an NPC ship still afloat (not sinking, hull not gone) -- the only kind that can board or be boarded.
+func _afloat(sh: Dictionary) -> bool:
+	return sh.state != "sinking" and float(sh.get("hp", 1.0)) > 0.0
+
+
 ## The player presses B.
 func try_board() -> String:
 	var c := candidate()
@@ -229,6 +234,11 @@ func try_board() -> String:
 ## Corsairs (and patrols at war with us) whose crews outmatch ours come alongside and board.
 func _npc_think() -> void:
 	if ship.docked or ship.wrecked or ship.held:
+		# Stage 1.64: nobody comes alongside to board a wreck (or a ship in port, or one already lashed to another).
+		# Was: this returned with each crew's last "boarders" still set, so a corsair that had rammed and sunk us went
+		# on steering alongside the wreck to board her.
+		for fl in Merchants.fleets:
+			fl.boarders = false
 		return
 	var ours := float(CrewTypes.melee_stats(Game.crew_mix).strength)
 	var me := _geo_player()
@@ -247,7 +257,7 @@ func _npc_think() -> void:
 		if not fl.boarders:
 			continue
 		for sh in fl.ships:
-			if sh.state == "sinking" or sh.get("held", false) or _cd.has(int(sh.uid)): continue
+			if not _afloat(sh) or sh.get("held", false) or _cd.has(int(sh.uid)): continue
 			if check(_geo_npc(sh), me) == "":
 				start(false, fl, sh)
 				return
@@ -256,6 +266,9 @@ func _npc_think() -> void:
 # ------------------------------------------------------------------ starting
 
 func start(by_player: bool, fl: Dictionary, sh: Dictionary) -> void:
+	# Stage 1.64: never board a ship that has gone down (or is going down), nor from one
+	if not _afloat(sh) or ship.wrecked or ship.hp <= 0.0:
+		return
 	var v: Dictionary = npcs.visual(int(sh.uid)) if npcs else {}
 	if v.is_empty():
 		return
@@ -370,7 +383,7 @@ func _g(info: Dictionary, lp: Vector3) -> Vector3:
 func _step(delta: float) -> void:
 	phase_t += delta
 	# a ship going down, or the player's wrecked: the lines part
-	if phase != "over" and (s.state == "sinking" or ship.wrecked or not is_instance_valid(A.model) or not is_instance_valid(D.model)):
+	if phase != "over" and (not _afloat(s) or ship.wrecked or not is_instance_valid(A.model) or not is_instance_valid(D.model)):
 		outcome = "abandoned"
 		_over()
 	if phase == "grapple":

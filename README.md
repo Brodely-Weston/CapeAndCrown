@@ -982,6 +982,11 @@ tools/            content generators (Blender model script, terrain builder)
   - **1.63 — Music holds while paused.** Under the pause menu (and the settings or saves opened from it) the tune
     stops where it is and picks up from there when play resumes; the quiet spell between tunes waits too. The port
     screen doesn't pause the game, so the music plays on there.
+  - **1.64 — No boarding a sunk ship.** A ship that has gone down (or is going down) can't be boarded, and can't
+    board. The bug: when a corsair rammed and wrecked the player's ship, its crew kept its old intent to board and
+    went on steering alongside the wreck; now every crew drops it the moment the player is wrecked, and the
+    "come alongside" steering never aims at a wreck. A direct start of a boarding also refuses a sunk ship. New
+    test: `board_wreck_test.gd`.
   - **1.62 — Rescued into a rowboat.** After a wreck the rescued captain is landed at the nearest port with a
     rowboat (he rows it himself) instead of a barca. A ship taken by boarders still leaves him a barca.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

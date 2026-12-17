@@ -3579,8 +3579,9 @@ func _pirate_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2) -> Array:
 	var intercept := tp + tvel * lead_t
 	if f.mode == "hunt":
 		return [intercept, vmax, NAN]
-	if f.get("boarders", false) and f.target is String:
-		# Stage 1.31: a crew that fancies its chances hand to hand comes alongside to board (scripts/boarding.gd)
+	if f.get("boarders", false) and f.target is String and not (player and is_instance_valid(player) and bool(player.get("wrecked"))):
+		# Stage 1.31: a crew that fancies its chances hand to hand comes alongside to board (scripts/boarding.gd);
+		# Stage 1.64: never a wreck
 		var tf := Vector2(-sin(t.heading), -cos(t.heading))
 		var perp := Vector2(-tf.y, tf.x)
 		var sgn := 1.0 if rel.dot(perp) >= 0.0 else -1.0
