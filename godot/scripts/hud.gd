@@ -252,7 +252,7 @@ func set_weather(text: String) -> void:
 func show_wreck(on: bool, port_name := "") -> void:
 	_wreck_panel.visible = on
 	if on:
-		_wreck_text.text = "She lies awash and will not answer the helm.\nSignal for rescue and the crew will be taken off\nand landed at %s, where a barca can be found for you." % port_name
+		_wreck_text.text = "She lies awash and will not answer the helm.\nSignal for rescue and the crew will be taken off\nand landed at %s, with only a rowboat left to you." % port_name
 
 
 ## Fade to a card and back, running `mid` while the screen is dark.

@@ -528,8 +528,9 @@ func _nearest_settlement() -> Dictionary:
 	return best
 
 
-## Rescued: the crew are taken off and landed at the nearest port, where they are given a barca. The wreck is
-## left where she lies (Game.wreck), to be recovered one day.
+## Rescued: the crew are taken off and landed at the nearest port, the captain with only a rowboat to his name
+## (Stage 1.62; was a barca) -- he rows himself until he can buy or recover a ship. The wreck is left where she
+## lies (Game.wreck), to be recovered one day.
 var _rescuing := false
 func _rescue() -> void:
 	if not ship.wrecked or _rescuing:
@@ -542,9 +543,9 @@ func _rescue() -> void:
 	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
 		_place_wreck()
 		Game.ship_hp = -1.0
-		Game.crew_mix = {}
-		Game.ship_type = "barca"
-		ship.configure("barca")
+		Game.crew_mix = {"novice": 1}        # the one place in a rowboat: the captain at the oars
+		Game.ship_type = "rowboat"
+		ship.configure("rowboat")
 		Game.cargo = {}
 		Game.arrears = 0.0
 		_make_lantern()
@@ -554,7 +555,7 @@ func _rescue() -> void:
 		terrain.update_around(ship.position, true)
 		rig.reset_view()
 		port_screen.open(p, ship.type_id)
-		hud.message("Rescued and landed at %s. Until you recover your ship or buy another, a barca is yours." % p.name)
+		hud.message("Rescued and landed at %s with nothing but a rowboat. Recover your ship or buy another." % p.name)
 		_rescuing = false)
 
 
