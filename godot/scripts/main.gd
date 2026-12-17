@@ -560,7 +560,7 @@ func _rescue() -> void:
 
 
 ## Stage 1.31: the ship is taken (boarded and every hand lost). The captain is landed at the nearest port with a
-## barca, as after a wreck, but there is no wreck to recover: she sails on under other colours.
+## rowboat (Stage 1.62; was a barca), as after a wreck, but there is no wreck to recover: she sails on under other colours.
 ## `text` has a %s for the port's name.
 func lose_ship(text: String) -> void:
 	if _rescuing:
@@ -569,9 +569,9 @@ func lose_ship(text: String) -> void:
 	var p := _nearest_settlement()
 	hud.fade_through(text % p.name, func():
 		Game.ship_hp = -1.0
-		Game.crew_mix = {}
-		Game.ship_type = "barca"
-		ship.configure("barca")
+		Game.crew_mix = {"novice": 1}        # the one place in a rowboat: the captain at the oars
+		Game.ship_type = "rowboat"
+		ship.configure("rowboat")
 		Game.cargo = {}
 		Game.arrears = 0.0
 		_make_lantern()
@@ -581,7 +581,7 @@ func lose_ship(text: String) -> void:
 		terrain.update_around(ship.position, true)
 		rig.reset_view()
 		port_screen.open(p, ship.type_id)
-		hud.message("Landed at %s. Until you can do better, a barca is yours." % p.name)
+		hud.message("Landed at %s with nothing but a rowboat. Buy a ship when you can." % p.name)
 		_rescuing = false)
 
 

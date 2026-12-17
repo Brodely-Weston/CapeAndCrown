@@ -977,8 +977,8 @@ tools/            content generators (Blender model script, terrain builder)
     window, with a filter box above it (matches a port's name or its description, e.g. "birch" finds the birchbark
     starts).
   - **1.62 — Rescued in a rowboat.** After a wreck the captain is landed at the nearest settlement with only a
-    rowboat (he rows himself; was a barca) -- recover the wreck or buy a ship. Losing the ship to boarders still
-    lands him with a barca.
+    rowboat (he rows himself; was a barca) -- recover the wreck or buy a ship. Losing the ship to boarders lands
+    him with a rowboat too.
   - **1.62 — Rescued into a rowboat.** After a wreck the rescued captain is landed at the nearest port with a
     rowboat (he rows it himself) instead of a barca. A ship taken by boarders still leaves him a barca.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
