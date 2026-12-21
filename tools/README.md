@@ -90,6 +90,13 @@ Merges Natural Earth 1:50m land (public domain; cached in `terrain/ne_east.json`
 the hand-drawn coasts in `terrain/land_west.json` and writes `terrain/land.json`, with the straits as `channels`.
 Needs `shapely`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
 `data/build_trade.py` → `build_terrain.py` → `data/build_trade.py` (check) → `build_sea.py`.
+Stage 1.66: the map runs to 84.8°N, and the script also writes the Arctic's pack ice (`ICE_REGIONS`, given a ragged
+edge; written as "Pack ice" land polygons and as `ice` rings, which `build_terrain.py` levels flat) and its glaciers
+(`glacier`, drawn white only; `build_terrain.py` writes `godot/assets/textures/ice_mask.png` for the terrain shader).
+South of `FREEZE_LAT` (71.5°N) the land is taken from `terrain/land_frozen_s.json` (Stage 1.65's `land.json`) so new
+work in the north never moves a coast or a port further south; delete that file to draw the whole world afresh.
+To refresh the Natural Earth cache through the proxy: `curl -o /tmp/ne.geojson <NE_URL>` then
+`NE_FILE=/tmp/ne.geojson python3 med_coasts.py --refresh`.
 
 ## `data/africa_ports.py` — African and Red Sea ports
 Adds the ports of Africa south of Morocco, the Swahili coast, the Horn and the Red Sea (Stage 1.34) to

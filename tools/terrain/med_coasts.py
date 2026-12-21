@@ -53,7 +53,11 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson"
 
-LON0, LON1, LAT0, LAT1 = -165.0, 195.0, -48.0, 72.0
+LON0, LON1, LAT0, LAT1 = -165.0, 195.0, -48.0, 84.8
+# Stage 1.66: north to 84.8 N (was 72): the Arctic's coasts and islands, Greenland whole, and the pack ice of 1502 (the
+# Little Ice Age) over the Arctic Ocean and its marginal seas -- solid ground to a ship (ICE_REGIONS). 12.8 degrees
+# more = 19 200 m, a whole number of every grid's cells (terrain tiles 960 m, coarse 120 m, routing 100 / 400 m, chart
+# 60 m): the grids keep their alignment, so everything south of 72 N comes out exactly as it was
 # Stage 1.50: east across the 180th meridian and south to New Zealand. Stage 1.51: THE WHOLE GLOBE, wrapping round: the
 # map runs from the seam at 165 W (LON0, open sea between Samoa and Hawai'i) east all the way round to the same meridian
 # (LON1 = LON0 + 360; lon 180..195 = 180 W..165 W). The terrain grid runs a few cells past LON1 (its width rounds up to
@@ -68,6 +72,57 @@ SEAM_ARCTIC = 62.6       # Stage 1.47: Natural Earth everywhere north of this (N
 SIMPLIFY = 0.012          # degrees (about 9 m on this map)
 MIN_ISLAND = 0.0025       # square degrees
 DROP_WEST = {'Corsica', 'Sardinia', 'Zealand'}
+# Stage 1.66: where the summer pack ice lay c. 1500 (map longitudes, -165..195). Sea inside these is made ice: land to
+# the terrain, the routing grid and a ship's keel, drawn white and flat. It closes every Arctic passage -- the North-East
+# by the Kara Sea and the Siberian seas, the North-West by the Canadian archipelago's channels and Lancaster Sound --
+# and lies along East Greenland (the drift ice that cut the Norse colonies off), leaving open the Norwegian and
+# Barents seas, Svalbard's west coast, the White Sea, Iceland's waters, Davis Strait, Hudson Bay and Bering Strait.
+ICE_REGIONS = [
+    [(LON0 - 1.0, 80.0), (LON1 + 1.0, 80.0), (LON1 + 1.0, 86.0), (LON0 - 1.0, 86.0)],     # the Arctic Ocean
+    [(-25.0, 76.5), (10.0, 76.5), (10.0, 86.0), (-25.0, 86.0)],                             # Greenland Sea, Fram Strait
+    [(-12.0, 76.5), (-16.0, 73.0), (-19.5, 70.0), (-27.0, 67.5), (-34.0, 65.5), (-39.5, 62.8), (-42.5, 60.0),
+     (-44.0, 59.6), (-45.0, 62.0), (-42.0, 66.0), (-40.0, 70.0), (-35.0, 76.5)],              # East Greenland's drift ice
+    [(20.0, 77.5), (60.0, 77.5), (60.0, 86.0), (20.0, 86.0)],                               # the northern Barents Sea
+    [(45.0, 75.5), (60.0, 75.5), (60.0, 86.0), (45.0, 86.0)],                               # off Novaya Zemlya's north
+    [(57.0, 69.3), (100.0, 69.3), (100.0, 86.0), (57.0, 86.0)],                             # the Kara Sea (and its gates)
+    [(100.0, 70.5), (LON1 + 1.0, 70.5), (LON1 + 1.0, 86.0), (100.0, 86.0)],                 # Laptev, East Siberian, Chukchi
+    [(LON0 - 1.0, 68.3), (-80.0, 68.3), (-80.0, 86.0), (LON0 - 1.0, 86.0)],                 # Beaufort, the archipelago
+    [(-80.0, 73.5), (-55.0, 73.5), (-55.0, 86.0), (-80.0, 86.0)],                           # Baffin Bay's north, Lancaster
+]
+ICE_WOBBLE = 0.35         # degrees: the ice edge wanders this far either way (so it isn't ruled straight) where it
+ICE_WOBBLE_OPEN = 1.1     # closes a passage (Canada, Baffin Bay -- each closed by more than this), and further over the
+                          # open seas (the Kara Gates by more than 0.75, ICE_WOBBLE_KARA); tests/arctic_test.gd checks
+ICE_WOBBLE_KARA = 0.75
+
+
+def _wobble_amp(lo, la):
+    if -170.0 <= lo <= -55.0: return ICE_WOBBLE
+    if 50.0 <= lo <= 102.0: return ICE_WOBBLE_KARA
+    return ICE_WOBBLE_OPEN
+
+
+def ice_wobble(g):
+    """The ice edge given a ragged, natural line: points every 0.15 degrees moved by a smooth pseudo-noise."""
+    def n(a, b, s):
+        return (math.sin(a * 1.37 + b * 0.71 + s) * 0.5 + math.sin(a * 3.11 - b * 1.93 + s * 2.3) * 0.3
+                + math.sin(a * 7.7 + b * 4.1 + s * 5.1) * 0.2)
+    def move(xy):
+        import numpy as _np
+        out = _np.array(xy, float)
+        for i, (lo, la) in enumerate(xy):
+            a = _wobble_amp(lo, la)
+            out[i] = (lo + a * 0.8 * n(lo * 0.9, la * 1.3, 1.0), la + a * n(lo * 1.1, la * 0.7, 4.0))
+        return out
+    return shapely.transform(shapely.segmentize(g, 0.15), move).buffer(0)
+# ...and glaciers (drawn white only): Greenland's ice cap, everything north of GLACIER_LAT, Novaya Zemlya's north
+GLACIER_LAT = 77.5
+# Stage 1.66: the land south of FREEZE_LAT is taken as it was drawn at Stage 1.65 (land_frozen_s.json, that stage's
+# land.json), and only the north from this script's own polygons -- so the Arctic's coming (and a fresh copy of the
+# Natural Earth data, a hair different) leaves every coast and port further south exactly where it was. (Douglas-Peucker
+# simplification is not local: a continent given new northern coasts was simplified differently all round.)
+FROZEN_SOUTH = os.path.join(HERE, 'land_frozen_s.json')
+FREEZE_LAT = 71.5
+GLACIER_INSET = 0.45      # degrees: Greenland's ice-free coastal fringe
 
 # straits opened to a navigable width: (name, [(lon, lat)...], width in degrees). 0.2 deg = 150 m on this map: the
 # least that leaves a clear lane for the merchants' 50 m routing grid (water counts as open ~30 m from any shore).
@@ -285,6 +340,47 @@ def ne_land():
     return unary_union(polys)
 
 
+def freeze_south(out, mainlands, K):
+    """The frozen land south of FREEZE_LAT joined to this run's land north of it (pack ice kept as it is)."""
+    F = json.load(open(FROZEN_SOUTH))
+    ll = lambda pts: Polygon([(x / K - 20.0, 36.0 - z / K) for x, z in pts]).buffer(0)
+    cut_s = box(LON0 - 3, LAT0 - 3, LON1 + 3, FREEZE_LAT)
+    cut_n = box(LON0 - 3, FREEZE_LAT, LON1 + 3, LAT1 + 3)
+    south = [(q['name'], ll(q['pts'])) for q in F['land']]
+    north = [(q['name'], ll(q['pts']).intersection(cut_n)) for q in out if q['name'] != 'Pack ice']
+    # whole polygons of the old land that lie south of the line are kept exactly; only those crossing it are cut
+    keep, joins = [], []
+    for nm, g in south:
+        if g.bounds[3] < FREEZE_LAT:
+            keep.append({'name': nm, 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]})
+        else:
+            joins.append((nm, g.intersection(cut_s)))
+    joined = unary_union([g for _, g in joins + north if not g.is_empty])
+    for g in (joined.geoms if hasattr(joined, 'geoms') else [joined]):
+        if not isinstance(g, Polygon) or g.area < MIN_ISLAND:
+            continue
+        name = None
+        best = 0.0
+        for nm, h in joins:
+            if not h.is_empty and g.intersects(h) and h.area > best:
+                name, best = nm, h.area
+        if name is None:
+            for nm, h in north:
+                if not h.is_empty and g.intersects(h.representative_point()):
+                    name = nm
+                    break
+        if name is None:
+            c = g.representative_point()
+            name = 'Islet %.2f %.2f' % (c.x, c.y)
+        if g.area > 40.0:
+            mainlands.add(name)
+        keep.append({'name': name, 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]})
+    mainlands.update(F.get('mainlands', []))
+    keep += [q for q in out if q['name'] == 'Pack ice']
+    print('south of %.1f N as at Stage 1.65 (%d polygons kept whole, %d joined to the new north)' % (FREEZE_LAT, len(keep) - len(joins), len(joins)))
+    return keep
+
+
 def main():
     if '--refresh' in sys.argv or not os.path.exists(NE_EAST):
         refresh()
@@ -313,7 +409,28 @@ def main():
     cut = unary_union([LineString(pts).buffer(w / 2, cap_style='flat') for _, pts, w in CHANNELS])
     # (Stage 1.47: cut from the hand-drawn coasts too -- the Trave to Lubeck crosses the seam)
     allland = unary_union([g for _, g in hand] + [ne]).difference(cut)
+    # Stage 1.66: the pack ice -- its own polygons ("Pack ice"), lapping a little onto the land it meets so no crack of
+    # water is left between, and the land's own polygons left exactly as they were (their simplified outlines, so
+    # every coast and port south of the ice comes out as before)
+    ice_reg = ice_wobble(unary_union([Polygon(r) for r in ICE_REGIONS])).intersection(frame)
+    sea_ice = ice_reg.difference(allland)
+    ice = sea_ice.buffer(0.02).intersection(ice_reg).buffer(0)
     parts = list(allland.geoms) if hasattr(allland, 'geoms') else [allland]
+    green = unary_union([g for g in (allland.geoms if hasattr(allland, 'geoms') else [allland]) if g.contains(Point(-42.0, 72.0))])
+    glacier = unary_union([green.buffer(-GLACIER_INSET), allland.intersection(box(LON0 - 2, GLACIER_LAT, LON1 + 2, LAT1 + 2)),
+                           allland.intersection(box(53.0, 74.3, 70.0, 78.0)).buffer(-0.12)]).buffer(0)
+    def rings(geom):
+        out_r = []
+        for p in (geom.geoms if hasattr(geom, 'geoms') else [geom]):
+            if not isinstance(p, Polygon) or p.area < 0.002:
+                continue
+            p = p.simplify(0.02, preserve_topology=True)
+            out_r.append({'shell': [[round((lo + 20.0) * K, 1), round(-(la - 36.0) * K, 1)] for lo, la in list(p.exterior.coords)[:-1]],
+                          'holes': [[[round((lo + 20.0) * K, 1), round(-(la - 36.0) * K, 1)] for lo, la in list(h.coords)[:-1]]
+                                    for h in p.interiors if Polygon(h).area > 0.002]})
+        return out_r
+    ice_rings, glacier_rings = rings(ice), rings(glacier)
+    print('pack ice: %.0f sq deg in %d pieces; glaciers %.0f sq deg in %d' % (ice.area, len(ice_rings), glacier.area, len(glacier_rings)))
     parts.sort(key=lambda g: -g.area)
     out = []
     names_used = {}
@@ -343,8 +460,16 @@ def main():
             mainlands.add(name)
         pts = [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]
         out.append({'name': name, 'pts': pts})
+    for g in (ice.geoms if hasattr(ice, 'geoms') else [ice]):
+        if g.area < MIN_ISLAND:
+            continue
+        g = Polygon(g.exterior).simplify(SIMPLIFY, preserve_topology=True)
+        mainlands.add('Pack ice')
+        out.append({'name': 'Pack ice', 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]})
+    if os.path.exists(FROZEN_SOUTH):
+        out = freeze_south(out, mainlands, K)
     L2 = {'K': K, 'bounds': {'x0': round((LON0 + 20.0) * K), 'x1': round((LON1 + 20.0) * K), 'z0': round(-(LAT1 - 36.0) * K), 'z1': round(-(LAT0 - 36.0) * K)},
-          'land': out, 'mainlands': sorted(mainlands),
+          'land': out, 'mainlands': sorted(mainlands), 'ice': ice_rings, 'glacier': glacier_rings,
           'channels': [{'name': nm, 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in pts], 'width': w * K}
                        for nm, pts, w in CHANNELS]}
     json.dump(L2, open(LAND, 'w'))

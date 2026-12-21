@@ -39,6 +39,9 @@ var cell := 15.0
 var x0 := 0.0
 var z0 := 0.0
 var map_cell := 30.0                    # world_map.png: metres per pixel
+var ice_mask_cell := 0.0                # Stage 1.66: ice_mask.png's metres per pixel (0: none)
+var ice_mask_tex: Texture2D
+var _ice_img: Image
 var _tiles_w := 0
 var _tiles_h := 0
 var _tidx := PackedInt32Array()         # tile -> index into _fine, or -1 (coarse)
@@ -93,6 +96,13 @@ func _load_terrain() -> void:
 	x0 = float(meta.x0)
 	z0 = float(meta.z0)
 	map_cell = float(meta.get("map_cell", cell))
+	# Stage 1.66: the Arctic's ice and glaciers (white on the terrain; no trees)
+	ice_mask_cell = float(meta.get("ice_mask_cell", 0.0))
+	if ice_mask_cell > 0.0 and ResourceLoader.exists("res://assets/textures/ice_mask.png"):
+		ice_mask_tex = load("res://assets/textures/ice_mask.png")
+		_ice_img = ice_mask_tex.get_image()
+		if _ice_img.is_compressed():
+			_ice_img.decompress()
 	_tiles_w = int(meta.tiles_w)
 	_tiles_h = int(meta.tiles_h)
 	_tidx = PackedInt32Array(meta.tiles)
@@ -558,6 +568,17 @@ static func compass_name(deg: float) -> String:
 
 func longitude(x: float) -> float:
 	return wrap_x(x) / DEG - 20.0
+
+
+## Stage 1.66: is (x, z) under the Arctic's ice or a glacier (ice_mask.png)?
+func on_ice(x: float, z: float) -> bool:
+	if _ice_img == null:
+		return false
+	var i := posmod(int((x - x0) / ice_mask_cell), _ice_img.get_width())
+	var j := int((z - z0) / ice_mask_cell)
+	if j < 0 or j >= _ice_img.get_height():
+		return false
+	return _ice_img.get_pixel(i, j).r > 0.5
 
 
 func latitude(z: float) -> float:

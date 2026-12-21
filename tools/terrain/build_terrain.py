@@ -106,6 +106,27 @@ FRAC = (np.arange(SN.sum()) - np.repeat(np.cumsum(SN) - SN, SN) + 0.5) / np.repe
 TREE = cKDTree(SA[SEG_OF] + (SB - SA)[SEG_OF] * FRAC[:, None])
 POLY_START = np.concatenate([[0], np.cumsum([len(p[0]) for p in polys])])
 print('%d polygons, %d coastline segments, %d samples (%.1f s)' % (len(polys), len(SA), len(SEG_OF), time.time() - t_start))
+# Stage 1.66: the Arctic's pack ice (land.json "ice": land to everything else, levelled flat a metre or two above the
+# sea and drawn white) and its glaciers ("glacier": drawn white only)
+def ice_shapes(key):
+    out = []
+    for r in LAND.get(key, []):
+        sp = SPoly(np.array(r['shell'], float) * SCALE, [np.array(h, float) * SCALE for h in r['holes']])
+        if not sp.is_valid: sp = sp.buffer(0)
+        out.append((sp, sp.bounds))
+    return out
+ICE = ice_shapes('ice')
+GLACIER = ice_shapes('glacier')
+def in_shapes(shapes, GX, GZ):
+    x0, z0, x1, z1 = GX.min(), GZ.min(), GX.max(), GZ.max()
+    m = np.zeros(GX.shape, bool)
+    for sp, bb in shapes:
+        if bb[0] > x1 or bb[2] < x0 or bb[1] > z1 or bb[3] < z0: continue
+        clip = sp.intersection(sbox(x0 - 1, z0 - 1, x1 + 1, z1 + 1))
+        if clip.is_empty: continue
+        m |= shapely.contains_xy(clip, GX, GZ)
+    return m
+print('%d pieces of pack ice, %d glaciers' % (len(ICE), len(GLACIER)))
 
 
 def seg_exact(fx, fz, s):
@@ -229,6 +250,8 @@ def is_flat(name, bb):
     if name in FLAT_ISLANDS: return True
     lon = (bb[0] + bb[2]) * 0.5 / K - 20.0
     lat = 36.0 - (bb[1] + bb[3]) * 0.5 / K
+    if lat > 72.0:                       # (Stage 1.66) the high Arctic's islands: worn-down ground under ice, not cones
+        return True
     if FLAT_BOX_NA[0] <= lon <= FLAT_BOX_NA[1] and FLAT_BOX_NA[2] <= lat <= FLAT_BOX_NA[3]:
         return True
     return FLAT_BOX[0] <= lon <= FLAT_BOX[1] and FLAT_BOX[2] <= lat <= FLAT_BOX[3] and name not in ('Sumatra', 'Penang', 'Langkawi')
@@ -325,6 +348,11 @@ def field(gx0, gz0, step, nx, nz):
             elif op['op'] == 'cliff':
                 kk = np.clip(1 - d / R, 0, 1) ** 0.6; target = hgt + op['h'] * kk * np.clip(sdl / 6.0, 0, 1); w = np.ones_like(w)
             hgt = np.where(land, hgt * (1 - w) + target * w, hgt)
+    # (Stage 1.66) the pack ice: a flat white floor a metre or two above the water
+    if ICE:
+        ice = in_shapes(ICE, GX, GZ)
+        if ice.any():
+            hgt = np.where(land & ice, np.minimum(hgt, 0.9 + 0.8 * n2), hgt)
     return sd, hgt, np.clip(sd, -1500, 1500)
 
 
@@ -342,10 +370,26 @@ print('coarse grid done (%.0f s)' % (time.time() - t_start))
 
 # ---- which tiles need the fine grid: any shore within reach, an island, a strait or a town's landform
 need = np.zeros((TH, TW), bool)
+TC = TILE // CS                    # coarse cells a tile side
+LEGACY_Z0 = -54000.0               # the map's north edge (72 N) before Stage 1.66
+LEGACY_TY = int(round((LEGACY_Z0 - Z0) / (CELL * TILE)))
 near = (C_SD > -450) & (C_SD < 1150)
 for ty in range(TH):
     for tx in range(TW):
-        a, b = max(0, ty * 16 - 1), min(CH, ty * 16 + 18); c, d = max(0, tx * 16 - 1), min(CW, tx * 16 + 18)
+        # Stage 1.66: north of the old map (rows before LEGACY_TY), the tile's own coarse cells and one round them
+        # (TILE // CS = 8 a side). Further south, as every stage since 1.44 has had it, kept so that nothing there moves:
+        # there the window read 16 cells a tile -- right while a coarse cell was 4 fine ones, but not since Stage 1.44
+        # made it 8, so each tile looked at coarse cells twice as far from the old map's corner (LEGACY_Z0) and which
+        # tiles got fine detail had little to do with the shores. Fixing it would put fine detail on twice the tiles
+        # (330 MB of terrain) and shift every harbour a little; the coarse 120 m grid has served those coasts well.
+        if ty >= LEGACY_TY:
+            r = (ty - LEGACY_TY) * 16 + LEGACY_TY * TC
+            a, b = max(0, r - 1), min(CH, r + 18); c, d = max(0, tx * 16 - 1), min(CW, tx * 16 + 18)
+        else:
+            # (only shores on open water: where the pack ice meets the land, unseen from any deck, the coarse grid will do)
+            a, b = max(0, ty * TC - 1), min(CH, ty * TC + TC + 2); c, d = max(0, tx * TC - 1), min(CW, tx * TC + TC + 2)
+            if not (C_SD[a:b, c:d] < -60.0).any():
+                continue
         need[ty, tx] = near[a:b, c:d].any()
 def mark(x0, z0, x1, z1):
     a, b = int((z0 - Z0) // (CELL * TILE)), int((z1 - Z0) // (CELL * TILE)); c, d = int((x0 - X0) // (CELL * TILE)), int((x1 - X0) // (CELL * TILE))
@@ -571,6 +615,31 @@ for j0 in range(0, MH, 256):
     sea_c = deep + (shallow_c - deep) * np.clip(1.0 + hh / 10.0, 0, 1)
     land_c = grass + (hill - grass) * np.clip(hh / 160.0, 0, 1)
     img[j0:j0 + hh.shape[0]] = (np.where(hh < -0.5, sea_c, np.where(hh < 2.0, sand, land_c)) * 255).astype(np.uint8)
+# (Stage 1.66) the ice and the glaciers white on the chart, and the mask the terrain shader whitens them by
+# (ice_mask.png: one pixel per ICE_MASK_CELL metres, 255 = ice)
+from PIL import ImageDraw
+ICE_MASK_CELL = MAP_CELL * 4
+mask_full = Image.new('L', (MW, MH), 0)
+dr = ImageDraw.Draw(mask_full)
+for key in ('ice', 'glacier'):
+    for r in LAND.get(key, []):
+        px = lambda pts: [((x * SCALE - X0) / MAP_CELL, (z * SCALE - Z0) / MAP_CELL) for x, z in pts]
+        dr.polygon(px(r['shell']), fill=255)
+        for h in r['holes']:
+            dr.polygon(px(h), fill=0)
+mk = np.asarray(mask_full) > 127
+for j0 in range(0, MH, 256):
+    jj, ii = np.mgrid[j0:min(MH, j0 + 256), 0:MW]
+    hh = sample(X0 + (ii + 0.5) * MAP_CELL, Z0 + (jj + 0.5) * MAP_CELL, 0)
+    m = mk[j0:j0 + hh.shape[0]] & (hh >= -0.5)
+    shade = (0.93 + 0.05 * np.clip(hh / 200.0, 0, 1))[..., None] * np.array([0.97, 0.99, 1.0])
+    img[j0:j0 + hh.shape[0]] = np.where(m[..., None], (shade * 255).astype(np.uint8), img[j0:j0 + hh.shape[0]])
 Image.fromarray(img).save(os.path.join(ROOT, 'godot/assets/textures/world_map.png'))
+# (the mask reaches some 300 m past the ice's edge, so the white runs right to the waterline instead of fading to sand)
+from PIL import ImageFilter
+mask_full.filter(ImageFilter.MaxFilter(11)).resize((MW // 4, MH // 4), Image.BILINEAR).save(os.path.join(ROOT, 'godot/assets/textures/ice_mask.png'))
+tj = json.load(open(os.path.join(out_dir, 'terrain.json')))
+tj['ice_mask_cell'] = ICE_MASK_CELL
+json.dump(tj, open(os.path.join(out_dir, 'terrain.json'), 'w'), separators=(',', ':'))
 sizes = sum(os.path.getsize(os.path.join(out_dir, f)) for f in files + ['terrain_c.dat'])
 print('terrain %d x %d, %.1f MB in %d files, chart %d x %d (%.0f s)' % (W, H, sizes / 1e6, len(files) + 1, MW, MH, time.time() - t_start))

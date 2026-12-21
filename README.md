@@ -993,6 +993,19 @@ tools/            content generators (Blender model script, terrain builder)
     close in), with your ship and her wreck, if any; the pointer's latitude and longitude and the scale are shown
     beneath. C centres on your ship; M or Esc closes it. The game runs on while it is open (the helm stays
     amidships); a boarding, a wreck or the port screen closes it. New test: `world_map_test.gd`.
+  - **1.66 — The Arctic.** The map runs north to 84.8 N (was 72 N): Greenland whole, the Canadian archipelago,
+    Svalbard, Franz Josef Land, Novaya Zemlya, Severnaya Zemlya and the Siberian coast. Over the Arctic Ocean and its
+    marginal seas lies the summer pack ice of 1502 (the Little Ice Age): flat white ground to a keel and to the
+    routing grid, with a ragged edge. It shuts every Arctic passage -- the North-East (Kara Gates, Yugorsky Shar,
+    Vilkitsky Strait) and the North-West (Lancaster Sound, Bellot Strait, Fury and Hecla, Dolphin and Union) -- and
+    lies along East Greenland, while the Norwegian and Barents seas, Svalbard's west coast, Denmark Strait, Davis
+    Strait, Hudson Bay and Bering Strait stay open. Greenland's ice cap and the high Arctic's glaciers are white
+    (`ice_mask.png`, read by the terrain shader); no trees grow north of 69.5 N. No ports or nations. Everything south
+    of 71.5 N is exactly as it was: the land there is kept from Stage 1.65 (`tools/terrain/land_frozen_s.json`), and
+    the 12.8 degrees added are a whole number of every grid's cells. (Found on the way: since Stage 1.44 the choice of
+    which terrain tiles get the fine 15 m grid had looked at coarse cells twice as far from the map's corner as it
+    should -- kept as it was south of the old edge, so nothing there moves, and done right in the new north.) The
+    World Map shows the polar ice beyond the chart's edge. New test: `arctic_test.gd`.
   - **1.62 — Rescued into a rowboat.** After a wreck the rescued captain is landed at the nearest port with a
     rowboat (he rows it himself) instead of a barca. A ship taken by boarders still leaves him a barca.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

@@ -221,6 +221,10 @@ func _draw_map() -> void:
 	_map.draw_rect(Rect2(Vector2.ZERO, s), SEA)
 	var inv := _scale_inv()
 	var area := Rect2(Vector2.ZERO, s)
+	# (Stage 1.66) beyond the chart's north edge (84.8 N), the polar ice -- not open sea
+	var top := to_screen(Vector2(_center.x, World.z0)).y
+	if top > 0.0:
+		_map.draw_rect(Rect2(0.0, 0.0, s.x, top + 1.0), Color(0.92, 0.94, 0.97))
 	for off: float in _copies():
 		var tl := to_screen(Vector2(World.x0 + off, World.z0))
 		_map.draw_texture_rect(_chart, Rect2(tl, Vector2(_full_w, _full_h) * inv), false)

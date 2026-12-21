@@ -89,11 +89,13 @@ func _draw() -> void:
 	draw_rect(Rect2(_off + (r.position - Vector2(30, 30) * 15.0 / World.map_cell) * _k, (r.size + Vector2(60, 60) * 15.0 / World.map_cell) * _k), PAPER.darkened(0.3))
 
 
-## The part of the chart shown (Stage 1.34): from 20 W (the Cape Verde islands further west are left off, as before).
+## The part of the chart shown (Stage 1.34): from 20 W (the Cape Verde islands further west are left off, as before),
+## and (Stage 1.66) from 72 N down, as before the chart ran on to the Arctic.
 func _chart_rect() -> Rect2:
 	var ts := _tex.get_size()
 	var x0 := maxf(0.0, _px(-20.0, 0.0).x)
-	return Rect2(x0, 0.0, ts.x - x0, ts.y)
+	var y0 := maxf(0.0, _px(0.0, 72.0).y)
+	return Rect2(x0, y0, ts.x - x0, ts.y - y0)
 
 
 func _draw_map() -> void:

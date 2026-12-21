@@ -27,6 +27,11 @@ func _ready() -> void:
 	for t in ["grass", "dry", "dirt", "sand", "rock", "snow"]:
 		_mat.set_shader_parameter("tex_" + t, load("res://assets/textures/terrain_%s.png" % t))
 	_mat.set_shader_parameter("tex_noise", load("res://assets/textures/foam_noise.png"))
+	# (Stage 1.66) the Arctic's ice and glaciers
+	if World.ice_mask_tex:
+		_mat.set_shader_parameter("tex_ice", World.ice_mask_tex)
+		_mat.set_shader_parameter("ice_origin", Vector2(World.x0, World.z0))
+		_mat.set_shader_parameter("ice_size", Vector2(World.ice_mask_tex.get_width(), World.ice_mask_tex.get_height()) * World.ice_mask_cell)
 	_mat.set_shader_parameter("shade_softness", 0.35)
 	_mat.set_shader_parameter("wrap", 0.05)
 	_mat.set_shader_parameter("rim_amount", 0.0)
@@ -301,7 +306,13 @@ func _scatter(node: Node3D, ix0: int, iz0: int) -> void:
 			var x := World.x0 + (gx + _rand(gx, gz, 3) * 2.0 - 1.0) * World.cell
 			var z := World.z0 + (gz + _rand(gx, gz, 4) * 2.0 - 1.0) * World.cell
 			var name := ""
-			if slope > 9.0 or h > 110.0:
+			# (Stage 1.66) nothing grows on the ice, nor north of the tree line (a few bushes on the tundra)
+			if World.on_ice(x, z):
+				continue
+			if World.latitude(z) > 69.5 and (slope <= 9.0 and h <= 110.0):
+				if r < 0.03 * cluster:
+					name = "Bush"
+			elif slope > 9.0 or h > 110.0:
 				if r < 0.10:
 					name = "Rock_A" if r < 0.05 else "Rock_B"
 			elif r < 0.05 + 0.22 * cluster * cluster:

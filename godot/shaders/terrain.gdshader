@@ -10,6 +10,10 @@ uniform sampler2D tex_sand : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D tex_rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_snow : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
+// Stage 1.66: the Arctic's pack ice and glaciers (tools/terrain/build_terrain.py: ice_mask.png, 255 = ice)
+uniform sampler2D tex_ice : filter_linear, repeat_enable;
+uniform vec2 ice_origin = vec2(0.0);     // world x, z of the mask's corner
+uniform vec2 ice_size = vec2(1.0);       // metres it covers
 uniform float dryness_bias = 0.0;   // global adjustment; regional dryness comes from latitude
 uniform float brightness = 0.72;    // overall land brightness (lower = darker, less glare)
 
@@ -85,6 +89,11 @@ void fragment() {
 	col = mix(col, sand, sand_w);
 	col *= mix(0.78, 1.0, smoothstep(-0.2, 0.6, h)); // wet sand at the waterline
 	col = mix(col, snow, snow_w);
+	// (Stage 1.66) ice: white over everything but the steepest rock, with a ragged edge
+	float ice = texture(tex_ice, (wpos.xz - ice_origin) / ice_size).r;
+	ice = smoothstep(0.35, 0.65, ice + (n2 - 0.5) * 0.35 + (n3 - 0.5) * 0.15);
+	vec3 ice_c = mix(snow * 1.04, vec3(0.86, 0.92, 0.98), 0.35) * (0.94 + 0.08 * n2);
+	col = mix(col, ice_c, ice * (1.0 - smoothstep(0.45, 0.8, slope) * 0.7));
 	ALBEDO = col * brightness;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
