@@ -88,7 +88,7 @@ Writes `godot/data/ships.json` and `godot/data/ship_classes.json` from each hull
 ## `terrain/med_coasts.py` — the Mediterranean, the east and Africa (Natural Earth)
 Merges Natural Earth 1:50m land (public domain; cached in `terrain/ne_east.json`, `--refresh` downloads it again) east of
 the hand-drawn coasts in `terrain/land_west.json` and writes `terrain/land.json`, with the straits as `channels`.
-Needs `shapely`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
+Needs `shapely`. Run order for the world: `north_coasts.py` → (`lakes.py` →) `med_coasts.py` → `data/med_ports.py` →
 `data/build_trade.py` → `build_terrain.py` → `data/build_trade.py` (check) → `build_sea.py`.
 Stage 1.66: the map runs to 84.8°N, and the script also writes the Arctic's pack ice (`ICE_REGIONS`, given a ragged
 edge; written as "Pack ice" land polygons and as `ice` rings, which `build_terrain.py` levels flat) and its glaciers
@@ -150,6 +150,14 @@ Tochpan, the Huastec, the Calusa and Tocobaga of Florida, the Pech of the Bay of
 Adds the ports of Stage 1.57 (the Tupi peoples of Brazil and the Arua of Marajo, the peoples of the Caribbean coast
 of South America from Trinidad to Cartagena, Portuguese Angra and Vila Franca in the Azores and St Helena) to
 `terrain/ports_src.json`; run after `data/gulf_ports.py`.
+
+## `terrain/lakes.py` — the world's great lakes as in 1502
+Stage 1.69: writes `terrain/lakes.json` from Natural Earth's 1:50 m lakes (download `ne_50m_lakes.geojson` and pass its
+path), less every reservoir and other modern change, plus the Aral Sea whole (its 1950s shore), Lake Chad before the
+droughts, the lakes of the Valley of Mexico and the Caspian (the hole in Natural Earth's land). `med_coasts.py` puts
+them in `land.json` as `"lakes"`, apart from the land's polygons (no coast moves); `build_terrain.py` cuts them out of
+the land, draws their shores from the coarse grid only, and closes them on the merchants' routing grid. Run it again
+only to change the lakes (`lakes.json` is kept in the repository).
 
 ## `data/far_south_ports.py` — the far south of South America
 Adds the ports of Stage 1.68 (the Charrua, Guarani and Querandi of the Rio de la Plata, the Tehuelche, Selk'nam,

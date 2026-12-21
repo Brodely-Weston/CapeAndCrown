@@ -448,7 +448,15 @@ def main():
                                (-73.3, -51.5), (-73.75, -51.25), (-73.6, -50.2), (-73.75, -49.3), (-73.55, -48.5)])),
                            allland.buffer(-0.06).intersection(Polygon([(-70.6, -54.45), (-69.9, -54.4), (-69.2, -54.5), (-68.9, -54.66),
                                (-69.6, -54.8), (-70.5, -54.72)])),
-                           allland.intersection(box(53.0, 74.3, 70.0, 78.0)).buffer(-0.12)]).buffer(0)
+                           allland.intersection(box(53.0, 74.3, 70.0, 78.0)).buffer(-0.12)] +
+                          # Stage 1.69: no green inside the pack ice -- every island in its regions (Wrangel, the New
+                          # Siberian Islands, Severnaya Zemlya, the Canadian archipelago...) under snow and ice whole, and
+                          # the part of a bigger island that reaches into them (Baffin's north, Svalbard's east), along
+                          # the ice's own ragged edge, Greenland's ice-free fringe among them (Peary Land, the north-east:
+                          # polar desert, not grass). The continents' coasts are left as they are: the ice meets them.
+                          [p if ice_reg.contains(p.representative_point()) else p.intersection(ice_reg)
+                           for p in parts if p.area < 400.0 and not p.equals(green) and p.intersects(ice_reg)] +
+                          [green.intersection(ice_reg)]).buffer(0)
     def rings(geom):
         out_r = []
         for p in (geom.geoms if hasattr(geom, 'geoms') else [geom]):
@@ -498,8 +506,23 @@ def main():
         out.append({'name': 'Pack ice', 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]})
     if os.path.exists(FROZEN_SOUTH):
         out = freeze_south(out, mainlands, K)
+    # Stage 1.69: the great lakes (lakes.json, from lakes.py): water inside the land, kept apart from the land's own
+    # polygons so no coast or port moves; build_terrain.py cuts them out of the land
+    lakes = []
+    if os.path.exists(os.path.join(HERE, 'lakes.json')):
+        for lk in json.load(open(os.path.join(HERE, 'lakes.json')))['lakes']:
+            g = Polygon(lk['pts']).buffer(0).simplify(SIMPLIFY, preserve_topology=True)
+            if g.bounds[0] < LON0: g = translate(g, 360.0)
+            if g.is_empty or not isinstance(g, Polygon): continue
+            lakes.append({'name': lk['name'], 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]})
+        print('lakes: %d' % len(lakes))
+        for lk in json.load(open(os.path.join(HERE, 'lakes.json')))['lakes']:
+            g = Polygon(lk['pts']).buffer(0)
+            if g.bounds[0] < LON0: g = translate(g, 360.0)
+            wet = g.difference(allland).area
+            if wet > 0.01 * g.area: print('  (lake %s: %.0f%% of it outside the land)' % (lk['name'], 100 * wet / g.area))
     L2 = {'K': K, 'bounds': {'x0': round((LON0 + 20.0) * K), 'x1': round((LON1 + 20.0) * K), 'z0': round(-(LAT1 - 36.0) * K), 'z1': round(-(LAT0 - 36.0) * K)},
-          'land': out, 'mainlands': sorted(mainlands), 'ice': ice_rings, 'glacier': glacier_rings,
+          'land': out, 'mainlands': sorted(mainlands), 'ice': ice_rings, 'glacier': glacier_rings, 'lakes': lakes,
           'channels': [{'name': nm, 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in pts], 'width': w * K}
                        for nm, pts, w in CHANNELS]}
     json.dump(L2, open(LAND, 'w'))

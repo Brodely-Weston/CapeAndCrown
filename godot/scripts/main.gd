@@ -36,8 +36,12 @@ var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_pa
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
 
 
+var _prune_t := 0.0
+
+
 func _ready() -> void:
 	_setup_input()
+	_prune_caches()
 	_env = $WorldEnvironment.environment
 	_make_clouds()
 	var _tb := Time.get_ticks_msec()
@@ -272,7 +276,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.message("Too few hands to man the oars: %d aboard, at least %d needed." % [ship.crew_count, ship.crew_to_sail()])
 
 
+## Stage 1.69: the material and texture caches let go of what nothing uses any more -- the last game's ships and towns
+## as a new one opens, the hulls left astern while at sea -- so memory does not grow with every game and every sea.
+func _prune_caches() -> void:
+	ToonMaterials.prune()
+	TownLod.prune()
+
+
 func _process(delta: float) -> void:
+	_prune_t += delta
+	if _prune_t > 60.0:
+		_prune_t = 0.0
+		_prune_caches()
 	_wrap_player()
 	# Stage 1.65: the World Map gives way to a boarding, a wreck, or the port screen
 	if world_map.visible and (boarding.active or ship.wrecked or port_screen.visible):

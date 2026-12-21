@@ -415,6 +415,14 @@ func _step(delta: float) -> void:
 		if _end_t > LINGER:
 			_cleanup()
 			return
+	# (Stage 1.69: a hull gone from the scene -- sunk and taken away while the lines were still being cut -- leaves
+	# nothing to draw the ropes and the men between: done at once)
+	if not is_instance_valid(A.model) or not is_instance_valid(D.model):
+		if phase != "over":
+			outcome = "abandoned"
+			_over()
+		_cleanup()
+		return
 	_update_ropes(delta)
 	_update_fighters(delta)
 	_refresh_panel(false)
@@ -849,9 +857,9 @@ func _casualties() -> void:
 func _update_fighters(delta: float) -> void:
 	for fi in _fighters:
 		var m: Dictionary = fi.m
-		var node: Node3D = m.node
-		if not is_instance_valid(node):
+		if not is_instance_valid(m.node):
 			continue
+		var node: Node3D = m.node
 		var tt := _t + float(fi.t0)
 		match String(fi.state):
 			"jump":

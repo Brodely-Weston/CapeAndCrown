@@ -82,11 +82,44 @@ for poly in LAND['land']:
     sp = SPoly(P)
     if not sp.is_valid: sp = sp.buffer(0)
     polys.append((P, (P[:, 0].min(), P[:, 1].min(), P[:, 0].max(), P[:, 1].max()), poly['name'], sp))
+# Stage 1.69: the great lakes (land.json "lakes"): polygons of their own, cut out of the land, their shores coasts
+LAKE_START = len(polys)
+for lk in LAND.get('lakes', []):
+    P = chaikin(np.array(lk['pts'], float) * SCALE)
+    sp = SPoly(P)
+    if not sp.is_valid: sp = sp.buffer(0)
+    polys.append((P, (P[:, 0].min(), P[:, 1].min(), P[:, 0].max(), P[:, 1].max()), 'Lake: ' + lk['name'], sp))
+LAKES = set(range(LAKE_START, len(polys)))
 # every coastline segment, bucketed on a 2 km grid so a block only looks at the segments near it
 SA = np.concatenate([p[0] for p in polys]); SB = np.concatenate([np.roll(p[0], -1, axis=0) for p in polys])
 POLY_SHAPES = [p[3] for p in polys]
 polys = [p[:3] for p in polys]
 SP = np.concatenate([np.full(len(p[0]), k) for k, p in enumerate(polys)])
+# Stage 1.69: only the edges that are really shores count as coastline. Where polygons overlap -- the pack ice laps onto
+# the islands it meets, so no crack is left between them -- each one's edge runs inside the other, and taken as a coast
+# it put a thread of water along it (the blue scribbles through the Arctic's ice): an edge lying inside another
+# polygon is no coast. A lake's edge counts only where it lies on land (inside a land polygon).
+MID = (SA + SB) * 0.5
+REAL = np.ones(len(SA), bool)
+LAND_IDS = [k for k in range(len(polys)) if k not in LAKES]
+ICE_IDS = [k for k in LAND_IDS if polys[k][2] == 'Pack ice']
+def _inside_any(k, ids):
+    s = np.nonzero(SP == k)[0]
+    bb = polys[k][1]
+    hit = np.zeros(len(s), bool)
+    for j in ids:
+        bj = polys[j][1]
+        if j == k or bj[0] > bb[2] or bj[2] < bb[0] or bj[1] > bb[3] or bj[3] < bb[1]: continue
+        shapely.prepare(POLY_SHAPES[j])
+        hit |= shapely.contains_xy(POLY_SHAPES[j], MID[s, 0], MID[s, 1])
+    return s, hit
+for k in LAND_IDS:
+    s, hit = _inside_any(k, ICE_IDS if polys[k][2] != 'Pack ice' else LAND_IDS)
+    REAL[s[hit]] = False
+for k in LAKES:
+    s, hit = _inside_any(k, LAND_IDS)
+    REAL[s[~hit]] = False
+print('coastline: %d of %d edges inside other polygons, not shores' % (int((~REAL).sum()), len(SA)))
 BK = 2000.0
 buckets = {}
 bx0 = np.floor((np.minimum(SA[:, 0], SB[:, 0]) - MARGIN) / BK).astype(int); bx1 = np.floor((np.maximum(SA[:, 0], SB[:, 0]) + MARGIN) / BK).astype(int)
@@ -100,10 +133,15 @@ buckets = {k: np.array(v) for k, v in buckets.items()}
 # segment, and the exact distance is taken to it and its neighbours either side (Stage 1.34: brute force over every
 # segment near a tile was 90% of the build time)
 SL = np.hypot(*(SB - SA).T)
-SN = np.maximum(1, np.ceil(SL / 4.0)).astype(int)
-SEG_OF = np.repeat(np.arange(len(SA)), SN)
-FRAC = (np.arange(SN.sum()) - np.repeat(np.cumsum(SN) - SN, SN) + 0.5) / np.repeat(SN, SN)
-TREE = cKDTree(SA[SEG_OF] + (SB - SA)[SEG_OF] * FRAC[:, None])
+def _tree(use):
+    SN = np.where(use, np.maximum(1, np.ceil(SL / 4.0)), 0).astype(int)
+    seg_of = np.repeat(np.arange(len(SA)), SN)
+    frac = (np.arange(SN.sum()) - np.repeat(np.cumsum(SN) - SN, SN) + 0.5) / np.repeat(SN, SN)
+    return cKDTree(SA[seg_of] + (SB - SA)[seg_of] * frac[:, None]), seg_of
+TREE, SEG_OF = _tree(REAL)
+# (Stage 1.69) the sea's own shores, lakes left out: which tiles get the fine grid goes by these (a lake's shores,
+# far inland and never seen from a deck, are drawn from the coarse grid)
+TREE_S, SEG_OF_S = _tree(REAL & (SP < LAKE_START))
 POLY_START = np.concatenate([[0], np.cumsum([len(p[0]) for p in polys])])
 print('%d polygons, %d coastline segments, %d samples (%.1f s)' % (len(polys), len(SA), len(SEG_OF), time.time() - t_start))
 # Stage 1.66: the Arctic's pack ice (land.json "ice": land to everything else, levelled flat a metre or two above the
@@ -136,18 +174,20 @@ def seg_exact(fx, fz, s):
     return np.hypot(fx - (ax + t * dx), fz - (az + t * dz))
 
 
-def coast_dist(px, pz, cap):
+def coast_dist(px, pz, cap, sea_only=False):
     """Distance from each point to the nearest coastline segment of any polygon (>= cap: 1e9)."""
+    tree, seg_of = (TREE_S, SEG_OF_S) if sea_only else (TREE, SEG_OF)
     fx, fz = px.ravel(), pz.ravel()
-    dq, iq = TREE.query(np.stack([fx, fz], 1), distance_upper_bound=cap + 4.0)
+    dq, iq = tree.query(np.stack([fx, fz], 1), distance_upper_bound=cap + 4.0)
     out = np.full(fx.shape, 1e9)
     ok = np.isfinite(dq)
     if ok.any():
-        s0 = SEG_OF[iq[ok]]; p = SP[s0]; lo, n = POLY_START[p], POLY_START[p + 1] - POLY_START[p]
+        s0 = seg_of[iq[ok]]; p = SP[s0]; lo, n = POLY_START[p], POLY_START[p + 1] - POLY_START[p]
         best = np.full(ok.sum(), 1e9)
         for o in (-2, -1, 0, 1, 2):
             s = lo + (s0 - lo + o) % n
-            best = np.minimum(best, seg_exact(fx[ok], fz[ok], s))
+            use = REAL[s] & (p < LAKE_START) if sea_only else REAL[s]
+            best = np.minimum(best, np.where(use, seg_exact(fx[ok], fz[ok], s), 1e9))
         out[ok] = np.where(best < cap, best, 1e9)
     return out.reshape(px.shape)
 
@@ -190,7 +230,7 @@ def overlaps(bb, x0, z0, x1, z1, pad=0.0):
 # islands: their size (deepest point inland, at scale 1) shapes the volcanic profile and limits the coast wander
 islands = []                                   # [poly index, dmax]
 for k, (P, bb, name) in enumerate(polys):
-    if name in MAINLANDS: continue
+    if name in MAINLANDS or k in LAKES: continue
     step = 20.0
     nx, nz = int((bb[2] - bb[0]) / step) + 3, int((bb[3] - bb[1]) / step) + 3
     gx, gz = np.meshgrid(bb[0] - step + np.arange(nx) * step, bb[1] - step + np.arange(nz) * step)
@@ -266,9 +306,12 @@ def field(gx0, gz0, step, nx, nz):
     # signed distance to the coastlines (positive inland), capped at 4 km
     dist = np.minimum(coast_dist(GX, GZ, MARGIN), 4000.0)
     inside = np.zeros(GX.shape, bool)
+    lake = np.zeros(GX.shape, bool)
     for k, (P, bb, name) in enumerate(polys):
         if overlaps(bb, x0, z0, x1, z1):
-            inside |= raster_inside(k, gx0, gz0, step, nx, nz)
+            if k in LAKES: lake |= raster_inside(k, gx0, gz0, step, nx, nz)
+            else: inside |= raster_inside(k, gx0, gz0, step, nx, nz)
+    inside &= ~lake
     sd = np.where(inside, dist, -dist)
     # coastline wander (Stage 1.29): long, gentle bays and headlands plus a finer ripple, so no shore runs dead
     # straight. Faded out round every port and scaled down on small islands; the narrow straits (land.json
@@ -369,13 +412,30 @@ for j0 in range(0, CH, CB):
     print('  coarse rows %d/%d (%.0f s)' % (min(j0 + CB, CH), CH, time.time() - t_start)) if (j0 // CB) % 8 == 0 else None
 C_H16 = C_H.astype('<f2'); C_C16 = C_C.astype('<f2')          # what the game will read
 print('coarse grid done (%.0f s)' % (time.time() - t_start))
+# (Stage 1.69) round the lakes, the signed distance to the sea's own shores (lakes as land), for choosing the fine tiles
+C_SDS = C_SD.copy()
+LAKE_BB = [polys[k][1] for k in LAKES]
+for j0 in range(0, CH, CB):
+    for i0 in range(0, CW, CB):
+        nz, nx = min(CB, CH - j0), min(CB, CW - i0)
+        bx0, bz0 = X0 + i0 * CCELL, Z0 + j0 * CCELL
+        bx1, bz1 = bx0 + nx * CCELL, bz0 + nz * CCELL
+        if not any(overlaps(bb, bx0, bz0, bx1, bz1, 1500.0) for bb in LAKE_BB): continue
+        GX, GZ = np.meshgrid(bx0 + np.arange(nx) * CCELL, bz0 + np.arange(nz) * CCELL)
+        dist = np.minimum(coast_dist(GX, GZ, MARGIN, sea_only=True), 4000.0)
+        inside = np.zeros(GX.shape, bool)
+        for k in range(LAKE_START):
+            if overlaps(polys[k][1], bx0, bz0, bx1, bz1):
+                inside |= raster_inside(k, bx0, bz0, CCELL, nx, nz)
+        C_SDS[j0:j0 + nz, i0:i0 + nx] = np.where(inside, dist, -dist)
+print('lakes: the sea\'s own shores round them (%.0f s)' % (time.time() - t_start))
 
 # ---- which tiles need the fine grid: any shore within reach, an island, a strait or a town's landform
 need = np.zeros((TH, TW), bool)
 TC = TILE // CS                    # coarse cells a tile side
 ICE_TY = int(round((-(72.0 - 36.0) * K - Z0) / (CELL * TILE)))     # tile rows north of 72 N
 ICE_TY_S = int(round((-(-60.0 - 36.0) * K - Z0) / (CELL * TILE)))  # ...and south of 60 S (Stage 1.68)
-near = (C_SD > -450) & (C_SD < 1150)
+near = (C_SDS > -450) & (C_SDS < 1150)
 for ty in range(TH):
     for tx in range(TW):
         # The tile's own coarse cells and one round them (TILE // CS = 8 a side). Stage 1.67: this had read 16 a tile
@@ -385,7 +445,7 @@ for ty in range(TH):
         a, b = max(0, ty * TC - 1), min(CH, ty * TC + TC + 2); c, d = max(0, tx * TC - 1), min(CW, tx * TC + TC + 2)
         # (in the far north only shores on open water: where the pack ice meets the land, unseen from any deck, the
         # coarse grid will do -- Stage 1.66)
-        if (ty < ICE_TY or ty > ICE_TY_S) and not (C_SD[a:b, c:d] < -60.0).any():
+        if (ty < ICE_TY or ty > ICE_TY_S) and not (C_SDS[a:b, c:d] < -60.0).any():
             continue
         need[ty, tx] = near[a:b, c:d].any()
 def mark(x0, z0, x1, z1):
@@ -544,6 +604,12 @@ for j0 in range(0, GH, 256):
     for ox, oz in ((0, 0), (14, 0), (-14, 0), (0, 14), (0, -14), (32, 32), (-32, 32), (32, -32), (-32, -32)):
         shallow |= sample(cx + ox, cz + oz, 0) > -1.6
     route[j0:j0 + cx.shape[0]] = np.where(op | ~shallow, 1, 0)
+# (Stage 1.69) the lakes are no merchant's water: closed on the routing grid (a ship may still sail one, could it get there)
+from PIL import Image as _Im, ImageDraw as _Dr
+_lm = _Im.new('L', (GW, GH), 0); _ld = _Dr.Draw(_lm)
+for k in LAKES:
+    _ld.polygon([((x - X0) / RCELL, (z - Z0) / RCELL) for x, z in polys[k][0]], fill=255)
+route[np.asarray(_lm) > 127] = 0
 # Stage 1.44: pockets of open water cut off from the sea (a few cells in a creek or behind a sand spit) are closed, so a
 # port's nearest open cell is always on the sea itself -- one such pocket by Arakan's berth stranded every route there
 from scipy import ndimage

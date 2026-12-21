@@ -44,6 +44,12 @@ const ARRIVE := 30.0
 ## each ship makes for its own berth (round any headland, see _nav) -- so fleets don't queue at a busy harbour
 ## mouth. (It was 220 m. The player still docks within 70 m of a port: main.gd, unchanged.)
 const ENTER_PORT := 480.0
+## Stage 1.69: a ship working up to her berth in the roads that is still short of it after this long, or that keeps
+## running into a ship lying there (BERTH_BUMPS), drops anchor where she is -- formation broken, as fleets did in a
+## crowded road -- if that is clear water within BERTH_RADIUS of the pier head, or else is given a fresh, free berth
+const BERTH_GIVE_UP := 45.0
+const BERTH_BUMPS := 2
+const BERTH_RADIUS := 900.0
 const MARGIN := 7.0                # clearance kept from other hulls when steering (m)
 const SAFE_CLOSING := 1.5          # closing speed below which a touch does no harm (world units/s ≈ 0.75 kn)
 const DAMAGE_K := 0.7
@@ -905,18 +911,17 @@ func _enter_port(f: Dictionary, instant := false) -> void:
 	f.state = "port"
 	f.wait = _rng.randf_range(90.0, 260.0)
 	f.scatter = 0.0
-	# the next free berths in the roads, after the ships already lying there
-	var taken := 0
-	for o in fleets:
-		if o != f and o.state == "port" and o.to == f.to:
-			taken += (o.ships as Array).size()
-	var spots := anchorage(p, (f.ships as Array).size(), taken)
+	# free berths in the roads, clear of the ships already lying there (Stage 1.69: by where they lie, not by how many
+	# there are -- once a fleet in the middle of the row had left, the next to come in was given berths still taken)
+	var spots := anchorage(p, (f.ships as Array).size(), 0, berths_taken(f.to, f))
 	var out_dir := (Vector2(p.dock[0], p.dock[1]) - Vector2(p.town[0], p.town[1])).normalized()
 	for i in (f.ships as Array).size():
 		var s: Dictionary = f.ships[i]
 		if s.state == "sinking": continue
 		s.anchor = spots[i]
 		s.anchor_heading = atan2(-out_dir.x, -out_dir.y)
+		s.berth_t = 0.0
+		s.bumps = 0
 		if instant:
 			s.pos = spots[i]
 			s.heading = s.anchor_heading
@@ -1455,6 +1460,22 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 		goal = s.anchor
 		var d2 := pos.distance_to(goal)
 		want_speed = minf(_vmax(s, w, float(s.heading)), d2 * 0.08 + 0.3)
+		s.berth_t = float(s.get("berth_t", 0.0)) + delta
+		if d2 >= 8.0 and (float(s.berth_t) > BERTH_GIVE_UP or int(s.get("bumps", 0)) >= BERTH_BUMPS):
+			# Stage 1.69: short of the berth too long, or fouling the ships lying there: anchor here, out of formation,
+			# if it is clear water near the pier head; else a fresh berth, free of everyone (and try again)
+			var p := World.port_by_id(f.to)
+			var dock := Vector2(p.dock[0], p.dock[1]) if not p.is_empty() else pos
+			if pos.distance_to(dock) < BERTH_RADIUS and _can_anchor_at(s, pos):
+				s.anchor = pos
+				s.anchor_heading = s.heading
+				d2 = 0.0
+			else:
+				var out_dir := (dock - Vector2(p.town[0], p.town[1])).normalized() if not p.is_empty() else Vector2.UP
+				s.anchor = _open_spot(dock, out_dir, berths_taken(String(f.to)))
+				s.berth_t = 0.0
+				s.bumps = 0
+				goal = s.anchor
 		if d2 < 8.0:
 			s.state = "anchor"
 			s.speed = 0.0
@@ -1872,6 +1893,11 @@ func _resolve(A: Array, B: Array) -> void:
 	collisions += 1
 	impact.emit((qa + qb) * 0.5, n, closing, A[7] == "player" or B[7] == "player")
 	var same: bool = A[6] is Dictionary and B[6] is Dictionary and _fleet_of(A[6]) == _fleet_of(B[6])
+	# (Stage 1.69) a ship making for her berth that runs into one lying at anchor: counted, see BERTH_BUMPS
+	for pair in [[A[6], B[6]], [B[6], A[6]]]:
+		if pair[0] is Dictionary and pair[1] is Dictionary and (pair[0] as Dictionary).state == "sail" \
+				and (pair[1] as Dictionary).state == "anchor" and (pair[0] as Dictionary).has("berth_t"):
+			pair[0].bumps = int(pair[0].get("bumps", 0)) + 1
 	var tag := ("same fleet " if same else "") + (_ship_state(A[6]) + "/" + _ship_state(B[6]))
 	collision_log[tag] = collision_log.get(tag, 0) + 1
 	if closing > 4.0:
@@ -2092,13 +2118,15 @@ func roads(p: Dictionary) -> Vector2:
 
 ## Where ships lie at anchor off a port: in the roads beyond the pier head, in rows either side of the
 ## approach; `first` skips the berths other ships already hold.
-func anchorage(p: Dictionary, count: int, first: int) -> Array:
+func anchorage(p: Dictionary, count: int, first: int, occupied: Array = []) -> Array:
 	var town := Vector2(p.town[0], p.town[1])
 	var dock := Vector2(p.dock[0], p.dock[1])
 	var out := (dock - town).normalized()
 	var side := Vector2(-out.y, out.x)
 	var spots: Array = []
-	for k in range(first, first + count):
+	var k := first - 1
+	while spots.size() < count:
+		k += 1
 		var row := k / 8
 		var col := k % 8
 		var sgn := 1.0 if col % 2 == 0 else -1.0
@@ -2112,9 +2140,44 @@ func anchorage(p: Dictionary, count: int, first: int) -> Array:
 		if not ok:
 			# (Stage 1.32: a long row in a narrow estuary could run onto the far bank -- with more fleets a port can
 			# hold 20+ ships. Look for open water in rings round the pier head instead, clear of the spots taken.)
-			c = _open_spot(dock, out, spots)
+			c = _open_spot(dock, out, spots + occupied)
+		# (Stage 1.69) a berth where a ship already lies is passed over, after a few dozen tries the next free spot
+		# round the pier head is taken instead
+		if not _clear_of(c, occupied, 30.0) or not _clear_of(c, spots, 24.0):
+			if k - first < count + 48: continue
+			c = _open_spot(dock, out, spots + occupied)
 		spots.append(c)
 	return spots
+
+
+## Stage 1.69: whether a ship may lie at anchor where she is: water under her keel and no other hull close aboard.
+func _can_anchor_at(s: Dictionary, pos: Vector2) -> bool:
+	if World.hull_blocked(pos, float(s.heading), float(s.L), float(s.B)):
+		return false
+	for o in fleets:
+		for t in o.ships:
+			if t == s or t.state == "sinking": continue
+			if (t.pos as Vector2).distance_to(pos) < (float(t.L) + float(s.L)) * 0.45:
+				return false
+	return true
+
+
+func _clear_of(c: Vector2, pts: Array, r: float) -> bool:
+	for t in pts:
+		if (t as Vector2).distance_to(c) < r: return false
+	return true
+
+
+## Stage 1.69: where the ships already lying in (or making for) a port's roads have their berths -- every fleet's but
+## `except`.
+func berths_taken(port_id: String, except: Dictionary = {}) -> Array:
+	var out: Array = []
+	for o in fleets:
+		if o == except or o.state != "port" or String(o.to) != port_id: continue
+		for s in o.ships:
+			if s.state == "sinking": continue
+			out.append(s.anchor if s.state != "anchor" and s.has("anchor") else s.pos)
+	return out
 
 
 func _open_spot(dock: Vector2, out: Vector2, taken: Array) -> Vector2:
@@ -4085,17 +4148,15 @@ func escort_anchor(f: Dictionary, p: Dictionary, instant: bool) -> void:
 		return
 	f.state = "port"
 	f.to = p.id
-	var taken := 0
-	for o in fleets:
-		if o != f and o.state == "port" and o.to == p.id:
-			taken += (o.ships as Array).size()
-	var spots := anchorage(p, (f.ships as Array).size(), taken)
+	var spots := anchorage(p, (f.ships as Array).size(), 0, berths_taken(String(p.id), f))
 	var out_dir := (Vector2(p.dock[0], p.dock[1]) - Vector2(p.town[0], p.town[1])).normalized()
 	for i in (f.ships as Array).size():
 		var s: Dictionary = f.ships[i]
 		if s.state == "sinking": continue
 		s.anchor = spots[i]
 		s.anchor_heading = atan2(-out_dir.x, -out_dir.y)
+		s.berth_t = 0.0
+		s.bumps = 0
 		if instant:
 			s.pos = spots[i]
 			s.heading = s.anchor_heading

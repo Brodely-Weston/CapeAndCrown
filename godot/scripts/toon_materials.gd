@@ -76,6 +76,27 @@ static func _dress_flag(mi: MeshInstance3D) -> void:
 	mi.set_surface_override_material(0, _flag_mats[kind])
 
 
+## Stage 1.69: let go of the conversions of materials nothing else uses any more (each ship model's or town's, once
+## the last of them has gone): the cache would otherwise keep every texture of every hull ever seen, so each new game,
+## and each new sea sailed, cost memory for good. Called as the sea scene opens and every minute at sea.
+static func prune() -> int:
+	# (how many references a key that no one else holds has here is measured, not assumed: a probe put in for the
+	# purpose, held once more by its own variable)
+	var probe := RefCounted.new()
+	_cache[probe] = null
+	var base := 0
+	for k in _cache.keys():
+		if is_same(k, probe): base = k.get_reference_count() - 1
+	var gone := 0
+	for k in _cache.keys():
+		if is_same(k, probe) or not (k is RefCounted): continue
+		if k.get_reference_count() <= base + 1:      # (+1: the imported scene's own hold, which goes with it)
+			_cache.erase(k)
+			gone += 1
+	_cache.erase(probe)
+	return gone
+
+
 static func convert_material(src: Material) -> Material:
 	if src == null:
 		return null

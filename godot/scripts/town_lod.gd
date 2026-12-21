@@ -153,6 +153,25 @@ static func _parts_of(name: String) -> Array:
 	return out
 
 
+## Stage 1.69: textures whose average is kept only here are let go (see ToonMaterials.prune).
+static func prune() -> int:
+	# (how many references a key that no one else holds has here is measured, not assumed: a probe put in for the
+	# purpose, held once more by its own variable)
+	var probe := RefCounted.new()
+	_tex[probe] = null
+	var base := 0
+	for k in _tex.keys():
+		if is_same(k, probe): base = k.get_reference_count() - 1
+	var gone := 0
+	for k in _tex.keys():
+		if is_same(k, probe) or not (k is RefCounted): continue
+		if k.get_reference_count() <= base + 1:      # (+1: the imported scene's own hold, which goes with it)
+			_tex.erase(k)
+			gone += 1
+	_tex.erase(probe)
+	return gone
+
+
 static func _avg(t: Texture2D) -> Color:
 	if _tex.has(t):
 		return _tex[t]

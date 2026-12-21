@@ -284,6 +284,9 @@ func build() -> void:
 		var h := Node3D.new()
 		_holder = h
 		_cur_pid = p.id
+		# (Stage 1.69: what an earlier game laid here goes first -- the World outlives the sea scene, and each new game
+		# had laid every harbour's obstacles again on top of the old: some 4 MB more every time, and slower look-outs)
+		World.remove_obstacles(p.id)
 		World.obstacle_tag = p.id
 		_build_port(p, false)
 		World.obstacle_tag = ""

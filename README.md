@@ -1015,6 +1015,20 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.69 — Lakes, ice, a leak and the roads.** The world as in 1502 inland too: the land had been solid from coast
+    to coast, so the great lakes are drawn -- the Caspian, the Aral Sea whole (as it was before it was drained), the
+    Great Lakes, Baikal, Ladoga and Onega, Victoria, Tanganyika and Malawi, Lake Chad at its old size, Titicaca, Lake
+    Nicaragua, the lakes of the Valley of Mexico round Tenochtitlan and some 120 more (Natural Earth's, less every
+    modern reservoir; `tools/terrain/lakes.py`). No coast or port moved. Inside the pack ice no island is green any more:
+    every island in the ice regions lies under snow and ice, and the part of a bigger one that reaches into them; and
+    the thin threads of open water that had run through the ice along the islands' coasts are gone (where the ice laps
+    onto an island, each one's edge had counted as a shoreline). Starting a new game no longer costs memory: each one
+    had laid every harbour's obstacles again on top of the last game's, and the material cache kept every texture of
+    every ship and town ever seen (40-140 MB each new sea) -- it now lets go of what nothing uses, as a new game opens
+    and every minute at sea; `newgame_memory_test`. Merchant fleets in port: berths are given clear of where ships
+    already lie (not by how many there are), and a ship that can't reach her berth in 45 seconds, or keeps fouling the
+    ships at anchor, breaks formation and anchors where she is if that is clear water within 900 m of the pier head, or
+    takes a fresh free berth (the same-fleet bumping in Brindisi's roads).
   - **1.68 — The far south.** The map runs south to 70 S (was 48 S): Patagonia, Tierra del Fuego and Cape Horn, the
     Falklands, South Georgia, Kerguelen and Heard, with the Southern Ocean's pack ice from 64 S (and over the Weddell
     Sea to 60.5 S) covering Antarctica's coast. The Patagonian ice fields and the Darwin range are glaciers. Natural
