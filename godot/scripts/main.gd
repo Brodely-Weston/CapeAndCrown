@@ -42,6 +42,7 @@ var _prune_t := 0.0
 func _ready() -> void:
 	_setup_input()
 	_prune_caches()
+	_prewarm_fx.call_deferred()
 	_env = $WorldEnvironment.environment
 	_make_clouds()
 	var _tb := Time.get_ticks_msec()
@@ -265,6 +266,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var r := Combat.player_fire(side)
 		if r == "loading":
 			hud.message("The %s guns are still loading." % ("bow" if Combat.batteries(ship.type_id).has("bow") else side))
+		elif r == "boarding":
+			hud.message("Every hand is fighting on deck: no one to serve the guns.")
 		elif r == "no guns":
 			hud.message("This ship carries no guns.")
 	elif event.is_action_pressed("oars"):
@@ -274,6 +277,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.message("This ship has no oars.")
 		elif ship.undermanned:
 			hud.message("Too few hands to man the oars: %d aboard, at least %d needed." % [ship.crew_count, ship.crew_to_sail()])
+
+
+## Stage 1.70: the effects drawn once, out of sight behind the loading card, as the sea scene opens. The first crash,
+## grounding or broadside of a session otherwise had the card compile their materials' shaders there and then -- a
+## freeze at the very moment it happened. Two frames of each (spray, grit, splinters, muzzle flash and smoke, a
+## splash), then they are cleared away.
+func _prewarm_fx() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await get_tree().process_frame
+	var cam: Camera3D = rig.cam
+	var at := cam.global_position - cam.global_basis.z * 30.0
+	var holder := Node3D.new()
+	add_child(holder)
+	ImpactFX.spawn(holder, at, 12.0)
+	ImpactFX.spawn(holder, at + cam.global_basis.x * 4.0, 12.0, true)
+	var before := gunfx.get_child_count()
+	gunfx._muzzle(at - cam.global_basis.x * 4.0, -cam.global_basis.x)
+	gunfx._splash(at + cam.global_basis.x * 8.0)
+	var made: Array = gunfx.get_children().slice(before)
+	for i in 3:
+		await get_tree().process_frame
+	holder.queue_free()
+	for n in made:
+		if is_instance_valid(n): n.queue_free()
 
 
 ## Stage 1.69: the material and texture caches let go of what nothing uses any more -- the last game's ships and towns

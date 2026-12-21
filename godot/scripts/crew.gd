@@ -173,6 +173,13 @@ func setup(s: Object, o := {}) -> void:
 		var gp: Vector3 = (m.grip as Node3D).position if m.grip else Vector3(-1.5, 0.6, 0)
 		m["level"] = atan2(gp.y, -gp.x) + 0.05           # lift that brings the loom level, blade clear of the water
 		m["side"] = -1.0 if tag.begins_with("L") else 1.0
+		# (Stage 1.70) where the blade's tip is, and how far the oar must be dipped from its rest to bury the blade:
+		# on some hulls the oars rest with their blades above the water and never touched it
+		m["tip"] = _oar_tip(oar, gp)
+		var tip_m := _model_pos_of(oar, m.tip)
+		var piv := _model_pos(oar)
+		var horiz := maxf(0.5, Vector2(tip_m.x - piv.x, tip_m.z - piv.z).length())
+		m["dip"] = clampf(atan2(tip_m.y - BLADE_DEPTH, horiz), 0.0, 0.45)
 		m["phase"] = rng.randf() * TAU
 		m["node"].position = _model_pos(seat)
 		m["node"].rotation.y = PI                          # rowers face aft
@@ -264,11 +271,25 @@ func _process(delta: float) -> void:
 
 
 ## All oars pull together to the stroke; between strokes (or with the oars not manned) they are held level, blades clear.
+## Stage 1.70: the stroke the right way round -- the blade goes in toward the bow (the catch), is pulled aft through
+## the water (the drive), then lifted and swung forward again. It had been pulled toward the bow under water and
+## carried aft in the air: rowing astern while the boat went ahead. And the blades now go into the water on the drive
+## (BLADE_DEPTH below the waterline), with a splash where each goes in and a little white water where it comes out.
+const BLADE_DEPTH := -0.3
+var _prev_c := 1.0
+
+
 func _animate_rowers(delta: float) -> void:
 	var rowing: bool = ship.get("rowing")
 	var stamina: float = ship.get("stamina")
 	if rowing:
 		_row_phase += delta * lerpf(1.6, 2.6, stamina)
+	var cc := cos(_row_phase)
+	var catch_now := rowing and _prev_c >= 0.0 and cc < 0.0 and not oars_in
+	var release_now := rowing and _prev_c < 0.0 and cc >= 0.0 and not oars_in
+	_prev_c = cc
+	if catch_now or release_now:
+		_splash_blades(catch_now)
 	if _tube:
 		# the tube leans into every stroke, as the man inside it would
 		var lean_t := (-0.16 * sin(_row_phase)) if rowing else 0.0
@@ -292,8 +313,9 @@ func _animate_rowers(delta: float) -> void:
 			oar.rotation = oar.rotation.lerp(rest + Vector3(0.0, 0.0, lift), minf(1.0, delta * 10.0))
 			continue
 		if rowing:
-			sweep = -s * 0.38                       # blade forward (toward the bow) on the catch, aft on the drive
-			lift = 0.0 if c < 0.0 else 0.16 * c     # buried on the drive, lifted on the recovery
+			sweep = s * 0.38                        # blade forward (toward the bow) at the catch, aft through the drive
+			# buried on the drive (dipped from rest far enough to wet the blade), lifted clear on the recovery
+			lift = -float(m.get("dip", 0.0)) * clampf(-c * 3.0, 0.0, 1.0) if c < 0.0 else 0.16 * c
 			lean = 0.25 * s                         # the rower leans forward to the catch, back on the pull
 		var target := rest + Vector3(0.0, sweep * m.side, lift)
 		oar.rotation = oar.rotation.lerp(target, minf(1.0, delta * 10.0))
@@ -310,6 +332,90 @@ func _animate_rowers(delta: float) -> void:
 			_aim_arm(m, "ArmL", g + across)
 			_aim_arm(m, "ArmR", g - across)
 		CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if rowing else "")
+
+
+## The far end of an oar's blade, in the oar's own space: the corner of its meshes furthest out from the loom.
+func _oar_tip(oar: Node3D, gp: Vector3) -> Vector3:
+	var dir := -Vector3(gp.x, 0.0, gp.z).normalized() if Vector2(gp.x, gp.z).length() > 0.01 else Vector3(1, 0, 0)
+	var best := dir * 2.0
+	var bd := -INF
+	var meshes: Array = oar.find_children("*", "MeshInstance3D", true, false)
+	if oar is MeshInstance3D: meshes.append(oar)
+	var inv := oar.global_transform.affine_inverse()
+	for mi: MeshInstance3D in meshes:
+		var xf := inv * mi.global_transform
+		var ab := mi.get_aabb()
+		for k in 8:
+			var p := xf * ab.get_endpoint(k)
+			if p.dot(dir) > bd:
+				bd = p.dot(dir)
+				best = p
+	return best
+
+
+## A point in some node's own space, in the ship model's space.
+func _model_pos_of(n: Node3D, local: Vector3) -> Vector3:
+	return (get_parent() as Node3D).to_local(n.to_global(local))
+
+
+## Splashes where the blades of the manned oars go into the water (`entering`), or a little white water where they
+## come out: one short burst of drops for the whole ship, from every blade at once.
+static var _splash_mesh: Mesh
+static var _splash_ramp: Gradient
+
+
+func _splash_blades(entering: bool) -> void:
+	var model := get_parent() as Node3D
+	if model == null or not model.is_visible_in_tree():
+		return
+	var cam := get_viewport().get_camera_3d() if get_viewport() else null
+	if cam and cam.global_position.distance_to(model.global_position) > 450.0:
+		return                                       # (too far off to see a splash)
+	if _splash_mesh == null:
+		var sm := SphereMesh.new()
+		sm.radius = 0.09
+		sm.height = 0.18
+		sm.radial_segments = 5
+		sm.rings = 2
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		sm.material = mat
+		_splash_mesh = sm
+		_splash_ramp = Gradient.new()
+		_splash_ramp.set_color(0, Color(1, 1, 1, 0.9))
+		_splash_ramp.set_color(1, Color(0.85, 0.93, 1.0, 0.0))
+	var pts := PackedVector3Array()
+	var origin := model.global_position
+	for m in rowers:
+		if not m.get("aboard", true) and not m.get("ghost", false): continue
+		var tip: Vector3 = (m.oar as Node3D).to_global(m.get("tip", Vector3(2, 0, 0)))
+		pts.append(Vector3(tip.x - origin.x, World.wave_height(tip.x, tip.z) + 0.05, tip.z - origin.z))
+	if pts.is_empty():
+		return
+	var p := CPUParticles3D.new()
+	p.top_level = true
+	p.local_coords = false
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = clampi(pts.size() * (4 if entering else 2), 4, 800)
+	p.lifetime = 0.9 if entering else 0.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	p.emission_points = pts
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = 1.6 if entering else 0.6
+	p.initial_velocity_max = 3.2 if entering else 1.4
+	p.gravity = Vector3(0, -9.8, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.1
+	p.mesh = _splash_mesh
+	p.color_ramp = _splash_ramp
+	add_child(p)
+	p.global_position = Vector3(origin.x, 0.0, origin.z)
+	p.emitting = true
+	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
 
 ## Aim a rigid arm (which hangs along -Y at rest) at a point given in the model's space.

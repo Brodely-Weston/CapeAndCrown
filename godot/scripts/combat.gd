@@ -51,7 +51,10 @@ static func batteries(type_id: String) -> Dictionary:
 ## The direction a battery fires in, for a ship facing `heading`.
 static func battery_dir(battery: String, heading: float) -> Vector2:
 	var fwd := Vector2(-sin(heading), -cos(heading))
-	var right := Vector2(-fwd.y, fwd.x) * -1.0      # starboard
+	# starboard: to her right. (Stage 1.70: this had been negated, so the "port" battery fired to starboard and the
+	# "starboard" one to port -- Q and E each fired the other side's guns. heading grows turning to port, so her
+	# right hand is the forward vector a quarter-turn clockwise seen from above: (-fwd.z, fwd.x).)
+	var right := Vector2(-fwd.y, fwd.x)
 	match battery:
 		"bow": return fwd
 		"starboard": return right
@@ -73,6 +76,8 @@ func player_fire(side: String) -> String:
 	var ship: Node3D = Merchants.player
 	if ship == null or not is_instance_valid(ship) or ship.wrecked or ship.docked:
 		return "no guns"
+	if bool(ship.get("held")):
+		return "boarding"                 # (Stage 1.70) every hand is in the fight on deck: none at the guns
 	var bat := batteries(ship.type_id)
 	if bat.is_empty():
 		return "no guns"
@@ -123,6 +128,7 @@ func _process(delta: float) -> void:
 			continue
 		for s in f.ships:
 			if s.state == "sinking": continue
+			if s.get("held", false): continue      # (Stage 1.70) lashed alongside in a boarding: her men are fighting, not firing
 			var rl: Dictionary = s.get("reload", {})
 			s.reload = rl
 			var me := {"ref": s, "fleet": f, "pos": s.pos, "heading": s.heading, "L": s.L, "B": s.B, "speed": s.speed, "type": s.type}

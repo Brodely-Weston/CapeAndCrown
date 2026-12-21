@@ -10,30 +10,46 @@ const SKY_STORM := [Color(0.30, 0.33, 0.37), Color(0.52, 0.55, 0.58)]
 
 
 ## Sun elevation in degrees for a clock time (negative = below the horizon).
+## (Stage 1.70: the sun no longer drops from the horizon to 12 degrees below it in one instant at 20:24, nor jumps back
+## at 05:36 -- the light went out at once. It goes on down at the pace it set, to 12 below, and comes up the same.)
 static func elevation(minutes: float) -> float:
-	var h := minutes / 60.0
+	var h := fposmod(minutes / 60.0, 24.0)
 	if h > 5.6 and h < 20.4:
 		return sin(PI * (h - 5.6) / 14.8) * 62.0
-	return -12.0
+	var since := h - 20.4 if h >= 20.4 else h + 24.0 - 20.4          # hours since sunset
+	var until := 5.6 - h if h <= 5.6 else 5.6 + 24.0 - h              # ...and to sunrise
+	return -minf(12.0, 62.0 * PI / 14.8 * minf(since, until))
 
 
 ## Light the scene. `sun_yaw0` turns the sun's path to suit the scene's axes. Returns
 ## {day, dusk, horizon, top, sun_dir} for anything else that needs to follow the light (water, clouds, lamps).
 static func apply(sun: DirectionalLight3D, env: Environment, minutes: float, gloom: float, flash: float, sky_update: bool,
 		sun_yaw0 := 0.0, ambient_max := 0.95) -> Dictionary:
-	var h := minutes / 60.0
+	var h := fposmod(minutes / 60.0, 24.0)
 	var elev := elevation(minutes)
 	var day := smoothstep(-4.0, 10.0, elev)
 	var dusk := clampf(1.0 - absf(elev - 3.0) / 13.0, 0.0, 1.0) * (1.0 - gloom * 0.8)
 	var cover := clampf(gloom, 0.0, 1.0)
-	if elev > -4.0:
-		sun.rotation_degrees = Vector3(-maxf(elev, 3.0), sun_yaw0 + lerpf(105.0, -105.0, (h - 5.6) / 14.8), 0.0)
-		sun.light_color = Color(1.0, 0.97, 0.9).lerp(Color(1.0, 0.6, 0.36), dusk).lerp(Color(0.8, 0.84, 0.9), cover)
-		sun.light_energy = lerpf(0.15, 1.1, day) * lerpf(1.0, 0.22, cover)
+	# the sun, and the moon after dusk: (Stage 1.70) handed over between 4 and 9 degrees below the horizon -- the
+	# light swinging round to the moon's quarter and cooling -- instead of switched in one frame
+	var hs := clampf(h if h > 3.0 else h + 24.0, 5.0, 21.0)            # (the sun's path held at its ends at night)
+	var sun_rot := Vector3(-maxf(elev, 3.0), sun_yaw0 + lerpf(105.0, -105.0, (hs - 5.6) / 14.8), 0.0)
+	var sun_col := Color(1.0, 0.97, 0.9).lerp(Color(1.0, 0.6, 0.36), dusk).lerp(Color(0.8, 0.84, 0.9), cover)
+	var sun_en := lerpf(0.15, 1.1, day) * lerpf(1.0, 0.22, cover)
+	var moon_rot := Vector3(-48.0, sun_yaw0 + 210.0, 0.0)
+	var moon_col := Color(0.55, 0.66, 0.95)
+	var moon_en := 0.16 * lerpf(1.0, 0.3, cover)
+	var mw := smoothstep(-4.0, -9.0, elev)
+	if mw <= 0.0:
+		sun.rotation_degrees = sun_rot
+	elif mw >= 1.0:
+		sun.rotation_degrees = moon_rot
 	else:
-		sun.rotation_degrees = Vector3(-48.0, sun_yaw0 + 210.0, 0.0)             # moonlight
-		sun.light_color = Color(0.55, 0.66, 0.95)
-		sun.light_energy = 0.16 * lerpf(1.0, 0.3, cover)
+		var qa := Basis.from_euler(sun_rot * (PI / 180.0)).get_rotation_quaternion()
+		var qb := Basis.from_euler(moon_rot * (PI / 180.0)).get_rotation_quaternion()
+		sun.basis = Basis(qa.slerp(qb, mw))
+	sun.light_color = sun_col.lerp(moon_col, mw)
+	sun.light_energy = lerpf(sun_en, moon_en, mw)
 	sun.shadow_opacity = lerpf(1.0, 0.25, cover)
 	var amb := lerpf(0.34, ambient_max, day) * lerpf(1.0, 0.72, cover)
 	env.ambient_light_energy = amb + flash * 1.1

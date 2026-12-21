@@ -48,7 +48,7 @@ func _initialize() -> void:
 	print("BERTH %s: second ship %s after %.0f s, %.0f m from her flagship, %.0f m from the pier head, %d touches" % [p.id,
 		b.state, t, gap, (b.pos as Vector2).distance_to(dock), M.collisions - c0])
 	if b.state != "anchor": problems.append("still not anchored after %.0f s" % t)
-	if gap < (float(a.L) + float(b.L)) * 0.4: problems.append("anchored on top of her flagship")
+	if gap < (float(a.B) + float(b.B)) * 0.5 + 2.0: problems.append("anchored on top of her flagship")
 	if (b.pos as Vector2).distance_to(dock) > 1000.0: problems.append("drifted off")
 	if M.collisions - c0 > 6: problems.append("%d touches" % (M.collisions - c0))
 	# berths by where ships lie: a second fleet coming in gets none within 25 m of the first's

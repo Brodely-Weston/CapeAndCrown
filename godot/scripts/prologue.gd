@@ -48,6 +48,8 @@ func _ready() -> void:
 
 
 func start() -> void:
+	main.npcs.min_draw = 6000.0          # (Stage 1.70) the film's wide shots over the ports: their ships drawn from afar
+	main.npcs.sync_load = true           # ...and their models loaded before the shot opens, not a frame or two after
 	main.hud.visible = false
 	main.rig.set_process(false)
 	main.rig.set_process_unhandled_input(false)
@@ -257,6 +259,23 @@ func _next_shot() -> void:
 		_t = float(main._debug.pt)
 		_cam_u = clampf(_t / _len, 0.0, 1.0)
 		if s.has("keys"): _place_camera(_cam_u)
+	_reveal()
+
+
+## Stage 1.70: the screen opens on a shot only once its ships are there. The sea's traffic is drawn by NpcShips on
+## its next frames (and a hull not seen before is loaded from disk then, which can take a moment): fading in at once
+## let a ship or two appear after the picture had come up. The shot's clock waits, black, for two frames -- the
+## staged ships posed, the traffic round the camera built -- and then the picture fades in.
+var _holding := false
+
+
+func _reveal() -> void:
+	_holding = true
+	_pose_staged(0.0)
+	for k in 2:
+		await get_tree().process_frame
+	_pose_staged(0.0)
+	_holding = false
 	_fade(0.0)
 
 
@@ -268,6 +287,8 @@ func _process(delta: float) -> void:
 	if _i < 0 or _i >= _shots.size() or _done:
 		return
 	var s: Dictionary = _shots[_i]
+	if _holding:
+		return
 	_t += delta
 	Weather.local = 0.04
 	if main._debug.has("pskip") and not _busy and _i < _shots.size() and Engine.get_process_frames() >= int(main._debug.pskip):
@@ -395,6 +416,8 @@ func _finish() -> void:
 	if _done:
 		return
 	_done = true
+	main.npcs.min_draw = 0.0
+	main.npcs.sync_load = false
 	_clear_staged()
 	main.cine_focus = null
 	Merchants.cine_focus = Vector2.INF

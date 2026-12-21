@@ -72,6 +72,7 @@ var tiller: Node3D
 var crew: Node3D
 
 const LAND_DAMAGE_K := 1.3    # hull points per (m/s over 3)^2 when striking land
+const LAND_DAMAGE_CAP := 0.3  # Stage 1.70: ...but never more than this share of her hull at one blow
 const SINK_TIME := 9.0        # seconds for a stove-in hull to settle
 const HELM_RATE := 0.75       # helm travel per second while A/D is held (full over in ~1.3 s)
 const HELM_RETURN := 0.45     # helm drifts back amidships this fast when released
@@ -92,6 +93,7 @@ const POINTS_OF_SAIL := {
 
 
 func _ready() -> void:
+	process_priority = -10
 	# (Stage 1.35) the player's own ship type, not the scene's default: configure() records its type and crew in Game,
 	# and this runs before the sea scene reads them -- the default here was turning every ship back into a barca
 	configure(Game.ship_type if World.ships.has(Game.ship_type) else type_id)
@@ -348,7 +350,22 @@ func toggle_oars() -> bool:
 	return true
 
 
-func _physics_process(delta: float) -> void:
+## Stage 1.70: she moves on the drawn frame, not the physics tick. Moved 60 times a second while the screen was drawn
+## at its own rate, she advanced in uneven jumps against the sea -- none on one frame, two ticks' worth on the next --
+## which the eye reads as judder, worst from her own deck (first person) and at a galley's pace under oars. The step
+## is cut into pieces of at most 1/60 s, so a long frame is sailed as before; and she goes first each frame, before
+## the camera, her crew and the HUD read where she is.
+const SIM_STEP := 1.0 / 60.0
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.25)
+	var n := maxi(1, ceili(delta / SIM_STEP - 0.001))
+	for i in n:
+		sim(delta / n)
+
+
+func sim(delta: float) -> void:
 	var w := World.wind_at(position.x, position.z)
 	wind_rel = angle_difference(w.x, heading)
 	efficiency = sail_efficiency(rig, wind_rel)
@@ -431,6 +448,10 @@ func _move(delta: float, w: Vector2) -> void:
 			var bow := position + fwd * signf(speed) * length * 0.5
 			# running onto rocks or a quay: nothing at a crawl, real damage at speed (less than ramming a ship)
 			var dmg := LAND_DAMAGE_K * pow(maxf(0.0, impact - 3.0), 2.0)
+			# (Stage 1.70) at most LAND_DAMAGE_CAP of her hull at one blow: running up a beach at full speed stove in
+			# a small hull outright (a galley under oars strikes at 12-14 m/s: 100-160 points). She grounds, takes it
+			# hard, and backs off; it takes a second and a third such blow to sink her.
+			dmg = minf(dmg, max_hp * LAND_DAMAGE_CAP)
 			jolt(Vector3(fwd.x, 0, fwd.z) * signf(speed), impact)
 			struck.emit(bow, impact, dmg)
 			if impact > 6.0:

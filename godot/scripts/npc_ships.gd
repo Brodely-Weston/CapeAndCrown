@@ -218,8 +218,61 @@ func visual(uid: int) -> Dictionary:
 	return _ships.get(uid, {})
 
 
+var min_draw := 0.0              # Stage 1.70: the prologue draws ships further off than the setting (its sweeps over ports)
+## Stage 1.70: hull models are loaded in the background. A model read from disk on the frame a ship came into view
+## (0.15-0.3 s for one hull, more with its textures sent to the card) froze the game: a pirate closing, a fleet coming
+## round a headland in the middle of a fight. Now the ship is drawn a few frames later, once her model is in; the
+## models of hulls seen lately are kept (KEEP_MODELS seconds after the last of them went out of sight) so a type that
+## comes and goes is not read again each time. The prologue loads at once (sync_load): its shots open on their ships.
+var sync_load := false
+const KEEP_MODELS := 180.0
+var _models := {}                # model path -> PackedScene
+var _model_used := {}            # model path -> time last drawn (_t)
+var _loading := {}               # model path -> true while a background load is under way
+var _evict_t := 0.0
+
+
+## The model for a hull, or null while it is still loading in the background (asked for now if not yet).
+func _model(type_id: String, wait := false) -> PackedScene:
+	var path := Ship.model_path(type_id)
+	_model_used[path] = _t
+	if _models.has(path):
+		return _models[path]
+	if wait or sync_load:
+		var sc: PackedScene = load(path)
+		_models[path] = sc
+		_loading.erase(path)
+		return sc
+	if not _loading.has(path):
+		if ResourceLoader.load_threaded_request(path) == OK:
+			_loading[path] = true
+		else:
+			_models[path] = load(path)
+			return _models[path]
+	var st := ResourceLoader.load_threaded_get_status(path)
+	if st == ResourceLoader.THREAD_LOAD_LOADED:
+		_models[path] = ResourceLoader.load_threaded_get(path)
+		_loading.erase(path)
+		return _models[path]
+	if st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		_loading.erase(path)
+		_models[path] = load(path)
+		return _models[path]
+	return null
+
+
+func _evict_models() -> void:
+	var in_use := {}
+	for uid in _ships:
+		in_use[String(_ships[uid].get("path", ""))] = true
+	for path in _models.keys():
+		if not in_use.has(path) and _t - float(_model_used.get(path, 0.0)) > KEEP_MODELS:
+			_models.erase(path)
+			_model_used.erase(path)
+
+
 func _process(delta: float) -> void:
-	DRAW_DIST = Settings.view("ships")
+	DRAW_DIST = maxf(Settings.view("ships"), min_draw)
 	if camera == null or not Merchants.ready_done:
 		return
 	_t += delta
@@ -237,9 +290,11 @@ func _process(delta: float) -> void:
 			if p.distance_to(cam2) > DRAW_DIST:
 				continue
 			var uid: int = pose[3]
-			seen[uid] = true
 			if not _ships.has(uid):
+				if _model(pose[4]) == null:
+					continue                     # (her model is still loading: drawn in a frame or two)
 				_ships[uid] = _make_ship(pose[4], f.nation)
+			seen[uid] = true
 			_pose_ship(_ships[uid], p, pose[1], pose[5], float(pose[2]), w, delta, cam)
 			_man(_ships[uid], f, uid, p.distance_to(cam2))
 		seen_f[f.id] = true
@@ -254,6 +309,10 @@ func _process(delta: float) -> void:
 		if not seen.has(uid):
 			(_ships[uid].node as Node3D).queue_free()
 			_ships.erase(uid)
+	_evict_t -= delta
+	if _evict_t <= 0.0:
+		_evict_t = 10.0
+		_evict_models()
 	for id in _labels.keys():
 		if not seen_f.has(id):
 			(_labels[id] as Node3D).queue_free()
@@ -313,7 +372,7 @@ func _make_label() -> Label3D:
 func _make_ship(type_id: String, nation: String) -> Dictionary:
 	var node := Node3D.new()
 	add_child(node)
-	var model := (load(Ship.model_path(type_id)) as PackedScene).instantiate() as Node3D
+	var model := _model(type_id, true).instantiate() as Node3D
 	node.add_child(model)
 	ToonMaterials.apply(model)
 	var sails: Array = []
@@ -365,7 +424,7 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 	model.add_child(ropes)
 	ropes.setup(model, true)
 	ropes.visible = false
-	return {"node": node, "model": model, "type": type_id, "sails": sails, "ropes": ropes, "phase": randf() * TAU,
+	return {"node": node, "model": model, "type": type_id, "path": Ship.model_path(type_id), "sails": sails, "ropes": ropes, "phase": randf() * TAU,
 		"length": float(World.ships[type_id].length), "beam": float(World.ships[type_id].beam), "reef": 0.12,
 		"gun": Ship.gunwale(type_id, model)}
 

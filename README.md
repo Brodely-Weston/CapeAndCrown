@@ -1015,6 +1015,21 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.70 — Playtest fixes.** Q and E fired each other's broadside (the starboard bearing had been negated): Q now
+    fires to port (left), E to starboard. A ship lashed alongside in a boarding, ours or theirs, fires no guns (every
+    hand is in the fight). Dusk and dawn are smooth: the sun had dropped from the horizon to 12 degrees below it in one
+    frame at 20:24 (and back at 05:36), so the light went out at once; it now sinks at its own pace, and the light hands
+    over to the moon's between 4 and 9 degrees below. The player's ship moves on the drawn frame (in steps of at most
+    1/60 s) rather than the 60-a-second physics tick, which had made her advance in uneven jumps against the sea --
+    judder, worst from her own deck and at a galley's speed under oars. Rowing is the right way round (the blade had been
+    pulled toward the bow under water), the blades go into the water on the drive (a galley's oars rested above it), and
+    there is a splash where they go in and white water where they come out. The wake is drawn a little toward the eye
+    and follows the sea across its width, so a wave running across it no longer hides it in bands. Freezes: hull models
+    of the passing traffic are loaded in the background (a model read on the frame a ship came into view took 0.15-0.3
+    s; a type seen lately is kept three minutes), and the crash, grounding and gunfire effects are drawn once behind the
+    loading card so their shaders are ready before the first crash or broadside. Running onto a shore takes at most 30%
+    of the hull at one blow (a small hull had been stove in outright). The prologue opens each shot only once its ships
+    are there (and draws them out to 6 km for its wide shots over the ports). `playtest_fixes_test`.
   - **1.69 — Lakes, ice, a leak and the roads.** The world as in 1502 inland too: the land had been solid from coast
     to coast, so the great lakes are drawn -- the Caspian, the Aral Sea whole (as it was before it was drained), the
     Great Lakes, Baikal, Ladoga and Onega, Victoria, Tanganyika and Malawi, Lake Chad at its old size, Titicaca, Lake

@@ -35,7 +35,7 @@ func _initialize() -> void:
 		root.get_node("Combat").player_fire("port")    # (an unarmed boat must not choke on the order)
 		var t := 0.0
 		while t < 60.0:
-			s._physics_process(0.1)
+			s.sim(0.1)
 			t += 0.1
 		print("SWAP %-10s crew %3d/%3d %s  undermanned %s  speed after 60 s %.1f kn (target %.1f kn%s)  sail set %.2f  eff %.2f  wrecked %s" % [id, s.crew_count,
 			int(W.ships[id].crew_max), "ok" if crew_ok else "WRONG", s.undermanned, s.speed * 0.5, maxf(float(W.ships[id].speed), float(W.ships[id].oar_speed)) * 0.5, ", rowing" if s.rowing else "", s.sail_set, s.efficiency, s.wrecked])

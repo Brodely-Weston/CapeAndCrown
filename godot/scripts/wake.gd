@@ -7,6 +7,7 @@ var ship: Ship
 var _pts: Array = []
 var _t := 0.0
 var _imm := ImmediateMesh.new()
+const ACROSS := 4
 
 
 func _ready() -> void:
@@ -39,7 +40,9 @@ func _rebuild() -> void:
 	_imm.clear_surfaces()
 	if _pts.size() < 2:
 		return
-	_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	# (Stage 1.70) ACROSS vertices on each row, not just its two edges, so the ribbon follows a sea running across
+	# it instead of bridging flat from edge to edge (with the wave's crest coming up through the middle)
+	var rows: Array = []
 	var dist := 0.0
 	for i in _pts.size():
 		var q: Dictionary = _pts[i]
@@ -49,9 +52,19 @@ func _rebuild() -> void:
 		var side := Vector2(-dir.y, dir.x)
 		var w: float = q.w + q.age * 1.4
 		var a: float = minf(1.0, q.s * 1.4) * (1.0 - q.age / lifetime)
-		for s: float in [-1.0, 1.0]:
-			var p: Vector2 = q.p + side * w * s
-			_imm.surface_set_color(Color(1, 1, 1, a))
-			_imm.surface_set_uv(Vector2(0.0 if s < 0.0 else 1.0, dist / 10.0))
-			_imm.surface_add_vertex(Vector3(p.x, World.wave_height(p.x, p.y) + 0.06, p.y))
+		var row: Array = []
+		for k in ACROSS:
+			var u := float(k) / (ACROSS - 1)
+			var p: Vector2 = q.p + side * w * (u * 2.0 - 1.0)
+			row.append([Vector3(p.x, World.wave_height(p.x, p.y) + 0.1, p.y), Vector2(u, dist / 10.0), a])
+		rows.append(row)
+	_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(1, rows.size()):
+		var r0: Array = rows[i - 1]
+		var r1: Array = rows[i]
+		for k in range(1, ACROSS):
+			for v in [r0[k - 1], r1[k - 1], r1[k], r0[k - 1], r1[k], r0[k]]:
+				_imm.surface_set_color(Color(1, 1, 1, v[2]))
+				_imm.surface_set_uv(v[1])
+				_imm.surface_add_vertex(v[0])
 	_imm.surface_end()
