@@ -1522,6 +1522,105 @@ def south_atlantic():
     save('kalamari.png', a, w, h)
 
 
+def far_south():
+    """Stage 1.68: STAND-INS for the peoples of the far south of South America (none flew flags), from their own art and
+    lives: the Charrua's bolas and the river, the Guarani's woven basketry, the Querandi's rhea track, the Tehuelche's
+    painted guanaco-hide cloak (its geometric "frets"), the Selk'nam's Hain body paint (white stripes and dots on red),
+    the Yaghan's canoe with its fire, the Kawesqar's harpoon, the Chono's sea lion, the Huilliche's woven trarilonko
+    stepped band, the Mapuche's kultrun drum (the four quarters of the world), and the Chango's sealskin raft."""
+    w, h = 512, 320
+    RED = np.array([0.66, 0.16, 0.10]); CREAM = np.array([0.93, 0.89, 0.78]); BLACK = np.array([0.08, 0.07, 0.06])
+    OCHRE = np.array([0.70, 0.36, 0.14]); BLUE = np.array([0.12, 0.30, 0.56]); GREEN = np.array([0.14, 0.40, 0.22])
+    YEL = np.array([0.94, 0.76, 0.22]); BROWN = np.array([0.42, 0.27, 0.15]); WHITE = np.array([0.96, 0.96, 0.94])
+    GREY = np.array([0.42, 0.44, 0.46]); SEA = np.array([0.10, 0.36, 0.46]); SAND = np.array([0.80, 0.68, 0.46])
+    cx, cy = w / 2, h / 2
+    # the Charrua: three bolas stones on their thongs, over the river (blue band)
+    a, xx, yy = canvas(w, h); a[:] = SAND
+    a[box(xx, yy, 0, 230, w, 290)] = BLUE
+    for ang in (-0.9, 0.0, 0.9):
+        x = cx + math.sin(ang) * 120; y = 70 + (1 - math.cos(ang)) * 60 + 50
+        for k in range(30):
+            t = k / 30.0; a[ell(xx, yy, cx + (x - cx) * t, 70 + (y - 70) * t, 3, 3)] = BROWN
+        a[ell(xx, yy, x, y, 24, 24)] = BLACK
+    save('charrua.png', a, w, h)
+    # the Guarani: a twilled basket weave, black and ochre diamonds
+    a, xx, yy = canvas(w, h); a[:] = OCHRE
+    for i in range(-2, 8):
+        for j in range(-1, 4):
+            x = 40 + i * 80 + (40 if j % 2 else 0); y = 40 + j * 80
+            a[poly(xx, yy, [(x, y - 30), (x + 30, y), (x, y + 30), (x - 30, y)])] = BLACK
+            a[poly(xx, yy, [(x, y - 14), (x + 14, y), (x, y + 14), (x - 14, y)])] = OCHRE
+    save('guarani.png', a, w, h)
+    # the Querandi: the rhea's three-toed track across the pampa, brown on green
+    a, xx, yy = canvas(w, h); a[:] = GREEN
+    for (x, y) in ((140, 220), (256, 120), (372, 220)):
+        for ang in (-0.6, 0.0, 0.6):
+            a[poly(xx, yy, [(x - 6, y), (x + 6, y), (x + math.sin(ang) * 60 + 6, y - math.cos(ang) * 60), (x + math.sin(ang) * 60 - 6, y - math.cos(ang) * 60)])] = CREAM
+        a[ell(xx, yy, x, y, 12, 12)] = CREAM
+    save('querandi.png', a, w, h)
+    # the Tehuelche: the painted fret border of a guanaco-hide cloak, red and black on hide
+    a, xx, yy = canvas(w, h); a[:] = SAND
+    for y0 in (40, 230):
+        a[box(xx, yy, 0, y0, w, y0 + 50)] = RED
+        for k in range(9):
+            x = 10 + k * 60
+            a[box(xx, yy, x, y0 + 8, x + 40, y0 + 18)] = BLACK
+            a[box(xx, yy, x + 30, y0 + 8, x + 40, y0 + 42)] = BLACK
+            a[box(xx, yy, x, y0 + 32, x + 40, y0 + 42)] = BLACK
+    a[poly(xx, yy, [(cx, 110), (cx + 50, cy), (cx, 210), (cx - 50, cy)])] = RED
+    save('tehuelche.png', a, w, h)
+    # the Selk'nam: Hain paint -- white stripes and dots on red
+    a, xx, yy = canvas(w, h); a[:] = RED
+    for x in range(40, w, 72): a[box(xx, yy, x, 20, x + 22, h - 20)] = WHITE
+    for x in range(76, w - 20, 72):
+        for y in range(50, h - 30, 44): a[ell(xx, yy, x, y, 8, 8)] = WHITE
+    save('selknam.png', a, w, h)
+    # the Yaghan: a bark canoe with its fire amidships, on the grey channel
+    a, xx, yy = canvas(w, h); a[:] = GREY
+    a[box(xx, yy, 0, 200, w, h)] = SEA
+    a[poly(xx, yy, [(70, 150), (120, 205), (392, 205), (442, 150), (400, 185), (112, 185)])] = BROWN
+    a[poly(xx, yy, [(cx - 22, 185), (cx, 110), (cx + 22, 185)])] = OCHRE
+    a[poly(xx, yy, [(cx - 10, 185), (cx, 140), (cx + 10, 185)])] = YEL
+    save('yaghan.png', a, w, h)
+    # the Kawesqar: the barbed harpoon head, white on deep green
+    a, xx, yy = canvas(w, h); a[:] = np.array([0.08, 0.24, 0.22])
+    a[box(xx, yy, 60, cy - 8, 420, cy + 8)] = WHITE
+    a[poly(xx, yy, [(400, cy - 30), (470, cy), (400, cy + 30), (412, cy)])] = WHITE
+    for x in (330, 360): a[poly(xx, yy, [(x, cy - 8), (x - 26, cy - 34), (x - 14, cy - 8)])] = WHITE
+    save('kawesqar.png', a, w, h)
+    # the Chono: a sea lion on its rock, black on the sea
+    a, xx, yy = canvas(w, h); a[:] = SEA
+    a[poly(xx, yy, [(120, 260), (392, 260), (360, 220), (160, 220)])] = GREY
+    a[ell(xx, yy, 250, 190, 90, 34)] = BLACK
+    a[ell(xx, yy, 320, 140, 26, 40)] = BLACK
+    a[ell(xx, yy, 330, 108, 24, 18)] = BLACK
+    a[poly(xx, yy, [(170, 200), (130, 225), (150, 230), (190, 210)])] = BLACK
+    save('chono.png', a, w, h)
+    # the Huilliche: the stepped band of a woven trarilonko, white on blue
+    a, xx, yy = canvas(w, h); a[:] = BLUE
+    a[box(xx, yy, 0, 120, w, 200)] = WHITE
+    for k in range(9):
+        x = k * 64
+        a[poly(xx, yy, [(x, 200), (x + 16, 184), (x + 16, 168), (x + 32, 168), (x + 32, 152), (x + 48, 152), (x + 48, 136), (x + 64, 136), (x + 64, 200)])] = BLUE
+    save('huilliche.png', a, w, h)
+    # the Mapuche: the kultrun drum's face -- the four quarters and the sun, on blue and green
+    a, xx, yy = canvas(w, h); a[:] = BLUE
+    a[box(xx, yy, 0, 2 * h // 3, w, h)] = GREEN
+    a[ell(xx, yy, cx, cy - 10, 105, 105)] = CREAM
+    a[box(xx, yy, cx - 5, cy - 115, cx + 5, cy + 95)] = RED
+    a[box(xx, yy, cx - 105, cy - 15, cx + 105, cy - 5)] = RED
+    for dx, dy in ((-52, -62), (52, -62), (-52, 42), (52, 42)):
+        a[ell(xx, yy, cx + dx, cy + dy, 14, 14)] = RED
+    save('mapuche.png', a, w, h)
+    # the Chango: the sealskin raft (two floats and their deck) on the desert sea
+    a, xx, yy = canvas(w, h); a[:] = SAND
+    a[box(xx, yy, 0, 190, w, h)] = SEA
+    for y in (160, 200): a[ell(xx, yy, cx, y, 160, 18)] = BROWN
+    a[box(xx, yy, cx - 120, 168, cx + 120, 192)] = OCHRE
+    a[box(xx, yy, cx - 4, 60, cx + 4, 168)] = BLACK
+    save('chango.png', a, w, h)
+
+
 def north_atlantic():
     """Stage 1.58: STAND-INS for the peoples of North America's Atlantic coast and Newfoundland (none flew flags), from
     their own art: the Beothuk's red ochre and carved bone pendants, the Mi'kmaq's eight-pointed star, the Innu's
@@ -1644,3 +1743,4 @@ caribbean()
 gulf()
 south_atlantic()
 north_atlantic()
+far_south()

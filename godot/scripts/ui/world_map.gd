@@ -225,6 +225,10 @@ func _draw_map() -> void:
 	var top := to_screen(Vector2(_center.x, World.z0)).y
 	if top > 0.0:
 		_map.draw_rect(Rect2(0.0, 0.0, s.x, top + 1.0), Color(0.92, 0.94, 0.97))
+	# (Stage 1.68) ...and beyond its south edge (70 S), Antarctica's ice
+	var bottom := to_screen(Vector2(_center.x, World.z0 + _full_h)).y
+	if bottom < s.y:
+		_map.draw_rect(Rect2(0.0, bottom - 1.0, s.x, s.y - bottom + 1.0), Color(0.92, 0.94, 0.97))
 	for off: float in _copies():
 		var tl := to_screen(Vector2(World.x0 + off, World.z0))
 		_map.draw_texture_rect(_chart, Rect2(tl, Vector2(_full_w, _full_h) * inv), false)

@@ -87,6 +87,18 @@ const FLAGS := {
 	"Guale": preload("res://assets/textures/flags/guale.png"),
 	"Timucua": preload("res://assets/textures/flags/timucua.png"),
 	"Tequesta": preload("res://assets/textures/flags/tequesta.png"),
+	# Stage 1.68: the far south of South America (stand-ins)
+	"Charrua": preload("res://assets/textures/flags/charrua.png"),
+	"Guarani": preload("res://assets/textures/flags/guarani.png"),
+	"Querandi": preload("res://assets/textures/flags/querandi.png"),
+	"Tehuelche": preload("res://assets/textures/flags/tehuelche.png"),
+	"Selknam": preload("res://assets/textures/flags/selknam.png"),
+	"Yaghan": preload("res://assets/textures/flags/yaghan.png"),
+	"Kawesqar": preload("res://assets/textures/flags/kawesqar.png"),
+	"Chono": preload("res://assets/textures/flags/chono.png"),
+	"Huilliche": preload("res://assets/textures/flags/huilliche.png"),
+	"Mapuche": preload("res://assets/textures/flags/mapuche.png"),
+	"Chango": preload("res://assets/textures/flags/chango.png"),
 	# Stage 1.57: Brazil and Tierra Firme (stand-ins)
 	"Potiguara": preload("res://assets/textures/flags/potiguara.png"),
 	"Caete": preload("res://assets/textures/flags/caete.png"),

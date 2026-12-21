@@ -53,7 +53,10 @@ WEST = os.path.join(HERE, 'land_west.json')
 NE_EAST = os.path.join(HERE, 'ne_east.json')
 NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson"
 
-LON0, LON1, LAT0, LAT1 = -165.0, 195.0, -48.0, 84.8
+LON0, LON1, LAT0, LAT1 = -165.0, 195.0, -70.0, 84.8
+# Stage 1.68: south to 70 S (was 48 S): Patagonia, Tierra del Fuego and Cape Horn, the Falklands, South Georgia, the
+# far southern islands and Antarctica's coasts under their ice. (The map's corner is its north-west one, so moving its
+# south edge moves no grid.)
 # Stage 1.66: north to 84.8 N (was 72): the Arctic's coasts and islands, Greenland whole, and the pack ice of 1502 (the
 # Little Ice Age) over the Arctic Ocean and its marginal seas -- solid ground to a ship (ICE_REGIONS). 12.8 degrees
 # more = 19 200 m, a whole number of every grid's cells (terrain tiles 960 m, coarse 120 m, routing 100 / 400 m, chart
@@ -88,6 +91,10 @@ ICE_REGIONS = [
     [(100.0, 70.5), (LON1 + 1.0, 70.5), (LON1 + 1.0, 86.0), (100.0, 86.0)],                 # Laptev, East Siberian, Chukchi
     [(LON0 - 1.0, 68.3), (-80.0, 68.3), (-80.0, 86.0), (LON0 - 1.0, 86.0)],                 # Beaufort, the archipelago
     [(-80.0, 73.5), (-55.0, 73.5), (-55.0, 86.0), (-80.0, 86.0)],                           # Baffin Bay's north, Lancaster
+    # Stage 1.68: the Southern Ocean's pack ice, round Antarctica from 64 S (the Drake Passage open between Cape Horn and
+    # the ice), and the Weddell Sea's, which reaches out past the South Orkneys
+    [(LON0 - 1.0, LAT0 - 2.0), (LON1 + 1.0, LAT0 - 2.0), (LON1 + 1.0, -64.0), (LON0 - 1.0, -64.0)],
+    [(-57.0, -64.5), (-15.0, -64.5), (-15.0, -60.5), (-57.0, -60.5)],
 ]
 ICE_WOBBLE = 0.35         # degrees: the ice edge wanders this far either way (so it isn't ruled straight) where it
 ICE_WOBBLE_OPEN = 1.1     # closes a passage (Canada, Baffin Bay -- each closed by more than this), and further over the
@@ -96,6 +103,7 @@ ICE_WOBBLE_KARA = 0.75
 
 
 def _wobble_amp(lo, la):
+    if la < 0.0: return ICE_WOBBLE_OPEN          # (the Southern Ocean: nothing to keep shut)
     if -170.0 <= lo <= -55.0: return ICE_WOBBLE
     if 50.0 <= lo <= 102.0: return ICE_WOBBLE_KARA
     return ICE_WOBBLE_OPEN
@@ -122,12 +130,21 @@ GLACIER_LAT = 77.5
 # simplification is not local: a continent given new northern coasts was simplified differently all round.)
 FROZEN_SOUTH = os.path.join(HERE, 'land_frozen_s.json')
 FREEZE_LAT = 71.5
+FREEZE_S = -47.5          # Stage 1.68: ...and north of this (the far south drawn afresh)
 GLACIER_INSET = 0.45      # degrees: Greenland's ice-free coastal fringe
 
 # straits opened to a navigable width: (name, [(lon, lat)...], width in degrees). 0.2 deg = 150 m on this map: the
 # least that leaves a clear lane for the merchants' 50 m routing grid (water counts as open ~30 m from any shore).
 # build_terrain.py carves them again after its coastline wander, so they stay open.
 CHANNELS = [
+    # Stage 1.68: the Strait of Magellan (Punta Dungeness, the First and Second Narrows, Paso Ancho, Cape Froward, Paso
+    # Tortuoso, Long Reach, Cabo Pilar) and the Beagle channel past Ushuaia -- both narrower than Natural Earth's
+    # 1:50m coast can show
+    ('Strait of Magellan', [(-68.3, -52.38), (-68.9, -52.45), (-69.55, -52.52), (-70.0, -52.62), (-70.4, -52.75), (-70.7, -53.1),
+        (-70.85, -53.5), (-71.0, -53.8), (-71.3, -53.95), (-71.9, -53.85), (-72.4, -53.6), (-72.9, -53.35), (-73.4, -53.05),
+        (-74.0, -52.85), (-74.8, -52.68)], 0.14),
+    ('Beagle channel', [(-70.6, -54.95), (-70.0, -54.88), (-69.5, -54.88), (-68.8, -54.87), (-68.3, -54.87), (-67.8, -54.91),
+        (-67.3, -54.95), (-66.8, -55.0), (-66.4, -55.05)], 0.14),
     ('Bosporus', [(28.985, 40.985), (29.01, 41.03), (29.05, 41.08), (29.06, 41.13), (29.09, 41.19), (29.15, 41.25)], 0.2),
     ('Dardanelles', [(26.12, 40.0), (26.25, 40.08), (26.38, 40.17), (26.5, 40.27), (26.67, 40.38), (26.78, 40.45)], 0.22),
     ('Strait of Messina', [(15.64, 38.32), (15.63, 38.22), (15.61, 38.13), (15.58, 38.02)], 0.2),
@@ -267,6 +284,10 @@ ISLANDS = {
     'San Salvador': (-74.48, 24.05), 'Dominica': (-61.35, 15.42), 'Guadeloupe': (-61.55, 16.2), 'St Vincent': (-61.2, 13.25), 'Santa Cruz Island': (-119.75, 34.0), 'Puna': (-80.2, -2.85), 'Isla del Rey': (-78.95, 8.38), 'North America': (-100.0, 45.0), 'South America': (-60.0, -15.0),
     # Stage 1.56: the Gulf, Yucatan and Central America
     'Cozumel': (-86.9, 20.42), 'Guanaja': (-85.88, 16.46),
+    # Stage 1.68: the far south
+    'Tierra del Fuego': (-68.5, -53.9), 'East Falkland': (-58.8, -51.7), 'West Falkland': (-60.2, -51.7),
+    'South Georgia': (-36.6, -54.3), 'Navarino': (-67.7, -55.0), 'Hoste': (-69.2, -55.2), 'Staten Island': (-64.3, -54.78),
+    'Wellington': (-74.6, -49.3), 'Riesco': (-72.3, -52.7), 'Santa Ines': (-72.9, -53.7), 'Kerguelen': (69.5, -49.3),
     # Stage 1.57: Brazil, Tierra Firme and the South Atlantic
     'Terceira': (-27.2, 38.72), 'Sao Miguel': (-25.5, 37.78), 'St Helena': (-5.71, -15.96), 'Margarita': (-63.95, 11.0),
     'Trinidad': (-61.3, 10.45), 'Marajo': (-49.5, -1.0), 'Santa Catarina': (-48.5, -27.6),
@@ -274,7 +295,7 @@ ISLANDS = {
     'Newfoundland': (-56.0, 48.8), 'Cape Breton': (-60.8, 46.1), 'Long Island': (-73.0, 40.85), 'Prince Edward Island': (-63.3, 46.35),
     'Anticosti': (-63.0, 49.45), 'Nantucket': (-70.08, 41.28), 'Marthas Vineyard': (-70.62, 41.4), 'Roanoke Island': (-75.67, 35.9),
 }
-FORCE_MAINLAND = {'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
+FORCE_MAINLAND = {'Tierra del Fuego', 'Sumatra', 'Java', 'Sulawesi', 'Luzon', 'Mindanao', 'Borneo', 'Honshu', 'Kyushu', 'Shikoku', 'Hokkaido', 'Sakhalin', 'Taiwan',
                   'Iceland', 'Greenland', 'Novaya Zemlya', 'North Island', 'South Island', 'Tasmania', 'New Caledonia', 'New Britain',
                   "Hawai'i", 'Viti Levu', 'Newfoundland'}    # big enough to have the mainland's coasts and hills, not an island's single cone
 # (name, lon, lat, radius in degrees): islets added where the 1:50m data has nothing or too little, so a port has ground
@@ -344,14 +365,14 @@ def freeze_south(out, mainlands, K):
     """The frozen land south of FREEZE_LAT joined to this run's land north of it (pack ice kept as it is)."""
     F = json.load(open(FROZEN_SOUTH))
     ll = lambda pts: Polygon([(x / K - 20.0, 36.0 - z / K) for x, z in pts]).buffer(0)
-    cut_s = box(LON0 - 3, LAT0 - 3, LON1 + 3, FREEZE_LAT)
-    cut_n = box(LON0 - 3, FREEZE_LAT, LON1 + 3, LAT1 + 3)
+    cut_s = box(LON0 - 3, FREEZE_S, LON1 + 3, FREEZE_LAT)                 # the frozen band
+    band = cut_s
     south = [(q['name'], ll(q['pts'])) for q in F['land']]
-    north = [(q['name'], ll(q['pts']).intersection(cut_n)) for q in out if q['name'] != 'Pack ice']
-    # whole polygons of the old land that lie south of the line are kept exactly; only those crossing it are cut
+    north = [(q['name'], ll(q['pts']).difference(band)) for q in out if q['name'] != 'Pack ice']
+    # whole polygons of the old land that lie inside the band are kept exactly; only those crossing its edges are cut
     keep, joins = [], []
     for nm, g in south:
-        if g.bounds[3] < FREEZE_LAT:
+        if g.bounds[3] < FREEZE_LAT and g.bounds[1] > FREEZE_S:
             keep.append({'name': nm, 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]})
         else:
             joins.append((nm, g.intersection(cut_s)))
@@ -377,7 +398,7 @@ def freeze_south(out, mainlands, K):
         keep.append({'name': name, 'pts': [[round((lo + 20.0) * K, 3), round(-(la - 36.0) * K, 3)] for lo, la in list(g.exterior.coords)[:-1]]})
     mainlands.update(F.get('mainlands', []))
     keep += [q for q in out if q['name'] == 'Pack ice']
-    print('south of %.1f N as at Stage 1.65 (%d polygons kept whole, %d joined to the new north)' % (FREEZE_LAT, len(keep) - len(joins), len(joins)))
+    print('%.1f S to %.1f N as at Stage 1.65 (%d polygons kept whole, %d joined to the new north and south)' % (-FREEZE_S, FREEZE_LAT, len(keep) - len(joins), len(joins)))
     return keep
 
 
@@ -418,6 +439,15 @@ def main():
     parts = list(allland.geoms) if hasattr(allland, 'geoms') else [allland]
     green = unary_union([g for g in (allland.geoms if hasattr(allland, 'geoms') else [allland]) if g.contains(Point(-42.0, 72.0))])
     glacier = unary_union([green.buffer(-GLACIER_INSET), allland.intersection(box(LON0 - 2, GLACIER_LAT, LON1 + 2, LAT1 + 2)),
+                           # (Stage 1.68) Antarctica and the islands south of 60 S; South Georgia and Heard Island under their
+                           # ice caps; the Andes' southern ice fields (Patagonia's, and the Darwin range in Tierra del Fuego)
+                           allland.intersection(box(LON0 - 2, LAT0 - 3, LON1 + 2, -60.0)),
+                           allland.intersection(box(-38.2, -55.0, -35.5, -53.8)).buffer(-0.04),
+                           allland.intersection(box(73.2, -53.3, 73.9, -52.9)),
+                           allland.buffer(-0.08).intersection(Polygon([(-73.3, -48.3), (-73.0, -49.0), (-73.15, -50.0), (-73.0, -50.8),
+                               (-73.3, -51.5), (-73.75, -51.25), (-73.6, -50.2), (-73.75, -49.3), (-73.55, -48.5)])),
+                           allland.buffer(-0.06).intersection(Polygon([(-70.6, -54.45), (-69.9, -54.4), (-69.2, -54.5), (-68.9, -54.66),
+                               (-69.6, -54.8), (-70.5, -54.72)])),
                            allland.intersection(box(53.0, 74.3, 70.0, 78.0)).buffer(-0.12)]).buffer(0)
     def rings(geom):
         out_r = []

@@ -13628,5 +13628,507 @@
    15307.5
   ],
   "sea": 1
+ },
+ {
+  "id": "uruguay",
+  "name": "Uruguay",
+  "nation": "Charrua",
+  "blurb": "The Charrua's shore where the river of painted birds meets the great silver estuary, their dugouts drawn up among the reeds and their fishing camps on the islands.",
+  "sells": [
+   "leather",
+   "feathers",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "cassava": 1.35,
+   "pots": 1.3,
+   "copper": 1.3,
+   "cloth": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -56763.5,
+   105687.3
+  ],
+  "dock": [
+   -56771.9,
+   105750.8
+  ],
+  "sea": 1
+ },
+ {
+  "id": "parana_guazu",
+  "name": "Parana Guazu",
+  "nation": "Guarani",
+  "blurb": "The Guarani of the delta islands, farmers of maize and manioc in their great thatched houses, at home in their canoes among a thousand channels.",
+  "sells": [
+   "cassava",
+   "pots"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "leather": 1.3,
+   "copper": 1.35,
+   "feathers": 1.3,
+   "furs": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "igara"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -57825.0,
+   105255.0
+  ],
+  "dock": [
+   -57649.6,
+   105430.4
+  ],
+  "sea": 1
+ },
+ {
+  "id": "querandi",
+  "name": "Querandi",
+  "nation": "Querandi",
+  "blurb": "A camp of the Querandi, hunters of deer and rhea on the pampa, by a creek on the estuary's southern shore.",
+  "sells": [
+   "leather",
+   "feathers"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "fish": 1.3,
+   "cassava": 1.35,
+   "pots": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -57555.0,
+   105900.0
+  ],
+  "dock": [
+   -57515.0,
+   105830.7
+  ],
+  "sea": 1
+ },
+ {
+  "id": "chupat",
+  "name": "Chupat",
+  "nation": "Tehuelche",
+  "blurb": "The clear river's mouth on the dry Patagonian coast, where the northern Tehuelche come down to fish and hunt sea lions.",
+  "sells": [
+   "furs"
+  ],
+  "demand": {
+   "iron": 1.45,
+   "copper": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -67605.0,
+   118980.0
+  ],
+  "dock": [
+   -67509.8,
+   119053.1
+  ],
+  "sea": 1
+ },
+ {
+  "id": "aonikenk",
+  "name": "Aonikenk",
+  "nation": "Tehuelche",
+  "blurb": "A great bay on the windy steppe where the southern Tehuelche pitch their guanaco-hide tents: tall hunters with bolas and bows, and the rhea's feathers in their hair.",
+  "sells": [
+   "leather",
+   "feathers"
+  ],
+  "demand": {
+   "iron": 1.55,
+   "copper": 1.4,
+   "cloth": 1.35,
+   "fish": 1.3,
+   "pots": 1.25
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -71565.0,
+   127950.0
+  ],
+  "dock": [
+   -71477.0,
+   127950.0
+  ],
+  "sea": 1
+ },
+ {
+  "id": "karukinka",
+  "name": "Karukinka",
+  "nation": "Selknam",
+  "blurb": "The Selk'nam's island, 'our land': at the great river's mouth on its windswept Atlantic plain, where they hunt the guanaco and gather at low tide.",
+  "sells": [
+   "leather",
+   "furs"
+  ],
+  "demand": {
+   "iron": 1.55,
+   "copper": 1.35,
+   "fish": 1.3,
+   "oil": 1.3,
+   "cloth": 1.3,
+   "feathers": 1.25
+  },
+  "ships": [
+   "rowboat"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -71580.0,
+   134685.0
+  ],
+  "dock": [
+   -71555.2,
+   134592.3
+  ],
+  "sea": 1
+ },
+ {
+  "id": "ushuaia",
+  "name": "Ushuaia",
+  "nation": "Yaghan",
+  "blurb": "'The bay that runs westward' on the Beagle channel, under snowy peaks: the Yaghan's beech-bark canoes, each with its fire, among the shell middens.",
+  "sells": [
+   "furs",
+   "oil"
+  ],
+  "demand": {
+   "iron": 1.55,
+   "leather": 1.35,
+   "copper": 1.3,
+   "cloth": 1.3,
+   "pots": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barkcanoe"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -72461.5,
+   136187.3
+  ],
+  "dock": [
+   -72433.9,
+   136253.8
+  ],
+  "sea": 1
+ },
+ {
+  "id": "wulaia",
+  "name": "Wulaia",
+  "nation": "Yaghan",
+  "blurb": "A Yaghan cove on Navarino's sheltered western shore, a gathering place among the beech woods.",
+  "sells": [
+   "fish",
+   "oil"
+  ],
+  "demand": {
+   "iron": 1.45,
+   "leather": 1.3,
+   "furs": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barkcanoe"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -72225.0,
+   136575.0
+  ],
+  "dock": [
+   -72298.1,
+   136670.2
+  ],
+  "sea": 1
+ },
+ {
+  "id": "kawesqar",
+  "name": "Kawesqar",
+  "nation": "Kawesqar",
+  "blurb": "Canoe nomads of the western channels, where the strait winds among glaciers and the rain never stops: a sheltered bay where their bark canoes gather.",
+  "sells": [
+   "furs",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.55,
+   "leather": 1.35,
+   "copper": 1.3,
+   "wool": 1.3,
+   "cloth": 1.3,
+   "pots": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "barkcanoe"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -78630.0,
+   134535.0
+  ],
+  "dock": [
+   -78599.4,
+   134461.1
+  ],
+  "sea": 4
+ },
+ {
+  "id": "guaitecas",
+  "name": "Guaitecas",
+  "nation": "Chono",
+  "blurb": "The Chono's islands at the mouth of the great gulf: seal hunters and shellfish divers in their sewn-plank dalcas.",
+  "sells": [
+   "furs",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "wool": 1.35,
+   "copper": 1.3,
+   "pots": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dalca"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -80721.8,
+   119797.8
+  ],
+  "dock": [
+   -80665.8,
+   119797.8
+  ],
+  "sea": 4
+ },
+ {
+  "id": "chiloe",
+  "name": "Chiloe",
+  "nation": "Huilliche",
+  "blurb": "The Huilliche's great green island of potato fields and fishing weirs, its sheltered inner sea full of dalcas.",
+  "sells": [
+   "timber",
+   "kelp"
+  ],
+  "demand": {
+   "iron": 1.45,
+   "furs": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "dalca",
+   "wampo"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -80640.0,
+   117720.0
+  ],
+  "dock": [
+   -80552.0,
+   117872.4
+  ],
+  "sea": 4
+ },
+ {
+  "id": "ainil",
+  "name": "Ainil",
+  "nation": "Huilliche",
+  "blurb": "A market town of canals and wetlands up the Ainil river, 'a kind of little Venice', where the coast's shellfish meet the valley's maize and beans.",
+  "sells": [
+   "cloth",
+   "fish"
+  ],
+  "demand": {
+   "iron": 1.5,
+   "timber": 1.3,
+   "furs": 1.3,
+   "copper": 1.35,
+   "gold": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "dalca",
+   "wampo"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -79875.0,
+   113715.0
+  ],
+  "dock": [
+   -80148.5,
+   113601.7
+  ],
+  "sea": 4
+ },
+ {
+  "id": "penco",
+  "name": "Penco",
+  "nation": "Mapuche",
+  "blurb": "The Mapuche's bay beyond the Inca's reach, among the maize and potato fields of a people who will bow to no one.",
+  "sells": [
+   "gold",
+   "cloth"
+  ],
+  "demand": {
+   "iron": 1.55,
+   "fish": 1.3,
+   "copper": 1.35,
+   "wool": 1.3,
+   "furs": 1.3,
+   "kelp": 1.25
+  },
+  "ships": [
+   "rowboat",
+   "wampo"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -79485.0,
+   109110.0
+  ],
+  "dock": [
+   -79585.0,
+   108936.8
+  ],
+  "sea": 4
+ },
+ {
+  "id": "arauco",
+  "name": "Arauco",
+  "nation": "Mapuche",
+  "blurb": "A Mapuche village on its gulf under the coastal hills, fishing in dugout wampos.",
+  "sells": [
+   "fish",
+   "pots"
+  ],
+  "demand": {
+   "iron": 1.45,
+   "wool": 1.3,
+   "copper": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "wampo"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -79980.0,
+   109860.0
+  ],
+  "dock": [
+   -80028.0,
+   109776.9
+  ],
+  "sea": 4
+ },
+ {
+  "id": "aliamapu",
+  "name": "Aliamapu",
+  "nation": "Inca",
+  "blurb": "A Picunche fishing valley on its bay in the Inca's southern lands, tributary through the governor of Quillota.",
+  "sells": [
+   "fish",
+   "copper"
+  ],
+  "demand": {
+   "cotton": 1.35,
+   "timber": 1.3,
+   "cloth": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": false,
+  "kind": "village",
+  "town": [
+   -77430.0,
+   103560.0
+  ],
+  "dock": [
+   -77506.2,
+   103501.6
+  ],
+  "sea": 4
+ },
+ {
+  "id": "copiapo",
+  "name": "Copiapo",
+  "nation": "Chango",
+  "blurb": "A bay on the desert coast where the Chango hunt sea lions and fish from rafts of inflated sealskins, and trade dried fish for the valley's copper.",
+  "sells": [
+   "copper",
+   "fish"
+  ],
+  "demand": {
+   "cotton": 1.35,
+   "cloth": 1.35,
+   "timber": 1.35,
+   "pots": 1.3
+  },
+  "ships": [
+   "rowboat",
+   "balsa"
+  ],
+  "big": true,
+  "kind": "capital",
+  "town": [
+   -76230.0,
+   94605.0
+  ],
+  "dock": [
+   -76333.1,
+   94591.4
+  ],
+  "sea": 4
  }
 ]

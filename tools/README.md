@@ -93,8 +93,8 @@ Needs `shapely`. Run order for the world: `north_coasts.py` → `med_coasts.py` 
 Stage 1.66: the map runs to 84.8°N, and the script also writes the Arctic's pack ice (`ICE_REGIONS`, given a ragged
 edge; written as "Pack ice" land polygons and as `ice` rings, which `build_terrain.py` levels flat) and its glaciers
 (`glacier`, drawn white only; `build_terrain.py` writes `godot/assets/textures/ice_mask.png` for the terrain shader).
-South of `FREEZE_LAT` (71.5°N) the land is taken from `terrain/land_frozen_s.json` (Stage 1.65's `land.json`) so new
-work in the north never moves a coast or a port further south; delete that file to draw the whole world afresh.
+Between `FREEZE_S` (47.5°S, Stage 1.68) and `FREEZE_LAT` (71.5°N) the land is taken from `terrain/land_frozen_s.json`
+(Stage 1.65's `land.json`) so new work in the far north or south never moves a coast or a port in between; delete that file to draw the whole world afresh.
 To refresh the Natural Earth cache through the proxy: `curl -o /tmp/ne.geojson <NE_URL>` then
 `NE_FILE=/tmp/ne.geojson python3 med_coasts.py --refresh`.
 
@@ -151,6 +151,13 @@ Adds the ports of Stage 1.57 (the Tupi peoples of Brazil and the Arua of Marajo,
 of South America from Trinidad to Cartagena, Portuguese Angra and Vila Franca in the Azores and St Helena) to
 `terrain/ports_src.json`; run after `data/gulf_ports.py`.
 
+## `data/far_south_ports.py` — the far south of South America
+Adds the ports of Stage 1.68 (the Charrua, Guarani and Querandi of the Rio de la Plata, the Tehuelche, Selk'nam,
+Yaghan, Kawesqar, Chono, Huilliche, Mapuche and Chango, and the Inca's Aliamapu) to `terrain/ports_src.json`; run
+after `data/north_atlantic_ports.py`. `terrain/med_coasts.py` runs the map to 70 S (keeping 47.5 S to 71.5 N as at
+Stage 1.65 through `land_frozen_s.json`) and carves the Strait of Magellan and the Beagle channel; `build_terrain.py`
+walls the route labels at 68.6 W south of 51.5 S so that no voyage is planned round Cape Horn.
+
 ## `data/north_atlantic_ports.py` — North America's Atlantic coast and Newfoundland
 Adds the ports of Stage 1.58 (the Beothuk, Mi'kmaq, Innu, the St Lawrence Iroquoians of Stadacona and Hochelaga, the
 Wabanaki, Wampanoag, Lenape, the Algonquians of the Chesapeake and Roanoke, the Guale, Timucua and Tequesta) to
@@ -182,7 +189,7 @@ reaches 105°E for them (`terrain/med_coasts.py`, `LON1`); the rest of South-Eas
 ## `data/india_ports.py` — Indian Ocean ports
 Adds the ports of the Persian Gulf, southern Arabia, Sind, India, Ceylon, the Maldives and Bengal (Stage 1.36) to
 `terrain/ports_src.json`. Run order for the world: `north_coasts.py` → `med_coasts.py` → `data/med_ports.py` →
-`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/norway_ports.py` → `data/oceania_ports.py` → `data/melanesia_ports.py` → `data/ainu_ports.py` → `data/east_pacific_ports.py` → `data/caribbean_ports.py` → `data/gulf_ports.py` → `data/south_atlantic_ports.py` → `data/north_atlantic_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
+`data/africa_ports.py` → `data/india_ports.py` → `data/malacca_ports.py` → `data/bay_ports.py` → `data/mainland_ports.py` → `data/archipelago_ports.py` → `data/east_asia_ports.py` → `data/east_europe_ports.py` → `data/nordic_ports.py` → `data/norway_ports.py` → `data/oceania_ports.py` → `data/melanesia_ports.py` → `data/ainu_ports.py` → `data/east_pacific_ports.py` → `data/caribbean_ports.py` → `data/gulf_ports.py` → `data/south_atlantic_ports.py` → `data/north_atlantic_ports.py` → `data/far_south_ports.py` → `data/shipyards.py` → `data/build_trade.py` → `build_terrain.py` →
 `data/shipyards.py` → `data/build_trade.py` (check) → `build_sea.py`.
 
 ## `data/shipyards.py` — local shipyards

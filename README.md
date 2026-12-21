@@ -1015,6 +1015,20 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.68 — The far south.** The map runs south to 70 S (was 48 S): Patagonia, Tierra del Fuego and Cape Horn, the
+    Falklands, South Georgia, Kerguelen and Heard, with the Southern Ocean's pack ice from 64 S (and over the Weddell
+    Sea to 60.5 S) covering Antarctica's coast. The Patagonian ice fields and the Darwin range are glaciers. Natural
+    Earth's land south of 47.5 S and north of 71.5 N is new; between them every coast is as it was at Stage 1.65, so
+    no existing port moved. The Strait of Magellan and the Beagle channel are carved open, and new currents (the West
+    Wind Drift round Cape Horn, the Falklands current, the head of the Humboldt) join the westerlies. Sixteen new
+    ports for eleven new peoples (with stand-in banners): the Charrua at Uruguay, the Guarani of the Parana delta, the
+    Querandi of the pampa, the Tehuelche at Chupat and Aonikenk, the Selk'nam at Karukinka, the Yaghan at Ushuaia and
+    Wulaia, the Kawesqar, the Chono at Guaitecas, the Huilliche at Chiloe and Ainil, the Mapuche at Penco and Arauco,
+    the Chango at Copiapo -- and Aliamapu, the Inca's southernmost valley. New hulls: the Yaghan's and Kawesqar's bark
+    canoe, the Chono's and Huilliche's dalca of sewn planks, and the Mapuche's dugout wampo. Ships can round Cape
+    Horn, but merchants plan no voyage across it (no one had sailed it before Magellan): the route labels keep the
+    Atlantic side (to Ushuaia) and the Pacific side (from the Strait of Magellan west) apart at 68.6 W. The World Map
+    shows ice below its southern edge. New scenarios start at Ushuaia, Chiloe and Penco; `far_south_routes_test`.
   - **1.62 — Rescued into a rowboat.** After a wreck the rescued captain is landed at the nearest port with a
     rowboat (he rows it himself) instead of a barca. A ship taken by boarders still leaves him a barca.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

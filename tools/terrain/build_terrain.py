@@ -252,6 +252,8 @@ def is_flat(name, bb):
     lat = 36.0 - (bb[1] + bb[3]) * 0.5 / K
     if lat > 72.0:                       # (Stage 1.66) the high Arctic's islands: worn-down ground under ice, not cones
         return True
+    if lat < -47.5:                      # (Stage 1.68) Patagonia's fjord islands, the Falklands, the sub-Antarctic: the
+        return True                      # mountains of a drowned range and old worn-down ground -- not volcanic cones
     if FLAT_BOX_NA[0] <= lon <= FLAT_BOX_NA[1] and FLAT_BOX_NA[2] <= lat <= FLAT_BOX_NA[3]:
         return True
     return FLAT_BOX[0] <= lon <= FLAT_BOX[1] and FLAT_BOX[2] <= lat <= FLAT_BOX[3] and name not in ('Sumatra', 'Penang', 'Langkawi')
@@ -372,6 +374,7 @@ print('coarse grid done (%.0f s)' % (time.time() - t_start))
 need = np.zeros((TH, TW), bool)
 TC = TILE // CS                    # coarse cells a tile side
 ICE_TY = int(round((-(72.0 - 36.0) * K - Z0) / (CELL * TILE)))     # tile rows north of 72 N
+ICE_TY_S = int(round((-(-60.0 - 36.0) * K - Z0) / (CELL * TILE)))  # ...and south of 60 S (Stage 1.68)
 near = (C_SD > -450) & (C_SD < 1150)
 for ty in range(TH):
     for tx in range(TW):
@@ -382,7 +385,7 @@ for ty in range(TH):
         a, b = max(0, ty * TC - 1), min(CH, ty * TC + TC + 2); c, d = max(0, tx * TC - 1), min(CW, tx * TC + TC + 2)
         # (in the far north only shores on open water: where the pack ice meets the land, unseen from any deck, the
         # coarse grid will do -- Stage 1.66)
-        if ty < ICE_TY and not (C_SD[a:b, c:d] < -60.0).any():
+        if (ty < ICE_TY or ty > ICE_TY_S) and not (C_SD[a:b, c:d] < -60.0).any():
             continue
         need[ty, tx] = near[a:b, c:d].any()
 def mark(x0, z0, x1, z1):
@@ -552,8 +555,16 @@ route[small[lab]] = 0
 print('route grid: %d pockets of open water closed (%d cells)' % (int(small.sum()), int(sizes[small].sum())))
 # Stage 1.51: which body of open water each port's berth lies on ("sea" in ports.json). The routing grid does not wrap
 # at the seam, so the world's sea falls in two -- the game plans no route between ports on different ones (a search
-# that cannot succeed would otherwise comb the whole grid, at some gigabytes)
-lab, nlab = ndimage.label(route == 1)
+# that cannot succeed would otherwise comb the whole grid, at some gigabytes).
+# Stage 1.68: ...nor round Cape Horn. Open water now joins the Atlantic to the Pacific south of South America, but no
+# one would sail it before Magellan (1520), and the planner's seas are kept as they were: for labelling only, a line
+# is drawn down the 68.6 W meridian from Patagonia (51.5 S) to the map's edge -- across the Strait of Magellan's mouth,
+# Tierra del Fuego, the Beagle channel and the Drake Passage. Ships may sail it; the merchants plan no voyage across it.
+lab_grid = route == 1
+wx = int(round(((-68.6 + 20.0) * K - X0) / RCELL))
+wz = int(round((-(-51.5 - 36.0) * K - Z0) / RCELL))
+lab_grid[max(0, wz):, max(0, wx - 1):wx + 2] = False
+lab, nlab = ndimage.label(lab_grid)
 for q in out:
     ci, cj = int((q['dock'][0] - X0) // RCELL), int((q['dock'][1] - Z0) // RCELL)
     best = 0

@@ -735,6 +735,27 @@ SPECS = {
         aft=[], fore=[], oars=dict(n=5, t0=0.2, t1=0.8), band=(0.22, 0.16, 0.11), upper=(0.38, 0.27, 0.17),
         sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.5,
         crew=[('lookout', 0.88, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('sacks', 0.5, 0.0)]),
+    # ---- Stage 1.68: the far south of South America
+    'barkcanoe': dict(  # the bark canoe of the Yaghan and Kawesqar: three sheets of southern-beech bark sewn with whale
+                        # sinew over split-wood ribs, the ends drawn up and lashed; a fire burned on a bed of clay
+                        # amidships, the women paddled and the men stood forward with the harpoon
+        L=6.5, B=1.0, D=0.45, FB=0.6, bulwark=0.08, bow_rise=0.6, stern_rise=0.55, stern_w=0.12, tmax=0.5, sewn=True,
+        aft=[], fore=[], oars=dict(n=2, t0=0.3, t1=0.7), band=(0.36, 0.26, 0.18), upper=(0.46, 0.34, 0.24),
+        sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.2,
+        crew=[('lookout', 0.85, 0.0, None, 0)], props=[('coil', 0.5, 0.0)]),
+    'dalca': dict(  # the dalca of the Chono and the Huilliche of Chiloe: three broad planks of alerce or larch, shaped by
+                    # fire, sewn with bamboo-cane fibre and caulked with bark, pointed and upswept at both ends; paddled
+                    # (a sail of matting only later), it carried families and their goods among the islands
+        L=10.0, B=1.4, D=0.6, FB=0.75, bulwark=0.1, bow_rise=0.55, stern_rise=0.5, stern_w=0.14, tmax=0.5, sewn=True,
+        aft=[], fore=[], oars=dict(n=4, t0=0.2, t1=0.8), band=(0.48, 0.36, 0.24), upper=(0.56, 0.42, 0.28),
+        sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.5,
+        crew=[('lookout', 0.88, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('sacks', 0.45, 0.0)]),
+    'wampo': dict(  # the Mapuche wampo: a dugout of a single great trunk (raulí or laurel), hollowed by fire and adze, for
+                    # fishing, the rivers and the crossings to Mocha and Santa María islands
+        L=9.0, B=1.0, D=0.55, FB=0.65, bulwark=0.08, bow_rise=0.3, stern_rise=0.25, stern_w=0.3, tmax=0.5,
+        aft=[], fore=[], oars=dict(n=4, t0=0.2, t1=0.8), band=(0.30, 0.20, 0.12), upper=(0.44, 0.31, 0.19),
+        sail_cross='none', masts=[], guns=dict(), steering='sweep', tiller=1.4,
+        crew=[('lookout', 0.88, 0.0, None, 0), ('idle', 0.5, 0.0, None, 0)], props=[('sacks', 0.5, 0.0)]),
     # the rowboat has its own hand-built model: tools/blender/build_rowboat.py (Stage 1.26)
 }
 

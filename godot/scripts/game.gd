@@ -151,6 +151,10 @@ const SCENARIOS := [
 	["unamaki", "Unama'ki", "unamaki", "birchbark", "The Mi'kmaq of Cape Breton. A birchbark canoe."],
 	["hochelaga", "Hochelaga", "hochelaga", "birchbark", "The great town far up the St Lawrence. A birchbark canoe."],
 	["manahatta", "Manahatta", "manahatta", "mishoon", "The Lenape at the river's mouth. A dugout."],
+	# Stage 1.68: the far south of South America
+	["ushuaia", "Ushuaia", "ushuaia", "barkcanoe", "The Yaghan on the Beagle channel, near the end of the world. A bark canoe."],
+	["chiloe", "Chiloe", "chiloe", "dalca", "The Huilliche's great green island. A dalca of sewn planks."],
+	["penco", "Penco", "penco", "wampo", "The Mapuche's bay beyond the Inca's reach. A dugout wampo."],
 ]
 
 

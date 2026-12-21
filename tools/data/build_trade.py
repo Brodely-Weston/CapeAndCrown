@@ -861,6 +861,23 @@ PORTS = {
     "saturiwa": (["furs", "fish"], {"copper": 1.4, "shellmoney": 1.35, "gold": 1.3, "tobacco": 1.3}, [], "Deerskins and fish of the river of May."),
     "seloy": (["fish", "furs"], {"copper": 1.3, "shellmoney": 1.3}, [], "Fish and shellfish."),
     "tequesta": (["fish", "tortoiseshell"], {"shellmoney": 1.35, "copper": 1.3, "cotton": 1.3, "cassava": 1.25}, [], "Fish and turtle shell of the Biscayne bay."),
+    # ---------------------------------------------------------------- the far south of South America (Stage 1.68)
+    "uruguay": (["leather", "feathers", "fish"], {"iron": 1.5, "cassava": 1.35, "pots": 1.3, "copper": 1.3, "cloth": 1.25}, [], "Deer hides, rhea plumes and the river's fish."),
+    "parana_guazu": (["cassava", "pots"], {"iron": 1.5, "leather": 1.3, "copper": 1.35, "feathers": 1.3, "furs": 1.25}, [], "Manioc, maize and painted pottery of the delta's gardens."),
+    "querandi": (["leather", "feathers"], {"iron": 1.5, "fish": 1.3, "cassava": 1.35, "pots": 1.3, "copper": 1.3}, [], "Hides and rhea plumes of the pampa."),
+    "chupat": (["furs"], {"iron": 1.45, "copper": 1.3, "cloth": 1.3}, [], "Sea-lion skins from the river's mouth."),
+    "aonikenk": (["leather", "feathers"], {"iron": 1.55, "copper": 1.4, "cloth": 1.35, "fish": 1.3, "pots": 1.25}, [], "Guanaco hides and cloaks, and rhea feathers."),
+    "karukinka": (["leather", "furs"], {"iron": 1.55, "copper": 1.35, "fish": 1.3, "oil": 1.3, "cloth": 1.3, "feathers": 1.25}, [], "Guanaco hides and fox furs of the island's plains."),
+    "ushuaia": (["furs", "oil"], {"iron": 1.55, "leather": 1.35, "copper": 1.3, "cloth": 1.3, "pots": 1.25}, [], "Sealskins and seal and whale oil of the channels."),
+    "wulaia": (["fish", "oil"], {"iron": 1.45, "leather": 1.3, "furs": 1.25}, [], "Fish, mussels and blubber of the islands."),
+    "kawesqar": (["furs", "fish"], {"iron": 1.55, "leather": 1.35, "copper": 1.3, "wool": 1.3, "cloth": 1.3, "pots": 1.25}, [], "Sealskins and the shellfish of the western channels."),
+    "guaitecas": (["furs", "fish"], {"iron": 1.5, "wool": 1.35, "copper": 1.3, "pots": 1.3, "cloth": 1.3}, [], "Sea-lion skins and dried shellfish of the Chono's islands."),
+    "chiloe": (["timber", "kelp"], {"iron": 1.45, "furs": 1.3, "copper": 1.3}, [], "Alerce planks and kelp of the great island."),
+    "ainil": (["cloth", "fish"], {"iron": 1.5, "timber": 1.3, "furs": 1.3, "copper": 1.35, "gold": 1.25}, [], "Woven ponchos of guanaco and chilihueque wool, and the coast's dried shellfish."),
+    "penco": (["gold", "cloth"], {"iron": 1.55, "fish": 1.3, "copper": 1.35, "wool": 1.3, "furs": 1.3, "kelp": 1.25}, [], "Gold washed from the southern rivers and the Mapuche's woven cloth."),
+    "arauco": (["fish", "pots"], {"iron": 1.45, "wool": 1.3, "copper": 1.3}, [], "Fish and the Mapuche's black and red pottery."),
+    "aliamapu": (["fish", "copper"], {"cotton": 1.35, "timber": 1.3, "cloth": 1.3}, [], "Dried fish and the valley's copper for the Inca's governor."),
+    "copiapo": (["copper", "fish"], {"cotton": 1.35, "cloth": 1.35, "timber": 1.35, "pots": 1.3}, [], "Copper of the desert valley and the Chango's dried fish and sea-lion meat."),
     "shiranushi": (["silk", "furs"], {"iron": 1.5, "rice": 1.4, "lacquerware": 1.35}, [], "Chinese silk and beads from the Amur."),
 }
 

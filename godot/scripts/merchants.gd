@@ -202,7 +202,7 @@ const KINDS := {
 		"ports": ["opoa", "papara", "avarua", "anaa", "taiohae", "atuona", "rikitea"],
 		"goods": ["tapa", "pearls", "feathers", "tortoiseshell", "kava", "timber", "fish"], "dist": [300.0 * WORLD_SCALE, 14000.0 * WORLD_SCALE]},
 	"spondylus": {"name": "Balsa raft", "weight": 4, "ships": ["balsa", "balsa"], "size": [1, 3],
-		"ports": ["jocay", "salango", "puna", "tumbes", "chanchan", "pachacamac", "chincha", "arica", "coquimbo", "terarequi"],
+		"ports": ["jocay", "salango", "puna", "tumbes", "chanchan", "pachacamac", "chincha", "arica", "coquimbo", "terarequi", "copiapo", "aliamapu"],
 		"goods": ["shellmoney", "copper", "silver", "gold", "cotton", "timber", "fish"], "dist": [300.0 * WORLD_SCALE, 16000.0 * WORLD_SCALE]},
 	"acalli": {"name": "Coasting canoe", "weight": 2, "ships": ["acalli"], "size": [1, 3], "ports": ["tehuantepec", "xoconochco", "nata", "terarequi"],
 		"goods": ["cacao", "cochineal", "cotton", "feathers", "salt", "gold", "pearls"], "dist": [300.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE]},
@@ -273,6 +273,21 @@ const KINDS := {
 	"algonquian": {"name": "Mishoon", "weight": 2, "ships": ["mishoon"], "size": [1, 2],
 		"ports": ["sowams", "patuxet", "manahatta", "skicoak", "roanoke"],
 		"goods": ["shellmoney", "tobacco", "fish", "furs", "pearls", "copper"], "dist": [300.0 * WORLD_SCALE, 10000.0 * WORLD_SCALE]},
+	# Stage 1.68: the far south of South America -- canoes on the Rio de la Plata; the Chono's and Huilliche's dalcas
+	# among the islands from Chiloe to the Guaitecas; the Mapuche's wampos along their coast; the Yaghan's bark canoes on
+	# the Beagle channel
+	"plata": {"name": "Delta canoe", "weight": 1, "ships": ["igara"], "size": [1, 2],
+		"ports": ["uruguay", "parana_guazu", "querandi"],
+		"goods": ["fish", "leather", "feathers", "cassava", "pots"], "dist": [300.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
+	"chiloe": {"name": "Dalca", "weight": 1, "ships": ["dalca"], "size": [1, 2],
+		"ports": ["guaitecas", "chiloe", "ainil"],
+		"goods": ["fish", "furs", "timber", "wool", "kelp"], "dist": [300.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE]},
+	"araucania": {"name": "Wampo", "weight": 1, "ships": ["wampo"], "size": [1, 2],
+		"ports": ["penco", "arauco", "ainil"],
+		"goods": ["fish", "wool", "cloth", "gold", "pots"], "dist": [300.0 * WORLD_SCALE, 10000.0 * WORLD_SCALE]},
+	"fuegian": {"name": "Bark canoe", "weight": 1, "ships": ["barkcanoe"], "size": [1, 2],
+		"ports": ["ushuaia", "wulaia", "karukinka"],
+		"goods": ["furs", "fish", "leather", "oil"], "dist": [200.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
 	"southeast": {"name": "Dugout", "weight": 1, "ships": ["mishoon"], "size": [1, 2],
 		"ports": ["guale", "saturiwa", "seloy", "tequesta", "matecumbe"],
 		"goods": ["fish", "furs", "shellmoney", "tortoiseshell"], "dist": [300.0 * WORLD_SCALE, 10000.0 * WORLD_SCALE]},
@@ -299,6 +314,7 @@ const BUDGETS := {
 	"brazil_wood": [6000.0, 16000.0], "azores": [2500.0, 7000.0], "pearl_coast": [4000.0, 12000.0], "tupi": [300.0, 1200.0], "paria": [400.0, 1500.0],
 	"tierra_firme": [500.0, 2000.0],
 	"new_found_land": [3000.0, 9000.0], "terra_nova": [3000.0, 9000.0], "st_lawrence": [300.0, 1200.0], "algonquian": [300.0, 1200.0], "southeast": [300.0, 1200.0],
+	"plata": [300.0, 1200.0], "chiloe": [300.0, 1200.0], "araucania": [300.0, 1200.0], "fuegian": [200.0, 800.0],
 	"east_polynesia": [400.0, 1500.0], "spondylus": [1200.0, 4000.0], "acalli": [600.0, 2500.0], "tomol": [300.0, 1200.0], "northwest": [400.0, 1500.0],
 }
 const WALLET_CAP := 1.5
@@ -350,7 +366,8 @@ const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal
 	"east_polynesia": 0.4, "spondylus": 0.3, "acalli": 0.15, "tomol": 0.1, "northwest": 0.2, "indies": 0.6, "taino": 0.3, "kalinago": 0.3,
 	"maya": 0.3, "gulf_coast": 0.2, "calusa": 0.2, "guaymi": 0.1, "high_voyage": 0.4,
 	"brazil_wood": 0.6, "azores": 0.5, "pearl_coast": 0.5, "tupi": 0.2, "paria": 0.2, "tierra_firme": 0.2,
-	"new_found_land": 0.6, "terra_nova": 0.6, "st_lawrence": 0.2, "algonquian": 0.2, "southeast": 0.2}
+	"new_found_land": 0.6, "terra_nova": 0.6, "st_lawrence": 0.2, "algonquian": 0.2, "southeast": 0.2,
+	"plata": 0.1, "chiloe": 0.2, "araucania": 0.1, "fuegian": 0.1}
 
 const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
@@ -449,7 +466,9 @@ const NATION_ADJ := {"Corsairs": "Pirates", "Portugal": "Portuguese", "Castile":
 	"Kalamari": "Kalamari",
 	"Beothuk": "Beothuk", "Mikmaq": "Mi'kmaq", "Innu": "Innu", "Stadacona": "Stadaconan", "Hochelaga": "Hochelagan", "Wabanaki": "Wabanaki",
 	"Wampanoag": "Wampanoag", "Lenape": "Lenape", "Chesapeake": "Chesepian", "Roanoke": "Roanoke", "Guale": "Guale", "Timucua": "Timucua",
-	"Tequesta": "Tequesta"}
+	"Tequesta": "Tequesta",
+	"Charrua": "Charrua", "Guarani": "Guarani", "Querandi": "Querandi", "Tehuelche": "Tehuelche", "Selknam": "Selk'nam", "Yaghan": "Yaghan",
+	"Kawesqar": "Kawesqar", "Chono": "Chono", "Huilliche": "Huilliche", "Mapuche": "Mapuche", "Chango": "Chango"}
 const DHOWS := {"dhoni": ["mtepe", "mtepe"], "parao": ["sambuk", "sambuk"],
 	"barca": ["mtepe", "mtepe"], "barinel": ["mtepe", "sambuk"], "bergantim": ["mtepe", "mtepe"], "lightCaravel": ["sambuk", "sambuk"],
 	"caravelaRedonda": ["sambuk", "sambuk"], "nau": ["sambuk", "sambuk"], "fusta": ["sambuk", "sambuk"], "galley": ["sambuk", "sambuk"]}
@@ -510,6 +529,11 @@ const PIRAGUA := {"barca": ["piragua", "piragua"], "barinel": ["piragua", "pirag
 const BIRCHBARK := {"barca": ["birchbark", "birchbark"], "barinel": ["birchbark", "birchbark"], "bergantim": ["birchbark", "birchbark"], "lightCaravel": ["birchbark", "birchbark"], "caravelaRedonda": ["birchbark", "birchbark"], "nau": ["birchbark", "birchbark"], "fusta": ["birchbark", "birchbark"], "galley": ["birchbark", "birchbark"], "dhoni": ["birchbark", "birchbark"], "mtepe": ["birchbark", "birchbark"], "parao": ["birchbark", "birchbark"], "sambuk": ["birchbark", "birchbark"], "lancaran": ["birchbark", "birchbark"], "carraque": ["birchbark", "birchbark"], "jong": ["birchbark", "birchbark"], "wangkang": ["birchbark", "birchbark"], "ghe": ["birchbark", "birchbark"], "naveLatina": ["birchbark", "birchbark"]}
 const MISHOON := {"barca": ["mishoon", "mishoon"], "barinel": ["mishoon", "mishoon"], "bergantim": ["mishoon", "mishoon"], "lightCaravel": ["mishoon", "mishoon"], "caravelaRedonda": ["mishoon", "mishoon"], "nau": ["mishoon", "mishoon"], "fusta": ["mishoon", "mishoon"], "galley": ["mishoon", "mishoon"], "dhoni": ["mishoon", "mishoon"], "mtepe": ["mishoon", "mishoon"], "parao": ["mishoon", "mishoon"], "sambuk": ["mishoon", "mishoon"], "lancaran": ["mishoon", "mishoon"], "carraque": ["mishoon", "mishoon"], "jong": ["mishoon", "mishoon"], "wangkang": ["mishoon", "mishoon"], "ghe": ["mishoon", "mishoon"], "naveLatina": ["mishoon", "mishoon"]}
 const IGARA := {"barca": ["igara", "igara"], "barinel": ["igara", "igara"], "bergantim": ["igara", "igara"], "lightCaravel": ["igara", "igara"], "caravelaRedonda": ["igara", "igara"], "nau": ["igara", "igara"], "fusta": ["igara", "igara"], "galley": ["igara", "igara"], "dhoni": ["igara", "igara"], "mtepe": ["igara", "igara"], "parao": ["igara", "igara"], "sambuk": ["igara", "igara"], "lancaran": ["igara", "igara"], "carraque": ["igara", "igara"], "jong": ["igara", "igara"], "wangkang": ["igara", "igara"], "ghe": ["igara", "igara"], "naveLatina": ["igara", "igara"]}
+## Stage 1.68: peoples of the pampa and Tierra del Fuego's plains who built no boats -- their few sail in borrowed rowboats
+const ROWBOATS := {"barca": ["rowboat", "rowboat"], "barinel": ["rowboat", "rowboat"], "bergantim": ["rowboat", "rowboat"], "lightCaravel": ["rowboat", "rowboat"], "caravelaRedonda": ["rowboat", "rowboat"], "nau": ["rowboat", "rowboat"], "fusta": ["rowboat", "rowboat"], "galley": ["rowboat", "rowboat"], "dhoni": ["rowboat", "rowboat"], "mtepe": ["rowboat", "rowboat"], "parao": ["rowboat", "rowboat"], "sambuk": ["rowboat", "rowboat"], "lancaran": ["rowboat", "rowboat"], "carraque": ["rowboat", "rowboat"], "jong": ["rowboat", "rowboat"], "wangkang": ["rowboat", "rowboat"], "ghe": ["rowboat", "rowboat"], "naveLatina": ["rowboat", "rowboat"]}
+const BARKCANOE := {"barca": ["barkcanoe", "barkcanoe"], "barinel": ["barkcanoe", "barkcanoe"], "bergantim": ["barkcanoe", "barkcanoe"], "lightCaravel": ["barkcanoe", "barkcanoe"], "caravelaRedonda": ["barkcanoe", "barkcanoe"], "nau": ["barkcanoe", "barkcanoe"], "fusta": ["barkcanoe", "barkcanoe"], "galley": ["barkcanoe", "barkcanoe"], "dhoni": ["barkcanoe", "barkcanoe"], "mtepe": ["barkcanoe", "barkcanoe"], "parao": ["barkcanoe", "barkcanoe"], "sambuk": ["barkcanoe", "barkcanoe"], "lancaran": ["barkcanoe", "barkcanoe"], "carraque": ["barkcanoe", "barkcanoe"], "jong": ["barkcanoe", "barkcanoe"], "wangkang": ["barkcanoe", "barkcanoe"], "ghe": ["barkcanoe", "barkcanoe"], "naveLatina": ["barkcanoe", "barkcanoe"]}
+const DALCA := {"barca": ["dalca", "dalca"], "barinel": ["dalca", "dalca"], "bergantim": ["dalca", "dalca"], "lightCaravel": ["dalca", "dalca"], "caravelaRedonda": ["dalca", "dalca"], "nau": ["dalca", "dalca"], "fusta": ["dalca", "dalca"], "galley": ["dalca", "dalca"], "dhoni": ["dalca", "dalca"], "mtepe": ["dalca", "dalca"], "parao": ["dalca", "dalca"], "sambuk": ["dalca", "dalca"], "lancaran": ["dalca", "dalca"], "carraque": ["dalca", "dalca"], "jong": ["dalca", "dalca"], "wangkang": ["dalca", "dalca"], "ghe": ["dalca", "dalca"], "naveLatina": ["dalca", "dalca"]}
+const WAMPO := {"barca": ["wampo", "wampo"], "barinel": ["wampo", "wampo"], "bergantim": ["wampo", "wampo"], "lightCaravel": ["wampo", "wampo"], "caravelaRedonda": ["wampo", "wampo"], "nau": ["wampo", "wampo"], "fusta": ["wampo", "wampo"], "galley": ["wampo", "wampo"], "dhoni": ["wampo", "wampo"], "mtepe": ["wampo", "wampo"], "parao": ["wampo", "wampo"], "sambuk": ["wampo", "wampo"], "lancaran": ["wampo", "wampo"], "carraque": ["wampo", "wampo"], "jong": ["wampo", "wampo"], "wangkang": ["wampo", "wampo"], "ghe": ["wampo", "wampo"], "naveLatina": ["wampo", "wampo"]}
 const CHEM := {"barca": ["chem", "chem"], "barinel": ["chem", "chem"], "bergantim": ["chem", "chem"], "lightCaravel": ["chem", "chem"], "caravelaRedonda": ["chem", "chem"], "nau": ["chem", "chem"], "fusta": ["chem", "chem"], "galley": ["chem", "chem"], "dhoni": ["chem", "chem"], "mtepe": ["chem", "chem"], "parao": ["chem", "chem"], "sambuk": ["chem", "chem"], "lancaran": ["chem", "chem"], "carraque": ["chem", "chem"], "jong": ["chem", "chem"], "wangkang": ["chem", "chem"], "ghe": ["chem", "chem"], "naveLatina": ["chem", "chem"]}
 const TWINCANOE := {"barca": ["twincanoe", "twincanoe"], "barinel": ["twincanoe", "twincanoe"], "bergantim": ["twincanoe", "twincanoe"], "lightCaravel": ["twincanoe", "twincanoe"], "caravelaRedonda": ["twincanoe", "twincanoe"], "nau": ["twincanoe", "twincanoe"], "fusta": ["twincanoe", "twincanoe"], "galley": ["twincanoe", "twincanoe"], "dhoni": ["twincanoe", "twincanoe"], "mtepe": ["twincanoe", "twincanoe"], "parao": ["twincanoe", "twincanoe"], "sambuk": ["twincanoe", "twincanoe"], "lancaran": ["twincanoe", "twincanoe"], "carraque": ["twincanoe", "twincanoe"], "jong": ["twincanoe", "twincanoe"], "wangkang": ["twincanoe", "twincanoe"], "ghe": ["twincanoe", "twincanoe"], "naveLatina": ["twincanoe", "twincanoe"]}
 const MOLUCCAS := {"barca": ["lancaran", "korakora"], "barinel": ["lancaran", "korakora"], "bergantim": ["korakora", "korakora"], "lightCaravel": ["lancaran", "korakora"],
@@ -614,6 +638,9 @@ const LOCAL_SHIPS := {
 	"Beothuk": BIRCHBARK, "Mikmaq": BIRCHBARK, "Innu": BIRCHBARK, "Stadacona": BIRCHBARK, "Hochelaga": BIRCHBARK, "Wabanaki": BIRCHBARK,
 	"Wampanoag": MISHOON, "Lenape": MISHOON, "Chesapeake": MISHOON, "Roanoke": MISHOON, "Guale": MISHOON, "Timucua": MISHOON,
 	"Tequesta": TWINCANOE,
+	# Stage 1.68
+	"Charrua": IGARA, "Guarani": IGARA, "Yaghan": BARKCANOE, "Kawesqar": BARKCANOE, "Chono": DALCA, "Huilliche": DALCA,
+	"Mapuche": WAMPO, "Chango": BALSA, "Querandi": ROWBOATS, "Tehuelche": ROWBOATS, "Selknam": ROWBOATS,
 }
 
 
