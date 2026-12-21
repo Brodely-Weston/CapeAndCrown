@@ -45,7 +45,9 @@ var _ice_img: Image
 var _tiles_w := 0
 var _tiles_h := 0
 var _tidx := PackedInt32Array()         # tile -> index into _fine, or -1 (coarse)
-var _fine := PackedFloat32Array()       # fine tiles one after another, (height, coast) pairs, row-major within a tile
+var _fine := PackedByteArray()          # fine tiles one after another, (height, coast) pairs, row-major within a tile:
+                                        # Stage 1.67 kept as on disk, float16 (2 bytes a value, read by decode_half) --
+                                        # half the memory of float32, now that every coast has its fine tiles
 var _cs := 4                            # fine cells per coarse cell (terrain.json "coarse"; Stage 1.44: 8, i.e. 120 m)
 var _cw := 0                            # the coarse grid: points every _cs cells, (height, coast) pairs
 var _ch := 0
@@ -113,12 +115,9 @@ func _load_terrain() -> void:
 	var cimg := Image.create_from_data(_cw, _ch, false, Image.FORMAT_RGH, read_parts(meta.get("coarse_files", ["terrain_c.dat"])))
 	cimg.convert(Image.FORMAT_RGF)
 	_coarse = cimg.get_data().to_float32_array()
-	_fine = PackedFloat32Array()
+	_fine = PackedByteArray()
 	for f in meta.tile_files:
-		var b := FileAccess.get_file_as_bytes("res://data/" + str(f))
-		var timg := Image.create_from_data(TILE, b.size() / (TILE * 4), false, Image.FORMAT_RGH, b)
-		timg.convert(Image.FORMAT_RGF)
-		_fine.append_array(timg.get_data().to_float32_array())
+		_fine.append_array(FileAccess.get_file_as_bytes("res://data/" + str(f)))
 	wrap_w = 0.0
 	_wrap_cells = 0
 	if tw * cell >= 360.0 * DEG - 0.5:
@@ -164,7 +163,7 @@ func _cellv(ix: int, iz: int, ch: int) -> float:
 	iz = clampi(iz, 0, th - 1)
 	var t := _tidx[(iz >> 6) * _tiles_w + (ix >> 6)]
 	if t >= 0:
-		return _fine[((t << 12) + ((iz & 63) << 6) + (ix & 63)) * 2 + ch]
+		return _fine.decode_half((((t << 12) + ((iz & 63) << 6) + (ix & 63)) * 2 + ch) * 2)
 	return _coarse_at(float(ix) / _cs, float(iz) / _cs, ch)
 
 
@@ -243,7 +242,8 @@ func _fill_window(img: Image, sc: int, dc: int, count: int, t0z: int) -> void:
 			var col0 := maxi(gx * TILE, sc)
 			var col1 := mini(gx * TILE + TILE, sc + count)
 			if col1 <= col0: continue
-			var timg := Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGF, _fine.slice(t * TILE_CELLS * 2, (t + 1) * TILE_CELLS * 2).to_byte_array())
+			var timg := Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGH, _fine.slice(t * TILE_CELLS * 4, (t + 1) * TILE_CELLS * 4))
+			timg.convert(Image.FORMAT_RGF)
 			img.blit_rect(timg, Rect2i(col0 - gx * TILE, 0, col1 - col0, TILE), Vector2i(dc + col0 - sc, tz * TILE))
 
 
@@ -350,8 +350,8 @@ func _sample(ch: int, x: float, z: float, outside: float) -> float:
 		var t := _tidx[(iz >> 6) * _tiles_w + (ix >> 6)]
 		if t < 0:
 			return _coarse_at(fx / _cs, fz / _cs, ch)     # bilinear of the coarse grid is exact here
-		var k := ((t << 12) + ((iz & 63) << 6) + (ix & 63)) * 2 + ch
-		return lerpf(lerpf(_fine[k], _fine[k + 2], tx), lerpf(_fine[k + 128], _fine[k + 130], tx), tz)
+		var k := (((t << 12) + ((iz & 63) << 6) + (ix & 63)) * 2 + ch) * 2         # byte offset (float16 values)
+		return lerpf(lerpf(_fine.decode_half(k), _fine.decode_half(k + 4), tx), lerpf(_fine.decode_half(k + 256), _fine.decode_half(k + 260), tx), tz)
 	return lerpf(lerpf(_cellv(ix, iz, ch), _cellv(ix + 1, iz, ch), tx), lerpf(_cellv(ix, iz + 1, ch), _cellv(ix + 1, iz + 1, ch), tx), tz)
 
 

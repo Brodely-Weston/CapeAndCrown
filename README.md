@@ -1006,6 +1006,15 @@ tools/            content generators (Blender model script, terrain builder)
     which terrain tiles get the fine 15 m grid had looked at coarse cells twice as far from the map's corner as it
     should -- kept as it was south of the old edge, so nothing there moves, and done right in the new north.) The
     World Map shows the polar ice beyond the chart's edge. New test: `arctic_test.gd`.
+  - **1.67 — Fine terrain on every coast.** Since Stage 1.44 the choice of which terrain tiles get the fine 15 m grid
+    had looked at coarse cells twice as far from the map's corner as the tile itself (a window of 16 coarse cells a
+    tile, right when a coarse cell was 4 fine ones, wrong since they became 8), so about two-thirds of the world's
+    shores were drawn from the coarse 120 m grid: blunter beaches, headlands and harbours. Every coast now has its
+    fine tiles (18 023, was 10 907; the terrain files grow to 315 MB). To pay for it, the game now keeps the fine
+    tiles in memory as they are on disk, in half-precision (`World._fine`, read with `decode_half`), not widened to
+    32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
+    fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
+    deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
   - **1.62 — Rescued into a rowboat.** After a wreck the rescued captain is landed at the nearest port with a
     rowboat (he rows it himself) instead of a barca. A ship taken by boarders still leaves him a barca.
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

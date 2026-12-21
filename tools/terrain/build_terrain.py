@@ -371,25 +371,19 @@ print('coarse grid done (%.0f s)' % (time.time() - t_start))
 # ---- which tiles need the fine grid: any shore within reach, an island, a strait or a town's landform
 need = np.zeros((TH, TW), bool)
 TC = TILE // CS                    # coarse cells a tile side
-LEGACY_Z0 = -54000.0               # the map's north edge (72 N) before Stage 1.66
-LEGACY_TY = int(round((LEGACY_Z0 - Z0) / (CELL * TILE)))
+ICE_TY = int(round((-(72.0 - 36.0) * K - Z0) / (CELL * TILE)))     # tile rows north of 72 N
 near = (C_SD > -450) & (C_SD < 1150)
 for ty in range(TH):
     for tx in range(TW):
-        # Stage 1.66: north of the old map (rows before LEGACY_TY), the tile's own coarse cells and one round them
-        # (TILE // CS = 8 a side). Further south, as every stage since 1.44 has had it, kept so that nothing there moves:
-        # there the window read 16 cells a tile -- right while a coarse cell was 4 fine ones, but not since Stage 1.44
-        # made it 8, so each tile looked at coarse cells twice as far from the old map's corner (LEGACY_Z0) and which
-        # tiles got fine detail had little to do with the shores. Fixing it would put fine detail on twice the tiles
-        # (330 MB of terrain) and shift every harbour a little; the coarse 120 m grid has served those coasts well.
-        if ty >= LEGACY_TY:
-            r = (ty - LEGACY_TY) * 16 + LEGACY_TY * TC
-            a, b = max(0, r - 1), min(CH, r + 18); c, d = max(0, tx * 16 - 1), min(CW, tx * 16 + 18)
-        else:
-            # (only shores on open water: where the pack ice meets the land, unseen from any deck, the coarse grid will do)
-            a, b = max(0, ty * TC - 1), min(CH, ty * TC + TC + 2); c, d = max(0, tx * TC - 1), min(CW, tx * TC + TC + 2)
-            if not (C_SD[a:b, c:d] < -60.0).any():
-                continue
+        # The tile's own coarse cells and one round them (TILE // CS = 8 a side). Stage 1.67: this had read 16 a tile
+        # since Stage 1.44 -- right while a coarse cell was 4 fine ones, but not once it was 8 -- so each tile looked at
+        # coarse cells twice as far from the map's corner as itself, and which coasts got the fine 15 m grid had little
+        # to do with where they were: some two-thirds of the world's shores were drawn from the coarse 120 m grid.
+        a, b = max(0, ty * TC - 1), min(CH, ty * TC + TC + 2); c, d = max(0, tx * TC - 1), min(CW, tx * TC + TC + 2)
+        # (in the far north only shores on open water: where the pack ice meets the land, unseen from any deck, the
+        # coarse grid will do -- Stage 1.66)
+        if ty < ICE_TY and not (C_SD[a:b, c:d] < -60.0).any():
+            continue
         need[ty, tx] = near[a:b, c:d].any()
 def mark(x0, z0, x1, z1):
     a, b = int((z0 - Z0) // (CELL * TILE)), int((z1 - Z0) // (CELL * TILE)); c, d = int((x0 - X0) // (CELL * TILE)), int((x1 - X0) // (CELL * TILE))
