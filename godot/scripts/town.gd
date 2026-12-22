@@ -8,8 +8,8 @@ const DOOR_NAMES := {"Guard": "Guard tower", "Store": "Quay warehouse", "Timber"
 
 ## Per building: sign text, short map label, keeper title and what they say for now.
 const BUILDINGS := {
-	"Palace": {"sign": "Officers of the Crown", "name": "House of the Crown's Officers", "map": "Crown", "keeper": "Royal Chamberlain",
-		"line": "His Majesty is building a new palace here on the Ribeira. Until it is roofed, captains with news of distant shores are heard in this house. Come back when you have discoveries to report."},
+	"Palace": {"sign": "Paço da Ribeira", "name": "Royal Palace (Paço da Ribeira)", "map": "Palace", "keeper": "Royal Chamberlain",
+		"line": "Mind the plaster, Captain, it is hardly dry. His Majesty King Manuel keeps his bed at the Alcáçova until the last masons are gone, but it is in this hall that he will hear of distant shores. Come back when you have discoveries to report."},
 	"Shipyard": {"sign": "Ribeira das Naus", "name": "Royal Shipyard", "map": "Shipyard", "keeper": "Master Shipwright",
 		"line": "Every nau bound for the Indies is laid down on these slips. Buying, repairing and refitting ships will be done here."},
 	"Guild": {"sign": "Casa da Índia", "name": "Trade House (Casa da Índia)", "map": "Trade", "keeper": "Factor of the Casa",

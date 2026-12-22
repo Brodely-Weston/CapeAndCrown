@@ -1017,6 +1017,14 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.79 — The Paço da Ribeira.** King Manuel's palace stands on the west side of the Terreiro, in the open world and
+    on foot: an arcaded loggia toward the square with a gallery over it, and at the river end a tower of three storeys
+    with the royal arms, battlements and pinnacles (`tools/blender/palace.py` draws the outside once for both). Inside:
+    the storehouses of Guinea and India and a guardroom below; the great hall with the throne, the gallery and the King's
+    chamber above; a map room at the top of the tower. The Royal Chamberlain receives in the great hall, with guards,
+    clerks, gentlemen of the court and a cosmographer about him. One house gave way to it; no other town is changed.
+    The palace was begun about 1500 and Manuel moved in some years later, so in 1502 it is shown finished but not yet
+    lived in: the King still sleeps at the Alcáçova. Its plan is a guess in the Manueline manner, not a survey.
   - **1.78 — Lisbon as it stands.** The walkable Lisbon is now the open world's Lisbon, life-size and house for house:
     the same quay and jetties, lanes, squares, hills and town wall, about 380 m by 300 m, made by script from the town the
     sea scene builds there (`town_plan.gd` works out the plan, `town_walk.gd` builds it, `town_rooms.gd` furnishes it).
@@ -1027,8 +1035,7 @@ tools/            content generators (Blender model script, terrain builder)
     the quay; the land beyond is the sea scene's own terrain. The windmills stand outside the wall, out of reach.
     160 people live there (was 52). To pay for them: people beyond 18 m are drawn as one mesh each
     (`shaders/crowd.gdshader`), those behind closed doors not at all, rooms are furnished only within 20 m, and houses
-    beyond 75 m are the sea's sealed models. The royal palace on the Ribeira was still being built in 1502, and the open
-    world has none, so the Crown's officers receive captains in a house by the square. The loading takes a few seconds
+    beyond 75 m are the sea's sealed models. The loading takes a few seconds
     more. Only Lisbon for now, but nothing in the scripts is particular to it. `walk_town_test.gd`.
   - **1.77 — The prologue plays through.** It can no longer be skipped (Esc) or hurried on (Space, Enter, a click), so it
     keeps time with the main theme. Esc opens the pause menu instead: picture and music hold together and go on together

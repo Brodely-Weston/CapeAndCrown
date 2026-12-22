@@ -375,7 +375,7 @@ func _step_buildings() -> float:
 	b.roof = _piece(node, p.roof, b.tint) if p.roof else null
 	for d in m.doors:
 		var leaf := _piece(node, p.door, b.tint)
-		leaf.position = Vector3(d.x, m.levels[0], b.front / at.basis.z.length() - 0.16)
+		leaf.position = Vector3(d.x, m.levels[0], (b.front - float(m.get("porch", 0.0))) / at.basis.z.length() - (0.2 if m.has("porch") else 0.16))
 		leaf.rotation.y = 0.0 if d.dir > 0 else PI
 		b.leaves.append([leaf, float(d.dir)])
 	var far := _piece(self, Props.mesh(b.type), b.tint)
@@ -387,8 +387,14 @@ func _step_buildings() -> float:
 	var f: PackedVector3Array = p.faces.duplicate()
 	var hw: float = m.door[1] * 0.5 + 0.25
 	var z: float = b.front / at.basis.z.length()
-	_quad(f, Vector3(-hw, -0.06, z + 1.0), Vector3(hw, -0.06, z + 1.0), Vector3(hw, m.levels[0], z + 0.16), Vector3(-hw, m.levels[0], z + 0.16))
-	_quad(f, Vector3(-hw, m.levels[0], z + 0.16), Vector3(hw, m.levels[0], z + 0.16), Vector3(hw, m.levels[0], z - 0.5), Vector3(-hw, m.levels[0], z - 0.5))
+	var x0 := -hw
+	var x1 := hw
+	if m.has("porch"):                       # all along a loggia
+		x0 = m.hall_x
+		x1 = m.inner[2]
+		z -= 0.1
+	_quad(f, Vector3(x0, -0.06, z + 1.0), Vector3(x1, -0.06, z + 1.0), Vector3(x1, m.levels[0], z + 0.16), Vector3(x0, m.levels[0], z + 0.16))
+	_quad(f, Vector3(x0, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z - 0.5), Vector3(x0, m.levels[0], z - 0.5))
 	_add_faces(at * f)
 	f = f.slice(p.faces.size())
 	_faces.append_array(at * p.plan)
@@ -535,7 +541,7 @@ func _lanterns_and_signs() -> void:
 	for b in plan.buildings:
 		var m: Dictionary = b.meta
 		var public: bool = b.role != "" and m.type != "tower"
-		var z: float = b.front / (b.at as Transform3D).basis.z.length()
+		var z: float = (b.front - float(m.get("porch", 0.0))) / (b.at as Transform3D).basis.z.length()
 		var hw: float = m.door[1] * 0.5
 		if public or b.n % 2 == 0 or m.type == "tower":
 			var lan := MeshInstance3D.new()
@@ -595,6 +601,7 @@ func sign_on(b: Dictionary, text: String, big: bool) -> void:
 	l.double_sided = false
 	var s: float = (b.at as Transform3D).basis.z.length()
 	l.position = Vector3(0, float(m.door[2]) + 0.42, b.front / s + 0.2)
+	if m.has("porch"): l.position = Vector3(0, 4.5, b.front / s + 0.3)
 	b.node.add_child(l)
 	if _board == null: _board = ToonMaterials.make(Color(0.34, 0.22, 0.12), false, true)
 	var bm := BoxMesh.new()
@@ -614,7 +621,7 @@ var _board: Material
 # ------------------------------------------------------------------ places for people
 func _place(b: Dictionary, v: Dictionary) -> Dictionary:
 	var at: Transform3D = b.at
-	return {"pos": at * (v.pos as Vector3), "yaw": atan2(b.az.x, b.az.y) + float(v.yaw), "pose": v.pose}
+	return {"pos": at * (v.pos as Vector3), "yaw": atan2(b.az.x, b.az.y) + float(v.yaw), "pose": v.pose}.merged({"title": v.title} if v.has("title") else {})
 
 
 func _step_places() -> float:
@@ -774,11 +781,13 @@ func prune() -> void:
 	if way(map, from, folk_data.keepers.values()[0].pos).is_empty():
 		push_warning("town: the ways about aren't laid yet; standing places not checked")
 		return
-	var there := func(v: Dictionary) -> bool:
+	var there := func(v: Dictionary, reach := 0.9) -> bool:
 		var path := way(map, from, v.pos)
-		return not path.is_empty() and _flat(path[-1]).distance_to(_flat(v.pos)) < 0.9 and absf(path[-1].y - v.pos.y) < 1.0
+		return not path.is_empty() and _flat(path[-1]).distance_to(_flat(v.pos)) < reach and absf(path[-1].y - v.pos.y) < 1.0
 	for h in folk_data.homes.values():
 		h.spots = h.spots.filter(there)
+		var beds: Array = h.beds.filter(func(v): return there.call(v, 1.8))
+		if not beds.is_empty(): h.beds = beds
 
 
 # ------------------------------------------------------------------ while one walks about
@@ -791,12 +800,19 @@ func room_at(p: Vector3) -> Dictionary:
 	if n < 0: return {}
 	var b: Dictionary = plan.buildings[n]
 	var l: Vector3 = b.inv * p
-	var i: Array = b.meta.inner
-	if l.x < i[0] or l.x > i[2] or -l.z < i[1] - 0.15 or -l.z > i[3] or l.y < -0.5 or l.y > float(b.meta.height) + 0.5: return {}
 	var lv := 0
 	for k in (b.meta.levels as Array).size():
 		if l.y > float(b.meta.levels[k]) - 0.9: lv = k
+	var i: Array = b.meta.inners[lv] if b.meta.has("inners") else b.meta.inner
+	if l.x < i[0] or l.x > i[2] or -l.z < i[1] - 0.15 or -l.z > i[3] or l.y < -0.5 or l.y > float(b.meta.height) + 0.5: return {}
 	return {"b": b, "level": lv}
+
+
+## Under a palace's loggia or in the gallery over it: open to the square, so seen from there.
+func in_loggia(b: Dictionary, p: Vector3) -> bool:
+	if not b.meta.has("porch"): return false
+	var l: Vector3 = b.inv * p
+	return l.x > float(b.meta.hall_x) and l.z > float(b.front) - float(b.meta.porch) and l.y < 8.0
 
 
 var _in := -1
@@ -855,6 +871,10 @@ func _furnish(b: Dictionary) -> void:
 		o.omni_range = 16.0 if b.meta.type in ["church", "warehouse"] else 8.5
 		o.omni_attenuation = 0.7
 		o.position = Vector3(0, float(b.meta.levels[k]) + (5.0 if b.meta.type == "church" else 2.4), 0)
+		if b.meta.has("inners"):
+			var i: Array = b.meta.inners[k]
+			o.omni_range = 19.0
+			o.position = Vector3((float(i[0]) + float(i[2])) * 0.5, float(b.meta.levels[k]) + 3.7, -(float(i[1]) + float(i[3])) * 0.5)
 		o.visible = false
 		fl.add_child(o)
 		lights.append(o)
@@ -891,7 +911,7 @@ func at_door(p: Vector3, reach := 1.9) -> void:
 		n = plan.building_at(q + d)
 	if n < 0: return
 	var b: Dictionary = plan.buildings[n]
-	if (b.step as Vector2).distance_to(q) < reach + float(b.meta.door[1]) * 0.5 and absf(p.y - b.y) < 1.6: b.want = 1.2
+	if (b.sill as Vector2).distance_to(q) < reach + float(b.meta.door[1]) * 0.5 and absf(p.y - b.y) < 1.6: b.want = 1.2
 
 
 func doors(delta: float, p: Vector3, indoors_light: float) -> void:

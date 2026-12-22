@@ -103,7 +103,9 @@ func _add_building(name: String, x: Transform3D, tint: Color) -> void:
 	var mid := r.get_center() * s
 	var front: float = (4.85 if m.has("round") else float(m.size[1]) * 0.5) * s.y
 	buildings.append({"key": "", "type": name, "meta": m, "xf": x, "y": 0.0, "tint": tint, "c": c + ax * mid.x + az * mid.y, "ax": ax, "az": az,
-		"he": r.size * 0.5 * s, "role": "", "trade": "", "front": front, "step": c + az * front, "off": -mid.x, "n": buildings.size()})
+		"he": r.size * 0.5 * s, "role": "", "trade": "", "front": front, "step": c + az * front, "off": -mid.x, "n": buildings.size(),
+		# (where the door itself is: a palace's stands back behind its loggia)
+		"sill": c + az * (front - float(m.get("porch", 0.0)) * s.y)})
 
 
 func _inward(c: Vector2) -> Vector2:
@@ -331,6 +333,7 @@ func shape_ground() -> void:
 	for b in buildings:
 		var door: Vector2 = b.step + b.az * 1.0
 		b.y = clampf(height(door), height(b.c) - 1.1, height(b.c) + 1.1)
+		if b.meta.type == "palace": b.y = (b.xf as Transform3D).origin.y          # (the ground is brought to it)
 		if b.y < DECK and absf(b.y - DECK) < 0.6: b.y = maxf(b.y, DECK - 0.05)
 		# (no floor just at a boundary of the navigation mesh's 0.2 m layers, where rounding would break it into pieces)
 		for tries in 6:
@@ -350,19 +353,22 @@ func shape_ground() -> void:
 	lid.fill(INF)
 	const B := 4.0
 	for b in buildings:
-		_each_near(b, B + 1.5, func(k: int, lx: float, lz: float) -> void:
+		var grand: bool = b.meta.type == "palace"
+		var wide := 8.0 if grand else B
+		_each_near(b, wide + 1.5, func(k: int, lx: float, lz: float) -> void:
 			var dx := maxf(0.0, absf(lx) - b.he.x)
 			var dz := maxf(0.0, absf(lz) - b.he.y)
 			# (the ground before the door is level for a pace or two)
 			if lz > 0.0 and absf(lx - b.off) < 1.9: dz = maxf(0.0, dz - 1.7)
 			var d := sqrt(dx * dx + dz * dz)
 			if d < 1.5: lid[k] = minf(lid[k], b.y)
-			if d >= B: return
-			var w := 1.0 - smoothstep(0.0, B, d)
+			if d >= wide: return
+			var hold := smoothstep(quay_w, quay_w + 3.5, qu[k]) if grand and d > 0.0 and not qu.is_empty() else 1.0      # (never up through the quay)
+			var w := (1.0 - smoothstep(0.0, wide, d)) * hold
 			w = w * w + 0.0001
 			sum_w[k] += w
 			sum_h[k] += w * b.y
-			top_w[k] = maxf(top_w[k], 1.0 - smoothstep(0.6, B, d)))
+			top_w[k] = maxf(top_w[k], (1.0 - smoothstep(0.6, wide, d)) * hold))
 	for k in nx * nz:
 		if sum_w[k] > 0.0: h[k] = lerpf(base[k], sum_h[k] / sum_w[k], top_w[k])
 		if h[k] > lid[k]: h[k] = lid[k]
@@ -548,7 +554,9 @@ func assign(rng: RandomNumberGenerator) -> void:
 		var s: Dictionary = sheds[sheds.size() / 2]
 		s.role = "Shipyard"
 		s.key = "Shipyard"
-	give.call("Palace", ["House_D"], plaza)
+	for b in buildings:
+		if b.meta.type == "palace": b.role = "Palace"; b.key = "Palace"
+	if not buildings.any(func(b): return b.role == "Palace"): give.call("Palace", ["House_D"], plaza)
 	give.call("Guild", ["House_D", "House_Flat_B"], market)
 	give.call("Tavern", LARGE_HOUSES, quay_mid + side * 55.0)
 	give.call("Inn", ["House_D", "House_A", "House_C"], quay_mid + side * 85.0)

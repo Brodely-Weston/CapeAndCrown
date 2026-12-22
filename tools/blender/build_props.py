@@ -121,6 +121,7 @@ def make_materials():
         'Field': material('Field', img=flat_noise_tex('field', 256, (0.45, 0.62, 0.28), 0.3, 14, 46)),
         'Salt': material('Salt', (0.97, 0.97, 0.95), rough=0.4),
         'Brine': material('Brine', (0.62, 0.74, 0.78), rough=0.15),
+        'Gilt': material('Gilt', (0.80, 0.58, 0.18), rough=0.4),
         'PaintRed': material('PaintRed', (0.62, 0.14, 0.10)),
         'Slate': material('Slate', img=sl, normal=sln, normal_strength=0.7),
         'RoofTileDark': material('RoofTileDark', img=rd, normal=rdn, normal_strength=0.8),
@@ -1138,6 +1139,12 @@ def terrace(M):
     return p.build('Terrace')
 
 
+def palace_ribeira(M):
+    """The Paço da Ribeira of Lisbon (Stage 1.79): see palace.py."""
+    import palace
+    p = Prop(M, NAMES_BLD + ['PaintRed', 'Salt', 'Gilt']); palace.outside(p, p, p, p, roof)
+    return p.build('Palace')
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     terrain_textures()
@@ -1153,6 +1160,7 @@ def main():
     house(M, 'House_Tall', 5, 7, 4, 'gable', 'ShutterGreen', balcony=True, chimney=False)
     chapel(M); castle_keep(M); square_tower(M); beach_boat(M); salt_pans(M); terrace(M)
     church(M); minaret(M); round_tower(M); wall_segment(M); warehouse(M); windmill(M); quay(M); pier(M); cargo(M)
+    palace_ribeira(M)
     north_buildings(M)
     asia_buildings(M)
     russia_buildings(M)

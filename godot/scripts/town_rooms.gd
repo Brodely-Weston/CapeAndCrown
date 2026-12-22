@@ -39,6 +39,7 @@ static func furnish(b: Dictionary, seed_: int) -> Dictionary:
 		"church": r._church()
 		"warehouse": r._shed(b.role)
 		"tower": r._guard()
+		"palace": r._palace()
 		_: r._house(b)
 	return r.out
 
@@ -365,6 +366,96 @@ func _guard() -> void:
 	_some(["barrel", "stool", "crate", "gun"], 2)
 	wall_piece("lantern")
 	spots(1, "work")
+
+
+## One room of a larger building: from here on the pieces keep within x0..x1, z0..z1 (building frame) on that storey.
+func _room(level: int, x0: float, x1: float, z0: float, z1: float, doors: Array) -> void:
+	_taken.clear()
+	_wins.clear()
+	_y = m.levels[level]
+	_x0 = x0; _x1 = x1; _z0 = z0; _z1 = z1
+	for k in [level - 1, level]:
+		if k < 0 or k >= (m.stairs as Array).size(): continue
+		var s: Array = m.stairs[k]
+		_take(float(s[0]) - 1.3, float(s[2]) + 1.3, -float(s[3]), -float(s[1]) + 0.95)
+	for d: Rect2 in doors: _taken.append(d)
+
+
+func _titled(title: String) -> void:
+	out.work[-1]["title"] = title
+
+
+## The Paço da Ribeira (Stage 1.79). Its rooms are laid out by hand where it matters -- the throne, the map table, the
+## guards -- and filled round about by the seed. Below: the storehouses of Guinea and India, and the guardroom in the
+## tower's foot. Above: the great hall, the gallery over the square, the King's chamber. At the top: the map room.
+func _palace() -> void:
+	# the storehouses
+	_room(0, -4.9, 14.8, -6.0, 2.7, [Rect2(-1.5, 0.6, 3.0, 2.1), Rect2(-4.9, -2.5, 1.6, 2.0), Rect2(2.6, -1.6, 0.8, 0.8), Rect2(9.2, -1.6, 0.8, 0.8)])
+	_put("rug", 0, -0.6, 0.0); _take(-1.0, 1.0, -1.6, 0.6)
+	for t in 2:
+		_counter("counter_scales" if t == 0 else "counter_goods")
+		if not out.keeper.is_empty():
+			out.work.append(out.keeper.merged({"pose": "stand"}, true))
+			out.keeper = {}
+			_titled("Clerk of the Storehouses")
+	var d := wall_piece("desk")
+	if not d.is_empty():
+		_stand_by(d, pieces.desk)
+		_titled("Clerk of the Storehouses")
+	for n in ["spice_chests", "spice_chests", "bales", "shelf_books", "sacks", "spice_chests", "crates", "barrels", "bales", "casks", "sacks", "crates", "chest"]: wall_piece(n)
+	floor_piece("ledger_stand", 0.5)
+	for n in ["crate", "barrel", "basket_wool", "crate"]: _corner(n)
+	wall_piece("arms_royal", [2, 1])
+	spots(2)
+	_mark("work", -1.75, 3.65, Vector2(0, 1), "stand")            # two guards under the loggia, either side of the great door
+	_mark("work", 1.75, 3.65, Vector2(0, 1), "stand")
+	# the guardroom
+	_room(0, -14.8, -5.5, -6.0, 2.7, [Rect2(-7.1, -2.5, 1.6, 2.0)])
+	for n in ["bed_wool", "bed", "bed_wool", "bed"]: bed(n)
+	for n in ["arms", "arms", "chest", "bench_wall"]: wall_piece(n)
+	table_group("table", false)
+	for n in ["gun", "barrel", "crate"]: _some([n], 1)
+	wall_piece("crucifix"); wall_piece("lantern")
+	spots(1)
+	# the great hall: the throne under its canopy at the tower end, a carpet down the middle, benches and tapestries
+	_room(1, -4.9, 14.8, -6.0, 2.7, [Rect2(-4.9, 0.9, 1.7, 1.8), Rect2(0.7, 1.0, 2.0, 1.7), Rect2(9.2, 1.0, 2.0, 1.7)])
+	_put("throne", _x0 + 0.02, -1.6, PI / 2); _take(_x0, _x0 + 2.3, -3.3, 0.1)
+	_put("carpet_long", 2.2, -1.6, 0.0); _take(-2.6, 6.8, -2.6, -0.6)
+	for z in [-3.75, 0.5]: _put("candle_stand", -3.6, z, 0.0); _take(-4.0, -3.2, z - 0.4, z + 0.4)
+	_put("chandelier", 0.8, -1.6, 0.0, 3.5); _put("chandelier", 7.6, -1.6, 0.0, 3.5)
+	_mark("keeper", -1.7, 0.35, Vector2(1, 0), "keeper")
+	_mark("work", -2.4, -4.3, Vector2(1, 0), "stand")
+	_mark("work", 3.2, 0.6, Vector2(-0.4, -1), "stand"); _titled("Gentleman of the Court")
+	_mark("work", 4.4, 0.3, Vector2(-1, 0.2), "stand"); _titled("Gentleman of the Court")
+	_take(2.6, 5.0, -0.3, 1.2)
+	for x in [-2.4, 1.75]: _put("tapestry", x, _z0 + 0.02, 0.0)            # (between the windows)
+	for x in [3.8, 8.0]: _put("tapestry", x, _z1 - 0.02, PI)
+	_put("tapestry", _x1 - 0.02, 0.9, -PI / 2)
+	for n in ["bench_wall", "bench_wall", "bench_wall", "bench_wall", "chest", "cupboard", "chair", "chair"]: wall_piece(n)
+	spots(2)
+	# the gallery
+	_room(1, -4.9, 14.5, 3.3, 5.9, [Rect2(0.7, 3.3, 2.0, 1.4), Rect2(9.2, 3.3, 2.0, 1.4)])
+	for n in ["bench_wall", "bench_wall", "bench_wall"]: wall_piece(n, [2])
+	for x in [-4.5, 14.1]: _put("plant", x, 5.5, 0.0)
+	_mark("spots", 6.0, 5.2, Vector2(0, 1)); _mark("spots", -1.4, 5.2, Vector2(0, 1))
+	# the King's chamber: ready, and not yet slept in
+	_room(1, -14.8, -5.5, -6.0, 6.0, [Rect2(-7.1, 0.8, 1.6, 2.0)])
+	_put("bed_double", -11.6, _z1 - 0.02, PI); _take(-12.5, -10.7, _z1 - 2.9, _z1)
+	wall_piece("hearth", [3], 60)
+	_put("rug", -10.2, 1.2, 0.0)
+	for n in ["desk", "cupboard", "chest", "chest", "washstand", "chair", "table_side", "shelf_books", "chair"]: wall_piece(n)
+	wall_piece("tapestry", [0, 1]); wall_piece("saint"); wall_piece("crucifix")
+	spots(1)
+	# the map room
+	_room(2, -14.8, -5.6, -6.0, 6.0, [])
+	_put("map_table", -10.2, 1.4, 0.0); _take(-12.0, -8.4, 0.2, 2.6)
+	_put("chandelier", -10.2, 1.4, 0.0, 3.4)
+	_mark("work", -10.2, 2.65, Vector2(0, -1), "stand"); _titled("Royal Cosmographer")
+	_take(-10.8, -9.6, 2.3, 3.2)
+	floor_piece("globe", 0.4)
+	for n in ["shelf_books", "shelf_books", "desk", "chest", "shelf_books", "chair", "bench_wall", "shelf_chandler"]: wall_piece(n)
+	_corner("globe"); wall_piece("arms_royal", [1])
+	spots(1)
 
 
 func _church() -> void:

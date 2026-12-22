@@ -99,7 +99,7 @@ func _assign() -> void:
 		var pl: Dictionary = places[nm]
 		if not String(nm).contains("_Work_"): continue
 		match pl.key:
-			"Palace": jobs.append({"role": "post", "key": "Palace", "place": nm, "title": "Palace Guard", "sex": "M"})
+			"Palace": jobs.append({"role": "post", "key": "Palace", "place": nm, "title": pl.get("title", "Palace Guard"), "sex": "N" if pl.get("title", "") in ["Gentleman of the Court", "Royal Cosmographer"] else "M"})
 			"Shipyard": jobs.append({"role": "post", "key": "Shipyard", "place": nm, "title": "Shipwright", "sex": "M"})
 			"Guild": jobs.append({"role": "post", "key": "Guild", "place": nm, "title": "Clerk of the Casa", "sex": "M"})
 			"Guard": jobs.append({"role": "post", "key": "Guard", "place": nm, "title": "Watchman", "sex": "M"})
@@ -341,7 +341,7 @@ func _see(p: Dictionary, player_pos: Vector3, room: int, level: int) -> void:
 			var lv: Array = b.meta.levels
 			seen = level + 1 >= lv.size() or at.y < b.y + float(lv[level + 1]) - 0.4
 		else:
-			seen = d < 22.0 and b.open > 0.02 or not p.arrived and (b.step as Vector2).distance_to(Vector2(at.x, at.z)) < 2.2
+			seen = walk.in_loggia(b, at) or d < 22.0 and b.open > 0.02 or not p.arrived and (b.sill as Vector2).distance_to(Vector2(at.x, at.z)) < 2.2
 	if seen != p.seen:
 		p.seen = seen
 		node.visible = seen
@@ -544,6 +544,9 @@ func line(p: Dictionary, minutes: float) -> String:
 			match p.role:
 				"post":
 					match p.title:
+						"Gentleman of the Court": return "The King still sleeps up at the Alcáçova, but the business is done here now. Nearer the ships, and nearer the pepper."
+						"Clerk of the Storehouses": return "Guinea on this side, India on that. Every sack is weighed twice, Captain, and written down three times."
+						"Royal Cosmographer": return "Look all you like, but copy nothing. A man was hanged for less than this chart, or so they tell us."
 						"Palace Guard": return "Move along, Captain. Only those summoned may approach His Majesty."
 						"Shipwright": return "Oak from the Alentejo, pine from Leiria. She'll be a fine nau when she's done."
 						"Watchman": return "All quiet on the walls, Captain. The gates shut at nightfall."

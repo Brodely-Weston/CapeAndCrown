@@ -14,7 +14,9 @@ const NAMES := ["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "Hou
 	"House_Russia_A", "House_Russia_B", "Church_Wooden",
 	"House_Fale_A", "House_Fale_B", "House_Hale_A", "House_Hale_B", "Marae",
 	"House_Plank_A", "House_Plank_B", "Totem_Pole", "House_Dome_A", "House_Dome_B", "Pyramid_Step", "Batey",
-	"Longhouse", "Longhouse_Bark", "House_Cone_A", "House_Cone_B"]
+	"Longhouse", "Longhouse_Bark", "House_Cone_A", "House_Cone_B",
+	# Lisbon's Paço da Ribeira (Stage 1.79)
+	"Palace"]
 
 static var _meshes := {}
 static var _offsets := {}

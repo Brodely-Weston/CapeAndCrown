@@ -706,6 +706,7 @@ func _build_port(p: Dictionary, full := true) -> void:
 		var tc := shore - out * (float(qspec[2]) + 30.0) + side * 45.0      # the Terreiro by the palace
 		_g["terreiro"] = [tc, 30.0]
 		_occ.add(tc, Vector2(1, 0), Vector2(26.0, 26.0))
+		_palace_site(tc, out, side)
 	if not hb.is_empty():
 		_harbour_works(p, hb, shore, out, side, pier_end, quay_pts, rng, place, style)
 	if not full:
@@ -1277,6 +1278,7 @@ func _lane_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, radi
 		_add_house(groups, tints, style, rng, c, rot, name, sc)
 		placed.append([c, rot, name, sc])
 		extra -= 1
+	if _g.has("palace"): _clear_palace(groups, tints, placed)
 	for name in groups:
 		_put(Props.multimesh(name, groups[name], tints[name]))
 	if OS.get_cmdline_user_args().has("--townlog"): print("LANES %s lanes=%d houses=%d %s" % [p.id, lanes.size(), placed.size(), _dbg])
@@ -1581,6 +1583,40 @@ func _claim(c: Vector2, ax: Vector2, he: Vector2) -> bool:
 		return false
 	_occ.add(c, ax, he)
 	return true
+
+
+## Stage 1.79: the Paço da Ribeira, on the west side of the Terreiro: its loggia faces the square and its tower the river.
+func _palace_site(square: Vector2, out: Vector2, side: Vector2) -> void:
+	var c := square + side * 20.5 + out * 11.0
+	var rot := atan2(-side.x, -side.y)
+	# it stands level: its floor a little under the highest ground beneath it, its footing bare toward the water
+	var b := _box("Palace", c, rot, 1.0, 0.0)
+	var ay := Vector2(-(b[1] as Vector2).y, (b[1] as Vector2).x)
+	var top := -INF
+	for i in [-1.0, 0.0, 1.0]:
+		for j in [-1.0, 0.0, 1.0]:
+			var q: Vector2 = b[0] + (b[1] as Vector2) * (b[2] as Vector2).x * i + ay * (b[2] as Vector2).y * j
+			top = maxf(top, World.height_at(q.x, q.y))
+	var y := lerpf(World.height_at(c.x, c.y), top, 0.5)
+	_g["palace"] = _box("Palace", c, rot, 1.0, 1.2)
+	_put(Props.multimesh("Palace", [Transform3D(Basis().rotated(Vector3.UP, rot), Vector3(c.x, y, c.y))]))
+
+
+## Houses laid out where the palace stands give way to it (taken away afterwards, so the rest of the town stays as it was).
+func _clear_palace(groups: Dictionary, tints: Dictionary, placed: Array) -> void:
+	var site := Occ.new()
+	site.add(_g.palace[0], _g.palace[1], _g.palace[2])
+	for i in range(placed.size() - 1, -1, -1):
+		var h: Array = placed[i]
+		var b := _box(h[2], h[0], h[1], h[3], 0.0)
+		if not site.hits(b[0], b[1], b[2]): continue
+		placed.remove_at(i)
+		for k in range((groups[h[2]] as Array).size() - 1, -1, -1):
+			var o: Vector3 = (groups[h[2]][k] as Transform3D).origin
+			if Vector2(o.x, o.z).distance_to(h[0]) < 0.01:
+				groups[h[2]].remove_at(k)
+				tints[h[2]].remove_at(k)
+	_occ.add(_g.palace[0], _g.palace[1], _g.palace[2])
 
 
 ## The square in front of a church (kept clear of houses).

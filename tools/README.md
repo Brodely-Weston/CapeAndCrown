@@ -56,6 +56,10 @@ outside changes in `build_props.py`, change it here too. A new piece of furnitur
 the lists in `town_rooms.gd`. Don't end a name in `_wheel`, `_col` or `_vehicle`: Godot's importer gives those a meaning.
 - **Windows:** double-click `blender/build_walkable.bat`
 
+## `blender/palace.py` — the Paço da Ribeira's outside (Stage 1.79)
+Not run by itself: `build_props.py` makes the open world's `Palace` prop from it and `build_walkable.py` the one you walk
+into, so a change to its walls needs both run again.
+
 ## `blender/build_lisbon.py` — the old hand-made Ribeira of Lisbon (not used by the game since Stage 1.78)
 Kept because `build_walkable.py` borrows its furniture functions.
 Exports `godot/assets/towns/lisbon.glb` at life scale (1 unit = 1 m, street level 1.2 m above the river).

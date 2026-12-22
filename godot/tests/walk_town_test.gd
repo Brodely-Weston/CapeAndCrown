@@ -54,6 +54,18 @@ func _run() -> void:
 	ok("the buildings stand where the open world has them", sea == here and here.size() > 80, "%d here, %d at sea" % [here.size(), sea.size()])
 	T.queue_free()
 
+	# ---- the King's palace (Stage 1.79): one, by the Terreiro, its chamberlain in the great hall
+	var pal: Array = plan.buildings.filter(func(b): return b.type == "Palace")
+	ok("the palace stands by the square, in use", pal.size() == 1 and pal[0].role == "Palace" and pal[0].c.distance_to(plan.loc(plan.g.terreiro[0])) < 30.0)
+	if pal.size() == 1:
+		var kp: Vector3 = s.town.folk_data.keepers.Palace.pos
+		var r: Dictionary = s.town.room_at(kp)
+		ok("its chamberlain receives upstairs", not r.is_empty() and r.b.key == "Palace" and r.level == 1, str(kp))
+		var under: Vector3 = pal[0].at * Vector3(0, 0.2, 5.0)
+		ok("its loggia is out of doors, its hall is not", s.town.room_at(under).is_empty() and s.town.in_loggia(pal[0], under) and not s.town.room_at(pal[0].at * Vector3(0, 0.2, 0)).is_empty())
+		for b in plan.buildings:
+			if b != pal[0] and b.c.distance_to(pal[0].c) < 14.0: ok("nothing stands in the palace", false, b.key)
+
 	# ---- every room and place is reached
 	way = load("res://scripts/town_walk.gd").way
 	var map: RID = s.get_world_3d().navigation_map

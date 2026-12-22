@@ -9,7 +9,7 @@ const PROXY_DIST := 1000.0      # buildings drawn in full nearer than this, as b
 const DETAIL_DIST := 600.0      # small things not drawn beyond this
 const FADE := 80.0
 const BUILDINGS := ["House", "Cottage", "Church", "Chapel", "Minaret", "Tower", "Wall", "Warehouse", "Castle", "Pagoda",
-	"Marae", "Pyramid", "Windmill", "Longhouse"]
+	"Marae", "Pyramid", "Windmill", "Longhouse", "Palace"]
 const DETAILS := ["Cargo", "Boat_Beach", "Windmill_Sails", "Totem_Pole"]
 const ROOFS := ["RoofTile", "RoofTileGreen", "RoofTileDark", "Thatch", "Slate", "RoofGrey", "Shingle", "Turf"]
 ## surfaces left out of the blocks: the small dark bits (doors, shutters, ironwork, trim, windows)
@@ -162,6 +162,8 @@ static func _parts_of(name: String) -> Array:
 				pt[0] = bb
 			kept.append(pt)
 		out = kept
+	if name == "Palace":                    # its tower stands above the eaves of the rest
+		out.append([AABB(Vector3(-15.5, 0, -6.7), Vector3(10.6, 15.2, 13.4)), Color(0.80, 0.78, 0.72).srgb_to_linear(), false, false, "Stone"])
 	_parts[name] = out
 	return out
 

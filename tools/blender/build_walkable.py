@@ -317,6 +317,53 @@ def round_tower(name='Tower'):
     META['buildings'][name] = {'size': [9.9, 9.9], 'inner': [-2.7, -2.9, 2.7, 2.7], 'levels': [F0], 'height': zc, 'door': [0.0, dw, dh], 'stairs': [], 'type': 'tower', 'round': 3.9, 'doors': [{'x': -dw / 2, 'w': dw, 'h': dh, 'dir': 1}]}
 
 
+def palace(name='Palace'):
+    """The Paço da Ribeira (outside: palace.py): a loggia, the storehouses of Guinea and India behind it; above, a gallery, the great hall and
+    the King's chamber; the map room at the top of the tower."""
+    import palace as R
+    o0, o1, o2, top = obj(), obj(), obj(), obj(); R.outside(o0, o1, o2, top, P['roof'])
+    lo, hi, y1 = R.X0 + R.TH, R.X1 - R.TH, R.YB - R.TH; yw = R.YW + 0.4
+    flights = [[5.6, y1 - 1.35, 12.1, y1, 1], [-13.5, y1 - 1.35, -7.3, y1, 1]]
+    lev = [R.F0, R.Z1, R.Z2]
+    def floor(o, k, x0, x1, ya, yb, mat):
+        a, c, b, e, _ = flights[k - 1]; z = lev[k]
+        for (p, q, r, s) in ((x0, x1, ya, c), (x0, x1, e, yb), (x0, a, c, e), (b, x1, c, e)):
+            if q - p > 0.02 and s - r > 0.02: o.mb.box(((p + q) / 2, (r + s) / 2, z - 0.13), (q - p, s - r, 0.26), o.m(mat), uv_scale=3.0)
+        ln = b - a; o.mb.box(((a + b) / 2, c, z + 0.95), (ln, 0.1, 0.09), o.m('Wood')); o.mb.box((a, (c + e) / 2, z + 0.95), (0.1, e - c, 0.09), o.m('Wood'))
+        for q in range(int(ln / 0.3) + 1): o.mb.cyl((a + q * 0.3, c, z), (a + q * 0.3, c, z + 0.93), 0.035, 0.035, o.m('Wood'), 6)
+        for q in range(int((e - c) / 0.3) + 1): o.mb.cyl((a, c + q * 0.3, z), (a, c + q * 0.3, z + 0.93), 0.035, 0.035, o.m('Wood'), 6)
+    # ground storey
+    R.wall(o0, 'Plaster', R.X0 + R.TH, R.XT, 0.4, 0, R.Z1, 'x', R.YW, 1); R.wall(o0, 'Plaster', yw, y1, 0.4, 0, R.Z1, 'y', R.XT, -1, [(1.5, 1.4, 0, 2.6)])
+    for x in (-0.2, 4.4, 9.8): o1.mb.box((x, (yw + flights[0][1]) / 2, R.Z1 - 0.44), (0.3, flights[0][1] - yw, 0.36), o1.m('Wood'), uv_scale=1.5)      # (clear of the stairs)
+    for x in (3.0, 9.6): L['column'](o0, x, 1.2, R.Z1 - 0.62, 0.26, 'Stone', 0.0)
+    stairs(o0, name, 0, flights[0][0], flights[0][2], 1, flights[0][1], flights[0][3], lev[0], lev[1])
+    for x in (-12.6 + k * 4.1 for k in range(7)): inner_window(o0, x, R.YB, 2.7, (0, 1), 1.2, 1.4, R.TH) if not (5.0 < x < 12.6 or -5.6 < x < -4.6) else None
+    inner_window(o0, R.X1, 1.6, 2.5, (1, 0), 1.2, 1.4, R.TH)
+    for x in (4.9, 8.5, 12.1, -3.2): inner_window(o0, x, R.YW, 2.3, (0, -1), 1.2, 1.4, 0.4)
+    inner_window(o0, R.X0, 3.4, 2.8, (-1, 0), 1.0, 1.4, R.TH)
+    # first storey: tiles in the hall and gallery, boards in the King's chamber
+    floor(o1, 1, R.XT, R.X1 - 0.1, R.YF + 0.1, R.YB - 0.1, 'TileFloor')
+    o1.mb.box(((R.X0 + R.XT) / 2, 0, lev[1] - 0.13), (R.XT - R.X0 - 0.1, R.YB - R.YF - 0.2, 0.26), o1.m('Floorboards'), uv_scale=3.0)
+    R.wall(o1, 'Plaster', yw, y1, 0.4, R.Z1, R.Z2, 'y', R.XT, -1, [(-1.8, 1.2, R.Z1, R.Z1 + 2.5)])
+    stairs(o1, name, 1, flights[1][0], flights[1][2], 1, flights[1][1], flights[1][3], lev[1], lev[2])
+    for x in (-12.6 + k * 4.1 for k in range(7)): inner_window(o1, x, R.YB, R.Z1 + 2.4, (0, 1), 1.5, 2.1, R.TH) if not (-13.6 < x < -6.0 or -5.6 < x < -4.6) else None
+    inner_window(o1, R.X1, 1.6, R.Z1 + 2.4, (1, 0), 1.5, 2.1, R.TH)
+    for x in (-3.0, 5.9, 13.4): inner_window(o1, x, R.YW, R.Z1 + 2.2, (0, -1), 1.4, 2.0, 0.4)
+    for y in (-3.7, 3.7): inner_window(o1, R.X0, y, R.Z1 + 2.4, (-1, 0), 1.5, 2.1, R.TH)
+    inner_window(o1, -10.2, R.YF, R.Z1 + 2.4, (0, -1), 1.7, 2.3, R.TH)
+    # the tower's top room
+    floor(o2, 2, R.X0 + 0.1, R.XT - 0.1, R.YF + 0.1, R.YB - 0.1, 'Floorboards')
+    for x in (-13.4, -7.0): inner_window(o2, x, R.YF, R.Z2 + 2.3, (0, -1), 1.3, 2.0, R.TH)
+    for y in (-3.7, 0, 3.7): inner_window(o2, R.X0, y, R.Z2 + 2.3, (-1, 0), 1.4, 2.0, R.TH)
+    inner_window(o2, -7.8, R.YB, R.Z2 + 2.3, (0, 1), 1.3, 2.0, R.TH)
+    for k, o in enumerate((o0, o1, o2)): o.build('%s_L%d' % (name, k))
+    top.build(name + '_Roof')
+    dx, dw, dh = R.DOOR; leaf(name, dw / 2, dh - R.F0, 'Wood')
+    META['buildings'][name] = {'size': [R.X1 - R.X0, R.YB - R.YF], 'inner': [lo, yw, hi, y1], 'levels': lev, 'height': R.Z3, 'door': [dx, dw, dh], 'stairs': flights, 'type': 'palace', 'porch': R.YW - R.YF,
+                              'inners': [[lo, yw, hi, y1], [lo, R.YF + 0.4, hi, y1], [lo, R.YF + R.TH, R.XT - R.TH, y1]], 'hall_x': R.XT,
+                              'doors': [{'x': -dw / 2, 'w': dw / 2, 'h': dh, 'dir': 1}, {'x': dw / 2, 'w': dw / 2, 'h': dh, 'dir': -1}]}
+
+
 # ============================================================================ furniture
 def item(name, kind, w, d, h, draw, col=True):
     """kind: wall (back at y = 0) | free (centred) | rug | hang (on a wall, origin on the wall at floor level) | lamp"""
@@ -506,6 +553,28 @@ def furniture():
     item('pulpit', 'free', 1.4, 1.4, 2.6, lambda o: (cyl(o, (0, 0, 0), (0, 0, 1.2), 0.25, 0.2, 'Stone', 10), lathe(o, (0, 0, 1.2), [(0.2, 0), (0.62, 0.25), (0.65, 1.2), (0.58, 1.2), (0.55, 0.3), (0.01, 0.28)], 'Wood', 8)))
     item('candle_stand', 'free', 0.6, 0.6, 1.6, lambda o: (cyl(o, (0, 0, 0), (0, 0, 0.05), 0.22, 0.2, 'Iron', 10), cyl(o, (0, 0, 0.05), (0, 0, 1.3), 0.025, 0.025, 'Iron', 6), cyl(o, (0, 0, 1.3), (0, 0, 1.33), 0.28, 0.28, 'Iron', 12), [candle(o, 0.18 * math.cos(a), 0.18 * math.sin(a), 1.33) for a in (0, 1.57, 3.14, 4.71)]))
     item('chandelier', 'lamp', 1.5, 1.5, 0.3, lambda o: L['chandelier'](o, 0, 0, 0), False)
+    # the palace (Stage 1.79)
+    def throne(o):
+        box(o, (0, -1.1, 0.08), (3.2, 2.2, 0.16), 'Stone', uv=2); box(o, (0, -0.9, 0.24), (2.5, 1.7, 0.16), 'Red'); z = 0.32
+        box(o, (0, -0.75, z + 0.46), (0.8, 0.66, 0.1), 'Red'); box(o, (0, -0.42, z + 1.05), (0.8, 0.08, 1.2), 'Red'); box(o, (0, -0.37, z + 1.1), (0.96, 0.08, 1.5), 'Gold')
+        for s in (-1, 1):
+            box(o, (s * 0.46, -0.75, z + 0.35), (0.1, 0.72, 0.7), 'Gold'); box(o, (s * 0.46, -0.75, z + 0.74), (0.13, 0.8, 0.08), 'Gold'); blob(o, (s * 0.46, -1.13, z + 0.83), (0.08, 0.08, 0.08), 'Gold', 1, 0, 1); lathe(o, (s * 0.44, -0.38, z + 1.85), [(0.06, 0), (0.09, 0.08), (0.001, 0.34)], 'Gold', 8)
+        box(o, (0, -0.02, 2.2), (2.6, 0.04, 3.9), 'Red'); box(o, (0, -0.05, 2.75), (1.2, 0.02, 1.4), 'Linen'); box(o, (0, -0.065, 2.75), (0.96, 0.02, 1.12), 'Red'); box(o, (0, -0.08, 2.75), (0.64, 0.02, 0.78), 'Linen')
+        [box(o, (dx * 0.19, -0.095, 2.75 + dz * 0.24), (0.14, 0.02, 0.17), 'Blue') for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]
+        box(o, (0, -0.75, 4.1), (2.7, 1.5, 0.08), 'Red'); box(o, (0, -1.5, 3.95), (2.7, 0.04, 0.34), 'Gold'); [box(o, (s * 1.35, -0.75, 3.95), (0.04, 1.5, 0.34), 'Gold') for s in (-1, 1)]
+    item('throne', 'wall', 3.2, 2.2, 4.2, throne)
+    item('carpet_long', 'rug', 9.0, 1.7, 0.03, lambda o: (box(o, (0, 0, 0.015), (9.0, 1.7, 0.02), 'Red'), [box(o, (0, s * 0.76, 0.028), (9.0, 0.08, 0.006), 'Gold') for s in (-1, 1)]), False)
+    item('tapestry', 'hang', 2.2, 0.06, 3.9, lambda o: (box(o, (0, -0.03, 3.75), (2.35, 0.06, 0.06), 'Wood'), box(o, (0, -0.025, 2.3), (2.2, 0.02, 2.85), 'Blue'), box(o, (0, -0.037, 2.3), (1.95, 0.01, 2.55), 'Paint'), box(o, (0, -0.043, 1.55), (1.86, 0.01, 0.9), 'Leaves'), box(o, (0, -0.043, 2.75), (1.86, 0.01, 1.5), 'Linen'),
+        box(o, (0.1, -0.05, 1.95), (1.1, 0.01, 0.22), 'Leather'), [box(o, (x, -0.05, 2.45), (0.05, 0.01, 0.9), 'Leather') for x in (-0.25, 0.3)], box(o, (0.3, -0.055, 2.55), (0.55, 0.01, 0.5), 'Red'), box(o, (-0.25, -0.055, 2.5), (0.42, 0.01, 0.4), 'Red')), False)
+    def map_table(o):
+        L['table'](o, 0, 0, 2.6, 1.4, 0.8, 0, zb); box(o, (0, 0, 0.845), (2.3, 1.15, 0.01), 'Linen'); 
+        for (x, y, a, b_) in ((-0.62, 0.1, 0.3, 0.42), (-0.5, -0.28, 0.2, 0.3), (0.2, 0.2, 0.34, 0.3), (0.28, -0.2, 0.26, 0.4), (0.8, 0.18, 0.3, 0.26)): blob(o, (x, y, 0.85), (a * 0.6, b_ * 0.6, 0.006), 'Paint', int(x * 10) + 9, 0.35, 1)
+        [box(o, (k * 0.45 - 0.9, 0, 0.853), (0.008, 1.1, 0.003), 'Red') for k in range(5)]; o.mb.torus((0.95, -0.38, 0.95), 0.1, 0.015, o.m('Gold'), 14, 4, rot=(1.2, 0, 0)); cyl(o, (-1.0, 0.42, 0.85), (-1.0, 0.42, 0.98), 0.03, 0.03, 'Dark', 8); candle(o, 1.05, 0.45, 0.85); candle(o, -1.1, -0.45, 0.85)
+    item('map_table', 'free', 2.7, 1.5, 0.95, map_table)
+    def spice(o):
+        for k, (x, y, z, m) in enumerate(((-0.72, -0.42, 0, 'Dark'), (0, -0.42, 0, 'Red'), (0.72, -0.42, 0, 'Paint'), (-0.36, -0.38, 0.62, 'Bread'), (0.4, -0.38, 0.62, 'Dark'))):
+            box(o, (x, y, z + 0.29), (0.66, 0.6, 0.56), 'Wood', uv=1); blob(o, (x, y, z + 0.58), (0.27, 0.24, 0.1), m, k, 0.15); [box(o, (x + s * 0.32, y, z + 0.29), (0.03, 0.62, 0.58), 'Door') for s in (-1, 1)]
+    item('spice_chests', 'wall', 2.1, 0.8, 1.3, spice)
     # the shipyard's sheds and the storehouses
     def ribs(o):
         box(o, (0, 0, 0.3), (0.35, 8.4, 0.3), 'Wood', uv=1.5)
@@ -536,7 +605,7 @@ for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
 house('House_A', 8, 7, 2, 'hip'); house('House_B', 10, 7, 1, 'hip', 'ShutterBlue'); house('House_C', 6, 8, 3, 'gable', 'ShutterGreen', True); house('House_D', 11, 8, 2, 'gable', 'ShutterBlue', True)
 house('House_Flat_A', 8, 8, 1, 'flat', None, chimney=False); house('House_Flat_B', 9, 7, 2, 'flat', 'ShutterBlue', chimney=False)
 house('Cottage_A', 6, 5, 1, 'hip', 'ShutterBlue'); house('Cottage_B', 5, 6, 1, 'gable', 'ShutterGreen'); house('House_Tall', 5, 7, 4, 'gable', 'ShutterGreen', True, False)
-church(); warehouse(); square_tower(); round_tower()
+church(); warehouse(); square_tower(); round_tower(); palace()
 os.makedirs(os.path.join(ROOT, 'assets', 'towns'), exist_ok=True)
 export_glb(os.path.join(ROOT, 'assets', 'towns', 'walk_buildings.glb'))
 for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
