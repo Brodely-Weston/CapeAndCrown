@@ -50,7 +50,8 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"scene": scene_state.get("scene", "sea"), "state": scene_state,
 		"game": {"ship_type": Game.ship_type, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
 			"wreck": wreck, "port_id": Game.port_id, "minutes": Game.minutes, "day": Game.day,
-			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears},
+			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears,
+			"fittings": ShipFittings.of(-1), "components": Game.components},
 		"economy": Economy.save_state(),
 		"fleet": Fleet.save_state(),
 	}
@@ -84,6 +85,9 @@ static func load_slot(slot: int) -> bool:
 		var keep_gold := Game.gold
 		Economy.new_game()
 		Game.gold = keep_gold
+	Game.components = _ints(g.get("components", {}))
+	Game.fittings = g.get("fittings", {})
+	ShipFittings.of(-1)              # (put in order: see ShipFittings.shape)
 	Economy.load_state(d.get("economy", {}))
 	Fleet.load_state(d.get("fleet", []))
 	Game.play_time = float(d.get("play_time", 0.0))

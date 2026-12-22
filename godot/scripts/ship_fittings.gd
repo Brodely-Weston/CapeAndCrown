@@ -1,0 +1,163 @@
+class_name ShipFittings
+## Stage 1.73: a ship's components. Every ship type has a number of slots of each kind ("slots" in data/ships.json: armor,
+## sail, cannon -- from her weight, class and guns); a component (data/components.json) fits a slot of its own kind. What a
+## ship has fitted is a dictionary {kind: [component id, or "" for an empty slot, ...]}: Game.fittings for the flagship,
+## `fittings` in the ship's own dictionary for the rest of the fleet. Components owned but not fitted lie in the fleet's
+## stores (Game.components). They are fitted and taken out only in port. A lost ship takes hers with her.
+##
+## The components so far (Stage 1.74: figureheads and special equipment) are PLACEHOLDERS: they carry the numbers they
+## are meant to have ("effects"), which are shown, but nothing in the game reads them yet. A new game puts one of each in
+## the stores (stock_placeholders), as there is nowhere to buy them.
+## Ships are named as in the Fleet autoload: -1 is the flagship, 0.. the ships of Fleet.ships.
+
+const FILE := "res://data/components.json"
+
+static var _data := {}
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	return _data
+
+
+static func kinds() -> Array:
+	return data().kinds.keys()
+
+
+static func kind_info(kind: String) -> Dictionary:
+	return data().kinds[kind]
+
+
+static func component(id: String) -> Dictionary:
+	return data().components.get(id, {})
+
+
+## How many slots of a kind a ship type has.
+static func slots(type: String, kind: String) -> int:
+	return int(World.ships.get(type, {}).get("slots", {}).get(kind, 0))
+
+
+## "armor 1, sails 1, cannons 1", for menus.
+static func slots_text(type: String) -> String:
+	var out: Array = []
+	for k in kinds():
+		if slots(type, k) > 0: out.append("%s %d" % [String(kind_info(k).name).to_lower(), slots(type, k)])
+	return ", ".join(out) if not out.is_empty() else "none"
+
+
+## One effect in words: "+3% hull durability", or just "can raise wrecks" for something a component makes possible.
+static func effect_text(stat: String, amount: float) -> String:
+	var name: String = data().stats[stat].name
+	return name if data().stats[stat].get("ability", false) else "%+d%% %s" % [roundi(amount * 100.0), name]
+
+
+## What a component does, in words.
+static func effects_text(effects: Dictionary) -> String:
+	var out: Array = []
+	for s in effects: out.append(effect_text(s, float(effects[s])))
+	return ", ".join(out)
+
+
+## Everything ship i's components add up to: {stat: share of the ship's own, e.g. 0.03}. For the mechanics to read when
+## they are built; now only shown.
+static func total(i: int) -> Dictionary:
+	var out := {}
+	var f := of(i)
+	for k in f:
+		for id in f[k]:
+			var e: Dictionary = component(id).get("effects", {})
+			for s in e: out[s] = float(out.get(s, 0.0)) + float(e[s])
+	return out
+
+
+## TEMPORARY: one of every placeholder into the stores, to try the screen with (Game.new_game).
+static func stock_placeholders() -> void:
+	for id in data().components:
+		if component(id).get("placeholder", false): store(id)
+
+
+## A ship type's fittings put in order: a list of the right length for every kind. Anything that has no place there (a
+## save from before a ship's slots were changed) goes to the stores; ids that no longer exist are dropped.
+static func shape(type: String, f: Dictionary) -> Dictionary:
+	var out := {}
+	for k in kinds():
+		var a: Array = []
+		a.resize(slots(type, k))
+		a.fill("")
+		out[k] = a
+	for k in f:
+		var old: Array = f[k]
+		for i in old.size():
+			var id := String(old[i])
+			var c := component(id)
+			if c.is_empty(): continue
+			if c.kind == k and i < (out[k] as Array).size(): out[k][i] = id
+			else: store(id)
+	return out
+
+
+static func type_of(i: int) -> String:
+	return Game.ship_type if i < 0 else String(Fleet.ships[i].type)
+
+
+## What ship i has fitted.
+static func of(i: int) -> Dictionary:
+	if i >= 0:
+		return Fleet.ships[i].fittings
+	Game.fittings = shape(Game.ship_type, Game.fittings)
+	return Game.fittings
+
+
+## Into the stores (n < 0: out of them).
+static func store(id: String, n := 1) -> void:
+	var have := int(Game.components.get(id, 0)) + n
+	if have > 0: Game.components[id] = have
+	else: Game.components.erase(id)
+
+
+## Why ship i's components can't be changed now ("" if they can).
+static func why_not(i: int) -> String:
+	var pl: Node3D = Merchants.player
+	if pl != null and is_instance_valid(pl) and not pl.docked:
+		return "Components can be fitted and taken out only in port."
+	if i >= 0 and not Fleet.is_near(Fleet.ships[i]):
+		return "She isn't in this port."
+	return ""
+
+
+## Put a component from the stores into a slot; what was there goes back to the stores. False if it can't be done.
+static func fit(i: int, kind: String, slot: int, id: String) -> bool:
+	if why_not(i) != "" or component(id).get("kind", "") != kind or int(Game.components.get(id, 0)) < 1:
+		return false
+	var a: Array = of(i).get(kind, [])
+	if slot < 0 or slot >= a.size():
+		return false
+	store(id, -1)
+	if a[slot] != "": store(a[slot])
+	a[slot] = id
+	Fleet.changed.emit()
+	return true
+
+
+## Take a component out of a slot, back to the stores.
+static func unfit(i: int, kind: String, slot: int) -> bool:
+	if why_not(i) != "":
+		return false
+	var a: Array = of(i).get(kind, [])
+	if slot < 0 or slot >= a.size() or a[slot] == "":
+		return false
+	store(a[slot])
+	a[slot] = ""
+	Fleet.changed.emit()
+	return true
+
+
+## Everything out of ship i, into the stores (she is being given up at a yard).
+static func strip(i: int) -> void:
+	var f := of(i)
+	for k in f:
+		for n in (f[k] as Array).size():
+			if f[k][n] != "": store(f[k][n])
+			f[k][n] = ""
+	Fleet.changed.emit()

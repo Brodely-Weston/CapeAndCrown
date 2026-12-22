@@ -12,7 +12,7 @@ Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit**
 
 A new game starts ashore in Lisbon, on the middle pier beside your humble barca. Walk to the end of the pier and press **F** to board and put to sea (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
 
-At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
 
@@ -1015,6 +1015,58 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.74 — Figureheads and special equipment.** Two more kinds of slot: a **figurehead** on every ship, and one for
+    **special equipment** on the large ones, 150 tons or more (the tarida, kenminsen, lodya, marciliana, war galley, hulk,
+    bastarda, nau, great galley, shachuan, fuchuan, jong, galleon, carraque and great ship; `LARGE` in
+    `tools/data/build_ship_stats.py`). Thirteen **placeholder** components for them in `data/components.json`: five
+    figureheads (hull durability, reload, speed under sail, rowing, accuracy: +2 to 4%) and eight pieces of gear (a ram,
+    salvage tackle, iron shot, boarding nets, grapnels, a surgeon's chest, a hearth, ice sheathing). Their numbers show
+    on the Ship components screen and are added up there (`ShipFittings.total`), but **nothing in the game reads them
+    yet**: no mechanic, no model, and no raising of wrecks. As there is nowhere to buy them, a new game puts one of each
+    in the stores (`ShipFittings.stock_placeholders`, temporary). Armor, sails and cannons still have no components.
+  - **1.73 — Slots for ship components.** Every ship has slots for armor, sails and cannons, and a screen for them (**I**
+    at sea, or "Ship components" in port): choose a ship of the fleet, see her weight, class and slots, choose a slot, fit
+    what is in store or take out what is there. There are **no components yet**, and none would have an effect: this is
+    the framework. How many slots follows from weight, class and guns (`slots()` in `tools/data/build_ship_stats.py`,
+    which writes them to `ships.json`; `SLOTS_SET` there sets a ship's by hand), measured from the barca's one of each:
+    armor by weight from 20 t, one more for fighting ships, none for couriers; sails by weight, one more for couriers and
+    for explorers from 50 t, one less for galleys; cannons by the guns she carries, so none on a ship that carries none.
+    Components belong to the fleet's common stores until fitted, are changed only in port, stay with their ship when
+    command shifts, go back to the stores when a hull is exchanged at a yard, and are lost with a ship that sinks or is
+    taken (a wreck remembers hers, for salvage later). They are saved. Rules: `scripts/ship_fittings.gd`; screen:
+    `scripts/fittings_panel.gd`; kinds of slot and, later, the components: `data/components.json`. `fittings_test`.
+
+    | Armor | Sails | Cannons | Tons | Ships |
+    |---|---|---|---|---|
+    | 0 | 0 | 0 | 1 | Rowboat, Tubeboat |
+    | 0 | 1 | 0 | 2–18 | Bark Canoe, Birchbark Canoe, Tomol, Dalca, Wampo, Mishoon, Caique, Shnyaka, Igara, Acalli, Piragua, Tomoko, Twin Canoe, Itaomachip, Masawa, Tluu, Fembøring, Waka taua, Canoa, Dhoni, Ushkuy, Chem, Wa'a kaulua |
+    | 0 | 2 | 0 | 6–12 | Proa, Kobaya |
+    | 1 | 1 | 0 | 25–45 | Balsa raft, Knarr, Tongiaki, Lakatoi, Mtepe, Skuta, Koch |
+    | 0 | 2 | 1 | 12–20 | Fragata, Bergantim, Felucca |
+    | 1 | 1 | 1 | 25–40 | Birlinn, Barca, Pinasse, Balangay, Crayer |
+    | 2 | 1 | 0 | 40 | Sekibune |
+    | 1 | 1 | 2 | 40 | Balinger |
+    | 2 | 2 | 0 | 60–120 | Djerm, Joun-seon |
+    | 2 | 1 | 2 | 20–35 | Kora-kora, Karakoa, Parao, Ghe, Lancaran |
+    | 2 | 2 | 1 | 60–100 | Barinel, Herring Buss, Sambuk, Wangkang |
+    | 1 | 3 | 2 | 50 | Barque, Light Caravel |
+    | 2 | 2 | 2 | 90–120 | Nef, Cog |
+    | 3 | 1 | 2 | 60 | Fusta |
+    | 3 | 3 | 0 | 150 | Kenminsen |
+    | 2 | 3 | 2 | 90–110 | Caravela Redonda, Bark, Caramoussal |
+    | 3 | 1 | 3 | 70 | Galiot |
+    | 3 | 2 | 2 | 80–150 | Maengseon, Tarida |
+    | 3 | 3 | 1 | 150–250 | Lodya, Shachuan |
+    | 2 | 3 | 3 | 130 | Nave Latina |
+    | 3 | 2 | 3 | 250 | Great Galley |
+    | 3 | 3 | 2 | 160–220 | Marciliana, Hulk |
+    | 3 | 3 | 3 | 250 | Nau |
+    | 4 | 4 | 1 | 350 | Jong |
+    | 4 | 2 | 4 | 170–230 | War Galley, Bastarda |
+    | 5 | 4 | 2 | 300 | Fuchuan |
+    | 5 | 4 | 5 | 400 | Galleon |
+    | 6 | 4 | 6 | 500–600 | Carraque, Great Ship |
+
   - **1.72 — The music and the sounds of the world.** Each part of the world has its own tunes: 39 new ones for 33
     musical regions (`scripts/regions.gd` puts every nation in one), beside the four of Stage 1.28. All are original
     and synthesised (`tools/audio/build_world_music.py`), written in the manner of each tradition, for its instruments

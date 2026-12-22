@@ -33,6 +33,7 @@ var cine_focus = null           # Vector3 while the prologue's camera is away fr
 var prologue: CanvasLayer
 var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.gd)
 var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_panel.gd)
+var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
 
 
@@ -112,7 +113,11 @@ func _ready() -> void:
 	world_map = preload("res://scripts/ui/world_map.gd").new()
 	world_map.ship = ship
 	add_child(world_map)
+	fittings_panel = preload("res://scripts/fittings_panel.gd").new()
+	fittings_panel.ship = ship
+	add_child(fittings_panel)
 	port_screen.open_fleet.connect(func(): fleet_panel.open())
+	port_screen.open_fittings.connect(func(): fittings_panel.open())
 	_parse_debug_args()
 	if _debug.has("port"):
 		Game.port_id = String(_debug.port)        # e.g. --port=london --docked: start at another port
@@ -271,7 +276,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -294,7 +299,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("map") and not port_screen.visible and cine_focus == null:
 		fleet_panel.close()
+		fittings_panel.close()
 		world_map.open()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("pause") and fittings_panel.visible:
+		fittings_panel.close()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause"):
@@ -308,8 +318,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("first_person") and not port_screen.visible and cine_focus == null:
 		rig.set_first_person(not rig.first_person)
 	elif event.is_action_pressed("fleet") and cine_focus == null:
+		fittings_panel.close()
 		fleet_panel.toggle()
-	if port_screen.visible or fleet_panel.visible:
+	elif event.is_action_pressed("fittings") and cine_focus == null and not ship.wrecked and not boarding.active:
+		fleet_panel.close()
+		fittings_panel.toggle()
+	if port_screen.visible or fleet_panel.visible or fittings_panel.visible:
 		return
 	if boarding.active:
 		return                        # lashed alongside: the fight is in hand (see the boarding panel)
@@ -388,12 +402,14 @@ func _process(delta: float) -> void:
 		_prune_caches()
 	_wrap_player()
 	# Stage 1.65: the World Map gives way to a boarding, a wreck, or the port screen
+	if fittings_panel.visible and (boarding.active or ship.wrecked):
+		fittings_panel.close()
 	if world_map.visible and (boarding.active or ship.wrecked or port_screen.visible):
 		world_map.close()
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer"):
-		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
+		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
@@ -479,6 +495,8 @@ func _on_go_ashore() -> void:
 
 
 func _on_ship_selected(id: String) -> void:
+	if id != ship.type_id:
+		ShipFittings.strip(-1)       # the yard takes the old hull; what was fitted to her is ours still
 	ship.configure(id)
 	Game.ship_type = id
 	ship.dock_at_port(_current_port)
@@ -673,13 +691,14 @@ func _rescue() -> void:
 	_rescuing = true
 	var p := _nearest_settlement()
 	Game.wreck = {"type": ship.type_id, "pos": Vector2(ship.position.x, ship.position.z), "heading": ship.heading, "port": p.id,
-		"cargo": Game.cargo.duplicate()}      # her hold goes down with her (kept for salvage in a later stage)
+		"cargo": Game.cargo.duplicate(), "fittings": ShipFittings.of(-1)}      # her hold and her components go down with her (kept for salvage in a later stage)
 	hud.show_wreck(false)
 	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
 		_place_wreck()
 		Game.ship_hp = -1.0
 		Game.crew_mix = {"novice": 1}        # the one place in a rowboat: the captain at the oars
 		Game.ship_type = "rowboat"
+		Game.fittings = {}
 		ship.configure("rowboat")
 		Game.cargo = {}
 		Game.arrears = 0.0
@@ -706,6 +725,7 @@ func lose_ship(text: String) -> void:
 		Game.ship_hp = -1.0
 		Game.crew_mix = {"novice": 1}        # the one place in a rowboat: the captain at the oars
 		Game.ship_type = "rowboat"
+		Game.fittings = {}
 		ship.configure("rowboat")
 		Game.cargo = {}
 		Game.arrears = 0.0

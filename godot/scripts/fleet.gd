@@ -60,6 +60,7 @@ func add_ship(s: Dictionary, cargo := {}) -> void:
 	s.crew = CrewTypes.count(s.mix)
 	s.cargo = cargo.duplicate()
 	s.name = World.ships[s.type].name
+	s.fittings = ShipFittings.shape(s.type, s.get("fittings", {}))
 	ships.append(s)
 	var f := escort()
 	if not f.is_empty():
@@ -94,12 +95,12 @@ func roster() -> Array:
 	var out: Array = []
 	var pl: Node3D = Merchants.player
 	var st: Dictionary = World.ships.get(Game.ship_type, World.ships.barca)
-	out.append({"name": st.name, "type": Game.ship_type, "crew": Game.crew_mix, "cargo": Game.cargo, "cap": Economy.hold_capacity(),
+	out.append({"name": st.name, "type": Game.ship_type, "crew": Game.crew_mix, "cargo": Game.cargo, "fittings": ShipFittings.of(-1), "cap": Economy.hold_capacity(),
 		"crew_max": int(st.crew_max), "crew_sail": int(ceil(float(st.crew_max) * Ship.CREW_TO_SAIL)),
 		"hp": float(pl.hp) if pl else maxf(Game.ship_hp, 0.0), "max_hp": float(st.hull_hp), "near": true, "flagship": true})
 	for s in ships:
 		var t: Dictionary = World.ships[s.type]
-		out.append({"name": s.name, "type": s.type, "crew": s.mix, "cargo": s.cargo, "cap": capacity(s), "crew_max": int(t.crew_max),
+		out.append({"name": s.name, "type": s.type, "crew": s.mix, "cargo": s.cargo, "fittings": s.fittings, "cap": capacity(s), "crew_max": int(t.crew_max),
 			"crew_sail": int(ceil(float(t.crew_max) * Ship.CREW_TO_SAIL)), "hp": float(s.hp), "max_hp": float(s.max_hp),
 			"near": is_near(s), "flagship": false, "sinking": s.state == "sinking"})
 	return out
@@ -188,7 +189,7 @@ func take_command(i: int) -> bool:
 		return false
 	var old_type: String = Game.ship_type
 	var old := {"type": old_type, "hp": float(pl.hp), "max_hp": float(pl.max_hp), "mix": Game.crew_mix.duplicate(),
-		"cargo": Game.cargo.duplicate(), "pos": Vector2(pl.position.x, pl.position.z), "heading": float(pl.heading)}
+		"cargo": Game.cargo.duplicate(), "fittings": ShipFittings.of(-1), "pos": Vector2(pl.position.x, pl.position.z), "heading": float(pl.heading)}
 	var new_pos: Vector2 = s.pos
 	var new_heading: float = s.heading
 	# the new flagship
@@ -196,6 +197,7 @@ func take_command(i: int) -> bool:
 	Game.ship_hp = float(s.hp)
 	Game.crew_mix = (s.mix as Dictionary).duplicate()
 	Game.cargo = (s.cargo as Dictionary).duplicate()
+	Game.fittings = s.fittings
 	pl.configure(s.type)
 	pl.hp = float(s.hp)
 	Game.ship_hp = pl.hp
@@ -211,6 +213,7 @@ func take_command(i: int) -> bool:
 	o.pos = old.pos if not pl.docked else new_pos
 	o.heading = old.heading
 	o.mix = old.mix
+	o.fittings = old.fittings
 	remove_ship(s)
 	add_ship(o, old.cargo)
 	Merchants.forget_visual(int(s.uid))
@@ -319,7 +322,7 @@ func save_state() -> Array:
 	for s in ships:
 		if s.state == "sinking": continue
 		var p: Vector2 = s.pos
-		out.append({"type": s.type, "hp": float(s.hp), "mix": s.mix, "cargo": s.cargo, "pos": [p.x, p.y], "heading": float(s.heading)})
+		out.append({"type": s.type, "hp": float(s.hp), "mix": s.mix, "cargo": s.cargo, "fittings": s.fittings, "pos": [p.x, p.y], "heading": float(s.heading)})
 	return out
 
 
@@ -337,6 +340,7 @@ func load_state(arr: Array) -> void:
 		var dm: Dictionary = d.get("mix", {})
 		for k in dm: m[k] = int(dm[k])
 		s.mix = m
+		s.fittings = d.get("fittings", {})
 		var c := {}
 		var dc: Dictionary = d.get("cargo", {})
 		for k in dc: c[k] = float(dc[k])

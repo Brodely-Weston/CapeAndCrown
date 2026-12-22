@@ -11,6 +11,8 @@ var wreck: Dictionary = {}     # the player's foundered ship, left where she san
 var port_id := "lisbon"        # the port the player is in or last visited
 const START_CREW := 6
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
+var fittings: Dictionary = {}  # the flagship's components: slot kind -> [component id or "" per slot] (ShipFittings, Stage 1.73)
+var components: Dictionary = {}  # components owned and not fitted, in the fleet's stores: component id -> how many
 var gold := 150000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
 var cargo: Dictionary = {}     # the player's hold: good id -> units (food and water may be part-eaten)
 var arrears := 0.0             # wages owed and unpaid
@@ -53,6 +55,9 @@ func new_game() -> void:
 	ship_hp = -1.0
 	crew_mix = {"novice": START_CREW}         # ...and a handful of lads he grew up with
 	crew_taken = {}
+	fittings = {}
+	components = {}
+	ShipFittings.stock_placeholders()
 	wreck = {}
 	port_id = "lisbon"
 	arrival = "start"

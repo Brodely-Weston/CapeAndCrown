@@ -95,7 +95,8 @@ Godot puts them on each ship's `Flag`, `Ensign` and `Pennant*` meshes.
 
 ## `data/build_ship_stats.py` — ship classes and stats
 Writes `godot/data/ships.json` and `godot/data/ship_classes.json` from each hull's size and class
-(adventure, cargo, combat, courier). Edit the `HULLS` or `CLASSES` tables at the top and re-run.
+(adventure, cargo, combat, courier). Edit the `HULLS` or `CLASSES` tables at the top and re-run. Stage 1.73: it also
+works out each ship's component slots (`slots()`); to set a ship's by hand, add her to `SLOTS_SET`.
 
 ## `terrain/med_coasts.py` — the Mediterranean, the east and Africa (Natural Earth)
 Merges Natural Earth 1:50m land (public domain; cached in `terrain/ne_east.json`, `--refresh` downloads it again) east of

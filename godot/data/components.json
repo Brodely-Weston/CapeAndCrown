@@ -1,0 +1,40 @@
+{
+ "_doc": "Ship components (Stage 1.73-1.74). kinds = the kinds of slot, in the order shown; how many of each a ship has is 'slots' in ships.json (tools/data/build_ship_stats.py). stats = what a component can change, and its name on screen ('ability': something it makes possible, not a number). components = what can be put in the slots: id -> {kind, name, effects: {stat: share of the ship's own, 0.03 = +3%}, blurb, placeholder}. PLACEHOLDERS so far: the effects are shown but nothing in the game reads them yet, and a new game puts one of each in the stores. Armor, sails and cannons have no components yet.",
+ "kinds": {
+  "armor": {"name": "Armor", "blurb": "Plating and heavier planking for the hull."},
+  "sail": {"name": "Sails", "blurb": "Extra canvas set beside the ship's own."},
+  "cannon": {"name": "Cannons", "blurb": "Guns for her ports. Only a ship built to carry guns has these."},
+  "figurehead": {"name": "Figurehead", "blurb": "A carving at the bow, for luck and a little more. Every ship has a place for one."},
+  "special": {"name": "Special equipment", "blurb": "Heavy gear for a particular purpose. Only a large ship (150 tons or more) has room for it."}
+ },
+ "stats": {
+  "max_hull": {"name": "hull durability"},
+  "reload": {"name": "reload speed"},
+  "sail_speed": {"name": "speed under sail"},
+  "row_power": {"name": "rowing power"},
+  "accuracy": {"name": "cannon accuracy"},
+  "ram_damage": {"name": "ramming damage"},
+  "cannon_damage": {"name": "cannon damage"},
+  "board_defence": {"name": "strength when boarded"},
+  "board_attack": {"name": "strength when boarding"},
+  "crew_losses": {"name": "hands lost in battle"},
+  "food_use": {"name": "food eaten"},
+  "ice_damage": {"name": "damage from ice"},
+  "salvage": {"name": "can raise and haul wrecks", "ability": true}
+ },
+ "components": {
+  "fig_lion": {"kind": "figurehead", "name": "Lion", "effects": {"max_hull": 0.03}, "blurb": "A rampant lion, for a stout ship.", "placeholder": true},
+  "fig_barbara": {"kind": "figurehead", "name": "Saint Barbara", "effects": {"reload": 0.03}, "blurb": "The gunners' patron, tower in hand.", "placeholder": true},
+  "fig_swan": {"kind": "figurehead", "name": "Swan", "effects": {"sail_speed": 0.02}, "blurb": "Neck outstretched, she leans into the wind.", "placeholder": true},
+  "fig_triton": {"kind": "figurehead", "name": "Triton", "effects": {"row_power": 0.04}, "blurb": "He blows his conch for the stroke.", "placeholder": true},
+  "fig_falcon": {"kind": "figurehead", "name": "Falcon", "effects": {"accuracy": 0.03}, "blurb": "An unblinking eye over the bow.", "placeholder": true},
+  "eq_ram": {"kind": "special", "name": "Bronze ram", "effects": {"ram_damage": 0.2}, "blurb": "A beak at the waterline, as the ancients had.", "placeholder": true},
+  "eq_salvage": {"kind": "special", "name": "Salvage tackle", "effects": {"salvage": 1}, "blurb": "Sheerlegs, cables and grapnels for raising a sunken hull and hauling her home.", "placeholder": true},
+  "eq_iron_shot": {"kind": "special", "name": "Cast-iron shot", "effects": {"cannon_damage": 0.1}, "blurb": "Harder and heavier than the stone balls most ships still fire.", "placeholder": true},
+  "eq_nets": {"kind": "special", "name": "Boarding nets", "effects": {"board_defence": 0.1}, "blurb": "Rigged above the rail, to tangle whoever comes over it.", "placeholder": true},
+  "eq_grapnels": {"kind": "special", "name": "Grappling irons", "effects": {"board_attack": 0.1}, "blurb": "Hooks and chain to hold her fast while the men go across.", "placeholder": true},
+  "eq_surgeon": {"kind": "special", "name": "Surgeon's chest", "effects": {"crew_losses": -0.1}, "blurb": "Saws, cautery irons and a barber who knows their use.", "placeholder": true},
+  "eq_hearth": {"kind": "special", "name": "Brick hearth", "effects": {"food_use": -0.05}, "blurb": "A proper cook-fire in the hold: less food spoils and less is wasted.", "placeholder": true},
+  "eq_ice": {"kind": "special", "name": "Ice sheathing", "effects": {"ice_damage": -0.5}, "blurb": "A second skin of oak along the waterline, as the northern boats have.", "placeholder": true}
+ }
+}
