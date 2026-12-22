@@ -6,6 +6,7 @@ extends Node
 ## only a jump across the world (a loaded game, a new one) cuts it short. No new tune starts in a heavy storm. Plays on
 ## the Music bus (Settings: Music volume) and carries on across scene changes. Silent while the game is paused.
 
+const THEME := "cape_and_crown"      # Stage 1.76: the main theme, for the prologue film (tools/audio/build_theme.py)
 const JUMP := 6000.0         # metres between two looks: no ship sails that far in a second
 const GAP_MIN := 25.0        # seconds of silence between tunes
 const GAP_MAX := 70.0
@@ -40,6 +41,19 @@ func stop(fade := 2.0) -> void:
 
 func playing() -> bool:
 	return _player.playing and not _player.stream_paused
+
+
+## The main theme, now: the prologue film opens (scripts/prologue.gd), which it is scored to. It plays to its
+## end, the last chord dying away as the town appears.
+func theme() -> void:
+	if enabled:
+		_player.stop()
+		_play(THEME)
+
+
+## We are about to be somewhere else for a good reason (the film is over): not a jump that cuts a tune short.
+func forget_place() -> void:
+	_at = null
 
 
 ## Start no tune for this many seconds yet (someone is playing on the shore: scripts/region_audio.gd).

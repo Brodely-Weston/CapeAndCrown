@@ -38,6 +38,7 @@ func _run() -> void:
 	for r in R.TUNES:
 		for t in R.TUNES[r]: used["music/" + t] = true
 	for t in R.CREW: used["music/" + t] = true
+	used["music/" + music.THEME] = true
 	for r in R.SHORE: used["region/shore_" + R.SHORE[r]] = true
 	for c in R.CALLS:
 		for s in c.s: used["region/" + s] = true

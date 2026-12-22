@@ -167,7 +167,7 @@ const SCENARIOS := [
 func start_scenario(id: String) -> void:
 	new_game()
 	if id == "story":
-		arrival = "prologue"                  # the prologue film first (Esc skips it), then ashore in Lisbon
+		arrival = "prologue"                  # the prologue film first, then ashore in Lisbon
 		travel("res://scenes/main.tscn", "Anno Domini 1502…")
 		return
 	var sc: Array = []

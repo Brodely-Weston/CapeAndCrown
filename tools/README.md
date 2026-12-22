@@ -75,6 +75,10 @@ flutes, reeds, bars, gongs, bells, voices, drums) and `build_music.py`'s. Name s
 (scale degrees in the tradition's own tuning). A new tune must be given to a region in `godot/scripts/regions.gd`
 (`TUNES`); `region_audio_test` fails on one that isn't.
 
+## `audio/build_theme.py` — the main theme (Stage 1.76)
+`python tools/audio/build_theme.py` writes `godot/assets/audio/music/cape_and_crown.ogg`, the music of the prologue film,
+timed to its shots (`FILM` at the top: the second each begins; change them with the film).
+
 ## `audio/build_region_sounds.py` — shores, beasts, towns, music from the shore (Stage 1.72)
 `python tools/audio/build_region_sounds.py [beds|calls|shore]` writes `godot/assets/audio/region/*.ogg`: eight seamless
 stereo beds, 31 single sounds, and 30 `shore_*` phrases made from `build_world_music.py`'s tunes. Where each is heard:

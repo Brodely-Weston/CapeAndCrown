@@ -4,7 +4,7 @@ extends CanvasLayer
 ## captions at the foot of a letterboxed screen; one shot is an old chart drawn in 2D. It ends on the player's barca at
 ## the Lisbon quay and hands over to the town, where the game starts.
 ##
-## Space, Enter or a click: next caption.   Esc: skip the rest.
+## It plays from first to last, in time with its music (Stage 1.76-1.77). Esc: the pause menu.
 ## Shots are data (SHOTS, built in _build_shots): where, what time of day, a camera path, staged ships and captions.
 
 signal finished
@@ -36,13 +36,14 @@ var _bars: Array = []
 var _caption: Label
 var _title: Label
 var _subtitle: Label
-var _hint: Label
 var _chart: Control
 var _title_bg: ColorRect
 
 
 func _ready() -> void:
 	layer = 50
+	Music.stop(1.5)                      # Stage 1.76: the menu's tune dies away behind the loading screen...
+	Music.hold(120.0)
 	_build_ui()
 	_build_shots()
 	# Stage 1.71: every place in the film stays built from first to last, and the towns on camera stay in full detail:
@@ -95,6 +96,7 @@ func start() -> void:
 	main.npcs.show_labels = false
 	Weather.base_override = 0.06
 	_black.modulate.a = 1.0
+	Music.theme()                        # ...and the main theme opens with the film
 	_next_shot()
 
 
@@ -434,33 +436,15 @@ func _clear_staged() -> void:
 
 
 # ------------------------------------------------------------------ input
+## Stage 1.77: the film can't be skipped or hurried on, so that it keeps time with its music. Esc opens the pause menu,
+## which holds picture and music together; every other key and click does nothing while it runs.
 func _input(event: InputEvent) -> void:
-	if _done:
-		return
-	var next := false
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
+	if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		if _done or not event.is_action_pressed("pause"):
 			get_viewport().set_input_as_handled()
-			_skip()
-			return
-		next = event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		next = true
-	if next:
-		get_viewport().set_input_as_handled()
-		_advance()
 
 
-## Next caption, or on to the next shot after the last.
-func _advance() -> void:
-	if _busy:
-		return
-	if _cap_i + 1 < _cap_times.size():
-		_t = maxf(_t, float(_cap_times[_cap_i + 1]))
-	else:
-		_t = maxf(_t, _len)
-
-
+## Straight to the end (for tests: --pskip).
 func _skip() -> void:
 	if _busy and _i >= _shots.size() - 1:
 		return
@@ -481,6 +465,7 @@ func _finish() -> void:
 	main.towns.film([])
 	_clear_staged()
 	main.cine_focus = null
+	Music.forget_place()
 	Merchants.cine_focus = Vector2.INF
 	Weather.base_override = -1.0
 	Game.minutes = 8.0 * 60.0
@@ -538,11 +523,6 @@ func _build_ui() -> void:
 	_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_black)
-	_hint = _text(root, 14)
-	_hint.text = "Space — next     Esc — skip"
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.anchor_left = 0.6; _hint.anchor_right = 0.985; _hint.anchor_top = 0.955; _hint.anchor_bottom = 0.995
-	_hint.modulate.a = 0.55
 
 
 func _text(parent: Control, size: int) -> Label:

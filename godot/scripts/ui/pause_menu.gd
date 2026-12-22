@@ -6,6 +6,7 @@ extends CanvasLayer
 var host: Node
 var _root: Control
 var _box: VBoxContainer
+var _save: Button
 
 
 func _ready() -> void:
@@ -20,7 +21,7 @@ func _ready() -> void:
 	_box = UIKit.vbox(p, 10)
 	UIKit.label(_box, "Paused", 34, UIKit.NAVY)
 	UIKit.button(_box, "Resume", close)
-	UIKit.button(_box, "Save Game", func(): _open_saves("save"))
+	_save = UIKit.button(_box, "Save Game", func(): _open_saves("save"))
 	UIKit.button(_box, "Load Game", func(): _open_saves("load"))
 	UIKit.button(_box, "Settings", _open_settings)
 	UIKit.button(_box, "Main Menu", _to_menu)
@@ -35,6 +36,7 @@ func is_open() -> bool:
 
 func open() -> void:
 	_root.visible = true
+	_save.disabled = host != null and host.get("prologue") != null      # nothing to save yet: the prologue film is on
 	get_tree().paused = true
 
 

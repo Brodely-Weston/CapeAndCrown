@@ -1015,6 +1015,15 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.77 — The prologue plays through.** It can no longer be skipped (Esc) or hurried on (Space, Enter, a click), so it
+    keeps time with the main theme. Esc opens the pause menu instead: picture and music hold together and go on together
+    (no saving there). Other keys do nothing during the film. The other scenarios still begin without it.
+  - **1.76 — The main theme.** "Cape & Crown" opens with the prologue film of the Lisbon story: the tune of "Leaving the
+    Tagus", told slowly on harp, recorder and voices under the title and the old chart, then in full, with drums and
+    shawm, as the India fleet appears; dark for the corsairs, one recorder at sunset, and a quiet close on the Ribeira
+    quay (3 minutes; `tools/audio/build_theme.py`). It is scored to the film's shots, within half a second: if the
+    captions or shots change, their times at the top of that script must follow. The menu's tune fades behind the loading
+    screen first. It is heard nowhere else for now. `hush_test`.
   - **1.75 — No sea before it is seen.** Starting the Lisbon story, waves and gulls were heard while the loading screen
     was still up: its last step runs the sea scene unseen for a moment, so that nothing pops in, and the sea went on
     under the prologue's title and its chart. The sound effects and the ambience now go through a "World" audio bus,
