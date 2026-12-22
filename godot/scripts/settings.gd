@@ -9,7 +9,7 @@ extends Node
 signal changed
 
 const PATH := "user://settings.cfg"
-const BUSES := ["Music", "SFX", "Ambience"]
+const BUSES := ["Music", "World", "SFX", "Ambience"]      # (SFX and Ambience go through World: Loading hushes it, Stage 1.75)
 const FPS_CAPS := [0, 30, 60, 90, 120, 144, 165, 240]      # 0 = no cap
 const PRESETS := {
 	"low":    {"render_scale": 0.67, "msaa": 0, "shadows": "off", "ssao": false, "glow": false, "view": "near", "vegetation": 0.3, "weather_particles": 0.35},
@@ -42,7 +42,7 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, b)
-			AudioServer.set_bus_send(i, "Master")
+			AudioServer.set_bus_send(i, "World" if b in ["SFX", "Ambience"] else "Master")
 	load_settings()
 	apply()
 

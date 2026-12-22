@@ -26,6 +26,11 @@ var active := false               # the screen is up and work is going on behind
 var progress := 0.0               # what the bar is making for (0..1)
 var keep := {}                    # path -> resource loaded up front and held (the sea and town scenes, the chart)
 
+## Stage 1.75: the sounds of the world (everything but the music) are heard only when the world is seen: not behind this
+## screen, where the scene already runs for a few frames to be ready, nor where the prologue says so.
+var film_sound := 1.0             # set by the prologue: 0 while its title and its chart are shown
+var world_sound := 1.0            # how loud the world is now, 0..1 (the "World" bus)
+
 var _shown := 0.0
 var _root: Control
 var _title: Label
@@ -46,6 +51,7 @@ func _enter_tree() -> void:
 		get_tree().paused = true         # nothing runs on a world that isn't there yet
 		_open("Cape & Crown")
 		_root.modulate.a = 1.0
+		world_sound = 0.0
 
 
 ## Whether these arguments start the game itself rather than a script or some other scene.
@@ -118,7 +124,17 @@ func _open(title: String) -> void:
 	visible = true
 
 
+func _hear(delta: float) -> void:
+	var want := 0.0 if active else film_sound
+	world_sound = move_toward(world_sound, want, minf(delta, 0.1) / (1.2 if want > world_sound else 0.25))
+	var bus := AudioServer.get_bus_index("World")
+	if bus >= 0:
+		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(world_sound, 0.0001)))
+		AudioServer.set_bus_mute(bus, world_sound <= 0.001)
+
+
 func _process(delta: float) -> void:
+	_hear(delta)
 	if not visible:
 		return
 	# the bar runs up to where the work has got, never back

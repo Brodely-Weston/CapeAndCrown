@@ -98,6 +98,10 @@ func start() -> void:
 	_next_shot()
 
 
+func _exit_tree() -> void:
+	Loading.film_sound = 1.0
+
+
 # ------------------------------------------------------------------ the film
 func _hours(h: float) -> float:
 	return h * 60.0
@@ -259,6 +263,7 @@ func _next_shot() -> void:
 		_finish()
 		return
 	var s: Dictionary = _shots[_i]
+	Loading.film_sound = 1.0 if s.has("place") else 0.0      # Stage 1.75: no sea to be heard under the title and the chart
 	_t = 0.0
 	_cam_u = 0.0
 	_cap_i = -1
@@ -461,6 +466,7 @@ func _skip() -> void:
 		return
 	_busy = true
 	_i = _shots.size()
+	Loading.film_sound = 0.0
 	_fade(1.0, _finish)
 
 
@@ -468,6 +474,7 @@ func _finish() -> void:
 	if _done:
 		return
 	_done = true
+	Loading.film_sound = 0.0             # (until the town is seen)
 	main.npcs.min_draw = 0.0
 	main.npcs.sync_load = false
 	main.terrain.pins = []

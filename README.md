@@ -1015,6 +1015,12 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.75 — No sea before it is seen.** Starting the Lisbon story, waves and gulls were heard while the loading screen
+    was still up: its last step runs the sea scene unseen for a moment, so that nothing pops in, and the sea went on
+    under the prologue's title and its chart. The sound effects and the ambience now go through a "World" audio bus,
+    which `Loading` keeps silent behind any loading screen and brings up as the scene is seen; the prologue keeps it
+    silent until its first shot of the sea, and again as the film ends, until Lisbon's harbour is seen. Music is not
+    affected. `hush_test`.
   - **1.74 — Figureheads and special equipment.** Two more kinds of slot: a **figurehead** on every ship, and one for
     **special equipment** on the large ones, 150 tons or more (the tarida, kenminsen, lodya, marciliana, war galley, hulk,
     bastarda, nau, great galley, shachuan, fuchuan, jong, galleon, carraque and great ship; `LARGE` in
