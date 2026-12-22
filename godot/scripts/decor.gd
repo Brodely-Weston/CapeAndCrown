@@ -39,6 +39,7 @@ static func material() -> Material:
 
 
 static func multimesh(name: String, xforms: Array) -> MultiMeshInstance3D:
+	if Props.record != null: Props.record.append([name, xforms.duplicate(), []])      # (a town's blueprint: see Props.record)
 	var centre := Vector3.ZERO
 	for t: Transform3D in xforms: centre += t.origin
 	centre /= maxf(1.0, xforms.size())
@@ -52,6 +53,7 @@ static func multimesh(name: String, xforms: Array) -> MultiMeshInstance3D:
 		mm.set_instance_transform(k, t)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	if Props.record != null: mmi.set_meta("prop", name)
 	mmi.material_override = material()
 	mmi.position = centre
 	return mmi

@@ -45,14 +45,92 @@ const MERCHANT_COATS := [Color(0.30, 0.22, 0.16), Color(0.20, 0.28, 0.22), Color
 const T_SHOES := [Color(0.30, 0.20, 0.12), Color(0.22, 0.15, 0.10), Color(0.40, 0.28, 0.16)]
 
 
+static var _kept := {}            # root name -> (PackedScene) the character everybody of that kind is copied from
+static var _crowd: ShaderMaterial
+
+
+## The whole character, as he stands now, as one mesh in one material (shaders/crowd.gdshader): for people some way off.
+static func far_mesh(m: Dictionary) -> MeshInstance3D:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var u := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var root: Node3D = m.node
+	var limbs := {m.parts.LegL: 1.0, m.parts.LegR: 2.0, m.parts.ArmL: 3.0, m.parts.ArmR: 4.0}
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var x := mi.transform
+		var shown := mi.visible
+		var limb := 0.0
+		var joint := 0.0
+		if limbs.has(mi): limb = limbs[mi]
+		var p := mi.get_parent() as Node3D
+		while p != root:
+			if limbs.has(p): limb = limbs[p]
+			shown = shown and p.visible
+			x = p.transform * x
+			p = p.get_parent() as Node3D
+		if not shown or mi.mesh == null: continue
+		if limb > 0.0:
+			p = limbs.find_key(limb)
+			while p != root:
+				joint = (p.transform * Vector3(0, joint, 0)).y
+				p = p.get_parent() as Node3D
+		var skin := Color(0.8, 0.6, 0.5)
+		for i in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(i)
+			var mat := mi.get_active_material(i) as ShaderMaterial
+			var col = mat.get_shader_parameter("albedo") if mat else null
+			if not (col is Color): col = skin           # (the face, in the colour of the neck)
+			elif i == 0: skin = col
+			var base := v.size()
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			v.append_array(x * vs)
+			n.append_array(Transform3D(x.basis.orthonormalized(), Vector3.ZERO) * (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+			var cs := PackedColorArray()
+			cs.resize(vs.size())
+			cs.fill((col as Color).srgb_to_linear())
+			c.append_array(cs)
+			var us := PackedVector2Array()
+			us.resize(vs.size())
+			us.fill(Vector2(limb, joint))
+			u.append_array(us)
+			for k: int in (arr[Mesh.ARRAY_INDEX] as PackedInt32Array): idx.append(base + k)
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_COLOR] = c
+	out[Mesh.ARRAY_TEX_UV] = u
+	out[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	if _crowd == null:
+		_crowd = ShaderMaterial.new()
+		_crowd.shader = preload("res://shaders/crowd.gdshader")
+	am.surface_set_material(0, _crowd)
+	var far := MeshInstance3D.new()
+	far.mesh = am
+	return far
+
+
 ## Instance a character from crew.glb (see the model list above). The returned node has no parent yet.
 static func spawn(root_name: String, prefix: String) -> Dictionary:
-	var inst: Node = CREW_SCENE.instantiate()
-	var node := inst.find_child(root_name, true, false) as Node3D
-	node.get_parent().remove_child(node)
-	inst.free()
-	node.owner = null
-	ToonMaterials.apply(node)
+	# (Stage 1.78: copied from one kept of each kind; reading the whole of crew.glb for every person took 15 ms each)
+	if not _kept.has(root_name):
+		var inst: Node = CREW_SCENE.instantiate()
+		var first := inst.find_child(root_name, true, false) as Node3D
+		first.get_parent().remove_child(first)
+		inst.free()
+		first.owner = null
+		for n in first.find_children("*", "", true, false): n.owner = first
+		ToonMaterials.apply(first)
+		var ps := PackedScene.new()
+		ps.pack(first)
+		first.free()
+		_kept[root_name] = ps
+	var node := (_kept[root_name] as PackedScene).instantiate() as Node3D
+	node.scene_file_path = ""
 	var parts := {}
 	var rest := {}
 	for p in PARTS:

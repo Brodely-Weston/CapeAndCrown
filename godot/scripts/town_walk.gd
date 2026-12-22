@@ -1,0 +1,912 @@
+class_name TownWalk
+extends Node3D
+## Stage 1.78: a town to walk in, made from the town the open world has there (scripts/town_plan.gd works out the plan).
+## The sea's quay, jetties, walls, trees and carts stand where they stand at sea; each house, church, shed and tower is
+## replaced by its hollow twin (assets/towns/walk_buildings.glb) with a door, stairs and furnished rooms; the ground is
+## laid again finely enough to walk on, and the country round it is the sea scene's own terrain.
+## Kept light: past FAR_AT a building is its sealed model from the open world; rooms are furnished only near the player
+## (NEAR_ROOMS) and cleared again (FAR_ROOMS); lights are few and near.
+
+const EDGE_LAYER := 2            # the unseen fence round the walkable area: people meet it, cameras and feet don't
+const FAR_AT := 75.0
+const NEAR_ROOMS := 20.0
+const FAR_ROOMS := 38.0
+const TILE := 40                 # ground samples per drawn tile
+
+var pid := "lisbon"
+var plan := TownPlan.new()
+var world: Node3D                # world coordinates: what the open world's scripts build goes here
+var terrain: Node3D
+var folk_data := {}              # what Townsfolk.setup() needs
+var ship_at := {}                # where the player's ship lies: {pos, yaw, exit, spawn}
+var lamps: Array[OmniLight3D] = []
+var nav_ms := 0
+var at_once := false             # no loading screen to wait behind (a scene launched directly)
+var ms := {}                     # how long each stage took (tests)
+var _parts := {}                 # building type -> {levels: [Mesh], roof: Mesh, door: Mesh, faces: PackedVector3Array}
+var _furn := {}                  # furniture name -> Mesh
+var _faces := PackedVector3Array()         # everything solid, for the navigation mesh
+var _blocked := PackedByteArray()          # ground samples with something standing on them
+var _trees: Array = []
+var _k := 0
+var _region: NavigationRegion3D
+var _nav_done := false
+var _body: StaticBody3D
+
+
+func steps() -> Array:
+	return [["Drawing up the town…", 2.0, _step_plan], ["Raising the hills…", 3.0, _step_terrain], ["Laying the streets…", 2.0, _step_ground],
+		["Raising the houses…", 3.0, _step_buildings], ["Setting out the market…", 1.0, _step_decor], ["Furnishing the rooms…", 1.0, _step_places],
+		["Finding the way about…", 4.0, _step_nav]]
+
+
+func _clock(name: String, t0: int) -> void:
+	ms[name] = ms.get(name, 0.0) + (Time.get_ticks_usec() - t0) / 1000.0
+
+
+# ------------------------------------------------------------------ the plan and the country round
+func _step_plan() -> float:
+	var t0 := Time.get_ticks_usec()
+	var towns: Node3D = preload("res://scripts/towns.gd").new()
+	plan.read(towns.blueprint(pid))
+	towns.free()
+	world = Node3D.new()
+	world.name = "World"
+	world.position = -Vector3(plan.origin.x, 0, plan.origin.y)
+	add_child(world)
+	_body = StaticBody3D.new()
+	_body.name = "Solid"
+	add_child(_body)
+	_clock("blueprint", t0); t0 = Time.get_ticks_usec()
+	plan.size_grid()
+	plan.lay_terrain()
+	_clock("terrain grid", t0); t0 = Time.get_ticks_usec()
+	plan.shape_ground()
+	_clock("shape", t0); t0 = Time.get_ticks_usec()
+	plan.make_mask()
+	_clock("mask", t0); t0 = Time.get_ticks_usec()
+	plan.paint()
+	_clock("paint", t0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(pid + "roles")
+	plan.assign(rng)
+	_blocked.resize(plan.nx * plan.nz)
+	return 1.0
+
+
+func _step_terrain() -> float:
+	if terrain == null:
+		terrain = preload("res://scripts/terrain.gd").new()
+		terrain.view_radius = minf(1900.0, Settings.view("terrain"))
+		terrain.tree_range = minf(900.0, Settings.view("trees"))
+		var r := plan.ground_rect()
+		r.position += plan.origin
+		var core := r.grow(-8.5)
+		terrain.dig = func(x: float, z: float) -> float: return 3.5 if core.has_point(Vector2(x, z)) else 0.0
+		terrain.tree_ok = _tree_ok
+		world.add_child(terrain)
+		terrain._mat.set_shader_parameter("world_offset", plan.origin)
+	return terrain.prime([plan.origin])
+
+
+## A tree of the country stands in town too, unless a house, a lane or the quay has taken its place.
+func _tree_ok(x: float, z: float) -> bool:
+	var q := Vector2(x, z) - plan.origin
+	if not plan.ground_rect().grow(-2.0).has_point(q): return true
+	for d: Vector2 in [Vector2.ZERO, Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2)]:
+		if plan.building_at(q + d) >= 0: return false
+	var i := int((q.x - plan.ox) / plan.S)
+	var j := int((q.y - plan.oz) / plan.S)
+	var c := plan.cover[j * plan.nx + i]
+	if c.g > 0.55 or (not plan.quay.is_empty() and plan.quay_at(q)[0] < plan.quay_w + 3.0): return false
+	if absf(plan.raised(q)) > 0.35: return false
+	_trees.append(q)
+	return true
+
+
+# ------------------------------------------------------------------ the ground
+func _step_ground() -> float:
+	var t0 := Time.get_ticks_usec()
+	var nx := plan.nx
+	var nz := plan.nz
+	if _k == 0:
+		var shape := CollisionShape3D.new()
+		var hm := HeightMapShape3D.new()
+		hm.map_width = nx
+		hm.map_depth = nz
+		hm.map_data = plan.h
+		shape.shape = hm
+		shape.position = Vector3(plan.ox + (nx - 1) * 0.5, 0, plan.oz + (nz - 1) * 0.5)
+		_body.add_child(shape)
+		_decks()
+		_fence()
+		_water()
+	var tx := int(ceil((nx - 1) / float(TILE)))
+	var tz := int(ceil((nz - 1) / float(TILE)))
+	if _k >= tx * tz:
+		_k = 0
+		return 1.0
+	var i0 := (_k % tx) * TILE
+	var j0 := (_k / tx) * TILE
+	var i1 := mini(nx - 1, i0 + TILE)
+	var j1 := mini(nz - 1, j0 + TILE)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	var w := i1 - i0 + 1
+	var h := plan.h
+	var deep := true
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var k := j * nx + i
+			var y := h[k]
+			if y > -3.0: deep = false
+			v.append(Vector3(plan.ox + i, y, plan.oz + j))
+			# (a building's own hollow under its floor doesn't bend the light at its foot)
+			var l := h[k - 1] if i > 0 and plan.inside[k - 1] == 0 else y
+			var r := h[k + 1] if i < nx - 1 and plan.inside[k + 1] == 0 else y
+			var u := h[k - nx] if j > 0 and plan.inside[k - nx] == 0 else y
+			var d := h[k + nx] if j < nz - 1 and plan.inside[k + nx] == 0 else y
+			n.append(Vector3(l - r, 2.0, u - d).normalized())
+			c.append(plan.cover[k])
+	for j in j1 - j0:
+		for i in i1 - i0:
+			var a := j * w + i
+			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+			var k := (j0 + j) * nx + i0 + i
+			if plan.mask[k] + plan.mask[k + 1] + plan.mask[k + nx] + plan.mask[k + nx + 1] == 0: continue
+			if plan.inside[k] and plan.inside[k + 1] and plan.inside[k + nx] and plan.inside[k + nx + 1]: continue
+			_faces.append_array([v[a], v[a + 1], v[a + w], v[a + 1], v[a + w + 1], v[a + w]])
+	if not deep:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = n
+		arr[Mesh.ARRAY_COLOR] = c
+		arr[Mesh.ARRAY_INDEX] = idx
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		m.surface_set_material(0, _ground_mat())
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	_k += 1
+	_clock("ground", t0)
+	return 0.99 * _k / (tx * tz)
+
+
+var _gmat: ShaderMaterial
+func _ground_mat() -> ShaderMaterial:
+	if _gmat == null:
+		_gmat = terrain._mat.duplicate()
+		var o: ShaderMaterial = TownGround.material(plan.bp.ground[3]).duplicate()
+		o.set_shader_parameter("world_offset", plan.origin)
+		o.set_shader_parameter("sett_scale", 2.6)
+		_gmat.next_pass = o
+	return _gmat
+
+
+## What is walked on but isn't ground: the quay's deck and the jetties, with a short slope up onto each.
+func _decks() -> void:
+	var f := PackedVector3Array()
+	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void: _quad(f, a, b, c, d)
+	for i in plan.quay.size() - 1:
+		var a: Vector2 = plan.quay[i][0]
+		var b: Vector2 = plan.quay[i + 1][0]
+		var na: Vector2 = plan.quay[i][1]
+		var nb: Vector2 = plan.quay[i + 1][1]
+		quad.call(_v3(a + na, plan.DECK), _v3(b + nb, plan.DECK), _v3(b - nb * plan.quay_w, plan.DECK), _v3(a - na * plan.quay_w, plan.DECK))
+	for jt in plan.jetties:
+		var pts: Array = jt[0]
+		var dirs: Array = jt[1]
+		var hw: float = jt[2]
+		var y: float = jt[3]
+		var d0: Vector2 = dirs[0]
+		var s0 := Vector2(-d0.y, d0.x) * hw
+		var foot: Vector2 = pts[0] - d0 * 1.6
+		quad.call(_v3(foot - s0, plan.DECK - 0.02), _v3(foot + s0, plan.DECK - 0.02), _v3(pts[0] + s0 - d0 * 0.3, y), _v3(pts[0] - s0 - d0 * 0.3, y))
+		quad.call(_v3(pts[0] - s0 - d0 * 0.3, y), _v3(pts[0] + s0 - d0 * 0.3, y), _v3(pts[0] + s0, y), _v3(pts[0] - s0, y))
+		for i in pts.size() - 1:
+			var sa := Vector2(-dirs[i].y, dirs[i].x) * hw
+			var sb := Vector2(-dirs[i + 1].y, dirs[i + 1].x) * hw
+			quad.call(_v3(pts[i] - sa, y), _v3(pts[i] + sa, y), _v3(pts[i + 1] + sb, y), _v3(pts[i + 1] - sb, y))
+	_add_faces(f)
+	_faces.append_array(f)
+
+
+static func _v3(p: Vector2, y: float) -> Vector3:
+	return Vector3(p.x, y, p.y)
+
+
+## A quad facing up, whichever way round its corners come.
+static func _quad(f: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	if (b - a).cross(c - a).y > 0.0: f.append_array([a, c, b, a, d, c])
+	else: f.append_array([a, b, c, a, c, d])
+
+
+func _add_faces(f: PackedVector3Array, both := false, body: StaticBody3D = null) -> void:
+	if f.is_empty(): return
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = both
+	sh.set_faces(f)
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	(body if body else _body).add_child(cs)
+
+
+func _fence() -> void:
+	var f := PackedVector3Array()
+	for s in plan.rim():
+		var a: Vector2 = s[0]
+		var b: Vector2 = s[1]
+		var lo := minf(plan.height(a), plan.height(b)) - 3.0
+		var hi := maxf(maxf(plan.height(a), plan.height(b)), plan.DECK) + 6.0
+		f.append_array([_v3(a, lo), _v3(b, lo), _v3(b, hi), _v3(a, lo), _v3(b, hi), _v3(a, hi)])
+	var body := StaticBody3D.new()
+	body.name = "Edge"
+	body.collision_layer = EDGE_LAYER
+	body.collision_mask = 0
+	add_child(body)
+	_add_faces(f, true, body)
+
+
+var water_mat: ShaderMaterial
+func _water() -> void:
+	water_mat = ShaderMaterial.new()
+	water_mat.shader = preload("res://shaders/town_water.gdshader")
+	water_mat.set_shader_parameter("normal_tex", load("res://assets/textures/ocean_normal.png"))
+	var mi := MeshInstance3D.new()
+	mi.name = "Water"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(4600, 4600)
+	mi.mesh = pm
+	mi.material_override = water_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+# ------------------------------------------------------------------ buildings
+static var _parts_kept := {}
+static var _furn_kept := {}
+
+
+static func _toon(src: MeshInstance3D) -> Mesh:
+	var m: Mesh = src.mesh.duplicate()
+	for i in m.get_surface_count(): m.surface_set_material(i, ToonMaterials.convert_material(m.surface_get_material(i)))
+	return m
+
+
+func _load_parts() -> void:
+	if not _parts_kept.is_empty():
+		_parts = _parts_kept
+		_furn = _furn_kept
+		return
+	var s: Node = load("res://assets/towns/walk_buildings.glb").instantiate()
+	for t: String in TownPlan.meta().buildings:
+		var m: Dictionary = TownPlan.meta().buildings[t]
+		var p := {"levels": [], "roof": null, "door": null, "faces": PackedVector3Array()}
+		var f: PackedVector3Array = p.faces
+		for k in (m.levels as Array).size():
+			var mi := s.find_child("%s_L%d" % [t, k], true, false) as MeshInstance3D
+			p.levels.append(_toon(mi))
+			f.append_array(_solid(mi.mesh.get_faces(), m, k))
+		# (for finding the way, a flight is a closed box with a link from its foot to its head: too narrow and steep for
+		# the navigation mesh to run up it reliably)
+		var plain := f.duplicate()
+		for k in (m.stairs as Array).size():
+			_stair_slope(f, m, k)
+			var s_: Array = m.stairs[k]
+			var y0: float = m.levels[k]
+			plain.append_array(_box_faces(AABB(Vector3(float(s_[0]) + 0.35, y0, -float(s_[3])), Vector3(float(s_[2]) - float(s_[0]) - 0.7, float(m.levels[k + 1]) - y0 - 0.02, float(s_[3]) - float(s_[1])))).slice(12))
+		p.faces = f
+		p.plan = plain
+		var roof := s.find_child(t + "_Roof", true, false) as MeshInstance3D
+		if roof: p.roof = _toon(roof)
+		p.door = _toon(s.find_child(t + "_Door", true, false))
+		_parts[t] = p
+	s.free()
+	s = load("res://assets/towns/walk_furniture.glb").instantiate()
+	for n: String in TownPlan.meta().furniture: _furn[n] = _toon(s.find_child(n, true, false))
+	s.free()
+	_parts_kept = _parts
+	_furn_kept = _furn
+
+
+## A storey's faces without its stairs' treads (a slope is walked on instead).
+func _solid(faces: PackedVector3Array, m: Dictionary, level: int) -> PackedVector3Array:
+	var boxes: Array = []
+	if level < (m.stairs as Array).size():
+		var s: Array = m.stairs[level]
+		boxes.append(AABB(Vector3(s[0] - 0.1, float(m.levels[level]) + 0.005, -float(s[3]) - 0.02), Vector3(s[2] - s[0] + 0.2, float(m.levels[level + 1]) - float(m.levels[level]) + 0.02, s[3] - s[1] + 0.04)))
+	if boxes.is_empty(): return faces
+	var out := PackedVector3Array()
+	for i in range(0, faces.size(), 3):
+		if boxes[0].has_point((faces[i] + faces[i + 1] + faces[i + 2]) / 3.0): continue
+		out.append(faces[i]); out.append(faces[i + 1]); out.append(faces[i + 2])
+	return out
+
+
+func _stair_slope(f: PackedVector3Array, m: Dictionary, k: int) -> void:
+	var s: Array = m.stairs[k]
+	var y0: float = m.levels[k]
+	var y1: float = m.levels[k + 1]
+	var n := maxi(8, int(round((y1 - y0) / 0.2)))
+	var run: float = (float(s[2]) - float(s[0])) / n
+	var going := float(s[4])
+	var xa: float = s[0] if going > 0 else s[2]
+	var xb: float = s[2] if going > 0 else s[0]
+	var foot := xa - going * run
+	var head := xb - going * run
+	var za := -float(s[3])
+	var zb := -float(s[1])
+	_quad(f, Vector3(foot, y0, za), Vector3(foot, y0, zb), Vector3(head, y1, zb), Vector3(head, y1, za))
+	_quad(f, Vector3(head, y1, za), Vector3(head, y1, zb), Vector3(xb, y1, zb), Vector3(xb, y1, za))
+	# closed in beneath, so nobody walks through them
+	for z in [za, zb]:
+		f.append_array([Vector3(foot, y0, z), Vector3(head, y0, z), Vector3(head, y1, z), Vector3(foot, y0, z), Vector3(head, y1, z), Vector3(head, y0, z)])
+	f.append_array([Vector3(xb, y0, za), Vector3(xb, y0, zb), Vector3(xb, y1 - 0.02, zb), Vector3(xb, y0, za), Vector3(xb, y1 - 0.02, zb), Vector3(xb, y0, zb)])
+	f.append_array([Vector3(xb, y0, za), Vector3(xb, y1 - 0.02, zb), Vector3(xb, y1 - 0.02, za), Vector3(xb, y0, za), Vector3(xb, y1 - 0.02, za), Vector3(xb, y1 - 0.02, zb)])
+
+
+func _step_buildings() -> float:
+	var t0 := Time.get_ticks_usec()
+	if _parts.is_empty(): _load_parts()
+	if _k >= plan.buildings.size():
+		_k = 0
+		return 1.0
+	var b: Dictionary = plan.buildings[_k]
+	var m: Dictionary = b.meta
+	var p: Dictionary = _parts[b.type]
+	var at := Transform3D(b.xf.basis, Vector3(b.xf.origin.x, b.y, b.xf.origin.z))
+	b.at = at
+	b.inv = at.affine_inverse()
+	var node := Node3D.new()
+	node.transform = at
+	node.name = b.key
+	add_child(node)
+	b.node = node
+	b.levels = []
+	b.leaves = []
+	b.open = 0.0
+	b.want = 0.0
+	for k in p.levels.size(): b.levels.append(_piece(node, p.levels[k], b.tint))
+	b.roof = _piece(node, p.roof, b.tint) if p.roof else null
+	for d in m.doors:
+		var leaf := _piece(node, p.door, b.tint)
+		leaf.position = Vector3(d.x, m.levels[0], b.front / at.basis.z.length() - 0.16)
+		leaf.rotation.y = 0.0 if d.dir > 0 else PI
+		b.leaves.append([leaf, float(d.dir)])
+	var far := _piece(self, Props.mesh(b.type), b.tint)
+	far.transform = at * Props.local_transform(b.type)
+	far.visibility_range_end = 0.0
+	far.visibility_range_begin = FAR_AT
+	b.far = far
+	# walls and floors, and a slope up to the doorstep
+	var f: PackedVector3Array = p.faces.duplicate()
+	var hw: float = m.door[1] * 0.5 + 0.25
+	var z: float = b.front / at.basis.z.length()
+	_quad(f, Vector3(-hw, -0.06, z + 1.0), Vector3(hw, -0.06, z + 1.0), Vector3(hw, m.levels[0], z + 0.16), Vector3(-hw, m.levels[0], z + 0.16))
+	_quad(f, Vector3(-hw, m.levels[0], z + 0.16), Vector3(hw, m.levels[0], z + 0.16), Vector3(hw, m.levels[0], z - 0.5), Vector3(-hw, m.levels[0], z - 0.5))
+	_add_faces(at * f)
+	f = f.slice(p.faces.size())
+	_faces.append_array(at * p.plan)
+	_faces.append_array(at * f)
+	for k in (m.stairs as Array).size():
+		var s: Array = m.stairs[k]
+		var mid := -(float(s[1]) + float(s[3])) * 0.5
+		var up := float(s[4]) > 0.0
+		var ln := NavigationLink3D.new()
+		var lo := (float(m.inner[0]) + float(s[0])) * 0.5            # the landings at either end
+		var hi := (float(m.inner[2]) + float(s[2])) * 0.5
+		if lo < float(s[0]) - 0.6: lo = float(s[0]) - 0.6
+		if hi > float(s[2]) + 0.6: hi = float(s[2]) + 0.6
+		ln.start_position = at * Vector3(lo if up else hi, m.levels[k], mid)
+		ln.end_position = at * Vector3(hi if up else lo, m.levels[k + 1], mid)
+		add_child(ln)
+	b.fit = TownRooms.furnish(b, hash(pid + b.key))
+	b.room = null
+	for it in b.fit.items:
+		var fm: Dictionary = TownPlan.meta().furniture[it[0]]
+		if fm.solid: _faces.append_array(at * (Transform3D(Basis(Vector3.UP, it[2]), it[1]) * _box_faces(_box_of(fm, 1.0))))
+	_k += 1
+	_clock("buildings", t0)
+	return 0.99 * _k / plan.buildings.size()
+
+
+func _piece(parent: Node3D, mesh: Mesh, tint: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.set_instance_shader_parameter("inst_tint", tint)
+	mi.visibility_range_end = FAR_AT
+	parent.add_child(mi)
+	return mi
+
+
+## A piece of furniture's solid box in its own frame. (`least`: tall enough that nobody plans a way over it.)
+static func _box_of(fm: Dictionary, least := 0.0) -> AABB:
+	var d: float = fm.d
+	var h := clampf(float(fm.h), least, 2.0)
+	return AABB(Vector3(-float(fm.w) * 0.5, 0, 0.0 if fm.kind == "wall" else -d * 0.5), Vector3(fm.w, h, d))
+
+
+static func _box_faces(b: AABB) -> PackedVector3Array:
+	var a := b.position
+	var e := b.end
+	var p := [Vector3(a.x, a.y, a.z), Vector3(e.x, a.y, a.z), Vector3(e.x, a.y, e.z), Vector3(a.x, a.y, e.z), Vector3(a.x, e.y, a.z), Vector3(e.x, e.y, a.z), Vector3(e.x, e.y, e.z), Vector3(a.x, e.y, e.z)]
+	var f := PackedVector3Array()
+	for q in [[4, 5, 6, 7], [3, 2, 1, 0], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]:
+		f.append_array([p[q[0]], p[q[1]], p[q[2]], p[q[0]], p[q[2]], p[q[3]]])
+	return f
+
+
+# ------------------------------------------------------------------ what stands about
+func _step_decor() -> float:
+	var t0 := Time.get_ticks_usec()
+	var node: Node3D = plan.bp.node
+	for c in node.find_children("*", "MultiMeshInstance3D", true, false):
+		if c.has_meta("prop"): c.free()
+	for c in node.find_children("*", "MeshInstance3D", true, false):
+		# (the quay's great flat deck, close to, would catch its own shadow in stripes)
+		if not c.has_meta("prop") and c.get_aabb().size.y < 8.0: c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(node)
+	var lists := {}
+	var tints := {}
+	var types: Dictionary = TownPlan.meta().buildings
+	for it in plan.bp.items:
+		if types.has(it[0]): continue
+		if not lists.has(it[0]): lists[it[0]] = []; tints[it[0]] = []
+		for k in (it[1] as Array).size():
+			var x: Transform3D = it[1][k]
+			var q := Vector2(x.origin.x, x.origin.z) - plan.origin
+			if plan.quay.is_empty() or plan.quay_at(q)[0] > plan.quay_w: x.origin.y += plan.raised(q)
+			if Decor.SIZE.has(it[0]) and plan.building_at(q) >= 0: continue
+			lists[it[0]].append(x)
+			if k < (it[2] as Array).size(): tints[it[0]].append(it[2][k])
+			_solid_decor(it[0], Transform3D(x.basis, x.origin - Vector3(plan.origin.x, 0, plan.origin.y)))
+	for name: String in lists:
+		if lists[name].is_empty(): continue
+		if Decor.SIZE.has(name): world.add_child(Decor.multimesh(name, lists[name]))
+		else: world.add_child(Props.multimesh(name, lists[name], tints[name]))
+	for q: Vector2 in _trees:
+		if plan.walkable(q): _stand_box(Transform3D(Basis(), _v3(q, plan.height(q))), AABB(Vector3(-0.3, -0.5, -0.3), Vector3(0.6, 3.0, 0.6)))
+	_lanterns_and_signs()
+	_clock("decor", t0)
+	return 1.0
+
+
+func _solid_decor(name: String, x: Transform3D) -> void:
+	if name == "Wall" or name == "Windmill_Sails" or name == "Bush": return
+	var b := AABB()
+	if Decor.SIZE.has(name):
+		var s: Vector2 = Decor.SIZE[name]
+		b = AABB(Vector3(-s.x, -0.3, -s.y), Vector3(s.x * 2, 1.5, s.y * 2))
+	elif name.begins_with("Tree"):
+		b = AABB(Vector3(-0.35, -0.5, -0.35), Vector3(0.7, 3.0, 0.7))
+	else:
+		var r := Props.footprint(name)
+		b = AABB(Vector3(r.position.x, -0.3, r.position.y), Vector3(r.size.x, 2.3, r.size.y))
+	_stand_box(x, b)
+
+
+func _stand_box(x: Transform3D, b: AABB) -> void:
+	var c := Vector2(x.origin.x, x.origin.z)
+	if not plan.ground_rect().has_point(c): return
+	var s := x.basis.get_scale()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = b.size * s
+	cs.shape = bs
+	cs.transform = Transform3D(x.basis.orthonormalized(), x * b.get_center())
+	_body.add_child(cs)
+	_faces.append_array(x * _box_faces(b))
+	var r := (Vector2(b.size.x * s.x, b.size.z * s.z) * 0.5).length() + 0.5
+	var inv := x.affine_inverse()
+	for j in range(int(c.y - r - plan.oz), int(c.y + r - plan.oz) + 2):
+		for i in range(int(c.x - r - plan.ox), int(c.x + r - plan.ox) + 2):
+			if i < 0 or j < 0 or i >= plan.nx or j >= plan.nz: continue
+			var l := inv * Vector3(plan.ox + i, x.origin.y, plan.oz + j)
+			if l.x > b.position.x - 0.45 and l.x < b.end.x + 0.45 and l.z > b.position.z - 0.45 and l.z < b.end.z + 0.45: _blocked[j * plan.nx + i] = 1
+
+
+## Room to stand here, out of doors.
+func free_at(q: Vector2) -> bool:
+	if not plan.walkable(q) or plan.building_at(q) >= 0: return false
+	return _blocked[int(round(q.y - plan.oz)) * plan.nx + int(round(q.x - plan.ox))] == 0
+
+
+func ground_y(q: Vector2) -> float:
+	if not plan.quay.is_empty():
+		var qa := plan.quay_at(q)
+		if qa[0] < plan.quay_w and qa[1] < 0.5: return plan.DECK
+	return plan.height(q)
+
+
+var signs := {}                  # key -> [text, big]
+func _lanterns_and_signs() -> void:
+	# lamp-posts round the squares and along the quay
+	var at: Array = []
+	for c in [[plan.market, plan.market_r]] + ([[plan.loc(plan.g.terreiro[0]), plan.g.terreiro[1]]] if plan.g.has("terreiro") else []):
+		for i in 7: at.append(c[0] + Vector2.from_angle(i * TAU / 7.0) * float(c[1]) * 0.85)
+	for i in range(3, plan.quay.size(), 6): at.append(plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (plan.quay_w - 1.0))
+	for q: Vector2 in at:
+		if free_at(q): _lamp_post(q)
+	for b in plan.buildings:
+		var m: Dictionary = b.meta
+		var public: bool = b.role != "" and m.type != "tower"
+		var z: float = b.front / (b.at as Transform3D).basis.z.length()
+		var hw: float = m.door[1] * 0.5
+		if public or b.n % 2 == 0 or m.type == "tower":
+			var lan := MeshInstance3D.new()
+			lan.mesh = _furn.lantern
+			lan.position = Vector3(-hw - 0.75, 0.25, z + 0.06)
+			lan.visibility_range_end = 60.0
+			b.node.add_child(lan)
+			_lamp(b.node, Vector3(-hw - 0.75, 2.3, z + 0.9), 9.0)
+
+
+func _lamp(parent: Node3D, at: Vector3, reach: float) -> void:
+	var o := OmniLight3D.new()
+	o.light_color = Color(1.0, 0.74, 0.42)
+	o.omni_range = reach
+	o.omni_attenuation = 1.1
+	o.distance_fade_enabled = true         # (only the near ones cost anything)
+	o.distance_fade_begin = 55.0
+	o.distance_fade_length = 20.0
+	o.position = at
+	parent.add_child(o)
+	lamps.append(o)
+
+
+var _post: ArrayMesh
+var glows: Array[ShaderMaterial] = []      # the lamp-posts' panes, lit at night
+func _lamp_post(q: Vector2) -> void:
+	if _post == null:
+		_post = ArrayMesh.new()
+		var iron := ToonMaterials.make(Color(0.16, 0.14, 0.13), false, true)
+		var pane := ToonMaterials.make(Color(1.0, 0.86, 0.55))
+		glows.append(pane)
+		for part in [[Vector3(0.12, 2.9, 0.12), 1.45, iron], [Vector3(0.36, 0.14, 0.36), 0.07, iron], [Vector3(0.24, 0.32, 0.24), 3.06, pane], [Vector3(0.34, 0.07, 0.34), 3.26, iron], [Vector3(0.3, 0.05, 0.3), 2.9, iron]]:
+			var bm := BoxMesh.new()
+			bm.size = part[0]
+			var st := SurfaceTool.new()
+			st.append_from(bm, 0, Transform3D(Basis(), Vector3(0, part[1], 0)))
+			st.commit(_post)
+			_post.surface_set_material(_post.get_surface_count() - 1, part[2])
+	var mi := MeshInstance3D.new()
+	mi.mesh = _post
+	mi.position = _v3(q, ground_y(q))
+	mi.visibility_range_end = 160.0
+	add_child(mi)
+	_stand_box(Transform3D(Basis(), mi.position), AABB(Vector3(-0.15, 0, -0.15), Vector3(0.3, 3.0, 0.3)))
+	_lamp(mi, Vector3(0, 3.0, 0), 14.0)
+
+func sign_on(b: Dictionary, text: String, big: bool) -> void:
+	var m: Dictionary = b.meta
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 72 if big else 48
+	l.outline_size = 14
+	l.pixel_size = 0.0075 if big else 0.006
+	l.modulate = Color(1, 0.96, 0.85)
+	l.outline_modulate = Color(0.25, 0.14, 0.06)
+	l.visibility_range_end = 45.0 if big else 25.0
+	l.double_sided = false
+	var s: float = (b.at as Transform3D).basis.z.length()
+	l.position = Vector3(0, float(m.door[2]) + 0.42, b.front / s + 0.2)
+	b.node.add_child(l)
+	if _board == null: _board = ToonMaterials.make(Color(0.34, 0.22, 0.12), false, true)
+	var bm := BoxMesh.new()
+	var ts := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size) * l.pixel_size
+	bm.size = Vector3(ts.x + 0.3, ts.y + 0.1, 0.06)
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = _board
+	mi.position = l.position - Vector3(0, 0, 0.08)
+	mi.visibility_range_end = l.visibility_range_end
+	b.node.add_child(mi)
+
+
+var _board: Material
+
+
+# ------------------------------------------------------------------ places for people
+func _place(b: Dictionary, v: Dictionary) -> Dictionary:
+	var at: Transform3D = b.at
+	return {"pos": at * (v.pos as Vector3), "yaw": atan2(b.az.x, b.az.y) + float(v.yaw), "pose": v.pose}
+
+
+func _step_places() -> float:
+	var t0 := Time.get_ticks_usec()
+	var homes := {}
+	var places := {}
+	var keepers := {}
+	var shop: Array = []
+	var dock: Array = []
+	var serve: Array = []
+	var play: Array = []
+	var trades := {}
+	for b in plan.buildings:
+		var fit: Dictionary = b.fit
+		var spots: Array = fit.spots.map(func(v): return _place(b, v))
+		var is_home: bool = b.role == "" and b.meta.type == "house"
+		if is_home or (b.role in ["Palace", "Guild", "Tavern", "Outfitter", "Bank"] and not fit.beds.is_empty()):
+			var down: Array = fit.seats.map(func(v): return _place(b, v)) if is_home else []
+			homes[b.key] = {"beds": fit.beds.map(func(v): return _place(b, v)), "spots": spots + down, "residents": [], "role": b.role, "trade": b.trade}
+		if not fit.keeper.is_empty(): keepers[b.role] = _place(b, fit.keeper)
+		if b.role in ["Tavern", "Inn", "Church"]:
+			var k := 0
+			for v in fit.seats:
+				places["%s_Patron_%02d" % [b.role, k]] = _place(b, v).merged({"key": b.role, "taken": -1})
+				k += 1
+		if b.role == "Tavern": serve = (fit.serve if not fit.serve.is_empty() else fit.spots).map(func(v): return _place(b, v))
+		var k2 := 0
+		for v in fit.work:
+			var kind: String = b.role if b.role != "" else "Trade"
+			places["%s_Work_%s_%d" % [kind, b.key, k2]] = _place(b, v).merged({"key": kind, "home": b.key, "trade": b.trade, "taken": -1})
+			k2 += 1
+	# the market: a trader behind each stall, customers before it
+	var stalls: Array = plan.decor.filter(func(d): return String(d[0]).begins_with("stall"))
+	stalls.sort_custom(func(a, b): return _flat(a[1].origin).distance_to(plan.market) < _flat(b[1].origin).distance_to(plan.market))
+	var k := 0
+	for s in stalls:
+		var x: Transform3D = s[1]
+		var fz := Vector2(x.basis.z.x, x.basis.z.z).normalized()
+		var fx := Vector2(fz.y, -fz.x)
+		var c := _flat(x.origin)
+		var back := c - fz * 1.55
+		if free_at(back):
+			var v := {"pos": _v3(back, ground_y(back)), "yaw": atan2(-fz.x, -fz.y), "pose": "stand"}
+			if not keepers.has("Market"): keepers["Market"] = v.merged({"pose": "keeper"}, true)
+			elif k < 12: places["Market_Work_%02d" % k] = v.merged({"key": "Market", "taken": -1})
+			k += 1
+		for e in [-0.8, 0.8]:
+			var q: Vector2 = c + fz * 1.75 + fx * float(e)
+			if free_at(q): shop.append({"pos": _v3(q, ground_y(q)), "yaw": atan2(fz.x, fz.y), "pose": "browse"})
+	# children at play in the squares, stevedores along the quay, people passing the time of day
+	for c in ([plan.market] + ([plan.loc(plan.g.terreiro[0])] if plan.g.has("terreiro") else [])):
+		for i in 18:
+			var a := i * 2.4
+			var q: Vector2 = c + Vector2.from_angle(a) * (4.0 + i * 0.8)
+			if not free_at(q): continue
+			var v := {"pos": _v3(q, ground_y(q)), "yaw": -a, "pose": "idle"}
+			if i % 2 == 0: play.append(v)
+			else: shop.append(v)
+	for i in plan.quay.size():
+		var t: float = plan.quay[i][2]
+		if absf(t) > 110.0 or i % 3 != 0: continue
+		var q: Vector2 = plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (2.4 if i % 2 else 5.0)
+		if free_at(q): dock.append({"pos": _v3(q, plan.DECK), "yaw": atan2(-plan.quay[i][1].x, -plan.quay[i][1].y), "pose": "idle"})
+	if shop.is_empty(): shop = dock.duplicate()
+	if play.is_empty(): play = shop.duplicate()
+	if serve.is_empty(): serve = shop.duplicate()
+	folk_data = {"homes": homes, "places": places, "keepers": keepers, "shop": shop, "dock": dock, "serve": serve, "play": play}
+	_berth()
+	_clock("places", t0)
+	return 1.0
+
+
+static func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
+
+
+## The player's berth: the clear length of quay before the middle of the town.
+func _berth() -> void:
+	var best := 0
+	for i in plan.quay.size():
+		if absf(plan.quay[i][2]) < absf(plan.quay[best][2]): best = i
+	var p: Vector2 = plan.quay[best][0] if not plan.quay.is_empty() else plan.shore
+	var n: Vector2 = plan.quay[best][1] if not plan.quay.is_empty() else plan.out
+	var along := Vector2(-n.y, n.x)
+	# one comes ashore clear of her rigging, a little past her bow or stern
+	var type_id := Game.ship_type if Game.ship_type != "" else "barca"
+	var past := float(World.ships.get(type_id, World.ships.lightCaravel).length) * 0.5 + 7.0
+	var spawn := p - n * 5.0
+	for t: float in [past, -past, past + 3.0, -past - 3.0, past + 6.0, -past - 6.0, 0.0]:
+		if free_at(p - n * 5.0 + along * t): spawn = p - n * 5.0 + along * t; break
+	ship_at = {"p": p, "n": n, "along": along, "spawn": _v3(spawn, ground_y(spawn)), "face": atan2(n.x, n.y)}
+
+
+# ------------------------------------------------------------------ the ways about
+func _step_nav() -> float:
+	if _region == null:
+		var t0 := Time.get_ticks_msec()
+		nav_ms = t0
+		_region = NavigationRegion3D.new()
+		add_child(_region)
+		NavigationServer3D.region_set_use_async_iterations(_region.get_rid(), false)
+		var map := get_world_3d().navigation_map
+		NavigationServer3D.map_set_link_connection_radius(map, 0.8)
+		NavigationServer3D.map_set_use_async_iterations(map, false)      # (the ways are asked for as soon as it is laid)
+		NavigationServer3D.map_set_cell_size(map, 0.16)
+		NavigationServer3D.map_set_cell_height(map, 0.2)
+		NavigationServer3D.map_set_merge_rasterizer_cell_scale(map, 0.1)
+		var nm := NavigationMesh.new()
+		nm.cell_size = 0.16
+		nm.cell_height = 0.2
+		nm.agent_radius = 0.16
+		nm.agent_height = 1.6
+		nm.agent_max_climb = 0.25
+		nm.agent_max_slope = 50.0
+		nm.edge_max_length = 0.0
+		var r := plan.ground_rect()
+		nm.filter_baking_aabb = AABB(Vector3(r.position.x, -4.0, r.position.y), Vector3(r.size.x, 100.0, r.size.y))
+		var src := NavigationMeshSourceGeometryData3D.new()
+		src.add_faces(_faces, Transform3D.IDENTITY)
+		_faces = PackedVector3Array()
+		if at_once:
+			NavigationServer3D.bake_from_source_geometry_data(nm, src)
+			_region.navigation_mesh = nm
+			nav_ms = Time.get_ticks_msec() - nav_ms
+			return 1.0
+		NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
+			_region.navigation_mesh = nm
+			nav_ms = Time.get_ticks_msec() - nav_ms
+			_nav_done = true)
+	if not _nav_done:
+		OS.delay_msec(2)
+		return minf(0.9, (Time.get_ticks_msec() - nav_ms) / 30000.0)
+	return 1.0
+
+
+## The way from one place to another. (Asked for like this because map_get_path() gives up after 4096 polygons, short
+## of the far side of a town.)
+static var _ask: NavigationPathQueryParameters3D
+static var _answer: NavigationPathQueryResult3D
+static func way(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
+	if _ask == null:
+		_ask = NavigationPathQueryParameters3D.new()
+		_ask.path_search_max_polygons = 0
+		_answer = NavigationPathQueryResult3D.new()
+	_ask.map = map
+	_ask.start_position = from
+	_ask.target_position = to
+	NavigationServer3D.query_path(_ask, _answer)
+	return _answer.path
+
+
+## Standing places that turned out to be shut in by furniture are left out.
+func prune() -> void:
+	var map := get_world_3d().navigation_map
+	NavigationServer3D.map_force_update(map)
+	var from: Vector3 = ship_at.spawn
+	if way(map, from, folk_data.keepers.values()[0].pos).is_empty():
+		push_warning("town: the ways about aren't laid yet; standing places not checked")
+		return
+	var there := func(v: Dictionary) -> bool:
+		var path := way(map, from, v.pos)
+		return not path.is_empty() and _flat(path[-1]).distance_to(_flat(v.pos)) < 0.9 and absf(path[-1].y - v.pos.y) < 1.0
+	for h in folk_data.homes.values():
+		h.spots = h.spots.filter(there)
+
+
+# ------------------------------------------------------------------ while one walks about
+## The building someone is in, and the storey: {} outside.
+func room_at(p: Vector3) -> Dictionary:
+	var n := plan.building_at(Vector2(p.x, p.z))
+	for d: Vector2 in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+		if n >= 0: break
+		n = plan.building_at(Vector2(p.x, p.z) + d)
+	if n < 0: return {}
+	var b: Dictionary = plan.buildings[n]
+	var l: Vector3 = b.inv * p
+	var i: Array = b.meta.inner
+	if l.x < i[0] or l.x > i[2] or -l.z < i[1] - 0.15 or -l.z > i[3] or l.y < -0.5 or l.y > float(b.meta.height) + 0.5: return {}
+	var lv := 0
+	for k in (b.meta.levels as Array).size():
+		if l.y > float(b.meta.levels[k]) - 0.9: lv = k
+	return {"b": b, "level": lv}
+
+
+var _in := -1
+var _in_level := -1
+## Cut the roof and the storeys above away from the building the player is in.
+func show_room(r: Dictionary) -> void:
+	var n: int = r.b.n if not r.is_empty() else -1
+	var lv: int = r.level if not r.is_empty() else -1
+	if n == _in and lv == _in_level: return
+	for k in [_in, n]:
+		if k < 0: continue
+		var b: Dictionary = plan.buildings[k]
+		var here: bool = k == n
+		if b.roof: b.roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for j in b.levels.size():
+			b.levels[j].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here and j > lv else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if b.room:
+			for j in b.room.floors.size(): b.room.floors[j].visible = not here or j <= lv
+	_in = n
+	_in_level = lv
+
+
+## Furnish the rooms near the player, one building a call, and clear those far behind. `all`: everything near, at once.
+func tend(p: Vector3, all := false) -> void:
+	var q := Vector2(p.x, p.z)
+	while true:
+		var best := {}
+		var bd := NEAR_ROOMS
+		for b in plan.buildings:
+			var d: float = (b.c as Vector2).distance_to(q) - (b.he as Vector2).x
+			if b.room == null and d < bd:
+				bd = d
+				best = b
+			elif b.room and d > FAR_ROOMS:
+				b.room.node.queue_free()
+				b.room = null
+		if best.is_empty(): return
+		_furnish(best)
+		if not all: return
+
+
+func _furnish(b: Dictionary) -> void:
+	var node := Node3D.new()
+	b.node.add_child(node)
+	var body := StaticBody3D.new()
+	add_child(body)
+	node.tree_exited.connect(body.queue_free)
+	var floors: Array = []
+	var lights: Array = []
+	for k in (b.meta.levels as Array).size():
+		var fl := Node3D.new()
+		node.add_child(fl)
+		floors.append(fl)
+		var o := OmniLight3D.new()
+		o.light_color = Color(1.0, 0.8, 0.56)
+		o.omni_range = 16.0 if b.meta.type in ["church", "warehouse"] else 8.5
+		o.omni_attenuation = 0.7
+		o.position = Vector3(0, float(b.meta.levels[k]) + (5.0 if b.meta.type == "church" else 2.4), 0)
+		o.visible = false
+		fl.add_child(o)
+		lights.append(o)
+	for it in b.fit.items:
+		var fm: Dictionary = TownPlan.meta().furniture[it[0]]
+		var lv := 0
+		for k in floors.size():
+			if it[1].y > float(b.meta.levels[k]) - 0.5: lv = k
+		var mi := MeshInstance3D.new()
+		mi.mesh = _furn[it[0]]
+		mi.transform = Transform3D(Basis(Vector3.UP, it[2]), it[1])
+		mi.visibility_range_end = 45.0
+		floors[lv].add_child(mi)
+		if fm.solid:
+			var bx := _box_of(fm)
+			var x: Transform3D = b.at * mi.transform
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = bx.size * x.basis.get_scale()
+			cs.shape = bs
+			cs.transform = Transform3D(x.basis.orthonormalized(), x * bx.get_center())
+			body.add_child(cs)
+	b.room = {"node": node, "floors": floors, "lights": lights}
+	if b.n == _in:
+		for j in floors.size(): floors[j].visible = j <= _in_level
+
+
+## Doors: opened by whoever comes near (townsfolk call at_door as they walk), closing behind them.
+func at_door(p: Vector3, reach := 1.9) -> void:
+	var q := Vector2(p.x, p.z)
+	var n := plan.building_at(q)
+	for d: Vector2 in [Vector2(1.6, 0), Vector2(-1.6, 0), Vector2(0, 1.6), Vector2(0, -1.6)]:
+		if n >= 0: break
+		n = plan.building_at(q + d)
+	if n < 0: return
+	var b: Dictionary = plan.buildings[n]
+	if (b.step as Vector2).distance_to(q) < reach + float(b.meta.door[1]) * 0.5 and absf(p.y - b.y) < 1.6: b.want = 1.2
+
+
+func doors(delta: float, p: Vector3, indoors_light: float) -> void:
+	at_door(p, 2.0)
+	var q := Vector2(p.x, p.z)
+	for b in plan.buildings:
+		b.want = maxf(0.0, b.want - delta)
+		var goal := 1.0 if b.want > 0.0 or b.get("stay_open", false) else 0.0
+		if b.open != goal:
+			b.open = move_toward(b.open, goal, delta * 2.6)
+			var a := smoothstep(0.0, 1.0, b.open) * 1.8
+			for l in b.leaves: l[0].rotation.y = a if l[1] > 0.0 else PI - a
+		if b.room:
+			var lit: bool = b.n == _in or (b.open > 0.05 and (b.c as Vector2).distance_to(q) < 16.0)
+			for k in b.room.lights.size():
+				var o: OmniLight3D = b.room.lights[k]
+				o.visible = lit and indoors_light > 0.4 and (b.n != _in or k == _in_level) and (b.n == _in or k == 0)
+				o.light_energy = indoors_light * (1.0 if b.n == _in else 0.45)

@@ -48,7 +48,16 @@ Exports `godot/assets/models/crew.glb`: an anime-style sailor and the captain, b
 (`*_Hips`, `*_Torso`, `*_Head`, `*_ArmL/R`, `*_LegL/R`) that `godot/scripts/crew.gd` animates, plus hand props (Mop, Crate_Small, Hammer).
 - **Windows:** double-click `blender/build_crew.bat`
 
-## `blender/build_lisbon.py` — the walkable town of Lisbon
+## `blender/build_walkable.py` — hollow buildings and furniture for towns on foot (Stage 1.78)
+Exports `godot/assets/towns/walk_buildings.glb` (the open world's houses, church, warehouse and towers, the same outside,
+with rooms, stairs and doorways inside), `walk_furniture.glb` (76 pieces) and `godot/data/walkable.json` (their sizes, for
+`town_plan.gd` and `town_rooms.gd`). It borrows functions from `build_props.py` and `build_lisbon.py`: if a building's
+outside changes in `build_props.py`, change it here too. A new piece of furniture is an `item(...)` here plus its name in one of
+the lists in `town_rooms.gd`. Don't end a name in `_wheel`, `_col` or `_vehicle`: Godot's importer gives those a meaning.
+- **Windows:** double-click `blender/build_walkable.bat`
+
+## `blender/build_lisbon.py` — the old hand-made Ribeira of Lisbon (not used by the game since Stage 1.78)
+Kept because `build_walkable.py` borrows its furniture functions.
 Exports `godot/assets/towns/lisbon.glb` at life scale (1 unit = 1 m, street level 1.2 m above the river).
 - **Windows:** double-click `blender/build_lisbon.bat`
 

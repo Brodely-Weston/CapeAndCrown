@@ -79,7 +79,13 @@ static func footprint(name: String) -> Rect2:
 
 
 ## Build a MultiMeshInstance3D for a list of transforms (optional per-instance colours).
+## Stage 1.78: while `record` is an array, what is laid out is noted there too, as [name, transforms, colours] -- the
+## blueprint a walkable town is made from (scripts/town_plan.gd).
+static var record = null
+
+
 static func multimesh(name: String, xforms: Array, colors: Array = [], cast_shadows := true, visible_to := 0.0) -> MultiMeshInstance3D:
+	if record != null: record.append([name, xforms.duplicate(), colors.duplicate()])
 	# centre the node on its instances so visibility ranges and culling use the right distance
 	var centre := Vector3.ZERO
 	for t: Transform3D in xforms:
@@ -98,6 +104,7 @@ static func multimesh(name: String, xforms: Array, colors: Array = [], cast_shad
 			mm.set_instance_color(k, colors[k])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	if record != null: mmi.set_meta("prop", name)
 	mmi.position = centre
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if visible_to > 0.0:

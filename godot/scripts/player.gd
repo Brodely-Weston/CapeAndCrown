@@ -23,6 +23,7 @@ func _ready() -> void:
 	shape.shape = cap
 	shape.position.y = 0.875
 	add_child(shape)
+	collision_mask = 1 | TownWalk.EDGE_LAYER
 	floor_snap_length = 0.4
 	floor_max_angle = deg_to_rad(50)
 	rig = CharacterRig.spawn("Captain", "C")
@@ -49,6 +50,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= _gravity * delta
 	move_and_slide()
+	if is_on_floor() and is_on_wall() and dir.length() > 0.3:
+		_step_up(dir.normalized())
 	# face the way we walk, animate legs by distance covered
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_speed = flat.length()
@@ -59,6 +62,20 @@ func _physics_process(delta: float) -> void:
 	CharacterRig.walk_pose(rig, _phase, amount, _t, _speed > WALK + 0.5)
 	CharacterRig.face_update(rig, delta, _t)
 	CharacterRig.cloth_update(rig)
+
+
+## Stage 1.78: up onto a doorstep, a kerb or the side of a bottom stair (what a foot is lifted over without a thought).
+const STEP := 0.32
+func _step_up(dir: Vector3) -> void:
+	var t := global_transform
+	if test_move(t, Vector3.UP * STEP): return
+	t.origin.y += STEP
+	var ahead := dir * 0.16
+	if test_move(t, ahead): return
+	t.origin += ahead
+	var hit := KinematicCollision3D.new()
+	if test_move(t, Vector3.DOWN * (STEP + 0.05), hit) and hit.get_normal().y > 0.7 and hit.get_travel().y > -STEP + 0.02:
+		global_position = t.origin + hit.get_travel()
 
 
 func facing() -> float:

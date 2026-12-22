@@ -17,11 +17,13 @@ uniform vec2 ice_size = vec2(1.0);       // metres it covers
 uniform float dryness_bias = 0.0;   // global adjustment; regional dryness comes from latitude
 uniform float brightness = 0.72;    // overall land brightness (lower = darker, less glare)
 
+uniform vec2 world_offset = vec2(0.0);  // Stage 1.78: added to x, z where a scene is moved to its own origin (a town on foot)
+
 varying vec3 wpos;
 varying vec3 wnrm;
 
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + vec3(world_offset.x, 0.0, world_offset.y);
 	wnrm = NORMAL;
 }
 

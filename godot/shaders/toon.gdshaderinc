@@ -7,6 +7,7 @@ uniform bool use_normal_map = false;
 uniform float normal_strength = 0.7;
 uniform bool use_vertex_color = false;
 uniform float tint_strength : hint_range(0.0, 1.0) = 0.0;   // multiplies by per-instance colour (MultiMesh)
+instance uniform vec4 inst_tint : source_color = vec4(1.0);     // the same for a single mesh (Stage 1.78: houses on foot)
 uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform bool sky_lit = false;         // window panes: their glow follows the daylight
 global uniform float daylight;
@@ -14,14 +15,14 @@ global uniform float daylight;
 #include "res://shaders/cutaway.gdshaderinc"
 
 void fragment() {
-	if (tw_cut_away((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, -0.1)) { discard; }
+	if (!IN_SHADOW_PASS && tw_cut_away((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, -0.1)) { discard; }
 	vec4 c = albedo;
 	if (use_texture) { c *= texture(albedo_texture, UV); }
 	if (use_vertex_color) { c *= COLOR; }
 #ifdef TW_CUTOUT
 	if (c.a < 0.5) { discard; }   // flags with a cut shape (Malacca's swallowtail)
 #endif
-	c.rgb *= mix(vec3(1.0), COLOR.rgb, tint_strength);
+	c.rgb *= mix(vec3(1.0), COLOR.rgb * inst_tint.rgb, tint_strength);
 	if (use_normal_map) {
 		NORMAL_MAP = texture(normal_map, UV).rgb;
 		NORMAL_MAP_DEPTH = normal_strength;

@@ -48,12 +48,14 @@ Notes for test builds:
 ```
 godot/            Godot 4 project (open godot/project.godot)
   assets/models/  caravel.glb, props.glb, crew.glb, ships/<type>.glb (generated — see tools/)
-  assets/towns/   lisbon.glb — the walkable town (generated — see tools/)
+  assets/towns/   walk_buildings.glb, walk_furniture.glb — hollow buildings and furniture for towns on foot (generated —
+                  see tools/); lisbon.glb and lisbon_town_*.png are the old hand-made Ribeira, no longer used
   assets/textures terrain, ocean and foam textures (generated)
   data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap
   scenes/         main.tscn (at sea), ship.tscn, town.tscn (on foot in a town)
   scripts/        GDScript (World + Game autoloads, ship, crew, camera, terrain, towns, ocean, wake, HUD, port screen,
-                  town, player, town camera/HUD/minimap, character rig)
+                  town, town_plan/town_walk/town_rooms (a town on foot made from the open world's), townsfolk, player,
+                  town camera/HUD/minimap, character rig)
   shaders/        cel shading, outlines, terrain, ocean, wake, waving flags
 tools/            content generators (Blender model script, terrain builder)
 ```
@@ -1015,6 +1017,19 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.78 — Lisbon as it stands.** The walkable Lisbon is now the open world's Lisbon, life-size and house for house:
+    the same quay and jetties, lanes, squares, hills and town wall, about 380 m by 300 m, made by script from the town the
+    sea scene builds there (`town_plan.gd` works out the plan, `town_walk.gd` builds it, `town_rooms.gd` furnishes it).
+    All 109 buildings (94 houses, the Sé, three quayside sheds, eleven wall towers) are entered by doors that swing open
+    for the captain and for townsfolk; 197 floors joined by stairs, furnished at random from 76 pieces of the period
+    (`tools/blender/build_walkable.py`), each house always the same. Some 40 % of the houses follow a trade: weavers,
+    bakers, coopers, smiths, potters, shoemakers, fishermen, chandlers, mercers. The edge of town follows the wall and
+    the quay; the land beyond is the sea scene's own terrain. The windmills stand outside the wall, out of reach.
+    160 people live there (was 52). To pay for them: people beyond 18 m are drawn as one mesh each
+    (`shaders/crowd.gdshader`), those behind closed doors not at all, rooms are furnished only within 20 m, and houses
+    beyond 75 m are the sea's sealed models. The royal palace on the Ribeira was still being built in 1502, and the open
+    world has none, so the Crown's officers receive captains in a house by the square. The loading takes a few seconds
+    more. Only Lisbon for now, but nothing in the scripts is particular to it. `walk_town_test.gd`.
   - **1.77 — The prologue plays through.** It can no longer be skipped (Esc) or hurried on (Space, Enter, a click), so it
     keeps time with the main theme. Esc opens the pause menu instead: picture and music hold together and go on together
     (no saving there). Other keys do nothing during the film. The other scenarios still begin without it.

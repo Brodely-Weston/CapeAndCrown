@@ -45,7 +45,8 @@ func _run() -> void:
 				if loud > 0.0: heard += 1
 			continue
 		if sc.scene_file_path.ends_with("town.tscn"):
-			for i in 60: await process_frame
+			var t1 := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t1 < 2500: await process_frame       # (it comes up over a second and more)
 			theme_ashore = MU.playing() and MU._last == MU.THEME
 			ok(L.world_sound == 1.0 and not AudioServer.is_bus_mute(world), "ashore in Lisbon the harbour is heard")
 			break

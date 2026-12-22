@@ -376,6 +376,29 @@ func _load(pid: String) -> void:
 	build_ms[pid] = (Time.get_ticks_usec() - t0) / 1000.0
 
 
+## Stage 1.78: a port's town as a blueprint for walking in (scripts/town_plan.gd): built just as it is for the sea, from
+## the same seed, with everything laid out noted: {node (all of it, in world coordinates), items ([prop, transforms,
+## tints]), g (lanes, squares, quay, walls), ground (what _build_ground worked out), moored}.
+func blueprint(pid: String) -> Dictionary:
+	var p := World.port_by_id(pid)
+	World.remove_obstacles(pid)
+	var h := Node3D.new()
+	h.name = "Town_" + pid
+	_holder = h
+	_cur_pid = pid
+	World.obstacle_tag = pid
+	Props.record = []
+	_build_port(p, true)
+	var items: Array = Props.record
+	Props.record = null
+	World.obstacle_tag = ""
+	_cur_pid = ""
+	_holder = null
+	for r in rings: r.queue_free()       # (the sea's docking ring isn't seen from ashore)
+	rings.clear()
+	return {"port": p, "node": h, "items": items, "g": _g.duplicate(), "ground": _grounds[-1].args, "moored": _moored.duplicate(), "sails": _sails.duplicate()}
+
+
 func _unload(pid: String) -> void:
 	var t: Dictionary = _towns[pid]
 	var h: Node3D = t.node
@@ -582,7 +605,7 @@ func _build_port(p: Dictionary, full := true) -> void:
 	var big: bool = p.big
 	var kind: String = p.get("kind", "capital" if big else "port")
 	var village := kind == "village"
-	_g = {"lanes": [], "squares": [], "mills": [], "front": []}
+	_g = {"lanes": [], "squares": [], "mills": [], "front": [], "jetties": []}
 
 	# shoreline point between town and dock
 	var shore := town
@@ -659,6 +682,10 @@ func _build_port(p: Dictionary, full := true) -> void:
 	if not cargo_xf.is_empty():
 		_put(Props.multimesh("Cargo", cargo_xf))
 
+	_g["shore"] = shore
+	_g["out"] = out
+	_g["side"] = side
+	_g["quay"] = [quay_pts, float(qspec[2])]
 	# what ground is already taken (rotated footprints in 16 m buckets); `place` claims a small round site
 	_occ = Occ.new()
 	_pier_a = shore - out * 4.0
@@ -1347,6 +1374,7 @@ func _harbour_works(p: Dictionary, hb: Dictionary, shore: Vector2, out: Vector2,
 		var length := float(j[1]) + (0.0 if on_quay else 3.5)
 		var res: Array = Harbours.jetty(start, nr, length, float(j[2]), st, float(j[4]) * signf(float(j[0])) * -1.0, String(j[3]) == "timber",
 			Harbours.TOP + 0.18 if on_quay else Harbours.TOP)
+		_g.jetties.append([start, nr, length, float(j[2]), float(j[4]) * signf(float(j[0])) * -1.0, float(j[0])])
 		_put(res[0])
 	for t in hb.get("cranes", []):
 		var e: Array = at.call(float(t))
@@ -1601,6 +1629,7 @@ func _town_wall(shore: Vector2, out: Vector2, houses: Array, rng: RandomNumberGe
 	var line: Array = []
 	for k in n + 1:
 		line.append(shore + inland.rotated(lerpf(-1.5, 1.5, float(k) / n)) * float(sm[k]))
+	_g["wall_line"] = line
 	# walk the outline in 12 m stretches
 	var segs: Array = []         # [centre, tangent]
 	var carry := 0.0

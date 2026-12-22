@@ -1,0 +1,572 @@
+class_name TownPlan
+extends RefCounted
+## Stage 1.78: the plan of a town on foot, drawn from the town the open world has there. scripts/towns.gd builds the
+## town from its seed as it does for the sea (blueprint()); this works out from that what walking needs:
+##   ground    a fine grid of heights (1 m): the terrain, levelled a little under each building and before its door, and
+##             brought up flush with the quay; and what covers it (worn earth, lanes, cobbles) as vertex colours
+##   mask      where one may walk: inside the town wall (or a little outside the last houses), on the quay and its jetties
+##   buildings each house, church, shed and tower that has a walk-in twin (data/walkable.json), its place, use and trade
+## Everything is in the town's own coordinates: metres from `origin` (the port's "town" point), x east, z south, y up.
+
+const S := 1.0                   # metres between ground samples
+const MARGIN := 16.0             # the ground laid here reaches this far past the walkable area
+const DECK := 1.6                # Harbours.TOP
+const LARGE_HOUSES := ["House_D", "House_B", "House_Flat_B"]
+
+static var _meta := {}
+
+var pid := ""
+var origin := Vector2.ZERO
+var bp := {}                     # towns.gd blueprint()
+var g := {}                      # its lanes, squares, quay...
+var buildings: Array = []        # {key, type, meta, xf (Transform3D), y, tint, c, ax, az, he (footprint), role, trade}
+var nx := 0
+var nz := 0
+var ox := 0.0
+var oz := 0.0
+var h := PackedFloat32Array()    # ground height per sample
+var h0 := PackedFloat32Array()   # ... as the terrain has it, before anything was levelled
+var inside := PackedInt32Array() # the building standing on each sample (its index + 1)
+var cover := PackedColorArray()  # r paving, g wear, a cover (ground_overlay.gdshader)
+var mask := PackedByteArray()    # 1 = may be walked on
+var quay: Array = []             # [point, seaward normal, t]
+var quay_w := 0.0
+var jetties: Array = []          # [[centre line points], [directions], half width, deck height, t]
+var outline := PackedVector2Array()
+var market := Vector2.ZERO
+var market_r := 0.0
+var shore := Vector2.ZERO
+var out := Vector2.ZERO
+var side := Vector2.ZERO
+var decor: Array = []            # [name, Transform3D]: everything small that stands about (stalls, wells, carts, trees)
+
+
+static func meta() -> Dictionary:
+	if _meta.is_empty():
+		_meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/walkable.json"))
+	return _meta
+
+
+func loc(p: Vector2) -> Vector2:
+	return p - origin
+
+
+## Read the blueprint: buildings, quay, jetties, squares; how far the walkable ground reaches.
+func read(blueprint: Dictionary) -> void:
+	bp = blueprint
+	g = bp.g
+	var p: Dictionary = bp.port
+	pid = p.id
+	origin = Vector2(p.town[0], p.town[1])
+	shore = loc(g.shore)
+	out = g.out
+	side = g.side
+	quay_w = g.quay[1]
+	for q in g.quay[0]: quay.append([loc(q[0]), q[1], q[2]])
+	if g.has("market"):
+		market = loc(g.market[0])
+		market_r = g.market[1]
+	for j in g.jetties: jetties.append(_jetty(j))
+	var types: Dictionary = meta().buildings
+	for it in bp.items:
+		var name: String = it[0]
+		for k in (it[1] as Array).size():
+			var x: Transform3D = it[1][k]
+			x.origin -= Vector3(origin.x, 0, origin.y)
+			if types.has(name):
+				_add_building(name, x, (it[2][k] as Color).linear_to_srgb() if k < (it[2] as Array).size() else Color(1, 1, 1))
+			else:
+				decor.append([name, x])
+	_trace_outline()
+
+
+func _add_building(name: String, x: Transform3D, tint: Color) -> void:
+	var m: Dictionary = meta().buildings[name]
+	var az := Vector2(x.basis.z.x, x.basis.z.z).normalized()
+	var ax := Vector2(x.basis.x.x, x.basis.x.z).normalized()
+	var c := Vector2(x.origin.x, x.origin.z)
+	if m.type == "tower" and az.dot(_inward(c)) < 0.0:
+		x.basis = x.basis.rotated(Vector3.UP, PI)           # its door opens on the town
+		az = -az
+		ax = -ax
+	if m.type == "tower" and m.has("round"):
+		var f := _inward(c)
+		x.basis = Basis(Vector3.UP, atan2(f.x, f.y))
+		az = f
+		ax = Vector2(f.y, -f.x)
+	var s := Vector2(x.basis.x.length(), x.basis.z.length())
+	# its footprint: the walls round the rooms, and any solid part beside them (a church's tower)
+	var r := Rect2(-float(m.size[0]) * 0.5, -float(m.size[1]) * 0.5, m.size[0], m.size[1])
+	r = r.merge(Rect2(m.inner[0] - 0.4, -float(m.inner[3]) - 0.4, float(m.inner[2]) - float(m.inner[0]) + 0.8, float(m.inner[3]) - float(m.inner[1]) + 0.8))
+	if m.type == "church":
+		for q in m.solid: r = r.merge(Rect2(q[0], -float(q[3]), float(q[2]) - float(q[0]), float(q[3]) - float(q[1])))
+	var mid := r.get_center() * s
+	var front: float = (4.85 if m.has("round") else float(m.size[1]) * 0.5) * s.y
+	buildings.append({"key": "", "type": name, "meta": m, "xf": x, "y": 0.0, "tint": tint, "c": c + ax * mid.x + az * mid.y, "ax": ax, "az": az,
+		"he": r.size * 0.5 * s, "role": "", "trade": "", "front": front, "step": c + az * front, "off": -mid.x, "n": buildings.size()})
+
+
+func _inward(c: Vector2) -> Vector2:
+	var mid := shore - out * 45.0
+	return (mid - c).normalized()
+
+
+## A jetty's deck, as Harbours.jetty() draws it.
+func _jetty(j: Array) -> Array:
+	var length: float = j[2]
+	var steps := maxi(2, int(length / 4.0))
+	var p: Vector2 = loc(j[0])
+	var d: Vector2 = (j[1] as Vector2).normalized()
+	var pts: Array = [p]
+	var dirs: Array = [d]
+	for i in steps:
+		p += d * (length / steps)
+		d = d.rotated(float(j[4]) / steps)
+		pts.append(p)
+		dirs.append(d)
+	return [pts, dirs, float(j[3]) * 0.5, DECK + 0.18, float(j[5])]
+
+
+## The edge of town, as a distance from the shore point in each direction: the inner face of the town wall where there is
+## one, else a little outside the last houses. (The water is bounded by the quay, not by this.)
+const RAYS := 120
+var _reach := PackedFloat32Array()
+func _trace_outline() -> void:
+	_reach.resize(RAYS)
+	_reach.fill(-1.0)
+	var walled := PackedByteArray()
+	walled.resize(RAYS)
+	if g.has("wall_line"):
+		var line: Array = g.wall_line
+		for i in line.size() - 1:
+			for k in 24:
+				var v: Vector2 = loc((line[i] as Vector2).lerp(line[i + 1], k / 24.0)) - shore
+				var b := posmod(int(round(v.angle() / TAU * RAYS)), RAYS)
+				_reach[b] = v.length() - 2.6
+				walled[b] = 1
+	for b in RAYS:
+		if walled[b]: continue
+		var dir := Vector2.from_angle(b * TAU / RAYS)
+		var best := 26.0
+		for bd in buildings:
+			var v: Vector2 = bd.c - shore
+			var dd := absf(angle_difference(v.angle(), dir.angle()))
+			if dd < 0.5 and v.dot(dir) > 0.0:
+				best = maxf(best, (v.length() + 13.0) * cos(dd))
+		_reach[b] = best
+	for pass_ in 3:
+		var r2 := _reach.duplicate()
+		for b in RAYS:
+			if not walled[b]: r2[b] = (_reach[posmod(b - 1, RAYS)] + _reach[b] * 2.0 + _reach[(b + 1) % RAYS]) / 4.0
+		_reach = r2
+	for b in RAYS: outline.append(shore + Vector2.from_angle(b * TAU / RAYS) * _reach[b])
+
+
+func inside_outline(q: Vector2) -> bool:
+	var v := q - shore
+	var f := fposmod(v.angle() / TAU, 1.0) * RAYS
+	var b := int(f) % RAYS
+	return v.length() < lerpf(_reach[b], _reach[(b + 1) % RAYS], f - floorf(f))
+
+
+# ------------------------------------------------------------------ the ground
+func size_grid() -> void:
+	var r := Rect2(shore, Vector2.ZERO)
+	for q in outline: r = r.expand(q)
+	for q in quay: r = r.expand((q[0] as Vector2) + (q[1] as Vector2) * 3.0)
+	for j in jetties:
+		for q in j[0]: r = r.expand(q)
+	for b in buildings: r = r.expand(b.c)
+	r = r.grow(MARGIN)
+	ox = floorf(r.position.x)
+	oz = floorf(r.position.y)
+	nx = int(ceil(r.size.x / S)) + 2
+	nz = int(ceil(r.size.y / S)) + 2
+
+
+func ground_rect() -> Rect2:
+	return Rect2(ox, oz, (nx - 1) * S, (nz - 1) * S)
+
+
+## The terrain's own surface on the fine grid: the same smooth curve through the height map the drawn terrain follows.
+func lay_terrain() -> void:
+	h.resize(nx * nz)
+	var cell: float = World.cell
+	var col := PackedInt32Array()
+	var wx := PackedFloat32Array()
+	col.resize(nx)
+	wx.resize(nx * 4)
+	for i in nx:
+		var f := (ox + i * S + origin.x - World.x0) / cell
+		col[i] = floori(f)
+		_weights(f - floorf(f), wx, i * 4)
+	var c0 := col[0] - 1
+	var fz0 := (oz + origin.y - World.z0) / cell
+	var r0 := floori(fz0) - 1
+	var rows := int(ceil(nz * S / cell)) + 5
+	var cols := col[nx - 1] - c0 + 4
+	var part := PackedFloat32Array()
+	part.resize(rows * nx)
+	for r in rows:
+		var src := PackedFloat32Array()
+		src.resize(cols)
+		for c in cols: src[c] = World.cell_height(c0 + c, r0 + r)
+		for i in nx:
+			var a := col[i] - 1 - c0
+			var w := i * 4
+			part[r * nx + i] = src[a] * wx[w] + src[a + 1] * wx[w + 1] + src[a + 2] * wx[w + 2] + src[a + 3] * wx[w + 3]
+	var wz := PackedFloat32Array()
+	wz.resize(4)
+	for j in nz:
+		var f := (oz + j * S + origin.y - World.z0) / cell
+		_weights(f - floorf(f), wz, 0)
+		var a := (floori(f) - 1 - r0) * nx
+		var w0 := wz[0]; var w1 := wz[1]; var w2 := wz[2]; var w3 := wz[3]
+		var o := j * nx
+		for i in nx:
+			h[o + i] = part[a + i] * w0 + part[a + nx + i] * w1 + part[a + nx * 2 + i] * w2 + part[a + nx * 3 + i] * w3
+	h0 = h.duplicate()
+	inside.resize(nx * nz)
+	for b in buildings:
+		_each_near(b, 0.0, func(k: int, _x: float, _z: float) -> void: inside[k] = b.n + 1)
+
+
+static func _weights(t: float, into: PackedFloat32Array, at: int) -> void:
+	into[at] = 0.5 * (-t + 2.0 * t * t - t * t * t)
+	into[at + 1] = 0.5 * (2.0 - 5.0 * t * t + 3.0 * t * t * t)
+	into[at + 2] = 0.5 * (t + 4.0 * t * t - 3.0 * t * t * t)
+	into[at + 3] = 0.5 * (-t * t + t * t * t)
+
+
+func height(q: Vector2) -> float:
+	return _sample(h, q)
+
+
+## How much the ground was raised here (what stands on it moves with it).
+func raised(q: Vector2) -> float:
+	return _sample(h, q) - _sample(h0, q)
+
+
+func building_at(q: Vector2) -> int:
+	var i := int(round((q.x - ox) / S))
+	var j := int(round((q.y - oz) / S))
+	return inside[j * nx + i] - 1 if i >= 0 and j >= 0 and i < nx and j < nz else -1
+
+
+func _sample(h: PackedFloat32Array, q: Vector2) -> float:
+	var fx := clampf((q.x - ox) / S, 0.0, nx - 1.001)
+	var fz := clampf((q.y - oz) / S, 0.0, nz - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var a := j * nx + i
+	return lerpf(lerpf(h[a], h[a + 1], fx - i), lerpf(h[a + nx], h[a + nx + 1], fx - i), fz - j)
+
+
+## How far inland of the quay's front edge q lies, and how far along it is past the quay's ends: [u, past]
+func quay_at(q: Vector2) -> Array:
+	var best := INF
+	var u := INF
+	var past := 0.0
+	for i in quay.size() - 1:
+		var a: Vector2 = quay[i][0]
+		var b: Vector2 = quay[i + 1][0]
+		var ab := b - a
+		var t := (q - a).dot(ab) / maxf(0.01, ab.length_squared())
+		var tc := clampf(t, 0.0, 1.0)
+		var n: Vector2 = ((quay[i][1] as Vector2).lerp(quay[i + 1][1], tc)).normalized()
+		var d := q.distance_to(a + ab * tc)
+		if d < best:
+			best = d
+			u = 1.0 - (q - (a + ab * tc)).dot(n)
+			past = 0.0
+			if (i == 0 and t < 0.0) or (i == quay.size() - 2 and t > 1.0): past = absf(t - tc) * ab.length()
+	return [u, past]
+
+
+## quay_at() for every ground sample near the quay (elsewhere u is INF).
+var qu := PackedFloat32Array()
+var qpast := PackedFloat32Array()
+func _quay_field() -> void:
+	qu.resize(nx * nz)
+	qu.fill(INF)
+	qpast.resize(nx * nz)
+	var near := PackedFloat32Array()
+	near.resize(nx * nz)
+	near.fill(INF)
+	var reach := quay_w + 14.0
+	for n in quay.size() - 1:
+		var a: Vector2 = quay[n][0]
+		var ab: Vector2 = quay[n + 1][0] - a
+		var na: Vector2 = quay[n][1]
+		var nb: Vector2 = quay[n + 1][1]
+		var l2 := maxf(0.01, ab.length_squared())
+		var len_ := ab.length()
+		var first := n == 0
+		var last := n == quay.size() - 2
+		_brush(Rect2(a, Vector2.ZERO).expand(a + ab).grow(reach), func(k: int, q: Vector2) -> void:
+			var t := (q - a).dot(ab) / l2
+			var tc := clampf(t, 0.0, 1.0)
+			var v := q - a - ab * tc
+			var d := v.length_squared()
+			if d < near[k]:
+				near[k] = d
+				qu[k] = 1.0 - v.dot(na.lerp(nb, tc).normalized())
+				qpast[k] = absf(t - tc) * len_ if (first and t < 0.0) or (last and t > 1.0) else 0.0)
+
+
+## Bring the ground up to the quay, flush with its deck, and level it under the buildings.
+func shape_ground() -> void:
+	if not quay.is_empty():
+		_quay_field()
+		for k in nx * nz:
+			var u := qu[k]
+			if u < 0.0 or u > quay_w + 12.0: continue
+			if u < 3.2:                         # (well below the deck behind the wall's face)
+				h[k] = minf(h[k], -1.0)
+				continue
+			var w := (1.0 - smoothstep(quay_w, quay_w + 11.0, u)) * (1.0 - smoothstep(0.0, 7.0, qpast[k]))
+			var deck := DECK - (0.05 if u > quay_w - 1.2 else 0.6)
+			h[k] = lerpf(h[k], deck, w)
+	# each building stands level with the ground before its door
+	for b in buildings:
+		var door: Vector2 = b.step + b.az * 1.0
+		b.y = clampf(height(door), height(b.c) - 1.1, height(b.c) + 1.1)
+		if b.y < DECK and absf(b.y - DECK) < 0.6: b.y = maxf(b.y, DECK - 0.05)
+		# (no floor just at a boundary of the navigation mesh's 0.2 m layers, where rounding would break it into pieces)
+		for tries in 6:
+			var near := false
+			for lv in b.meta.levels:
+				var f: float = (b.y + float(lv) * (b.xf as Transform3D).basis.y.length()) / 0.2
+				if absf(f - roundf(f)) < 0.08: near = true
+			if not near: break
+			b.y -= 0.017
+	var base := h.duplicate()
+	var sum_w := PackedFloat32Array()
+	var sum_h := PackedFloat32Array()
+	var top_w := PackedFloat32Array()
+	var lid := PackedFloat32Array()
+	for a in [sum_w, sum_h, top_w]: a.resize(nx * nz)
+	lid.resize(nx * nz)
+	lid.fill(INF)
+	const B := 4.0
+	for b in buildings:
+		_each_near(b, B + 1.5, func(k: int, lx: float, lz: float) -> void:
+			var dx := maxf(0.0, absf(lx) - b.he.x)
+			var dz := maxf(0.0, absf(lz) - b.he.y)
+			# (the ground before the door is level for a pace or two)
+			if lz > 0.0 and absf(lx - b.off) < 1.9: dz = maxf(0.0, dz - 1.7)
+			var d := sqrt(dx * dx + dz * dz)
+			if d < 1.5: lid[k] = minf(lid[k], b.y)
+			if d >= B: return
+			var w := 1.0 - smoothstep(0.0, B, d)
+			w = w * w + 0.0001
+			sum_w[k] += w
+			sum_h[k] += w * b.y
+			top_w[k] = maxf(top_w[k], 1.0 - smoothstep(0.6, B, d)))
+	for k in nx * nz:
+		if sum_w[k] > 0.0: h[k] = lerpf(base[k], sum_h[k] / sum_w[k], top_w[k])
+		if h[k] > lid[k]: h[k] = lid[k]
+	for b in buildings:                        # and out of sight under its own floor
+		_each_near(b, 0.0, func(k: int, lx: float, lz: float) -> void:
+			h[k] = b.y - (0.3 if absf(lx) < b.he.x - 1.3 and absf(lz) < b.he.y - 1.3 else 0.03))
+
+
+func _each_near(b: Dictionary, grow: float, f: Callable) -> void:
+	var r: float = (b.he as Vector2).length() + grow
+	var c: Vector2 = b.c
+	for j in range(maxi(0, int((c.y - r - oz) / S)), mini(nz, int((c.y + r - oz) / S) + 2)):
+		for i in range(maxi(0, int((c.x - r - ox) / S)), mini(nx, int((c.x + r - ox) / S) + 2)):
+			var v := Vector2(ox + i * S, oz + j * S) - c
+			var lx: float = v.dot(b.ax)
+			var lz: float = v.dot(b.az)
+			if absf(lx) <= b.he.x + grow and absf(lz) <= b.he.y + grow: f.call(j * nx + i, lx, lz)
+
+
+## Where one may walk. The rim of the laid ground is then sunk a little, to slip under the terrain round it unseen.
+func make_mask() -> void:
+	mask.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var q := Vector2(ox + i * S, oz + j * S)
+			var k := j * nx + i
+			if i < 6 or j < 6 or i >= nx - 6 or j >= nz - 6: continue
+			if inside_outline(q) and h[k] > 1.15: mask[k] = 1
+	if not quay.is_empty():
+		for k in nx * nz:
+			if qu[k] < quay_w + 1.0: mask[k] = 1 if qu[k] > 0.75 and qpast[k] < 0.01 and inside_outline(Vector2(ox + (k % nx) * S, oz + (k / nx) * S)) else 0
+	for jt in jetties: _mask_jetty(jt)
+	for b in buildings:
+		_each_near(b, 0.0, func(k: int, _lx: float, _lz: float) -> void: mask[k] = 1)
+	for j in nz:
+		for i in nx:
+			var e := mini(mini(i, nx - 1 - i), mini(j, nz - 1 - j))
+			if e < 4: h[j * nx + i] -= (4 - e) * 0.35
+
+
+func _mask_jetty(jt: Array) -> void:
+	var pts: Array = jt[0]
+	for n in pts.size() - 1:
+		var a: Vector2 = pts[n]
+		var b: Vector2 = pts[n + 1]
+		if n == 0: a -= (b - a).normalized() * 3.0             # (run back onto the quay)
+		var ab := b - a
+		var r := Rect2(a, Vector2.ZERO).expand(b).grow(jt[2] + 1.0)
+		for j in range(maxi(0, int((r.position.y - oz) / S)), mini(nz, int((r.end.y - oz) / S) + 1)):
+			for i in range(maxi(0, int((r.position.x - ox) / S)), mini(nx, int((r.end.x - ox) / S) + 1)):
+				var q := Vector2(ox + i * S, oz + j * S)
+				var t := (q - a).dot(ab) / ab.length_squared()
+				var last := n == pts.size() - 2
+				if t < 0.0 or t > (1.0 - 0.8 / ab.length() if last else 1.0): continue
+				if q.distance_to(a + ab * t) < float(jt[2]) - 0.75: mask[j * nx + i] = 1
+
+
+func walkable(q: Vector2) -> bool:
+	var i := int(round((q.x - ox) / S))
+	var j := int(round((q.y - oz) / S))
+	return i >= 0 and j >= 0 and i < nx and j < nz and mask[j * nx + i] == 1
+
+
+## Worn earth, lanes and squares, as the open world's TownGround lays them, painted on the fine grid.
+func paint() -> void:
+	cover.resize(nx * nz)
+	var a: Array = bp.ground
+	var worn: Vector2 = loc(a[2][0])
+	var wr: float = a[2][1]
+	for j in nz:
+		for i in nx:
+			var d := Vector2(ox + i * S, oz + j * S).distance_to(worn)
+			var v := clampf((1.0 - d / maxf(1.0, wr)) * 1.6, 0.0, 1.0) * 0.55
+			cover[j * nx + i] = Color(0.0, 0.25, 0.0, v)
+	for sq in a[1]:
+		var c := loc(sq[0])
+		var r: float = sq[1]
+		_brush(Rect2(c, Vector2.ZERO).grow(r + 3.0), func(k: int, q: Vector2) -> void:
+			var al := 1.0 - smoothstep(r - 0.5, r + 2.0, q.distance_to(c))
+			_lay(k, float(sq[2]), 0.9, al))
+	for ln in a[0]:
+		var pts: Array = ln[0]
+		var hw := float(ln[1]) * 0.5
+		var pave := float(ln[2])
+		for n in pts.size() - 1:
+			var p0 := loc(pts[n])
+			var p1 := loc(pts[n + 1])
+			var ab := p1 - p0
+			if ab.length() < 0.1: continue
+			_brush(Rect2(p0, Vector2.ZERO).expand(p1).grow(hw + 2.0), func(k: int, q: Vector2) -> void:
+				var t := clampf((q - p0).dot(ab) / ab.length_squared(), 0.0, 1.0)
+				_lay(k, pave, 0.8, 1.0 - smoothstep(hw * 0.6, hw + 1.4, q.distance_to(p0 + ab * t))))
+	# a trodden step before each door
+	for b in buildings:
+		var c: Vector2 = b.step + b.az * 0.6
+		_brush(Rect2(c, Vector2.ZERO).grow(3.0), func(k: int, q: Vector2) -> void: _lay(k, cover[k].r, 0.7, 0.8 * (1.0 - smoothstep(0.9, 2.6, q.distance_to(c)))))
+
+
+func _brush(r: Rect2, f: Callable) -> void:
+	for j in range(maxi(0, int((r.position.y - oz) / S)), mini(nz, int((r.end.y - oz) / S) + 2)):
+		for i in range(maxi(0, int((r.position.x - ox) / S)), mini(nx, int((r.end.x - ox) / S) + 2)):
+			f.call(j * nx + i, Vector2(ox + i * S, oz + j * S))
+
+
+func _lay(k: int, pave: float, wear: float, al: float) -> void:
+	if al <= 0.0: return
+	var c := cover[k]
+	cover[k] = Color(lerpf(c.r, pave, al) if pave < c.r else maxf(c.r, pave * al), maxf(c.g, wear * al), 0.0, maxf(c.a, al))
+
+
+## The edge of the walkable ground as short segments [a, b]: the smoothed mask's half-way contour (marching squares), so
+## that one slides along it rather than catching on steps.
+func rim() -> Array:
+	var f := PackedFloat32Array()
+	f.resize(nx * nz)
+	for k in nx * nz: f[k] = mask[k]
+	for pass_ in 2:
+		var g2 := f.duplicate()
+		for j in range(1, nz - 1):
+			for i in range(1, nx - 1):
+				var k := j * nx + i
+				if mask[k] == mask[k - 1] and mask[k] == mask[k + 1] and mask[k] == mask[k - nx] and mask[k] == mask[k + nx] and f[k] == mask[k] and f[k - 1] == f[k] and f[k + 1] == f[k] and f[k - nx] == f[k] and f[k + nx] == f[k]: continue
+				g2[k] = f[k] * 0.4 + (f[k - 1] + f[k + 1] + f[k - nx] + f[k + nx]) * 0.15
+		f = g2
+	var segs: Array = []
+	for j in nz - 1:
+		for i in nx - 1:
+			var k := j * nx + i
+			var a := f[k]
+			var b := f[k + 1]
+			var c := f[k + nx + 1]
+			var d := f[k + nx]
+			var m := int(a > 0.5) | (int(b > 0.5) << 1) | (int(c > 0.5) << 2) | (int(d > 0.5) << 3)
+			if m == 0 or m == 15: continue
+			var x := ox + i * S
+			var z := oz + j * S
+			var n := Vector2(x + S * _cut(a, b), z)
+			var e := Vector2(x + S, z + S * _cut(b, c))
+			var s := Vector2(x + S * _cut(d, c), z + S)
+			var w := Vector2(x, z + S * _cut(a, d))
+			match m:
+				1, 14: segs.append([w, n])
+				2, 13: segs.append([n, e])
+				4, 11: segs.append([e, s])
+				8, 7: segs.append([s, w])
+				3, 12: segs.append([w, e])
+				6, 9: segs.append([n, s])
+				5: segs.append([w, n]); segs.append([e, s])
+				10: segs.append([n, e]); segs.append([s, w])
+	return segs
+
+
+static func _cut(a: float, b: float) -> float:
+	return clampf((0.5 - a) / (b - a), 0.0, 1.0) if absf(b - a) > 0.0001 else 0.5
+
+
+# ------------------------------------------------------------------ who lives and works where
+## Give the town's offices and shops a building each -- the likeliest one nearest where it belongs -- and a trade to some
+## of the houses. `roles`: the keys of town.gd BUILDINGS.
+func assign(rng: RandomNumberGenerator) -> void:
+	var quay_mid: Vector2 = shore - out * 24.0
+	var plaza: Vector2 = loc(g.terreiro[0]) if g.has("terreiro") else market
+	var free := func(types: Array, near: Vector2) -> Dictionary:
+		var best := {}
+		var bd := INF
+		for b in buildings:
+			if b.role != "" or not (b.type in types): continue
+			var d: float = (b.c as Vector2).distance_to(near)
+			if d < bd:
+				bd = d
+				best = b
+		return best
+	var give := func(role: String, types: Array, near: Vector2) -> void:
+		var b: Dictionary = free.call(types, near)
+		if b.is_empty(): b = free.call(["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "House_Flat_B", "House_Tall", "Cottage_A", "Cottage_B"], near)
+		if not b.is_empty():
+			b.role = role
+			b.key = role
+	var sheds: Array = buildings.filter(func(b): return b.meta.type == "warehouse")
+	for b in buildings:
+		if b.meta.type == "church" and b.role == "": b.role = "Church"; b.key = "Church"; break
+	if not sheds.is_empty():
+		var s: Dictionary = sheds[sheds.size() / 2]
+		s.role = "Shipyard"
+		s.key = "Shipyard"
+	give.call("Palace", ["House_D"], plaza)
+	give.call("Guild", ["House_D", "House_Flat_B"], market)
+	give.call("Tavern", LARGE_HOUSES, quay_mid + side * 55.0)
+	give.call("Inn", ["House_D", "House_A", "House_C"], quay_mid + side * 85.0)
+	give.call("Outfitter", ["House_B", "House_A"], quay_mid + side * 30.0)
+	give.call("Bank", ["House_A", "House_C"], market)
+	var n := 0
+	var shed_n := 0
+	var tower_n := 0
+	for b in buildings:
+		if b.key != "": continue
+		match b.meta.type:
+			"warehouse": b.key = "Shed%d" % shed_n; b.role = "Store" if shed_n % 2 else "Timber"; shed_n += 1
+			"tower": b.key = "Tower%d" % tower_n; b.role = "Guard"; tower_n += 1
+			"church": b.key = "Chapel%d" % n; b.role = "Chapel"
+			_:
+				b.key = "Home%03d" % n
+				n += 1
+				if rng.randf() < 0.42:
+					var near_quay: bool = quay_at(b.c)[0] < 70.0 if not quay.is_empty() else false
+					var t: Array = ["fisher", "cooper", "fisher", "chandler"] if near_quay and rng.randf() < 0.6 else ["weaver", "baker", "cobbler", "smith", "potter", "cooper", "weaver", "mercer"]
+					b.trade = t[rng.randi() % t.size()]

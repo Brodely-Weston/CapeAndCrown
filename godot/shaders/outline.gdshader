@@ -13,6 +13,6 @@ void vertex() {
 }
 
 void fragment() {
-	if (tw_cut_away((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.6)) { discard; }
+	if (!IN_SHADOW_PASS && tw_cut_away((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.6)) { discard; }
 	ALBEDO = outline_color.rgb;
 }

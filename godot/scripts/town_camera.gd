@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 	var d := want_dist
 	if not indoors:
 		# keep a clear line of sight to the captain (walls, houses)
-		var q := PhysicsRayQueryParameters3D.create(_focus, _focus + dir * (want_dist + 0.5))
+		var q := PhysicsRayQueryParameters3D.create(_focus, _focus + dir * (want_dist + 0.5), 1)      # (not the town's unseen edge)
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if hit:
 			d = maxf(1.2, _focus.distance_to(hit.position) - 0.5)

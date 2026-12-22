@@ -1,0 +1,1046 @@
+{
+ "buildings": {
+  "House_A": {
+   "size": [
+    8,
+    7
+   ],
+   "inner": [
+    -3.65,
+    -3.15,
+    3.65,
+    3.15
+   ],
+   "levels": [
+    0.12,
+    3.4
+   ],
+   "height": 6.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [
+    [
+     -2.7,
+     2.2,
+     1.3999999999999995,
+     3.15,
+     1
+    ]
+   ],
+   "type": "house"
+  },
+  "House_B": {
+   "size": [
+    10,
+    7
+   ],
+   "inner": [
+    -4.65,
+    -3.15,
+    4.65,
+    3.15
+   ],
+   "levels": [
+    0.12
+   ],
+   "height": 3.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [],
+   "type": "house"
+  },
+  "House_C": {
+   "size": [
+    6,
+    8
+   ],
+   "inner": [
+    -2.65,
+    -3.65,
+    2.65,
+    3.65
+   ],
+   "levels": [
+    0.12,
+    3.4,
+    6.4
+   ],
+   "height": 9.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [
+    [
+     -1.5499999999999998,
+     2.7,
+     1.5499999999999998,
+     3.65,
+     1
+    ],
+    [
+     -1.5499999999999998,
+     1.69,
+     1.5499999999999998,
+     2.64,
+     -1
+    ]
+   ],
+   "type": "house"
+  },
+  "House_D": {
+   "size": [
+    11,
+    8
+   ],
+   "inner": [
+    -5.15,
+    -3.65,
+    5.15,
+    3.65
+   ],
+   "levels": [
+    0.12,
+    3.4
+   ],
+   "height": 6.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [
+    [
+     -4.2,
+     2.7,
+     -0.10000000000000053,
+     3.65,
+     1
+    ]
+   ],
+   "type": "house"
+  },
+  "House_Flat_A": {
+   "size": [
+    8,
+    8
+   ],
+   "inner": [
+    -3.65,
+    -3.65,
+    3.65,
+    3.65
+   ],
+   "levels": [
+    0.12
+   ],
+   "height": 3.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [],
+   "type": "house"
+  },
+  "House_Flat_B": {
+   "size": [
+    9,
+    7
+   ],
+   "inner": [
+    -4.15,
+    -3.15,
+    4.15,
+    3.15
+   ],
+   "levels": [
+    0.12,
+    3.4
+   ],
+   "height": 6.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [
+    [
+     -3.2,
+     2.2,
+     0.8999999999999995,
+     3.15,
+     1
+    ]
+   ],
+   "type": "house"
+  },
+  "Cottage_A": {
+   "size": [
+    6,
+    5
+   ],
+   "inner": [
+    -2.65,
+    -2.15,
+    2.65,
+    2.15
+   ],
+   "levels": [
+    0.12
+   ],
+   "height": 3.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [],
+   "type": "house"
+  },
+  "Cottage_B": {
+   "size": [
+    5,
+    6
+   ],
+   "inner": [
+    -2.15,
+    -2.65,
+    2.15,
+    2.65
+   ],
+   "levels": [
+    0.12
+   ],
+   "height": 3.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [],
+   "type": "house"
+  },
+  "House_Tall": {
+   "size": [
+    5,
+    7
+   ],
+   "inner": [
+    -2.15,
+    -3.15,
+    2.15,
+    3.15
+   ],
+   "levels": [
+    0.12,
+    3.4,
+    6.4,
+    9.4
+   ],
+   "height": 12.4,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ],
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [
+    [
+     -1.45,
+     2.2,
+     1.45,
+     3.15,
+     1
+    ],
+    [
+     -1.45,
+     1.19,
+     1.45,
+     2.14,
+     -1
+    ],
+    [
+     -1.45,
+     2.2,
+     1.45,
+     3.15,
+     1
+    ]
+   ],
+   "type": "house"
+  },
+  "Church": {
+   "size": [
+    12,
+    24
+   ],
+   "inner": [
+    -5.4,
+    -11.4,
+    5.4,
+    15.6
+   ],
+   "levels": [
+    0.12
+   ],
+   "height": 11,
+   "door": [
+    0.0,
+    2.4,
+    4.2
+   ],
+   "stairs": [],
+   "type": "church",
+   "solid": [
+    [
+     5.75,
+     -12.05,
+     11.05,
+     -6.75
+    ]
+   ],
+   "doors": [
+    {
+     "x": -1.2,
+     "w": 1.2,
+     "h": 4.2,
+     "dir": 1
+    },
+    {
+     "x": 1.2,
+     "w": 1.2,
+     "h": 4.2,
+     "dir": -1
+    }
+   ]
+  },
+  "Warehouse": {
+   "size": [
+    16,
+    10
+   ],
+   "inner": [
+    -7.6,
+    -4.6,
+    7.6,
+    4.6
+   ],
+   "levels": [
+    0.12
+   ],
+   "height": 6.5,
+   "door": [
+    0.0,
+    3.4,
+    4.0
+   ],
+   "stairs": [],
+   "type": "warehouse",
+   "solid": [
+    [
+     -4.2,
+     -0.2,
+     -3.8,
+     0.2
+    ],
+    [
+     3.8,
+     -0.2,
+     4.2,
+     0.2
+    ]
+   ],
+   "doors": [
+    {
+     "x": -1.7,
+     "w": 1.7,
+     "h": 4.0,
+     "dir": 1
+    },
+    {
+     "x": 1.7,
+     "w": 1.7,
+     "h": 4.0,
+     "dir": -1
+    }
+   ]
+  },
+  "Tower_Square": {
+   "size": [
+    7,
+    7
+   ],
+   "inner": [
+    -2.5,
+    -2.5,
+    2.5,
+    2.5
+   ],
+   "levels": [
+    0.12
+   ],
+   "height": 3.7,
+   "door": [
+    0.0,
+    1.2,
+    2.2
+   ],
+   "stairs": [],
+   "type": "tower",
+   "doors": [
+    {
+     "x": -0.6,
+     "w": 1.2,
+     "h": 2.2,
+     "dir": 1
+    }
+   ]
+  },
+  "Tower": {
+   "size": [
+    9.9,
+    9.9
+   ],
+   "inner": [
+    -2.7,
+    -2.9,
+    2.7,
+    2.7
+   ],
+   "levels": [
+    0.12
+   ],
+   "height": 3.8,
+   "door": [
+    0.0,
+    1.3,
+    2.3
+   ],
+   "stairs": [],
+   "type": "tower",
+   "round": 3.9,
+   "doors": [
+    {
+     "x": -0.65,
+     "w": 1.3,
+     "h": 2.3,
+     "dir": 1
+    }
+   ]
+  }
+ },
+ "furniture": {
+  "table": {
+   "kind": "free",
+   "w": 1.7,
+   "d": 0.9,
+   "h": 0.8,
+   "solid": true
+  },
+  "table_long": {
+   "kind": "free",
+   "w": 2.7,
+   "d": 0.95,
+   "h": 0.8,
+   "solid": true
+  },
+  "table_side": {
+   "kind": "wall",
+   "w": 1.0,
+   "d": 0.5,
+   "h": 0.8,
+   "solid": true
+  },
+  "bench": {
+   "kind": "free",
+   "w": 1.5,
+   "d": 0.35,
+   "h": 0.47,
+   "solid": true
+  },
+  "bench_wall": {
+   "kind": "wall",
+   "w": 1.6,
+   "d": 0.4,
+   "h": 0.9,
+   "solid": true
+  },
+  "stool": {
+   "kind": "free",
+   "w": 0.36,
+   "d": 0.36,
+   "h": 0.45,
+   "solid": true
+  },
+  "chair": {
+   "kind": "wall",
+   "w": 0.52,
+   "d": 0.55,
+   "h": 1.1,
+   "solid": true
+  },
+  "bed": {
+   "kind": "wall",
+   "w": 1.0,
+   "d": 2.1,
+   "h": 0.9,
+   "solid": true
+  },
+  "bed_red": {
+   "kind": "wall",
+   "w": 1.0,
+   "d": 2.1,
+   "h": 0.9,
+   "solid": true
+  },
+  "bed_wool": {
+   "kind": "wall",
+   "w": 1.0,
+   "d": 2.1,
+   "h": 0.9,
+   "solid": true
+  },
+  "bed_double": {
+   "kind": "wall",
+   "w": 1.6,
+   "d": 2.15,
+   "h": 2.1,
+   "solid": true
+  },
+  "cradle": {
+   "kind": "free",
+   "w": 0.65,
+   "d": 0.85,
+   "h": 0.55,
+   "solid": true
+  },
+  "chest": {
+   "kind": "wall",
+   "w": 1.05,
+   "d": 0.6,
+   "h": 0.66,
+   "solid": true
+  },
+  "cupboard": {
+   "kind": "wall",
+   "w": 1.2,
+   "d": 0.55,
+   "h": 2.3,
+   "solid": true
+  },
+  "shelf_pots": {
+   "kind": "wall",
+   "w": 1.35,
+   "d": 0.36,
+   "h": 1.85,
+   "solid": true
+  },
+  "shelf_cloth": {
+   "kind": "wall",
+   "w": 1.35,
+   "d": 0.36,
+   "h": 1.85,
+   "solid": true
+  },
+  "shelf_books": {
+   "kind": "wall",
+   "w": 1.35,
+   "d": 0.36,
+   "h": 1.85,
+   "solid": true
+  },
+  "shelf_bread": {
+   "kind": "wall",
+   "w": 1.35,
+   "d": 0.36,
+   "h": 1.85,
+   "solid": true
+  },
+  "shelf_chandler": {
+   "kind": "wall",
+   "w": 1.35,
+   "d": 0.36,
+   "h": 1.85,
+   "solid": true
+  },
+  "hearth": {
+   "kind": "wall",
+   "w": 1.95,
+   "d": 0.75,
+   "h": 2.7,
+   "solid": true
+  },
+  "barrel": {
+   "kind": "free",
+   "w": 0.72,
+   "d": 0.72,
+   "h": 0.86,
+   "solid": true
+  },
+  "barrels": {
+   "kind": "wall",
+   "w": 1.5,
+   "d": 0.75,
+   "h": 1.5,
+   "solid": true
+  },
+  "casks": {
+   "kind": "wall",
+   "w": 2.1,
+   "d": 0.95,
+   "h": 1.05,
+   "solid": true
+  },
+  "crate": {
+   "kind": "free",
+   "w": 0.72,
+   "d": 0.72,
+   "h": 0.7,
+   "solid": true
+  },
+  "crates": {
+   "kind": "wall",
+   "w": 1.6,
+   "d": 0.8,
+   "h": 1.4,
+   "solid": true
+  },
+  "sacks": {
+   "kind": "wall",
+   "w": 1.3,
+   "d": 0.8,
+   "h": 0.8,
+   "solid": true
+  },
+  "jars": {
+   "kind": "wall",
+   "w": 1.3,
+   "d": 0.7,
+   "h": 1.0,
+   "solid": true
+  },
+  "talha": {
+   "kind": "wall",
+   "w": 0.95,
+   "d": 0.95,
+   "h": 1.6,
+   "solid": true
+  },
+  "basket_bread": {
+   "kind": "free",
+   "w": 0.55,
+   "d": 0.55,
+   "h": 0.4,
+   "solid": true
+  },
+  "basket_fish": {
+   "kind": "free",
+   "w": 0.55,
+   "d": 0.55,
+   "h": 0.35,
+   "solid": true
+  },
+  "basket_fruit": {
+   "kind": "free",
+   "w": 0.55,
+   "d": 0.55,
+   "h": 0.4,
+   "solid": true
+  },
+  "basket_wool": {
+   "kind": "free",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 0.45,
+   "solid": true
+  },
+  "washstand": {
+   "kind": "wall",
+   "w": 0.7,
+   "d": 0.5,
+   "h": 1.0,
+   "solid": true
+  },
+  "loom": {
+   "kind": "wall",
+   "w": 1.55,
+   "d": 1.8,
+   "h": 1.85,
+   "solid": true
+  },
+  "spinner": {
+   "kind": "free",
+   "w": 1.3,
+   "d": 0.5,
+   "h": 1.25,
+   "solid": true
+  },
+  "cooper": {
+   "kind": "wall",
+   "w": 2.2,
+   "d": 1.0,
+   "h": 1.6,
+   "solid": true
+  },
+  "cobbler": {
+   "kind": "wall",
+   "w": 1.5,
+   "d": 0.75,
+   "h": 1.5,
+   "solid": true
+  },
+  "forge": {
+   "kind": "wall",
+   "w": 2.2,
+   "d": 1.1,
+   "h": 2.6,
+   "solid": true
+  },
+  "oven": {
+   "kind": "wall",
+   "w": 1.7,
+   "d": 1.75,
+   "h": 1.65,
+   "solid": true
+  },
+  "counter_tavern": {
+   "kind": "free",
+   "w": 2.0,
+   "d": 0.65,
+   "h": 1.3,
+   "solid": true
+  },
+  "counter_scales": {
+   "kind": "free",
+   "w": 2.0,
+   "d": 0.65,
+   "h": 1.3,
+   "solid": true
+  },
+  "counter_charts": {
+   "kind": "free",
+   "w": 2.0,
+   "d": 0.65,
+   "h": 1.3,
+   "solid": true
+  },
+  "counter_goods": {
+   "kind": "free",
+   "w": 2.0,
+   "d": 0.65,
+   "h": 1.3,
+   "solid": true
+  },
+  "desk": {
+   "kind": "wall",
+   "w": 1.6,
+   "d": 0.85,
+   "h": 1.0,
+   "solid": true
+  },
+  "globe": {
+   "kind": "free",
+   "w": 0.7,
+   "d": 0.7,
+   "h": 1.2,
+   "solid": true
+  },
+  "arms": {
+   "kind": "wall",
+   "w": 1.6,
+   "d": 0.3,
+   "h": 2.5,
+   "solid": true
+  },
+  "gun": {
+   "kind": "free",
+   "w": 0.9,
+   "d": 1.9,
+   "h": 0.9,
+   "solid": true
+  },
+  "rug": {
+   "kind": "rug",
+   "w": 1.8,
+   "d": 1.2,
+   "h": 0.03,
+   "solid": false
+  },
+  "mat": {
+   "kind": "rug",
+   "w": 1.5,
+   "d": 1.0,
+   "h": 0.03,
+   "solid": false
+  },
+  "crucifix": {
+   "kind": "hang",
+   "w": 0.4,
+   "d": 0.06,
+   "h": 2.2,
+   "solid": false
+  },
+  "saint": {
+   "kind": "hang",
+   "w": 0.5,
+   "d": 0.15,
+   "h": 2.1,
+   "solid": false
+  },
+  "herbs": {
+   "kind": "hang",
+   "w": 1.2,
+   "d": 0.15,
+   "h": 2.4,
+   "solid": false
+  },
+  "hams": {
+   "kind": "hang",
+   "w": 1.0,
+   "d": 0.2,
+   "h": 2.4,
+   "solid": false
+  },
+  "net": {
+   "kind": "hang",
+   "w": 1.4,
+   "d": 0.12,
+   "h": 2.3,
+   "solid": false
+  },
+  "oars": {
+   "kind": "wall",
+   "w": 0.7,
+   "d": 0.3,
+   "h": 2.6,
+   "solid": true
+  },
+  "hanging": {
+   "kind": "hang",
+   "w": 1.6,
+   "d": 0.05,
+   "h": 2.5,
+   "solid": false
+  },
+  "arms_royal": {
+   "kind": "hang",
+   "w": 1.4,
+   "d": 0.1,
+   "h": 3.0,
+   "solid": false
+  },
+  "lantern": {
+   "kind": "hang",
+   "w": 0.25,
+   "d": 0.3,
+   "h": 2.3,
+   "solid": false
+  },
+  "altar": {
+   "kind": "free",
+   "w": 4.4,
+   "d": 2.8,
+   "h": 4.7,
+   "solid": true
+  },
+  "pew": {
+   "kind": "free",
+   "w": 2.6,
+   "d": 0.55,
+   "h": 0.95,
+   "solid": true
+  },
+  "font": {
+   "kind": "free",
+   "w": 0.9,
+   "d": 0.9,
+   "h": 1.1,
+   "solid": true
+  },
+  "pulpit": {
+   "kind": "free",
+   "w": 1.4,
+   "d": 1.4,
+   "h": 2.6,
+   "solid": true
+  },
+  "candle_stand": {
+   "kind": "free",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 1.6,
+   "solid": true
+  },
+  "chandelier": {
+   "kind": "lamp",
+   "w": 1.5,
+   "d": 1.5,
+   "h": 0.3,
+   "solid": false
+  },
+  "hull_frame": {
+   "kind": "free",
+   "w": 4.2,
+   "d": 9.2,
+   "h": 2.6,
+   "solid": true
+  },
+  "timber": {
+   "kind": "wall",
+   "w": 4.2,
+   "d": 1.0,
+   "h": 1.0,
+   "solid": true
+  },
+  "planks": {
+   "kind": "wall",
+   "w": 3.4,
+   "d": 0.7,
+   "h": 0.7,
+   "solid": true
+  },
+  "sawhorse": {
+   "kind": "free",
+   "w": 2.2,
+   "d": 0.8,
+   "h": 0.95,
+   "solid": true
+  },
+  "rope_coils": {
+   "kind": "wall",
+   "w": 1.4,
+   "d": 0.8,
+   "h": 0.7,
+   "solid": true
+  },
+  "sailcloth": {
+   "kind": "wall",
+   "w": 2.4,
+   "d": 0.8,
+   "h": 0.8,
+   "solid": true
+  },
+  "anchor": {
+   "kind": "wall",
+   "w": 1.3,
+   "d": 0.4,
+   "h": 2.0,
+   "solid": true
+  },
+  "pitch": {
+   "kind": "free",
+   "w": 0.9,
+   "d": 0.9,
+   "h": 1.0,
+   "solid": true
+  },
+  "bales": {
+   "kind": "wall",
+   "w": 1.9,
+   "d": 1.0,
+   "h": 1.3,
+   "solid": true
+  },
+  "ledger_stand": {
+   "kind": "free",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 1.25,
+   "solid": true
+  },
+  "plant": {
+   "kind": "free",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 1.2,
+   "solid": true
+  },
+  "sign_board": {
+   "kind": "hang",
+   "w": 0.2,
+   "d": 1.3,
+   "h": 3.2,
+   "solid": false
+  }
+ },
+ "_doc": "Written by tools/blender/build_walkable.py: the buildings of a town on foot and their furniture. Blender axes (x, y; the front toward -y): Godot z = -y."
+}

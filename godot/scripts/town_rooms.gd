@@ -1,0 +1,381 @@
+class_name TownRooms
+extends RefCounted
+## Stage 1.78: furnishes the buildings of a town on foot. Each room is filled from a list that suits its use -- a family's
+## kitchen, a bedroom, a weaver's or a cooper's shop, the tavern, the guard's room in a tower -- with pieces chosen and
+## placed by the building's own seed, so no two houses are alike and each is the same on every visit. Pieces keep off the
+## way from the door to the stairs, off each other, and tall ones off the windows. Positions are in the building's own
+## frame (x across the front, +z toward the front door, y up from its ground).
+## Result: {items: [[piece, position, yaw]], beds, spots, seats: [{pos, yaw, pose}], keeper, serve, work}
+
+const HOUSEHOLD := ["cupboard", "shelf_pots", "talha", "jars", "chest", "barrel", "sacks", "table_side", "bench_wall", "basket_bread", "basket_fruit", "basket_fish", "stool", "plant", "spinner"]
+const ON_WALLS := ["crucifix", "saint", "herbs", "hams", "herbs", "crucifix", "net", "hanging", "lantern"]
+const TRADE := {
+	"weaver": ["loom", "shelf_cloth", "spinner", "basket_wool", "basket_wool"], "baker": ["oven", "shelf_bread", "sacks", "basket_bread", "table_side", "basket_bread"],
+	"cobbler": ["cobbler", "stool", "chest", "shelf_cloth"], "smith": ["forge", "barrel", "arms", "crate"], "cooper": ["cooper", "barrels", "planks", "barrel"],
+	"potter": ["shelf_pots", "jars", "talha", "shelf_pots", "jars"], "fisher": ["oars", "basket_fish", "barrels", "rope_coils", "basket_fish"],
+	"chandler": ["shelf_chandler", "rope_coils", "sailcloth", "barrel", "crate"], "mercer": ["shelf_cloth", "bales", "shelf_cloth", "chest"]}
+const TRADE_NAME := {"weaver": "Weaver's house", "baker": "Bakery", "cobbler": "Shoemaker's", "smith": "Smithy", "cooper": "Cooper's shop", "potter": "Potter's house",
+	"fisher": "Fisherman's house", "chandler": "Ship chandler's", "mercer": "Cloth merchant's"}
+const TRADE_TITLE := {"weaver": "Weaver", "baker": "Baker", "cobbler": "Shoemaker", "smith": "Blacksmith", "cooper": "Cooper", "potter": "Potter", "fisher": "Fisherman",
+	"chandler": "Chandler", "mercer": "Cloth Merchant"}
+
+var rng := RandomNumberGenerator.new()
+var pieces: Dictionary
+var m: Dictionary                # the building's sizes (data/walkable.json)
+var out := {}
+var _taken: Array = []           # rectangles on this floor, building frame (x, z)
+var _wins: Array = []            # [wall, along] window centres
+var _y := 0.0
+var _x0 := 0.0; var _x1 := 0.0; var _z0 := 0.0; var _z1 := 0.0
+
+
+static func furnish(b: Dictionary, seed_: int) -> Dictionary:
+	var r := TownRooms.new()
+	r.rng.seed = seed_
+	r.pieces = TownPlan.meta().furniture
+	r.m = b.meta
+	r.out = {"items": [], "beds": [], "spots": [], "seats": [], "serve": [], "work": [], "keeper": {}}
+	match String(b.meta.type):
+		"church": r._church()
+		"warehouse": r._shed(b.role)
+		"tower": r._guard()
+		_: r._house(b)
+	return r.out
+
+
+func _open(level: int) -> void:
+	_taken.clear()
+	_y = m.levels[level]
+	_x0 = m.inner[0]; _x1 = m.inner[2]
+	_z0 = -float(m.inner[3]); _z1 = -float(m.inner[1])
+	_wins.clear()
+	if m.type == "house":
+		var w: float = m.size[0]
+		var d: float = m.size[1]
+		for q in maxi(1, int(w / 3.3)):
+			var o := -w / 2.0 + w * (q + 0.5) / maxi(1, int(w / 3.3))
+			_wins.append([0, o]); _wins.append([2, o])
+		for q in maxi(1, int(d / 3.3)):
+			var o := -d / 2.0 + d * (q + 0.5) / maxi(1, int(d / 3.3))
+			_wins.append([1, -o]); _wins.append([3, -o])
+	if level == 0:
+		var dw: float = m.door[1]
+		_take(-dw / 2 - 0.35, dw / 2 + 0.35, _z1 - 1.7, _z1)
+	# the stairs from below and the stairs up, and the floor along the front of them
+	var front := _z0
+	for k in [level - 1, level]:
+		if k >= 0 and k < (m.stairs as Array).size():
+			var s: Array = m.stairs[k]
+			_take(_x0, _x1, -float(s[3]), -float(s[1]))
+			front = maxf(front, -float(s[1]))
+	if front > _z0:
+		_take(_x0, _x1, _z0, front + 0.75)
+		if level == 0: _take(-0.45, 0.45, front, _z1)
+
+
+func _take(x0: float, x1: float, z0: float, z1: float) -> void:
+	_taken.append(Rect2(x0, z0, x1 - x0, z1 - z0))
+
+
+func _clear(r: Rect2) -> bool:
+	if r.position.x < _x0 - 0.01 or r.end.x > _x1 + 0.01 or r.position.y < _z0 - 0.01 or r.end.y > _z1 + 0.01: return false
+	for t: Rect2 in _taken:
+		if t.intersects(r): return false
+	return true
+
+
+func _put(name: String, x: float, z: float, yaw: float, dy := 0.0) -> void:
+	out.items.append([name, Vector3(x, _y + dy, z), yaw])
+
+
+## Walls: 0 the front, 1 the right (+x), 2 the back, 3 the left. A piece against wall w, `along` it: its place, turn and ground.
+func _on_wall(name: String, w: int, along: float) -> Array:
+	var p: Dictionary = pieces[name]
+	var hw := float(p.w) * 0.5
+	var d := float(p.d)
+	match w:
+		0: return [Vector2(along, _z1 - 0.02), PI, Rect2(along - hw, _z1 - d, hw * 2, d)]
+		1: return [Vector2(_x1 - 0.02, along), -PI / 2, Rect2(_x1 - d, along - hw, d, hw * 2)]
+		2: return [Vector2(along, _z0 + 0.02), 0.0, Rect2(along - hw, _z0, hw * 2, d)]
+	return [Vector2(_x0 + 0.02, along), PI / 2, Rect2(_x0, along - hw, d, hw * 2)]
+
+
+## Stand a piece against a wall somewhere it fits ([] if nowhere).
+func wall_piece(name: String, walls := [0, 1, 2, 3], tries := 26) -> Array:
+	var p: Dictionary = pieces[name]
+	for t in tries:
+		var w: int = walls[rng.randi() % walls.size()]
+		var lo := (_x0 if w in [0, 2] else _z0) + float(p.w) * 0.5
+		var hi := (_x1 if w in [0, 2] else _z1) - float(p.w) * 0.5
+		if hi < lo: continue
+		var along := rng.randf_range(lo, hi)
+		if rng.randf() < 0.45: along = lo if rng.randf() < 0.5 else hi          # (corners are where things end up)
+		if float(p.h) > 1.3 and p.kind != "rug":
+			var blocked := false
+			for q in _wins:
+				if q[0] == w and absf(q[1] - along) < float(p.w) * 0.5 + 0.55: blocked = true
+			if blocked: continue
+		var at := _on_wall(name, w, along)
+		if p.kind != "hang":
+			if not _clear(at[2]): continue
+			_taken.append((at[2] as Rect2).grow(0.05))
+		_put(name, at[0].x, at[0].y, at[1])
+		return [at[0], at[1], w]
+	return []
+
+
+## A piece out on the floor, `room` metres clear all round.
+func floor_piece(name: String, room := 0.4, tries := 30, turn := false) -> Array:
+	var p: Dictionary = pieces[name]
+	for t in tries:
+		var tr := turn and rng.randf() < 0.5
+		var w := float(p.d if tr else p.w)
+		var d := float(p.w if tr else p.d)
+		if _x1 - _x0 < w or _z1 - _z0 < d: continue
+		var x := rng.randf_range(_x0 + w * 0.5, _x1 - w * 0.5)
+		var z := rng.randf_range(_z0 + d * 0.5, _z1 - d * 0.5)
+		var r := Rect2(x - w * 0.5, z - d * 0.5, w, d)
+		if not _clear(r.grow(room).intersection(Rect2(_x0, _z0, _x1 - _x0, _z1 - _z0))): continue
+		_taken.append(r.grow(minf(room, 0.3)))
+		_put(name, x, z, PI / 2 if tr else 0.0)
+		return [Vector2(x, z), tr]
+	return []
+
+
+func _mark(list: String, x: float, z: float, face: Vector2, pose := "idle") -> void:
+	var v := {"pos": Vector3(x, _y, z), "yaw": atan2(-face.x, -face.y), "pose": pose}
+	if list == "keeper": out.keeper = v
+	else: out[list].append(v)
+
+
+## A table with benches or stools about it, and who sits there. Returns whether it found room.
+func table_group(name := "table", seats := true) -> bool:
+	var p: Dictionary = pieces[name]
+	for t in 40:
+		var tr := rng.randf() < 0.5
+		var w := float(p.w)
+		var d := float(p.d) + 2.1
+		var ex := d if tr else w
+		var ez := w if tr else d
+		if _x1 - _x0 < ex or _z1 - _z0 < ez: continue
+		var x := rng.randf_range(_x0 + ex * 0.5, _x1 - ex * 0.5)
+		var z := rng.randf_range(_z0 + ez * 0.5, _z1 - ez * 0.5)
+		var r := Rect2(x - ex * 0.5, z - ez * 0.5, ex, ez)
+		if not _clear(r): continue
+		_taken.append(r)
+		_put(name, x, z, PI / 2 if tr else 0.0)
+		for s in [-1.0, 1.0]:
+			var off := float(p.d) * 0.5 + 0.28
+			var q: Vector2 = Vector2(x + s * off, z) if tr else Vector2(x, z + s * off)
+			var face: Vector2 = (Vector2(x, z) - q).normalized()
+			_put("bench", q.x, q.y, PI / 2 if tr else 0.0)
+			if seats:
+				var al := Vector2(-face.y, face.x)
+				for e in ([-0.38, 0.38] if name == "table_long" else [0.3 * s]): _mark("seats", q.x + al.x * e, q.y + al.y * e, face, "sit")
+		return true
+	return false
+
+
+func bed(name: String) -> bool:
+	var at := wall_piece(name, [0, 1, 3, 0], 40)
+	if at.is_empty(): return false
+	var into := Vector2(sin(at[1]), cos(at[1]))
+	var foot: Vector2 = at[0] + into * 2.01
+	var clear: Vector2 = at[0] + into * (float(pieces[name].d) + 0.3)
+	_take(clear.x - 0.45, clear.x + 0.45, clear.y - 0.45, clear.y + 0.45)
+	for e in ([-0.36, 0.36] if name == "bed_double" else [0.0]):
+		var q: Vector2 = foot + Vector2(into.y, -into.x) * e
+		out.beds.append({"pos": Vector3(q.x, _y + (0.62 if name == "bed_double" else 0.58), q.y), "yaw": at[1], "pose": "sleep"})
+	return true
+
+
+## Places to stand about in a room.
+func spots(n: int, list := "spots") -> void:
+	for t in 60:
+		if n <= 0: return
+		var q: Vector2 = Vector2(rng.randf_range(_x0 + 0.5, _x1 - 0.5), rng.randf_range(_z0 + 0.5, _z1 - 0.5))
+		var ok := true
+		for r: Rect2 in _taken.slice(1 if _y < 0.5 else 0):
+			if r.grow(0.38).has_point(q): ok = false
+		if not ok: continue
+		_mark(list, q.x, q.y, Vector2.from_angle(rng.randf() * TAU))
+		n -= 1
+
+
+func _some(list: Array, n: int) -> void:
+	var l := list.duplicate()
+	while n > 0 and not l.is_empty():
+		var name: String = l.pop_at(rng.randi() % l.size())
+		if pieces[name].kind == "free": floor_piece(name, 0.05, 12, true) if name.begins_with("table") else _corner(name)
+		else: wall_piece(name)
+		n -= 1
+
+
+## Small things (baskets, stools, a barrel) go by a wall rather than in the middle of the floor.
+func _corner(name: String) -> bool:
+	var p: Dictionary = pieces[name]
+	for t in 20:
+		var w := rng.randi() % 4
+		var hw := float(p.w) * 0.5
+		var hd := float(p.d) * 0.5
+		var q: Vector2 = [Vector2(rng.randf_range(_x0 + hw, _x1 - hw), _z1 - hd - 0.05), Vector2(_x1 - hw - 0.05, rng.randf_range(_z0 + hd, _z1 - hd)),
+			Vector2(rng.randf_range(_x0 + hw, _x1 - hw), _z0 + hd + 0.05), Vector2(_x0 + hw + 0.05, rng.randf_range(_z0 + hd, _z1 - hd))][w]
+		var r := Rect2(q.x - hw, q.y - hd, hw * 2, hd * 2)
+		if not _clear(r): continue
+		_taken.append(r.grow(0.04))
+		_put(name, q.x, q.y, rng.randf_range(-0.3, 0.3) if hw < 0.4 else 0.0)
+		return true
+	return false
+
+
+# ------------------------------------------------------------------ rooms
+func _house(b: Dictionary) -> void:
+	var top: int = (m.levels as Array).size() - 1
+	_open(0)
+	var more := int(((_x1 - _x0) * (_z1 - _z0) - 30.0) / 7.0)         # a big room wants more in it
+	match String(b.role):
+		"Palace":
+			wall_piece("arms_royal", [2]); _counter("desk"); wall_piece("arms", [1, 3]); wall_piece("bench_wall", [0, 1, 3]); wall_piece("bench_wall", [0, 1, 3]); floor_piece("candle_stand", 0.1); _some(["cupboard", "chest", "globe", "chair"], 3)
+			_mark("work", -1.2, _z1 - 0.6, Vector2(0, -1), "stand"); _mark("work", 1.2, _z1 - 0.6, Vector2(0, -1), "stand")
+			_rug("rug")
+		"Guild":
+			_counter("counter_goods"); wall_piece("desk"); _work_at("desk"); wall_piece("shelf_books"); wall_piece("bales"); wall_piece("crates"); _some(["globe", "ledger_stand", "sacks", "chest", "shelf_books", "barrels"], 4); wall_piece("arms_royal")
+		"Tavern":
+			_counter("counter_tavern"); wall_piece("casks"); wall_piece("hearth"); table_group("table_long"); table_group("table_long"); table_group("table"); _some(["barrels", "jars", "bench_wall", "barrel"], 3); wall_piece("hams"); wall_piece("lantern")
+			spots(3, "serve")
+		"Inn":
+			_counter("counter_tavern"); wall_piece("hearth"); table_group("table_long"); table_group("table"); _some(["barrel", "bench_wall", "cupboard", "jars"], 3); wall_piece("saint")
+		"Outfitter":
+			_counter("counter_charts"); wall_piece("shelf_chandler"); wall_piece("shelf_chandler"); wall_piece("rope_coils"); wall_piece("sailcloth"); wall_piece("anchor"); _some(["barrel", "crates", "globe", "chest"], 3); wall_piece("lantern"); wall_piece("net")
+		"Bank":
+			_counter("counter_scales"); wall_piece("chest"); wall_piece("chest"); wall_piece("desk"); wall_piece("shelf_books"); wall_piece("bench_wall"); wall_piece("crucifix"); _rug("rug")
+		_:
+			var kids := rng.randf() < 0.35
+			if b.trade != "":
+				var list: Array = TRADE[b.trade]
+				var first := wall_piece(list[0], [1, 2, 3], 40) if pieces[list[0]].kind == "wall" else []
+				if not first.is_empty(): _stand_by(first, pieces[list[0]])
+				if b.trade != "baker" and b.trade != "smith": wall_piece("hearth", [1, 3, 2], 40)
+				if top == 0: _beds(2, kids)
+				_some(list.slice(1), list.size() - 1)
+				table_group("table", true)
+				_some(HOUSEHOLD, 2 + more)
+			else:
+				wall_piece("hearth", [1, 3, 2], 40)
+				if top == 0: _beds(rng.randi_range(2, 3), kids)
+				table_group("table", true)
+				if more > 2 and rng.randf() < 0.5: table_group("table", true)
+				_some(HOUSEHOLD, rng.randi_range(4, 6) + more)
+			for k in rng.randi_range(1, 2): wall_piece(ON_WALLS[rng.randi() % ON_WALLS.size()])
+			if rng.randf() < 0.5: _rug("mat")
+	spots(2)
+	for lv in range(1, top + 1):
+		_open(lv)
+		if b.role == "Inn":
+			for k in 4: bed(["bed", "bed_red", "bed_wool"][k % 3])
+			_some(["chest", "washstand", "stool", "chest"], 3)
+		elif lv == top and top >= 2:
+			bed("bed_wool"); _some(["crates", "sacks", "basket_wool", "chest", "jars", "spinner", "barrels"], 4)
+		else:
+			_beds(rng.randi_range(2, 3), rng.randf() < 0.3)
+			_some(["chest", "washstand", "cupboard", "chair", "chest", "table_side", "spinner"], rng.randi_range(2, 4) + maxi(0, more / 2))
+			wall_piece("crucifix" if rng.randf() < 0.6 else "saint")
+			if b.role in ["Palace", "Bank", "Guild"]: wall_piece("hanging"); wall_piece("shelf_books")
+			if rng.randf() < 0.5: _rug("rug" if rng.randf() < 0.4 else "mat")
+		spots(1)
+
+
+func _beds(n: int, cradle: bool) -> void:
+	bed("bed_double" if rng.randf() < 0.65 else "bed")
+	for k in n - 1: bed(["bed", "bed_red", "bed_wool"][rng.randi() % 3])
+	if cradle: _corner("cradle")
+
+
+func _rug(name: String) -> void:
+	var x := rng.randf_range(_x0 + 1.2, _x1 - 1.2)
+	var z := rng.randf_range(_z0 + 1.2, _z1 - 1.2)
+	_put(name, x, z, 0.0, 0.0)
+
+
+## Somebody working at a piece just placed.
+func _stand_by(at: Array, p: Dictionary) -> void:
+	var into := Vector2(sin(at[1]), cos(at[1]))
+	var q: Vector2 = at[0] + into * (float(p.d) + 0.35)
+	_take(q.x - 0.35, q.x + 0.35, q.y - 0.35, q.y + 0.35)
+	_mark("work", q.x, q.y, -into, "work")
+
+
+func _work_at(name: String) -> void:
+	for it in out.items:
+		if it[0] == name:
+			_stand_by([Vector2(it[1].x, it[1].z), it[2]], pieces[name])
+			return
+
+
+## The counter (or desk) with its keeper behind it, his back to a side wall or the back.
+func _counter(name: String) -> void:
+	var p: Dictionary = pieces[name]
+	var gap := 1.1
+	for t in 120:
+		var w: int = [1, 3, 2, 3, 1][rng.randi() % 5]
+		var lo := (_x0 if w == 2 else _z0) + float(p.w) * 0.5
+		var hi := (_x1 if w == 2 else _z1) - float(p.w) * 0.5
+		if hi < lo: continue
+		var al := rng.randf_range(lo, hi)
+		var at := _on_wall(name, w, al)
+		var into := Vector2(sin(at[1]), cos(at[1]))
+		var deep := gap + float(p.d) + 0.5
+		var c: Vector2 = at[0] + into * deep * 0.5
+		var hx := float(p.w) * 0.5 if w == 2 else deep * 0.5
+		var hz := deep * 0.5 if w == 2 else float(p.w) * 0.5
+		# (and a way round one end of it)
+		var end := 0.95 if rng.randf() < 0.5 else -0.95
+		var r := Rect2(c.x - hx + 0.03, c.y - hz + 0.03, hx * 2 - 0.06, hz * 2 - 0.06)
+		r = r.merge(Rect2(r.position + (Vector2(end, 0) if w == 2 else Vector2(0, end)), r.size))
+		if not _clear(r): continue
+		_taken.append(r)
+		var q: Vector2 = at[0] + into * gap
+		_put(name, q.x, q.y, at[1])
+		var k: Vector2 = at[0] + into * 0.55
+		_mark("keeper", k.x, k.y, into, "keeper")
+		return
+
+
+func _shed(role: String) -> void:
+	_open(0)
+	for x in [-4.0, 4.0]: _take(x - 0.35, x + 0.35, -0.35, 0.35)
+	match role:
+		"Shipyard":
+			_put("hull_frame", -1.2, -0.3, PI / 2); _take(-6.0, 3.6, -2.5, 1.9)
+			wall_piece("timber", [2]); wall_piece("planks", [1, 2]); floor_piece("sawhorse", 0.5); _corner("pitch"); wall_piece("rope_coils"); wall_piece("table_side", [0, 1, 3]); _some(["barrel", "crate", "sailcloth", "barrels"], 3)
+			_mark("keeper", 5.6, 2.6, Vector2(-0.4, 1), "keeper")
+			_mark("work", -4.0, 2.2, Vector2(0, -1), "work"); _mark("work", 0.6, 2.2, Vector2(0, -1), "work"); _mark("work", -2.0, -2.9, Vector2(0, 1), "work"); _mark("work", 2.4, -2.9, Vector2(0, 1), "work")
+		"Timber":
+			wall_piece("timber", [2]); wall_piece("timber", [0, 2]); wall_piece("planks"); wall_piece("planks"); floor_piece("sawhorse", 0.5); floor_piece("sawhorse", 0.5); _corner("pitch"); wall_piece("sailcloth"); wall_piece("oars"); _some(["barrel", "crates"], 2)
+			spots(2, "work")
+		_:
+			for n in ["bales", "crates", "barrels", "sacks", "casks", "anchor", "rope_coils", "bales", "crates", "talha", "sailcloth"]: wall_piece(n)
+			for k in 3: _corner("crate")
+			spots(2, "work")
+
+
+func _guard() -> void:
+	_open(0)
+	for n in ["arms", "bench_wall", "table_side", "chest"]: wall_piece(n)
+	_some(["barrel", "stool", "crate", "gun"], 2)
+	wall_piece("lantern")
+	spots(1, "work")
+
+
+func _church() -> void:
+	_open(0)
+	_put("altar", 0, -12.4, 0.0)
+	_put("chandelier", 0, -2.0, 0.0, 6.4); _put("chandelier", 0, 5.0, 0.0, 6.4)
+	for k in 5:
+		for s in [-1.0, 1.0]:
+			_put("pew", s * 1.95, -5.0 + k * 2.3, 0.0)
+			for e in [-0.7, 0.7]: _mark("seats", s * 1.95 + e, -4.95 + k * 2.3, Vector2(0, -1), "sit")
+	_put("font", -4.3, 9.6, 0.0); _put("pulpit", 4.4, -7.6, 0.0)
+	for q in [Vector2(-2.6, -9.4), Vector2(2.6, -9.4), Vector2(-4.6, 2.0), Vector2(4.6, 2.0)]: _put("candle_stand", q.x, q.y, 0.0)
+	_put("saint", _x0 + 0.02, -0.4, PI / 2); _put("saint", _x1 - 0.02, -0.4, -PI / 2); _put("bench_wall", _x0 + 0.02, 6.6, PI / 2); _put("bench_wall", _x1 - 0.02, 6.6, -PI / 2)
+	_mark("keeper", 0, -9.6, Vector2(0, 1), "keeper")

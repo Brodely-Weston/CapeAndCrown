@@ -17,6 +17,8 @@ const LOD_HYST := 100.0            # a chunk changes level only this far past th
 const SKIRT := [3.0, 8.0, 20.0]    # skirt depth (m) at each level
 var tris := 0                      # triangles in the terrain now (for the tests)
 var NO_LOD := OS.has_environment("TW_NOLOD")    # (for comparisons: every chunk in full)
+var dig := Callable()              # Stage 1.78: (x, z) -> metres to lower the drawn ground there (a town on foot lays its own)
+var tree_ok := Callable()          # ... and (x, z) -> whether a tree may stand there
 var _mat: ShaderMaterial
 var _queue: Array = []
 
@@ -218,6 +220,9 @@ func _build_chunk(key: Vector2i, lod := 0, trees := true) -> Node3D:
 	var step := World.cell / SUB
 	var ox := World.x0 + ix0 * World.cell
 	var oz := World.z0 + iz0 * World.cell
+	if dig.is_valid():
+		for j in on:
+			for i in on: hh[j * on + i] -= dig.call(ox + i * step, oz + j * step)
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var idx := PackedInt32Array()
@@ -372,7 +377,7 @@ func _scatter(node: Node3D, ix0: int, iz0: int) -> void:
 					name = "Tree_StonePine" if pick < 0.5 else ("Tree_Cypress" if pick < 0.62 else ("Tree_Olive" if pick < 0.75 else "Bush"))
 				else:
 					name = "Tree_StonePine" if pick < 0.36 else ("Tree_Olive" if pick < 0.66 else ("Tree_Cypress" if pick < 0.8 else "Bush"))
-			if name == "":
+			if name == "" or (tree_ok.is_valid() and not tree_ok.call(x, z)):
 				continue
 			if not name.begins_with("Rock") and _rand(gx, gz, 7) > Settings.vegetation():
 				continue                       # thinned out at lower quality settings

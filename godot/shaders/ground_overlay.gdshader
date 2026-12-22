@@ -11,10 +11,13 @@ uniform vec3 earth_tint = vec3(1.0, 0.92, 0.78);     // the region's earth: dust
 uniform vec3 stone_tint = vec3(0.86, 0.82, 0.76);    // the cobbles
 uniform float brightness = 0.72;
 
+uniform float sett_scale = 1.0;        // smaller setts where one walks on them
+uniform vec2 world_offset = vec2(0.0);
+
 varying vec3 wpos;
 
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + vec3(world_offset.x, 0.0, world_offset.y);
 }
 
 void fragment() {
@@ -24,7 +27,7 @@ void fragment() {
 	vec3 dirt = mix(texture(tex_dirt, p / 9.0).rgb, texture(tex_dirt, p / 41.0).rgb, 0.45) * earth_tint;
 	dirt *= mix(1.0, 0.82, COLOR.g) * (0.92 + 0.16 * n2);
 	// setts: rows of roughly square stones with dark joints, a little uneven
-	vec2 q = p * vec2(1.6, 1.25);
+	vec2 q = p * vec2(1.6, 1.25) * sett_scale;
 	q.x += floor(q.y) * 0.5;
 	vec2 f = fract(q) - 0.5;
 	float joint = smoothstep(0.36, 0.47, max(abs(f.x), abs(f.y)));
