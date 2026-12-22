@@ -42,7 +42,8 @@ var _prune_t := 0.0
 func _ready() -> void:
 	_setup_input()
 	_prune_caches()
-	_prewarm_fx.call_deferred()
+	if not Loading.active:
+		_prewarm_fx.call_deferred()      # (else in warm_up(), behind the loading screen)
 	_env = $WorldEnvironment.environment
 	_make_clouds()
 	var _tb := Time.get_ticks_msec()
@@ -62,6 +63,7 @@ func _ready() -> void:
 	npcs.name = "NpcShips"
 	add_child(npcs)
 	npcs.camera = rig.cam
+	towns.model_source = npcs._model
 	if "--nonpc" in OS.get_cmdline_user_args():
 		npcs.set_process(false)          # (Stage 1.55: for render comparisons without the random shipping)
 	var sea := preload("res://scripts/sea_audio.gd").new()
@@ -137,7 +139,8 @@ func _ready() -> void:
 			Weather.local = Weather.intensity_at(Weather.focus)
 	World.storm = Weather.sea_state(Weather.local)
 	_update_sky(0.0, true)
-	terrain.update_around(ship.position, true)
+	if not Loading.active:
+		terrain.update_around(ship.position, true)     # (else in load_steps(), with the bar moving)
 	if _debug.has("undock"):
 		ship.docked = false
 		if _debug.has("sail"):
@@ -179,7 +182,70 @@ func _play_prologue() -> void:
 			return
 		Game.arrival = "start"
 		Game.travel("res://scenes/town.tscn", "Lisbon, 1502…"))
-	prologue.start()
+	if not Loading.active:
+		prologue.start()                 # (else once the loading screen has the film's places ready: warm_up())
+
+
+# ------------------------------------------------------------------ behind the loading screen (Stage 1.71)
+const PRELOAD_HULLS := 14            # hull models read before the screen lifts (some 65 MB each): the nearest types
+const PRELOAD_HULLS_FILM := 20
+
+
+## What must be standing before the scene is seen: the ground, the towns, the hulls likely to be met first and the ships
+## at the quays, round the ship -- or round every place the prologue goes.
+func load_steps() -> Array:
+	var places: Array = [Vector2(ship.position.x, ship.position.z)]
+	if prologue:
+		places.append_array(prologue.places())
+	return [["Raising the coast…", 4.0, terrain.prime.bind(places)],
+		["Building the towns…", 4.0, towns.prime.bind(places, false)],
+		["Fitting out the ships…", 8.0, _preload_hulls.bind(places)],
+		["Mooring them at the quays…", 1.0, towns.prime.bind(places, true)],
+		["Making ready…", 0.1, rig.snap]]
+
+
+var _hulls_wanted: Array = []
+func _preload_hulls(places: Array) -> float:
+	if _hulls_wanted.is_empty():
+		_hulls_wanted = hulls_near(places)
+	return npcs.preload_models(_hulls_wanted)
+
+
+## The hull types to have ready: the player's own fleet and those the film stages, then whatever lies or sails nearest.
+func hulls_near(places: Array) -> Array:
+	var out: Array = []
+	for s in Fleet.ships:
+		if not (s.type in out): out.append(s.type)
+	if prologue:
+		for t in prologue.hulls():
+			if not (t in out): out.append(t)
+	var near: Array = towns.moored_types(places)
+	var reach: float = maxf(Settings.view("ships"), npcs.min_draw) + 1500.0
+	for f in Merchants.fleets:
+		var at: Vector2 = Merchants.lead_pos(f)
+		var d := INF
+		for q: Vector2 in places: d = minf(d, q.distance_to(at))
+		if d < reach:
+			for s in f.ships: near.append([d, s.type])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for e in near:
+		if out.size() >= (PRELOAD_HULLS_FILM if prologue else PRELOAD_HULLS): break
+		if not (e[1] in out): out.append(e[1])
+	return out
+
+
+## A few frames drawn unseen: the traffic in sight put on the water, the effects' shaders made ready, every shot of the
+## prologue looked at once.
+func warm_up() -> void:
+	npcs.sync_load = true
+	for i in 3:
+		await get_tree().process_frame
+	await _prewarm_fx()
+	if prologue:
+		await prologue.warm_up()
+	npcs.sync_load = false
+	if prologue:
+		prologue.start()
 
 
 ## New game: lying a couple of hundred metres off the port, sails furled, bow toward the berth.
@@ -194,7 +260,7 @@ func _start_at_sea(p: Dictionary) -> void:
 	ship.docked = false
 	ship.sail = 0
 	ship.sail_set = 0.0
-	terrain.update_around(ship.position, true)
+	if not Loading.active: terrain.update_around(ship.position, true)
 
 
 func _setup_input() -> void:
@@ -463,7 +529,8 @@ func _exit_tree() -> void:
 	Game.at_sea = false
 	if Merchants.player == ship:
 		Merchants.player = null
-	get_tree().paused = false
+	if not Loading.active:
+		get_tree().paused = false
 
 
 ## Saving: where we are and how the ship lies (the rest of the player's state is in Game).
@@ -498,7 +565,7 @@ func _restore(st: Dictionary) -> void:
 		ship.speed = float(st.get("speed", 0.0))
 		ship.sail = int(st.get("sail", 0))
 		ship.sail_set = float(st.get("sail_set", 0.0))
-		terrain.update_around(ship.position, true)
+		if not Loading.active: terrain.update_around(ship.position, true)
 		if bool(st.get("wrecked", false)):
 			ship.apply_damage(ship.hp + 1.0)
 	hud.message("Game loaded.")

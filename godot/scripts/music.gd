@@ -45,7 +45,8 @@ func _process(delta: float) -> void:
 	# Stage 1.63: the game paused (the pause menu, and the settings or saves opened from it): the tune holds where
 	# it is and goes on from there when play resumes; the quiet spell between tunes waits too. (The port screen
 	# doesn't pause the game, so the music plays on there.)
-	var paused := get_tree().paused
+	# (Stage 1.71: behind the loading screen the game is held too, but that is no pause: the tune plays on)
+	var paused := get_tree().paused and not Loading.active
 	if _player.stream_paused != paused:
 		_player.stream_paused = paused
 	if paused:

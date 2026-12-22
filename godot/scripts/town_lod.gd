@@ -79,13 +79,26 @@ static func dress(holder: Node3D, centre: Vector3) -> Array:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_begin = PROXY_DIST
 	mi.visibility_range_begin_margin = FADE
+	# (Stage 1.71) fades in as the houses fade out, rather than appearing whole under them
+	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	holder.add_child(mi)
 	return [full_tris, verts.size() / 3]
+
+
+## Stage 1.71: hold a town at full detail however far off it is seen (the prologue's sweeps, which cross the distance
+## where it would change), or give it its ranges back.
+static func hold_full(holder: Node3D, on: bool) -> void:
+	for n in holder.get_children():
+		if n.name == "FarTown":
+			(n as Node3D).visible = not on
+		elif n.has_meta("lod_end"):
+			(n as GeometryInstance3D).visibility_range_end = 5000.0 if on else float(n.get_meta("lod_end"))
 
 
 static func _range(gi: GeometryInstance3D, begin: float, end: float) -> void:
 	gi.visibility_range_begin = begin
 	gi.visibility_range_end = end
+	gi.set_meta("lod_end", end)
 	gi.visibility_range_end_margin = FADE
 	gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 

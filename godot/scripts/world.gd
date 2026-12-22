@@ -69,17 +69,27 @@ var wind_base := 0.0
 var obstacles: Array = []              # harbour structures: {c: Vector2, ax: Vector2, he: Vector2}
 var _ob_grid: Dictionary = {}          # Stage 1.29: Vector2i bucket (OB_CELL m) -> the obstacles touching it
 var obstacle_tag := ""                 # Stage 1.54: the port whose harbour is being laid (see remove_obstacles)
+var harbours_laid := false              # Stage 1.71: every port's harbour is laid out (Towns.lay_harbours): once a session
 var berth_hook := Callable()           # Stage 1.54: Towns.ensure_town -- a port's town is built before a berth is found there
 const OB_CELL := 120.0
 
 
 func _ready() -> void:
 	randomize()
-	var t0 := Time.get_ticks_msec()
 	wind_base = randf() * TAU
-	_load_terrain()
-	_load_sea()
+	if Loading.staged:
+		return                           # (Stage 1.71: read behind the loading screen, a piece at a time)
+	var t0 := Time.get_ticks_msec()
+	Loading.run_now(load_steps())
 	if OS.has_environment("TW_PROFILE"): print("PROFILE world terrain %d ms" % (Time.get_ticks_msec() - t0))
+
+
+func load_steps() -> Array:
+	return [["Sounding the coasts…", 2.0, _load_terrain], ["Drawing the shores…", 6.0, _load_tiles],
+		["Reading the winds and currents…", 3.0, _load_sea], ["Listing ports and ships…", 0.5, _load_lists]]
+
+
+func _load_lists() -> void:
 	ports = JSON.parse_string(FileAccess.get_file_as_string("res://data/ports.json"))
 	ships = JSON.parse_string(FileAccess.get_file_as_string("res://data/ships.json"))
 	ships.erase("_doc")
@@ -116,8 +126,20 @@ func _load_terrain() -> void:
 	cimg.convert(Image.FORMAT_RGF)
 	_coarse = cimg.get_data().to_float32_array()
 	_fine = PackedByteArray()
-	for f in meta.tile_files:
-		_fine.append_array(FileAccess.get_file_as_bytes("res://data/" + str(f)))
+	_tile_files = meta.tile_files
+	_tiles_read = 0
+
+
+var _tile_files: Array = []
+var _tiles_read := 0
+
+
+## The fine tiles, a file at a time; returns the share read.
+func _load_tiles() -> float:
+	if _tiles_read < _tile_files.size():
+		_fine.append_array(FileAccess.get_file_as_bytes("res://data/" + str(_tile_files[_tiles_read])))
+		_tiles_read += 1
+		return 0.99 * _tiles_read / _tile_files.size()
 	wrap_w = 0.0
 	_wrap_cells = 0
 	if tw * cell >= 360.0 * DEG - 0.5:
@@ -125,6 +147,7 @@ func _load_terrain() -> void:
 		_wrap_cells = int(round(wrap_w / cell))
 	height_texture = null
 	update_height_window(Vector2(x0 + tw * cell * 0.5, z0 + th * cell * 0.5), true)
+	return 1.0
 
 
 ## Stage 1.51: x brought into the map's one turn of the globe, [x0, x0 + wrap_w).

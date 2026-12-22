@@ -261,6 +261,27 @@ func _model(type_id: String, wait := false) -> PackedScene:
 	return null
 
 
+## Stage 1.71: every ship in range drawn at once, waiting for any model still loading (a boarding needs its ship).
+func draw_now() -> void:
+	var was := sync_load
+	sync_load = true
+	_process(0.0)
+	sync_load = was
+
+
+## Stage 1.71: have these hulls' models read in the background (for the loading screen); the share that is in. They are
+## kept ten minutes even if no such ship is met.
+func preload_models(types: Array) -> float:
+	if types.is_empty():
+		return 1.0                       # (a quiet port: no ship about for miles)
+	var got := 0
+	for t: String in types:
+		if _model(t) != null:
+			got += 1
+			_model_used[Ship.model_path(t)] = _t + 600.0
+	return float(got) / maxf(1.0, types.size())
+
+
 func _evict_models() -> void:
 	var in_use := {}
 	for uid in _ships:

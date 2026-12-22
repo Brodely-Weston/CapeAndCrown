@@ -34,6 +34,11 @@ var base_override := -1.0   # developer tool: pins the background cover
 func _ready() -> void:
 	_rng.randomize()
 	_base_phase = _rng.randf() * 100.0
+	if not Loading.staged:
+		load_data()
+
+
+func load_data() -> void:
 	# the world starts with weather already about: a few cells part-way through their lives, away from Lisbon
 	for i in 3:
 		var c := _spawn_random(false)

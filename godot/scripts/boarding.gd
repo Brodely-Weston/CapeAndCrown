@@ -270,6 +270,10 @@ func start(by_player: bool, fl: Dictionary, sh: Dictionary) -> void:
 	if not _afloat(sh) or ship.wrecked or ship.hp <= 0.0:
 		return
 	var v: Dictionary = npcs.visual(int(sh.uid)) if npcs else {}
+	if v.is_empty() and npcs:
+		# (Stage 1.71: her model still loading in the background -- the boarding had come to nothing, without a word)
+		npcs.draw_now()
+		v = npcs.visual(int(sh.uid))
 	if v.is_empty():
 		return
 	active = true

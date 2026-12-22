@@ -257,7 +257,9 @@ const PAVED := ["lisbon", "seville", "barcelona", "valencia", "antwerp", "hambur
 var _grounds: Array = []         # each town's ground, waiting to be built: {at, args, node}
 var _moored: Array = []          # ships lying at the capitals' quays: {type, nation, pos, heading, node}
 var _moored_t := 0.0
-const MOORED_NEAR := 1500.0
+## Ships at the quays are drawn as far off as any other ship (Stage 1.71: they had been put there only within 1500 m,
+## two every half second: in plain sight, from a height)
+var model_source := Callable()   # NpcShips._model: a hull's model, or null while it loads in the background
 var _sails: Array = []
 
 
@@ -279,8 +281,17 @@ var build_ms := {}                # port id -> ms its last build took (for the t
 var lod_tris := {}                # port id -> [its buildings' triangles in full, in its far version]
 
 
-func build() -> void:
-	for p in World.ports:
+## Stage 1.71: the harbours, a port a call (for the loading screen); returns the share done. Once a session: what this
+## lays out -- the obstacles ships steer round and each port's docking ring -- is kept by World, and comes out the same
+## every time. (Every new game, and every return from ashore, had done it again.)
+var _laid := 0
+
+
+func lay_harbours() -> float:
+	if World.harbours_laid:
+		return 1.0
+	if _laid < World.ports.size():
+		var p: Dictionary = World.ports[_laid]
 		var h := Node3D.new()
 		_holder = h
 		_cur_pid = p.id
@@ -294,6 +305,16 @@ func build() -> void:
 		_holder = null
 		_drop_entries(p.id)
 		h.free()
+		_laid += 1
+		return 0.99 * _laid / World.ports.size()
+	World.harbours_laid = true
+	return 1.0
+
+
+func build() -> void:
+	while lay_harbours() < 1.0:
+		pass
+	for p in World.ports:
 		_towns[p.id] = {"p": p, "at": Vector2(p.town[0], p.town[1]), "node": null, "building": false}
 	World.berth_hook = ensure_town
 	Settings.changed.connect(apply_view)
@@ -348,6 +369,8 @@ func _load(pid: String) -> void:
 			gi.visibility_range_end_margin = 300.0
 			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			gi.visibility_range_end = d
+	if pid in _film:
+		TownLod.hold_full(h, true)
 	t.node = h
 	t.building = false
 	build_ms[pid] = (Time.get_ticks_usec() - t0) / 1000.0
@@ -391,7 +414,7 @@ func _stream(cam: Vector2) -> void:
 			elif d < want and d < bd:
 				bd = d
 				best = pid
-		elif d > want + TOWN_KEEP:
+		elif d > want + TOWN_KEEP and not _pins.has(pid):
 			_unload(pid)
 	if best != "":
 		_load(best)
@@ -423,6 +446,93 @@ func _process(delta: float) -> void:
 		s.rotate_object_local(Vector3(0, 0, 1), delta * 0.6)
 
 
+func moored_range() -> float:
+	return maxf(Settings.view("ships"), 5000.0 if not _film.is_empty() else 0.0)
+
+
+# ------------------------------------------------------------------ ready before it is seen (Stage 1.71)
+var _pins := {}                  # towns kept standing wherever the view goes
+var _film: Array = []            # ...and those of them held at full detail (seen from close by in the prologue)
+var _prime_todo: Array = []
+var _prime_total := -1
+
+
+## The prologue's places: the towns near them stay built, those on camera in full detail. film([]) ends it.
+func film(places: Array) -> void:
+	for pid in _film:
+		if is_built(pid): TownLod.hold_full(_towns[pid].node, false)
+	_film = []
+	_pins = {}
+	for q: Vector2 in places:
+		for pid in _towns:
+			var d: float = q.distance_to(_towns[pid].at)
+			if d < _want(): _pins[pid] = true
+			if d < 2500.0 and not (pid in _film): _film.append(pid)
+	for pid in _film:
+		if is_built(pid): TownLod.hold_full(_towns[pid].node, true)
+
+
+func _want() -> float:
+	return maxf(Settings.view("towns"), Settings.view("ships") + Merchants.ABSTRACT_MARGIN) + TOWN_PAST
+
+
+## Build the towns wanted round these places, their ground and the ships at their quays, one thing a call; the share done.
+func prime(places: Array, moored := true) -> float:
+	if _prime_total < 0:
+		_prime_todo = []
+		for pid in _towns:
+			var t: Dictionary = _towns[pid]
+			if t.node == null and _near_any(t.at, places, _want()):
+				_prime_todo.append(pid)
+		_prime_total = _prime_todo.size()
+	if not _prime_todo.is_empty():
+		_load(_prime_todo.pop_back())
+		return 0.7 * (1.0 - float(_prime_todo.size()) / maxf(1.0, _prime_total))
+	for gr in _grounds:
+		if gr.node == null and _near_any(gr.at, places, Settings.view("towns") + 400.0):
+			_make_ground(gr)
+			return 0.8
+	for m in _moored:
+		if moored and m.node == null and _near_any(m.pos, places, moored_range()):
+			_make_moored(m)
+			return 0.9
+	_prime_total = -1
+	return 1.0
+
+
+## Everything the camera could see from here, at once (behind a black screen).
+func settle(c: Vector2) -> void:
+	while prime([c]) < 1.0:
+		pass
+
+
+## The hull types lying at quays near these places: [[distance, type], ...] (their towns must be standing).
+func moored_types(places: Array) -> Array:
+	var out: Array = []
+	for m in _moored:
+		var d := INF
+		for q: Vector2 in places: d = minf(d, q.distance_to(m.pos))
+		if d < moored_range(): out.append([d, m.type])
+	return out
+
+
+static func _near_any(at: Vector2, places: Array, r: float) -> bool:
+	for q: Vector2 in places:
+		if q.distance_to(at) < r: return true
+	return false
+
+
+func _make_ground(gr: Dictionary) -> void:
+	var a: Array = gr.args
+	gr.node = TownGround.build(a[0], a[1], a[2], a[3])
+	add_child(gr.node)
+
+
+func _make_moored(m: Dictionary) -> void:
+	m.node = Harbours.moored(m.type, m.nation, m.pos, m.heading, false)
+	add_child(m.node)
+
+
 func _update_moored() -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null: return
@@ -431,18 +541,18 @@ func _update_moored() -> void:
 	var made := 0
 	for gr in _grounds:
 		if gr.node == null and made < 2 and c.distance_to(gr.at) < view:
-			var a: Array = gr.args
-			gr.node = TownGround.build(a[0], a[1], a[2], a[3])
-			add_child(gr.node)
+			_make_ground(gr)
 			made += 1
 	var built := 0
+	var far := moored_range()
 	for m in _moored:
-		var near := c.distance_to(m.pos) < MOORED_NEAR
-		if near and m.node == null and built < 2:
-			m.node = Harbours.moored(m.type, m.nation, m.pos, m.heading, false)
-			add_child(m.node)
+		var d := c.distance_to(m.pos)
+		if d < far and m.node == null and built < 1:
+			if model_source.is_valid() and model_source.call(m.type) == null:
+				continue                         # (still loading in the background: next time)
+			_make_moored(m)
 			built += 1
-		elif not near and m.node != null and c.distance_to(m.pos) > MOORED_NEAR + 200.0:
+		elif m.node != null and d > far + 200.0 and not _pins.has(m.pid):
 			(m.node as Node3D).queue_free()
 			m.node = null
 

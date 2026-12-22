@@ -720,46 +720,95 @@ var trade_log := {"loads": 0, "ballast": 0, "sales": 0, "refinanced": 0, "spent_
 
 func _ready() -> void:
 	_rng.randomize()
+	if Loading.staged:
+		return
 	var t0 := Time.get_ticks_msec()
-	_build_grid()
-	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants grid %d ms" % (Time.get_ticks_msec() - t0))
-	for i in FLEET_COUNT:
-		var f := _new_fleet()
-		if f.is_empty():
-			continue
-		fleets.append(f)
-		# the world starts busy: fleets part-way along their routes, some in port
-		if _rng.randf() < 0.3:
-			_enter_port(f, true)
-			f.wait = _rng.randf_range(10.0, 200.0)
-		else:
-			_load_cargo(f)
-			var path: PackedVector2Array = f.path
-			var k := _rng.randi_range(1, maxi(1, path.size() - 2))
-			f.seg = k
-			var lead: Vector2 = path[k - 1].lerp(path[k], _rng.randf())
-			_place_line(f, lead, _heading_to(lead, path[k]))
-	# Stage 1.54: every kind's port pairs up front (built on a kind's first departure they stalled a frame)
-	var tp := Time.get_ticks_msec()
-	for k in KINDS:
-		_kind_pairs_from(KINDS[k], "")
-	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants pairs %d ms" % (Time.get_ticks_msec() - tp))
-	_find_lairs()
-	for i in PIRATE_COUNT:
-		var pf := _new_pirate_fleet()
-		if not pf.is_empty():
-			fleets.append(pf)
-	for pid in _patrol_ports():
-		var pt := _new_patrol(pid)
-		if not pt.is_empty():
-			fleets.append(pt)
+	Loading.run_now(load_steps())
+	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants ready %d ms (astar %d calls, %.0f ms; route picking %.0f ms)" % [Time.get_ticks_msec() - t0, astar_calls, astar_ms, pick_ms])
+
+
+## Stage 1.71: the traffic's start-up in pieces, for the loading screen.
+func load_steps() -> Array:
+	return [["Plotting the sea roads…", 4.0, _load_grids], ["Sending out the merchant fleets…", 7.0, _load_merchants],
+		["Rousing the corsairs…", 1.0, _load_pirates], ["Posting the patrols…", 3.0, _load_patrols], ["Clearing the shoals…", 0.5, _load_watch]]
+
+
+var _li := 0                     # how far the step now running has got
+var _patrol_list: Array = []
+
+
+func _load_grids() -> float:
+	_li += 1
+	match _li:
+		1: _build_grid()
+		2: if _ag_off == null: _ag_off = _make_astar(OFFING_WEIGHT)
+		3: if _ag == null: _ag = _make_astar(0.0)
+		4: _load_coarse_route()
+		_:
+			# Stage 1.54: every kind's port pairs up front (built on a kind's first departure they stalled a frame)
+			for k in KINDS:
+				_kind_pairs_from(KINDS[k], "")
+			_li = 0
+			return 1.0
+	return _li / 5.0
+
+
+func _load_merchants() -> float:
+	if _li >= FLEET_COUNT:
+		_li = 0
+		return 1.0
+	_li += 1
+	var f := _new_fleet()
+	if f.is_empty():
+		return 0.99 * _li / FLEET_COUNT
+	fleets.append(f)
+	# the world starts busy: fleets part-way along their routes, some in port
+	if _rng.randf() < 0.3:
+		_enter_port(f, true)
+		f.wait = _rng.randf_range(10.0, 200.0)
+	else:
+		_load_cargo(f)
+		var path: PackedVector2Array = f.path
+		var k := _rng.randi_range(1, maxi(1, path.size() - 2))
+		f.seg = k
+		var lead: Vector2 = path[k - 1].lerp(path[k], _rng.randf())
+		_place_line(f, lead, _heading_to(lead, path[k]))
+	return 0.99 * _li / FLEET_COUNT
+
+
+func _load_pirates() -> float:
+	if _li == 0:
+		_find_lairs()
+	if _li >= PIRATE_COUNT:
+		_li = 0
+		return 1.0
+	_li += 1
+	var pf := _new_pirate_fleet()
+	if not pf.is_empty():
+		fleets.append(pf)
+	return 0.99 * _li / PIRATE_COUNT
+
+
+func _load_patrols() -> float:
+	if _li == 0:
+		_patrol_list = Array(_patrol_ports())
+	if _li >= _patrol_list.size():
+		_li = 0
+		return 1.0
+	var pt := _new_patrol(_patrol_list[_li])
+	_li += 1
+	if not pt.is_empty():
+		fleets.append(pt)
+	return 0.99 * _li / _patrol_list.size()
+
+
+func _load_watch() -> void:
 	# Stage 1.60: nobody starts the game aground (merchants and patrols are floated off, pirates drawn again)
 	for f in fleets.duplicate():
 		_land_watch(f, true)
 	for f in fleets.duplicate():
 		if f.get("remove", false): fleets.erase(f)
 	ready_done = true
-	if OS.has_environment("TW_PROFILE"): print("PROFILE merchants ready %d ms (astar %d calls, %.0f ms; route picking %.0f ms)" % [Time.get_ticks_msec() - t0, astar_calls, astar_ms, pick_ms])
 
 
 # ------------------------------------------------------------------ fleets and ships

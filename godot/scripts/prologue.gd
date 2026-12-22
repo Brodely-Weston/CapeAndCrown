@@ -45,11 +45,50 @@ func _ready() -> void:
 	layer = 50
 	_build_ui()
 	_build_shots()
+	# Stage 1.71: every place in the film stays built from first to last, and the towns on camera stay in full detail:
+	# they had changed to and from their far versions in plain sight as the camera swept in
+	main.terrain.pins = places()
+	main.towns.film(places())
+	main.npcs.min_draw = 6000.0          # (Stage 1.70) the film's wide shots over the ports: their ships drawn from afar
+	main.rig.set_process(false)
+
+
+## Where the film goes.
+func places() -> Array:
+	var out: Array = []
+	for s: Dictionary in _shots:
+		if s.has("place"): out.append(s.place)
+	return out
+
+
+## The hulls it stages.
+func hulls() -> Array:
+	var out: Array = []
+	for s: Dictionary in _shots:
+		for sh: Dictionary in s.get("ships", []):
+			if not (sh.type in out): out.append(sh.type)
+	return out
+
+
+## Stage 1.71: a couple of frames of every shot, drawn unseen behind the loading screen, so its meshes, textures and
+## shaders are on the graphics card before the film opens on it.
+func warm_up() -> void:
+	main.npcs.sync_load = true
+	for i in _shots.size():
+		var s: Dictionary = _shots[i]
+		if not s.has("place"): continue
+		_go_to(s)
+		for sh: Dictionary in s.get("ships", []):
+			_stage(sh)
+		for u in [0.0, 1.0]:
+			_place(s, u)
+			_pose_staged(0.0)
+			await get_tree().process_frame
+			await get_tree().process_frame
+		_clear_staged()
 
 
 func start() -> void:
-	main.npcs.min_draw = 6000.0          # (Stage 1.70) the film's wide shots over the ports: their ships drawn from afar
-	main.npcs.sync_load = true           # ...and their models loaded before the shot opens, not a frame or two after
 	main.hud.visible = false
 	main.rig.set_process(false)
 	main.rig.set_process_unhandled_input(false)
@@ -243,13 +282,7 @@ func _next_shot() -> void:
 	if _chart.visible:
 		_chart.set("t", 0.0)
 	if s.has("place"):
-		var place: Vector2 = s.place
-		main.cine_focus = Vector3(place.x, 0.0, place.y)
-		Merchants.cine_focus = place
-		Weather.focus = place
-		Game.minutes = float(s.get("time", Game.minutes))
-		main.terrain.update_around(main.cine_focus, true)
-		main._update_sky(0.0, true)
+		_go_to(s)
 		for sh: Dictionary in s.get("ships", []):
 			_stage(sh)
 		_place_camera(0.0)
@@ -266,16 +299,31 @@ func _next_shot() -> void:
 ## its next frames (and a hull not seen before is loaded from disk then, which can take a moment): fading in at once
 ## let a ship or two appear after the picture had come up. The shot's clock waits, black, for two frames -- the
 ## staged ships posed, the traffic round the camera built -- and then the picture fades in.
+## Stage 1.71: and the ships lying at the quays, which are drawn by the towns' code, not NpcShips: they had gone on
+## appearing two at a time, every half second, as the picture came up.
 var _holding := false
+
+
+func _go_to(s: Dictionary) -> void:
+	var place: Vector2 = s.place
+	main.cine_focus = Vector3(place.x, 0.0, place.y)
+	Merchants.cine_focus = place
+	Weather.focus = place
+	Game.minutes = float(s.get("time", Game.minutes))
+	main.terrain.update_around(main.cine_focus, true)
+	main.towns.settle(place)
+	main._update_sky(0.0, true)
 
 
 func _reveal() -> void:
 	_holding = true
+	main.npcs.sync_load = true           # their models loaded before the shot opens, not a frame or two after
 	_pose_staged(0.0)
 	for k in 2:
 		await get_tree().process_frame
 	_pose_staged(0.0)
 	_holding = false
+	main.npcs.sync_load = false          # (one that comes into range during the shot must not hold it up)
 	_fade(0.0)
 
 
@@ -323,7 +371,11 @@ func _process(delta: float) -> void:
 
 
 func _place_camera(u: float) -> void:
-	var keys: Array = _shots[_i].keys
+	_place(_shots[_i], u)
+
+
+func _place(s: Dictionary, u: float) -> void:
+	var keys: Array = s.keys
 	var e := u * u * (3.0 - 2.0 * u)
 	var n := keys.size() - 1
 	var f := e * n
@@ -418,6 +470,8 @@ func _finish() -> void:
 	_done = true
 	main.npcs.min_draw = 0.0
 	main.npcs.sync_load = false
+	main.terrain.pins = []
+	main.towns.film([])
 	_clear_staged()
 	main.cine_focus = null
 	Merchants.cine_focus = Vector2.INF

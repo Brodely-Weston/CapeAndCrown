@@ -48,6 +48,11 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	if not Loading.staged:
+		load_data()
+
+
+func load_data() -> void:
 	var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/goods.json"))
 	for k in g:
 		if k.begins_with("_"): continue

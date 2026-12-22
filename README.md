@@ -1015,6 +1015,21 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.71 — A loading screen.** A title, a progress bar and a line saying what is being done (autoload `Loading`,
+    `scripts/loading.gd`), as the game starts (`scenes/boot.tscn`, now the main scene, then the menu) and whenever the
+    scene changes: a new game, a save loaded, going ashore and coming back. The work is cut into small steps with a
+    frame drawn between them. At start-up: the terrain, winds and currents, markets, sea roads, the merchant, pirate and
+    patrol fleets, the props, every port's harbour, the sea and town scenes and the chart (all this had been done before
+    the window drew anything). The harbours are laid out once a session, not again for every new game and every return
+    from ashore. Before a scene is seen: the ground, the towns wanted round it with their streets, the models of the
+    nearest hull types (14; 20 for the prologue -- some 65 MB each, so not all 90) and the ships at the quays; then a
+    few frames are drawn unseen, so textures and shaders are ready. The prologue has every place it films standing from
+    the start, and its towns held in full detail (`Towns.film`): the ships lying at the quays had been put there two
+    every half second once the camera was within 1500 m, in plain sight, and the towns changed detail during its
+    sweeps. In play the quayside ships are now drawn as far off as any other ship, their models read in the background,
+    and a town's far version fades in as its houses fade out. A scene launched directly (tests, the editor's "run this
+    scene") loads at once with no screen, as before. A boarding no longer comes to nothing when the other ship's
+    model is still being read. `loading_test`.
   - **1.70 — Playtest fixes.** Q and E fired each other's broadside (the starboard bearing had been negated): Q now
     fires to port (left), E to starboard. A ship lashed alongside in a boarding, ours or theirs, fires no guns (every
     hand is in the fight). Dusk and dawn are smooth: the sun had dropped from the horizon to 12 degrees below it in one

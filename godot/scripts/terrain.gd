@@ -37,8 +37,42 @@ func _ready() -> void:
 	_mat.set_shader_parameter("rim_amount", 0.0)
 
 
-## Build/free chunks around a position. `sync` builds everything in range immediately (game start).
-func update_around(p: Vector3, sync := false) -> void:
+## Stage 1.71: places whose ground is kept standing wherever the view goes (the prologue's locations).
+var pins: Array = []
+
+
+func _pinned(key: Vector2i) -> bool:
+	if pins.is_empty():
+		return false
+	var size := CHUNK * World.cell
+	var c := Vector2(World.x0 + (key.x + 0.5) * size, World.z0 + (key.y + 0.5) * size)
+	for q: Vector2 in pins:
+		if c.distance_to(q) < view_radius + size * 0.7:
+			return true
+	return false
+
+
+## Stage 1.71: build the ground round each of these places, a chunk a call (for the loading screen); the share done.
+var _prime_i := 0
+var _prime_n := 0
+func prime(places: Array) -> float:
+	if _prime_i >= places.size():
+		_prime_i = 0
+		return 1.0
+	var q: Vector2 = places[_prime_i]
+	var left := update_around(Vector3(q.x, 0.0, q.y))
+	_prime_n = maxi(_prime_n, left)
+	var part := 1.0 - float(left) / maxf(1.0, _prime_n)
+	if left == 0:
+		_prime_i += 1
+		_prime_n = 0
+		part = 0.0
+	return 0.99 * minf(1.0, (_prime_i + part) / places.size())
+
+
+## Build/free chunks around a position. `sync` builds everything in range immediately (game start). Returns how many
+## chunks are still to be built.
+func update_around(p: Vector3, sync := false) -> int:
 	var size := CHUNK * World.cell
 	var r := int(ceil(view_radius / size))
 	var cx := int(floor((p.x - World.x0) / size))
@@ -57,6 +91,9 @@ func update_around(p: Vector3, sync := false) -> void:
 				# trees where the chunk's nearest part is within their range
 				var had := int(_lod.get(key, 0)) % 2 == 1
 				var trees := d - size * 0.71 < tree_range + (60.0 if had else 0.0)
+				if cur >= 0 and _pinned(key):
+					lod = mini(lod, cur / 2)          # (kept as fine as any of the pinned places wants it)
+					trees = trees or had
 				var state := lod * 2 + (1 if trees else 0)
 				if not _chunks.has(key):
 					order.append([d, key, state])
@@ -77,12 +114,13 @@ func update_around(p: Vector3, sync := false) -> void:
 			tris += int(_chunks[key].get_meta("tris", 0))
 		budget -= 1
 	for key in _chunks.keys():
-		if not wanted.has(key):
+		if not wanted.has(key) and not _pinned(key):
 			if _chunks[key]:
 				tris -= int(_chunks[key].get_meta("tris", 0))
 				_chunks[key].queue_free()
 			_chunks.erase(key)
 			_lod.erase(key)
+	return maxi(0, order.size() - (1000 if sync else 1))
 
 
 ## The level of detail for a chunk this far off (its centre), given the level it has now (-1: none).

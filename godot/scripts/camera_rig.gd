@@ -26,6 +26,14 @@ func _ready() -> void:
 	_follow = target.heading
 
 
+## Stage 1.71: the camera at its place behind the ship at once (as a scene opens: it had spent its first frame at the
+## middle of the map, where the towns' streaming took it at its word and freed the ones just built).
+func snap() -> void:
+	_follow = target.heading
+	_cur_dist = dist
+	_process(0.0)
+
+
 func set_first_person(on: bool) -> void:
 	first_person = on
 	cam.near = FP_NEAR if on else TP_NEAR
