@@ -56,6 +56,7 @@ var _t := 0.0
 var _sky_t := 0.0
 var _flashing := false
 var fx: WeatherFX
+var shores: Node3D
 var _water_mats: Array = []
 var _debug := {}
 var _frame := 0
@@ -94,6 +95,12 @@ func _ready() -> void:
 	fx = WeatherFX.new()
 	add_child(fx)
 	fx.setup(cam_rig.cam, true, port_pos)
+	shores = preload("res://scripts/region_audio.gd").new()           # Stage 1.72: the harbour, gulls and bells
+	shores.name = "RegionAudio"
+	shores.camera = cam_rig.cam
+	shores.ashore = true
+	shores.port = port if port.has("dock") else World.port_by_id("lisbon")
+	add_child(shores)
 	if _debug.has("weather"):
 		Weather.force(int(_debug.weather))
 	hud.banner("Lisbon")
@@ -452,6 +459,7 @@ func _process(delta: float) -> void:
 		hud.set_prompt("")
 	hud.set_place("Lisbon", "Ribeira district  ·  %s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	fx.indoors = inside != ""
+	shores.indoors = inside != ""
 	hud.minimap.player_pos = Vector2(p.x, p.z)
 	hud.minimap.player_dir = player.facing()
 	for s in ships:

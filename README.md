@@ -349,7 +349,7 @@ tools/            content generators (Blender model script, terrain builder)
     ship, its hull, crew by type, a wreck if you have one, the port, the time of day, play time and where you are
     (at sea: position, heading, speed, sails; in town: where you stand). NPC traffic and weather are not saved;
     they carry on as generated. Settings (user://settings.cfg, applied at once): master / music / sound effects /
-    ambience volumes on separate audio buses (there is no music yet; its bus is ready); window mode, vertical
+    ambience volumes on separate audio buses (music since Stage 1.28); window mode, vertical
     sync, frame-rate cap (30–240 or none) and 3D render scale (50–100%); a Low/Medium/High preset plus shadows
     (off/low/high), MSAA, ambient occlusion, glow, view distance (near/normal/far for terrain, trees, ships and
     towns), tree and bush density, and rain particles. Low is meant for weak hardware: no shadows, no AA/SSAO/glow,
@@ -1015,6 +1015,23 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.72 — The music and the sounds of the world.** Each part of the world has its own tunes: 39 new ones for 33
+    musical regions (`scripts/regions.gd` puts every nation in one), beside the four of Stage 1.28. All are original
+    and synthesised (`tools/audio/build_world_music.py`), written in the manner of each tradition, for its instruments
+    and in its own kind of scale -- the neutral thirds of the maqamat for oud and ney, the near-equal steps of slendro,
+    Siam and the balafon, vina over a tanpura drone, qin and xiao, biwa and hitoyogiri, tonkori, slit drums and
+    panpipes, log drum and clay flutes, the pipes over their drones. They are ours, not transcriptions: hardly any of
+    these traditions left notation from 1502, and none is a sacred piece. The `Music` autoload picks by where the ship
+    is, by day or by night, with one of the crew's own tunes now and then; out of reach of any port come the open
+    ocean's, the doldrums' and the ice's. A tune begun is played out over a border; only a jump across the world cuts it
+    short. The quiet spells, the storm rule and the hold in a pause are as before.
+    Ambience (`scripts/region_audio.gd`, on the Ambience bus): near land a seamless bed for its kind and the hour --
+    woods, jungle, palms, desert, ice, crickets and frogs by night -- and a harbour's bustle near a town by day; now and
+    then a single sound that belongs there: gulls, terns, parrots, gibbons, howlers, a hyena, seals, penguins, an
+    albatross, whales, cracking ice, dogs, coppersmiths, church bells in Christian ports and temple bells in the Far
+    East; cocks crow at dawn, but not in the Americas of 1502. When no tune is playing, a phrase of the country's own
+    music may come over the water from a town (30 of them), and the next tune waits for it. Lisbon on foot has its
+    harbour too, hushed indoors. The call to prayer is left out on purpose: it isn't ours to imitate. `region_audio_test`.
   - **1.71 — A loading screen.** A title, a progress bar and a line saying what is being done (autoload `Loading`,
     `scripts/loading.gd`), as the game starts (`scenes/boot.tscn`, now the main scene, then the menu) and whenever the
     scene changes: a new game, a save loaded, going ashore and coming back. The work is cut into small steps with a
@@ -1086,4 +1103,9 @@ tools/            content generators (Blender model script, terrain builder)
   xebec, the fluyt, frigates and ships of the line in the 1600s–1700s, ...). Designs that are superseded leave the
   ordinary shipyards and grow rarer at sea, but stay buildable in a **player-owned shipyard**, so a player can keep
   sailing the old ships they like.
+- **Each ship model is to be built by hand, later.** The hulls in the game now are prototypes, made by Blender
+  scripts (nearly all by `tools/blender/build_ships.py`, from a table of specs). They are to be replaced one at a time, as each is
+  needed, by a model built individually for that ship. Until that work is asked for, the ship models are left as they
+  are. The plan covers the look only: a ship's type id, stats, crew places and guns stay, so a new model must bring the
+  named nodes the game looks for (see `tools/README.md`).
 - The aim is every sailing-ship type up to the coming of steam (early 1800s), available as the story's clock allows.

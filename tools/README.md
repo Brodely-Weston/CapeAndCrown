@@ -68,6 +68,18 @@ Composes and synthesises four mild instrumentals in early-16th-century style (re
 drone, pipe and tabor; original modal tunes) into `godot/assets/audio/music/*.ogg`. Needs numpy, scipy and
 ffmpeg (with libvorbis) on the PATH: `python tools/audio/build_music.py`. The `Music` autoload plays them.
 
+## `audio/build_world_music.py` — music for the world's regions (Stage 1.72)
+39 original tunes into `godot/assets/audio/music/*.ogg`, on the instruments of `audio/world_voices.py` (plucked strings,
+flutes, reeds, bars, gongs, bells, voices, drums) and `build_music.py`'s. Name some to build only those:
+`python tools/audio/build_world_music.py river_of_kings ice_blink`. The top of the file explains how a tune is written
+(scale degrees in the tradition's own tuning). A new tune must be given to a region in `godot/scripts/regions.gd`
+(`TUNES`); `region_audio_test` fails on one that isn't.
+
+## `audio/build_region_sounds.py` — shores, beasts, towns, music from the shore (Stage 1.72)
+`python tools/audio/build_region_sounds.py [beds|calls|shore]` writes `godot/assets/audio/region/*.ogg`: eight seamless
+stereo beds, 31 single sounds, and 30 `shore_*` phrases made from `build_world_music.py`'s tunes. Where each is heard:
+`CALLS`, `SHORE` and `habitat()` in `godot/scripts/regions.gd`.
+
 ## `terrain/build_sea.py` — swell, exposure and currents
 Writes `godot/data/sea.dat` / `sea.json` (see the README, Stage 1.27). Run after `build_terrain.py`.
 

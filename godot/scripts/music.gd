@@ -1,15 +1,12 @@
 extends Node
 ## Stage 1.28: background music (autoload "Music"). Mild instrumentals from assets/audio/music/ (made by
-## tools/audio/build_music.py), one at a time with a quiet spell between them, so the sea and the wind are heard
-## too. At night the quiet night piece is the likelier choice; no new tune starts in a heavy storm. Plays on the
-## Music bus (Settings: Music volume) and carries on across scene changes. Silent while the game is paused.
+## tools/audio/build_music.py and build_world_music.py), one at a time with a quiet spell between them, so the sea and
+## the wind are heard too. Stage 1.72: the tunes are those of the region the ship is in, by day or by night
+## (scripts/regions.gd), with one of the crew's own now and then. A tune begun is played out when a border is crossed;
+## only a jump across the world (a loaded game, a new one) cuts it short. No new tune starts in a heavy storm. Plays on
+## the Music bus (Settings: Music volume) and carries on across scene changes. Silent while the game is paused.
 
-const TRACKS := {
-	"leaving_the_tagus": {"day": 1.0, "night": 0.3},
-	"the_long_swell": {"day": 1.0, "night": 0.8},
-	"saltwater_reel": {"day": 1.0, "night": 0.2},
-	"lantern_watch": {"day": 0.4, "night": 1.6},
-}
+const JUMP := 6000.0         # metres between two looks: no ship sails that far in a second
 const GAP_MIN := 25.0        # seconds of silence between tunes
 const GAP_MAX := 70.0
 const FIRST_GAP := 4.0
@@ -18,6 +15,8 @@ var enabled := true
 var _player: AudioStreamPlayer
 var _wait := FIRST_GAP
 var _last := ""
+var _at = null               # where we were at the last look (Vector2; null in the menus)
+var _look := 0.0
 var _fade := 1.0
 var _rng := RandomNumberGenerator.new()
 
@@ -39,6 +38,48 @@ func stop(fade := 2.0) -> void:
 	_wait = _rng.randf_range(GAP_MIN, GAP_MAX)
 
 
+func playing() -> bool:
+	return _player.playing and not _player.stream_paused
+
+
+## Start no tune for this many seconds yet (someone is playing on the shore: scripts/region_audio.gd).
+func hold(seconds: float) -> void:
+	_wait = maxf(_wait, seconds)
+
+
+## Where the music is to be from: the ship (or where a cutscene's camera has gone), the port we are ashore in, or null
+## in the menus.
+func place():
+	var s := get_tree().current_scene
+	if s == null:
+		return null
+	if s.scene_file_path.ends_with("main.tscn"):
+		var f = s.cine_focus
+		var p: Vector3 = f if f != null else s.ship.position
+		return Vector2(p.x, p.z)
+	if s.scene_file_path.ends_with("town.tscn"):
+		var p := World.port_by_id(Game.port_id)
+		if not p.is_empty():
+			return Vector2(p.dock[0], p.dock[1])
+	return null
+
+
+func region() -> String:
+	var at = place()
+	return "home" if at == null else Regions.at_place(at)
+
+
+## Carried across the world with a tune playing that isn't heard there: let it go and begin afresh.
+func _watch_jump() -> void:
+	var at = place()
+	if at != null and _at != null and Vector2(World.wrap_dx(at.x - _at.x), at.y - _at.y).length() > JUMP and get_tree().current_scene.get("cine_focus") == null:
+		if _player.playing and not Regions.tunes(Regions.at_place(at), Game.period() == "Night").has(_last):
+			stop(2.5)
+			_wait = FIRST_GAP
+	if at != null:
+		_at = at
+
+
 func _process(delta: float) -> void:
 	if not enabled:
 		return
@@ -51,6 +92,10 @@ func _process(delta: float) -> void:
 		_player.stream_paused = paused
 	if paused:
 		return
+	_look -= delta
+	if _look <= 0.0 and not Loading.active:
+		_look = 1.0
+		_watch_jump()
 	if _player.playing:
 		if _fade < 0.0:
 			_player.volume_db = maxf(-60.0, _player.volume_db + _fade * 60.0 * delta)
@@ -64,17 +109,18 @@ func _process(delta: float) -> void:
 	if World.storm > 0.7:
 		_wait = 15.0                              # in a gale the sea is the music
 		return
-	_play(_pick())
+	_play(pick(region(), Game.period() == "Night"))
 
 
-func _pick() -> String:
-	var night := Game.period() == "Night"
+## A tune for a region, never the same twice running.
+func pick(where: String, night: bool) -> String:
 	var total := 0.0
 	var pool: Array = []
-	for id in TRACKS:
+	var tunes := Regions.tunes(where, night)
+	for id in tunes:
 		if id == _last:
 			continue
-		var w: float = TRACKS[id]["night" if night else "day"]
+		var w: float = tunes[id]
 		pool.append([id, w])
 		total += w
 	var r := _rng.randf() * total

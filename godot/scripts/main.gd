@@ -70,6 +70,10 @@ func _ready() -> void:
 	sea.name = "SeaAudio"
 	sea.camera = rig.cam
 	add_child(sea)
+	var shores := preload("res://scripts/region_audio.gd").new()      # Stage 1.72
+	shores.name = "RegionAudio"
+	shores.camera = rig.cam
+	add_child(shores)
 	gunfx = CombatFX.new()
 	gunfx.name = "CombatFX"
 	add_child(gunfx)
