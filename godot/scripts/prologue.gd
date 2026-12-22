@@ -96,6 +96,7 @@ func start() -> void:
 	main.npcs.show_labels = false
 	Weather.base_override = 0.06
 	_black.modulate.a = 1.0
+	Loading.film_sound = 0.0             # Stage 1.81: the film has its music to itself: no sea, gulls or harbour till it is over
 	Music.theme()                        # ...and the main theme opens with the film
 	_next_shot()
 
@@ -265,7 +266,6 @@ func _next_shot() -> void:
 		_finish()
 		return
 	var s: Dictionary = _shots[_i]
-	Loading.film_sound = 1.0 if s.has("place") else 0.0      # Stage 1.75: no sea to be heard under the title and the chart
 	_t = 0.0
 	_cam_u = 0.0
 	_cap_i = -1
@@ -278,7 +278,9 @@ func _next_shot() -> void:
 	_caption.text = ""
 	_caption.modulate.a = 0.0
 	_title.visible = s.has("title")
-	_title_bg.visible = s.has("title")
+	# Stage 1.81: something dark behind the chart too: it comes up over a second, and the sea scene had shown through it for
+	# a moment -- the Lisbon quay, where the loading screen's last look round (warm_up) leaves the camera
+	_title_bg.visible = not s.has("place")
 	_subtitle.visible = s.has("title")
 	if s.has("title"):
 		_title.text = s.title
@@ -450,7 +452,6 @@ func _skip() -> void:
 		return
 	_busy = true
 	_i = _shots.size()
-	Loading.film_sound = 0.0
 	_fade(1.0, _finish)
 
 
@@ -458,7 +459,6 @@ func _finish() -> void:
 	if _done:
 		return
 	_done = true
-	Loading.film_sound = 0.0             # (until the town is seen)
 	main.npcs.min_draw = 0.0
 	main.npcs.sync_load = false
 	main.terrain.pins = []

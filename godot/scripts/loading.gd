@@ -28,7 +28,7 @@ var keep := {}                    # path -> resource loaded up front and held (t
 
 ## Stage 1.75: the sounds of the world (everything but the music) are heard only when the world is seen: not behind this
 ## screen, where the scene already runs for a few frames to be ready, nor where the prologue says so.
-var film_sound := 1.0             # set by the prologue: 0 while its title and its chart are shown
+var film_sound := 1.0             # set by the prologue: 0 from its first shot to its last (Stage 1.81)
 var world_sound := 1.0            # how loud the world is now, 0..1 (the "World" bus)
 
 var _shown := 0.0

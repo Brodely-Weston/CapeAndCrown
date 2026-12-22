@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stage 1.75: a new game in Lisbon: not a wave or a gull behind the loading screen, nor under the prologue's title and
-## chart; the sea is heard once the film shows it, falls silent as the film ends, and the harbour is heard in the town.
+## chart, nor (Stage 1.81) in any of its shots; the harbour is heard in the town.
 ##   godot --headless --fixed-fps 30 -s tests/hush_test.gd
 var bad := 0
 
@@ -22,6 +22,7 @@ func _run() -> void:
 	MU._play("lantern_watch")            # the menu's tune
 	var theme_from := -1                 # the shot the theme was first heard in
 	var early := 0
+	var bared := 0
 	var theme_ashore := false
 	G.new_game()
 	G.arrival = "prologue"
@@ -53,6 +54,7 @@ func _run() -> void:
 		var p = sc.prologue
 		if p == null or p._i < 0 or p._i >= p._shots.size() or p._done: continue
 		if theme_from < 0 and MU.playing() and MU._last == MU.THEME: theme_from = p._i
+		if not p._shots[p._i].has("place") and not p._title_bg.visible: bared += 1
 		var r: Array = by_shot.get(p._i, [9.0, 0.0])
 		by_shot[p._i] = [minf(r[0], loud), maxf(r[1], loud)]
 		if p._i == 3 and p._t > 4.0 and not skipped:
@@ -88,9 +90,8 @@ func _run() -> void:
 			p._skip()                    # (the tests' way to the end)
 	print("      behind the screen: sea %d frames, town %d; by shot %s" % [live, town_live, by_shot])
 	ok(live > 10 and heard == 0, "the sea runs %d frames behind the loading screen, none heard" % live)
-	ok(by_shot.has(1) and by_shot[0][1] == 0.0 and by_shot[1][1] == 0.0, "silence under the title and the chart")
-	ok(by_shot.has(2) and by_shot[2][1] == 1.0, "the India fleet: the sea is heard")
-	ok(by_shot.has(3) and by_shot[3][0] == 1.0, "and stays from one sea shot to the next")
+	ok(by_shot.has(3) and by_shot.values().all(func(r: Array) -> bool: return r[1] == 0.0), "nothing but the music from the title through the sea shots")
+	ok(bared == 0, "nothing of the sea scene behind the title or the chart")
 	ok(theme_from == 0 and early < 6, "the main theme opens with the title, as the screen lifts (shot %d, %d frames before)" % [theme_from, early])
 	ok(theme_ashore, "the film cut short, it plays on ashore")
 	ok(L.film_sound == 1.0, "the film's hush is lifted")

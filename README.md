@@ -1017,6 +1017,10 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.81 — The film to itself.** The Lisbon quay no longer flashes up as the prologue's chart appears: the chart fades in
+    over a second and had nothing opaque behind it, so the sea scene showed through, with the camera still where the
+    loading screen's last look round had left it. And the world is silent (sea, gulls, harbour, guns) through the whole
+    prologue, not only its title and chart: the main theme has it to itself, and the harbour is first heard ashore.
   - **1.80 — Elbow room.** People no longer walk or stand through one another, on board, in a boarding or in town. Everyone
     has a body (`scripts/body_space.gd`): circles compared with each other, no physics. Whoever walks goes round whoever is
     in the way; whoever is walked up to makes way and steps back to his place afterwards; the helmsman, rowers, the seated,
