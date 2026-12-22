@@ -106,6 +106,7 @@ func setup(s: Object, o := {}) -> void:
 	opts = o
 	var model := get_parent() as Node3D
 	_read_deck_profile(model)
+	space = DeckSpace.of(String(ship.get("type_id")))
 	# captain at the helm
 	var stand := model.find_child("HelmStand", true, false) as Node3D
 	var pos := Vector3(0, TOLDA_DECK, 7.4)
@@ -145,20 +146,16 @@ func setup(s: Object, o := {}) -> void:
 		m["offset"] = rng.randf() * 40.0                  # each sailor's own place in the work rhythm
 		m["wphase"] = 0.0                                  # stride phase, advanced by distance walked
 		m["dir"] = 1.0
-		m["u"] = rng.randf()
 		m["props"] = {}
 		CharacterRig.dress(m, rng, 0.5)
 		CharacterRig.randomize_face(m, rng)
 		_take_station(m, station)
-		m["node"].position = Vector3(st.a.x, deck_height(st.a.y), st.a.y)
 		m["node"].rotation.y = m.yaw
 		m["work_t"] = rng.randf_range(10.0, WORK_MAX)      # first change of task comes at a different time for each
 		m["rank"] = rng.randf()                            # who stays aboard when the crew is short (lowest first)
 		sailors.append(m)
 	# a rower on every bench, hands on the loom of his oar
-	if not opts.get("rowers", true):
-		return
-	for seat: Node3D in model.find_children("Rower_*", "", true, false):
+	for seat: Node3D in (model.find_children("Rower_*", "", true, false) if opts.get("rowers", true) else []):
 		var tag := String(seat.name).substr(6)            # "L_3"
 		var oar := model.find_child("Oar_" + tag, true, false) as Node3D
 		if oar == null:
@@ -186,7 +183,18 @@ func setup(s: Object, o := {}) -> void:
 		CharacterRig.dress(m, rng, 0.25)
 		CharacterRig.randomize_face(m, rng)
 		m["rank"] = rng.randf()
+		_body(m, 0.24, 0.0)
 		rowers.append(m)
+	# Stage 1.80: everybody in a place of his own
+	_body(captain, BodySpace.R, 0.0)
+	_gather()
+	_place_stations()
+	for m: Dictionary in sailors:
+		m.a = m.station.a
+		m.b = m.station.b
+		m.node.position = Vector3(m.a.x, 0.0, m.a.y)
+		_body(m, BodySpace.R, 1.0)
+	_settle(0.0)
 
 
 ## Show as many of the people aboard as the ship's crew can fill: with half her complement, half the sailors and
@@ -207,10 +215,20 @@ func set_manning(frac: float) -> void:
 		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.rank) < float(b.rank))
 		for k in list.size():
 			var m: Dictionary = list[k]
+			var was: bool = m.get("aboard", true)
 			m.aboard = k < int(group[1]) or m.get("ghost", false)
-			(m.node as Node3D).visible = m.aboard and not m.get("ghost", false) and not (pov_hidden and m == pov())
-			if not m.aboard and m.has("station") and m.station and m.station.who == m:
-				m.station.who = null
+			if m.aboard and not was and m.has("station") and m.station and not is_same(m.station.who, m):
+				# back on deck: his own post again, or another if someone has taken it
+				var post: Dictionary = m.station
+				if post.who != null:
+					for st: Dictionary in stations:
+						if st.who == null: post = st
+				_take_station(m, post)
+				m.bp = post.a
+			(m.node as Node3D).visible = m.aboard and not m.get("ghost", false) and not (pov_hidden and is_same(m, pov()))
+			if not m.aboard and m.has("station"):
+				for st: Dictionary in stations:
+					if is_same(st.who, m): st.who = null
 
 
 func _spawn(root_name: String, prefix: String) -> Dictionary:
@@ -249,7 +267,7 @@ func hide_pov(on: bool) -> void:
 		return
 	var m := pov()
 	pov_hidden = on
-	(m.node as Node3D).visible = not on and (m.get("aboard", true) if m != captain else not _solo)
+	(m.node as Node3D).visible = not on and (m.get("aboard", true) if not is_same(m, captain) else not _solo)
 
 
 func _process(delta: float) -> void:
@@ -257,6 +275,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_animate_captain(delta)
+	_gather()
 	if not parrot.is_empty():
 		_animate_parrot(delta)
 	CharacterRig.face_update(captain, delta, _t)
@@ -264,6 +283,9 @@ func _process(delta: float) -> void:
 	for m in sailors:
 		if not m.get("aboard", true): continue
 		_animate_sailor(m, delta)
+	_settle(delta)
+	for m in sailors:
+		if not m.get("aboard", true): continue
 		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, _t + float(m.offset), "stern" if m.job == "haul" else "")
 	if not rowers.is_empty():
@@ -460,6 +482,10 @@ func _animate_captain(delta: float) -> void:
 	var stand := grip_end + Vector3(0.5 * captain.side, 0.0, 0.18)
 	var half := clampf(ship.get("beam") * 0.25, 0.6, 1.25)
 	stand.x = clampf(stand.x, -half, half)
+	if space.at(Vector2(stand.x, stand.z)) == 0:
+		var on := space.nearest(Vector2(stand.x, stand.z), 1, 0.5)
+		stand.x = on.x
+		stand.z = on.y
 	stand.y = deck_height(stand.z)
 	# he steps across at a walking pace (not a sprint) and only once the tiller has moved a little way from him;
 	# his legs keep time with the ground covered
@@ -512,7 +538,7 @@ func _animate_parrot(delta: float) -> void:
 
 ## Sailors at work and changing tasks.
 func _take_station(m: Dictionary, st: Dictionary) -> void:
-	if m.has("station") and m.station and m.station.who == m:
+	if m.has("station") and m.station and is_same(m.station.who, m):
 		m.station.who = null
 	st.who = m
 	m.station = st
@@ -520,9 +546,13 @@ func _take_station(m: Dictionary, st: Dictionary) -> void:
 	m.a = st.a
 	m.b = st.b
 	m.yaw = st.face
-	m.u = 0.0
 	m.dir = 1.0
 	m.mode = "work"
+	m.erase("leg")
+	m.back = false
+	m.held = 0.0
+	m.bpush = 0.0
+	m.rerouted = false
 	_show_prop(m)
 
 
@@ -546,64 +576,272 @@ func _change_task(m: Dictionary) -> void:
 		return
 	var free: Array = []
 	for st in stations:
-		if st.who == null and st != m.station:
+		if st.who == null and not is_same(st, m.station):
 			free.append(st)
 	if free.is_empty():
 		# every task is taken: trade places with a shipmate who is at work (both walk over)
 		var mates: Array = []
 		for o in sailors:
-			if o != m and o.get("aboard", true) and o.get("mode", "work") == "work" and o.station:
+			if not is_same(o, m) and o.get("aboard", true) and o.get("mode", "work") == "work" and o.station:
 				mates.append(o)
 		if mates.is_empty():
 			return
 		var o: Dictionary = mates[randi() % mates.size()]
 		var mine: Dictionary = m.station
 		var theirs: Dictionary = o.station
-		_walk_to(m, theirs)
+		if _way(o, mine.a).is_empty() or not _walk_to(m, theirs): return
 		_walk_to(o, mine)
 		o.work_t = randf_range(WORK_MIN, WORK_MAX)
 		return
-	_walk_to(m, free[randi() % free.size()])
+	free.shuffle()
+	for st: Dictionary in free:
+		if _walk_to(m, st): return
 
 
-## Release the old station and walk to the new one by the side of the deck (clear of masts and hatches).
-func _walk_to(m: Dictionary, st: Dictionary) -> void:
-	var here := Vector2(m.node.position.x, m.node.position.z)
-	var there: Vector2 = st.a
-	var lane := clampf(float(ship.get("beam")) * 0.22, 0.55, 1.6) * (1.0 if (there.x + here.x) >= 0.0 else -1.0)
-	m.path = [Vector2(lane, here.y), Vector2(lane, there.y), there]
-	if m.station and m.station.who == m:
+## Release the old station and walk to the new one, round the masts, the hatches and the people in between.
+## False if he can't get there (a mast in the gangway, oarsmen on either side of it): then he stays where he is.
+func _walk_to(m: Dictionary, st: Dictionary) -> bool:
+	var w := _way(m, st.a)
+	if w.is_empty(): return false
+	m.path = w
+	if m.station and is_same(m.station.who, m):
 		m.station.who = null
 	st.who = m                     # reserved on the way
 	m.next_station = st
 	m.mode = "walk"
+	m.held = 0.0
 	_show_prop(m)
+	return true
 
 
-## Walk along a path at a steady pace; returns true on arrival.
+## Walk along his path at a steady pace; returns true on arrival.
 func _walk_path(m: Dictionary, delta: float) -> bool:
-	var node: Node3D = m.node
-	var budget := WALK_SPEED * delta
-	while budget > 0.0 and not (m.path as Array).is_empty():
-		var p := Vector2(node.position.x, node.position.z)
-		var goal: Vector2 = m.path[0]
-		var d := p.distance_to(goal)
-		if d <= budget:
-			node.position.x = goal.x
-			node.position.z = goal.y
-			(m.path as Array).pop_front()
-			budget -= d
-			_stride(m, d)
-			continue
-		var dir := (goal - p) / d
-		node.position.x += dir.x * budget
-		node.position.z += dir.y * budget
-		node.rotation.y = lerp_angle(node.rotation.y, atan2(-dir.x, -dir.y), minf(1.0, delta * 5.0))
-		_stride(m, budget)
-		budget = 0.0
-	node.position.y = deck_height(node.position.z)
+	if (m.path as Array).is_empty(): m.path = [m.next_station.a]
+	_follow(m, m.path, WALK_SPEED, delta)
 	CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset))
 	return (m.path as Array).is_empty()
+
+
+# ------------------------------------------------------------------ Stage 1.80: keeping clear of each other
+# Everyone aboard has a body (see body_space.gd): sailors make way, the helmsman and the rowers stay where they are.
+# Nobody is ever put anywhere but on the deck (deck_space.gd).
+
+const NEAR := 70.0                # metres from the camera within which the crew mind each other
+var space: DeckSpace
+var _bodies: Array = []           # everyone aboard and in sight
+var _fixed: Array = []            # of those, the ones who do not move: helmsman, rowers
+var _near := true
+var _benches: Array = []         # the rowers aboard
+var _helm: Array = []            # where the helmsman may be as he goes from side to side with the tiller
+
+
+func _body(m: Dictionary, r: float, w: float) -> void:
+	m.br = r
+	m.bw = w
+	m.bp = Vector2(m.node.position.x, m.node.position.z)
+
+
+## May he step from one place to another? On the deck, yes; off it never (but he may come back on, if ever he were).
+func _on_deck(from: Vector2, to: Vector2, m: Dictionary) -> bool:
+	if space.at(to) > 0: return true
+	var goal: Vector2 = m.get("goal", from)
+	var d := to.distance_to(goal)
+	return space.at(from) == 0 and d < from.distance_to(goal)
+
+
+func _way(m: Dictionary, to: Vector2, round_them := false) -> Array:
+	var them: Array = []
+	if round_them:
+		them = _bodies.filter(func(o: Dictionary) -> bool: return not is_same(o, m) and float(o.bw) > 0.0)
+	return space.way(m.bp, to, them, _benches + _helm)
+
+
+## One frame's walking along `path` (the points he passes are taken off it). Returns the distance covered.
+func _follow(m: Dictionary, path: Array, speed: float, delta: float) -> float:
+	var others: Array = _bodies if _near else []
+	var from: Vector2 = m.bp
+	var step := speed * delta
+	var goal: Vector2 = path[0]
+	m.goal = goal
+	var p := BodySpace.steer(m, goal, step, others, _on_deck)
+	m.bp = p
+	var went := from.distance_to(p)
+	var near := 0.03 if path.size() == 1 else 0.12
+	if p.distance_to(goal) <= near: path.pop_front()
+	if went > 0.0001:
+		var d := (p - from) / went
+		m.node.rotation.y = lerp_angle(m.node.rotation.y, atan2(-d.x, -d.y), minf(1.0, delta * 5.0))
+	_stride(m, went)
+	# held up? (standing still, or going to and fro without getting nearer)
+	var left := p.distance_to(goal)
+	if m.get("held_at", Vector2.INF) != goal:
+		m.held_at = goal
+		m.held_d = left
+		m.held = 0.0
+	elif left < float(m.held_d) - 0.05:
+		m.held_d = left
+		m.held = 0.0
+	else:
+		m.held = float(m.get("held", 0.0)) + delta
+	m.bpush = 0.12 if float(m.held) > 0.5 else 0.0
+	return went
+
+
+## He has been held up a while: try a way round; if someone stands in the only way, change places with him in the work
+## (each takes up what the other was going to do), which always gets both of them on; else do something else.
+func _held_up(m: Dictionary) -> void:
+	var h: float = m.held
+	if h > 1.2 and not m.get("rerouted", false):
+		m.rerouted = true
+		var w := _way(m, m.next_station.a, true)
+		if not w.is_empty(): m.path = w
+		m.held_at = Vector2.INF
+		m.held = 0.6
+		return
+	if h < 2.2: return
+	m.rerouted = false
+	m.held = 0.0
+	var goal: Vector2 = m.path[0] if not (m.path as Array).is_empty() else m.next_station.a
+	var dir: Vector2 = (goal - (m.bp as Vector2)).normalized()
+	var o: Dictionary = {}
+	var od := 1.0
+	for q: Dictionary in sailors:
+		if is_same(q, m) or not q.get("aboard", true) or q.get("station") == null: continue
+		var to: Vector2 = (q.bp as Vector2) - (m.bp as Vector2)
+		if to.length() < od and to.dot(dir) > 0.0:
+			od = to.length()
+			o = q
+	if not o.is_empty():
+		var mine: Dictionary = m.next_station
+		var theirs: Dictionary = o.next_station if o.mode == "walk" else o.station
+		if is_same(theirs.who, o):
+			theirs.who = null
+			mine.who = null
+			if not _walk_to(m, theirs): m.next_station = theirs
+			if not _walk_to(o, mine): o.next_station = mine
+			o.mode = "walk"
+			theirs.who = m
+			mine.who = o
+			swaps += 1
+			return
+	for st: Dictionary in stations:
+		if st.who == null and randf() < 0.5 and _walk_to(m, st): return
+
+var swaps := 0                    # (for the tests)
+
+
+## A man at a post he does not leave (hauling, coiling...), pushed off it by someone passing: he steps back when the way
+## is clear. True while he is about it.
+func _back_to_post(m: Dictionary, delta: float) -> bool:
+	var home: Vector2 = m.a
+	var d := (m.bp as Vector2).distance_to(home)
+	m.give_way = float(m.get("give_way", 0.0)) - delta
+	if d < (0.04 if m.get("back", false) else 0.2):
+		m.back = false
+		return false
+	if float(m.give_way) > 0.0:
+		if float(m.get("shoved", 0.0)) > 0.15 * delta:
+			_stride(m, float(m.shoved))
+			CharacterRig.walk_pose(m, float(m.wphase), 0.6, _t + float(m.offset))
+			return true
+		return false
+	for o: Dictionary in _bodies:
+		if not is_same(o, m) and (o.bp as Vector2).distance_to(home) < float(m.br) + float(o.br) + 0.05:
+			m.back = false
+			return false
+	m.back = true
+	var path: Array = [home]
+	if space.along(m.bp, home) == 0 and d > 0.6: path = _way(m, home)
+	if path.is_empty(): return false
+	_follow(m, path, WALK_SPEED * 0.8, delta)
+	CharacterRig.walk_pose(m, float(m.wphase), 0.8, _t + float(m.offset))
+	return true
+
+
+## Before anyone moves: who is where.
+func _gather() -> void:
+	_bodies.clear()
+	_fixed.clear()
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	_near = cam == null or cam.global_position.distance_to(global_position) < NEAR
+	if not _solo:
+		captain.bp = Vector2(captain.node.position.x, captain.node.position.z)
+		_fixed.append(captain)
+	for m: Dictionary in rowers:
+		if m.get("aboard", true) and not m.get("ghost", false): _fixed.append(m)
+	_benches = _fixed.slice(0 if _solo else 1)
+	_bodies.append_array(_fixed)
+	for m: Dictionary in sailors:
+		if m.get("aboard", true): _bodies.append(m)
+
+
+## After everyone has moved: those who touch are moved apart, and all are set down on the deck.
+func _settle(delta: float) -> void:
+	if _near:
+		for m: Dictionary in sailors: m.was = m.bp
+		BodySpace.relax(_bodies, delta, _on_deck)
+	for m: Dictionary in sailors:
+		if not m.get("aboard", true): continue
+		var p: Vector2 = m.bp
+		if _near:
+			m.shoved = p.distance_to(m.was)
+			if float(m.shoved) > 0.0005: m.give_way = 0.8
+		m.node.position = Vector3(p.x, space.height(p, deck_height(p.y)), p.y)
+
+
+## Posts moved, if need be, onto the deck and clear of the helmsman, the rowers and each other.
+func _place_stations() -> void:
+	var taken: Array = _fixed.map(func(o: Dictionary) -> Vector2: return o.bp)
+	if not _solo:
+		# (the helmsman goes from side to side with the tiller)
+		var half := clampf(float(ship.get("beam")) * 0.25, 0.6, 1.25)
+		if ship.get("whipstaff"): half = 0.45
+		var zs: Array = [_stand_home.z]
+		var tiller: Node3D = ship.get("tiller")
+		if tiller and ship.get("whipstaff") == null:
+			var z := (get_parent() as Node3D).to_local(tiller.to_global(_grip.position if _grip else Vector3(0.0, -0.18, -2.55))).z
+			zs.append(z + 0.1)
+		for z: float in zs:
+			for x: float in [-half, -half * 0.5, 0.0, half * 0.5, half]:
+				taken.append(Vector2(x, z))
+				_helm.append({"bp": Vector2(x, z), "br": BodySpace.R})
+		_helm_z = zs[-1]
+	for st: Dictionary in stations:
+		var moves: bool = (st.a as Vector2).distance_to(st.b) >= 0.3
+		for k: String in ["a", "b"]:
+			if k == "b" and not moves:
+				st.b = st.a
+				break
+			var p: Vector2 = st[k]
+			if space.at(p) > 0 and _clear(p, taken) and _can_get_to(p): continue
+			var best := p
+			var bd := 2.6
+			var c := space.cell_of(p)
+			for j in range(-12, 13):
+				for i in range(-12, 13):
+					var q := c + Vector2i(i, j)
+					var g := space.at_cell(q)
+					if g == 0: continue
+					var w := space.point(q)
+					var d := w.distance_to(p) + (0.3 if g == 1 else 0.0)
+					if d < bd and _clear(w, taken) and _can_get_to(w):
+						bd = d
+						best = w
+			st[k] = best
+		taken.append(st.a)
+
+
+## (Abaft the helmsman in a narrow stern, nobody could come or go.)
+func _can_get_to(p: Vector2) -> bool:
+	return _solo or p.y < _helm_z - 0.4 or not space.way(space.nearest(Vector2(0.0, _helm_z - 1.4)), p, [], _benches + _helm).is_empty()
+
+var _helm_z := 0.0
+
+
+func _clear(p: Vector2, taken: Array) -> bool:
+	for q: Vector2 in taken:
+		if q.distance_to(p) < BodySpace.R * 2.0 + 0.04: return false
+	return true
 
 
 func _stride(m: Dictionary, dist: float) -> void:
@@ -614,17 +852,16 @@ func _stride(m: Dictionary, dist: float) -> void:
 func _pace(m: Dictionary, delta: float, speed: float) -> float:
 	var a: Vector2 = m.a
 	var b: Vector2 = m.b
-	var length := a.distance_to(b)
-	if length < 0.3:
+	if a.distance_to(b) < 0.3:
 		return float(m.wphase)       # a station without a second end: work on the spot
-	m.u = clampf(m.u + m.dir * speed * delta / length, 0.0, 1.0)
-	if m.u >= 1.0 or m.u <= 0.0:
-		m.dir = -m.dir
-	var p: Vector2 = a.lerp(b, float(m.u))
-	var d: Vector2 = (b - a).normalized() * float(m.dir)
-	m.node.position = Vector3(p.x, deck_height(p.y), p.y)
-	m.node.rotation.y = lerp_angle(m.node.rotation.y, atan2(-d.x, -d.y), minf(1.0, delta * 4.0))
-	_stride(m, speed * delta)
+	if (m.get("leg", []) as Array).is_empty() or float(m.get("held", 0.0)) > 1.5:
+		# at the end, or someone is in the way and stays there: back the other way
+		if m.has("leg"): m.dir = -float(m.dir)
+		m.leg = _way(m, b if float(m.dir) > 0.0 else a)
+		m.held = 0.0
+		m.held_at = Vector2.INF
+		if (m.leg as Array).is_empty(): return float(m.wphase)
+	_follow(m, m.leg, speed, delta)
 	return float(m.wphase)
 
 
@@ -632,6 +869,10 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 	if m.get("mode", "work") == "walk":
 		if _walk_path(m, delta):
 			_take_station(m, m.next_station)
+		elif float(m.held) > 1.2:
+			_held_up(m)
+		return
+	if m.a == m.b and _back_to_post(m, delta):
 		return
 	m.work_t = float(m.get("work_t", WORK_MAX)) - delta
 	if float(m.work_t) <= 0.0:
@@ -677,4 +918,3 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
 			var c2: float = t * 1.6
 			CharacterRig.pose(m, Vector3(0.5 + sin(c2) * 0.25, cos(c2) * 0.2, 0.2), Vector3(0.5 + sin(c2 + 1.2) * 0.25, cos(c2 + 1.2) * 0.2, -0.2), 0.0, 0.0, Vector3(-0.35, 0, 0), Vector3(-0.4, 0, 0), -0.08, -0.25, -0.25, 0.9 + sin(c2) * 0.4, 0.9 + sin(c2 + 1.2) * 0.4)
-	m.node.position.y = deck_height(m.node.position.z)

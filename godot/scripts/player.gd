@@ -23,7 +23,7 @@ func _ready() -> void:
 	shape.shape = cap
 	shape.position.y = 0.875
 	add_child(shape)
-	collision_mask = 1 | TownWalk.EDGE_LAYER
+	collision_mask = 1 | TownWalk.EDGE_LAYER | Townsfolk.BODY_LAYER   # (Stage 1.80: he bumps into people)
 	floor_snap_length = 0.4
 	floor_max_angle = deg_to_rad(50)
 	rig = CharacterRig.spawn("Captain", "C")

@@ -60,6 +60,12 @@ the lists in `town_rooms.gd`. Don't end a name in `_wheel`, `_col` or `_vehicle`
 Not run by itself: `build_props.py` makes the open world's `Palace` prop from it and `build_walkable.py` the one you walk
 into, so a change to its walls needs both run again.
 
+## `ships/build_decks.gd` — where one can stand on each ship (Stage 1.80)
+Run with Godot, from the repository: `godot --headless --path godot -s ../tools/ships/build_decks.gd` (`-- --show=nau`
+prints a deck as well). Drops rays onto every ship's hull and fittings and writes `godot/data/decks.json`: a 20 cm grid of
+clear deck (`#`), places to clamber over (`+`), out of bounds (`.`), and the ladders between levels. **Run it again whenever
+a ship's model is rebuilt or added**; a ship it hasn't measured gets a plain oval inside her sides.
+
 ## `blender/build_lisbon.py` — the old hand-made Ribeira of Lisbon (not used by the game since Stage 1.78)
 Kept because `build_walkable.py` borrows its furniture functions.
 Exports `godot/assets/towns/lisbon.glb` at life scale (1 unit = 1 m, street level 1.2 m above the river).

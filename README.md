@@ -1017,6 +1017,18 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.80 — Elbow room.** People no longer walk or stand through one another, on board, in a boarding or in town. Everyone
+    has a body (`scripts/body_space.gd`): circles compared with each other, no physics. Whoever walks goes round whoever is
+    in the way; whoever is walked up to makes way and steps back to his place afterwards; the helmsman, rowers, the seated,
+    the sleeping and the fallen stay put.
+    *On ships* nobody can leave the deck: `data/decks.json` holds a map of where one can stand on each of the 81 types,
+    measured from her model by `tools/ships/build_decks.gd` (**run it again whenever a ship's model changes**), and every
+    step is checked against it (`scripts/deck_space.gd`). Sailors find their way round masts, hatches and guns and use the
+    ladders between decks; two who meet where there is no passing swap tasks. *In a boarding* every man has his own
+    place to stand and to land; very small boats show fewer men. *In town* people pick a spot nobody else has, the tavern
+    takes four standing once its seats are full, and the captain bumps into people, who move aside. Those seated close
+    together may still be brushed past on the way to a seat. `bump_test.gd` (every ship's crew), `melee_space_test.gd`
+    (boardings), `crowd_test.gd` (Lisbon).
   - **1.79 — The Paço da Ribeira.** King Manuel's palace stands on the west side of the Terreiro, in the open world and
     on foot: an arcaded loggia toward the square with a gallery over it, and at the river end a tower of three storeys
     with the royal arms, battlements and pinnacles (`tools/blender/palace.py` draws the outside once for both). Inside:

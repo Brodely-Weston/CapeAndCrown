@@ -163,9 +163,13 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"jitter": rng.randf_range(-25.0, 25.0), "tavern_goer": rng.randf() < 0.4 and job.sex in ["M", "S"] and job.role != "keeper",
 		"act": "", "target": {}, "path": PackedVector3Array(), "pi": 0, "arrived": true, "idle_t": 0.0,
 		"wait": 0.0, "tries": 0, "seat": "", "talk_t": 0.0, "phase": rng.randf() * TAU, "crate": null,
+		"bp": Vector2.ZERO, "br": 0.2 if job.role == "child" else (0.3 if job.role == "dock" else BodySpace.R), "bw": 1.0, "bpush": 0.0,
+		"y": 0.0, "d": INF, "from": Vector2.INF, "stand": Vector2.ZERO, "held": 0.0, "held_d": INF, "replans": 0, "back": 0.0, "gave": false,
+		"beside": false, "strayed": false, "give_way": 0.0, "shoved": 0.0, "turn": false,
 		"acc": 0.0, "skip": 1, "at": -1, "seen": true,
 		"speed": 1.15 if job.role == "child" else 1.0,
 	}, true)
+	p.goer = p.tavern_goer
 	if job.role == "dock":
 		p.crate = CharacterRig.attach(p, "Crate_Small", "Torso", Vector3(0, 0.22, -0.2), Vector3.ZERO)
 	# seen from beyond FAR_FROM he is one mesh in one material (CharacterRig.far_mesh)
@@ -217,19 +221,20 @@ func _target_for(p: Dictionary, act: String) -> Dictionary:
 	var h: Dictionary = homes[p.home]
 	match act:
 		"sleep":
+			p.tavern_goer = p.goer
 			return p.bed
 		"home":
-			return h.spots[rng.randi() % h.spots.size()] if not h.spots.is_empty() else p.bed
+			return _pick(h.spots, p) if not h.spots.is_empty() else p.bed
 		"work":
 			match p.role:
 				"keeper": return keeper_places[p.key]
 				"post": return places[p.place]
-				"dock": return dock_points[rng.randi() % dock_points.size()]
-				"serve": return serve_points[rng.randi() % serve_points.size()]
+				"dock": return _pick(dock_points, p)
+				"serve": return _pick(serve_points, p)
 		"shop":
-			return shop_points[rng.randi() % shop_points.size()]
+			return _pick(shop_points, p)
 		"play":
-			return play_points[rng.randi() % play_points.size()]
+			return _pick(play_points, p)
 		"church", "tavern":
 			var prefixes := ["Church_Patron"] if act == "church" else ["Tavern_Patron", "Inn_Patron"]
 			var free: Array = []
@@ -243,8 +248,276 @@ func _target_for(p: Dictionary, act: String) -> Dictionary:
 				places[nm].taken = p.id
 				p.seat = nm
 				return places[nm]
-			return shop_points[rng.randi() % shop_points.size()] if act == "church" else serve_points[rng.randi() % serve_points.size()]
+			if act == "church": return _pick(shop_points, p)
+			# every seat taken: a few drink standing, the rest go home (there are the serving girls to think of)
+			var standing := 0
+			for q in people: if q.act == "tavern" and q.seat == "" and not is_same(q, p): standing += 1
+			var at: Dictionary = _pick(serve_points, p, false) if standing < 4 else {}
+			if not at.is_empty(): return at
+			p.act = "home"
+			p.tavern_goer = false
+			if not h.spots.is_empty(): return _pick(h.spots, p)
 	return p.bed
+
+
+## One of these places that nobody else has, or is on his way to.
+func _pick(list: Array, p: Dictionary, must := true) -> Dictionary:
+	var k := rng.randi() % list.size()
+	for i in mini(list.size(), 14):
+		var v: Dictionary = list[(k + i * 7) % list.size()] if list.size() % 7 != 0 else list[(k + i) % list.size()]
+		var free := true
+		for q in people:
+			if is_same(q, p) or q.target.is_empty(): continue
+			var d: Vector3 = (q.target.pos as Vector3) - (v.pos as Vector3)
+			if absf(d.x) < 0.6 and absf(d.z) < 0.6 and absf(d.y) < 1.0:
+				free = false
+				break
+		if free: return v
+	return list[k] if must else {}
+
+
+# ------------------------------------------------------------------ Stage 1.80: keeping clear of each other
+# Everyone near the captain has a body (body_space.gd). Those who walk go round whoever stands in the way, on the walkable
+# ground only; those who stand make way and step back afterwards; the seated and the sleeping stay put. The captain is one
+# of the bodies too, and for him the nearest people are solid (BODY_LAYER): he bumps into them, and they move aside.
+
+const MIND := 45.0              # metres from the captain within which people mind each other
+const CELL := 1.7
+const BODY_LAYER := 4
+const SOLID := 8                # how many of those nearest him the captain can bump into
+var squeezes := 0               # times someone hopelessly held up slipped past (tests)
+var _cells := {}
+var _minding: Array = []
+var _cap := {"bp": Vector2.INF, "br": 0.32, "bw": 0.0, "y": 0.0, "id": -1}
+var _solid: Array = []
+
+
+func _gather(player_pos: Vector3) -> void:
+	_cells.clear()
+	_minding.clear()
+	_cap.bp = Vector2(player_pos.x, player_pos.z)
+	_cap.y = player_pos.y
+	_cells[Vector2i((_cap.bp as Vector2 / CELL).floor())] = [_cap]
+	for p in people:
+		if not p.seen or float(p.d) > MIND: continue
+		var at: Vector3 = p.node.global_position
+		p.bp = Vector2(at.x, at.z)
+		p.y = at.y
+		_minding.append(p)
+		var c := Vector2i(((p.bp as Vector2) / CELL).floor())
+		if _cells.has(c): _cells[c].append(p)
+		else: _cells[c] = [p]
+
+
+## Whoever is within a couple of steps of him, on his storey. Leaving a seat or making for one, he may brush past others
+## who are sitting there: the furniture is set closer than people walk.
+func _around(p: Dictionary) -> Array:
+	var out: Array = []
+	var at: Vector2 = p.bp
+	var c := Vector2i((at / CELL).floor())
+	var brush: bool = at.distance_to(p.from) < 1.3 or p.target.pose in ["sit", "sleep"] and at.distance_to(Vector2(p.target.pos.x, p.target.pos.z)) < 1.5
+	for j in range(-1, 2):
+		for i in range(-1, 2):
+			for o: Dictionary in _cells.get(c + Vector2i(i, j), []):
+				if is_same(o, p) or absf(float(o.y) - float(p.y)) > 1.2: continue
+				if brush and float(o.bw) == 0.0 and int(o.id) >= 0: continue
+				if float(o.get("thin", 0.0)) > 0.0: continue
+				if (o.bp as Vector2).distance_squared_to(at) < 2.6: out.append(o)
+	return out
+
+
+## Whether there is room for a person there: floor under him, no wall, furniture or edge of the quay where he would be.
+var _room: PhysicsShapeQueryParameters3D
+
+func _roomy(q: Vector2, y: float) -> bool:
+	if _room == null:
+		_room = PhysicsShapeQueryParameters3D.new()
+		var c := CylinderShape3D.new()
+		c.radius = 0.12
+		c.height = 1.1
+		_room.shape = c
+		_room.collision_mask = 1 | TownWalk.EDGE_LAYER
+	var sp := get_world_3d().direct_space_state
+	_room.transform.origin = Vector3(q.x, y + 0.95, q.y)
+	if not sp.intersect_shape(_room, 1).is_empty(): return false
+	return not sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, y + 0.5, q.y), Vector3(q.x, y - 0.45, q.y), 1)).is_empty()
+
+
+func _can_go(from: Vector2, to: Vector2, p: Dictionary) -> bool:
+	if _roomy(to, p.y): return true
+	if p.arrived or p.path.is_empty() or p.pi >= p.path.size():
+		# standing close up against a table or a counter: anywhere there is nothing in between
+		if _roomy(from, p.y): return false
+		var over := to + (to - from).normalized() * 0.12
+		for h: float in [0.35, 1.0]:
+			if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(from.x, float(p.y) + h, from.y), Vector3(over.x, float(p.y) + h, over.y), 1 | TownWalk.EDGE_LAYER)): return false
+		return true
+	# a place set close against something, the last step to it and the first one back; and never stuck in a wall
+	var nxt: Vector3 = p.path[p.pi]
+	var goal := Vector2(nxt.x, nxt.z)
+	if to.distance_to(goal) >= from.distance_to(goal): return false
+	return to.distance_to(Vector2(p.target.pos.x, p.target.pos.z)) < 1.9 or from.distance_to(p.from) < 1.9 or not _roomy(from, p.y)
+
+
+## Walking among others: one frame of it. Returns where he gets to.
+func _walk_round(p: Dictionary, others: Array, left: float, delta: float) -> Vector3:
+	var node: Node3D = p.node
+	var pos := node.global_position
+	var nxt: Vector3 = p.path[p.pi]
+	var goal := Vector2(nxt.x, nxt.z)
+	var last: bool = p.pi == p.path.size() - 1
+	var from: Vector2 = p.bp
+	p.thin = maxf(0.0, float(p.get("thin", 0.0)) - delta)
+	if float(p.thin) > 0.0: others = others.filter(func(o: Dictionary) -> bool: return int(o.id) < 0)
+	if float(p.back) > 0.0:
+		# letting someone by: a few steps back the way he came
+		p.back = float(p.back) - delta
+		var b: Vector3 = p.path[maxi(0, int(p.pi) - 1)]
+		goal = Vector2(b.x, b.z)
+	var q := BodySpace.steer(p, goal, left, others, _can_go)
+	var dist := from.distance_to(goal)
+	var went := from.distance_to(q)
+	p.bp = q
+	p.strayed = true
+	if went > 0.0001:
+		node.rotation.y = lerp_angle(node.rotation.y, atan2(from.x - q.x, from.y - q.y), minf(1.0, delta * 6.0))
+	p.phase += went * 2.4
+	var y := lerpf(pos.y, nxt.y, clampf(went / maxf(dist, 0.001), 0.0, 1.0)) if float(p.back) <= 0.0 else pos.y
+	if float(p.back) > 0.0: return Vector3(q.x, y, q.y)
+	var rest := q.distance_to(goal)
+	if rest < (0.04 if last else 0.2):
+		p.pi += 1
+		p.strayed = false
+		p.held = 0.0
+		p.held_d = INF
+	elif rest < float(p.held_d) - 0.05:
+		p.held_d = rest
+		p.held = 0.0
+	else:
+		p.held = float(p.held) + delta * speed_mul
+	p.bpush = 0.12 if float(p.held) > 0.5 else 0.0
+	var h: float = p.held
+	var full := false
+	if not p.target.pose in ["sit", "sleep"]:
+		var spot := Vector2(p.target.pos.x, p.target.pos.z)
+		for o: Dictionary in others:
+			if int(o.id) >= 0 and o.arrived and (o.bp as Vector2).distance_to(spot) < 0.45 and q.distance_to(o.bp) < float(o.br) + float(p.br) + 0.2: full = true
+	if (h > 0.4 or full) and q.distance_to(Vector2(p.target.pos.x, p.target.pos.z)) < 1.0 and absf(pos.y - p.target.pos.y) < 0.6 and not p.target.pose in ["sit", "sleep"]:
+		p.pi = p.path.size()             # someone is in his place: beside him will do
+		p.beside = true
+	elif h > 1.0 and int(p.replans) < 4 and not _roomy(q + (goal - q).normalized() * 0.2, p.y):
+		# gone so far round somebody that a wall is in the way now: think again from here
+		p.replans = int(p.replans) + 1
+		_go.call_deferred(p)
+	elif h > 3.0 and int(p.replans) < 4 and (p.act in ["home", "shop", "play"] or p.role in ["dock", "serve"] and p.act == "work"):
+		# no getting past: something else will do as well
+		p.replans = int(p.replans) + 1
+		p.target = _target_for(p, p.act)
+		_go.call_deferred(p)
+	elif h > 2.0 and not p.gave:
+		# face to face in a narrow place: one of the two goes back a little
+		p.gave = true
+		for o: Dictionary in others:
+			if int(o.id) > int(p.id) and not o.arrived and float(o.held) > 0.5: p.back = 1.3 / speed_mul
+	elif h > 6.0:
+		p.held = 0.0
+		p.gave = false
+		p.thin = 1.0 / speed_mul
+		squeezes += 1
+	return Vector3(q.x, y, q.y)
+
+
+## Those who touch are moved apart; those who were pushed off the spot where they stood go back to it.
+func _make_way(delta: float) -> void:
+	for p: Dictionary in _minding: p.was = p.bp
+	var pair: Array = [null, null]
+	for p: Dictionary in _minding + [_cap]:
+		if float(p.get("thin", 0.0)) > 0.0: continue
+		var at: Vector2 = p.bp
+		var c := Vector2i((at / CELL).floor())
+		for j in range(-1, 2):
+			for i in range(-1, 2):
+				for o: Dictionary in _cells.get(c + Vector2i(i, j), []):
+					if int(o.id) <= int(p.id) or float(o.bw) + float(p.bw) <= 0.0 or float(o.get("thin", 0.0)) > 0.0: continue
+					if (o.bp as Vector2).distance_squared_to(p.bp) > 0.55 or absf(float(o.y) - float(p.y)) > 1.2: continue
+					if int(p.id) >= 0 and (_brushing(p, o) or _brushing(o, p)): continue
+					pair[0] = p
+					pair[1] = o
+					BodySpace.relax(pair, delta * speed_mul, _can_go)
+	for p: Dictionary in _minding:
+		var by := (p.bp as Vector2).distance_to(p.was)
+		if by < 0.0005: continue
+		p.give_way = 1.0
+		p.strayed = true
+		p.shoved = by / maxf(delta, 0.001)
+		_stand_at(p, p.bp, p.node.global_position.y)
+
+
+func _brushing(p: Dictionary, o: Dictionary) -> bool:
+	return float(o.bw) == 0.0 and not p.arrived and ((p.bp as Vector2).distance_to(p.from) < 1.3 or p.target.pose in ["sit", "sleep"])
+
+
+func _stand_at(p: Dictionary, q: Vector2, y: float) -> void:
+	var r := PhysicsRayQueryParameters3D.create(Vector3(q.x, y + 0.9, q.y), Vector3(q.x, y - 1.2, q.y), 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(r)
+	p.node.global_position = Vector3(q.x, hit.position.y if hit else y, q.y)
+
+
+## Pushed off his spot, he goes back to it when there is room again. True while he is about it.
+func _back_to_spot(p: Dictionary, delta: float) -> bool:
+	if float(p.bw) == 0.0: return false
+	p.give_way = float(p.give_way) - delta
+	if float(p.give_way) > 0.0:
+		p.phase += float(p.shoved) * delta * 2.4
+		p.shoved = lerpf(p.shoved, 0.0, minf(1.0, delta * 8.0))
+		return float(p.shoved) > 0.15
+	var d := (p.bp as Vector2).distance_to(p.stand)
+	if d < (0.04 if p.back > 0.0 else 0.18):
+		p.back = 0.0
+		return false
+	var others := _around(p)
+	for o: Dictionary in others:
+		if (o.bp as Vector2).distance_to(p.stand) < float(o.br) + float(p.br) + 0.05:
+			p.back = 0.0
+			return false
+	p.back = 1.0
+	var from: Vector2 = p.bp
+	var q := BodySpace.steer(p, p.stand, SPEED * 0.8 * speed_mul * delta, others, _can_go)
+	if q == from: return false
+	p.bp = q
+	p.phase += from.distance_to(q) * 2.4
+	p.node.rotation.y = lerp_angle(p.node.rotation.y, atan2(from.x - q.x, from.y - q.y), minf(1.0, delta * 6.0))
+	_stand_at(p, q, p.node.global_position.y)
+	if q.distance_to(p.stand) < 0.04: p.turn = true
+	return true
+
+
+## The people nearest the captain, solid to him.
+func _be_solid(player_pos: Vector3) -> void:
+	if _solid.is_empty():
+		for i in SOLID:
+			var b := AnimatableBody3D.new()
+			b.sync_to_physics = false
+			b.collision_layer = 0
+			b.collision_mask = 0
+			var cs := CollisionShape3D.new()
+			var cap := CapsuleShape3D.new()
+			cap.radius = 0.25
+			cap.height = 1.6
+			cs.shape = cap
+			cs.position.y = 0.8
+			b.add_child(cs)
+			add_child(b)
+			_solid.append(b)
+	var near: Array = []
+	for p: Dictionary in _minding:
+		var d := (p.node as Node3D).global_position.distance_squared_to(player_pos)
+		if d < 9.0 and not (p.arrived and p.target.pose == "sleep"): near.append([d, p])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in SOLID:
+		var b: AnimatableBody3D = _solid[i]
+		b.collision_layer = BODY_LAYER if i < near.size() else 0
+		if i < near.size(): b.global_position = near[i][1].node.global_position
 
 
 func _set_activity(p: Dictionary, act: String, instant: bool) -> void:
@@ -254,6 +527,7 @@ func _set_activity(p: Dictionary, act: String, instant: bool) -> void:
 	p.act = act
 	p.target = _target_for(p, act)
 	if instant:
+		p.beside = false
 		_arrive(p)
 	else:
 		_go(p)
@@ -263,6 +537,14 @@ func _go(p: Dictionary) -> void:
 	var node: Node3D = p.node
 	node.rotation.x = 0.0
 	p.arrived = false
+	p.bw = 1.0
+	p.from = Vector2(node.global_position.x, node.global_position.z)
+	p.held = 0.0
+	p.held_d = INF
+	p.back = 0.0
+	p.gave = false
+	p.beside = false
+	p.bpush = 0.0
 	var from := node.global_position
 	var to: Vector3 = p.target.pos
 	var path := PackedVector3Array()
@@ -291,9 +573,17 @@ func _arrive(p: Dictionary) -> void:
 	var node: Node3D = p.node
 	p.arrived = true
 	p.tries = 0
+	p.replans = 0
 	p.path = PackedVector3Array()
-	node.global_position = p.target.pos
-	p.at = walk.plan.building_at(Vector2(p.target.pos.x, p.target.pos.z)) if walk else -1
+	if not p.beside: node.global_position = p.target.pos
+	p.beside = false
+	p.stand = Vector2(node.global_position.x, node.global_position.z)
+	p.bp = p.stand
+	p.bw = 0.0 if p.target.pose in ["sit", "sleep"] else 1.0
+	p.bpush = 0.0
+	p.back = 0.0
+	p.give_way = 0.0
+	p.at = walk.plan.building_at(p.stand) if walk else -1
 	if p.target.pose == "sleep":
 		node.rotation = Vector3(PI / 2.0, float(p.target.yaw) + PI, 0.0)    # on his back, head on the pillow
 	else:
@@ -313,6 +603,7 @@ func update(delta: float, minutes: float, player_pos: Vector3, room := -1, level
 		if act != q.act:
 			_set_activity(q, act, false)
 	drawn = 0
+	_gather(player_pos)
 	for p in people:
 		p.acc += delta
 		if (_n + int(p.id)) % int(p.skip) != 0 and p.talk_t <= 0.0: 
@@ -323,6 +614,8 @@ func update(delta: float, minutes: float, player_pos: Vector3, room := -1, level
 		_see(p, player_pos, room, level)
 		if p.seen: drawn += 1
 		_step(p, d, player_pos)
+	_make_way(delta)
+	_be_solid(player_pos)
 
 
 var _n := 0
@@ -334,6 +627,7 @@ func _see(p: Dictionary, player_pos: Vector3, room: int, level: int) -> void:
 	var node: Node3D = p.node
 	var at := node.global_position
 	var d := at.distance_to(player_pos)
+	p.d = d
 	var seen := d < DRAW_TO
 	if p.at >= 0 and seen:
 		var b: Dictionary = walk.plan.buildings[p.at]
@@ -370,6 +664,13 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 			if p.idle_t <= 0.0:
 				p.target = _target_for(p, p.act)
 				_go(p)
+				return
+		if p.seen and float(p.d) < MIND and _back_to_spot(p, delta):
+			_walk_show(p, delta)
+			return
+		if p.turn:
+			node.rotation.y = lerp_angle(node.rotation.y, float(p.target.yaw), minf(1.0, delta * 5.0))
+			if absf(angle_difference(node.rotation.y, float(p.target.yaw))) < 0.03: p.turn = false
 		if p.seen: _pose(p, false, delta)
 		return
 	if p.path.is_empty():
@@ -380,8 +681,16 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		return
 	var pos := node.global_position
 	var left: float = SPEED * speed_mul * float(p.speed) * delta
-	p.phase += left * 2.4
 	var y := pos.y
+	var others: Array = _around(p) if p.seen and float(p.d) < MIND else []
+	if not others.is_empty() or p.strayed and p.seen:
+		pos = _walk_round(p, others, left, delta)
+		y = pos.y
+		left = 0.0
+	else:
+		p.phase += left * 2.4
+		p.held = 0.0
+		p.bpush = 0.0
 	while left > 0.0 and p.pi < p.path.size():
 		var nxt: Vector3 = p.path[p.pi]
 		var to := Vector3(nxt.x - pos.x, 0.0, nxt.z - pos.z)
@@ -409,7 +718,10 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		walk.at_door(pos)
 	if p.pi >= p.path.size():
 		_arrive(p)
-	if not p.seen: return
+	if p.seen: _walk_show(p, delta)
+
+
+func _walk_show(p: Dictionary, delta: float) -> void:
 	(p.far as MeshInstance3D).set_instance_shader_parameter("stride", p.phase)
 	(p.far as MeshInstance3D).set_instance_shader_parameter("swing", 0.0 if p.arrived or p.crate else 0.85)
 	if p.is_far: return

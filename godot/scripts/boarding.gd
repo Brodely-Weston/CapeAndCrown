@@ -303,6 +303,9 @@ func start(by_player: bool, fl: Dictionary, sh: Dictionary) -> void:
 	sim = SIM.new(att_mix, def_mix, rail, float(D.gun) - float(A.gun))
 	_shown_a = clampi(sim.a_start, 1, SHOWN) if sim.a_start > 0 else 0
 	_shown_d = clampi(sim.d_start, 1, SHOWN) if sim.d_start > 0 else 0
+	# Stage 1.80: no more than there is room for: both crews have to stand on the defenders' deck
+	_shown_a = mini(_shown_a, mini(_room_for(A), maxi(1, _room_for(D) / 2)))
+	_shown_d = mini(_shown_d, maxi(1, _room_for(D) - _shown_a))
 	# the deck crews stand aside (the fighters stand in for them)
 	for crew in [A.crew, D.crew]:
 		if crew and is_instance_valid(crew):
@@ -331,7 +334,7 @@ func _side_info(node: Node3D, model: Node3D, crew, type_id: String, is_player: b
 	var st: Dictionary = World.ships[type_id]
 	var info := {"node": node, "model": model, "crew": crew, "L": float(st.length), "B": float(st.beam),
 		"gun": Ship.gunwale(type_id, model), "player": is_player, "type": type_id, "deck": [], "z0": 0.0, "dz": 1.0,
-		"corsair": not is_player and f.get("role", "") == "pirate", "tag": ""}
+		"space": DeckSpace.of(type_id), "corsair": not is_player and f.get("role", "") == "pirate", "tag": ""}
 	var dp := model.find_child("DeckProfile", true, false)
 	if dp:
 		var pts: Array = []
@@ -750,8 +753,9 @@ func _new_fighter(side: String, info: Dictionary, k: int, n: int) -> Dictionary:
 	var z := float(info.along) + (float(k) / maxf(1.0, n - 1.0) - 0.5) * 2.0 * float(info.spread) + _rng.randf_range(-0.4, 0.4)
 	z = clampf(z, -float(info.L) * 0.42, float(info.L) * 0.42)
 	var x := float(info.side) * _half(info, z) * _rng.randf_range(0.15, 0.6)
-	var lp := Vector3(x, _deck_y(info, z), z)
-	var fi := {"m": m, "side": side, "on": info.tag, "lp": lp, "home": lp, "yaw": -float(info.side) * PI * 0.5,
+	var lp := _spot(info, Vector2(x, z))
+	var fi := {"bp": Vector2(lp.x, lp.z), "br": BodySpace.R, "bw": 1.0, "held": 0.0, "way": [], "way_t": 0.0,
+		"m": m, "side": side, "on": info.tag, "lp": lp, "home": lp, "yaw": -float(info.side) * PI * 0.5,
 		"state": "idle", "goal": lp, "partner": null, "ph": _rng.randf() * TAU, "rate": _rng.randf_range(2.2, 3.4),
 		"walk": 0.0, "fall": 0.0, "jump": {}, "sword": sword, "t0": _rng.randf() * 10.0}
 	_place(fi)
@@ -793,8 +797,9 @@ func _place(fi: Dictionary) -> void:
 		return
 	var info := _info_of(fi)
 	var lp: Vector3 = fi.lp
-	lp.y = _deck_y(info, lp.z)
+	lp.y = (info.space as DeckSpace).height(Vector2(lp.x, lp.z), _deck_y(info, lp.z))
 	fi.lp = lp
+	fi.bp = Vector2(lp.x, lp.z)
 	node.position = lp
 	node.rotation = Vector3(0, float(fi.yaw), 0)
 
@@ -804,11 +809,119 @@ func _jump(fi: Dictionary, to: Dictionary, delay: float) -> void:
 	var z := float(to.along) + _rng.randf_range(-1.0, 1.0) * float(to.spread)
 	z = clampf(z, -float(to.L) * 0.42, float(to.L) * 0.42)
 	var x := float(to.side) * _half(to, z) * _rng.randf_range(0.35, 0.65)
-	var land := Vector3(x, _deck_y(to, z), z)
 	if to.tag == "A" and fi.has("home") and fi.on == "D":
-		land = fi.home
+		x = fi.home.x
+		z = fi.home.z
+	var land := _spot(to, Vector2(x, z), fi)
 	fi.jump = {"to": to, "land": land, "t": -delay, "dur": 0.75}
 	fi.state = "jump"
+
+
+# ------------------------------------------------------------------ Stage 1.80: a place for everybody
+# Every man has a body (body_space.gd) and stays on the deck of the ship he is on (deck_space.gd).
+
+## How many men the deck will hold with room to swing a sword.
+static func _room_for(info: Dictionary) -> int:
+	var sp: DeckSpace = info.space
+	return clampi(int((sp.grid.size() - sp.grid.count(0)) * sp.cell * sp.cell / 1.3), 1, SHOWN * 2)
+
+
+## The free place on a ship's deck nearest to `want`: nobody stands there, nobody is about to land there.
+func _spot(info: Dictionary, want: Vector2, me := {}) -> Vector3:
+	var sp: DeckSpace = info.space
+	var taken: Array = _fixed_on(info).map(func(o: Dictionary) -> Vector2: return o.bp)
+	for o: Dictionary in _fighters:
+		if is_same(o, me): continue
+		if not (o.jump as Dictionary).is_empty():
+			if is_same(o.jump.to, info): taken.append(Vector2(o.jump.land.x, o.jump.land.z))
+			if o.on == info.tag and float(o.jump.t) < 0.0: taken.append(o.bp)
+		elif o.on == info.tag: taken.append(o.bp)
+	var best := sp.nearest(want, 1, 6.0)
+	for gap: float in [0.75, BodySpace.R * 2.0 + 0.02]:
+		var bd := 7.0
+		for j in sp.nz:
+			for i in sp.nx:
+				var g := sp.at_cell(Vector2i(i, j))
+				if g == 0: continue
+				var p := sp.point(Vector2i(i, j))
+				var d := p.distance_to(want) + (0.8 if g == 1 else 0.0)
+				if d >= bd: continue
+				var free := true
+				for q: Vector2 in taken:
+					if absf(q.x - p.x) < gap and absf(q.y - p.y) < gap and q.distance_to(p) < gap:
+						free = false
+						break
+				if free:
+					bd = d
+					best = p
+		if bd < 7.0: break
+	return Vector3(best.x, sp.height(best, _deck_y(info, best.y)), best.y)
+
+
+## The helmsman, who stays at his post through it all.
+func _fixed_on(info: Dictionary) -> Array:
+	var crew = info.crew
+	if crew and is_instance_valid(crew) and not crew.captain.is_empty() and (crew.captain.node as Node3D).visible:
+		return [crew.captain]
+	return []
+
+
+func _men_on(info: Dictionary, dead := false) -> Array:
+	var out: Array = _fixed_on(info)
+	for o: Dictionary in _fighters:
+		if o.on == info.tag and (dead or o.state != "dead") and ((o.jump as Dictionary).is_empty() or float(o.jump.t) < 0.0): out.append(o)
+	return out
+
+
+func _on_deck(from: Vector2, to: Vector2, fi: Dictionary) -> bool:
+	var sp: DeckSpace = _info_of(fi).space
+	return sp.at(to) > 0 or sp.at(from) == 0 and to.distance_to(sp.nearest(from)) < from.distance_to(sp.nearest(from))
+
+
+## All who touch are moved apart, on each deck.
+func _make_room(delta: float) -> void:
+	for info: Dictionary in [A, D]:
+		var men := _men_on(info)
+		BodySpace.relax(men, delta, _on_deck)
+		for fi: Dictionary in men:
+			if not fi.has("lp"): continue
+			var p: Vector2 = fi.bp
+			if p.x == (fi.lp as Vector3).x and p.y == (fi.lp as Vector3).z: continue
+			fi.lp = Vector3(p.x, 0.0, p.y)
+			fi.lp.y = (info.space as DeckSpace).height(p, _deck_y(info, p.y))
+			(fi.m.node as Node3D).position = fi.lp
+
+
+## A step toward the man he means to fight, round masts and other men. Returns how far he got.
+func _advance(fi: Dictionary, foe: Vector2, delta: float) -> float:
+	var info := _info_of(fi)
+	var sp: DeckSpace = info.space
+	fi.way_t = float(fi.way_t) - delta
+	if float(fi.way_t) <= 0.0 or (fi.way as Array).is_empty():
+		fi.way_t = 0.8
+		fi.way = sp.way(fi.bp, foe, _men_on(info).filter(func(o: Dictionary) -> bool: return o.get("state", "") == "fight" and not is_same(o, fi)), _fixed_on(info))
+	var goal: Vector2 = fi.way[0] if not (fi.way as Array).is_empty() else foe
+	var from: Vector2 = fi.bp
+	var p := BodySpace.steer(fi, goal, 1.9 * delta, _men_on(info), _on_deck)
+	if p.distance_to(goal) < 0.15 and not (fi.way as Array).is_empty(): (fi.way as Array).pop_front()
+	fi.lp = Vector3(p.x, 0.0, p.y)
+	fi.bp = p
+	var went := from.distance_to(p)
+	fi.held = 0.0 if went > 0.5 * delta else float(fi.held) + delta
+	fi.bpush = 0.15 if float(fi.held) > 0.4 else 0.0
+	return went
+
+
+func _nearest_foe(fi: Dictionary) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for o: Dictionary in _fighters:
+		if o.side == fi.side or o.state == "dead" or o.on != fi.on or not (o.jump as Dictionary).is_empty(): continue
+		var d: float = (o.bp as Vector2).distance_to(fi.bp) + (1.5 if o.partner != null and not is_same(o.partner, fi) else 0.0)
+		if d < bd:
+			bd = d
+			best = o
+	return best
 
 
 func _pair_up() -> void:
@@ -820,7 +933,8 @@ func _pair_up() -> void:
 	var k := 0
 	for fi in _fighters:
 		if fi.side != "a" or fi.state == "dead" or fi.on != "D": continue
-		var foe: Dictionary = defenders[k % defenders.size()]
+		var foe: Dictionary = _nearest_foe(fi)
+		if foe.is_empty(): foe = defenders[k % defenders.size()]
 		k += 1
 		fi.partner = foe
 		if foe.partner == null:
@@ -845,17 +959,16 @@ func _casualties() -> void:
 			fi.state = "dead"
 			fi.fall = 0.0
 			fi.fall_dir = -1.0 if _rng.randf() < 0.6 else 1.0
-			if fi.partner is Dictionary and (fi.partner as Dictionary).get("partner") == fi:
+			if fi.partner is Dictionary and is_same((fi.partner as Dictionary).get("partner"), fi):
 				(fi.partner as Dictionary).partner = null
 	# survivors whose foe fell find another
 	if phase == "melee":
 		for fi in _fighters:
 			if fi.side == "a" and fi.state != "dead" and fi.on == "D" and (fi.partner == null or (fi.partner as Dictionary).state == "dead"):
-				for o in _fighters:
-					if o.side == "d" and o.state != "dead":
-						fi.partner = o
-						fi.state = "close"
-						break
+				var o := _nearest_foe(fi)
+				if not o.is_empty():
+					fi.partner = o
+					fi.state = "close"
 
 
 func _update_fighters(delta: float) -> void:
@@ -905,13 +1018,21 @@ func _update_fighters(delta: float) -> void:
 				var d := Vector2(q.x - me.x, q.z - me.z)
 				var dist := d.length()
 				if dist > 1.15:
-					var step := minf(1.9 * delta, dist - 1.1)
-					var mv := d / dist * step
-					fi.lp = me + Vector3(mv.x, 0, mv.y)
+					var step := _advance(fi, Vector2(q.x, q.z), delta)
 					fi.walk = float(fi.walk) + step * 3.2
-					CharacterRig.walk_pose(m, float(fi.walk), 1.0, tt)
+					if float(fi.held) < 0.3: CharacterRig.walk_pose(m, float(fi.walk), 1.0, tt)
+					else: _stance(m, tt, 1.0)
+					if float(fi.held) > 1.5:
+						# he can't get at him for the press: whoever is nearest, then
+						fi.held = 0.0
+						fi.way = []
+						var o := _nearest_foe(fi)
+						if not o.is_empty(): fi.partner = o
+						if not o.is_empty() and (o.bp as Vector2).distance_to(fi.bp) < 1.8: fi.state = "fight"
 				else:
 					fi.state = "fight"
+					fi.held = 0.0
+					fi.bpush = 0.0
 					if (p as Dictionary).state == "idle" or (p as Dictionary).state == "close":
 						(p as Dictionary).state = "fight"
 						(p as Dictionary).partner = fi
@@ -927,6 +1048,8 @@ func _update_fighters(delta: float) -> void:
 				var d2 := Vector2(q2.x - (fi.lp as Vector3).x, q2.z - (fi.lp as Vector3).z)
 				if d2.length() > 0.01:
 					fi.yaw = atan2(-d2.x, -d2.y)
+				if d2.length() > 2.0:
+					fi.state = "close"
 				fi.ph = float(fi.ph) + delta * float(fi.rate)
 				_swing(m, float(fi.ph), tt)
 				_place(fi)
@@ -950,6 +1073,7 @@ func _update_fighters(delta: float) -> void:
 				_place(fi)
 		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, tt)
+	_make_room(delta)
 
 
 ## Ready, blade up, weight on the balls of the feet.
