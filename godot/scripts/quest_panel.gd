@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Stage 1.86: the journal (J): every errand in hand, how far along it is and the days left; and, ashore, the tavern's request
-## board, read standing before it. Stage 1.87: and what he has about him, letters and papers (P). The papers are QuestView's.
+## board, read standing before it. The papers are QuestView's.
+
+signal open_belongings
 
 var where := func() -> String: return ""      # the port we are in, "" at sea
 var _title: Label
@@ -20,8 +22,7 @@ func _ready() -> void:
 	v.add_child(head)
 	_title = UIKit.label(head, "", 26, UIKit.NAVY)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIKit.button(head, "Journal  (J)", open, 36.0)
-	UIKit.button(head, "Belongings  (P)", open_things, 36.0)
+	UIKit.button(head, "Belongings  (P)", func(): open_belongings.emit(), 36.0)
 	UIKit.button(head, "Close  (Esc)", close, 36.0)
 	_note = UIKit.label(v, "", 14, QuestView.RED)
 	var sc := ScrollContainer.new()
@@ -38,16 +39,6 @@ func _ready() -> void:
 func toggle() -> void:
 	if visible and _view.parts == ["journal"]: close()
 	else: open()
-
-
-func toggle_things() -> void:
-	if visible and _view.parts == ["things"]: close()
-	else: open_things()
-
-
-func open_things() -> void:
-	_title.text = "The captain's belongings"
-	_show(["things"])
 
 
 func open() -> void:

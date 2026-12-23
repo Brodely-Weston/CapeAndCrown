@@ -638,7 +638,7 @@ func _step_places() -> float:
 		var fit: Dictionary = b.fit
 		var spots: Array = fit.spots.map(func(v): return _place(b, v))
 		var is_home: bool = b.role == "" and b.meta.type == "house"
-		if is_home or (b.role in ["Palace", "Guild", "Tavern", "Outfitter", "Bank"] and not fit.beds.is_empty()):
+		if is_home or (b.role in ["Palace", "Guild", "Tavern", "Outfitter", "Bank", "Apothecary", "Chartmaker"] and not fit.beds.is_empty()):
 			var down: Array = fit.seats.map(func(v): return _place(b, v)) if is_home else []
 			homes[b.key] = {"beds": fit.beds.map(func(v): return _place(b, v)), "spots": spots + down, "residents": [], "role": b.role, "trade": b.trade}
 		if not fit.keeper.is_empty(): keepers[b.role] = _place(b, fit.keeper)

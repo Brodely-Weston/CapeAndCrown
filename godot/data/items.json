@@ -1,0 +1,741 @@
+{
+ "_doc": "Stage 1.89: what the captain can carry (scripts/inventory.gd), who sells it, and what can ail him (scripts/captain.gd). stack: how many lie in one place. effect: food/drink = hours it keeps him; health, stamina = points; dress = dresses wounds; cure = ills it cures; chart = ports it marks. keep = can't be thrown away. icon: a picture in assets/items (its own id if not said; tools/items/build_icons.py). shops: [what, how many are put out each morning].",
+ "categories": [
+  [
+   "",
+   "Everything"
+  ],
+  [
+   "food",
+   "Food"
+  ],
+  [
+   "drink",
+   "Drink"
+  ],
+  [
+   "medicine",
+   "Physic"
+  ],
+  [
+   "chart",
+   "Charts"
+  ],
+  [
+   "papers",
+   "Papers"
+  ]
+ ],
+ "ills": {
+  "wound": {
+   "name": "Wounded",
+   "text": "An open wound: he loses strength until it is dressed.",
+   "days": 5,
+   "bleed": 1.2
+  },
+  "fever": {
+   "name": "Fever",
+   "text": "Hot and shivering. He tires at once.",
+   "days": 6,
+   "stamina": 25
+  },
+  "flux": {
+   "name": "Flux",
+   "text": "Bad water. He can't keep anything down, and thirsts twice as fast.",
+   "days": 6,
+   "health": 15
+  },
+  "scurvy": {
+   "name": "Scurvy",
+   "text": "Too long at sea without anything fresh: old scars open and teeth loosen.",
+   "days": 8,
+   "health": 25
+  }
+ },
+ "shops": {
+  "larder": {
+   "name": "Bread, cheese and meat",
+   "stock": [
+    [
+     "bread",
+     12
+    ],
+    [
+     "broa",
+     16
+    ],
+    [
+     "cheese",
+     10
+    ],
+    [
+     "chourico",
+     8
+    ],
+    [
+     "olives",
+     10
+    ],
+    [
+     "red_wine",
+     8
+    ]
+   ]
+  },
+  "fish": {
+   "name": "Fish, fruit and water",
+   "stock": [
+    [
+     "sardines",
+     15
+    ],
+    [
+     "bacalhau",
+     10
+    ],
+    [
+     "figs",
+     10
+    ],
+    [
+     "lemons",
+     12
+    ],
+    [
+     "water",
+     20
+    ]
+   ]
+  },
+  "market": {
+   "name": "The market of Lisbon",
+   "stock": [
+    [
+     "bread",
+     12
+    ],
+    [
+     "broa",
+     16
+    ],
+    [
+     "biscuit",
+     20
+    ],
+    [
+     "cheese",
+     10
+    ],
+    [
+     "chourico",
+     8
+    ],
+    [
+     "sardines",
+     15
+    ],
+    [
+     "bacalhau",
+     10
+    ],
+    [
+     "figs",
+     10
+    ],
+    [
+     "olives",
+     10
+    ],
+    [
+     "lemons",
+     12
+    ],
+    [
+     "marmelada",
+     6
+    ],
+    [
+     "water",
+     20
+    ],
+    [
+     "red_wine",
+     10
+    ]
+   ]
+  },
+  "bakery": {
+   "name": "The bakery",
+   "stock": [
+    [
+     "bread",
+     20
+    ],
+    [
+     "broa",
+     20
+    ],
+    [
+     "biscuit",
+     30
+    ],
+    [
+     "queijada",
+     8
+    ]
+   ]
+  },
+  "tavern": {
+   "name": "From the cellar",
+   "stock": [
+    [
+     "red_wine",
+     12
+    ],
+    [
+     "madeira",
+     6
+    ],
+    [
+     "spiced_wine",
+     6
+    ],
+    [
+     "cheese",
+     6
+    ],
+    [
+     "chourico",
+     6
+    ],
+    [
+     "water",
+     12
+    ]
+   ]
+  },
+  "apothecary": {
+   "name": "The apothecary",
+   "stock": [
+    [
+     "bandage",
+     12
+    ],
+    [
+     "honey_salve",
+     5
+    ],
+    [
+     "willow_bark",
+     6
+    ],
+    [
+     "rhubarb",
+     6
+    ],
+    [
+     "cordial",
+     6
+    ],
+    [
+     "theriac",
+     2
+    ],
+    [
+     "surgeon_roll",
+     1
+    ],
+    [
+     "lemons",
+     8
+    ],
+    [
+     "marmelada",
+     4
+    ]
+   ]
+  },
+  "charts": {
+   "name": "The chartmaker's",
+   "stock": [
+    [
+     "map_portugal",
+     1
+    ],
+    [
+     "map_strait",
+     1
+    ],
+    [
+     "map_islands",
+     1
+    ],
+    [
+     "map_guinea",
+     1
+    ],
+    [
+     "map_flanders",
+     1
+    ],
+    [
+     "map_west_med",
+     1
+    ],
+    [
+     "map_levant",
+     1
+    ],
+    [
+     "map_india",
+     1
+    ],
+    [
+     "map_west",
+     1
+    ]
+   ]
+  }
+ },
+ "items": {
+  "bread": {
+   "name": "Loaf of bread",
+   "cat": "food",
+   "stack": 10,
+   "price": 2,
+   "text": "Wheaten bread from a Lisbon oven, with a crust to break teeth on by Thursday.",
+   "effect": {
+    "food": 14
+   }
+  },
+  "broa": {
+   "name": "Broa",
+   "cat": "food",
+   "stack": 10,
+   "price": 1,
+   "text": "A dense loaf of millet and rye. Poor man's bread, and it keeps.",
+   "effect": {
+    "food": 12
+   }
+  },
+  "biscuit": {
+   "name": "Ship's biscuit",
+   "cat": "food",
+   "stack": 10,
+   "price": 1,
+   "text": "Twice baked and hard as a deck plank. Dip it in something.",
+   "effect": {
+    "food": 12
+   }
+  },
+  "cheese": {
+   "name": "Mountain cheese",
+   "cat": "food",
+   "stack": 10,
+   "price": 4,
+   "text": "Ewe's milk cheese from the Serra da Estrela, curdled with thistle.",
+   "effect": {
+    "food": 14
+   }
+  },
+  "chourico": {
+   "name": "Smoked sausage",
+   "cat": "food",
+   "stack": 10,
+   "price": 5,
+   "text": "Chouriço: pork, garlic and wine, hung a month in the chimney.",
+   "effect": {
+    "food": 16
+   }
+  },
+  "sardines": {
+   "name": "Salted sardines",
+   "cat": "food",
+   "stack": 10,
+   "price": 2,
+   "text": "A dozen, straight from the barrel. Good, and thirsty work.",
+   "effect": {
+    "food": 10
+   }
+  },
+  "bacalhau": {
+   "name": "Salt cod",
+   "cat": "food",
+   "stack": 10,
+   "price": 4,
+   "text": "Bacalhau, split and dried stiff as a board. It will outlast the ship.",
+   "effect": {
+    "food": 18
+   }
+  },
+  "figs": {
+   "name": "Dried figs",
+   "cat": "food",
+   "stack": 10,
+   "price": 3,
+   "text": "From the Algarve, pressed in a basket with bay leaves.",
+   "effect": {
+    "food": 7,
+    "stamina": 10
+   }
+  },
+  "marmelada": {
+   "name": "Quince paste",
+   "cat": "food",
+   "stack": 5,
+   "price": 6,
+   "text": "Marmelada, boiled with Madeira sugar and cut in blocks.",
+   "effect": {
+    "food": 6,
+    "stamina": 20
+   }
+  },
+  "olives": {
+   "name": "Olives",
+   "cat": "food",
+   "stack": 10,
+   "price": 2,
+   "text": "Cured in brine with thyme.",
+   "effect": {
+    "food": 5
+   }
+  },
+  "queijada": {
+   "name": "Queijada of Sintra",
+   "cat": "food",
+   "stack": 10,
+   "price": 3,
+   "text": "A little tart of fresh cheese, sugar and cinnamon.",
+   "effect": {
+    "food": 5,
+    "stamina": 15
+   }
+  },
+  "lemons": {
+   "name": "Lemons",
+   "cat": "food",
+   "stack": 10,
+   "price": 2,
+   "text": "Sharp enough to close one eye. Sailors who carry them keep their teeth.",
+   "effect": {
+    "food": 2,
+    "drink": 3,
+    "cure": [
+     "scurvy"
+    ]
+   }
+  },
+  "water": {
+   "name": "Skin of water",
+   "cat": "drink",
+   "stack": 5,
+   "price": 1,
+   "text": "Drawn this morning at the Chafariz d'El-Rei.",
+   "effect": {
+    "drink": 14
+   }
+  },
+  "red_wine": {
+   "name": "Red wine",
+   "cat": "drink",
+   "stack": 5,
+   "price": 4,
+   "text": "A flask in a straw jacket, from the hills behind the city.",
+   "effect": {
+    "drink": 8,
+    "stamina": 10
+   }
+  },
+  "madeira": {
+   "name": "Malmsey of Madeira",
+   "cat": "drink",
+   "stack": 5,
+   "price": 12,
+   "text": "Sweet malvasia from the island. Dukes drown in it.",
+   "effect": {
+    "drink": 8,
+    "stamina": 25
+   }
+  },
+  "spiced_wine": {
+   "name": "Spiced wine",
+   "cat": "drink",
+   "stack": 5,
+   "price": 8,
+   "text": "Hippocras: hot wine with cinnamon, ginger and honey.",
+   "effect": {
+    "drink": 6,
+    "stamina": 15,
+    "health": 3
+   }
+  },
+  "bandage": {
+   "name": "Linen bandages",
+   "cat": "medicine",
+   "stack": 10,
+   "price": 8,
+   "text": "Boiled, dried and rolled tight.",
+   "effect": {
+    "dress": true,
+    "health": 3
+   }
+  },
+  "honey_salve": {
+   "name": "Honey salve",
+   "cat": "medicine",
+   "stack": 5,
+   "price": 25,
+   "text": "Honey, wax and yarrow in a glazed pot. It keeps a wound sweet.",
+   "effect": {
+    "dress": true,
+    "health": 20
+   }
+  },
+  "willow_bark": {
+   "name": "Willow bark",
+   "cat": "medicine",
+   "stack": 5,
+   "price": 15,
+   "text": "To be boiled and drunk against a fever. As bitter as it looks.",
+   "effect": {
+    "cure": [
+     "fever"
+    ]
+   }
+  },
+  "rhubarb": {
+   "name": "Rhubarb root",
+   "cat": "medicine",
+   "stack": 5,
+   "price": 18,
+   "text": "Come from Cathay by way of Alexandria. It settles the flux, in the end.",
+   "effect": {
+    "cure": [
+     "flux"
+    ]
+   }
+  },
+  "cordial": {
+   "name": "Rose cordial",
+   "cat": "medicine",
+   "stack": 5,
+   "price": 15,
+   "text": "Rosewater, sugar and spirits. For faintness and low hearts.",
+   "effect": {
+    "health": 10,
+    "stamina": 10
+   }
+  },
+  "theriac": {
+   "name": "Venice treacle",
+   "cat": "medicine",
+   "stack": 5,
+   "price": 60,
+   "text": "Theriac: sixty-odd simples, viper among them, steeped for years. Good against nearly everything, says the label.",
+   "effect": {
+    "cure": [
+     "fever",
+     "flux"
+    ],
+    "health": 8
+   }
+  },
+  "surgeon_roll": {
+   "name": "Barber-surgeon's roll",
+   "cat": "medicine",
+   "stack": 1,
+   "price": 120,
+   "text": "Needles, thread, forceps, lint and a stick to bite on. Enough for one bad day.",
+   "effect": {
+    "dress": true,
+    "health": 50
+   }
+  },
+  "map_portugal": {
+   "name": "Rutter of the Portuguese coast",
+   "cat": "chart",
+   "stack": 1,
+   "price": 60,
+   "text": "The King's own shore from Porto to Tavira, with its marks and soundings.",
+   "effect": {
+    "chart": [
+     "porto",
+     "nazare",
+     "sines",
+     "lagos",
+     "tavira"
+    ]
+   }
+  },
+  "map_strait": {
+   "name": "Chart of Castile and Barbary",
+   "cat": "chart",
+   "stack": 1,
+   "price": 180,
+   "text": "From Biscay round through the Strait to Valencia, and the Moorish shore opposite.",
+   "effect": {
+    "chart": [
+     "lacoruna",
+     "bilbao",
+     "seville",
+     "malaga",
+     "cartagena",
+     "valencia",
+     "barcelona",
+     "palma",
+     "ceuta",
+     "asilah",
+     "safi",
+     "oran",
+     "algiers"
+    ]
+   }
+  },
+  "map_islands": {
+   "name": "Chart of the Ocean Islands",
+   "cat": "chart",
+   "stack": 1,
+   "price": 150,
+   "text": "Madeira, the Azores, the Canaries and the islands of Cape Verde.",
+   "effect": {
+    "chart": [
+     "funchal",
+     "angra",
+     "vila_franca",
+     "laspalmas",
+     "santacruz",
+     "ribeira_grande"
+    ]
+   }
+  },
+  "map_guinea": {
+   "name": "Chart of Guinea",
+   "cat": "chart",
+   "stack": 1,
+   "price": 400,
+   "text": "The coast the Infante's captains opened, from Arguim past the Mina to the Congo.",
+   "effect": {
+    "chart": [
+     "arguim",
+     "bezeguiche",
+     "niumi",
+     "serra_leoa",
+     "rio_cestos",
+     "elmina",
+     "gwato",
+     "sao_tome",
+     "mpinda"
+    ]
+   }
+  },
+  "map_flanders": {
+   "name": "Chart of the Channel and Flanders",
+   "cat": "chart",
+   "stack": 1,
+   "price": 250,
+   "text": "The road to the King's factory at Antwerp, with the Breton and English harbours on the way.",
+   "effect": {
+    "chart": [
+     "brest",
+     "saint_malo",
+     "dieppe",
+     "calais",
+     "falmouth",
+     "plymouth",
+     "bristol",
+     "southampton",
+     "london",
+     "middelburg",
+     "antwerp"
+    ]
+   }
+  },
+  "map_west_med": {
+   "name": "Portolan of the western Middle Sea",
+   "cat": "chart",
+   "stack": 1,
+   "price": 300,
+   "text": "Drawn by a Genoese hand: Marseille to Messina, and across to Tunis.",
+   "effect": {
+    "chart": [
+     "marseille",
+     "genoa",
+     "livorno",
+     "civitavecchia",
+     "ajaccio",
+     "cagliari",
+     "naples",
+     "palermo",
+     "messina",
+     "tunis",
+     "bona"
+    ]
+   }
+  },
+  "map_levant": {
+   "name": "Portolan of the Levant",
+   "cat": "chart",
+   "stack": 1,
+   "price": 450,
+   "text": "Copied from a Venetian: the Adriatic, the Archipelago and the ports where the pepper used to come from.",
+   "effect": {
+    "chart": [
+     "venice",
+     "ragusa",
+     "corfu",
+     "modon",
+     "candia",
+     "rhodes",
+     "chios",
+     "constantinople",
+     "alexandria",
+     "beirut"
+    ]
+   }
+  },
+  "map_india": {
+   "name": "The way to India",
+   "cat": "chart",
+   "stack": 1,
+   "price": 2500,
+   "text": "Dom Vasco's road and Cabral's: round the Cape, up the coast of the Moors and over to Malabar. Not to be shown to a Venetian.",
+   "effect": {
+    "chart": [
+     "sao_bras",
+     "sofala",
+     "mozambique",
+     "kilwa",
+     "mombasa",
+     "malindi",
+     "calicut",
+     "cochin",
+     "cannanore"
+    ]
+   }
+  },
+  "map_west": {
+   "name": "The new lands in the west",
+   "cat": "chart",
+   "stack": 1,
+   "price": 1200,
+   "text": "Three coasts with nothing between them: Cabral's Vera Cruz, the Corte-Reais' Terra Nova, and the Castilians' town on Hispaniola.",
+   "effect": {
+    "chart": [
+     "porto_seguro",
+     "bonavista",
+     "santo_domingo"
+    ]
+   }
+  },
+  "letter_lagos": {
+   "name": "Letter from the factor at Lagos",
+   "cat": "papers",
+   "stack": 1,
+   "price": 0,
+   "keep": true,
+   "icon": "letter",
+   "text": "Sealed with green wax, and addressed to the keeper of the Anchor & Lantern, Lisbon.\n\n“Received at Lagos, by the hand of the captain who bears this: ten measures of white salt and four casks of wine, sound and dry, and sold in the open market here. The curers may light their fires again. You may trust him with more.\n— the factor of the salt-house, Lagos”",
+   "effect": {}
+  }
+ }
+}

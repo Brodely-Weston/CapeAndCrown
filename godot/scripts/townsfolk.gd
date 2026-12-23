@@ -89,7 +89,7 @@ func _assign() -> void:
 		_coming.append([job, {"home": key, "bed": free[key].pop_front()}])
 	# jobs, and who does them in Lisbon c. 1502 (sex: M man, W woman, S sailor-dressed man, N noble)
 	var jobs: Array = []
-	for key in ["Palace", "Shipyard", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank"]:
+	for key in ["Palace", "Shipyard", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank", "Apothecary", "Chartmaker"]:
 		if keeper_places.has(key):
 			var sex := "N" if key == "Palace" else ("W" if key in ["Market", "Inn"] else "M")
 			jobs.append({"role": "keeper", "key": key, "place": key + "_Keeper", "title": titles.get(key, "Keeper"), "sex": sex, "live": key})
@@ -150,6 +150,8 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	if job.title in ["Palace Guard", "Watchman"]: dress = "guard"
 	elif job.role == "keeper" and job.key == "Church": dress = "monk"
 	elif job.role == "keeper" and job.key in ["Guild", "Bank"]: dress = "rich"
+	elif job.role == "keeper" and job.key in ["Apothecary", "Chartmaker"]: dress = String(job.key).to_lower()
+	elif job.title == "Baker" and who == "man": dress = "baker"
 	var own := RandomNumberGenerator.new()                  # (his looks by themselves: how faces are made is not to change who goes where)
 	own.seed = 1502 * 7919 + people.size()
 	var m := CharacterRig.spawn(Clothing.look(region, who, dress, own))
@@ -989,7 +991,7 @@ func home_label(key: String) -> String:
 func line(p: Dictionary, minutes: float) -> String:
 	var h := minutes / 60.0
 	var work_place := {"Palace": "the palace", "Shipyard": "the shipyard", "Guild": "the Casa da Índia", "Market": "the market",
-		"Tavern": "the tavern", "Inn": "the inn", "Church": "the Sé", "Outfitter": "the outfitter's", "Bank": "the money changer's", "Quay": "the quay", "Guard": "the walls", "Store": "the warehouse", "Timber": "the timber shed", "Trade": "the workshop", "": "the market"}
+		"Tavern": "the tavern", "Inn": "the inn", "Church": "the Sé", "Outfitter": "the outfitter's", "Bank": "the money changer's", "Apothecary": "the apothecary's", "Chartmaker": "the chartmaker's", "Quay": "the quay", "Guard": "the walls", "Store": "the warehouse", "Timber": "the timber shed", "Trade": "the workshop", "": "the market"}
 	var wp: String = work_place.get(p.key, "work")
 	if p.role == "child":
 		match p.act:

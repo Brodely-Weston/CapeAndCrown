@@ -66,6 +66,8 @@ func _ready() -> void:
 	_hull_bar.custom_minimum_size = Vector2(80, 8)
 	_hull_bar.show_percentage = false
 	hull_box.add_child(_hull_bar)
+	var me := _stat_box(row, "CAPTAIN")                          # Stage 1.89: his health and stamina
+	me.add_child(ConditionBars.new(true))
 	var crew_box := _stat_box(row, "CREW")
 	_lbl_crew = Label.new()
 	_lbl_crew.add_theme_font_size_override("font_size", 15)
@@ -230,7 +232,7 @@ func _ready() -> void:
 	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var hl := Label.new()
-	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nP                    Your belongings: letters and papers\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nP                    Your belongings: food, physic, charts and letters\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
 	hl.add_theme_font_size_override("font_size", 16)
 	hl.add_theme_color_override("font_color", INK)
 	_help.add_child(hl)
@@ -410,10 +412,11 @@ func _draw_minimap() -> void:
 	var to_px := func(x: float, z: float) -> Vector2:
 		return s / 2 + Vector2(x - ship.position.x, z - ship.position.z) * (s.x / MINIMAP_SPAN)
 	for p in World.ports:
-		if not Game.visited.has(p.id): continue          # (Stage 1.88: not on his chart until he has been there)
+		if not Game.knows(p.id): continue          # (Stage 1.88: not on his chart until he has been there, or has it from a map)
 		var q: Vector2 = to_px.call(p.dock[0], p.dock[1])
 		if Rect2(Vector2.ZERO, s).has_point(q):
-			_minimap.draw_circle(q, 5, Color(1, 0.88, 0.45))
+			if Game.visited.has(p.id): _minimap.draw_circle(q, 5, Color(1, 0.88, 0.45))
+			else: _minimap.draw_arc(q, 4, 0.0, TAU, 16, Color(1, 0.88, 0.45), 1.6)
 			_minimap.draw_string(ThemeDB.fallback_font, q + Vector2(8, 5), p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	# merchant fleets: a small sail mark per fleet, tinted by nation
 	for fl in Merchants.fleets:

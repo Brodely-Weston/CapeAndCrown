@@ -35,6 +35,7 @@ var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.
 var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_panel.gd)
 var journal: CanvasLayer        # Stage 1.86: errands in hand, J (scripts/quest_panel.gd)
 var ambush: CanvasLayer         # Stage 1.87: the corsair who waits for him on his first errand (scripts/ambush.gd)
+var inventory: CanvasLayer      # Stage 1.89: the captain's belongings, P (scripts/inventory_panel.gd)
 var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/wardrobe_panel.gd)
 var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
@@ -127,7 +128,19 @@ func _ready() -> void:
 	journal.where = func() -> String: return String(_current_port.get("id", "")) if ship.docked else ""
 	add_child(journal)
 	port_screen.open_journal.connect(func(): journal.open())
-	port_screen.open_belongings.connect(func(): journal.open_things())
+	inventory = preload("res://scripts/inventory_panel.gd").new()          # Stage 1.89
+	add_child(inventory)
+	port_screen.open_belongings.connect(func(): inventory.open())
+	journal.open_belongings.connect(func():
+		journal.close()
+		inventory.open())
+	inventory.open_journal.connect(func():
+		inventory.close()
+		journal.open())
+	inventory.open_clothes.connect(func():
+		inventory.close()
+		wardrobe.open())
+	Captain.told.connect(hud.message)
 	ambush = preload("res://scripts/ambush.gd").new()                # Stage 1.87
 	ambush.name = "Ambush"
 	ambush.main = self
@@ -321,6 +334,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		fittings_panel.close()
 		wardrobe.close()
 		journal.close()
+		inventory.close()
 		world_map.open()
 		get_viewport().set_input_as_handled()
 		return
@@ -330,6 +344,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause") and journal.visible:
 		journal.close()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("pause") and inventory.visible:
+		inventory.close()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and wardrobe.visible:
@@ -350,28 +368,33 @@ func _unhandled_input(event: InputEvent) -> void:
 		fittings_panel.close()
 		wardrobe.close()
 		journal.close()
+		inventory.close()
 		fleet_panel.toggle()
 	elif event.is_action_pressed("fittings") and cine_focus == null and not ship.wrecked and not boarding.active:
 		fleet_panel.close()
 		wardrobe.close()
 		journal.close()
+		inventory.close()
 		fittings_panel.toggle()
 	elif event.is_action_pressed("clothes") and cine_focus == null and not ship.wrecked and not boarding.active:
 		fleet_panel.close()
 		fittings_panel.close()
 		journal.close()
+		inventory.close()
 		wardrobe.toggle()
 	elif event.is_action_pressed("journal") and cine_focus == null and not ship.wrecked and not boarding.active:
 		fleet_panel.close()
 		fittings_panel.close()
 		wardrobe.close()
+		inventory.close()
 		journal.toggle()
 	elif event.is_action_pressed("belongings") and cine_focus == null and not ship.wrecked and not boarding.active:
 		fleet_panel.close()
 		fittings_panel.close()
 		wardrobe.close()
-		journal.toggle_things()
-	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible:
+		journal.close()
+		inventory.toggle()
+	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible:
 		return
 	if boarding.active:
 		return                        # lashed alongside: the fight is in hand (see the boarding panel)
@@ -457,12 +480,14 @@ func _process(delta: float) -> void:
 		wardrobe.close()
 	if journal.visible and (boarding.active or ship.wrecked):
 		journal.close()
+	if inventory.visible and (boarding.active or ship.wrecked): inventory.close()
+	Captain.where = "" if cine_focus != null or prologue != null else ("port" if ship.docked else "sea")
 	if world_map.visible and (boarding.active or ship.wrecked or port_screen.visible):
 		world_map.close()
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer"):
-		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
+		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
@@ -607,6 +632,7 @@ func _on_collision(a: String, b: String, closing: float, da: float, db: float, i
 func _exit_tree() -> void:
 	# leaving the sea (ashore, a loaded game, the main menu): the traffic stops tracking our ship
 	Game.at_sea = false
+	Captain.where = ""
 	if Merchants.player == ship:
 		Merchants.player = null
 	if not Loading.active:
@@ -768,6 +794,7 @@ func _rescue() -> void:
 		terrain.update_around(ship.position, true)
 		rig.reset_view()
 		port_screen.open(p, ship.type_id)
+		Captain.hurt(25.0, 0.4)                      # (Stage 1.89: half drowned)
 		hud.message("Rescued and landed at %s with nothing but a rowboat. Recover your ship or buy another." % p.name)
 		_rescuing = false)
 

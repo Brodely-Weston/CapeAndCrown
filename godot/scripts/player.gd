@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 		inp = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if auto_move != Vector2.ZERO:
 		inp = auto_move
-	var running := Input.is_action_pressed("run")
+	var running := Captain.breath(Input.is_action_pressed("run") and inp.length() > 0.2 and _speed > 0.4, delta)      # (Stage 1.89: as long as he has breath)
 	var dir := Vector3(inp.x, 0, inp.y).rotated(Vector3.UP, camera_yaw)
 	var target := dir * (RUN if running else WALK)
 	var hv := Vector3(velocity.x, 0, velocity.z).lerp(target, minf(1.0, ACCEL * delta))

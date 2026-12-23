@@ -76,6 +76,8 @@ func _ready() -> void:
 	mp.offset_right = -16
 	mp.offset_top = 16
 	mp.offset_bottom = 211
+	var how := _panel(Vector2(18, 100))                          # Stage 1.89: how the captain is
+	how.add_child(ConditionBars.new())
 	minimap = preload("res://scripts/town_minimap.gd").new()
 	minimap.custom_minimum_size = Vector2(270, 175)
 	mp.add_child(minimap)
@@ -95,6 +97,32 @@ func _ready() -> void:
 	_help.position = Vector2(18, -64)
 	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  J journal  ·  P belongings  ·  O clothes  ·  drag mouse to look  ·  wheel zoom  ·  C reset camera  ·  H hide help"
 	add_child(_help)
+
+
+## The screen goes dark, `text` on it; `mid` is done meanwhile; and light again.
+func fade_through(text: String, mid: Callable, after := Callable()) -> void:
+	var c := ColorRect.new()
+	c.color = Color(0.03, 0.03, 0.06)
+	c.modulate.a = 0.0
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(c)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 26)
+	l.add_theme_color_override("font_color", Color(0.95, 0.9, 0.78))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	c.add_child(l)
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var tw := create_tween()
+	tw.tween_property(c, "modulate:a", 1.0, 0.7)
+	tw.tween_callback(mid)
+	tw.tween_interval(1.3)
+	tw.tween_property(c, "modulate:a", 0.0, 0.9)
+	tw.tween_callback(func():
+		c.queue_free()
+		if after.is_valid(): after.call())
 
 
 func _panel(pos: Vector2) -> PanelContainer:

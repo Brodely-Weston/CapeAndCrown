@@ -15,7 +15,8 @@ var fittings: Dictionary = {}  # the flagship's components: slot kind -> [compon
 var components: Dictionary = {}  # components owned and not fitted, in the fleet's stores: component id -> how many
 var clothes: Dictionary = {}   # what the captain has on: slot -> garment (Clothing, Stage 1.83)
 var wardrobe: Array = []       # the clothes in his sea chest
-var visited: Dictionary = {}   # Stage 1.88: the ports he has been in (id -> true): only these are marked on his charts
+var visited: Dictionary = {}   # Stage 1.88: the ports he has been in (id -> true): these are marked on his charts,
+var charted: Dictionary = {}   # and these, which he knows only from maps he has bought (Stage 1.89)
 var gold := 150000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
 var cargo: Dictionary = {}     # the player's hold: good id -> units (food and water may be part-eaten)
 var arrears := 0.0             # wages owed and unpaid
@@ -39,12 +40,17 @@ func rate() -> float:
 
 
 func _process(delta: float) -> void:
-	minutes += delta * rate()
+	pass_time(delta * rate())
+	play_time += delta
+
+
+## The clock goes on (a night's sleep is so many minutes at once: Captain.sleep).
+func pass_time(mins: float) -> void:
+	minutes += mins
 	while minutes >= 1440.0:
 		minutes -= 1440.0
 		day += 1
 		day_changed.emit(day)
-	play_time += delta
 
 
 ## Game minutes since the game began.
@@ -57,6 +63,21 @@ func visit(id: String) -> bool:
 	if id == "" or visited.has(id): return false
 	visited[id] = true
 	return true
+
+
+## Is this port on his charts, one way or the other?
+func knows(id: String) -> bool:
+	return visited.has(id) or charted.has(id)
+
+
+## Ports copied from a map. Returns how many are new to him.
+func chart(ids: Array) -> int:
+	var n := 0
+	for id: String in ids:
+		if knows(id): continue
+		charted[id] = true
+		n += 1
+	return n
 
 
 ## A fresh game: the player's own state back to the start (the sea's traffic carries on as it is).
@@ -72,6 +93,7 @@ func new_game() -> void:
 	wreck = {}
 	port_id = "lisbon"
 	visited = {"lisbon": true}
+	charted = {}
 	arrival = "start"
 	minutes = 8.0 * 60.0
 	day = 0
@@ -80,6 +102,8 @@ func new_game() -> void:
 	scenario = ""
 	Economy.new_game()
 	Fleet.new_game()
+	Inventory.new_game()
+	Captain.new_game()
 	Quests.new_game()
 
 

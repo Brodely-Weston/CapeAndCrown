@@ -273,3 +273,8 @@ Faces: the head's `*Face` material is replaced in Godot by `shaders/face.gdshade
 head's UVs), randomised and animated by `CharacterRig.randomize_face` / `face_update`.
 Garments (`<P>_Skirt`, `<P>_SkirtSit`, the captain's `C_Hips`) and hair/head-cloths use `shaders/toon_cloth.gdshader`, which pushes
 vertices out of limb capsules fed each frame by `CharacterRig.cloth_update`.
+
+## items/build_icons.py (Stage 1.89)
+The pictures of things the captain can carry: `godot/assets/items/<id>.png`, 160 px on a clear ground. Food, drink and physic are small models rendered in
+Blender (Cycles on the CPU, some four seconds each); the maps are cut from the game's own chart and browned. `python tools/items/build_icons.py [id ...]`
+(needs `bpy`, numpy, Pillow). A new thing: a function of its id here, and an entry in `godot/data/items.json`.

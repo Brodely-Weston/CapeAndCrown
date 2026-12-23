@@ -49,11 +49,12 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"version": VERSION, "saved_at": Time.get_unix_time_from_system(), "label": label, "play_time": Game.play_time,
 		"scene": scene_state.get("scene", "sea"), "state": scene_state,
 		"game": {"ship_type": Game.ship_type, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
-			"wreck": wreck, "port_id": Game.port_id, "visited": Game.visited.keys(), "minutes": Game.minutes, "day": Game.day,
+			"wreck": wreck, "port_id": Game.port_id, "visited": Game.visited.keys(), "charted": Game.charted.keys(), "minutes": Game.minutes, "day": Game.day,
 			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears,
 			"fittings": ShipFittings.of(-1), "components": Game.components, "clothes": Clothing.save_state()},
 		"economy": Economy.save_state(),
 		"fleet": Fleet.save_state(),
+		"inventory": Inventory.save_state(), "captain": Captain.save_state(),
 		"quests": Quests.save_state(),
 	}
 	var f := FileAccess.open(path(slot), FileAccess.WRITE)
@@ -76,6 +77,8 @@ static func load_slot(slot: int) -> bool:
 	Game.port_id = String(g.get("port_id", "lisbon"))
 	Game.visited = {}
 	for id in g.get("visited", ["lisbon", Game.port_id]): Game.visit(String(id))
+	Game.charted = {}
+	Game.chart(g.get("charted", []))
 	Game.minutes = float(g.get("minutes", 480.0))
 	Game.day = int(g.get("day", 0))
 	Game.gold = int(g.get("gold", Economy.START_GOLD))
@@ -94,6 +97,8 @@ static func load_slot(slot: int) -> bool:
 	ShipFittings.of(-1)              # (put in order: see ShipFittings.shape)
 	Economy.load_state(d.get("economy", {}))
 	Fleet.load_state(d.get("fleet", []))
+	Inventory.load_state(d.get("inventory", {}))
+	Captain.load_state(d.get("captain", {}))
 	Quests.load_state(d.get("quests", {}))
 	Game.play_time = float(d.get("play_time", 0.0))
 	Game.wreck = {}

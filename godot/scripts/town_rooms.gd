@@ -254,6 +254,14 @@ func _house(b: Dictionary) -> void:
 			_counter("counter_tavern"); wall_piece("hearth"); table_group("table_long"); table_group("table"); _some(["barrel", "bench_wall", "cupboard", "jars"], 3); wall_piece("saint")
 		"Outfitter":
 			_counter("counter_charts"); wall_piece("shelf_chandler"); wall_piece("shelf_chandler"); wall_piece("rope_coils"); wall_piece("sailcloth"); wall_piece("anchor"); _some(["barrel", "crates", "globe", "chest"], 3); wall_piece("lantern"); wall_piece("net")
+		"Apothecary":                              # Stage 1.89: jars to the ceiling
+			_counter("counter_scales"); wall_piece("shelf_pots"); wall_piece("shelf_pots"); wall_piece("shelf_pots"); wall_piece("jars"); wall_piece("shelf_books"); wall_piece("talha"); wall_piece("bench_wall")
+			_some(["plant", "plant", "chest", "table_side", "basket_fruit"], 4)
+			for k in 3: wall_piece("herbs")
+			wall_piece("saint")
+		"Chartmaker":
+			_counter("counter_charts"); wall_piece("desk"); _work_at("desk"); floor_piece("map_table", 0.3); wall_piece("shelf_books"); wall_piece("shelf_books"); floor_piece("globe", 0.1); wall_piece("chest"); wall_piece("chair")
+			wall_piece("arms_royal"); wall_piece("hanging"); wall_piece("lantern")
 		"Bank":
 			_counter("counter_scales"); wall_piece("chest"); wall_piece("chest"); wall_piece("desk"); wall_piece("shelf_books"); wall_piece("bench_wall"); wall_piece("crucifix"); _rug("rug")
 		_:

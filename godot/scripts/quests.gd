@@ -10,13 +10,13 @@ extends Node
 ##   {do: <anything else>, match: {}, n, text}  that thing is to happen n times: see note()
 ## A goal: {kind: days, n} food and water for so many days, all hands · {kind: crew, n} · {kind: aboard, good, n} · {kind: sold, port,
 ## good, n}, each with its text. Any step may also have: skip (another thing that will do as well: {do, match}), item (a paper he must
-## have, and hands over), give (papers he gets when it is done: "items"), place (a house in the town it leads to, or "Ship"), lost (said if
+## have, and hands over), give (papers he gets when it is done: data/items.json), place (a house in the town it leads to, or "Ship"), lost (said if
 ## the hold is lost meanwhile), scene (what is said by whoever is to be talked to: scripts/town.gd). A quest's keeper (keeper: "Tavern")
 ## waits up for the captain until it is over.
 ## with `told` said when the step is done. note(what, data) is how the rest of the game says what has happened; a step with that
 ## `do` counts it when every key in its `match` agrees. Told so far:
 ##   dock {port} · sail {port} · ashore {port} · set_sail {sail} · buy/sell {port, good, n} · hire {port, type, n} · beat {kind} (a corsair
-##   sunk or taken) · take {kind} · enter/leave {place} · agree {who} · ambush {} · clear {} (scripts/ambush.gd) · talk {who} · read_board {port} · ask_rumor {port} · clothes {} · done {id}
+##   sunk or taken) · take {kind} · enter/leave {place} · agree {who} · ambush {} · clear {} (scripts/ambush.gd) · talk {who} · read_board {port} · ask_rumor {port} · clothes {} · buy_item {shop, item, n} · use {item} · rest {} · done {id}
 ## A story quest is started with start_story(id) and may name the `next` one.
 
 signal changed                       # the list, or how far along something is
@@ -31,7 +31,6 @@ var active: Array = []
 var boards := {}                     # port id -> {seen: minutes, offers: [quests]}
 var rumors := {}                     # port id -> {since: minutes, told: how many, open: [quests told of and not yet answered]}
 var finished := {}                   # story ids done; and how many of each type
-var items: Array = []                # Stage 1.87: papers and small things the captain has about him (ids: data/quests.json "items")
 var _uid := 0
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
@@ -49,13 +48,12 @@ func new_game() -> void:
 	boards = {}
 	rumors = {}
 	finished = {}
-	items = []
 	_uid = 0
 	changed.emit()
 
 
 func save_state() -> Dictionary:
-	return {"items": items, "active": active, "boards": boards, "rumors": rumors, "finished": finished, "uid": _uid}
+	return {"active": active, "boards": boards, "rumors": rumors, "finished": finished, "uid": _uid}
 
 
 func load_state(d: Dictionary) -> void:
@@ -64,7 +62,6 @@ func load_state(d: Dictionary) -> void:
 	boards = (d.get("boards", {}) as Dictionary).duplicate(true)
 	rumors = (d.get("rumors", {}) as Dictionary).duplicate(true)
 	finished = (d.get("finished", {}) as Dictionary).duplicate(true)
-	items = (d.get("items", []) as Array).duplicate()
 	_uid = int(d.get("uid", 0))
 	changed.emit()
 
@@ -431,11 +428,11 @@ func _look(q: Dictionary) -> void:
 
 
 func has_item(id: String) -> bool:
-	return id in items
+	return Inventory.count(id) > 0
 
 
 func give_item(id: String) -> void:
-	if not id in items: items.append(id)
+	if not has_item(id): Inventory.add(id)
 	changed.emit()
 
 
@@ -463,7 +460,7 @@ func town_place() -> String:
 
 func _next(q: Dictionary) -> void:
 	var s := step(q)
-	if s.has("item"): items.erase(s.item)
+	if s.has("item"): Inventory.remove(s.item)
 	for i: String in s.get("give", []): give_item(i)
 	q.at = int(q.at) + 1
 	if int(q.at) >= (q.steps as Array).size():

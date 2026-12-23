@@ -597,6 +597,7 @@ func _apply() -> void:
 	var our_lost: int = sim.a_lost if player_boards else sim.d_lost
 	var their_lost: int = sim.d_lost if player_boards else sim.a_lost
 	ship.set_crew_mix(player_mix)
+	if our_lost > 0 and randf() < clampf(0.2 + our_lost * 0.03, 0.0, 0.6): Captain.hurt(randf_range(8.0, 22.0), 0.65, "A blade found you in the press.")      # Stage 1.89
 	s.mix = npc_mix
 	s.crew = CrewTypes.count(npc_mix)
 	s.erase("_eff")

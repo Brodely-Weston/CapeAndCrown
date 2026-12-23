@@ -578,7 +578,27 @@ func assign(rng: RandomNumberGenerator) -> void:
 					var near_quay: bool = quay_at(b.c)[0] < 70.0 if not quay.is_empty() else false
 					var t: Array = ["fisher", "cooper", "fisher", "chandler"] if near_quay and rng.randf() < 0.6 else ["weaver", "baker", "cobbler", "smith", "potter", "cooper", "weaver", "mercer"]
 					b.trade = t[rng.randi() % t.size()]
+	_shops()
 	_captains_house()
+
+
+## Stage 1.89: two householders who have opened shop: an apothecary by the market, and a chartmaker by the Casa da Índia.
+func _shops() -> void:
+	var near := {"Apothecary": market, "Chartmaker": market}
+	for b in buildings:
+		if b.role == "Guild": near.Chartmaker = b.step
+	for role: String in near:
+		var best := {}
+		var bd := INF
+		for b in buildings:
+			if b.role != "" or b.trade != "" or b.meta.type != "house" or not (b.meta.levels as Array).size() in [2, 3]: continue
+			var d: float = (b.step as Vector2).distance_to(near[role])
+			if d < bd:
+				bd = d
+				best = b
+		if best.is_empty(): continue
+		best.role = role
+		best.key = role
 
 
 ## Stage 1.87: a small house of one room for the captain himself, a short walk from the tavern on the way to the quay.

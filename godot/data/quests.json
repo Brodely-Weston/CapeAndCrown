@@ -1,5 +1,5 @@
 {
- "_doc": "Stage 1.86: quests (scripts/quests.gd). board/rumor: how requests appear. types: the random kinds; board/rumor = how often each turns up there (0 never), pay = [fixed, per km there, share of the goods' worth], titles/texts/done picked at random. {giver} {port} {to} {goods} {n} {source} {lair} {dir} {days} are filled in. story: scripted quests by id (the introduction: README, Stage 1.87); items: papers and small things the captain can carry.",
+ "_doc": "Stage 1.86: quests (scripts/quests.gd). board/rumor: how requests appear. types: the random kinds; board/rumor = how often each turns up there (0 never), pay = [fixed, per km there, share of the goods' worth], titles/texts/done picked at random. {giver} {port} {to} {goods} {n} {source} {lair} {dir} {days} are filled in. story: scripted quests by id (the introduction: README, Stage 1.87); the papers they give are in data/items.json.",
  "board": {
   "places": {
    "capital": 5,
@@ -512,14 +512,6 @@
      "text": "Take the letter to the tavern keeper in Lisbon (see to your provisions first)"
     }
    ]
-  }
- },
- "items": {
-  "letter_lagos": {
-   "name": "Letter from the factor at Lagos",
-   "kind": "A sealed letter",
-   "icon": "✉",
-   "text": "Sealed with green wax, and addressed to the keeper of the Anchor & Lantern, Lisbon.\n\n“Received at Lagos, by the hand of the captain who bears this: ten measures of white salt and four casks of wine, sound and dry, and sold in the open market here. The curers may light their fires again. You may trust him with more.\n— the factor of the salt-house, Lagos”"
   }
  }
 }

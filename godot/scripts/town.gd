@@ -15,17 +15,21 @@ const BUILDINGS := {
 	"Guild": {"sign": "Casa da Índia", "name": "Trade House (Casa da Índia)", "map": "Trade", "keeper": "Factor of the Casa",
 		"line": "All the pepper of the Indies passes through this house. Trade contracts and commissions will be offered at this desk."},
 	"Market": {"sign": "Market", "name": "Market Square", "map": "Market", "keeper": "Market Trader",
-		"line": "Salt! Salted fish! Pepper and fine cloth! Buying and selling cargo opens here in the next stage, Captain."},
+		"line": "Bread! Cheese! Sardines, still looking at you! Whatever you mean to walk on, Captain, buy it before you walk. (Cargo is bought and sold from your ship.)"},
 	"Tavern": {"sign": "Tavern", "name": "Tavern — The Anchor & Lantern", "map": "Tavern", "keeper": "Tavern Keeper",
 		"line": "Sailors drink here between voyages. If there's work to be had, it's on the board there. And if there's talk, it's here at the counter."},
 	"Inn": {"sign": "Inn", "name": "Inn", "map": "Inn", "keeper": "Innkeeper",
-		"line": "A bed for the night, Captain? Resting and saving your voyage will be handled here."},
+		"line": "A bed for the night, Captain? Clean straw, and nobody else in it. Or sit, and I'll bring you something hot."},
 	"Church": {"sign": "Sé de Lisboa", "name": "Lisbon Cathedral (Sé)", "map": "Sé", "keeper": "Priest",
 		"line": "Mariners light a candle here before sailing for the open sea. May God grant you fair winds."},
 	"Outfitter": {"sign": "Outfitter", "name": "Outfitter", "map": "Shop", "keeper": "Outfitter",
-		"line": "Charts, compasses, quadrants and lanterns — equipment for your voyages will be sold here. If you'd change your clothes, Captain, there's a glass and a screen at the back.  (O)"},
+		"line": "Compasses, quadrants and lanterns — equipment for your voyages will be sold here. For charts, ask at the chartmaker's by the Casa. If you'd change your clothes, Captain, there's a glass and a screen at the back.  (O)"},
 	"Bank": {"sign": "Money Changer", "name": "Money Changer", "map": "Bank", "keeper": "Money Changer",
 		"line": "Cruzados, ducats, dobras — I'll hold your coin safely. Banking opens in a later stage."},
+	"Apothecary": {"sign": "Botica", "name": "Apothecary (Botica)", "map": "Physic", "keeper": "Apothecary",
+		"line": "Wounds, fevers, fluxes and the melancholy. The first three I can sell you something for. A captain ought to carry linen and salve at the least: the surgeon is always ashore when he's wanted."},
+	"Chartmaker": {"sign": "Mestre de Cartas", "name": "Chartmaker (Mestre de Cartas)", "map": "Charts", "keeper": "Chartmaker",
+		"line": "Every pilot who comes home sits in that chair and tells me where he has been. I draw no coast that a Christian of my acquaintance hasn't seen: past Malabar, or the far side of Vera Cruz, you'll get sea monsters elsewhere, but not from me."},
 }
 
 @onready var player: CharacterBody3D = $Player
@@ -60,6 +64,11 @@ var _leaving := false
 var pause: CanvasLayer
 var journal: CanvasLayer       # Stage 1.86: errands in hand (J), and the tavern's request board (scripts/quest_panel.gd)
 var _board_at := Vector3.INF
+var inventory: CanvasLayer      # Stage 1.89: his belongings, P
+var shop: CanvasLayer           # ...and what somebody has to sell
+var _bed_at := Vector3.INF       # his own bed
+var _at_bed := false
+var _asleep := false
 var _at_board := false
 var _mark: Node3D              # Stage 1.87: the gold mark over the door an errand leads to
 var wardrobe: CanvasLayer      # Stage 1.83: the captain's clothes, O; he can change them in the Outfitter's
@@ -156,6 +165,22 @@ func _begin() -> void:
 	journal = preload("res://scripts/quest_panel.gd").new()
 	journal.where = func() -> String: return Game.port_id
 	add_child(journal)
+	inventory = preload("res://scripts/inventory_panel.gd").new()
+	add_child(inventory)
+	shop = preload("res://scripts/shop_panel.gd").new()
+	add_child(shop)
+	journal.open_belongings.connect(func():
+		journal.close()
+		inventory.open())
+	inventory.open_journal.connect(func():
+		inventory.close()
+		journal.open())
+	inventory.open_clothes.connect(func():
+		inventory.close()
+		wardrobe.open())
+	Captain.told.connect(_told)
+	for b in town.plan.buildings:
+		if b.role == "Captain" and not b.fit.beds.is_empty(): _bed_at = b.at * (b.fit.beds[0].pos as Vector3)
 	Quests.told.connect(_told)
 	for b in town.plan.buildings:
 		if b.role == "Tavern" and b.fit.has("board"): _board_at = b.at * (b.fit.board.pos as Vector3)
@@ -269,14 +294,22 @@ func _apply_time(force := false) -> void:
 
 # ------------------------------------------------------------------ play
 func _unhandled_input(event: InputEvent) -> void:
-	if not ready_to_play: return
+	if not ready_to_play or _asleep: return
+	if shop.visible or inventory.visible:
+		if event.is_action_pressed("cancel") or event.is_action_pressed("interact") or (inventory.visible and event.is_action_pressed("belongings")):
+			shop.close()
+			inventory.close()
+			return
+		if shop.visible: return
 	if event.is_action_pressed("clothes") and not _leaving:
+		inventory.close()
 		if hud.dialog_open():
 			hud.hide_dialog()
 			folk.hush()
 		wardrobe.toggle()
 		return
 	if event.is_action_pressed("journal") and not _leaving and not wardrobe.visible:
+		inventory.close()
 		if hud.dialog_open():
 			hud.hide_dialog()
 			folk.hush()
@@ -286,7 +319,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hud.dialog_open():
 			hud.hide_dialog()
 			folk.hush()
-		journal.toggle_things()
+		journal.close()
+		inventory.open()
 		return
 	if journal.visible:
 		if event.is_action_pressed("cancel") or event.is_action_pressed("interact"): journal.close()
@@ -307,6 +341,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause.toggle()
 	elif event.is_action_pressed("interact"):
 		_interact()
+
+
+func _exit_tree() -> void:
+	Captain.where = ""
 
 
 func save_state() -> Dictionary:
@@ -341,10 +379,12 @@ func _interact() -> void:
 	elif not _near.is_empty():
 		var said: String = BUILDINGS[_near.key].line if _near_is_keeper else folk.line(_near, Game.minutes)
 		folk.talk(_near, said)
-		hud.show_dialog("%s — %s" % [_near.name, _near.title], said, _tavern_talk(_near) if _near_is_keeper and _near.key == "Tavern" else [])
+		hud.show_dialog("%s — %s" % [_near.name, _near.title], said, _talk_of(_near))
 		Quests.note("talk", {"who": _near.key if _near_is_keeper else String(_near.title)})
 	elif _at_board:
 		journal.open_board()
+	elif _at_bed:
+		hud.show_dialog("Your own bed", "Straw and wool, and it doesn't roll.", [[_night_text(), _sleep.bind(0, "")], ["Not yet.", _good_day]])
 	elif _at_exit and not _leaving:
 		_leaving = true
 		Game.port_id = "lisbon"
@@ -420,6 +460,72 @@ func _show_mark(inside: String) -> void:
 		_mark.rotation.y = _t * 1.1
 
 
+## Stage 1.89: the shop somebody keeps, if he is at it ("" if none): data/items.json.
+func shop_of(p: Dictionary) -> String:
+	if p.act != "work" or not p.arrived: return ""
+	if p.role == "keeper": return {"Market": "market", "Apothecary": "apothecary", "Chartmaker": "charts"}.get(p.key, "")
+	if p.title == "Baker": return "bakery"
+	if p.role == "post" and p.key == "Market": return ["larder", "fish"][int(String(p.place).get_slice("_", 2)) % 2]
+	return ""
+
+
+const BED := {"Tavern": 8, "Inn": 6}
+const MEAL := {"Tavern": 3, "Inn": 3}
+
+
+## What the captain may say to somebody.
+func _talk_of(p: Dictionary) -> Array:
+	if _near_is_keeper and p.key == "Tavern": return _tavern_talk(p)
+	if _near_is_keeper and p.key == "Inn": return _lodging(p) + [["Good day to you.", _good_day]]
+	var s := shop_of(p)
+	if s != "": return [["Show me what you have.", _shop.bind(p, s)], ["Good day to you.", _good_day]]
+	return []
+
+
+func _shop(p: Dictionary, s: String) -> void:
+	_good_day()
+	shop.open(s, "%s — %s" % [p.name, p.title])
+
+
+## A meal and a bed, at the tavern or the inn.
+func _lodging(p: Dictionary) -> Array:
+	return [["Something hot, and a cup of wine.  (%d ducats)" % MEAL[p.key], _dine.bind(p)], ["%s  (%d ducats, and breakfast)" % [_night_text(), BED[p.key]], _sleep.bind(BED[p.key], p.key)]]
+
+
+func _dine(p: Dictionary) -> void:
+	if Game.gold < int(MEAL[p.key]):
+		_say(p, "On credit? No, Captain.", _talk_of(p))
+		return
+	Game.gold -= int(MEAL[p.key])
+	Economy.player_money_changed.emit()
+	Game.pass_time(30.0)
+	Captain.dine()
+	_say(p, "There. Pottage with a bone in it, bread, and the red. You looked as if you could use it.", _talk_of(p))
+
+
+func _night_text() -> String:
+	var m: float = Captain.night()
+	return "A bed till morning." if m != 480.0 else "A bed for a few hours."
+
+
+## He sleeps; the town goes on without him. price: ducats; at: whose house ("" his own).
+func _sleep(price: int, at: String) -> void:
+	if Game.gold < price: return
+	_good_day()
+	_asleep = true
+	Game.gold -= price
+	if price > 0: Economy.player_money_changed.emit()
+	var mins := Captain.night()
+	hud.fade_through("You sleep like a stone." if Captain.tired > 720.0 else "You sleep.", func():
+		Captain.sleep(mins)
+		if at != "": Captain.dine()
+		for p in folk.people: folk._set_activity(p, folk._activity(p, Game.minutes), true)
+		_apply_time(true), func():
+		_asleep = false
+		Quests.note("rest", {"at": at})
+		hud.banner("%s, %s" % [Game.date_text(), Game.clock_text()]))
+
+
 ## Stage 1.86: what may be asked of the tavern keeper.
 func _tavern_talk(p: Dictionary) -> Array:
 	var out: Array = []
@@ -429,6 +535,8 @@ func _tavern_talk(p: Dictionary) -> Array:
 	var open := Quests.open_rumors(Game.port_id)
 	if not open.is_empty(): out.append(["That matter you told me of…  (%s)" % open[0].title, _offer.bind(p, open[0])])
 	out.append(["What's on the board?", _to_the_board])
+	out.append_array(_lodging(p))
+	out.append(["What have you that I can carry off?", _shop.bind(p, "tavern")])
 	out.append(["Good day to you.", _good_day])
 	return out
 
@@ -489,7 +597,8 @@ func _process(delta: float) -> void:
 	if not ready_to_play: return
 	_t += delta
 	player.camera_yaw = cam_rig.yaw
-	player.input_enabled = not hud.dialog_open() and not _leaving and not wardrobe.visible and not journal.visible
+	Captain.where = "ashore"
+	player.input_enabled = not hud.dialog_open() and not _asleep and not shop.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_at(p)
@@ -523,9 +632,9 @@ func _process(delta: float) -> void:
 	if _near.is_empty():
 		# shopkeepers stand behind counters: allow a longer reach to them
 		for q in folk.people:
-			if q.role == "keeper" and q.act == "work" and q.arrived and (q.node as Node3D).global_position.distance_to(p) < 3.6:
+			if (q.role == "keeper" or shop_of(q) != "") and q.act == "work" and q.arrived and (q.node as Node3D).global_position.distance_to(p) < 3.6:
 				_near = q
-				_near_is_keeper = true
+				_near_is_keeper = q.role == "keeper"
 				break
 	if not _near.is_empty():                                   # (not through a wall)
 		var theirs := town.room_at((_near.node as Node3D).global_position)
@@ -535,9 +644,12 @@ func _process(delta: float) -> void:
 	var el: Vector3 = exit_zone.global_transform.affine_inverse() * p
 	_at_exit = absf(el.x) <= 1.0 and absf(el.z) <= 1.0
 	_at_board = p.distance_to(_board_at) < 1.5 and not _near_is_keeper
+	_at_bed = _near.is_empty() and p.distance_to(_bed_at) < 1.9
 	if _at_board and not _near.is_empty() and p.distance_to(_near.node.global_position) > 1.2: _near = {}      # (the board before somebody who only stands by)
 	if not _near.is_empty():
-		hud.set_prompt("F  —  Talk to %s (%s)" % [_near.name, _near.title])
+		hud.set_prompt(("F  —  Buy from %s (%s)" if shop_of(_near) != "" else "F  —  Talk to %s (%s)") % [_near.name, _near.title])
+	elif _at_bed:
+		hud.set_prompt("F  —  Sleep      O  —  Change your clothes")
 	elif _at_exit:
 		hud.set_prompt("F  —  Board your ship")
 	elif _at_board:

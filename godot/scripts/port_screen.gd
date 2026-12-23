@@ -115,7 +115,7 @@ func _ready() -> void:
 	dress.pressed.connect(func(): open_clothes.emit())
 	h.add_child(dress)
 	var papers := Button.new()
-	papers.text = "The captain's belongings  —  letters and papers"
+	papers.text = "The captain's belongings  —  food, physic, charts and letters  (P)"
 	papers.custom_minimum_size = Vector2(0, 40)
 	papers.add_theme_font_size_override("font_size", 17)
 	papers.pressed.connect(func(): open_belongings.emit())

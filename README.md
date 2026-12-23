@@ -1017,6 +1017,22 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.89 — Belongings, health and Lisbon's shops.** *Belongings* (**P**, `scripts/inventory.gd` autoload `Inventory`, `inventory_panel.gd`): stacks
+    of things in places, by kind; any number of stacks, so many of a thing to a stack (`stack`). 24 places at first, another row of six when they
+    are full, 1,200 at most. On the left the captain as he is dressed and a picture of each garment (`captain_view.gd`); on the right what a
+    thing does, with Eat / Drink / Use / Copy into your chart, and throwing away. All 33 things, their effects, prices and shops are in
+    `data/items.json`; their pictures in `assets/items` are made by `tools/items/build_icons.py`.
+    *Health and stamina* (`scripts/captain.gd`, autoload `Captain`): 100 of each. What he can have of them *now* falls with neglect while his true
+    most stays (the hatched end of the bars): no food, health to 95% after a day, 88% after two, 55% after five; no drink, stamina to 92%
+    after a day, 75% after two; no sleep, stamina to 95% after a day, 80% after two; never below 20%. It counts ashore; aboard he lives on the
+    ship's stores and it counts only when they are gone; docked, nothing runs. Running costs stamina (some 40 s of it). Health mends slowly, not
+    while he is wounded or ill. *Ills:* wounds (boarding, shipwreck) bleed till dressed; fever and flux come of neglect; scurvy of 60 days at sea
+    with nothing fresh. All pass by themselves in days; he can't die of any of it yet.
+    *Lisbon:* the market trader, two stalls and the bakers sell food and drink; the tavern and the inn a meal and a bed (sleep till morning; also in
+    his own bed); two townhouses are now an apothecary's (Botica, by the market) and a chartmaker's (by the Casa da Índia), their keepers dressed
+    for it. So much of each thing is put out a day. *Maps* mark their ports on the chart as rings (`Game.charted`; a filled dot is a port he has
+    been in): nine, of what Lisbon could know in March 1502, as far as Malabar, Vera Cruz, Newfoundland and Hispaniola. No other town has shops yet.
+    Tests: `inventory_test`.
   - **1.88 — Uncharted ports.** The World Map and the minimap mark only the ports the captain has been in (`Game.visited`, saved with the
     game): Lisbon, or a test scenario's own port, at the start, and each new one from the first time he docks (or is landed) there. The
     coasts are all drawn; an errand still marks the place it leads to. The foot of the World Map counts the ports visited. Test: `visited_test`.
@@ -1030,7 +1046,7 @@ tools/            content generators (Blender model script, terrain builder)
     lone corsair barca puts out for him and the game waits for an answer: fight or run. She is short of hands (7), her hull is at 70% and she is
     slow, slower still if he runs, and then gives up 640 m astern. Sunk, taken, driven off, outrun or dodged into a harbour, the way is
     clear. *Lagos:* the goods are sold on the market, and the factor's letter is his. *Belongings* (**P**): letters and papers he carries
-    (`Quests.items`; what they are: `"items"` in `data/quests.json`), kept with the save. *The letter,* handed to the keeper, ends it: 600 ducats.
+    (since 1.89 in `Inventory`, `data/items.json`), kept with the save. *The letter,* handed to the keeper, ends it: 600 ducats.
     If his ship or hold is lost on the way he is told to buy the goods again anywhere and carry on; nothing in it can be failed for good.
     *For later stories:* steps can hold several goals at once (`"do": "all"`), have a conversation (`"scene"`), give and take papers (`"give"`,
     `"item"`), point somewhere in the town (`"place"`) and be met another way (`"skip"`): the list is at the top of `quests.gd`. Test scenarios

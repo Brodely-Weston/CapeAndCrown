@@ -1,8 +1,7 @@
 class_name QuestView
 extends VBoxContainer
 ## Stage 1.86: errands as papers one below another, for whatever screen shows them: what is pinned to a port's board, the rumours
-## its keeper has told, or what we have in hand (parts: any of "business", "board", "rumors", "journal"); and what the captain has
-## about him ("things", Stage 1.87).
+## its keeper has told, or what we have in hand (parts: any of "business", "board", "rumors", "journal").
 
 signal say(text: String)           # an answer worth showing where the screen has room for it
 
@@ -33,7 +32,6 @@ func refresh() -> void:
 			"board": _board()
 			"rumors": _rumors()
 			"journal": _journal()
-			"things": _things()
 
 
 func _head(text: String, col := GOLD) -> void:
@@ -105,15 +103,6 @@ func _journal() -> void:
 			if i == int(q.at):
 				for g: Dictionary in t.get("goals", []): body += "\n        " + Quests.goal_line(g)
 		_paper(q, body, buttons)
-
-
-## Stage 1.87: his purse, and the papers he carries.
-func _things() -> void:
-	_note("Purse:  %d ducats" % Game.gold, NAVY)
-	if Quests.items.is_empty(): _note("No letters or papers about you.")
-	for id: String in Quests.items:
-		var d: Dictionary = Quests.D.items.get(id, {"name": id, "text": ""})
-		_paper({"title": "%s  %s" % [d.get("icon", ""), d.name], "pay": 0, "type": "item", "info": d.get("kind", "A paper")}, d.text, [])
 
 
 var _sure := -1
