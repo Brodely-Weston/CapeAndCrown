@@ -526,6 +526,7 @@ func _enter_port(p: Dictionary) -> void:
 		if before > ship.crew_count:
 			hud.message("%d unpaid hand%s left the ship at %s." % [before - ship.crew_count, "" if before - ship.crew_count == 1 else "s", p.name])
 	Game.port_id = p.id
+	if Game.visit(p.id): hud.message("%s is marked on your chart." % p.name)
 	Quests.note("dock", {"port": p.id})
 	port_screen.open(p, ship.type_id)
 	var due := Quests.business(p.id)

@@ -410,6 +410,7 @@ func _draw_minimap() -> void:
 	var to_px := func(x: float, z: float) -> Vector2:
 		return s / 2 + Vector2(x - ship.position.x, z - ship.position.z) * (s.x / MINIMAP_SPAN)
 	for p in World.ports:
+		if not Game.visited.has(p.id): continue          # (Stage 1.88: not on his chart until he has been there)
 		var q: Vector2 = to_px.call(p.dock[0], p.dock[1])
 		if Rect2(Vector2.ZERO, s).has_point(q):
 			_minimap.draw_circle(q, 5, Color(1, 0.88, 0.45))

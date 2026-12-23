@@ -112,6 +112,8 @@ func spring() -> bool:
 
 func _ask(at: Vector2) -> void:
 	_asking = true
+	for p: CanvasLayer in [main.world_map, main.journal, main.wardrobe, main.fleet_panel, main.fittings_panel]:
+		if p.visible: p.close()                            # (nothing between him and her)
 	var guns: bool = not Combat.batteries(ship.type_id).is_empty()
 	var d := at - _here()
 	_text.text = "A barca has slipped her anchorage to the %s and is steering straight for you, no colours flying and too many men at her rail. The King's patrols are behind you. The lads are all looking at you.\n\nWhat are your orders, Captain?" % Quests._bearing(_here(), at)

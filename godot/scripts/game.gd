@@ -15,6 +15,7 @@ var fittings: Dictionary = {}  # the flagship's components: slot kind -> [compon
 var components: Dictionary = {}  # components owned and not fitted, in the fleet's stores: component id -> how many
 var clothes: Dictionary = {}   # what the captain has on: slot -> garment (Clothing, Stage 1.83)
 var wardrobe: Array = []       # the clothes in his sea chest
+var visited: Dictionary = {}   # Stage 1.88: the ports he has been in (id -> true): only these are marked on his charts
 var gold := 150000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
 var cargo: Dictionary = {}     # the player's hold: good id -> units (food and water may be part-eaten)
 var arrears := 0.0             # wages owed and unpaid
@@ -51,6 +52,13 @@ func total_minutes() -> float:
 	return day * 1440.0 + minutes
 
 
+## The captain is in this port: it goes on his charts. True if he had never been there before.
+func visit(id: String) -> bool:
+	if id == "" or visited.has(id): return false
+	visited[id] = true
+	return true
+
+
 ## A fresh game: the player's own state back to the start (the sea's traffic carries on as it is).
 func new_game() -> void:
 	ship_type = "barca"                       # Stage 1.28: an old barca bought with years of savings...
@@ -63,6 +71,7 @@ func new_game() -> void:
 	Clothing.new_game()
 	wreck = {}
 	port_id = "lisbon"
+	visited = {"lisbon": true}
 	arrival = "start"
 	minutes = 8.0 * 60.0
 	day = 0
@@ -188,6 +197,7 @@ func start_scenario(id: String) -> void:
 			if World.ships.has(s) and int(World.ships[s].crew_max) <= 80 and float(World.ships[s].tons) > float(World.ships.get(t, {"tons": 0}).tons):
 				t = s
 	port_id = String(sc[2])
+	visited = {port_id: true}
 	ship_type = t
 	crew_mix = {"experienced": int(World.ships[t].crew_max)}
 	Economy.new_game()                        # the purse (150,000) and provisions for this crew

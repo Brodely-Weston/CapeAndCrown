@@ -1017,6 +1017,9 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.88 — Uncharted ports.** The World Map and the minimap mark only the ports the captain has been in (`Game.visited`, saved with the
+    game): Lisbon, or a test scenario's own port, at the start, and each new one from the first time he docks (or is landed) there. The
+    coasts are all drawn; an errand still marks the place it leads to. The foot of the World Map counts the ports visited. Test: `visited_test`.
   - **1.87 — The first errand.** The introduction of *The Captain's Story* (`"first_errand"` in `data/quests.json`), which a new game begins
     after the prologue. *At home:* the captain wakes in a house of his own, one of Lisbon's one-room houses a minute's walk above the tavern
     (`TownPlan._captains_house`; role `Captain`): bed, hearth, desk, charts, and his clothes can be changed there. Nobody else lives in it.

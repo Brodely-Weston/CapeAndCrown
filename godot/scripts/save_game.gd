@@ -49,7 +49,7 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"version": VERSION, "saved_at": Time.get_unix_time_from_system(), "label": label, "play_time": Game.play_time,
 		"scene": scene_state.get("scene", "sea"), "state": scene_state,
 		"game": {"ship_type": Game.ship_type, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
-			"wreck": wreck, "port_id": Game.port_id, "minutes": Game.minutes, "day": Game.day,
+			"wreck": wreck, "port_id": Game.port_id, "visited": Game.visited.keys(), "minutes": Game.minutes, "day": Game.day,
 			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears,
 			"fittings": ShipFittings.of(-1), "components": Game.components, "clothes": Clothing.save_state()},
 		"economy": Economy.save_state(),
@@ -74,6 +74,8 @@ static func load_slot(slot: int) -> bool:
 	Game.crew_mix = _ints(g.get("crew_mix", {}))
 	Game.crew_taken = g.get("crew_taken", {})
 	Game.port_id = String(g.get("port_id", "lisbon"))
+	Game.visited = {}
+	for id in g.get("visited", ["lisbon", Game.port_id]): Game.visit(String(id))
 	Game.minutes = float(g.get("minutes", 480.0))
 	Game.day = int(g.get("day", 0))
 	Game.gold = int(g.get("gold", Economy.START_GOLD))

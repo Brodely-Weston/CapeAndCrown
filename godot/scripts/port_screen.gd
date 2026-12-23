@@ -250,6 +250,7 @@ func _button(parent: Node, text: String, cb: Callable, disabled := false, tip :=
 
 func open(port: Dictionary, current_type: String) -> void:
 	_port = port
+	Game.visit(port.id)                      # (however he came here: Stage 1.88)
 	_title.text = port.name
 	var kind: String = port.get("kind", "port")
 	_nation.text = "%s  ·  %s" % [String(port.nation).to_upper(), {"capital": "capital city", "port": "port town", "village": "fishing village"}.get(kind, kind).to_upper()]

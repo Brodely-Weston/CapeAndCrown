@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Stage 1.65: the World Map (M at sea). The whole chart (assets/textures/world_map.png, the minimap's chart): drag
 ## with the mouse to move it, the wheel to zoom about the pointer -- from the whole world (zoomed all the way out) to
 ## the minimap's own scale (zoomed all the way in). East and west wrap round, as the world does. Ports are marked
-## (named as the scale allows), with our ship and her wreck, if she has one. C centres on the ship; M or Esc closes.
+## once he has been in them (Stage 1.88: Game.visited; named as the scale allows), with our ship and her wreck, if she has one. C centres on the ship; M or Esc closes.
 ## The game runs on while it is open (the helm stays amidships, as with the fleet screen).
 
 signal closed
@@ -238,6 +238,7 @@ func _draw_map() -> void:
 	var name_all := _scale < 90.0
 	for off: float in _copies():
 		for p in World.ports:
+			if not Game.visited.has(p.id): continue
 			var q := to_screen(Vector2(float(p.dock[0]) + off, float(p.dock[1])))
 			if not area.grow(40.0).has_point(q):
 				continue
@@ -294,5 +295,5 @@ func _draw_map() -> void:
 	var deg := _scale * 100.0 / World.DEG
 	var at_min := _scale <= min_scale() * 1.001
 	var at_max := _scale >= max_scale() * 0.999
-	_foot.text = "%s100 px ≈ %s°%s   ·   Drag to move · Wheel to zoom · C: centre on your ship · M or Esc: close" % [
-		where, str(snappedf(deg, 0.1)) if deg < 10.0 else str(int(round(deg))), "  (closest: the minimap's scale)" if at_min else ("  (the whole world)" if at_max else "")]
+	_foot.text = "%s100 px ≈ %s°%s   ·   Drag to move · Wheel to zoom · C: centre on your ship · M or Esc: close   ·   Ports visited: %d" % [
+		where, str(snappedf(deg, 0.1)) if deg < 10.0 else str(int(round(deg))), "  (closest: the minimap's scale)" if at_min else ("  (the whole world)" if at_max else ""), Game.visited.size()]
