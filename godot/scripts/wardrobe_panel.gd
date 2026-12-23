@@ -121,6 +121,7 @@ func _process(delta: float) -> void:
 
 func _changed() -> void:
 	changed.emit()
+	Quests.note("clothes")
 	refresh()
 
 

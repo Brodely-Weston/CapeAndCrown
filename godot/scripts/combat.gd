@@ -239,6 +239,7 @@ func _land(sh: Dictionary) -> void:
 			return
 		var fwd := Vector2(-sin(s.heading), -cos(s.heading))
 		var p := (s.pos as Vector2) + fwd * float(sh.local) * float(s.L)
+		if sh.by_player: s.our_shot = Time.get_ticks_msec()          # (whose doing it was, should she sink: Quests)
 		Merchants.damage_ship(s, dmg, "gunfire")
 		landed.emit(Vector3(p.x, 1.2, p.y), true, false, dmg)
 	elif is_instance_valid(tref):

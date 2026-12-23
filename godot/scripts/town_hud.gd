@@ -14,6 +14,9 @@ var _dialog: PanelContainer
 var _d_name: Label
 var _d_text: Label
 var _help: Label
+var _d_opts: VBoxContainer
+var _d_foot: Label
+var _opts: Array = []            # what the captain may answer: [[text, what it does]] (Stage 1.86)
 var minimap: Control
 
 
@@ -59,7 +62,10 @@ func _ready() -> void:
 	_d_text = _label(dv, 18, INK)
 	_d_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_d_text.custom_minimum_size = Vector2(700, 0)
-	_label(dv, 13, Color(INK, 0.55)).text = "F / Esc — close"
+	_d_opts = VBoxContainer.new()
+	_d_opts.add_theme_constant_override("separation", 4)
+	dv.add_child(_d_opts)
+	_d_foot = _label(dv, 13, Color(INK, 0.55))
 	_dialog.visible = false
 	# minimap
 	var mp := _panel(Vector2.ZERO)
@@ -72,6 +78,12 @@ func _ready() -> void:
 	minimap = preload("res://scripts/town_minimap.gd").new()
 	minimap.custom_minimum_size = Vector2(270, 175)
 	mp.add_child(minimap)
+	var qt := preload("res://scripts/quest_tracker.gd").new()
+	add_child(qt)
+	qt.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	qt.offset_left = -318
+	qt.offset_right = -20
+	qt.offset_top = 224
 	# help
 	_help = Label.new()
 	_help.add_theme_font_size_override("font_size", 15)
@@ -80,7 +92,7 @@ func _ready() -> void:
 	_help.add_theme_constant_override("outline_size", 5)
 	_help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_help.position = Vector2(18, -64)
-	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  O clothes  ·  drag mouse to look  ·  wheel zoom  ·  C reset camera  ·  H hide help"
+	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  J journal  ·  O clothes  ·  drag mouse to look  ·  wheel zoom  ·  C reset camera  ·  H hide help"
 	add_child(_help)
 
 
@@ -124,10 +136,26 @@ func set_prompt(text: String) -> void:
 	_prompt.text = text
 
 
-func show_dialog(who: String, text: String) -> void:
+## options: [[text, Callable]], picked with the mouse or 1, 2, 3...
+func show_dialog(who: String, text: String, options: Array = []) -> void:
 	_d_name.text = who
 	_d_text.text = text
+	_opts = options
+	for c in _d_opts.get_children():
+		_d_opts.remove_child(c)
+		c.queue_free()
+	for i in options.size():
+		var b := UIKit.button(_d_opts, "%d   %s" % [i + 1, options[i][0]], choose.bind(i), 34.0)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 16)
+	_d_foot.text = "F / Esc — close" if options.is_empty() else "1-%d or click to answer   ·   F / Esc — close" % options.size()
+	_dialog.reset_size()
 	_dialog.visible = true
+
+
+func choose(i: int) -> void:
+	if _dialog.visible and i >= 0 and i < _opts.size(): (_opts[i][1] as Callable).call()
 
 
 func hide_dialog() -> void:

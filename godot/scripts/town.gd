@@ -17,7 +17,7 @@ const BUILDINGS := {
 	"Market": {"sign": "Market", "name": "Market Square", "map": "Market", "keeper": "Market Trader",
 		"line": "Salt! Salted fish! Pepper and fine cloth! Buying and selling cargo opens here in the next stage, Captain."},
 	"Tavern": {"sign": "Tavern", "name": "Tavern — The Anchor & Lantern", "map": "Tavern", "keeper": "Tavern Keeper",
-		"line": "Sailors drink here between voyages. Soon you'll hire crew, meet officers and hear rumours at this counter."},
+		"line": "Sailors drink here between voyages. If there's work to be had, it's on the board there. And if there's talk, it's here at the counter."},
 	"Inn": {"sign": "Inn", "name": "Inn", "map": "Inn", "keeper": "Innkeeper",
 		"line": "A bed for the night, Captain? Resting and saving your voyage will be handled here."},
 	"Church": {"sign": "Sé de Lisboa", "name": "Lisbon Cathedral (Sé)", "map": "Sé", "keeper": "Priest",
@@ -57,6 +57,9 @@ var _debug := {}
 var _frame := 0
 var _leaving := false
 var pause: CanvasLayer
+var journal: CanvasLayer       # Stage 1.86: errands in hand (J), and the tavern's request board (scripts/quest_panel.gd)
+var _board_at := Vector3.INF
+var _at_board := false
 var wardrobe: CanvasLayer      # Stage 1.83: the captain's clothes, O; he can change them in the Outfitter's
 
 
@@ -145,6 +148,13 @@ func _begin() -> void:
 	wardrobe.place = func() -> String: return "outfitter" if not _room.is_empty() and _room.b.role == "Outfitter" else ""
 	add_child(wardrobe)
 	wardrobe.changed.connect(player.redress)
+	journal = preload("res://scripts/quest_panel.gd").new()
+	journal.where = func() -> String: return Game.port_id
+	add_child(journal)
+	Quests.told.connect(_told)
+	for b in town.plan.buildings:
+		if b.role == "Tavern" and b.fit.has("board"): _board_at = b.at * (b.fit.board.pos as Vector3)
+	Quests.note("ashore", {"port": Game.port_id})
 	pause = preload("res://scripts/ui/pause_menu.gd").new()
 	pause.host = self
 	add_child(pause)
@@ -163,7 +173,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "help": [KEY_H], "camera_reset": [KEY_C], "cancel": [KEY_ESCAPE]
+		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "help": [KEY_H], "camera_reset": [KEY_C], "cancel": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -260,6 +270,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			folk.hush()
 		wardrobe.toggle()
 		return
+	if event.is_action_pressed("journal") and not _leaving and not wardrobe.visible:
+		if hud.dialog_open():
+			hud.hide_dialog()
+			folk.hush()
+		journal.toggle()
+		return
+	if journal.visible:
+		if event.is_action_pressed("cancel") or event.is_action_pressed("interact"): journal.close()
+		return
+	if hud.dialog_open() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
+		hud.choose(event.physical_keycode - KEY_1)
+		return
 	if wardrobe.visible:
 		if event.is_action_pressed("cancel"): wardrobe.close()
 		return
@@ -284,6 +306,11 @@ func save_label() -> String:
 	return "Ashore in %s" % World.port_by_id(Game.port_id).get("name", "Lisbon")
 
 
+## News of an errand, ashore: on the banner, a line or two of it.
+func _told(text: String) -> void:
+	hud.banner("\n".join(text.split("\n").slice(0, 3)))
+
+
 func notify(text: String) -> void:
 	hud.banner(text)
 
@@ -299,12 +326,70 @@ func _interact() -> void:
 	elif not _near.is_empty():
 		var said: String = BUILDINGS[_near.key].line if _near_is_keeper else folk.line(_near, Game.minutes)
 		folk.talk(_near, said)
-		hud.show_dialog("%s — %s" % [_near.name, _near.title], said)
+		hud.show_dialog("%s — %s" % [_near.name, _near.title], said, _tavern_talk(_near) if _near_is_keeper and _near.key == "Tavern" else [])
+		Quests.note("talk", {"who": _near.key if _near_is_keeper else String(_near.title)})
+	elif _at_board:
+		journal.open_board()
 	elif _at_exit and not _leaving:
 		_leaving = true
 		Game.port_id = "lisbon"
 		Game.arrival = "from_town"
 		Game.travel("res://scenes/main.tscn", "Returning to your ship…")
+
+
+## Stage 1.86: what may be asked of the tavern keeper.
+func _tavern_talk(p: Dictionary) -> Array:
+	var out: Array = []
+	for q: Dictionary in Quests.business(Game.port_id):
+		if Quests.why_not_hand(q, Game.port_id) == "": out.append(["About “%s”: %s." % [q.title, "here are the goods" if Quests.step(q).has("goods") else "it is done"], _settle.bind(p, q)])
+	out.append(["Have you heard any rumours?", _rumour.bind(p)])
+	var open := Quests.open_rumors(Game.port_id)
+	if not open.is_empty(): out.append(["That matter you told me of…  (%s)" % open[0].title, _offer.bind(p, open[0])])
+	out.append(["What's on the board?", _to_the_board])
+	out.append(["Good day to you.", _good_day])
+	return out
+
+
+func _say(p: Dictionary, text: String, options: Array) -> void:
+	folk.talk(p, text)
+	hud.show_dialog("%s — %s" % [p.name, p.title], text, options)
+
+
+func _settle(p: Dictionary, q: Dictionary) -> void:
+	Quests.hand(q, Game.port_id)
+	_say(p, String(q.done) if String(q.done) != "" else "Well done, Captain.", _tavern_talk(p))
+
+
+func _rumour(p: Dictionary) -> void:
+	var a := Quests.ask(Game.port_id)
+	if (a.quest as Dictionary).is_empty(): _say(p, a.text, _tavern_talk(p))
+	else: _offer(p, a.quest)
+
+
+func _offer(p: Dictionary, q: Dictionary) -> void:
+	_say(p, "%s\n\n(%d ducats, within %d days)" % [q.text, int(q.pay), int(q.days)],
+		[["I'll look into it.", _take_up.bind(p, q)], ["Not for me.", _turn_down.bind(p, q)], ["Let me think about it.", func(): _say(p, "It will keep a few days.", _tavern_talk(p))]])
+
+
+func _take_up(p: Dictionary, q: Dictionary) -> void:
+	var why := Quests.accept(q)
+	_say(p, "Good. It's in your journal, Captain. Mind how you go." if why == "" else why + " Come back when you're ready: it will keep a few days.", _tavern_talk(p))
+
+
+func _turn_down(p: Dictionary, q: Dictionary) -> void:
+	Quests.decline(q)
+	_say(p, "As you like. Somebody will.", _tavern_talk(p))
+
+
+func _to_the_board() -> void:
+	hud.hide_dialog()
+	folk.hush()
+	journal.open_board()
+
+
+func _good_day() -> void:
+	hud.hide_dialog()
+	folk.hush()
 
 
 ## What a building is called as one goes in.
@@ -321,7 +406,7 @@ func _process(delta: float) -> void:
 	if not ready_to_play: return
 	_t += delta
 	player.camera_yaw = cam_rig.yaw
-	player.input_enabled = not hud.dialog_open() and not _leaving and not wardrobe.visible
+	player.input_enabled = not hud.dialog_open() and not _leaving and not wardrobe.visible and not journal.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_at(p)
@@ -329,7 +414,9 @@ func _process(delta: float) -> void:
 	var inside: String = _room.b.key if not _room.is_empty() else ""
 	if inside != _inside:
 		_inside = inside
-		if inside != "": hud.banner(place_name(_room.b))
+		if inside != "":
+			hud.banner(place_name(_room.b))
+			Quests.note("enter", {"place": _room.b.role})
 	_level = _room.level if inside != "" else 0
 	town.tend(p)
 	town.doors(delta, p, _indoors_light)
@@ -356,10 +443,14 @@ func _process(delta: float) -> void:
 				break
 	var el: Vector3 = exit_zone.global_transform.affine_inverse() * p
 	_at_exit = absf(el.x) <= 1.0 and absf(el.z) <= 1.0
+	_at_board = p.distance_to(_board_at) < 1.5 and not _near_is_keeper
+	if _at_board and not _near.is_empty() and p.distance_to(_near.node.global_position) > 1.2: _near = {}      # (the board before somebody who only stands by)
 	if not _near.is_empty():
 		hud.set_prompt("F  —  Talk to %s (%s)" % [_near.name, _near.title])
 	elif _at_exit:
 		hud.set_prompt("F  —  Board your ship")
+	elif _at_board:
+		hud.set_prompt("F  —  Read the request board")
 	elif inside != "" and _room.b.role == "Outfitter":
 		hud.set_prompt("O  —  Change your clothes")
 	else:

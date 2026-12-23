@@ -35,6 +35,7 @@ Merchants="*res://scripts/merchants.gd"
 Combat="*res://scripts/combat.gd"
 Music="*res://scripts/music.gd"
 Fleet="*res://scripts/fleet.gd"
+Quests="*res://scripts/quests.gd"
 
 [display]
 

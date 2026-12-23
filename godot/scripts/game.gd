@@ -71,6 +71,7 @@ func new_game() -> void:
 	scenario = ""
 	Economy.new_game()
 	Fleet.new_game()
+	Quests.new_game()
 
 
 ## Test scenarios (Stage 1.35): a new game begun docked in another capital, with a ship of the local yard and her full

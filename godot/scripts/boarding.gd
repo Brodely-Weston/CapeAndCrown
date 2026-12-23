@@ -682,6 +682,8 @@ func _capture(tally: String) -> void:
 		s.mix = r[1]
 	Fleet.add_ship(s, cargo)
 	Merchants.forget_visual(int(s.uid))
+	Quests.note("take", {"kind": s.type})
+	if role == "pirate": Quests.note("beat", {"kind": s.type})
 	var goods := 0.0
 	for g in cargo: goods += float(cargo[g])
 	var line := "The %s is yours! %s" % [String(st.name).to_lower(), tally.strip_edges()]
@@ -700,6 +702,7 @@ func _plunder(tally: String) -> void:
 		if Economy.is_supply(g): continue
 		taken += float(Game.cargo[g])
 		Game.cargo.erase(g)
+	Quests.cargo_lost.call_deferred()
 	var gold := Game.gold / 2
 	Game.gold -= gold
 	Economy.player_money_changed.emit()

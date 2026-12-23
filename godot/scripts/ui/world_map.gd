@@ -249,6 +249,18 @@ func _draw_map() -> void:
 				var fs := 14 if cap else 12
 				_map.draw_string_outline(font, q + Vector2(7, 5), String(p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0.05, 0.08, 0.14))
 				_map.draw_string(font, q + Vector2(7, 5), String(p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	# where our errands lead (Stage 1.86)
+	var at := {}                                 # (several in one place: their names one above another)
+	for e: Dictionary in Quests.places():
+		at[e.pos] = int(at.get(e.pos, 0)) + 1
+		var up := Vector2(12, -10 - 15 * (int(at[e.pos]) - 1))
+		for off: float in _copies():
+			var eq := to_screen((e.pos as Vector2) + Vector2(off, 0.0))
+			if not area.has_point(eq): continue
+			_map.draw_arc(eq, 10.0, 0.0, TAU, 24, Color(0.1, 0.08, 0.05), 4.5)
+			_map.draw_arc(eq, 10.0, 0.0, TAU, 24, Color(1.0, 0.8, 0.25), 2.5)
+			_map.draw_string_outline(font, eq + up, String(e.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.05, 0.08, 0.14))
+			_map.draw_string(font, eq + up, String(e.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.88, 0.5))
 	# the wreck, if she lies somewhere
 	if not Game.wreck.is_empty():
 		var wp: Vector2 = Game.wreck.pos

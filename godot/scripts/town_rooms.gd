@@ -244,6 +244,7 @@ func _house(b: Dictionary) -> void:
 		"Tavern":
 			_counter("counter_tavern"); wall_piece("casks"); wall_piece("hearth"); table_group("table_long"); table_group("table_long"); table_group("table"); _some(["barrels", "jars", "bench_wall", "barrel"], 3); wall_piece("hams"); wall_piece("lantern")
 			spots(3, "serve")
+			_request_board()
 		"Inn":
 			_counter("counter_tavern"); wall_piece("hearth"); table_group("table_long"); table_group("table"); _some(["barrel", "bench_wall", "cupboard", "jars"], 3); wall_piece("saint")
 		"Outfitter":
@@ -314,6 +315,36 @@ func _work_at(name: String) -> void:
 
 
 ## The counter (or desk) with its keeper behind it, his back to a side wall or the back.
+## Stage 1.86: the tavern's request board, on a wall with room to stand before it (town.gd: where the captain reads it). Hung last
+## and by a draw of its own, so that it moves none of the tables.
+func _request_board() -> void:
+	var p: Dictionary = pieces.request_board
+	var own := RandomNumberGenerator.new()
+	own.seed = hash(m.type) + 86
+	for t in 900:
+		var w := own.randi() % 4
+		var lo := (_x0 if w in [0, 2] else _z0) + float(p.w) * 0.5
+		var hi := (_x1 if w in [0, 2] else _z1) - float(p.w) * 0.5
+		var along := own.randf_range(lo, hi)
+		var at := _on_wall("request_board", w, along)
+		var blocked := false
+		if t < 600:                                      # (over a window only if there is no wall left)
+			for q in _wins:
+				if q[0] == w and absf(q[1] - along) < float(p.w) * 0.5 + 0.55: blocked = true
+		for it in out.items:
+			var o: Dictionary = pieces[it[0]]
+			if o.kind == "hang" and absf(it[1].y - _y) < 0.5 and Vector2(it[1].x, it[1].z).distance_to(at[0]) < (float(p.w) + float(o.w)) * 0.5: blocked = true
+		if blocked: continue
+		var into := Vector2(sin(at[1]), cos(at[1]))
+		var deep := 0.55 if t < 300 else 0.4
+		var c: Vector2 = at[0] + into * deep
+		var half := Vector2(0.7, deep - 0.05) if w in [0, 2] else Vector2(deep - 0.05, 0.7)
+		if not _clear(Rect2(c - half, half * 2.0)): continue
+		_put("request_board", at[0].x, at[0].y, at[1])
+		out["board"] = {"pos": Vector3(c.x, _y, c.y), "yaw": at[1], "pose": "stand"}
+		return
+
+
 func _counter(name: String) -> void:
 	var p: Dictionary = pieces[name]
 	var gap := 1.1

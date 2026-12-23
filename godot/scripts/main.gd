@@ -33,6 +33,7 @@ var cine_focus = null           # Vector3 while the prologue's camera is away fr
 var prologue: CanvasLayer
 var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.gd)
 var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_panel.gd)
+var journal: CanvasLayer        # Stage 1.86: errands in hand, J (scripts/quest_panel.gd)
 var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/wardrobe_panel.gd)
 var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
@@ -121,6 +122,11 @@ func _ready() -> void:
 	wardrobe.place = func() -> String: return "port" if ship.docked or port_screen.visible else ""
 	add_child(wardrobe)
 	wardrobe.changed.connect(func(): if ship.crew: ship.crew.redress())
+	journal = preload("res://scripts/quest_panel.gd").new()
+	journal.where = func() -> String: return String(_current_port.get("id", "")) if ship.docked else ""
+	add_child(journal)
+	port_screen.open_journal.connect(func(): journal.open())
+	Quests.told.connect(hud.message)
 	port_screen.open_clothes.connect(func(): wardrobe.open())
 	port_screen.open_fleet.connect(func(): fleet_panel.open())
 	port_screen.open_fittings.connect(func(): fittings_panel.open())
@@ -282,7 +288,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -307,11 +313,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		fleet_panel.close()
 		fittings_panel.close()
 		wardrobe.close()
+		journal.close()
 		world_map.open()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and fittings_panel.visible:
 		fittings_panel.close()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("pause") and journal.visible:
+		journal.close()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and wardrobe.visible:
@@ -331,16 +342,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("fleet") and cine_focus == null:
 		fittings_panel.close()
 		wardrobe.close()
+		journal.close()
 		fleet_panel.toggle()
 	elif event.is_action_pressed("fittings") and cine_focus == null and not ship.wrecked and not boarding.active:
 		fleet_panel.close()
 		wardrobe.close()
+		journal.close()
 		fittings_panel.toggle()
 	elif event.is_action_pressed("clothes") and cine_focus == null and not ship.wrecked and not boarding.active:
 		fleet_panel.close()
 		fittings_panel.close()
+		journal.close()
 		wardrobe.toggle()
-	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible:
+	elif event.is_action_pressed("journal") and cine_focus == null and not ship.wrecked and not boarding.active:
+		fleet_panel.close()
+		fittings_panel.close()
+		wardrobe.close()
+		journal.toggle()
+	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible:
 		return
 	if boarding.active:
 		return                        # lashed alongside: the fight is in hand (see the boarding panel)
@@ -358,6 +377,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.message("Too few hands to make sail: %d aboard, at least %d needed." % [ship.crew_count, ship.crew_to_sail()])
 			return
 		ship.sail = mini(3, ship.sail + 1)
+		Quests.note("set_sail", {"sail": ship.sail})
 	elif event.is_action_pressed("sail_down"):
 		ship.sail = maxi(0, ship.sail - 1)
 	elif event.is_action_pressed("interact") and not _near_port.is_empty():
@@ -423,12 +443,14 @@ func _process(delta: float) -> void:
 		fittings_panel.close()
 	if wardrobe.visible and (boarding.active or ship.wrecked):
 		wardrobe.close()
+	if journal.visible and (boarding.active or ship.wrecked):
+		journal.close()
 	if world_map.visible and (boarding.active or ship.wrecked or port_screen.visible):
 		world_map.close()
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer"):
-		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
+		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
@@ -491,12 +513,16 @@ func _enter_port(p: Dictionary) -> void:
 		ship.set_crew_mix(Economy.settle_arrears(ship.crew_mix))
 		if before > ship.crew_count:
 			hud.message("%d unpaid hand%s left the ship at %s." % [before - ship.crew_count, "" if before - ship.crew_count == 1 else "s", p.name])
-	port_screen.open(p, ship.type_id)
 	Game.port_id = p.id
+	Quests.note("dock", {"port": p.id})
+	port_screen.open(p, ship.type_id)
+	var due := Quests.business(p.id)
+	if not due.is_empty(): hud.message("You have business in %s: %s.  (Tavern)" % [p.name, ", ".join(due.map(func(q: Dictionary) -> String: return q.title))])
 	SaveGame.write(0, save_state(), save_label())        # autosave on docking
 
 
 func _on_set_sail() -> void:
+	Quests.note("sail", {"port": String(_current_port.get("id", ""))})
 	ship.docked = false
 	ship.sail = 0
 	if ship.oar_speed > 0.0:
@@ -720,6 +746,7 @@ func _rescue() -> void:
 		Game.fittings = {}
 		ship.configure("rowboat")
 		Game.cargo = {}
+		Quests.cargo_lost.call_deferred()
 		Game.arrears = 0.0
 		_make_lantern()
 		_current_port = p
@@ -747,6 +774,7 @@ func lose_ship(text: String) -> void:
 		Game.fittings = {}
 		ship.configure("rowboat")
 		Game.cargo = {}
+		Quests.cargo_lost.call_deferred()
 		Game.arrears = 0.0
 		_make_lantern()
 		_current_port = p

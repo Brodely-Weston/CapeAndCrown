@@ -241,6 +241,13 @@ func carried(g: String) -> float:
 	return float(Game.cargo.get(g, 0.0))
 
 
+## Whole units of g in our hold that are ours to sell (not carried for somebody else: Quests).
+func sellable(g: String) -> int:
+	var kept := Quests.held(g)
+	if kept > 0.0: kept = maxf(0.0, kept - (Quests.aboard(g) - carried(g)))
+	return maxi(0, int(floor(carried(g) - kept + 0.001)))
+
+
 ## Player buys n units of g at a port. Returns the number actually bought.
 func player_buy(port_id: String, g: String, n: int) -> int:
 	n = mini(n, int(floor(hold_free() + 0.001)))
@@ -251,6 +258,7 @@ func player_buy(port_id: String, g: String, n: int) -> int:
 	Game.gold -= cost
 	Game.cargo[g] = carried(g) + n
 	player_money_changed.emit()
+	Quests.note("buy", {"port": port_id, "good": g, "n": n})
 	return n
 
 
@@ -258,12 +266,13 @@ func player_buy(port_id: String, g: String, n: int) -> int:
 func player_sell(port_id: String, g: String, n: int) -> int:
 	if not trades(port_id, g):
 		return 0
-	n = mini(n, int(floor(carried(g) + 0.001)))
+	n = mini(n, sellable(g))
 	if n <= 0:
 		return 0
 	Game.gold += give(port_id, g, n)
 	_set_cargo(g, carried(g) - n)
 	player_money_changed.emit()
+	Quests.note("sell", {"port": port_id, "good": g, "n": n})
 	return n
 
 

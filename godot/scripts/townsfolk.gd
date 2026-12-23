@@ -952,13 +952,15 @@ func _say(p: Dictionary, _d: float, loud: bool) -> void:
 	var a: AudioStreamPlayer3D
 	for v in _voices: if not v.playing: a = v
 	if a == null:
-		if _voices.size() >= AT_ONCE + 2: return
-		a = AudioStreamPlayer3D.new()
-		a.bus = "Ambience"
-		a.unit_size = 5.0
-		a.max_distance = 34.0
-		add_child(a)
-		_voices.append(a)
+		if _voices.size() < AT_ONCE + 2:
+			a = AudioStreamPlayer3D.new()
+			a.bus = "Ambience"
+			a.unit_size = 5.0
+			a.max_distance = 34.0
+			add_child(a)
+			_voices.append(a)
+		elif float(p.talk_t) > 0.0: a = _voices[0]        # (one who answers the captain is heard before any other)
+		else: return
 	aloud += 1
 	a.stream = s
 	a.pitch_scale = p.pitch

@@ -145,6 +145,9 @@ func _ready() -> void:
 	_compass.custom_minimum_size = Vector2(230, 120)
 	_compass.draw.connect(_draw_compass)
 	tr.add_child(_compass)
+	var qt := preload("res://scripts/quest_tracker.gd").new()
+	qt.custom_minimum_size = Vector2(MINIMAP_PX, 0)
+	tr.add_child(qt)
 	_build_map_texture()
 
 	# title + position (top left)
@@ -227,7 +230,7 @@ func _ready() -> void:
 	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var hl := Label.new()
-	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
 	hl.add_theme_font_size_override("font_size", 16)
 	hl.add_theme_color_override("font_color", INK)
 	_help.add_child(hl)
@@ -489,6 +492,11 @@ func _draw_minimap() -> void:
 				_minimap.draw_polyline(dia, Color(0.35, 0.6, 1.0), 1.2)
 			else:
 				_minimap.draw_colored_polygon(tri, col)
+	# where our errands lead
+	for e: Dictionary in Quests.places():
+		var eq: Vector2 = to_px.call(ship.position.x + World.wrap_dx(e.pos.x - ship.position.x), e.pos.y)
+		if Rect2(Vector2.ZERO, s).has_point(eq):
+			_minimap.draw_arc(eq, maxf(8.0, float(e.radius) * s.x / MINIMAP_SPAN), 0.0, TAU, 24, Color(1.0, 0.85, 0.3), 2.0)
 	# where our old ship foundered
 	if not Game.wreck.is_empty():
 		var wp: Vector2 = Game.wreck.pos

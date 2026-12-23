@@ -54,6 +54,7 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 			"fittings": ShipFittings.of(-1), "components": Game.components, "clothes": Clothing.save_state()},
 		"economy": Economy.save_state(),
 		"fleet": Fleet.save_state(),
+		"quests": Quests.save_state(),
 	}
 	var f := FileAccess.open(path(slot), FileAccess.WRITE)
 	if f == null:
@@ -91,6 +92,7 @@ static func load_slot(slot: int) -> bool:
 	ShipFittings.of(-1)              # (put in order: see ShipFittings.shape)
 	Economy.load_state(d.get("economy", {}))
 	Fleet.load_state(d.get("fleet", []))
+	Quests.load_state(d.get("quests", {}))
 	Game.play_time = float(d.get("play_time", 0.0))
 	Game.wreck = {}
 	var w: Dictionary = g.get("wreck", {})

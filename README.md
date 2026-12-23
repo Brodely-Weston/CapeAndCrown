@@ -12,7 +12,7 @@ Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit**
 
 A new game starts ashore in Lisbon, on the middle pier beside your humble barca. Walk to the end of the pier and press **F** to board and put to sea (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
 
-At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
 
@@ -1017,6 +1017,21 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.86 — Requests and rumours.** The framework for quests (`scripts/quests.gd`, autoload `Quests`; words, pay and odds in
+    `data/quests.json`). *The request board:* a notice board in Lisbon's tavern (F before it), and a Tavern page in every port's screen
+    (an inn, a wine shop or a meeting place where there are no taverns). Papers go up at random, at most 5 in a capital, 4 in a port and
+    2 in a village, and come down after 5 to 16 days. *Rumours:* the keeper, asked, makes one up on the spot: three of any kind, then no more
+    until three days after the first (`rumor.limit`, `rumor.days`); each port's keeper has his own. *Kinds:* deliveries, letters, goods
+    wanted, corsairs, something seen at sea, news to fetch. Each is paid by distance and worth and must be done in time; at most ten in hand.
+    *The journal* (**J**) lists them, the edge of the screen shows the nearest three, and the chart and minimap where they lead. Goods carried
+    for others can't be sold, and are lost with the hold.
+    *For the introduction and the story:* a quest is a list of steps, and the game reports what happens with `Quests.note(what, data)`
+    (docking, going ashore, entering a building, talking, buying, selling, hiring, setting sail, sinking a corsair...: the list is at the top of
+    `quests.gd`). A scripted quest is an entry under `"story"` in `data/quests.json`, begun with `Quests.start_story(id)`:
+    `"first": {"title": "Find your feet", "steps": [{"do": "enter", "match": {"place": "Tavern"}, "text": "Go into the tavern"},
+    {"do": "buy", "match": {"good": "water"}, "n": 3, "text": "Buy three casks of water"}], "pay": 50, "next": "second"}`. It has no time
+    limit and can't be given up. None is written yet. Tests: `quest_test`.
+    *To come back to:* the character models. Realistic proportions with anime features still look a little uncanny; they do for now.
   - **1.85 — Faces with features.** Eyes, brows, noses, lips and ears are part of the head now, not drawn on it (`tools/people/faces.py`):
     eyeballs behind lids that have an edge, a fold and lashes; brows of overlapping strands; noses with wings and nostrils; lips that part
     over a mouth with teeth. Blinking, speech and moods are blend shapes of the head (`People.BUILDS`), as are the differences between one

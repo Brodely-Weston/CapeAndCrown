@@ -5,6 +5,7 @@ extends CanvasLayer
 ##   Market      — buy and sell trade goods from the port's own stock (prices follow the stock; Economy autoload)
 ##   Provisions  — food and water for the voyage (eaten at sea; a unit of either keeps one hand for 100 days)
 ##   Crew        — who is aboard, their wages, and who can be signed on here today (data/crew_types.json)
+##   Tavern      — business here, the request board, rumours (Stage 1.86, Quests autoload)
 ##   Ships       — a temporary handling test to try each hull type (shipyard trading comes later)
 
 signal set_sail
@@ -13,6 +14,7 @@ signal go_ashore
 signal open_fleet
 signal open_fittings
 signal open_clothes
+signal open_journal
 
 const INK := Color(0.17, 0.12, 0.07)
 const NAVY := Color(0.09, 0.2, 0.32)
@@ -37,6 +39,8 @@ var _ship_buttons: Array = []    # the Ships tab's buttons, by class and size
 var _ship_rows: VBoxContainer     # (Stage 1.35) rebuilt for each port's shipyard
 var _yard_head: Label
 var _ship_info: Label
+var _quests: QuestView
+var _quest_note: Label
 
 
 func _ready() -> void:
@@ -128,6 +132,17 @@ func _ready() -> void:
 	_ship_rows.add_theme_constant_override("separation", 6)
 	s.add_child(_ship_rows)
 	_ship_info = _label(s, 14, INK)
+	# --- the tavern
+	var tv := _page("Tavern", true)
+	var th := HBoxContainer.new()
+	tv.add_child(th)
+	_quest_note = _label(th, 14, RED)
+	_quest_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(th, "Your journal  (J)", func(): open_journal.emit())
+	_quests = QuestView.new()
+	_quests.parts = ["business", "rumors", "board"]
+	_quests.say.connect(func(t: String): _quest_note.text = t)
+	tv.add_child(_quests)
 	var btn := Button.new()
 	btn.text = "⚓  Set Sail"
 	btn.custom_minimum_size = Vector2(0, 46)
@@ -236,6 +251,8 @@ func open(port: Dictionary, current_type: String) -> void:
 		b.button_pressed = b.get_meta("id") == current_type
 	_ship_info.text = World.ship_summary(current_type) if World.ships.has(current_type) else ""
 	visible = true
+	_quests._said = ""
+	_tabs.set_tab_title(5, {"tavern": "Tavern", "caravanserai": "Inn", "wineshop": "Wine shop", "meeting": "Meeting place"}[Quests._house(port.id)] + ("  •" if not Quests.business(port.id).is_empty() else ""))
 	_refresh()
 
 
@@ -254,6 +271,10 @@ func _refresh() -> void:
 		2: _refresh_provisions()
 		3: _refresh_crew()
 		4: _refresh_ships()
+		5:
+			_quest_note.text = ""
+			_quests.port = _port.id
+			_quests.refresh()
 
 
 static func _thousands(n: int) -> String:
@@ -309,8 +330,13 @@ func _market_row(pid: String, g: String, col: Color) -> void:
 	_label(_market, 14, INK).text = "%d" % int(st) if traded else "—"
 	_label(_market, 14, INK).text = ("%d" % Economy.buy_price(pid, g)) if traded and st >= 1.0 else "—"
 	_label(_market, 14, INK).text = ("%d" % Economy.sell_price(pid, g)) if traded else "—"
-	var have := int(floor(Economy.carried(g) + 0.001))
-	_label(_market, 14, INK).text = str(have) if have > 0 else ""
+	var have := Economy.sellable(g)
+	var kept := int(floor(Economy.carried(g) + 0.001)) - have
+	var hl := _label(_market, 14, INK)
+	hl.text = (str(have) if have > 0 else "") + (" (+%d)" % kept if kept > 0 else "")
+	if kept > 0:
+		hl.tooltip_text = "%d carried for somebody else: not yours to sell." % kept
+		hl.mouse_filter = Control.MOUSE_FILTER_PASS
 	var free := int(floor(Economy.hold_free() + 0.001))
 	var can := mini(free, Economy.affordable(pid, g, Game.gold, free)) if traded else 0
 	var bb := HBoxContainer.new()
@@ -459,6 +485,7 @@ func _sign_on(t: String, k: int, price: int) -> void:
 	m[t] = int(m.get(t, 0)) + k
 	ship.set_crew_mix(m)
 	Economy.player_money_changed.emit()
+	Quests.note("hire", {"port": _port.id, "type": t, "n": k})
 
 
 func _dismiss(t: String, k: int) -> void:

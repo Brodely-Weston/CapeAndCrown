@@ -1,0 +1,311 @@
+{
+ "_doc": "Stage 1.86: quests (scripts/quests.gd). board/rumor: how requests appear. types: the random kinds; board/rumor = how often each turns up there (0 never), pay = [fixed, per km there, share of the goods' worth], titles/texts/done picked at random. {giver} {port} {to} {goods} {n} {source} {lair} {dir} {days} are filled in. story: scripted quests by id, for the introduction and the story (see README, Stage 1.86).",
+ "board": {
+  "places": {
+   "capital": 5,
+   "port": 4,
+   "village": 2
+  },
+  "first": 0.5,
+  "every_hours": 6,
+  "chance": 0.12,
+  "stays": [
+   5,
+   16
+  ]
+ },
+ "rumor": {
+  "limit": 3,
+  "days": 3,
+  "stays": 10
+ },
+ "active_limit": 10,
+ "near": [
+  [
+   0.6,
+   3,
+   12
+  ],
+  [
+   0.3,
+   8,
+   26
+  ],
+  [
+   0.1,
+   20,
+   55
+  ]
+ ],
+ "houses": {
+  "tavern": {
+   "name": "the tavern",
+   "keeper": "tavern keeper",
+   "board": "The request board",
+   "regions": [
+    "iberia",
+    "italy",
+    "north",
+    "isles",
+    "baltic",
+    "russia"
+   ]
+  },
+  "caravanserai": {
+   "name": "the merchants' inn",
+   "keeper": "innkeeper",
+   "board": "Notices by the gate",
+   "regions": [
+    "levant",
+    "maghreb",
+    "arabia",
+    "swahili",
+    "gujarat",
+    "india"
+   ]
+  },
+  "wineshop": {
+   "name": "the wine shop",
+   "keeper": "wine seller",
+   "board": "The notice board",
+   "regions": [
+    "china",
+    "japan",
+    "korea",
+    "ryukyu",
+    "siam",
+    "java",
+    "spice"
+   ]
+  },
+  "meeting": {
+   "name": "the meeting place",
+   "keeper": "elder",
+   "board": "What is asked for here",
+   "regions": []
+  }
+ },
+ "givers": {
+  "tavern": [
+   "a wine merchant",
+   "the harbour master",
+   "a chandler",
+   "a widow of the parish",
+   "a notary",
+   "a Genoese factor",
+   "the master of the coopers' guild",
+   "a friar",
+   "a cloth merchant",
+   "a retired pilot"
+  ],
+  "caravanserai": [
+   "a merchant of the bazaar",
+   "the harbour master",
+   "a Gujarati broker",
+   "a dyer",
+   "a judge's clerk",
+   "a spice dealer",
+   "an old pilot",
+   "a horse dealer"
+  ],
+  "wineshop": [
+   "a rice merchant",
+   "the harbour master",
+   "a silk broker",
+   "a temple steward",
+   "a physician",
+   "an old pilot",
+   "a potter",
+   "a junk owner"
+  ],
+  "meeting": [
+   "a trader",
+   "a canoe builder",
+   "one of the elders",
+   "a fisherman",
+   "a healer",
+   "the chief's brother",
+   "a weaver"
+  ]
+ },
+ "types": {
+  "delivery": {
+   "name": "Delivery",
+   "board": 4,
+   "rumor": 0,
+   "pay": [
+    60,
+    16,
+    0.22
+   ],
+   "slack": 3.0,
+   "spare": 8,
+   "titles": [
+    "{goods} for {to}",
+    "A consignment to {to}",
+    "Carry {goods} to {to}"
+   ],
+   "texts": [
+    "{giver} has {n} units of {goods} lying on the quay that should have been in {to} already. They will be put aboard when you sign.",
+    "Wanted, an honest master with room in the hold: {n} units of {goods}, from {giver}, to be landed at {to}.",
+    "{n} units of {goods}, bought and paid for in {to}. {giver} wants them there whole and dry."
+   ],
+   "done": [
+    "The goods are counted ashore at {to}, and the count is right.",
+    "{to} has its {goods}. The receiver signs, and pays."
+   ]
+  },
+  "passage": {
+   "name": "Letter",
+   "board": 3,
+   "rumor": 0,
+   "pay": [
+    50,
+    13,
+    0
+   ],
+   "slack": 2.4,
+   "spare": 6,
+   "titles": [
+    "A letter for {to}",
+    "Sealed papers for {to}",
+    "News for a cousin in {to}"
+   ],
+   "texts": [
+    "{giver} has a letter that must not go by the common post. It is to be put into a hand at {to}, and no other.",
+    "A packet of papers under three seals, from {giver}, for {to}. The sooner it is there, the better the thanks.",
+    "{giver} has not written to a cousin in {to} for nine years, and now cannot wait another month."
+   ],
+   "done": [
+    "The letter is put into the right hand. It is read twice, and paid for once.",
+    "The seals are looked at closely, and found whole."
+   ]
+  },
+  "supply": {
+   "name": "Goods wanted",
+   "board": 3,
+   "rumor": 2,
+   "pay": [
+    80,
+    8,
+    1.75
+   ],
+   "slack": 4.0,
+   "spare": 14,
+   "titles": [
+    "{goods} wanted",
+    "{n} units of {goods}, and quickly",
+    "Who can bring {goods}?"
+   ],
+   "texts": [
+    "{giver} needs {n} units of {goods}, and there is none to be had here worth the name. It is made in {source}. A good price for whoever brings it.",
+    "Wanted by {giver}: {goods}, {n} units. Try {source}. Payment on the quay."
+   ],
+   "rumors": [
+    "You didn't have it from me, but {giver} is desperate for {goods}. {n} units would do, and he'll pay well over the market. They have it in {source}.",
+    "There's {giver}, who sits here every night cursing because no ship brings {goods}. {n} units from {source} and you'd have a friend for life."
+   ],
+   "done": [
+    "{giver} opens a bale, smiles for the first time in a month, and pays.",
+    "The {goods} goes straight off the quay. So does the money, into your purse."
+   ]
+  },
+  "hunt": {
+   "name": "Corsairs",
+   "board": 1,
+   "rumor": 3,
+   "pay": [
+    120,
+    8,
+    0
+   ],
+   "each": 420,
+   "slack": 4.0,
+   "spare": 20,
+   "titles": [
+    "Corsairs off {lair}",
+    "A price on corsairs"
+   ],
+   "texts": [
+    "The shipowners of {port} have put up a purse for anyone who sinks or takes {n} corsair ship(s). They were last seen off {lair}, but no one will ask where you found them."
+   ],
+   "rumors": [
+    "Three men came in yesterday who'd rowed since Tuesday. Corsairs, off {lair}. The shipowners would pay for {n} hull(s) fewer, sunk or taken, and I'd see that they did.",
+    "They say no one sails past {lair} without a guard any more. There's a purse for whoever sends {n} corsair ship(s) to the bottom, or brings them in."
+   ],
+   "done": [
+    "The shipowners count out the purse, and stand a round for the crew.",
+    "Word had got here before you. They cheer on the quay."
+   ]
+  },
+  "search": {
+   "name": "A strange sight",
+   "board": 0,
+   "rumor": 4,
+   "pay": [
+    90,
+    18,
+    0
+   ],
+   "slack": 3.5,
+   "spare": 10,
+   "titles": [
+    "Something seen {dir} of {port}",
+    "A light on the water",
+    "The hulk that will not sink"
+   ],
+   "rumors": [
+    "A fisherman swears there's a hulk drifting {dir} of here, masts gone and not a soul aboard. {giver} would pay to know whose she was. I can show you on the chart about where.",
+    "There's been a light on the water at night, {dir} of here, where no light should be. {giver} wants somebody with a cool head to go and look.",
+    "One of the boats brought up a chest lid in its net, {dir} of here. {giver} thinks there's more. Go and see, and tell us what you find."
+   ],
+   "found": [
+    "Broken planking, a sea chest without its lid, and a name on a transom: enough to tell the tale by.",
+    "A raft of casks and cordage, and a dead lantern still lashed to it. That explains the light.",
+    "Nothing but weed and gulls, and one oar with a mark burnt in it. Somebody ashore will know that mark."
+   ],
+   "done": [
+    "They listen in silence. Then somebody says a name, and somebody else pays.",
+    "So that was it. {giver} pays what was promised, and a little over for the telling."
+   ]
+  },
+  "news": {
+   "name": "Errand",
+   "board": 1,
+   "rumor": 2,
+   "pay": [
+    80,
+    20,
+    0
+   ],
+   "slack": 2.6,
+   "spare": 10,
+   "titles": [
+    "What is the word in {to}?",
+    "Ears in {to}"
+   ],
+   "texts": [
+    "{giver} would know how things stand in {to}: prices, quarrels, who is building ships. Go, listen, and come back."
+   ],
+   "rumors": [
+    "Nobody's come in from {to} for weeks, and {giver} is getting nervous. Go and see how things stand there, and bring the word back."
+   ],
+   "found": [
+    "You sit an evening among the talkers of {to}. There is plenty to carry home."
+   ],
+   "done": [
+    "{giver} hears you out, asks three sharp questions, and pays.",
+    "It was worth the asking, it seems. {giver} pays without haggling."
+   ]
+  }
+ },
+ "nothing": [
+  "Nothing more tonight, Captain. I've told you all that's worth telling; come back in {days}.",
+  "If I hear more I'll say so. Give it {days}.",
+  "You've had the best of it already. The rest is lies, and I don't charge for those. Try me again in {days}."
+ ],
+ "quiet": [
+  "It's a quiet week, Captain. Ships come, ships go."
+ ],
+ "story": {}
+}

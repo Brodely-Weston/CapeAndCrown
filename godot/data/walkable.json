@@ -984,6 +984,13 @@
    "h": 3.0,
    "solid": false
   },
+  "request_board": {
+   "kind": "hang",
+   "w": 1.9,
+   "d": 0.22,
+   "h": 2.15,
+   "solid": false
+  },
   "lantern": {
    "kind": "hang",
    "w": 0.25,
