@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Stage 1.83: what the captain wears (O, or "Clothes" in port). He stands on the left as he looks now; beside him the eight
 ## places a garment goes, from the skin out, and below them his sea chest. Click a place to see what in the chest goes there.
-## Looking is possible anywhere, changing only at an outfitter's ashore or in port (`place` says where he is; Clothing.why_not).
+## Looking is possible anywhere, changing only at home or an outfitter's ashore, or in port (`place` says where he is; Clothing.why_not).
 
 signal changed                  # he has put something on, or taken it off
 
@@ -12,7 +12,7 @@ const RED := Color(0.62, 0.16, 0.1)
 const TILE := Vector2(268, 44)
 const Fittings := preload("res://scripts/fittings_panel.gd")
 
-var place := func() -> String: return ""      # where he is that he may change: "outfitter", "port", or "" nowhere of the sort
+var place := func() -> String: return ""      # where he is that he may change: "outfitter", "home", "port", or "" nowhere of the sort
 var _slots: GridContainer
 var _chest: VBoxContainer
 var _note: Label

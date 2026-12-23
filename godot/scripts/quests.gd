@@ -6,11 +6,17 @@ extends Node
 ## A quest: {uid, type, from: board|rumor|story, title, text, giver, port, pay, until, steps: [...], at: the step now}. A step:
 ##   {do: "hand",  port, goods: {}, text}     come to a port and hand over (goods, or only a report): the captain says when
 ##   {do: "reach", x, z, radius, text}        sail to a place
+##   {do: "all",   goals: [...], text}        several things, in whatever order (Stage 1.87): done when every one of them holds together
 ##   {do: <anything else>, match: {}, n, text}  that thing is to happen n times: see note()
+## A goal: {kind: days, n} food and water for so many days, all hands · {kind: crew, n} · {kind: aboard, good, n} · {kind: sold, port,
+## good, n}, each with its text. Any step may also have: skip (another thing that will do as well: {do, match}), item (a paper he must
+## have, and hands over), give (papers he gets when it is done: "items"), place (a house in the town it leads to, or "Ship"), lost (said if
+## the hold is lost meanwhile), scene (what is said by whoever is to be talked to: scripts/town.gd). A quest's keeper (keeper: "Tavern")
+## waits up for the captain until it is over.
 ## with `told` said when the step is done. note(what, data) is how the rest of the game says what has happened; a step with that
 ## `do` counts it when every key in its `match` agrees. Told so far:
 ##   dock {port} · sail {port} · ashore {port} · set_sail {sail} · buy/sell {port, good, n} · hire {port, type, n} · beat {kind} (a corsair
-##   sunk or taken) · take {kind} · enter {place} · talk {who} · read_board {port} · ask_rumor {port} · clothes {} · done {id}
+##   sunk or taken) · take {kind} · enter/leave {place} · agree {who} · ambush {} · clear {} (scripts/ambush.gd) · talk {who} · read_board {port} · ask_rumor {port} · clothes {} · done {id}
 ## A story quest is started with start_story(id) and may name the `next` one.
 
 signal changed                       # the list, or how far along something is
@@ -25,6 +31,7 @@ var active: Array = []
 var boards := {}                     # port id -> {seen: minutes, offers: [quests]}
 var rumors := {}                     # port id -> {since: minutes, told: how many, open: [quests told of and not yet answered]}
 var finished := {}                   # story ids done; and how many of each type
+var items: Array = []                # Stage 1.87: papers and small things the captain has about him (ids: data/quests.json "items")
 var _uid := 0
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
@@ -42,12 +49,13 @@ func new_game() -> void:
 	boards = {}
 	rumors = {}
 	finished = {}
+	items = []
 	_uid = 0
 	changed.emit()
 
 
 func save_state() -> Dictionary:
-	return {"active": active, "boards": boards, "rumors": rumors, "finished": finished, "uid": _uid}
+	return {"items": items, "active": active, "boards": boards, "rumors": rumors, "finished": finished, "uid": _uid}
 
 
 func load_state(d: Dictionary) -> void:
@@ -56,6 +64,7 @@ func load_state(d: Dictionary) -> void:
 	boards = (d.get("boards", {}) as Dictionary).duplicate(true)
 	rumors = (d.get("rumors", {}) as Dictionary).duplicate(true)
 	finished = (d.get("finished", {}) as Dictionary).duplicate(true)
+	items = (d.get("items", []) as Array).duplicate()
 	_uid = int(d.get("uid", 0))
 	changed.emit()
 
@@ -378,8 +387,17 @@ func start_story(id: String) -> bool:
 func note(what: String, data := {}) -> void:
 	for q: Dictionary in active.duplicate():
 		var s := step(q)
-		if s.do != what: continue
+		if s.do == "all":
+			if what == "sell":
+				for g: Dictionary in s.goals:
+					if g.kind == "sold" and g.good == data.get("good", "") and g.port == data.get("port", ""): g.have = int(g.get("have", 0)) + int(data.get("n", 1))
+			if what == "sail" and s.get("early", "") != "" and s.get("port", "") == data.get("port", ""): told.emit("%s\n%s" % [q.title, s.early])
+			_look(q)
+			continue
 		var m: Dictionary = s.get("match", {})
+		if s.do != what:
+			if (s.get("skip", {}) as Dictionary).get("do", "") != what: continue
+			m = s.skip.get("match", {})
 		if m.keys().any(func(k) -> bool: return str(data.get(k, "")) != str(m[k])): continue
 		s.have = int(s.get("have", 0)) + int(data.get("n", 1))
 		if int(s.have) >= int(s.get("n", 1)): _next(q)
@@ -388,14 +406,72 @@ func note(what: String, data := {}) -> void:
 			changed.emit()
 
 
+## Stage 1.87: how far along a goal is.
+func have(g: Dictionary) -> float:
+	match String(g.kind):
+		"days": return minf(Economy.days_left("food"), Economy.days_left("water")) if CrewTypes.count(Game.crew_mix) > 0 else 0.0
+		"crew": return float(CrewTypes.count(Game.crew_mix))
+		"aboard": return aboard(g.good)
+	return float(g.get("have", 0))
+
+
+func met(g: Dictionary) -> bool:
+	return have(g) + 0.001 >= float(g.n)
+
+
+## A goal as a line for a list: ticked, or how far along.
+func goal_line(g: Dictionary) -> String:
+	return "%s  %s   (%d of %d)" % ["✓" if met(g) else "·", g.text, mini(int(have(g) + 0.001), int(g.n)), int(g.n)]
+
+
+## A step of several goals is done once they all hold, and he is in port.
+func _look(q: Dictionary) -> void:
+	if not Game.at_sea and (step(q).goals as Array).all(met): _next(q)
+	else: changed.emit()
+
+
+func has_item(id: String) -> bool:
+	return id in items
+
+
+func give_item(id: String) -> void:
+	if not id in items: items.append(id)
+	changed.emit()
+
+
+## Whoever is waiting up for the captain: the keeper of this house stays at his counter, whatever the hour (townsfolk.gd).
+func awaited() -> String:
+	for q: Dictionary in active:
+		if q.get("keeper", "") != "": return q.keeper
+	return ""
+
+
+## The story quest that has something to say through this person now ({} if none).
+func scene_with(who: String) -> Dictionary:
+	for q: Dictionary in active:
+		var s := step(q)
+		if s.has("scene") and (s.get("match", {}) as Dictionary).get("who", "") == who: return q
+	return {}
+
+
+## Where in the town he is wanted: a building's role, "Ship", or "".
+func town_place() -> String:
+	for q: Dictionary in active:
+		if step(q).get("place", "") != "": return step(q).place
+	return ""
+
+
 func _next(q: Dictionary) -> void:
 	var s := step(q)
+	if s.has("item"): items.erase(s.item)
+	for i: String in s.get("give", []): give_item(i)
 	q.at = int(q.at) + 1
 	if int(q.at) >= (q.steps as Array).size():
 		_finish(q)
 		return
 	told.emit("%s%s\nNow: %s." % [q.title, ("\n" + String(s.told)) if s.get("told", "") != "" else "", step(q).text])
-	changed.emit()
+	if step(q).do == "all": _look(q)         # (it may all be done already)
+	else: changed.emit()
 
 
 func _finish(q: Dictionary) -> void:
@@ -420,6 +496,7 @@ func business(pid: String) -> Array:
 func why_not_hand(q: Dictionary, pid: String) -> String:
 	var s := step(q)
 	if s.do != "hand" or s.port != pid: return "Not here."
+	if s.has("item") and not has_item(s.item): return "You haven't got it."
 	var g: Dictionary = s.get("goods", {})
 	for k in g:
 		if aboard(k) + 0.001 < float(g[k]): return "%d of %d %s aboard." % [int(aboard(k)), int(g[k]), Economy.good_name(k).to_lower()]
@@ -484,6 +561,7 @@ func cargo_lost() -> void:
 		if c.keys().any(func(g) -> bool: return aboard(g) + 0.001 < held(g)):
 			_drop(q)
 			told.emit("%s — the goods are lost, and the errand with them." % q.title)
+		elif step(q).get("lost", "") != "": told.emit("%s\n%s" % [q.title, step(q).lost])
 
 
 func days_left(q: Dictionary) -> float:
@@ -512,6 +590,7 @@ func _process(delta: float) -> void:
 			told.emit("%s — too late. Nobody is waiting for it any more." % q.title)
 			continue
 		var s := step(q)
+		if s.do == "all" and not Game.at_sea and (s.goals as Array).all(met): _next(q)
 		if s.do == "reach" and is_instance_valid(Merchants.player) and Game.at_sea:
 			var me: Vector3 = Merchants.player.position
 			if _way(Vector2(me.x, me.z), Vector2(s.x, s.z)) <= float(s.radius): _next(q)

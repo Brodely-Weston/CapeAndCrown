@@ -7,6 +7,7 @@ const REACH := 95.0          # metres from the captain to the nearer edge of the
 var player_pos := Vector2.ZERO
 var player_dir := 0.0
 var ship_pos := Vector2.INF
+var goal := Vector2.INF     # where an errand leads (Stage 1.87): ringed in gold, at the edge if it is beyond
 var _tex: ImageTexture
 var _rect := Rect2()
 var _polys: Array = []       # [corners, colour, label, centre]
@@ -58,6 +59,11 @@ func _draw() -> void:
 	if ship_pos != Vector2.INF:
 		var c := (t * ship_pos).clamp(Vector2(8, 8), size - Vector2(8, 8))
 		draw_circle(c, 4.0, Color(0.1, 0.25, 0.5))
+	if goal != Vector2.INF:
+		var c := (t * goal).clamp(Vector2(11, 11), size - Vector2(11, 11))
+		var r := 8.0 + 1.6 * sin(Time.get_ticks_msec() / 260.0)
+		draw_arc(c, r, 0.0, TAU, 24, Color(0.25, 0.14, 0.02, 0.8), 4.5, true)
+		draw_arc(c, r, 0.0, TAU, 24, Color(1.0, 0.80, 0.2), 2.5, true)
 	var p := size * 0.5
 	var fwd := Vector2(-sin(player_dir), -cos(player_dir))
 	var side := Vector2(fwd.y, -fwd.x)

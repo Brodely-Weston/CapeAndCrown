@@ -195,6 +195,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 # ------------------------------------------------------------------ the daily round
 func _activity(p: Dictionary, minutes: float) -> String:
 	var t := fposmod(minutes - float(p.jitter), 1440.0)
+	if p.role == "keeper" and p.key == Quests.awaited(): return "work"          # Stage 1.87: he waits up for the captain
 	if p.night:
 		if t >= 240.0 and t < 630.0: return "sleep"          # 04:00–10:30
 		if t >= 630.0 and t < 690.0: return "home"

@@ -1,5 +1,5 @@
 {
- "_doc": "Stage 1.86: quests (scripts/quests.gd). board/rumor: how requests appear. types: the random kinds; board/rumor = how often each turns up there (0 never), pay = [fixed, per km there, share of the goods' worth], titles/texts/done picked at random. {giver} {port} {to} {goods} {n} {source} {lair} {dir} {days} are filled in. story: scripted quests by id, for the introduction and the story (see README, Stage 1.86).",
+ "_doc": "Stage 1.86: quests (scripts/quests.gd). board/rumor: how requests appear. types: the random kinds; board/rumor = how often each turns up there (0 never), pay = [fixed, per km there, share of the goods' worth], titles/texts/done picked at random. {giver} {port} {to} {goods} {n} {source} {lair} {dir} {days} are filled in. story: scripted quests by id (the introduction: README, Stage 1.87); items: papers and small things the captain can carry.",
  "board": {
   "places": {
    "capital": 5,
@@ -307,5 +307,219 @@
  "quiet": [
   "It's a quiet week, Captain. Ships come, ships go."
  ],
- "story": {}
+ "story": {
+  "first_errand": {
+   "title": "Salt for Lagos",
+   "giver": "the keeper of the Anchor & Lantern",
+   "pay": 600,
+   "keeper": "Tavern",
+   "text": "Your first errand as a captain: the keeper of the Anchor & Lantern sent word at first light that he has work for a man with a ship.",
+   "done": "“Sealed and signed. So it's true: Lisbon has a new captain. This is yours, and well earned. Look at the board there whenever you want for work, and ask me what I've heard. I hear most things.”",
+   "steps": [
+    {
+     "do": "leave",
+     "match": {
+      "place": "Captain"
+     },
+     "place": "Tavern",
+     "text": "Leave your house by the front door"
+    },
+    {
+     "do": "enter",
+     "match": {
+      "place": "Tavern"
+     },
+     "place": "Tavern",
+     "text": "Walk to the tavern, the Anchor & Lantern (follow the gold mark)"
+    },
+    {
+     "do": "agree",
+     "match": {
+      "who": "Tavern"
+     },
+     "place": "Tavern",
+     "text": "Speak with the tavern keeper at his counter",
+     "scene": {
+      "start": {
+       "says": "There you are, Captain! Hm. Captain. I'll have to get used to that. I sent for you because I need a man with a hull, and every other hull I trust is off to Flanders.\n\nMy cousin is factor of the salt-house at Lagos, down in the Algarve. The sardines are running, and he has no salt left to cure them. Will you carry him some?",
+       "answers": [
+        [
+         "What would you have me take?",
+         "goods"
+        ],
+        [
+         "Why not send it by land?",
+         "land"
+        ],
+        [
+         "Let me think about it.",
+         ""
+        ]
+       ]
+      },
+      "land": {
+       "says": "Ten days by mule, over the hills, and salt drinks every shower on the way. By sea it's a few days, if the wind is kind. Round Cape St Vincent, and Lagos is the first good harbour beyond.",
+       "answers": [
+        [
+         "What would you have me take?",
+         "goods"
+        ],
+        [
+         "Let me think about it.",
+         ""
+        ]
+       ]
+      },
+      "goods": {
+       "says": "Ten measures of salt, and four casks of wine for his own cellar. You'll find both on the market here, and salt is cheap at home. Sell them at Lagos: what they fetch is yours.\n\nBut see to your ship first. Six lads can't sail her and fight her: sign on hands until you're ten. And lay in food and water for forty days. The sea doesn't care that it's a short trip.",
+       "answers": [
+        [
+         "Fight her?",
+         "danger"
+        ],
+        [
+         "I'll do it.",
+         "yes"
+        ],
+        [
+         "Let me think about it.",
+         ""
+        ]
+       ]
+      },
+      "danger": {
+       "says": "The King's patrols keep the roads of Lisbon safe, and not a cable's length more. Past that there are corsairs, who like a small ship with a new captain. If one comes for you, you may fight or you may run. There's no shame in running with a full hold.",
+       "answers": [
+        [
+         "I'll do it.",
+         "yes"
+        ],
+        [
+         "Let me think about it.",
+         ""
+        ]
+       ]
+      },
+      "yes": {
+       "agree": true,
+       "says": "Good man. Have my cousin put it in writing that the goods came safe, and bring me the letter: there's 600 ducats here for you when I see his seal.\n\nYour barca is where you left her, at the quay. Go aboard, and you can do all your buying and hiring from there.",
+       "answers": [
+        [
+         "I'll be back with your letter.",
+         ""
+        ]
+       ]
+      }
+     }
+    },
+    {
+     "do": "all",
+     "port": "lisbon",
+     "place": "Ship",
+     "text": "Fit out for Lagos: go aboard your ship at the quay",
+     "told": "Everything on the keeper's list is aboard.",
+     "early": "You have put to sea without everything on the keeper's list. Lisbon is behind you still.",
+     "goals": [
+      {
+       "kind": "crew",
+       "n": 10,
+       "tab": "Crew",
+       "text": "Crew: ten hands"
+      },
+      {
+       "kind": "days",
+       "n": 40,
+       "tab": "Provisions",
+       "text": "Provisions: food and water for 40 days"
+      },
+      {
+       "kind": "aboard",
+       "good": "salt",
+       "n": 10,
+       "tab": "Market",
+       "text": "Salt"
+      },
+      {
+       "kind": "aboard",
+       "good": "wine",
+       "n": 4,
+       "tab": "Market",
+       "text": "Wine"
+      }
+     ]
+    },
+    {
+     "do": "sail",
+     "match": {
+      "port": "lisbon"
+     },
+     "place": "Ship",
+     "text": "Set sail from Lisbon"
+    },
+    {
+     "do": "ambush",
+     "from": "lisbon",
+     "port": "lagos",
+     "skip": {
+      "do": "dock",
+      "match": {
+       "port": "lagos"
+      }
+     },
+     "text": "Sail south for Lagos, round Cape St Vincent (M: the chart)",
+     "lost": "The goods for Lagos are gone. Salt and wine can be bought again in any market that has them: Lagos still wants them."
+    },
+    {
+     "do": "clear",
+     "port": "lagos",
+     "text": "Fight the corsair, or outrun her",
+     "lost": "The goods for Lagos are gone. Salt and wine can be bought again in any market that has them: Lagos still wants them."
+    },
+    {
+     "do": "all",
+     "port": "lagos",
+     "text": "Bring the goods to Lagos and sell them in the market there",
+     "give": [
+      "letter_lagos"
+     ],
+     "told": "The factor of the salt-house counts the measures, writes a letter and seals it. It is among your belongings (P).",
+     "lost": "The goods for Lagos are gone. Salt and wine can be bought again in any market that has them: Lagos still wants them.",
+     "goals": [
+      {
+       "kind": "sold",
+       "port": "lagos",
+       "good": "salt",
+       "n": 10,
+       "tab": "Market",
+       "text": "Salt sold at Lagos"
+      },
+      {
+       "kind": "sold",
+       "port": "lagos",
+       "good": "wine",
+       "n": 4,
+       "tab": "Market",
+       "text": "Wine sold at Lagos"
+      }
+     ]
+    },
+    {
+     "do": "hand",
+     "port": "lisbon",
+     "item": "letter_lagos",
+     "place": "Tavern",
+     "answer": "Your cousin's letter, from Lagos.",
+     "text": "Take the letter to the tavern keeper in Lisbon (see to your provisions first)"
+    }
+   ]
+  }
+ },
+ "items": {
+  "letter_lagos": {
+   "name": "Letter from the factor at Lagos",
+   "kind": "A sealed letter",
+   "icon": "✉",
+   "text": "Sealed with green wax, and addressed to the keeper of the Anchor & Lantern, Lisbon.\n\n“Received at Lagos, by the hand of the captain who bears this: ten measures of white salt and four casks of wine, sound and dry, and sold in the open market here. The curers may light their fires again. You may trust him with more.\n— the factor of the salt-house, Lagos”"
+  }
+ }
 }

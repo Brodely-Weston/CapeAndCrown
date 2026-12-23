@@ -15,6 +15,7 @@ signal open_fleet
 signal open_fittings
 signal open_clothes
 signal open_journal
+signal open_belongings
 
 const INK := Color(0.17, 0.12, 0.07)
 const NAVY := Color(0.09, 0.2, 0.32)
@@ -41,6 +42,7 @@ var _yard_head: Label
 var _ship_info: Label
 var _quests: QuestView
 var _quest_note: Label
+var _errand: Label               # Stage 1.87: what the story asks of him now, under the tabs
 
 
 func _ready() -> void:
@@ -112,6 +114,12 @@ func _ready() -> void:
 	dress.add_theme_font_size_override("font_size", 17)
 	dress.pressed.connect(func(): open_clothes.emit())
 	h.add_child(dress)
+	var papers := Button.new()
+	papers.text = "The captain's belongings  —  letters and papers"
+	papers.custom_minimum_size = Vector2(0, 40)
+	papers.add_theme_font_size_override("font_size", 17)
+	papers.pressed.connect(func(): open_belongings.emit())
+	h.add_child(papers)
 	# --- market
 	var m := _page("Market", true)
 	_label(m, 13, GOLD).text = "Prices follow each port's stock: what a town makes is plentiful and cheap, what it wants is scarce and dear. Every unit you buy costs a little more, every unit you sell fetches a little less. Everyday goods are traded everywhere; specialties (★) only where they are made or wanted."
@@ -143,6 +151,10 @@ func _ready() -> void:
 	_quests.parts = ["business", "rumors", "board"]
 	_quests.say.connect(func(t: String): _quest_note.text = t)
 	tv.add_child(_quests)
+	_errand = _label(v, 14, NAVY)
+	_errand.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_errand.custom_minimum_size = Vector2(840, 0)
+	Quests.changed.connect(func(): if visible: _show_errand())
 	var btn := Button.new()
 	btn.text = "⚓  Set Sail"
 	btn.custom_minimum_size = Vector2(0, 46)
@@ -260,9 +272,28 @@ func close() -> void:
 	visible = false
 
 
+## Stage 1.87: the story's errand, and what is still wanting for it; the tabs where that is to be had are marked.
+func _show_errand() -> void:
+	var lines: Array = []
+	var tabs := {}
+	for q: Dictionary in Quests.active:
+		if q.from != "story": continue
+		var s := Quests.step(q)
+		lines.append("%s:  %s" % [q.title, s.text])
+		var goals: Array = s.get("goals", [])
+		if not goals.is_empty(): lines.append("     ".join(goals.map(Quests.goal_line)))
+		if s.get("port", "") == _port.get("id", ""):
+			for g: Dictionary in goals:
+				if not Quests.met(g): tabs[g.get("tab", "")] = true
+	_errand.text = "\n".join(lines)
+	_errand.visible = not lines.is_empty()
+	for i in range(1, 4): _tabs.set_tab_title(i, ["", "Market", "Provisions", "Crew"][i] + ("  •" if tabs.has(["", "Market", "Provisions", "Crew"][i]) else ""))
+
+
 func _refresh() -> void:
 	if _port.is_empty() or ship == null:
 		return
+	_show_errand()
 	var cap := Economy.hold_capacity()
 	_purse.text = "%s ducats\nHold %d / %d   ·   wages %d a day%s" % [_thousands(Game.gold), int(ceil(Economy.hold_used() - 0.001)), cap,
 		Economy.daily_wages(ship.crew_mix) + Fleet.daily_wages(), ("\n%d owed!" % int(Game.arrears)) if Game.arrears > 0.0 else ""]
@@ -493,6 +524,7 @@ func _dismiss(t: String, k: int) -> void:
 	m[t] = maxi(0, int(m.get(t, 0)) - k)
 	if int(m[t]) == 0: m.erase(t)
 	ship.set_crew_mix(m)
+	Quests.changed.emit()
 	_refresh()
 
 

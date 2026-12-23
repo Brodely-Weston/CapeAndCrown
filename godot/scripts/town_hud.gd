@@ -16,6 +16,7 @@ var _d_text: Label
 var _help: Label
 var _d_opts: VBoxContainer
 var _d_foot: Label
+var _fit := 0
 var _opts: Array = []            # what the captain may answer: [[text, what it does]] (Stage 1.86)
 var minimap: Control
 
@@ -92,7 +93,7 @@ func _ready() -> void:
 	_help.add_theme_constant_override("outline_size", 5)
 	_help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_help.position = Vector2(18, -64)
-	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  J journal  ·  O clothes  ·  drag mouse to look  ·  wheel zoom  ·  C reset camera  ·  H hide help"
+	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  J journal  ·  P belongings  ·  O clothes  ·  drag mouse to look  ·  wheel zoom  ·  C reset camera  ·  H hide help"
 	add_child(_help)
 
 
@@ -149,9 +150,9 @@ func show_dialog(who: String, text: String, options: Array = []) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 16)
-	_d_foot.text = "F / Esc — close" if options.is_empty() else "1-%d or click to answer   ·   F / Esc — close" % options.size()
-	_dialog.reset_size()
+	_d_foot.text = "F / Esc — close" if options.is_empty() else "%s or click to answer   ·   F / Esc — close" % ("1" if options.size() == 1 else "1-%d" % options.size())
 	_dialog.visible = true
+	_fit = 3
 
 
 func choose(i: int) -> void:
@@ -171,6 +172,9 @@ func toggle_help() -> void:
 
 
 func _process(delta: float) -> void:
+	if _fit > 0:                       # (wrapped lines are known only once the box has its width)
+		_fit -= 1
+		_dialog.reset_size()
 	_banner_t -= delta
 	_banner.modulate.a = clampf(_banner_t / 0.6, 0.0, 1.0)
 	_prompt.visible = not _dialog.visible

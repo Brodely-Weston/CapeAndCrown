@@ -245,6 +245,11 @@ func _house(b: Dictionary) -> void:
 			_counter("counter_tavern"); wall_piece("casks"); wall_piece("hearth"); table_group("table_long"); table_group("table_long"); table_group("table"); _some(["barrels", "jars", "bench_wall", "barrel"], 3); wall_piece("hams"); wall_piece("lantern")
 			spots(3, "serve")
 			_request_board()
+		"Captain":                                 # Stage 1.87: the captain's own: one man's bed, his charts, and what belongs to the sea
+			bed("bed_wool"); wall_piece("hearth", [1, 3, 2], 40); wall_piece("desk"); wall_piece("chest"); table_group("table", false)
+			wall_piece("shelf_books"); wall_piece("rope_coils"); wall_piece("washstand"); wall_piece("oars"); wall_piece("cupboard"); wall_piece("chair"); wall_piece("table_side")
+			floor_piece("globe", 0.1); _some(["barrel", "crate", "stool", "chest"], 3)
+			wall_piece("arms"); wall_piece("net"); wall_piece("lantern"); wall_piece("saint"); _rug("mat")
 		"Inn":
 			_counter("counter_tavern"); wall_piece("hearth"); table_group("table_long"); table_group("table"); _some(["barrel", "bench_wall", "cupboard", "jars"], 3); wall_piece("saint")
 		"Outfitter":

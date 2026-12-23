@@ -34,6 +34,7 @@ var prologue: CanvasLayer
 var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.gd)
 var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_panel.gd)
 var journal: CanvasLayer        # Stage 1.86: errands in hand, J (scripts/quest_panel.gd)
+var ambush: CanvasLayer         # Stage 1.87: the corsair who waits for him on his first errand (scripts/ambush.gd)
 var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/wardrobe_panel.gd)
 var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
@@ -126,6 +127,12 @@ func _ready() -> void:
 	journal.where = func() -> String: return String(_current_port.get("id", "")) if ship.docked else ""
 	add_child(journal)
 	port_screen.open_journal.connect(func(): journal.open())
+	port_screen.open_belongings.connect(func(): journal.open_things())
+	ambush = preload("res://scripts/ambush.gd").new()                # Stage 1.87
+	ambush.name = "Ambush"
+	ambush.main = self
+	ambush.ship = ship
+	add_child(ambush)
 	Quests.told.connect(hud.message)
 	port_screen.open_clothes.connect(func(): wardrobe.open())
 	port_screen.open_fleet.connect(func(): fleet_panel.open())
@@ -288,7 +295,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -359,6 +366,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		fittings_panel.close()
 		wardrobe.close()
 		journal.toggle()
+	elif event.is_action_pressed("belongings") and cine_focus == null and not ship.wrecked and not boarding.active:
+		fleet_panel.close()
+		fittings_panel.close()
+		wardrobe.close()
+		journal.toggle_things()
 	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible:
 		return
 	if boarding.active:

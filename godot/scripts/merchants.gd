@@ -3565,7 +3565,7 @@ func _pirate_think(f: Dictionary, delta: float) -> void:
 				return
 			var near := _nearest(prey, lead)
 			# how far they will follow: the strong ones press the chase harder (even towards a port)
-			var give_up: float = CHASE_LIMIT[tier]
+			var give_up: float = float(f.get("chase", CHASE_LIMIT[tier]))
 			var threat2 = _threat(f, lead)
 			if threat2 != null and PIRATES_MAY_FLEE:
 				_flee(f, threat2)

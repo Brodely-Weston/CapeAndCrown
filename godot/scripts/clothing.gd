@@ -130,7 +130,7 @@ static func look_of_captain() -> Dictionary:
 
 ## Why he can't change here ("" if he can): he does so only where there is an outfitter, or in port with his sea chest at hand.
 static func why_not(place: String) -> String:
-	return "" if place != "" else "He can change only at an outfitter's, or in port."
+	return "" if place != "" else "He can change only at home, at an outfitter's, or in port."
 
 
 ## Put on garment i of the sea chest; what he had on in its place goes into the chest.

@@ -1,7 +1,8 @@
 class_name QuestView
 extends VBoxContainer
 ## Stage 1.86: errands as papers one below another, for whatever screen shows them: what is pinned to a port's board, the rumours
-## its keeper has told, or what we have in hand (parts: any of "business", "board", "rumors", "journal").
+## its keeper has told, or what we have in hand (parts: any of "business", "board", "rumors", "journal"); and what the captain has
+## about him ("things", Stage 1.87).
 
 signal say(text: String)           # an answer worth showing where the screen has room for it
 
@@ -32,6 +33,7 @@ func refresh() -> void:
 			"board": _board()
 			"rumors": _rumors()
 			"journal": _journal()
+			"things": _things()
 
 
 func _head(text: String, col := GOLD) -> void:
@@ -49,7 +51,7 @@ func _business() -> void:
 	_head("Your business here", GREEN)
 	for q: Dictionary in list:
 		var why := Quests.why_not_hand(q, port)
-		_paper(q, Quests.step(q).text, [["Hand over" if Quests.step(q).has("goods") else "Report", func(): Quests.hand(q, port), why]])
+		_paper(q, Quests.step(q).text, [["Hand over" if Quests.step(q).has("goods") or Quests.step(q).has("item") else "Report", func(): Quests.hand(q, port), why]])
 
 
 func _board() -> void:
@@ -93,13 +95,25 @@ func _journal() -> void:
 	for q: Dictionary in Quests.active:
 		var s := Quests.step(q)
 		var buttons: Array = []
-		if port != "" and s.do == "hand" and s.port == port: buttons.append(["Hand over" if s.has("goods") else "Report", func(): Quests.hand(q, port), Quests.why_not_hand(q, port)])
+		if port != "" and s.do == "hand" and s.port == port: buttons.append(["Hand over" if s.has("goods") or s.has("item") else "Report", func(): Quests.hand(q, port), Quests.why_not_hand(q, port)])
 		if q.from != "story": buttons.append(["Give up", _give_up.bind(q), ""])
 		var body: String = q.text
 		for i in (q.steps as Array).size():
+			if q.from == "story" and i > int(q.at): break          # (what comes next in a story is not known yet)
 			var t: Dictionary = q.steps[i]
 			body += "\n%s  %s%s" % ["✓" if i < int(q.at) else ("→" if i == int(q.at) else "·"), t.text, "   (%d of %d)" % [int(t.get("have", 0)), int(t.n)] if int(t.get("n", 1)) > 1 else ""]
+			if i == int(q.at):
+				for g: Dictionary in t.get("goals", []): body += "\n        " + Quests.goal_line(g)
 		_paper(q, body, buttons)
+
+
+## Stage 1.87: his purse, and the papers he carries.
+func _things() -> void:
+	_note("Purse:  %d ducats" % Game.gold, NAVY)
+	if Quests.items.is_empty(): _note("No letters or papers about you.")
+	for id: String in Quests.items:
+		var d: Dictionary = Quests.D.items.get(id, {"name": id, "text": ""})
+		_paper({"title": "%s  %s" % [d.get("icon", ""), d.name], "pay": 0, "type": "item", "info": d.get("kind", "A paper")}, d.text, [])
 
 
 var _sure := -1
@@ -136,7 +150,7 @@ func _paper(q: Dictionary, body: String, buttons: Array) -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	v.add_child(foot)
-	var info := String(Quests.D.types[q.type].name) if Quests.D.types.has(q.type) else "The story"
+	var info := String(Quests.D.types[q.type].name) if Quests.D.types.has(q.type) else String(q.get("info", "The story"))
 	if float(q.get("km", 0.0)) > 0.0: info += "   ·   about %s away" % _days(maxf(1.01, Quests.voyage(float(q.km) * 1000.0)))
 	var late := false
 	if q.has("until"):

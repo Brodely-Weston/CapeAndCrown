@@ -10,13 +10,13 @@ A single-player, offline 3D age-of-sail trading and exploration RPG set around 1
 ## Play
 Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit** → press **F5**.
 
-A new game starts ashore in Lisbon, on the middle pier beside your humble barca. Walk to the end of the pier and press **F** to board and put to sea (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
+A new game starts in the captain's own house in Lisbon, with a first errand that teaches the ropes: follow the gold mark to the tavern, then to your barca at the quay. Press **F** beside her to board (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
 
-At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · **P** belongings · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
 
-In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (on the middle pier) · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes. At sea, under way, days pass 8 times faster (a day in 3 real minutes; **Settings → Gameplay → Time at sea** sets 4x–12x), so an ocean crossing takes about the weeks it did in 1502.
+In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (at the quay) · **J** journal · **P** belongings · **O** clothes · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes. At sea, under way, days pass 8 times faster (a day in 3 real minutes; **Settings → Gameplay → Time at sea** sets 4x–12x), so an ocean crossing takes about the weeks it did in 1502.
 
 ## Making a test build (export)
 Everything is set up in `godot/export_presets.cfg` (Windows and Linux, x86_64, each a single executable with the game
@@ -1017,6 +1017,22 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.87 — The first errand.** The introduction of *The Captain's Story* (`"first_errand"` in `data/quests.json`), which a new game begins
+    after the prologue. *At home:* the captain wakes in a house of his own, one of Lisbon's one-room houses a minute's walk above the tavern
+    (`TownPlan._captains_house`; role `Captain`): bed, hearth, desk, charts, and his clothes can be changed there. Nobody else lives in it.
+    *The tavern:* the keeper has sent for him, and is up for him at whatever hour until it is over (`"keeper"`). He wants ten salt and four
+    wine sold at Lagos, and first ten hands and forty days' food and water. A gold mark stands over the door (or quay) an errand leads to, and
+    a gold ring on the plan of the town. *Fitting out:* in any order, from the port screen, which now shows the list under its tabs and a dot
+    on the tabs where something is wanting. *The corsair* (`scripts/ambush.gd`): some 70 m past the waters Lisbon's patrols keep safe (750 m), a
+    lone corsair barca puts out for him and the game waits for an answer: fight or run. She is short of hands (7), her hull is at 70% and she is
+    slow, slower still if he runs, and then gives up 640 m astern. Sunk, taken, driven off, outrun or dodged into a harbour, the way is
+    clear. *Lagos:* the goods are sold on the market, and the factor's letter is his. *Belongings* (**P**): letters and papers he carries
+    (`Quests.items`; what they are: `"items"` in `data/quests.json`), kept with the save. *The letter,* handed to the keeper, ends it: 600 ducats.
+    If his ship or hold is lost on the way he is told to buy the goods again anywhere and carry on; nothing in it can be failed for good.
+    *For later stories:* steps can hold several goals at once (`"do": "all"`), have a conversation (`"scene"`), give and take papers (`"give"`,
+    `"item"`), point somewhere in the town (`"place"`) and be met another way (`"skip"`): the list is at the top of `quests.gd`. Test scenarios
+    have no introduction. *Also:* people can't be spoken to through a wall; long speeches in the town no longer open in a box far too tall.
+    Test: `intro_test`.
   - **1.86 — Requests and rumours.** The framework for quests (`scripts/quests.gd`, autoload `Quests`; words, pay and odds in
     `data/quests.json`). *The request board:* a notice board in Lisbon's tavern (F before it), and a Tavern page in every port's screen
     (an inn, a wine shop or a meeting place where there are no taverns). Papers go up at random, at most 5 in a capital, 4 in a port and
@@ -1030,7 +1046,7 @@ tools/            content generators (Blender model script, terrain builder)
     `quests.gd`). A scripted quest is an entry under `"story"` in `data/quests.json`, begun with `Quests.start_story(id)`:
     `"first": {"title": "Find your feet", "steps": [{"do": "enter", "match": {"place": "Tavern"}, "text": "Go into the tavern"},
     {"do": "buy", "match": {"good": "water"}, "n": 3, "text": "Buy three casks of water"}], "pay": 50, "next": "second"}`. It has no time
-    limit and can't be given up. None is written yet. Tests: `quest_test`.
+    limit and can't be given up. Tests: `quest_test`.
     *To come back to:* the character models. Realistic proportions with anime features still look a little uncanny; they do for now.
   - **1.85 — Faces with features.** Eyes, brows, noses, lips and ears are part of the head now, not drawn on it (`tools/people/faces.py`):
     eyeballs behind lids that have an edge, a fold and lashes; brows of overlapping strands; noses with wings and nostrils; lips that part

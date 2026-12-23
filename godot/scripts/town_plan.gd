@@ -578,3 +578,24 @@ func assign(rng: RandomNumberGenerator) -> void:
 					var near_quay: bool = quay_at(b.c)[0] < 70.0 if not quay.is_empty() else false
 					var t: Array = ["fisher", "cooper", "fisher", "chandler"] if near_quay and rng.randf() < 0.6 else ["weaver", "baker", "cobbler", "smith", "potter", "cooper", "weaver", "mercer"]
 					b.trade = t[rng.randi() % t.size()]
+	_captains_house()
+
+
+## Stage 1.87: a small house of one room for the captain himself, a short walk from the tavern on the way to the quay.
+func _captains_house() -> void:
+	var tavern := Vector2.INF
+	for b in buildings:
+		if b.role == "Tavern": tavern = b.step
+	if tavern == Vector2.INF: return
+	var best := {}
+	var bd := INF
+	for b in buildings:
+		if b.role != "" or b.trade != "" or b.meta.type != "house" or (b.meta.levels as Array).size() != 1: continue
+		var d: float = (b.step as Vector2).distance_to(tavern)
+		var q: float = absf(d - 60.0) + (quay_at(b.c)[0] * 0.3 if not quay.is_empty() else 0.0)
+		if d > 35.0 and q < bd:
+			bd = q
+			best = b
+	if best.is_empty(): return
+	best.role = "Captain"
+	best.key = "Captain"

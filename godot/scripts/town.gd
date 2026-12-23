@@ -4,7 +4,7 @@ extends Node3D
 ## its roof (and any storey above you) is cut away while you're inside. The clock runs -- a day lasts 24 real minutes --
 ## with lanterns at night and townsfolk who follow their daily round.
 
-const DOOR_NAMES := {"Guard": "Guard tower", "Store": "Quay warehouse", "Timber": "Timber shed"}
+const DOOR_NAMES := {"Captain": "Your house", "Guard": "Guard tower", "Store": "Quay warehouse", "Timber": "Timber shed"}
 
 ## Per building: sign text, short map label, keeper title and what they say for now.
 const BUILDINGS := {
@@ -52,6 +52,7 @@ var shores: Node3D
 var ready_to_play := false
 var _arrived_by := ""
 var _room := {}
+var _was := {}                  # the room he was last in
 var _indoors_light := 1.0
 var _debug := {}
 var _frame := 0
@@ -60,6 +61,7 @@ var pause: CanvasLayer
 var journal: CanvasLayer       # Stage 1.86: errands in hand (J), and the tavern's request board (scripts/quest_panel.gd)
 var _board_at := Vector3.INF
 var _at_board := false
+var _mark: Node3D              # Stage 1.87: the gold mark over the door an errand leads to
 var wardrobe: CanvasLayer      # Stage 1.83: the captain's clothes, O; he can change them in the Outfitter's
 
 
@@ -76,6 +78,7 @@ func _ready() -> void:
 	player.set_physics_process(false)
 	_arrived_by = Game.arrival
 	Game.arrival = "in_town"
+	if _arrived_by == "start": Quests.start_story("first_errand")          # Stage 1.87 (before the town wakes: the tavern keeper is up for it)
 	if not Loading.active:
 		town.at_once = true
 		Loading.run_now(load_steps())
@@ -105,6 +108,7 @@ func _begin() -> void:
 	_signs()
 	var labels := {}
 	for k in BUILDINGS: labels[k] = BUILDINGS[k].map
+	labels["Captain"] = "Home"
 	hud.minimap.setup(town.plan, labels)
 	hud.minimap.ship_pos = Vector2(ship.position.x, ship.position.z)
 	player.global_position = town.ship_at.spawn + Vector3(0, 0.1, 0)
@@ -129,8 +133,9 @@ func _begin() -> void:
 		Weather.force(int(_debug.weather))
 	hud.banner("Lisbon")
 	if _arrived_by == "start" and not _debug.has("hidehud"):
-		# a new game begins ashore in Lisbon, beside your ship
-		hud.show_dialog("Lisbon, 1502", "Your %s lies alongside the quay behind you. Explore the town -- every door opens -- then come back to her and press F to put to sea." % String(World.ships[Game.ship_type if Game.ship_type != "" else "barca"].name).to_lower())
+		# a new game begins in the captain's own house in Lisbon (Stage 1.87)
+		_at_home()
+		hud.show_dialog("Lisbon, 1502", "Your own four walls, and an old %s at the quay with your name in her papers. You are a captain now, whatever the neighbours say.\n\nAt first light the keeper of the Anchor & Lantern sent his boy round: he has work for a man with a ship. Best go down to the tavern and hear him out." % String(World.ships[Game.ship_type if Game.ship_type != "" else "barca"].name).to_lower())
 	if _arrived_by == "load" and Game.pending_load.has("pos"):
 		var lp: Array = Game.pending_load.pos
 		var at := Vector3(float(lp[0]), float(lp[1]), float(lp[2]))
@@ -145,7 +150,7 @@ func _begin() -> void:
 				get_tree().quit.call_deferred()
 	Game.pending_load = {}
 	wardrobe = preload("res://scripts/wardrobe_panel.gd").new()
-	wardrobe.place = func() -> String: return "outfitter" if not _room.is_empty() and _room.b.role == "Outfitter" else ""
+	wardrobe.place = func() -> String: return "outfitter" if not _room.is_empty() and _room.b.role == "Outfitter" else ("home" if not _room.is_empty() and _room.b.role == "Captain" else "")
 	add_child(wardrobe)
 	wardrobe.changed.connect(player.redress)
 	journal = preload("res://scripts/quest_panel.gd").new()
@@ -155,6 +160,7 @@ func _begin() -> void:
 	for b in town.plan.buildings:
 		if b.role == "Tavern" and b.fit.has("board"): _board_at = b.at * (b.fit.board.pos as Vector3)
 	Quests.note("ashore", {"port": Game.port_id})
+	_make_mark()
 	pause = preload("res://scripts/ui/pause_menu.gd").new()
 	pause.host = self
 	add_child(pause)
@@ -173,7 +179,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "help": [KEY_H], "camera_reset": [KEY_C], "cancel": [KEY_ESCAPE]
+		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "cancel": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -276,6 +282,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			folk.hush()
 		journal.toggle()
 		return
+	if event.is_action_pressed("belongings") and not _leaving and not wardrobe.visible:
+		if hud.dialog_open():
+			hud.hide_dialog()
+			folk.hush()
+		journal.toggle_things()
+		return
 	if journal.visible:
 		if event.is_action_pressed("cancel") or event.is_action_pressed("interact"): journal.close()
 		return
@@ -323,6 +335,9 @@ func _interact() -> void:
 	if hud.dialog_open():
 		hud.hide_dialog()
 		folk.hush()
+	elif _near_is_keeper and not Quests.scene_with(_near.key).is_empty():
+		Quests.note("talk", {"who": _near.key})
+		_scene(_near, Quests.scene_with(_near.key), "start")
 	elif not _near.is_empty():
 		var said: String = BUILDINGS[_near.key].line if _near_is_keeper else folk.line(_near, Game.minutes)
 		folk.talk(_near, said)
@@ -337,11 +352,79 @@ func _interact() -> void:
 		Game.travel("res://scenes/main.tscn", "Returning to your ship…")
 
 
+## Stage 1.87: what somebody has to say in a story (data/quests.json: a step's "scene"), and what the captain may answer: each answer
+## leads to another page, or ends it (""). A page marked `agree` settles the matter.
+func _scene(p: Dictionary, q: Dictionary, page: String) -> void:
+	if page == "":
+		_good_day()
+		return
+	var s: Dictionary = Quests.step(q).scene[page]
+	_say(p, s.says, (s.answers as Array).map(func(a: Array) -> Array: return [a[0], _scene.bind(p, q, a[1]) if a[1] != "" else _good_day]))
+	if s.get("agree", false): Quests.note("agree", {"who": p.key})
+
+
+## The captain in his own house, up and dressed, by his bed.
+func _at_home() -> void:
+	for b in town.plan.buildings:
+		if b.role != "Captain": continue
+		var at := Vector3(0, float(b.meta.levels[0]), 0.6)
+		var bd := INF
+		for v in b.fit.spots:
+			var d: float = (v.pos as Vector3).distance_to(b.fit.beds[0].pos) if not b.fit.beds.is_empty() else 0.0
+			if d < bd:
+				bd = d
+				at = v.pos
+		player.global_position = b.at * (at + Vector3(0, 0.12, 0))
+		var to_door: Vector2 = (b.step as Vector2) - Vector2(player.global_position.x, player.global_position.z)
+		var yaw := atan2(-to_door.x, -to_door.y)
+		player.face(yaw)
+		cam_rig.reset_view(yaw)
+
+
+func _make_mark() -> void:
+	_mark = Node3D.new()
+	_mark.visible = false
+	add_child(_mark)
+	var mi := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.42
+	cone.bottom_radius = 0.0
+	cone.height = 0.75
+	cone.radial_segments = 4
+	cone.rings = 1
+	mi.mesh = cone
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.76, 0.18)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.66, 0.1)
+	mat.emission_energy_multiplier = 0.55
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mark.add_child(mi)
+
+
+## The gold mark: over the door an errand leads to, or the quay beside the ship, and on the plan of the town.
+func _show_mark(inside: String) -> void:
+	var place := Quests.town_place()
+	var at := Vector3.INF
+	if place == "Ship": at = exit_zone.global_position + Vector3(0, 1.0, 0)
+	elif place != "":
+		for b in town.plan.buildings:
+			if b.role == place:
+				if inside != b.key: at = Vector3(b.step.x + b.az.x * 0.9, town.ground_y(b.step) + 3.95, b.step.y + b.az.y * 0.9)          # (clear of the sign)
+				break
+	_mark.visible = at != Vector3.INF
+	hud.minimap.goal = Vector2(at.x, at.z) if _mark.visible else Vector2.INF
+	if _mark.visible:
+		_mark.global_position = at + Vector3(0, 0.12 * sin(_t * 2.4), 0)
+		_mark.rotation.y = _t * 1.1
+
+
 ## Stage 1.86: what may be asked of the tavern keeper.
 func _tavern_talk(p: Dictionary) -> Array:
 	var out: Array = []
 	for q: Dictionary in Quests.business(Game.port_id):
-		if Quests.why_not_hand(q, Game.port_id) == "": out.append(["About “%s”: %s." % [q.title, "here are the goods" if Quests.step(q).has("goods") else "it is done"], _settle.bind(p, q)])
+		if Quests.why_not_hand(q, Game.port_id) == "": out.append([Quests.step(q).answer if Quests.step(q).has("answer") else "About “%s”: %s." % [q.title, "here are the goods" if Quests.step(q).has("goods") else "it is done"], _settle.bind(p, q)])
 	out.append(["Have you heard any rumours?", _rumour.bind(p)])
 	var open := Quests.open_rumors(Game.port_id)
 	if not open.is_empty(): out.append(["That matter you told me of…  (%s)" % open[0].title, _offer.bind(p, open[0])])
@@ -413,6 +496,8 @@ func _process(delta: float) -> void:
 	town.show_room(_room)
 	var inside: String = _room.b.key if not _room.is_empty() else ""
 	if inside != _inside:
+		if _inside != "" and not _was.is_empty(): Quests.note("leave", {"place": _was.b.role})
+		_was = _room
 		_inside = inside
 		if inside != "":
 			hud.banner(place_name(_room.b))
@@ -431,6 +516,7 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("cutaway_camera", cam_pos)
 	RenderingServer.global_shader_parameter_set("cutaway_radius", 2.4 if inside != "" else 0.0)
 	# townsfolk, someone to talk to, the way back to the ship
+	_show_mark(inside)
 	folk.update(delta, Game.minutes, p, _room.b.n if inside != "" else -1, _level)
 	_near = folk.nearest(p, 2.4)
 	_near_is_keeper = not _near.is_empty() and _near.role == "keeper" and _near.act == "work" and _near.arrived
@@ -441,6 +527,11 @@ func _process(delta: float) -> void:
 				_near = q
 				_near_is_keeper = true
 				break
+	if not _near.is_empty():                                   # (not through a wall)
+		var theirs := town.room_at((_near.node as Node3D).global_position)
+		if (theirs.b.key if not theirs.is_empty() else "") != inside:
+			_near = {}
+			_near_is_keeper = false
 	var el: Vector3 = exit_zone.global_transform.affine_inverse() * p
 	_at_exit = absf(el.x) <= 1.0 and absf(el.z) <= 1.0
 	_at_board = p.distance_to(_board_at) < 1.5 and not _near_is_keeper
@@ -451,7 +542,7 @@ func _process(delta: float) -> void:
 		hud.set_prompt("F  —  Board your ship")
 	elif _at_board:
 		hud.set_prompt("F  —  Read the request board")
-	elif inside != "" and _room.b.role == "Outfitter":
+	elif inside != "" and _room.b.role in ["Outfitter", "Captain"]:
 		hud.set_prompt("O  —  Change your clothes")
 	else:
 		hud.set_prompt("")
