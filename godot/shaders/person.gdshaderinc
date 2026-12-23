@@ -12,7 +12,7 @@ vec3 under_clothes(vec3 v, vec3 n, vec2 uv, vec2 at) {
 	for (int i = layer + 1; i < 8; i++) {
 		vec4 c = cover[i];
 		bool hid = at.x > 1.9 ? at.x - 2.0 < c.x : (at.x > c.y && at.x < c.z);
-		if (hid && at.y >= c.w) { in_ = i == 6 && at.x > 1.9 && layer > 0 ? 0.030 : in_ > 0.0 && layer == 0 && at.x < 1.0 ? 0.040 : max(in_, layer == 2 && i == 3 ? 0.014 : layer == 2 || (layer == 1 && i == 2) ? 0.030 : (layer == 0 ? 0.016 : 0.020)); }
+		if (hid && at.y >= c.w) { in_ = i == 6 && at.x > 1.9 && layer > 0 ? 0.030 : in_ > 0.0 && layer == 0 && at.x < 1.0 ? 0.040 : max(in_, layer == 2 && i == 3 ? 0.022 : layer == 2 && i == 4 && at.x > 0.50 ? 0.046 : layer == 2 || (layer == 1 && i == 2) ? 0.030 : (layer == 0 ? 0.016 : layer == 3 ? 0.003 : 0.020)); }
 	}
 	if (layer == 0 && in_ > 0.0 && at.x < 0.54) { in_ = max(in_, 0.066 * smoothstep(0.27, 0.40, at.x)); }      // thighs well in, for sitting down in a skirt
 	return v - n * in_;

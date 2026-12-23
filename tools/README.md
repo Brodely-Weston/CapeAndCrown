@@ -251,10 +251,12 @@ and places each port's town and dock (`godot/data/ports.json`, from `terrain/por
 Requires Python 3 with `numpy`, `scipy`, `shapely` and `Pillow`: `python tools/terrain/build_terrain.py` (about 45 s)
 
 ## `people/` — people and their clothes (Stage 1.83)
-`python tools/people/build_people.py` (about 2 minutes; needs `numpy`, `scipy`, `scikit-image`, `fast-simplification`) makes
-`godot/data/people/man.bin`, `woman.bin` and `child.bin`; `--only=cloak,shirt` redoes just those. `python tools/people/build_clothing.py`
+`python tools/people/build_people.py` (about 6 minutes; needs `numpy`, `scipy`, `scikit-image`, `fast-simplification`) makes
+`godot/data/people/man.bin`, `woman.bin` and `child.bin`; `--only=cloak,shirt,hair` redoes just those. `python tools/people/build_clothing.py`
 writes `godot/data/clothing.json`. `shapes.py` describes bodies, heads, hair and beards; `faces.py` the features of faces and their expressions; `wear.py` the garments. Each garment is cut from
 the shape of the body itself, so once written it fits men, women and children, thin, stout or strong.
+- *Style (Stage 1.91):* `style.py` holds the proportions (`Body2`), features, hair and beards, and adapts `wear.py` to them; `build_people.py` installs it. `PARTS` are the
+  seven sliders. A full build takes about six minutes.
 - *A new garment:* a function in `wear.py` under `@item(name, label, slot, who, covers)`, returning its parts, each with a colour zone 0-3;
   `covers` says what it hides of the layers beneath, which are then drawn in so that they don't poke through. Run `build_people.py`.
 - *A new outfit or people:* a line in `build_clothing.py`, such as `'pelote wool dark leather brass'` (garment, then a palette for each zone;

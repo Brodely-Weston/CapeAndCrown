@@ -111,7 +111,24 @@ static func look(region: String, who: String, role := "", rng: RandomNumberGener
 	var outfits: Array = D.special.get(role, []) if D.special.has(role) else R.get({"sailor": "sailor", "rich": "rich" if who == "man" else "rich_woman"}.get(role, who) if kind != "child" else who, R.man)
 	L.wear = make_up(pick.call(outfits), kind, rng)
 	L.merge(over, true)
+	if not L.has("body"): L["body"] = body(L.fat, L.fit, rng)
 	return L
+
+
+## How much of each part of the body somebody has (People.PARTS), from two numbers: weight, -1 as thin as anybody gets .. 1 as stout, and strength, 0 .. 1.
+## Every part takes its share of both; and, given a generator, each is a little more or less than that, as people are. None goes beyond LEAST and MOST.
+const LEAST := {"shoulders": -0.6, "chest": -0.6, "belly": -0.35, "hips": -0.6, "arms": -0.6, "legs": -0.6, "neck": -0.6}
+const MOST := 1.0
+const UP := {"shoulders": 0.50, "chest": 0.90, "belly": 1.00, "hips": 0.95, "arms": 0.95, "legs": 0.95, "neck": 0.80}
+const DOWN := {"shoulders": 0.25, "chest": 0.45, "belly": 0.30, "hips": 0.55, "arms": 0.55, "legs": 0.55, "neck": 0.40}
+const STRONG := {"shoulders": 0.75, "chest": 0.55, "belly": 0.0, "hips": 0.05, "arms": 0.60, "legs": 0.35, "neck": 0.45}
+static func body(weight: float, strength: float, rng: RandomNumberGenerator = null) -> Dictionary:
+	var out := {}
+	for k: String in UP:
+		var v: float = weight * (UP[k] if weight > 0.0 else DOWN[k]) + (strength - 0.3) * STRONG[k]
+		if rng != null: v += clampf(rng.randfn(0.0, 0.16), -0.3, 0.3)
+		out[k] = clampf(v, LEAST[k], MOST)
+	return out
 
 
 # ------------------------------------------------------------------ the captain
@@ -125,7 +142,7 @@ static func new_game() -> void:
 static func look_of_captain() -> Dictionary:
 	if Game.clothes.is_empty(): new_game()
 	return {"kind": "man", "who": "man", "region": "iberia", "tall": 1.72, "fat": -0.1, "fit": 0.55, "jaw": 0.1, "nose": 0.0, "long": -0.1, "skin": Color("f0cfae"), "hair": "swept", "hair_col": Color("262a45"),
-		"beard": "", "eye": Color("3f78b4"), "old": false, "captain": true, "wear": Game.clothes.duplicate(true)}
+		"beard": "", "eye": Color("3f78b4"), "old": false, "captain": true, "body": body(-0.1, 0.55), "wear": Game.clothes.duplicate(true)}
 
 
 ## Why he can't change here ("" if he can): he does so only where there is an outfitter, or in port with his sea chest at hand.

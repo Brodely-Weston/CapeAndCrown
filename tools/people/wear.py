@@ -23,18 +23,18 @@ def top(b, d, zlo, sleeve, neck=.010, dip=.03, folds=0., puff=0., k=.045, v=0., 
     opening is, dipping `dip` in front, with a slit `v` long; puff: fullness of the sleeve; drop: a hanging sleeve, that deep."""
     Ls = None if sleeve is None else sleeve * b.L
     def f(P):
-        a, on = b.arm(P); D = b.sdf(P, k) - d * b.g; g = b.g
+        a, on = b.arm(P); D = b.sdf(P, k) - d * b.g; g = b.g; hung = None
         for sd in SIDES if sleeve is not None and (puff or drop) else ():
             here = (np.sign(P[:, 0]) == sd) & (on > .02 * g); 
             if puff: x = np.minimum(rcone(P, mir(b.S + b.arm_dir * .04 * g, sd), mir(b.S + b.arm_dir * Ls * .62, sd), (.048 + puff * .6) * g, (.047 + puff) * g), rcone(P, mir(b.S + b.arm_dir * Ls * .6, sd), mir(b.S + b.arm_dir * Ls * .98, sd), (.047 + puff) * g, .034 * g)); D = np.where(here, smin(D, x, .02), D)
             if drop:
-                dn = unit(A([-b.arm_dir[2] * -1, 0, 0]) + A([0, 0, -1.])); dn = unit(A([-.45, 0, -1.])); m = lambda t, w: mir(b.S + b.arm_dir * Ls * t + dn * drop * g * w, sd); q = lambda x: x * A([1, 1, 1])
-                sl = rcone(P * A([1, .72, 1]), m(.42, .05) * A([1, .72, 1]), m(.97, .42) * A([1, .72, 1]), wide * .8 * g, (wide * .6 + drop * .42) * g); D = np.where(on > -.01, smin(D, sl, .03), D)
+                dn = unit(A([-.12, 0, -1.])); m = lambda t, w: mir(b.S + b.arm_dir * Ls * t + dn * drop * g * w, sd); q = lambda x: x * A([1, 1, 1])
+                sl = rcone(P * A([1, .72, 1]), m(.42, .05) * A([1, .72, 1]), m(.97, .42) * A([1, .72, 1]), wide * .8 * g, (wide * .6 + drop * .42) * g); sl = smax(smax(sl, (d * 1.15 + .012) * g - b.sdf(P, .03, False), .005), a - Ls, .005); hung = sl if hung is None else np.minimum(hung, sl)      # (clear of the trunk)
         D = D + wrinkle(b, P, folds); D = np.where(on > 0, D, smax(D, zlo - P[:, 2], .006))
         fr = np.clip((P[:, 1] + .02 * g) / (.08 * g), 0, 1); r = np.hypot(P[:, 0], (P[:, 1] + .012) * (1 - .25 * fr)); D = smax(D, -np.maximum(r - (b.neck_r / g + .008 + .010 * b.fp + neck) * g, b.sh - .015 * g - dip * g * fr ** 1.3 - P[:, 2]), .005)
         D = smax(D, P[:, 2] - b.sh - .060 * g, .004)
         if v: D = smax(D, -np.maximum(np.abs(P[:, 0]) - np.clip(P[:, 2] - (b.sh - v * g), 0, .2) * .45, np.maximum(-P[:, 1], b.sh - v * g - P[:, 2])), .004)
-        return smax(D, on + .035 * g, .006) if Ls is None else np.where(on > 0, smax(D, a - Ls, .005), D)
+        D = smax(D, on + .035 * g, .006) if Ls is None else np.where(on > 0, smax(D, a - Ls, .005), D); return D if hung is None else smin(D, hung, .010)
     return f
 def flare(b, secs, folds=9, amp=.06, gap=None):
     """What hangs from the waist: sections as in loft, its folds deepening toward the hem; gap (at the waist, at the hem): open in front."""
@@ -84,7 +84,7 @@ def crossed(b, f, w=.017, grow=.004, z=None, lap=.045):
     """The bands of a robe crossed over in front, left over right (the wearer's own left)."""
     zc = (z or b.waist) + .02; zt = b.sh + .03 * b.g; k = (b.neck_r + .020 * b.g + lap * b.g) / (zt - zc); fr = lambda P: -P[:, 1] + .01
     line = lambda P, sd: (sd * P[:, 0] + lap * b.g - k * (P[:, 2] - zc)) / np.hypot(1, k)
-    return [S(1, lambda P: smax(np.maximum(f(P) - grow, fr(P)), np.maximum(np.abs(line(P, -1)) - w * b.g, zc - .02 - P[:, 2]), .003), .008, 420), S(1, lambda P: smax(np.maximum(f(P) - grow * .5, fr(P)), np.maximum(np.maximum(np.abs(line(P, 1)) - w * b.g, zc - P[:, 2]), -line(P, -1) + w * b.g * .2), .003), .008, 420)]
+    return [S(1, lambda P: smax(np.maximum(f(P) - grow, fr(P)), np.maximum(np.abs(line(P, -1)) - w * b.g, zc - .02 - P[:, 2]), .003), .008, 420), S(1, lambda P: smax(np.maximum(f(P) - grow * .5, fr(P)), np.maximum(np.maximum(np.abs(line(P, 1)) - w * b.g, zc - P[:, 2]), line(P, -1) + w * b.g * .2), .003), .008, 420)]
 def feet(b, up=.055, d=.010, toe=.012, sole=0.):
     def f(P):
         D = 9.; g = b.g
@@ -125,7 +125,7 @@ def _(b): return [S(0, legs(b, .014, b.An[2] + .02 * b.g, None, .062, .0032, 1, 
 @item('hakama', 'Pleated wide trousers', 'waist', 'mwc', lambda b: dict(lo=b.An[2] + .04 * b.g, hi=b.waist + .03))
 def _(b):
     g = b.g; f = flare(b, hang(b, .018, .095 * g, .055, b.waist + .035), 13, .035); return [S(0, lambda P: smax(f(P), -np.maximum(np.abs(P[:, 0]) - .004 - .02 * np.clip(b.hip - .12 * g - P[:, 2], 0, .5), P[:, 2] - b.hip + .12 * g), .004), .011, 2000), S(1, girdle(b, f, b.waist + .012 * g, .018 * g, .005), .008, 460)] + [M(1, blade([front(f, b.waist, x * .2) + A([0, .008, 0]), front(f, b.waist - .06 * g, x) + A([0, .010, 0]), front(f, b.waist - .15 * g, x * 1.3) + A([0, .010, 0])], .010 * g, .004, (0, 0, b.waist))) for x in (.016, -.016)]
-@item('loincloth', 'Loincloth', 'legs', 'mc', lambda b: dict(lo=b.hip - .10 * b.g, hi=b.waist - .03))
+@item('loincloth', 'Loincloth', 'legs', 'mc', lambda b: dict(lo=b.hip - .10 * b.g, hi=b.hip + .070 * b.g))
 def _(b):
     g = b.g; f = lambda P: b.sdf(P, .03) - .012 * g; w = b.hip + .085 * g; base = lambda P: np.maximum(smax(f(P), np.maximum(P[:, 2] - w, b.hip - .115 * g + .10 * np.maximum(0, np.abs(P[:, 0]) - .03) - P[:, 2] - .35 * np.maximum(0, np.abs(P[:, 0]) - .06)), .004), b.arm(P)[1])
     fl = lambda s: lambda P: smax(np.abs(P[:, 1] - s * (max(b.T[1][2], b.T[2][2]) + .026 * g) - .006 * np.sin(P[:, 0] * 70)) - .005, np.maximum(np.abs(P[:, 0]) - .066 * g, np.maximum(P[:, 2] - w + .006, b.knee + .11 * g - P[:, 2])), .004)

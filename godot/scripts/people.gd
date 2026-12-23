@@ -6,8 +6,9 @@ class_name People
 const DIR := "res://data/people/%s.bin"
 const BONES := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR"]
 const PARENT := [-1, 0, 1, 1, 1, 3, 4, 0, 0, 7, 8]
-const BUILDS := ["thin", "stout", "strong", "jaw", "nose", "long",     # the blend shapes, in order; and a head's expressions
-	"wide", "tall", "tilt", "lash", "brow_up", "brow_in", "thick", "blink", "happy", "open", "smile"]
+## The parts of a body, each a blend shape of the skin and of every garment that lies on it, in amounts from about -0.6 to 1 (Clothing.body); a head has
+## "thin", "stout", "jaw", "nose", "long" and its expressions (tools/people/faces.py: EXPR). Which a mesh has: its entry's "mix".
+const PARTS := ["shoulders", "chest", "belly", "hips", "arms", "legs", "neck"]
 
 static var _kinds := {}          # man|woman|child -> {head: the file's header, data, meshes, far, skin}
 
@@ -60,7 +61,7 @@ static func _raw(k: String, name: String) -> PackedByteArray:
 	return (K.data as PackedByteArray).slice(int(e.at), int(e.at) + int(e.size)).decompress(int(e.raw), FileAccess.COMPRESSION_DEFLATE)
 
 
-## The mesh, with its builds as blend shapes (see BUILDS).
+## The mesh, with its blend shapes.
 static func mesh(k: String, name: String) -> ArrayMesh:
 	var K := kind(k)
 	if K.meshes.has(name): return K.meshes[name]
@@ -81,7 +82,7 @@ static func mesh(k: String, name: String) -> ArrayMesh:
 	var base: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var shapes: Array[Array] = []
 	for i in int(e.nm):
-		m.add_blend_shape(BUILDS[i])
+		m.add_blend_shape(e.mix[i])
 		var s := []
 		s.resize(Mesh.ARRAY_MAX)
 		var at := b.slice(o, o + n * 12).to_vector3_array(); o += n * 12      # (how far each point moves)
@@ -91,7 +92,7 @@ static func mesh(k: String, name: String) -> ArrayMesh:
 		shapes.append(s)
 	a[Mesh.ARRAY_INDEX] = b.slice(o, o + int(e.nf) * 12).to_int32_array(); o += int(e.nf) * 12
 	var lods := {}
-	if int(e.get("nl", 0)) > 0: lods[0.006] = b.slice(o, o + int(e.nl) * 12).to_int32_array()      # (a lighter head, taken up where 6 mm is less than a pixel)
+	if int(e.get("nl", 0)) > 0: lods[0.006] = b.slice(o, o + int(e.nl) * 12).to_int32_array()      # (a lighter one, taken up where 6 mm is less than a pixel)
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, lods)
 	m.custom_aabb = AABB(Vector3(-1.0, -0.4, -1.0), Vector3(2.0, 2.6, 2.0))
 	K.meshes[name] = m

@@ -135,7 +135,10 @@ def sample(f, lo, hi, h):
     return D
 def simplify(V, F, tris):
     if len(F) <= tris: return V, F
-    V, F = fs.simplify(V.astype(np.float32), F.astype(np.int32), 1 - tris / len(F), agg=3); return V.astype(float), F
+    for agg in (3, 5, 7, 10):                                  # (some shapes hold out against the gentler ones)
+        V, F = fs.simplify(V.astype(np.float32), F.astype(np.int32), 1 - tris / len(F), agg=agg)
+        if len(F) <= tris * 1.25: break
+    return V.astype(float), F
 def face_out(V, F, N):
     fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); return F if (np.einsum('ij,ij->i', fn, N[F[:, 0]]) > 0).mean() > .5 else F[:, ::-1]
 def mesh(f, lo, hi, h, tris):

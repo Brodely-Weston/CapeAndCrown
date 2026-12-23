@@ -12,6 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wear import *
 from faces import EXPR, features, hollow, inside, soften, surface
+import style
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'data', 'people')
 BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR']
 SLOTS = ['skin', 'shirt', 'legs', 'feet', 'body', 'waist', 'over', 'neck', 'head', 'hair', 'beard']
@@ -52,7 +53,7 @@ def make(kind, name):
     b = Body(kind); P = []; how = 'close'; morph = BUILDS; box = ((-.74 * b.g - .05, -.45, -.01), (.74 * b.g + .05, .45, b.sh + .14))
     if name == 'skin':
         f = b.sdf; V, F, N = mesh(f, box[0], (box[1][0], .3, b.sh + .045 * b.g), .0105, 5200); C = V[F].mean(1); a, on = b.arm(C); z = C[:, 2]
-        keep = (on > -.01) | (z > (b.chest + .030 * b.g if kind != 'man' else b.waist - .02)) | (z < b.hip - .075 * b.g) | ((z > b.hip + .075 * b.g) & (z < b.chest - .055 * b.g)); V, F, N = compact(V, F[keep & ~((on > 0) & (a > b.L - .004))], N)
+        V, F, N = compact(V, F[~((on > 0) & (a > b.L - .004))], N)
         P.append((0, V, F, N, shut_in(f, V, N, .30), [project(q.sdf, swell(b, q, V), 8) for q in (Body(kind, **m) for m in morph)])); Vh, Fh, Nh = hands(b); P.append((0, Vh, Fh, Nh, np.ones(len(Vh)), [Vh + (Body(kind, **m).W - b.W) * np.sign(Vh[:, :1]) * A([[1, 0, 0]]) + (Body(kind, **m).W - b.W) * A([[0, 1, 1]]) for m in morph], 'hand'))
     elif name == 'head':
         morph = BUILDS + FACES; how = 'head'; f = b.headneck; V, F, N = mesh(f, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0023 * b.hs, 6500); V, F, N = compact(V, F[~inside(b, V)[F].all(1)], N); hs = [Body(kind, **m) for m in morph]
@@ -91,32 +92,36 @@ def job(a):
         if name == 'head':
             x = p[7]; src, f, uv = face_uv(b, v, f) if x.get('uv') is None else (np.arange(len(v)), f, x['uv']); uv2 = np.stack([sh[src], x['zone'][src]], 1); v, n, I, w = v[src], n[src], I[src], w[src]; ms = [m[src] for m in ms]
         else: uv2 = coords(b, v)
-        V.append(v); F.append(f + o); N.append(n); LF += [lighter(v, f, .22) + o] if name == 'head' else []; UV.append(uv); UV2.append(uv2); BI.append(I); BW.append(w); o += len(v)
+        V.append(v); F.append(f + o); N.append(n); LF += [lighter(v, f, .22 if name == 'head' else .30) + o] if name == 'head' or name.startswith('hair') or (name == 'skin' and len(f) > 2000) else []; UV.append(uv); UV2.append(uv2); BI.append(I); BW.append(w); o += len(v)
         for d, m in zip(D, ms): d.append(m - v)
         # the same seen from some way off: a fifth of the faces, and no buttons
         if len(f) >= 60 or 32 <= row < 44:
             if name.startswith('hair') or name == 'head': continue
-            gv, gf = (v, f) if len(f) < 60 else simplify(v, f, max(int(len(f) * (.15 if name != 'head' else .07)), 24)); fV.append(gv); fF.append(gf + fo); fN.append(normals(gv, face_out(gv, gf, normals(gv, gf)))); fC.append(np.full(len(gv), row)); fI.append((lambda q: np.where((h == 'skirt') & (q >= 7), 0, q))(np.argmax(weights(b, gv, h), 1))); fo += len(gv)
+            gv, gf = (v, f) if len(f) < 60 else simplify(v, f, max(int(len(f) * .10), 24)); fV.append(gv); fF.append(gf + fo); fN.append(normals(gv, face_out(gv, gf, normals(gv, gf)))); fC.append(np.full(len(gv), row)); fI.append((lambda q: np.where((h == 'skirt') & (q >= 7), 0, q))(np.argmax(weights(b, gv, h), 1))); fo += len(gv)
     if name == 'head':                                                # from afar an eye is a dark spot, a brow a stroke (in the colour of the hair)
         E = b.eye; gv, gf, gn = mesh(b.headneck, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0080 * b.hs, 200); fV, fF, fN, fC, fI = [gv], [gf], [gn], [np.zeros(len(gv))], [np.full(len(gv), 2)]; fo = len(gv)
         for sd in SIDES:
             for x, z, w, h in ((E['x'], E['z'] + .002, E['w'] * .72, E['up'] * .62), (E['x'], E['z'] + E['up'] + E['gap'] + .002, .017, .0022)):
                 c = A([[sd * (x + w * i), 0, z + h * j] for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); c[:, 1] = surface(b, c[:, 0], c[:, 2]) + .004; gv = b.hc + c * b.hs; gf = A([[0, 1, 2], [0, 2, 3]]); gf = gf if sd < 0 else gf[:, ::-1]; fV.append(gv); fF.append(gf + fo); fN.append(np.repeat([[0., 1, 0]], 4, 0)); fC.append(np.full(4, 36)); fI.append(np.full(4, 2)); fo += 4
     if name.startswith('hair'):                                       # hair from afar: its outline, as one solid
-        v = np.concatenate(V); cen = v.mean(0); lo, hi = v.min(0) - .02, v.max(0) + .02; from scipy.spatial import cKDTree; tr = cKDTree(v[np.unique(np.concatenate(F))]); gv, gf, gn = mesh(lambda P: tr.query(P)[0] - .013, lo, hi, .012, 260); gv = gv - gn * .008; fV, fF, fN, fC, fI = [gv], [gf], [gn], [np.full(len(gv), 36)], [np.full(len(gv), 2)]
+        v = np.concatenate(V); cen = v.mean(0); lo, hi = v.min(0) - .02, v.max(0) + .02; from scipy.spatial import cKDTree; tr = cKDTree(v[np.unique(np.concatenate(F))]); gv, gf, gn = mesh(lambda P: tr.query(P)[0] - .013, lo, hi, .012, 240); gv = gv - gn * .008; fV, fF, fN, fC, fI = [gv], [gf], [gn], [np.full(len(gv), 36)], [np.full(len(gv), 2)]
+    kept = [i for i, d in enumerate(D) if np.abs(np.concatenate(d)).max() > 2e-4] if name != 'head' else list(range(nm))      # (only what moves it: fewer to mix in the game)
     V, F, N, UV, UV2, BI, BW = map(np.concatenate, (V, F, N, UV, UV2, BI, BW)); r3 = lambda a, q: (np.round(np.asarray(a) * q) / q).astype('<f4').tobytes()
-    raw = r3(gd(V), 1e4) + r3(gd(N), 128) + r3(UV, 256 if name != 'head' else 1e5) + r3(UV2, 512) + BI.tobytes() + BW.tobytes() + b''.join(r3(gd(np.concatenate(d)), 1e4) for d in D) + F[:, ::-1].astype('<i4').tobytes() + b''.join(q[:, ::-1].astype('<i4').tobytes() for q in LF)
+    raw = r3(gd(V), 1e4) + r3(gd(N), 128) + r3(UV, 256 if name != 'head' else 1e5) + r3(UV2, 512) + BI.tobytes() + BW.tobytes() + b''.join(r3(gd(np.concatenate(D[i])), 1e4) for i in kept) + F[:, ::-1].astype('<i4').tobytes() + b''.join(q[:, ::-1].astype('<i4').tobytes() for q in LF)
     if not fV: fV, fF, fN, fC, fI = [np.zeros((0, 3))], [np.zeros((0, 3), int)], [np.zeros((0, 3))], [np.zeros(0)], [np.zeros(0)]
     fV, fF, fN, fC, fI = map(np.concatenate, (fV, fF, fN, fC, fI)); raw += r3(gd(fV), 1e3) + r3(gd(fN), 64) + np.stack([fC, fI], 1).astype('<f4').tobytes() + fF[:, ::-1].astype('<i4').tobytes()
-    e = dict(nv=len(V), nf=len(F), nl=sum(map(len, LF)), nm=nm, fv=len(fV), ff=len(fF), raw=len(raw))
+    e = dict(nv=len(V), nf=len(F), nl=sum(map(len, LF)), nm=len(kept), mix=[MIX(name)[i] for i in kept], fv=len(fV), ff=len(fF), raw=len(raw))
     if name in ITEMS:
         it = ITEMS[name]; c = it['covers'](b); n = lambda z: 9 if z >= 9 else round(z / b.H, 4); e.update(slot=it['slot'], label=it['label'], hat=it['hat'] or '', covers=[round(c.get('arm', 0), 3), n(c.get('lo', 9)), n(c.get('hi', 0)), round(c.get('gap', 0), 3)])
     return kind, name, e, zlib.compress(raw, 9), time.time() - t
 
-if __name__ == '__main__':
+def MIX(name):
+    """What the blend shapes of a mesh are called."""
+    return (['thin', 'stout', 'strong'] + ['jaw', 'nose', 'long'] + EXPR)[:None if name == 'head' else 6] if name == 'head' or ':' in name else style.PARTS
+def main():
     only = [a[7:].split(',') for a in sys.argv[1:] if a.startswith('--only=')]; jobs = []
     for kind, w in (('man', 'm'), ('woman', 'w'), ('child', 'c')):
-        names = ['skin', 'head'] + ['hair:' + s + u for s in STYLES[kind] for u in ('', '+')] + (['beard:' + s for s in BEARDS] if kind == 'man' else []) + [n for n, i in ITEMS.items() if w in i['who']]; jobs += [(kind, n) for n in names if not only or n in only[0]]
+        names = ['skin', 'head'] + ['hair:' + s + u for s in STYLES[kind] for u in ('', '+')] + (['beard:' + s for s in BEARDS] if kind == 'man' else []) + [n for n, i in ITEMS.items() if w in i['who']]; jobs += [(kind, n) for n in names if not only or n in only[0] or n.split(':')[0] in only[0]]
     os.makedirs(OUT, exist_ok=True); done = {k: {} for k in ('man', 'woman', 'child')}
     with ProcessPoolExecutor(2) as ex:
         for kind, name, e, z, t in ex.map(job, jobs): done[kind][name] = (e, z); print('%-6s %-22s %5d faces %4d far  %3d kB  %.1f s' % (kind, name, e['nf'], e['ff'], len(z) // 1024, t), flush=True)
@@ -124,6 +129,9 @@ if __name__ == '__main__':
         p = os.path.join(OUT, kind + '.bin')
         if only and os.path.exists(p):                                   # (the rest as it was)
             r = open(p, 'rb').read(); n = int.from_bytes(r[:4], 'little'); h = json.loads(r[4:4 + n]); D = {**{k: (e, r[4 + n + e['at']:4 + n + e['at'] + e['size']]) for k, e in h['meshes'].items()}, **D}
-        b = Body(kind); J = {k: [round(float(q), 5) for q in gd(A([v]))[0]] for k, v in dict(Hips=[0, 0, b.waist], Torso=[0, 0, b.waist], Head=[0, -.006, b.sh + .045 * b.g], ArmR=b.S, ForeR=b.E, HandR=b.W, LegR=b.Hp, ShinR=b.Kn, Foot=b.An, HeadC=b.hc).items()}; at = 0
+        b = Body(kind); J = {k: [round(float(q), 5) for q in gd(A([v]))[0]] for k, v in dict(Hips=[0, 0, b.waist], Torso=[0, 0, b.waist], Head=[0, -.010, b.sh + .045 * b.g], ArmR=b.S, ForeR=b.E, HandR=b.W, LegR=b.Hp, ShinR=b.Kn, Foot=b.An, HeadC=b.hc).items()}; at = 0
         for e, z in D.values(): e.update(at=at, size=len(z)); at += len(z)
-        h = json.dumps(dict(kind=kind, height=b.H, g=b.g, joints=J, meshes={k: e for k, (e, z) in D.items()})).encode(); open(p, 'wb').write(len(h).to_bytes(4, 'little') + h + b''.join(z for e, z in D.values())); print(kind, len(D), 'meshes', os.path.getsize(p) // 1024, 'kB')
+        h = json.dumps(dict(kind=kind, height=b.H, g=b.g, neck=(b.sh + .025 * b.g) / b.H, neck_y=b.sh + .028 * b.g, parts=style.PARTS, joints=J, meshes={k: e for k, (e, z) in D.items()})).encode(); open(p, 'wb').write(len(h).to_bytes(4, 'little') + h + b''.join(z for e, z in D.values())); print(kind, len(D), 'meshes', os.path.getsize(p) // 1024, 'kB')
+
+if __name__ == '__main__':
+    style.install(sys.modules['__main__']); main()

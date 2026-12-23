@@ -569,7 +569,7 @@ func _show_prop(m: Dictionary) -> void:
 	if want != "" and not (m.props as Dictionary).has(want):
 		match want:
 			"Mop": m.props[want] = CharacterRig.attach(m, "Mop", "ArmR", Vector3(0, -0.61, 0.0), Vector3.ZERO)
-			"Hammer": m.props[want] = CharacterRig.attach(m, "Hammer", "ArmR", Vector3(0, -0.6, -0.02), Vector3(-1.2, 0, 0))
+			"Hammer": m.props[want] = CharacterRig.attach(m, "Hammer", "ForeR", Vector3(0, -float(m.fore) * 0.85, -0.02), Vector3(-1.2, 0, 0))
 			"Crate_Small": m.props[want] = CharacterRig.attach(m, "Crate_Small", "Torso", Vector3(0, 0.22, -0.18), Vector3.ZERO)
 	for k in m.props:
 		(m.props[k] as Node3D).visible = k == want and m.get("mode", "work") == "work"

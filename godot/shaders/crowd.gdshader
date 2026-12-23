@@ -8,6 +8,7 @@ instance uniform float stride = 0.0;      // where in the step
 instance uniform float swing = 0.0;       // 0 standing .. 1 walking
 
 #include "res://shaders/screen_colour.gdshaderinc"
+#include "res://shaders/person_light.gdshaderinc"
 
 void vertex() {
 	int limb = int(UV.x + 0.5);
@@ -21,9 +22,9 @@ void vertex() {
 }
 
 void fragment() {
+	tone_skin = 0.4;
+	sunlit = 1.0;
 	ALBEDO = to_light(COLOR.rgb);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
-
-#include "res://shaders/toon_light.gdshaderinc"

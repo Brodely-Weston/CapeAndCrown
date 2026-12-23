@@ -34,7 +34,7 @@ func _run() -> void:
 	rng.seed = int(o.seed)
 	var per := int(o.get("per", "9"))
 	var rows := int(ceil(who.size() / float(per)))
-	var gap := (0.32 if o.has("head") else 0.5) if o.has("face") else 1.0             # (--face --head: closer still)
+	var gap := (0.32 if o.has("head") else 0.5) if o.has("face") else float(o.get("gap", "1.0"))             # (--face --head: closer still)
 	var t0 := Time.get_ticks_usec()
 	for i in who.size():
 		var p: PackedStringArray = who[i].split(":")
@@ -43,13 +43,21 @@ func _run() -> void:
 		elif p[0] == "item":
 			L = CL.look("iberia", p[1], "", rng, {"fat": float(p[2]), "fit": float(p[3]), "wear": {}, "tall": 1.7 if p[1] == "man" else 1.6})
 			for id in p[4].split(","): L.wear[CL.slot_of(id)] = {"id": id, "col": [Color("8c4a33"), Color("2f3f5e"), Color("d8c48a"), Color("cbab58")]}
-		else: L = CL.look(p[0], p[1], p[2] if p.size() > 2 else "", rng)
+		else:                                    # region:who:role:over -- over: hair=bun,beard=goatee,hat=felt_hat,fat=0.8
+			var over := {}
+			if p.size() > 3:
+				for one in p[3].split(","): over[one.get_slice("=", 0)] = float(one.get_slice("=", 1)) if one.get_slice("=", 1).is_valid_float() else one.get_slice("=", 1)
+			var hat: String = over.get("hat", "")
+			over.erase("hat")
+			L = CL.look(p[0], p[1], p[2] if p.size() > 2 else "", rng, over)
+			if over.has("hair"): L.wear.erase("head")
+			if hat != "": L.wear["head"] = {"id": hat, "col": [Color("8a6a40"), Color("4a3024"), Color("e8e0d0"), Color("caa050")]}
 		var m: Dictionary = CR.spawn(L)
 		root.add_child(m.node)
 		CR.randomize_face(m, rng)
 		m.node.position = Vector3(-(i % per) * gap, 0, 0)
 		m.node.position.y = -(i / per) * 2.15
-		if o.has("face"): m.node.position.y = 1.7 - L.tall
+		if o.has("face"): m.node.position.y = 1.7 - L.tall - (i / per) * 0.46
 		m.node.rotation.y = float(o.yaw)
 		match o.pose:
 			"walk": CR.walk_pose(m, PI / 2.0, 1.0, 0.0)
@@ -68,10 +76,12 @@ func _run() -> void:
 	cam.fov = 20
 	var W := (mini(per, who.size()) - 1) * gap
 	if o.has("face"):
-		cam.position = Vector3(-W * 0.5, 1.62, -(W + 0.35) * (1.60 if o.has("head") else 1.45))
-		cam.look_at(Vector3(-W * 0.5, 1.60 if o.has("head") else 1.54, 0))
+		var mid := 1.60 - (rows - 1) * 0.23 if o.has("head") else 1.54
+		var far := maxf((W + gap) * float(root.size.y) / root.size.x, rows * 0.46) / (2.0 * tan(deg_to_rad(10.0)))
+		cam.position = Vector3(-W * 0.5, mid, -far)
+		cam.look_at(Vector3(-W * 0.5, mid, 0))
 	else:
-		var dist := maxf((W + 1.1) * 1.60, rows * 2.15 * 2.95 + 0.3)
+		var dist := maxf((W + 1.0) * float(root.size.y) / root.size.x, rows * 2.15) / (2.0 * tan(deg_to_rad(10.0)))
 		cam.position = Vector3(-W * 0.5, 1.2 - (rows - 1) * 1.075, -dist)
 		cam.look_at(Vector3(-W * 0.5, 0.90 - (rows - 1) * 1.075, 0))
 	for k in 6: await process_frame

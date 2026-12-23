@@ -1017,6 +1017,12 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.91 — People redrawn.** Every body, face, hairstyle, beard and garment made anew in a cel-shaded, drawn style (`tools/people/style.py`):
+    longer legs, narrower shoulders, rounder heads, two-tone light (`shaders/person_light.gdshaderinc`) and fine coloured outlines. *Builds:* a body is
+    seven sliders (shoulders, chest, belly, hips, arms, legs, neck), blend shapes of the skin and of every garment; `Clothing.body()` sets them all from
+    weight and strength, each a little varied, within limits. *Arms* never hang nearer the body than the clothes allow (`CharacterRig._hold`).
+    *Clothes:* sleeves are kept apart from skirts and trunk, crossed collars cross at the top, Chinese women wear the waist-high skirt under the jacket.
+    The crew's hammer is in the hand. `tests/arms_test.gd` measures how far sleeves go into clothes for people of every region.
   - **1.90 — After the second playtest.** *The first gun:* the pause was the graphics driver building the shaders of the ball, the flash and the
     splash the first time each was drawn (the gunnery itself takes some 2 ms). The effects' materials are kept for good now, and a whole volley is
     fired unseen behind the loading screen (`CombatFX.rehearse`). *Sound:* one tune at a time, whatever starts it, with a crossfade of a second and a
@@ -1080,7 +1086,7 @@ tools/            content generators (Blender model script, terrain builder)
     `"first": {"title": "Find your feet", "steps": [{"do": "enter", "match": {"place": "Tavern"}, "text": "Go into the tavern"},
     {"do": "buy", "match": {"good": "water"}, "n": 3, "text": "Buy three casks of water"}], "pay": 50, "next": "second"}`. It has no time
     limit and can't be given up. Tests: `quest_test`.
-    *To come back to:* the character models. Realistic proportions with anime features still look a little uncanny; they do for now.
+    *(The character models were come back to in Stage 1.91.)*
   - **1.85 — Faces with features.** Eyes, brows, noses, lips and ears are part of the head now, not drawn on it (`tools/people/faces.py`):
     eyeballs behind lids that have an edge, a fold and lashes; brows of overlapping strands; noses with wings and nostrils; lips that part
     over a mouth with teeth. Blinking, speech and moods are blend shapes of the head (`People.BUILDS`), as are the differences between one
