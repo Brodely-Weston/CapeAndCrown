@@ -1017,6 +1017,17 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.85 — Faces with features.** Eyes, brows, noses, lips and ears are part of the head now, not drawn on it (`tools/people/faces.py`):
+    eyeballs behind lids that have an edge, a fold and lashes; brows of overlapping strands; noses with wings and nostrils; lips that part
+    over a mouth with teeth. Blinking, speech and moods are blend shapes of the head (`People.BUILDS`), as are the differences between one
+    face and the next (wide, tall or tilted eyes, lashes, brows); people also glance about a little. The shader only colours it and draws the
+    iris on the eyeball. A head has some 11,500 faces close by, 2,600 a few paces off, and 200 from afar. Data files keep blend shapes as
+    movements, which makes them a fifth smaller. Also: the captain no longer stops dead when he meets someone head-on in a crowd
+    (`player.gd`: `wall_min_slide_angle`), and townsfolk's looks are drawn apart from their routines.
+  - **1.84 — Softer faces.** The faces reworked after the look of Uncharted Waters Online: smooth full ovals in place of hollow
+    cheeks, lit as one soft form; larger anime eyes with dark lashes and rims for women and children, smaller almond ones for men;
+    stronger brows; noses, lips and eye sockets softly painted rather than ticked in (`shaders/face.gdshader`). Rounder crowns on loose
+    hair, strands at the temples of women's tied hair, a lower kerchief. Close-ups: `tests/people_sheet.gd` with `--face --head`.
   - **1.83 — Clothes, and the people in them.** Everybody in the game is now put together from parts: a body (man, woman or child),
     a face, hair, perhaps a beard, and clothes worn as items in eight slots (head, neck, shirt, body, over all, waist, legs, feet).
     One system (`scripts/clothing.gd`) dresses the captain, crews, boarders and townsfolk alike from `data/clothing.json`: 71 garments

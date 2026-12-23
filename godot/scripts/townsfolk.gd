@@ -150,10 +150,12 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	if job.title in ["Palace Guard", "Watchman"]: dress = "guard"
 	elif job.role == "keeper" and job.key == "Church": dress = "monk"
 	elif job.role == "keeper" and job.key in ["Guild", "Bank"]: dress = "rich"
-	var m := CharacterRig.spawn(Clothing.look(region, who, dress, rng))
+	var own := RandomNumberGenerator.new()                  # (his looks by themselves: how faces are made is not to change who goes where)
+	own.seed = 1502 * 7919 + people.size()
+	var m := CharacterRig.spawn(Clothing.look(region, who, dress, own))
 	add_child(m.node)
 	var looks := {"Palace Guard": "stern", "Clerk of the Casa": "cool"}
-	CharacterRig.randomize_face(m, rng, looks.get(job.title, ""))
+	CharacterRig.randomize_face(m, own, looks.get(job.title, ""))
 	var female: bool = job.sex in ["W", "G"]
 	var first: String = (FIRST_F if female else FIRST)[rng.randi() % (FIRST_F if female else FIRST).size()]
 	var p := m
@@ -301,7 +303,8 @@ const SOLID := 8                # how many of those nearest him the captain can 
 var squeezes := 0               # times someone hopelessly held up slipped past (tests)
 var _cells := {}
 var _minding: Array = []
-var _cap := {"bp": Vector2.INF, "br": 0.32, "bw": 0.0, "y": 0.0, "id": -1}
+var _cap := {"bp": Vector2.INF, "br": 0.36,                # (a little more than his body: they make way before he is up against them)
+	 "bw": 0.0, "y": 0.0, "id": -1}
 var _solid: Array = []
 
 

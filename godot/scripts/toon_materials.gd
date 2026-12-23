@@ -137,7 +137,6 @@ static func convert_material(src: Material) -> Material:
 		var d: Array = FACE_DEFAULTS.get(name, [Color(0.95, 0.82, 0.70), Color(0.40, 0.30, 0.22), Color(0.30, 0.18, 0.11)])
 		m.set_shader_parameter("skin", d[0])
 		m.set_shader_parameter("eye_color", d[1])
-		m.set_shader_parameter("eye_color2", d[1])
 		m.set_shader_parameter("brow_color", (d[2] as Color).darkened(0.4))
 		m.set_shader_parameter("shade_softness", 0.4)
 		m.set_shader_parameter("wrap", 0.55)

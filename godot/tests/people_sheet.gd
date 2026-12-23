@@ -34,7 +34,7 @@ func _run() -> void:
 	rng.seed = int(o.seed)
 	var per := int(o.get("per", "9"))
 	var rows := int(ceil(who.size() / float(per)))
-	var gap := 0.5 if o.has("face") else 1.0
+	var gap := (0.32 if o.has("head") else 0.5) if o.has("face") else 1.0             # (--face --head: closer still)
 	var t0 := Time.get_ticks_usec()
 	for i in who.size():
 		var p: PackedStringArray = who[i].split(":")
@@ -68,8 +68,8 @@ func _run() -> void:
 	cam.fov = 20
 	var W := (mini(per, who.size()) - 1) * gap
 	if o.has("face"):
-		cam.position = Vector3(-W * 0.5, 1.62, -(W + 0.35) * 1.45)
-		cam.look_at(Vector3(-W * 0.5, 1.54, 0))
+		cam.position = Vector3(-W * 0.5, 1.62, -(W + 0.35) * (1.60 if o.has("head") else 1.45))
+		cam.look_at(Vector3(-W * 0.5, 1.60 if o.has("head") else 1.54, 0))
 	else:
 		var dist := maxf((W + 1.1) * 1.60, rows * 2.15 * 2.95 + 0.3)
 		cam.position = Vector3(-W * 0.5, 1.2 - (rows - 1) * 1.075, -dist)

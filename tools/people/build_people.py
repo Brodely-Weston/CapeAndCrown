@@ -11,6 +11,7 @@ import json, os, sys, time, zlib
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wear import *
+from faces import EXPR, features, hollow, inside, soften, surface
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'data', 'people')
 BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR']
 SLOTS = ['skin', 'shirt', 'legs', 'feet', 'body', 'waist', 'over', 'neck', 'head', 'hair', 'beard']
@@ -54,7 +55,11 @@ def make(kind, name):
         keep = (on > -.01) | (z > (b.chest + .030 * b.g if kind != 'man' else b.waist - .02)) | (z < b.hip - .075 * b.g) | ((z > b.hip + .075 * b.g) & (z < b.chest - .055 * b.g)); V, F, N = compact(V, F[keep & ~((on > 0) & (a > b.L - .004))], N)
         P.append((0, V, F, N, shut_in(f, V, N, .30), [project(q.sdf, swell(b, q, V), 8) for q in (Body(kind, **m) for m in morph)])); Vh, Fh, Nh = hands(b); P.append((0, Vh, Fh, Nh, np.ones(len(Vh)), [Vh + (Body(kind, **m).W - b.W) * np.sign(Vh[:, :1]) * A([[1, 0, 0]]) + (Body(kind, **m).W - b.W) * A([[0, 1, 1]]) for m in morph], 'hand'))
     elif name == 'head':
-        morph = BUILDS + FACES; how = 'head'; f = b.headneck; V, F, N = mesh(f, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0050 * b.hs, 3000); P.append((0, V, F, N, shut_in(b.head_sdf, V, N, .18), [project(Body(kind, **m).headneck, V, 8, .012) for m in morph]))
+        morph = BUILDS + FACES; how = 'head'; f = b.headneck; V, F, N = mesh(f, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0023 * b.hs, 6500); V, F, N = compact(V, F[~inside(b, V)[F].all(1)], N); hs = [Body(kind, **m) for m in morph]
+        P.append((0, V, F, soften(b, V, N), hollow(b, V, N), [project(q.headneck, V, 8, .012) for q in hs] + [V] * len(EXPR), 'head', dict(zone=np.zeros(len(V)))))
+        base = features(b); others = [features(q) for q in hs] + [features(b, **{x: 1.}) for x in EXPR]
+        for i, p in enumerate(base): P.append((0, p['V'], p['F'], soften(b, p['V'], p['N']) if p['zone'].max() < 1 else p['N'], p['shade'] * (hollow(b, p['V'], p['N']) if p['zone'].max() < 1 else 1), [o[i]['V'] for o in others], 'head', p))
+        morph = morph + EXPR
     elif name.startswith('hair:') or name.startswith('beard:'):
         how = 'hat'; t, st = name.split(':'); under = st.endswith('+'); st = st.rstrip('+')
         if t == 'hair': V, F, N = hair(b, st, under); q = (V - b.hc) / b.hs + [0, .013, -.03]; sh = np.clip(.66 + .36 * (np.linalg.norm(q / [1, 1.12, 1.08], axis=1) - .088) / .026, .58, 1.0); P.append((36, V, F, N, sh, [V] * 3))
@@ -76,25 +81,34 @@ def face_uv(b, V, F):
             i = F[t, j]
             if lon[i] > 90: src.append(i); lo.append(lon[i] - 360); F[t, j] = len(src) - 1
     src = A(src); return src, F, np.stack([A(lo) / 360, (90 - lat[src]) / 180], 1)
+def lighter(v, f, share):
+    """The same part with fewer faces, on the points it has already: for the engine to change to a few paces off."""
+    from scipy.spatial import cKDTree; gv, gf = simplify(v, f, max(int(len(f) * share), 8)); i = cKDTree(v).query(gv)[1][gf]; return i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 2] != i[:, 0])]
 def job(a):
-    kind, name = a; t = time.time(); b, P, how, nm = make(kind, name); V, F, N, UV, UV2, BI, BW, D = [], [], [], [], [], [], [], [[] for _ in range(nm)]; fV, fF, fN, fC, fI = [], [], [], [], []; o = fo = 0
+    kind, name = a; t = time.time(); b, P, how, nm = make(kind, name); V, F, N, UV, UV2, BI, BW, D = [], [], [], [], [], [], [], [[] for _ in range(nm)]; fV, fF, fN, fC, fI = [], [], [], [], []; LF = []; o = fo = 0
     for p in P:
         row, v, f, n, sh, ms = p[:6]; h = p[6] if len(p) > 6 else how; I, w = pack4(weights(b, v, h)); uv = np.stack([sh, np.full(len(v), row, float)], 1)
-        if name == 'head': src, f, uv = face_uv(b, v, f); uv2 = np.stack([sh[src], np.zeros(len(src))], 1); v, n, I, w = v[src], n[src], I[src], w[src]; ms = [m[src] for m in ms]
+        if name == 'head':
+            x = p[7]; src, f, uv = face_uv(b, v, f) if x.get('uv') is None else (np.arange(len(v)), f, x['uv']); uv2 = np.stack([sh[src], x['zone'][src]], 1); v, n, I, w = v[src], n[src], I[src], w[src]; ms = [m[src] for m in ms]
         else: uv2 = coords(b, v)
-        V.append(v); F.append(f + o); N.append(n); UV.append(uv); UV2.append(uv2); BI.append(I); BW.append(w); o += len(v)
-        for d, m in zip(D, ms): d.append(m)
+        V.append(v); F.append(f + o); N.append(n); LF += [lighter(v, f, .22) + o] if name == 'head' else []; UV.append(uv); UV2.append(uv2); BI.append(I); BW.append(w); o += len(v)
+        for d, m in zip(D, ms): d.append(m - v)
         # the same seen from some way off: a fifth of the faces, and no buttons
         if len(f) >= 60 or 32 <= row < 44:
-            if name.startswith('hair'): continue
+            if name.startswith('hair') or name == 'head': continue
             gv, gf = (v, f) if len(f) < 60 else simplify(v, f, max(int(len(f) * (.15 if name != 'head' else .07)), 24)); fV.append(gv); fF.append(gf + fo); fN.append(normals(gv, face_out(gv, gf, normals(gv, gf)))); fC.append(np.full(len(gv), row)); fI.append((lambda q: np.where((h == 'skirt') & (q >= 7), 0, q))(np.argmax(weights(b, gv, h), 1))); fo += len(gv)
+    if name == 'head':                                                # from afar an eye is a dark spot, a brow a stroke (in the colour of the hair)
+        E = b.eye; gv, gf, gn = mesh(b.headneck, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0080 * b.hs, 200); fV, fF, fN, fC, fI = [gv], [gf], [gn], [np.zeros(len(gv))], [np.full(len(gv), 2)]; fo = len(gv)
+        for sd in SIDES:
+            for x, z, w, h in ((E['x'], E['z'] + .002, E['w'] * .72, E['up'] * .62), (E['x'], E['z'] + E['up'] + E['gap'] + .002, .017, .0022)):
+                c = A([[sd * (x + w * i), 0, z + h * j] for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); c[:, 1] = surface(b, c[:, 0], c[:, 2]) + .004; gv = b.hc + c * b.hs; gf = A([[0, 1, 2], [0, 2, 3]]); gf = gf if sd < 0 else gf[:, ::-1]; fV.append(gv); fF.append(gf + fo); fN.append(np.repeat([[0., 1, 0]], 4, 0)); fC.append(np.full(4, 36)); fI.append(np.full(4, 2)); fo += 4
     if name.startswith('hair'):                                       # hair from afar: its outline, as one solid
         v = np.concatenate(V); cen = v.mean(0); lo, hi = v.min(0) - .02, v.max(0) + .02; from scipy.spatial import cKDTree; tr = cKDTree(v[np.unique(np.concatenate(F))]); gv, gf, gn = mesh(lambda P: tr.query(P)[0] - .013, lo, hi, .012, 260); gv = gv - gn * .008; fV, fF, fN, fC, fI = [gv], [gf], [gn], [np.full(len(gv), 36)], [np.full(len(gv), 2)]
     V, F, N, UV, UV2, BI, BW = map(np.concatenate, (V, F, N, UV, UV2, BI, BW)); r3 = lambda a, q: (np.round(np.asarray(a) * q) / q).astype('<f4').tobytes()
-    raw = r3(gd(V), 1e4) + r3(gd(N), 128) + r3(UV, 256 if name != 'head' else 1e5) + r3(UV2, 512) + BI.tobytes() + BW.tobytes() + b''.join(r3(gd(np.concatenate(d)), 1e4) for d in D) + F[:, ::-1].astype('<i4').tobytes()
+    raw = r3(gd(V), 1e4) + r3(gd(N), 128) + r3(UV, 256 if name != 'head' else 1e5) + r3(UV2, 512) + BI.tobytes() + BW.tobytes() + b''.join(r3(gd(np.concatenate(d)), 1e4) for d in D) + F[:, ::-1].astype('<i4').tobytes() + b''.join(q[:, ::-1].astype('<i4').tobytes() for q in LF)
     if not fV: fV, fF, fN, fC, fI = [np.zeros((0, 3))], [np.zeros((0, 3), int)], [np.zeros((0, 3))], [np.zeros(0)], [np.zeros(0)]
     fV, fF, fN, fC, fI = map(np.concatenate, (fV, fF, fN, fC, fI)); raw += r3(gd(fV), 1e3) + r3(gd(fN), 64) + np.stack([fC, fI], 1).astype('<f4').tobytes() + fF[:, ::-1].astype('<i4').tobytes()
-    e = dict(nv=len(V), nf=len(F), nm=nm, fv=len(fV), ff=len(fF), raw=len(raw))
+    e = dict(nv=len(V), nf=len(F), nl=sum(map(len, LF)), nm=nm, fv=len(fV), ff=len(fF), raw=len(raw))
     if name in ITEMS:
         it = ITEMS[name]; c = it['covers'](b); n = lambda z: 9 if z >= 9 else round(z / b.H, 4); e.update(slot=it['slot'], label=it['label'], hat=it['hat'] or '', covers=[round(c.get('arm', 0), 3), n(c.get('lo', 9)), n(c.get('hi', 0)), round(c.get('gap', 0), 3)])
     return kind, name, e, zlib.compress(raw, 9), time.time() - t

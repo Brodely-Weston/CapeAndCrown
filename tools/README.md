@@ -253,7 +253,7 @@ Requires Python 3 with `numpy`, `scipy`, `shapely` and `Pillow`: `python tools/t
 ## `people/` — people and their clothes (Stage 1.83)
 `python tools/people/build_people.py` (about 2 minutes; needs `numpy`, `scipy`, `scikit-image`, `fast-simplification`) makes
 `godot/data/people/man.bin`, `woman.bin` and `child.bin`; `--only=cloak,shirt` redoes just those. `python tools/people/build_clothing.py`
-writes `godot/data/clothing.json`. `shapes.py` describes bodies, heads, hair and beards; `wear.py` the garments. Each garment is cut from
+writes `godot/data/clothing.json`. `shapes.py` describes bodies, heads, hair and beards; `faces.py` the features of faces and their expressions; `wear.py` the garments. Each garment is cut from
 the shape of the body itself, so once written it fits men, women and children, thin, stout or strong.
 - *A new garment:* a function in `wear.py` under `@item(name, label, slot, who, covers)`, returning its parts, each with a colour zone 0-3;
   `covers` says what it hides of the layers beneath, which are then drawn in so that they don't poke through. Run `build_people.py`.

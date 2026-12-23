@@ -26,6 +26,7 @@ func _ready() -> void:
 	collision_mask = 1 | TownWalk.EDGE_LAYER | Townsfolk.BODY_LAYER   # (Stage 1.80: he bumps into people)
 	floor_snap_length = 0.4
 	floor_max_angle = deg_to_rad(50)
+	wall_min_slide_angle = 0.0                  # (Stage 1.85: met head-on he slides round people, and doesn't stop dead)
 	rig = CharacterRig.spawn(Clothing.look_of_captain())
 	add_child(rig.node)
 	CharacterRig.shadows(rig, true)

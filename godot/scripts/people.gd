@@ -6,7 +6,8 @@ class_name People
 const DIR := "res://data/people/%s.bin"
 const BONES := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR"]
 const PARENT := [-1, 0, 1, 1, 1, 3, 4, 0, 0, 7, 8]
-const BUILDS := ["thin", "stout", "strong", "jaw", "nose", "long"]     # the blend shapes, in order
+const BUILDS := ["thin", "stout", "strong", "jaw", "nose", "long",     # the blend shapes, in order; and a head's expressions
+	"wide", "tall", "tilt", "lash", "brow_up", "brow_in", "thick", "blink", "happy", "open", "smile"]
 
 static var _kinds := {}          # man|woman|child -> {head: the file's header, data, meshes, far, skin}
 
@@ -77,16 +78,21 @@ static func mesh(k: String, name: String) -> ArrayMesh:
 	a[Mesh.ARRAY_WEIGHTS] = b.slice(o, o + n * 16).to_float32_array(); o += n * 16
 	var m := ArrayMesh.new()
 	m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var base: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var shapes: Array[Array] = []
 	for i in int(e.nm):
 		m.add_blend_shape(BUILDS[i])
 		var s := []
 		s.resize(Mesh.ARRAY_MAX)
-		s[Mesh.ARRAY_VERTEX] = b.slice(o, o + n * 12).to_vector3_array(); o += n * 12
+		var at := b.slice(o, o + n * 12).to_vector3_array(); o += n * 12      # (how far each point moves)
+		for j in n: at[j] += base[j]
+		s[Mesh.ARRAY_VERTEX] = at
 		s[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]      # (a zero can't be stored: no change of normals)
 		shapes.append(s)
-	a[Mesh.ARRAY_INDEX] = b.slice(o, o + int(e.nf) * 12).to_int32_array()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes)
+	a[Mesh.ARRAY_INDEX] = b.slice(o, o + int(e.nf) * 12).to_int32_array(); o += int(e.nf) * 12
+	var lods := {}
+	if int(e.get("nl", 0)) > 0: lods[0.006] = b.slice(o, o + int(e.nl) * 12).to_int32_array()      # (a lighter head, taken up where 6 mm is less than a pixel)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, lods)
 	m.custom_aabb = AABB(Vector3(-1.0, -0.4, -1.0), Vector3(2.0, 2.6, 2.0))
 	K.meshes[name] = m
 	return m

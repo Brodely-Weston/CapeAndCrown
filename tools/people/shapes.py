@@ -53,6 +53,11 @@ class Body:
         s.S = A([s.shx, -.008, s.sh - .050 * s.g]); s.E = s.S + s.arm_dir * s.up; s.W = s.E + unit(s.arm_dir + A([0, .10, 0])) * s.lo; s.L = np.linalg.norm(s.W - s.S)
         s.Hp = A([s.hipx, 0, s.hip]); s.Kn = A([s.hipx * 1.02, .008, s.knee]); s.An = A([s.hipx * 1.05, -.012, .075 * s.g + .005])
         s.fp, s.ft = max(fat, 0), max(-fat, 0); s.neck_r = .050 * s.g * {'man': 1.04, 'woman': .90, 'child': .92}[kind]
+        # the eyes, in heads: where, half as wide, how high above and below, the ball's radius, tilt, fold of the lid, lash and brow
+        s.eye = {'man': dict(x=.0325, z=-.0155, w=.0168, up=.0094, lo=.0060, R=.0225, front=.0815, tilt=.02, fold=.0017, lash=.0012, points=(0, 0, 1), reach=.8, brow=.0031, gap=.0072),
+                 'woman': dict(x=.0362, z=-.0200, w=.0187, up=.0146, lo=.0088, R=.0246, front=.0835, tilt=.05, fold=.0015, lash=.0026, points=(8, -.15, .98), reach=1.05, brow=.0023, gap=.0088),
+                 'child': dict(x=.0355, z=-.0215, w=.0185, up=.0132, lo=.0086, R=.0245, front=.0845, tilt=.03, fold=.0012, lash=.0018, points=(4, .45, .98), reach=.8, brow=.0022, gap=.0098)}[kind]
+        E = s.eye; E['C'] = A([E['x'] - .0050, E['front'] - E['R'], E['z'] + .0010])
         s.T = s._torso(); s.Lb = s._limbs()
     def _torso(s):
         g, m, fp, ft = s.g, s.fit, s.fp, s.ft; z = lambda a, b, t: a + (b - a) * t
@@ -90,18 +95,23 @@ class Body:
         q = (P - s.hc) / s.hs; man, ch = s.kind == 'man', s.kind == 'child'
         q = q / A([1, 1, 1 + .055 * s.long]); w = (1 + .075 * s.fp - .035 * s.ft) ; j = {'man': 1.04, 'woman': .94, 'child': .98}[s.kind] * (1 + .10 * s.jaw); c = {'man': 1.14, 'woman': .94, 'child': .98}[s.kind] * (1 + .16 * s.jaw)
         d = ell(q, (0, -.013, .030), (.081, .101, .093))
-        face = [(-.123, .018 * c, .016, .067), (-.113, .031 * c * w, .032, .056), (-.092, .046 * j * w, .054, .038), (-.058, .0600 * j * w, .074, .016), (-.012, .0725 * (1 + .03 * s.fat), .086, .002), (.03, .077, .092, -.004)]
+        face = [(-.122, .019 * c, .017, .066), (-.112, (.034 if man else .0375) * c * w, .034, .054), (-.092, (.0510 if man else .0540) * j * w, .056, .036), (-.058, .0655 * j * w, .076, .014), (-.012, .0755 * (1 + .03 * s.fat), .087, .001), (.03, .0785, .092, -.004)]
         d = smin(d, loft(q, face, 2.25 if man else 2.12), .020)
         for sd in SIDES:
-            d = smax(d, -ell(q, (sd * .033, .113, -.013), (.025, .021, .018)), .020)                                   # eye sockets
-            d = smin(d, ell(q, (sd * .046, .050, -.040), (.022, .028, .018 if not ch else .024)), .026 if not ch else .034)       # cheekbones
-            if man: d = smin(d, ell(q, (sd * .043, .022, -.088), (.012, .024, .014)), .03)                              # the angle of the jaw
-            d = smin(d, ell(q, (sd * .0800, -.012, -.018), (.0085, .020, .030)), .006)                                 # ears
-            if man: d = smin(d, rcone(q, (sd * .010, .0885, .010), (sd * .046, .0745, .012), .0055, .004), .016)         # brow
-        n = {'man': 1.12, 'woman': .88, 'child': .55}[s.kind] * (1 + .45 * s.nose)
-        d = smin(d, rcone(q, (0, .0815, .008), (0, .0885 + .0110 * n, -.034), .0050, .0062 + .0010 * n), .011)                      # nose: bridge, tip, wings
-        for sd in SIDES: d = smin(d, ell(q, (sd * .0085 * (.8 + .2 * n), .0855 + .004 * n, -.0385), (.0058, .0085, .0055)), .007)
-        d = smin(d, ell(q, (0, .0850, -.0660), (.0175, .0078, .0052)), .008); d = smin(d, ell(q, (0, .0840, -.0745), (.0145, .0078, .0055)), .008)
+            E = s.eye; d = smax(d, -ell(q, (sd * E['x'], .1165 if man else .1180, E['z'] + .002), (.028, .022, .021)), .022)             # eye sockets
+            d = smin(d, ell(q, (sd * .040, .052, -.046), (.026, .030, .024 if man else .028)), .036)                    # cheeks, full rather than hollow
+            if man: d = smin(d, ell(q, (sd * .043, .022, -.088), (.013, .026, .016)), .036)                              # the angle of the jaw
+            ear = ell(q, (sd * .0805, -.012, -.018), (.0090, .0200, .0300)); ear = smax(ear, -ell(q, (sd * .0905, -.004, -.0150), (.0080, .0115, .0190)), .003)
+            ear = smin(ear, ell(q, (sd * .0850, .0010, -.0190), (.0030, .0045, .0055)), .004); d = smin(d, ear, .006)                    # ears: rim, hollow, and the little flap before it
+            if man: d = smin(d, rcone(q, (sd * .010, .0885, .010), (sd * .046, .0745, .012), .0045, .0035), .020)         # brow
+        for sd in SIDES: d = smin(d, np.linalg.norm(q - E['C'] * [sd, 1, 1], axis=1) - E['R'] - .0021, .007)              # the eyes under their lids
+        n = {'man': 1.12, 'woman': .84, 'child': .52}[s.kind] * (1 + .45 * s.nose); wide = .72 + .28 * n; tip = .0880 + .0110 * n
+        d = smin(d, rcone(q, (0, .0815, .006), (0, tip - .0035, -.0270), .0042, .0050 + .0008 * n), .014)                               # nose: bridge,
+        d = smin(d, ell(q, (0, tip - .0005, -.0335), A([.0068, .0066, .0058]) * (.80 + .20 * n)), .007)                                    # tip,
+        for sd in SIDES: d = smin(d, ell(q, (sd * .0088 * wide, tip - .0085, -.0365), A([.0044, .0080, .0056]) * (.78 + .22 * n)), .0045)            # wings,
+        d = smin(d, rcone(q, (0, tip - .0030, -.0390), (0, tip - .0120, -.0425), .0024, .0030), .004)                                    # what parts them,
+        for sd in SIDES: d = smax(d, -ell(q, (sd * .0050 * wide, tip - .0065, -.0425), (.0024 * wide, .0042, .0034)), .0016)                          # and nostrils
+        d = smin(d, ell(q, (0, .0735, -.0715), (.0235, .0165, .0190)), .022); d = smax(d, -rcone(q, (0, .0945 + .0000 * n, -.0480), (0, .0948, -.0590), .0016, .0022), .006)
         d = smin(d, ell(q, (0, .075, -.110), (.015 * c, .014, .012)), .016)
         return d * s.hs
     def headneck(s, P):
@@ -201,7 +211,7 @@ def hair(b, style, hat=False):
     q_ = lambda P: (P - b.hc) / b.hs
     tight = style in ('curls', 'locs', 'crown'); back = style in ('bun', 'braids', 'high_bun', 'topknot', 'tied', 'shaved_tail', 'crown')
     def cap(P):
-        q = q_(P); d = ell(q, (0, -.015, .033), A([.0885, .1070, .1000]) + (.012 if style == 'curls' else 0)); x, y, z = q.T; brow = .060 - 1.5 * np.maximum(0, np.abs(x) - .046) - .75 * np.maximum(0, .025 - y)
+        q = q_(P); d = ell(q, (0, -.015, .033), A([.0885, .1070, .1000]) + (.012 if style == 'curls' else 0) + A([0, 0, .0085 if not (tight or back) and not hat else 0])); x, y, z = q.T; brow = .060 - 1.5 * np.maximum(0, np.abs(x) - .046) - .75 * np.maximum(0, .025 - y)
         if style == 'shaved_tail': brow = .060 + .9 * np.maximum(0, y + .02)
         d = smax(d, np.maximum(brow, -.070 if not back else -.058) - z, .008)
         if style == 'curls': d = d + .0042 * np.sin(x * 260) * np.sin(y * 250 + 1) * np.sin(z * 255)
@@ -216,6 +226,9 @@ def hair(b, style, hat=False):
             lock([(90 - sd * 26, 38, .010), (90 - sd * 44, 14, .017), (90 - sd * 53, -14, .017), (90 - sd * 50, -40, .012), (90 - sd * 56, -58, .010)], .0070, .0045, 4)
             lock([(90 - sd * 32, 38, .009), (90 - sd * 52, 10, .015), (90 - sd * 60, -20, .016), (90 - sd * 58, -46, .009)], .0055, .0040, 4)
     elif style in ('topknot', 'tied', 'crown', 'shaved_tail'):              # combed straight back
+        if b.kind != 'man' and style == 'tied':                            # with a few strands left loose at the temples
+            for sd in SIDES:
+                for lo_, w_, e_ in ((20, .0085, -34), (31, .0080, -50), (42, .0065, -22)): lock([(90 - sd * lo_ * .7, 46, .008), (90 - sd * (lo_ + 10), 26, .016), (90 - sd * (lo_ + 25), -4, .016), (90 - sd * (lo_ + 22), e_, .010)], w_, .0045, 4)
         for i in range(15):
             u = i / 14 * 2 - 1; lon = 90 - u * 78; lock([(lon, 34 - 26 * u * u, .005), (lon, 56 - 24 * u * u, .014), (lon - u * 30, 74 - 40 * abs(u), .015), (270 + u * 60, 48 - 30 * abs(u), .014), (270 + u * 22, 22 - 24 * abs(u), .014)] if style != 'shaved_tail' else [(lon - u * 60, 60 - 46 * abs(u), .004), (270 + u * 70, 46 - 34 * abs(u), .012), (270 + u * 40, 24 - 26 * abs(u), .013), (270 + u * 14, 8 - 12 * abs(u), .013)], .0150, .0070)
     elif not tight:
@@ -224,21 +237,21 @@ def hair(b, style, hat=False):
             for i in range(n - lay):
                 u = (i + .5 * lay) / (n - 1) * 2 - 1; lon = 90 - u * 58; k = side + U(-7, 7); lift = .007 + .009 * lay + U(0, .003)
                 end = end0 - 24 * u * u + U(-8, 6) + 8 * lay
-                lock([(90 - (u * 26 + k * .8), 82, .008 + lift * .5), (lon - k * .45, 62, .014 + lift), (lon - k * .05, 42, .017 + lift), (lon + k * .45, 26 - 10 * u * u, .014 + lift * .8), (lon + k * .95, end, .005 + lift * .5)], U(.0135, .0205) * (1 - .12 * lay), .0070)
+                lock([(90 - (u * 26 + k * .8), 82, .015 + lift * .5), (lon - k * .45, 62, .0135 + lift * .75), (lon - k * .05, 42, .0125 + lift * .75), (lon + k * .45, 26 - 10 * u * u, .011 + lift * .7), (lon + k * .95, end, .005 + lift * .5)], U(.0135, .0205) * (1 - .12 * lay), .0070)
     # ---- the sides and back of loose hair
     if style in ('short', 'crop', 'swept', 'boy', 'page', 'shoulder', 'long'):
         low = {'short': -20, 'crop': -10, 'swept': -30, 'boy': -26, 'page': -50, 'shoulder': 0, 'long': 0}[style]; hang = style in ('shoulder', 'long'); Lz = {'shoulder': -.165, 'long': -.33}.get(style, 0)
         for row in range(4):
             m = 17 - row
             for i in range(m):
-                u = (i + .5 * (row % 2)) / (m - 1) * 2 - 1; lon = 270 + u * 128; top = 80 - row * 13; lift = .021 - .0035 * row + U(-.002, .003); fr = max(0, abs(u) - .68) * 3
+                u = (i + .5 * (row % 2)) / (m - 1) * 2 - 1; lon = 270 + u * 128; top = 80 - row * 13; lift = .0175 - .0028 * row + U(-.002, .003); fr = max(0, abs(u) - .68) * 3
                 if fr > .5 and row == 3: continue
                 if not hang:
                     bot = (-62 + row * 12 if style != 'crop' else -46 + row * 14) * (1 - fr) + low * fr + U(-6, 6); flip = {'swept': .012, 'boy': .012, 'short': .004, 'page': -.004, 'crop': .002}[style]
-                    lock([(lon, top, lift * .5), (lon + U(-4, 4), top - 28, lift), (lon + U(-4, 4), (top + bot) / 2 - 8, lift * .92), (lon + U(-8, 8), bot, .006 + flip + U(-.002, .004))], U(.0145, .0205), .0072)
+                    lock([(lon, top, lift * .95), (lon + U(-4, 4), top - 28, lift), (lon + U(-4, 4), (top + bot) / 2 - 8, lift * .92), (lon + U(-8, 8), bot, .006 + flip + U(-.002, .004))], U(.0145, .0205), .0072)
                 else:
                     a = np.radians(lon); R = 1.05 - .06 * row; x, y = .083 * R * np.cos(a), .101 * R * np.sin(a) - .013; z = Lz * (1 - .12 * abs(u)) + U(-.018, .018) + .02 * row; x2, y2 = x * (.92 if style == 'long' else 1.08) + U(-.006, .006), (min(y, .030) if y > 0 else y * .86) + U(-.004, .004)
-                    lock([(lon, top, lift * .5), (lon, top - 34, lift), (x * 1.13, y * 1.10, -.030, 0), (x * 1.10, y * 1.04, -.030 + z * .42, 0), (x2, y2, -.02 + z, 0)], U(.0150, .0205), .0085, 5, 9)
+                    lock([(lon, top, lift * .95), (lon, top - 34, lift * .92), (x * 1.13, y * 1.10, -.030, 0), (x * 1.10, y * 1.04, -.030 + z * .42, 0), (x2, y2, -.02 + z, 0)], U(.0150, .0205), .0085, 5, 9)
         if style in ('crop', 'boy', 'swept', 'short'):
             for i in range(7): a = 90 + i * 51; lock([(a, 84, .006), (a + 14, 72, .020), (a + 24 + U(-9, 9), 56, .030)], .0120, .0060, 5, 5)
     # ---- gathered hair

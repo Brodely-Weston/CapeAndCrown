@@ -62,12 +62,13 @@ static func spawn(look: Dictionary) -> Dictionary:
 	skin.next_pass = line
 	var face := ShaderMaterial.new()
 	face.shader = FACE
-	face.set_shader_parameter("shade_softness", 0.24)
-	face.set_shader_parameter("wrap", 0.42)
+	face.set_shader_parameter("shade_softness", 0.42)
+	face.set_shader_parameter("wrap", 0.30)
 	face.set_shader_parameter("rim_amount", 0.10)
 	if _face_line == null:
 		_face_line = ShaderMaterial.new()
 		_face_line.shader = PERSON_OUTLINE
+		_face_line.set_shader_parameter("face", true)
 		_face_line.set_shader_parameter("cover", [Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0)])
 	face.next_pass = _face_line
 	var m := {"node": node, "parts": parts, "rest": rest, "look": look, "sk": sk, "scale": scale, "phase": 0.0,
@@ -93,7 +94,7 @@ static func _put(m: Dictionary, what: String, mesh: String) -> MeshInstance3D:
 	m.sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	var to := [maxf(-L.fat, 0.0), maxf(L.fat, 0.0), clampf((L.fit - 0.3) / 0.7, -0.4, 1.0), L.jaw, L.nose, L.long]
-	for i in mi.get_blend_shape_count(): mi.set_blend_shape_value(i, to[i])
+	for i in mini(to.size(), mi.get_blend_shape_count()): mi.set_blend_shape_value(i, to[i])
 	m.meshes[what] = mi
 	return mi
 
@@ -317,10 +318,10 @@ const ARCHETYPES := {
 }
 
 
-## Give a character a face of their own, built from common anime looks: genki (big sparkly eyes, open grin,
-## maybe a fang), gentle (droopy tareme eyes, long lashes), cool (narrow, upturned tsurime eyes, flat mouth),
-## stern (heavy, angled brows), sleepy (half-lidded), cheerful or calm, plus freckles, beauty marks, the odd
-## cat mouth or heterochromia. archetype "" picks one to suit the body type.
+## Give a character a face of their own, built from common anime looks: genki (bright wide eyes, a ready grin), gentle (soft
+## drooping eyes, long lashes), cool (narrow, upturned), stern (heavy, angled brows), sleepy (half-lidded), cheerful or calm; now and
+## then freckles or a beauty mark. archetype "" picks one to suit. The features are the head's own (tools/people/faces.py), and
+## `expr` is how his differ from the usual: amounts of the blend shapes in People.BUILDS.
 static func randomize_face(m: Dictionary, rng: RandomNumberGenerator, archetype := "") -> void:
 	var f: ShaderMaterial = m.face
 	if f == null:
@@ -331,70 +332,75 @@ static func randomize_face(m: Dictionary, rng: RandomNumberGenerator, archetype 
 	if archetype == "":
 		var pool: Array = ARCHETYPES.get(k, ["calm"])
 		archetype = pool[rng.randi() % pool.size()]
-	var ew := (10.0 if k == "M" else (10.4 if child else 9.9)) * rng.randf_range(0.94, 1.06)
-	var eh := (6.2 if k == "M" else (8.0 if child else 6.9)) * rng.randf_range(0.90, 1.10)
-	var p := {"eye_sep": rng.randf_range(19.6, 21.6), "eye_y": rng.randf_range(-11.0, -9.0) if k == "M" else (rng.randf_range(-13.5, -11.5) if child else rng.randf_range(-11.5, -9.5)), "eye_tilt": rng.randf_range(-0.04, 0.04),
-		"lips": rng.randf_range(0.0, 0.12) if k == "M" else (0.08 if child else rng.randf_range(0.15, 0.5)), "iris_scale": rng.randf_range(0.9, 1.08), "pupil_scale": rng.randf_range(0.85, 1.15), "lid": 0.0,
-		"lash": rng.randf_range(0.7, 1.0) if female else (rng.randf_range(0.35, 0.6) if child else rng.randf_range(0.15, 0.4)),
-		"wing": 1.0 if female and rng.randf() < 0.7 else 0.0, "sparkle": 0.0, "brow_y": rng.randf_range(-1.5, 1.5),
-		"brow_thick": rng.randf_range(0.8, 1.0) if female else rng.randf_range(1.0, 1.35), "brow_tilt": 0.0,
-		"mouth_style": 0, "mouth_w": rng.randf_range(0.85, 1.15), "fang": 0.0, "blush": 0.4 if female or child else 0.15,
-		"freckles": 1.0 if rng.randf() < (0.25 if child else 0.12) else 0.0,
-		"mole": (1.0 if rng.randf() < 0.5 else -1.0) if rng.randf() < 0.12 else 0.0}
+	var x := {"wide": rng.randf_range(-0.8, 0.8), "tall": rng.randf_range(-0.6, 0.6), "tilt": rng.randf_range(-0.4, 0.4), "lash": rng.randf_range(-0.1, 0.6) if female else (-0.6 if child else rng.randf_range(-0.6, 0.3)),
+		"brow_up": rng.randf_range(-0.35, 0.35), "brow_in": 0.0, "thick": rng.randf_range(-0.3, 0.5) if female else rng.randf_range(-0.4, 1.0), "lid": 0.0, "smile": 0.0, "open": 0.0}
+	var p := {"lips": rng.randf_range(0.0, 0.15) if k == "M" else (0.2 if child else rng.randf_range(0.35, 0.8)), "pupil_scale": rng.randf_range(0.88, 1.12), "sparkle": 0.0, "blush": 0.32 if female or child else 0.12,
+		"freckles": 1.0 if rng.randf() < (0.25 if child else 0.12) else 0.0, "mole": (1.0 if rng.randf() < 0.5 else -1.0) if rng.randf() < 0.12 else 0.0}
+	var iris := rng.randf_range(0.94, 1.05)
 	match archetype:
-		"genki":
-			eh *= 1.08; p.iris_scale *= 1.05; p.sparkle = 1.0; p.blush = 0.5
-			p.mouth_style = 3 if rng.randf() < 0.5 else 1
-			p.fang = 1.0 if rng.randf() < 0.4 else 0.0
-		"cheerful":
-			p.sparkle = 1.0 if rng.randf() < 0.5 else 0.0
-			p.mouth_style = 0 if rng.randf() < 0.8 else 1
-		"gentle":
-			p.eye_tilt = -0.12; p.lash += 0.2; p.blush = 0.45; p.mouth_style = 0
-		"cool":
-			p.eye_tilt = 0.15; eh *= 0.84; p.mouth_style = 2; p.brow_thick *= 0.8; p.blush = 0.08
-		"stern":
-			p.eye_tilt = 0.1; eh *= 0.78; p.brow_tilt = 0.35; p.brow_thick *= 1.25; p.blush = 0.0
-			p.mouth_style = 5 if rng.randf() < 0.4 else 2
-		"sleepy":
-			p.lid = rng.randf_range(0.3, 0.42); p.eye_tilt = -0.05; p.mouth_style = 2 if rng.randf() < 0.6 else 4
-		_:
-			p.mouth_style = 0 if rng.randf() < 0.6 else 2
-	p["eye_w"] = ew
-	p["eye_h"] = eh
+		"genki": x.tall += 0.5; iris *= 1.04; p.sparkle = 1.0; p.blush = 0.42; x.smile = 0.7; x.open = 0.35 if rng.randf() < 0.3 else 0.0
+		"cheerful": p.sparkle = 1.0 if rng.randf() < 0.5 else 0.0; x.smile = 0.6
+		"gentle": x.tilt -= 0.8; x.lash += 0.3; p.blush = 0.38; x.smile = 0.4; x.brow_in = -0.35
+		"cool": x.tilt += 0.9; x.tall -= 0.7; x.thick -= 0.4; p.blush = 0.06
+		"stern": x.tilt += 0.6; x.tall -= 0.9; x.thick += 0.6; x.brow_in = 0.55; p.blush = 0.0; x.smile = -0.5 if rng.randf() < 0.4 else 0.0
+		"sleepy": x.lid = rng.randf_range(0.22, 0.32)
+		_: x.smile = 0.35 if rng.randf() < 0.6 else 0.0
 	for key in p:
 		f.set_shader_parameter(key, p[key])
-	var ec: Color = m.look.eye
-	f.set_shader_parameter("eye_color", as_seen([ec])[0])
-	f.set_shader_parameter("eye_color2", as_seen([ec])[0])
+	f.set_shader_parameter("iris", (Vector2(0.0102, 0.0106) if k == "M" else (Vector2(0.0128, 0.0145) if child else Vector2(0.0131, 0.0149))) * iris)
+	f.set_shader_parameter("eye_top", (0.0094 if k == "M" else (0.0132 if child else 0.0146)) * (1.0 + 0.14 * float(x.tall)))
+	f.set_shader_parameter("eye_color", as_seen([m.look.eye])[0])
 	m["archetype"] = archetype
+	m["expr"] = x
+	_express(m, x)
 
 
-## Animate a face: blinking, and a mood — "" neutral, "smile", "happy" (^ ^ eyes), "surprised", "angry",
+## Bring the face to these amounts of its blend shapes (what has not changed is left alone).
+static func _express(m: Dictionary, x: Dictionary) -> void:
+	var mi: MeshInstance3D = m.meshes.get("face")
+	if mi == null: return
+	var was: Dictionary = m.get_or_add("expr_now", {})
+	for i in range(6, mi.get_blend_shape_count()):
+		var key: String = People.BUILDS[i]
+		var v: float = x.get(key, 0.0)
+		if absf(v - float(was.get(key, 0.0))) > 0.004:
+			mi.set_blend_shape_value(i, v)
+			was[key] = v
+
+
+## Animate a face: blinking, glancing about, and a mood — "" neutral, "smile", "happy" (^ ^ eyes), "surprised", "angry",
 ## "stern", "sad", "sleep" (eyes shut). talking moves the mouth.
 static func face_update(m: Dictionary, delta: float, t: float, mood := "", talking := false) -> void:
 	var f: ShaderMaterial = m.face
-	if f == null:
+	if f == null or m.get("is_far", false):
 		return
 	m.blink_t -= delta
 	if m.blink_t <= 0.0:
 		m.blink_t = randf_range(2.0, 6.0) * (0.5 if randf() < 0.2 else 1.0)      # sometimes a double blink
 		m.blink_a = 0.0
+		var to := Vector2(randf_range(-0.0030, 0.0030), randf_range(-0.0010, 0.0008)) if randf() < 0.5 else Vector2.ZERO      # and the eyes turn with it
+		if to != m.get("look_at", Vector2.ZERO):
+			m["look_at"] = to
+			f.set_shader_parameter("look", to)
 	m.blink_a += delta
-	var b := 0.0
+	var x: Dictionary = (m.get("expr", {}) as Dictionary).duplicate()
+	var b: float = x.get("lid", 0.0)
 	if mood == "sleep":
 		b = 1.0
 	elif m.blink_a < 0.16:
-		b = 1.0 - absf(m.blink_a / 0.08 - 1.0)
-	f.set_shader_parameter("blink", b)
-	f.set_shader_parameter("happy", 1.0 if mood == "happy" else 0.0)
-	f.set_shader_parameter("surprise", 1.0 if mood == "surprised" else 0.0)
-	f.set_shader_parameter("smile", 1.0 if mood in ["happy", "smile"] else 0.0)
-	f.set_shader_parameter("brow_mood", {"angry": 1.0, "stern": 0.45, "sad": -0.9, "surprised": -0.3}.get(mood, 0.0))
-	var mo := 0.0
+		b = maxf(b, 1.0 - absf(m.blink_a / 0.08 - 1.0))
+	match mood:
+		"happy": x.happy = 1.0; x.smile = 1.0; b = 0.0
+		"smile": x.smile = 1.0
+		"surprised": x.tall = float(x.get("tall", 0.0)) + 1.0; x.brow_up = 1.0; x.open = 0.45; x.smile = -0.2
+		"angry": x.brow_in = 1.0; x.smile = -0.8; x.brow_up = -0.4
+		"stern": x.brow_in = maxf(0.5, x.get("brow_in", 0.0))
+		"sad": x.brow_in = -1.0; x.smile = -0.8; x.brow_up = 0.2
+		"sleep": x.open = 0.0
+	x["blink"] = b
 	if talking:
-		mo = clampf(0.2 + 0.6 * absf(sin(t * 11.0)) * (0.6 + 0.4 * sin(t * 3.7)), 0.0, 1.0)
-	f.set_shader_parameter("mouth_open", mo)
+		x["open"] = clampf(0.12 + 0.6 * absf(sin(t * 11.0)) * (0.6 + 0.4 * sin(t * 3.7)), 0.0, 1.0)
+	_express(m, x)
 
 
 ## Seen from far off (or near again): one simple mesh in the place of all of his. Made the first time it is wanted.

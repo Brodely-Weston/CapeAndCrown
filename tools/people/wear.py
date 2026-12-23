@@ -61,7 +61,7 @@ def legs(b, d, z0, z1=None, loose=0., folds=0., gather=0., cuffr=.052):
         a, on = b.arm(P); D = D + wrinkle(b, P, folds); D = np.where((P[:, 2] < b.hip - .09 * g) & (np.abs(P[:, 0]) < .004) & (loose < .06), D + .004, D); return np.maximum(smax(smax(D, z0 - P[:, 2], .006), P[:, 2] - z1, .006), on)
     return f
 def cuff(b, f, l0, l1, grow):
-    def g(P): a, on = b.arm(P); return smax(np.maximum(f(P) - grow, -on), np.maximum(a - l1 * b.L, l0 * b.L - a), .003)
+    def g(P): a, on = b.arm(P); return np.maximum(smax(np.maximum(f(P) - grow, -on), np.maximum(a - l1 * b.L, l0 * b.L - a), .003), .030 * b.g - loft(P, b.T))      # (on the sleeve, not on the hip beside it)
     return g
 def edge(f, dist, w, grow=.0055):
     """A band w wide on the surface of f, along where dist = 0."""
@@ -97,7 +97,7 @@ z0 = lambda b: b.waist
 HEM = {'knee': lambda b: b.knee + .04 * b.g, 'calf': lambda b: b.knee - .17 * b.g, 'ankle': lambda b: .085 * b.g, 'thigh': lambda b: b.knee + .19 * b.g, 'floor': lambda b: .055 * b.g}
 
 # ================================================================== next the skin
-def shirt_(b, d, sl, **k): return top(b, d, b.hip + .02 * b.g, sl, **k)
+def shirt_(b, d, sl, **k): return top(b, d, b.waist - .050 * b.g, sl, **k)      # (it ends out of sight, under the waistband)
 @item('shirt', 'Linen shirt', 'shirt', 'mwc', lambda b: dict(arm=.90, lo=b.hip, hi=9))
 def _(b): f = shirt_(b, .008, .93, neck=.004, dip=.02, folds=.0020, puff=.009, v=.10); return [S(0, f, .010, 1700), S(0, cuff(b, f, .90, .955, .003), .008, 220), S(0, collar(b, b.sh + .012, b.sh + .040 * b.g, .010, .009, .006 * b.g), .006, 300, None)]
 @item('loose_shirt', 'Sailor\'s shirt', 'shirt', 'mc', lambda b: dict(arm=.55, lo=b.hip, hi=9))
@@ -306,7 +306,7 @@ def _(b): Q = lambda P: turn(P, b.hc + A([0, -.018, .072]) * b.hs, -.12, .10) / 
 def _(b): Q = lambda P: turn(P, b.hc + A([0, -.016, .050]) * b.hs, -.22) / b.hs; return [S(0, lambda P: smin(smin(ell(Q(P), (0, 0, .012), (.100, .118, .092)), ell(Q(P), (-.02, -.055, .085), (.052, .055, .044)), .05), ell(Q(P), (-.045, -.10, .085), (.034, .036, .030)), .035) * b.hs, .008, 760, HB(b)), S(1, lambda P: loft(Q(P), [(-.012, .1025, .1205, 0), (.016, .104, .122, 0)], 2) * b.hs, .007, 380, HB(b))]
 @item('kerchief', 'Linen kerchief', 'head', 'wc', hat='full')
 def _(b):
-    fc = lambda P: smin(ell(q_(b, P), (0, -.020, .030), (.097, .118, .106)), ell(q_(b, P), (0, -.085, -.050), (.070, .052, .058)), .06); return [S(0, lambda P: smax(fc(P) - .003 * np.sin(q_(b, P)[:, 2] * 60 + 14 * np.abs(q_(b, P)[:, 0])), q_(b, P)[:, 1] * .80 - (q_(b, P)[:, 2] * .72 + .004), .006) * b.hs, .008, 950, HB(b))] + [M(0, blade([b.hc + A(p) * b.hs for p in ((sd * .01, -.128, -.075), (sd * .030, -.143, -.115), (sd * .034, -.123, -.180))], .026 * b.hs, .006, b.hc)) for sd in SIDES]
+    fc = lambda P: smin(ell(q_(b, P), (0, -.020, .030), (.097, .118, .106)), ell(q_(b, P), (0, -.085, -.050), (.070, .052, .058)), .06); return [S(0, lambda P: smax(fc(P) - .003 * np.sin(q_(b, P)[:, 2] * 60 + 14 * np.abs(q_(b, P)[:, 0])), q_(b, P)[:, 1] * .80 - (q_(b, P)[:, 2] * .72 + .029), .006) * b.hs, .008, 950, HB(b))] + [M(0, blade([b.hc + A(p) * b.hs for p in ((sd * .01, -.128, -.075), (sd * .030, -.143, -.115), (sd * .034, -.123, -.180))], .026 * b.hs, .006, b.hc)) for sd in SIDES]
 def hat_(b, c, crown, r, up=lambda x, y: 0 * x, t=.0055, tilt=-.10, roll=.0, h=.0085, tris=1700, round_=0.):
     """A crown on a brim r wide, bent by up(x, y)."""
     Q = lambda P: turn(P, b.hc + A(c) * b.hs, tilt, roll) / b.hs
