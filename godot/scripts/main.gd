@@ -33,6 +33,7 @@ var cine_focus = null           # Vector3 while the prologue's camera is away fr
 var prologue: CanvasLayer
 var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.gd)
 var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_panel.gd)
+var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/wardrobe_panel.gd)
 var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
 
@@ -116,6 +117,11 @@ func _ready() -> void:
 	fittings_panel = preload("res://scripts/fittings_panel.gd").new()
 	fittings_panel.ship = ship
 	add_child(fittings_panel)
+	wardrobe = preload("res://scripts/wardrobe_panel.gd").new()
+	wardrobe.place = func() -> String: return "port" if ship.docked or port_screen.visible else ""
+	add_child(wardrobe)
+	wardrobe.changed.connect(func(): if ship.crew: ship.crew.redress())
+	port_screen.open_clothes.connect(func(): wardrobe.open())
 	port_screen.open_fleet.connect(func(): fleet_panel.open())
 	port_screen.open_fittings.connect(func(): fittings_panel.open())
 	_parse_debug_args()
@@ -276,7 +282,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -300,11 +306,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map") and not port_screen.visible and cine_focus == null:
 		fleet_panel.close()
 		fittings_panel.close()
+		wardrobe.close()
 		world_map.open()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and fittings_panel.visible:
 		fittings_panel.close()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("pause") and wardrobe.visible:
+		wardrobe.close()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause"):
@@ -319,11 +330,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		rig.set_first_person(not rig.first_person)
 	elif event.is_action_pressed("fleet") and cine_focus == null:
 		fittings_panel.close()
+		wardrobe.close()
 		fleet_panel.toggle()
 	elif event.is_action_pressed("fittings") and cine_focus == null and not ship.wrecked and not boarding.active:
 		fleet_panel.close()
+		wardrobe.close()
 		fittings_panel.toggle()
-	if port_screen.visible or fleet_panel.visible or fittings_panel.visible:
+	elif event.is_action_pressed("clothes") and cine_focus == null and not ship.wrecked and not boarding.active:
+		fleet_panel.close()
+		fittings_panel.close()
+		wardrobe.toggle()
+	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible:
 		return
 	if boarding.active:
 		return                        # lashed alongside: the fight is in hand (see the boarding panel)
@@ -404,12 +421,14 @@ func _process(delta: float) -> void:
 	# Stage 1.65: the World Map gives way to a boarding, a wreck, or the port screen
 	if fittings_panel.visible and (boarding.active or ship.wrecked):
 		fittings_panel.close()
+	if wardrobe.visible and (boarding.active or ship.wrecked):
+		wardrobe.close()
 	if world_map.visible and (boarding.active or ship.wrecked or port_screen.visible):
 		world_map.close()
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer"):
-		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
+		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
@@ -1043,9 +1062,9 @@ func _debug_tick() -> void:
 		# dress our own crew as corsairs (or merchants), to look at them up close: --crewkind=pirate|merchant
 		var o := {"rowers": true}
 		if _debug.crewkind == "pirate":
-			o.merge({"sailor": ["Corsair", "X"], "captain": ["CorsairCaptain", "K"], "parrot": true})
+			o.merge({"region": "maghreb", "captain": "corsair_captain", "parrot": true})
 		else:
-			o.merchant = true
+			o.region = _debug.crewkind if Clothing.data().regions.has(_debug.crewkind) else "iberia"
 		var model: Node3D = ship.crew.get_parent()
 		ship.crew.queue_free()
 		ship.crew = preload("res://scripts/crew.gd").new()

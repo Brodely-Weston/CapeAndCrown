@@ -80,7 +80,7 @@ func _ready() -> void:
 	_help.add_theme_constant_override("outline_size", 5)
 	_help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_help.position = Vector2(18, -64)
-	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  drag mouse to look  ·  wheel zoom  ·  C reset camera  ·  H hide help"
+	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  O clothes  ·  drag mouse to look  ·  wheel zoom  ·  C reset camera  ·  H hide help"
 	add_child(_help)
 
 

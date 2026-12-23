@@ -47,6 +47,24 @@ func _run() -> void:
 		G.minutes = sp[2]
 		for i in 30 * 25: await process_frame
 		await _watch("in " + sp[0] if not String(sp[0]).begins_with("the quay") else "on the quay", F, P, int(sp[3]) * 30)
+	# ---- Stage 1.82: people gather and talk; the captain is answered; no harbour crowd in the square
+	G.minutes = 960.0
+	P.global_position = shop + Vector3(0, 0.15, 0)
+	F.spoken = 0
+	F.aloud = 0
+	for i in 30 * 90: await process_frame
+	var groups := {}
+	for p in F.people:
+		if p.arrived and p.target.has("ring"): groups[p.target.ring] = groups.get(p.target.ring, 0) + 1
+	ok("people stand about talking", groups.values().filter(func(n: int) -> bool: return n >= 2).size() >= 4 and F.spoken > 30, "%s in %d places; %d phrases, %d heard" % [groups.values(), F.rings.size(), F.spoken, F.aloud])
+	ok("the harbour's bustle stays at the harbour", s.shores.wanted().get("harbour", 0.0) < 0.1, str(s.shores.wanted()))
+	var who: Dictionary = F.nearest(P.global_position, 30.0)
+	P.global_position = who.node.global_position + Vector3(0.9, 0.1, 0.0)
+	var heard: int = F.aloud
+	F.talk(who, "Good day, Captain. A long day at the market, and a longer one tomorrow.")
+	for i in 60: await process_frame
+	ok("someone spoken to answers aloud", F.aloud > heard)
+	F.hush()
 	# ---- the captain walks through the market, from end to end and back
 	G.minutes = 600.0
 	P.global_position = shop + Vector3(0, 0.15, 0)

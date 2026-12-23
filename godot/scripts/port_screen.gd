@@ -12,6 +12,7 @@ signal ship_selected(type_id: String)
 signal go_ashore
 signal open_fleet
 signal open_fittings
+signal open_clothes
 
 const INK := Color(0.17, 0.12, 0.07)
 const NAVY := Color(0.09, 0.2, 0.32)
@@ -101,6 +102,12 @@ func _ready() -> void:
 	fit.add_theme_font_size_override("font_size", 17)
 	fit.pressed.connect(func(): open_fittings.emit())
 	h.add_child(fit)
+	var dress := Button.new()
+	dress.text = "The captain's clothes  —  change from his sea chest"
+	dress.custom_minimum_size = Vector2(0, 40)
+	dress.add_theme_font_size_override("font_size", 17)
+	dress.pressed.connect(func(): open_clothes.emit())
+	h.add_child(dress)
 	# --- market
 	var m := _page("Market", true)
 	_label(m, 13, GOLD).text = "Prices follow each port's stock: what a town makes is plentiful and cheap, what it wants is scarce and dear. Every unit you buy costs a little more, every unit you sell fetches a little less. Everyday goods are traded everywhere; specialties (★) only where they are made or wanted."

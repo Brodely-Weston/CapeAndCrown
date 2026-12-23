@@ -340,6 +340,17 @@ func _process(delta: float) -> void:
 			_labels.erase(id)
 
 
+## Stage 1.83: where a fleet's people are from (scripts/regions.gd): her nation's part of the world; corsairs, their lair's.
+static func region_of(f: Dictionary) -> String:
+	var n: String = f.get("nation", "")
+	var here := Regions.of_nation(n)
+	if Clothing.data().regions.has(here): return here
+	if f.has("lair"):
+		var r := Regions.at_place(f.lair)
+		if Clothing.data().regions.has(r) and not r in Regions.CHRISTIAN + ["levant"]: return r
+	return "maghreb" if n == "Corsairs" else "iberia"
+
+
 ## Put a crew aboard a ship near the camera, or take it off one that has drawn away: merchant masters in plain
 ## coats with sailors, patrols like the player's own, and corsairs (the fleet's flagship carrying their captain
 ## with his parrot).
@@ -353,14 +364,14 @@ func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
 		return
 	var role: String = f.get("role", "trade")
 	var flagship: bool = not (f.ships as Array).is_empty() and int(f.ships[0].uid) == uid
-	var o := {"rowers": false, "seed": uid}
+	var o := {"rowers": false, "seed": uid, "region": region_of(f)}
+	var europe: bool = o.region in Regions.CHRISTIAN
 	match role:
 		"pirate":
-			o.sailor = ["Corsair", "X"]
-			o.captain = ["CorsairCaptain", "K"] if flagship else ["Corsair", "X"]
+			o.captain = "corsair_captain" if flagship else "sailor"
 			o.parrot = flagship
-		"trade":
-			o.merchant = true
+		"trade": o.captain = "shipmaster" if europe else "rich"
+		_: o.captain = "captain" if europe else "rich"
 	var h := Hull.new()
 	h.type_id = v.type
 	h.tiller = (v.model as Node3D).find_child("Tiller", true, false)

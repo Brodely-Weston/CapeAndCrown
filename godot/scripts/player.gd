@@ -26,10 +26,19 @@ func _ready() -> void:
 	collision_mask = 1 | TownWalk.EDGE_LAYER | Townsfolk.BODY_LAYER   # (Stage 1.80: he bumps into people)
 	floor_snap_length = 0.4
 	floor_max_angle = deg_to_rad(50)
-	rig = CharacterRig.spawn("Captain", "C")
+	rig = CharacterRig.spawn(Clothing.look_of_captain())
 	add_child(rig.node)
-	for mi in rig.node.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	CharacterRig.shadows(rig, true)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1502
+	CharacterRig.randomize_face(rig, rng, "calm")
+
+
+## He has changed his clothes (scripts/wardrobe_panel.gd).
+func redress() -> void:
+	rig.look.wear = Game.clothes.duplicate(true)
+	CharacterRig._dress(rig)
+	CharacterRig.shadows(rig, true)
 
 
 func _physics_process(delta: float) -> void:

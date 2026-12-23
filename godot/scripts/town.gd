@@ -23,7 +23,7 @@ const BUILDINGS := {
 	"Church": {"sign": "Sé de Lisboa", "name": "Lisbon Cathedral (Sé)", "map": "Sé", "keeper": "Priest",
 		"line": "Mariners light a candle here before sailing for the open sea. May God grant you fair winds."},
 	"Outfitter": {"sign": "Outfitter", "name": "Outfitter", "map": "Shop", "keeper": "Outfitter",
-		"line": "Charts, compasses, quadrants and lanterns — equipment for your voyages will be sold here."},
+		"line": "Charts, compasses, quadrants and lanterns — equipment for your voyages will be sold here. If you'd change your clothes, Captain, there's a glass and a screen at the back.  (O)"},
 	"Bank": {"sign": "Money Changer", "name": "Money Changer", "map": "Bank", "keeper": "Money Changer",
 		"line": "Cruzados, ducats, dobras — I'll hold your coin safely. Banking opens in a later stage."},
 }
@@ -57,6 +57,7 @@ var _debug := {}
 var _frame := 0
 var _leaving := false
 var pause: CanvasLayer
+var wardrobe: CanvasLayer      # Stage 1.83: the captain's clothes, O; he can change them in the Outfitter's
 
 
 func _ready() -> void:
@@ -140,6 +141,10 @@ func _begin() -> void:
 			if OS.has_environment("TW_QUIT_ON_LOAD"):
 				get_tree().quit.call_deferred()
 	Game.pending_load = {}
+	wardrobe = preload("res://scripts/wardrobe_panel.gd").new()
+	wardrobe.place = func() -> String: return "outfitter" if not _room.is_empty() and _room.b.role == "Outfitter" else ""
+	add_child(wardrobe)
+	wardrobe.changed.connect(player.redress)
 	pause = preload("res://scripts/ui/pause_menu.gd").new()
 	pause.host = self
 	add_child(pause)
@@ -158,7 +163,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "cancel": [KEY_ESCAPE]
+		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "help": [KEY_H], "camera_reset": [KEY_C], "cancel": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -248,6 +253,16 @@ func _apply_time(force := false) -> void:
 
 # ------------------------------------------------------------------ play
 func _unhandled_input(event: InputEvent) -> void:
+	if not ready_to_play: return
+	if event.is_action_pressed("clothes") and not _leaving:
+		if hud.dialog_open():
+			hud.hide_dialog()
+			folk.hush()
+		wardrobe.toggle()
+		return
+	if wardrobe.visible:
+		if event.is_action_pressed("cancel"): wardrobe.close()
+		return
 	if event.is_action_pressed("help"):
 		hud.toggle_help()
 	elif event.is_action_pressed("camera_reset"):
@@ -280,12 +295,11 @@ func _apply_settings() -> void:
 func _interact() -> void:
 	if hud.dialog_open():
 		hud.hide_dialog()
+		folk.hush()
 	elif not _near.is_empty():
-		folk.talk(_near)
-		if _near_is_keeper:
-			hud.show_dialog("%s — %s" % [_near.name, _near.title], BUILDINGS[_near.key].line)
-		else:
-			hud.show_dialog("%s — %s" % [_near.name, _near.title], folk.line(_near, Game.minutes))
+		var said: String = BUILDINGS[_near.key].line if _near_is_keeper else folk.line(_near, Game.minutes)
+		folk.talk(_near, said)
+		hud.show_dialog("%s — %s" % [_near.name, _near.title], said)
 	elif _at_exit and not _leaving:
 		_leaving = true
 		Game.port_id = "lisbon"
@@ -307,7 +321,7 @@ func _process(delta: float) -> void:
 	if not ready_to_play: return
 	_t += delta
 	player.camera_yaw = cam_rig.yaw
-	player.input_enabled = not hud.dialog_open() and not _leaving
+	player.input_enabled = not hud.dialog_open() and not _leaving and not wardrobe.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_at(p)
@@ -346,11 +360,16 @@ func _process(delta: float) -> void:
 		hud.set_prompt("F  —  Talk to %s (%s)" % [_near.name, _near.title])
 	elif _at_exit:
 		hud.set_prompt("F  —  Board your ship")
+	elif inside != "" and _room.b.role == "Outfitter":
+		hud.set_prompt("O  —  Change your clothes")
 	else:
 		hud.set_prompt("")
 	hud.set_place("Lisbon", "Kingdom of Portugal  ·  %s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	fx.indoors = inside != ""
 	shores.indoors = inside != ""
+	# Stage 1.82: the bustle of the harbour is heard at the harbour; and a full tavern in the tavern
+	shores.near_quay = 1.0 - smoothstep(3.0, 24.0, maxf(0.0, town.plan.quay_at(Vector2(p.x, p.z))[0] - town.plan.quay_w)) if not town.plan.quay.is_empty() else 1.0
+	shores.tavern = folk.company(_room.b.role) if inside != "" and _room.b.role in ["Tavern", "Inn"] else 0.0
 	hud.minimap.player_pos = Vector2(p.x, p.z)
 	hud.minimap.player_dir = player.facing()
 	for s in ships:

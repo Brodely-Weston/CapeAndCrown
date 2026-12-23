@@ -10,8 +10,8 @@ class_name Harbours
 const TOP := 1.6                   # quay deck height (matches the cargo props and the pier)
 const FOOT := -3.2                 # how deep the wall face runs
 
-const STONE := {"top": Color(0.74, 0.70, 0.62), "face": Color(0.52, 0.49, 0.45), "edge": Color(0.62, 0.58, 0.52)}
-const TIMBER := {"top": Color(0.56, 0.43, 0.29), "face": Color(0.33, 0.24, 0.16), "edge": Color(0.42, 0.31, 0.2)}
+const STONE := {"top": Color(0.57, 0.54, 0.48), "face": Color(0.52, 0.49, 0.45), "edge": Color(0.48, 0.45, 0.405)}   # (Stage 1.82: the grey it had mostly shown while it was laid double)
+const TIMBER := {"top": Color(0.475, 0.365, 0.245), "face": Color(0.33, 0.24, 0.16), "edge": Color(0.355, 0.26, 0.17)}
 
 
 ## The shoreline near a town, as runs of [point, seaward normal, t], from `t0` to `t1` metres along the coast from
@@ -264,14 +264,17 @@ static func _v(p: Vector2, y: float) -> Vector3:
 
 
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	# Stage 1.82: once only. It had been laid twice, once facing each way, in the same place; the toon material draws both
+	# sides of everything anyway, so the two fought over every pixel and the deck flickered in stripes as the camera turned.
 	var nrm := -(b - a).cross(d - a).normalized()      # Godot's front faces wind clockwise
 	st.set_color(col)
+	if nrm.y < -0.5:                                    # (what is walked on faces up, whichever way round it was given)
+		nrm = -nrm
+		var t := b
+		b = d
+		d = t
 	st.set_normal(nrm)
 	for v in [a, b, c, a, c, d]:
-		st.add_vertex(v)
-	# the back faces too (the walls are seen from both sides at the ends)
-	st.set_normal(-nrm)
-	for v in [a, c, b, a, d, c]:
 		st.add_vertex(v)
 
 

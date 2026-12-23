@@ -99,7 +99,8 @@ flutes, reeds, bars, gongs, bells, voices, drums) and `build_music.py`'s. Name s
 timed to its shots (`FILM` at the top: the second each begins; change them with the film).
 
 ## `audio/build_region_sounds.py` — shores, beasts, towns, music from the shore (Stage 1.72)
-`python tools/audio/build_region_sounds.py [beds|calls|shore]` writes `godot/assets/audio/region/*.ogg`: eight seamless
+`voices` (Stage 1.82) makes what people say to each other in a town on foot, and the tavern's murmur.
+`python tools/audio/build_region_sounds.py [beds|calls|shore|voices]` writes `godot/assets/audio/region/*.ogg`: eight seamless
 stereo beds, 31 single sounds, and 30 `shore_*` phrases made from `build_world_music.py`'s tunes. Where each is heard:
 `CALLS`, `SHORE` and `habitat()` in `godot/scripts/regions.gd`.
 
@@ -249,7 +250,21 @@ Turns the coastline polygons in `terrain/land.json` into the tiled terrain (`god
 and places each port's town and dock (`godot/data/ports.json`, from `terrain/ports_src.json`).
 Requires Python 3 with `numpy`, `scipy`, `shapely` and `Pillow`: `python tools/terrain/build_terrain.py` (about 45 s)
 
+## `people/` — people and their clothes (Stage 1.83)
+`python tools/people/build_people.py` (about 2 minutes; needs `numpy`, `scipy`, `scikit-image`, `fast-simplification`) makes
+`godot/data/people/man.bin`, `woman.bin` and `child.bin`; `--only=cloak,shirt` redoes just those. `python tools/people/build_clothing.py`
+writes `godot/data/clothing.json`. `shapes.py` describes bodies, heads, hair and beards; `wear.py` the garments. Each garment is cut from
+the shape of the body itself, so once written it fits men, women and children, thin, stout or strong.
+- *A new garment:* a function in `wear.py` under `@item(name, label, slot, who, covers)`, returning its parts, each with a colour zone 0-3;
+  `covers` says what it hides of the layers beneath, which are then drawn in so that they don't poke through. Run `build_people.py`.
+- *A new outfit or people:* a line in `build_clothing.py`, such as `'pelote wool dark leather brass'` (garment, then a palette for each zone;
+  `?0.3` at the end: worn by three in ten). Run it.
+- *See it:* `godot --path godot -s tests/people_sheet.gd -- out.png iberia:woman japan:man:rich item:man:0.8:0.3:shirt,hose,cloak`
+  (`--face`, `--far`, `--pose=walk|sit|kneel|crouch`). Then run `tests/people_test.gd`.
+
 ### Character models (`blender/build_crew.py` → `godot/assets/models/crew.glb`)
+*(Superseded by `people/` in Stage 1.83; `crew.glb` is still used for what people hold: mop, hammer, crate, parrot.)*
+
 Roots and part prefixes: Sailor `S`, Captain `C`, Townsman `M`, Woman `W`, Boy `B`, Girl `G`. Each has `<P>_Hips > <P>_Torso >
 <P>_Head`, `<P>_ArmL/R`, `<P>_ArmL/R > <P>_ForeL/R` (origin at the elbow), `<P>_LegL/R > <P>_ShinL/R` (origin at the knee); townsfolk also have `<P>_Skirt` (standing) and `<P>_SkirtSit` (seated drape) and a head
 piece (`M_Cap`, `B_Cap`, `W_Kerchief`, `G_Ribbons`). Townsfolk materials are named `Town<P><Part>` (Cloth1/2/3, Linen, Skin,

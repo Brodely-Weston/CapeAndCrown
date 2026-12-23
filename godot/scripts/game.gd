@@ -13,6 +13,8 @@ const START_CREW := 6
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
 var fittings: Dictionary = {}  # the flagship's components: slot kind -> [component id or "" per slot] (ShipFittings, Stage 1.73)
 var components: Dictionary = {}  # components owned and not fitted, in the fleet's stores: component id -> how many
+var clothes: Dictionary = {}   # what the captain has on: slot -> garment (Clothing, Stage 1.83)
+var wardrobe: Array = []       # the clothes in his sea chest
 var gold := 150000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
 var cargo: Dictionary = {}     # the player's hold: good id -> units (food and water may be part-eaten)
 var arrears := 0.0             # wages owed and unpaid
@@ -58,6 +60,7 @@ func new_game() -> void:
 	fittings = {}
 	components = {}
 	ShipFittings.stock_placeholders()
+	Clothing.new_game()
 	wreck = {}
 	port_id = "lisbon"
 	arrival = "start"

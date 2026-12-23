@@ -1,0 +1,115 @@
+"""Cape & Crown: people and their clothes for the game (Stage 1.83).
+
+    python tools/people/build_people.py [--only=item,item]        -> godot/data/people/{man,woman,child}.bin
+
+needs numpy, scipy, scikit-image, fast-simplification. Bodies, heads, hair and beards come from shapes.py, garments from wear.py.
+Every mesh is made once for the plain build of its kind and carried over to a thin, a stout and a strong one (blend shapes;
+heads also to a broad jaw, a big nose, a long face), and is hung on the eleven bones that scripts/character_rig.gd poses.
+A file is a JSON header (its length first, 4 bytes) and one deflated block for each mesh; scripts/people.gd reads them.
+"""
+import json, os, sys, time, zlib
+from concurrent.futures import ProcessPoolExecutor
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from wear import *
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'data', 'people')
+BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR']
+SLOTS = ['skin', 'shirt', 'legs', 'feet', 'body', 'waist', 'over', 'neck', 'head', 'hair', 'beard']
+BUILDS = [dict(fat=-1.), dict(fat=1.), dict(fit=1.)]; FACES = [dict(jaw=1.), dict(nose=1.), dict(long=1.)]
+
+def weights(b, V, how):
+    W = np.zeros((len(V), 11)); x, y, z = V.T; g = b.g
+    if how == 'head': W[:, 2] = step(b.sh + .035 * g, b.chin + .02, z); W[:, 1] = 1 - W[:, 2]; return W
+    if how == 'hat': W[:, 2] = 1; return W
+    a, on = b.arm(V); L = x < 0; free = how == 'soft'
+    arm = step(-.050 * g, .035 * g, on) * step(-.075 * g, -.01 * g, a + .055 * g) * (0 if free else 1); fore = step(-.040 * g, .040 * g, a - b.up) * (0 if free else 1)
+    if how == 'hand': arm[:] = 1; fore[:] = 1
+    trunk = step(b.waist - .06 * g, b.waist + .05 * g, z); thigh = 1 - step(b.hip - .10 * g, b.hip + .045 * g, z); wide = {'close': .014, 'skirt': .075, 'soft': .16}.get(how, .014) * g
+    r = step(-wide, wide, x); shin = (1 - step(b.knee - .045 * g, b.knee + .045 * g, z)) * (1 if how == 'close' else .85); q = thigh * (.30 if free else 1)
+    if how == 'skirt': q = q * (1 - .35 * step(.02, -.16 * g, y))                                                        # the back of a skirt follows less
+    body = 1 - arm; W[:, 1] = body * trunk; W[:, 0] = body * (1 - trunk) * (1 - q)
+    for i, s in ((0, 1 - r), (1, r)): W[:, 7 + i] = body * (1 - trunk) * q * s * (1 - shin); W[:, 9 + i] = body * (1 - trunk) * q * s * shin
+    for i, m in ((0, L), (1, ~L)): W[m, 3 + i] = (arm * (1 - fore))[m]; W[m, 5 + i] = (arm * fore)[m]
+    return W
+def pack4(W):
+    I = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, I, 1); w = np.round(w / w.sum(1, keepdims=True) * 64) / 64; w[:, 0] += 1 - w.sum(1); I = np.where(w > 0, I, 0); return I.astype('<i4'), w.astype('<f4')
+def coords(b, V):
+    """Where on the body a point lies, for hiding what is worn over: the height (0..1), or 2 + how far down the arm; and how far from the middle in front."""
+    a, on = b.arm(V); c = np.where(on > 0, 2 + np.clip(a / b.L, 0, 1.5), V[:, 2] / b.H); return np.stack([c, np.where(V[:, 1] > 0, np.abs(V[:, 0]) / b.g, 1)], 1)
+def shut_in(f, V, N, amt):
+    o = 0
+    for d, w in ((.02, .5), (.045, .3), (.09, .2)): o = o + w * np.clip(1 - f(V + N * d) / d, 0, 1)
+    return 1 - amt * np.clip(o, 0, 1)
+
+def swell(b, o, V):
+    """A first guess at where points go on another build o: out (or in) with the trunk beneath them, so that none is left
+    deep inside the new shape, where the nearest way out may lead through a seam."""
+    _, _, (rx, ry, cy) = secs_at(b.T, V[:, 2]); _, _, (qx, qy, qc) = secs_at(o.T, V[:, 2]); w = 1 - step(-.03 * b.g, .03 * b.g, b.arm(V)[1]); W = V.copy()
+    q = np.maximum(np.hypot(V[:, 0] / rx, (V[:, 1] - cy) / ry), 1e-6); u = np.clip(q, 0, 1) / q
+    W[:, 0] += w * V[:, 0] * u * (qx - rx) / rx; W[:, 1] += w * ((qc - cy) + (V[:, 1] - cy) * u * (qy - ry) / ry); return W
+def make(kind, name):
+    """One mesh of one kind of body: [parts of (palette row, V, F, N, shade, [V in each build])], and how it is hung."""
+    b = Body(kind); P = []; how = 'close'; morph = BUILDS; box = ((-.74 * b.g - .05, -.45, -.01), (.74 * b.g + .05, .45, b.sh + .14))
+    if name == 'skin':
+        f = b.sdf; V, F, N = mesh(f, box[0], (box[1][0], .3, b.sh + .045 * b.g), .0105, 5200); C = V[F].mean(1); a, on = b.arm(C); z = C[:, 2]
+        keep = (on > -.01) | (z > (b.chest + .030 * b.g if kind != 'man' else b.waist - .02)) | (z < b.hip - .075 * b.g) | ((z > b.hip + .075 * b.g) & (z < b.chest - .055 * b.g)); V, F, N = compact(V, F[keep & ~((on > 0) & (a > b.L - .004))], N)
+        P.append((0, V, F, N, shut_in(f, V, N, .30), [project(q.sdf, swell(b, q, V), 8) for q in (Body(kind, **m) for m in morph)])); Vh, Fh, Nh = hands(b); P.append((0, Vh, Fh, Nh, np.ones(len(Vh)), [Vh + (Body(kind, **m).W - b.W) * np.sign(Vh[:, :1]) * A([[1, 0, 0]]) + (Body(kind, **m).W - b.W) * A([[0, 1, 1]]) for m in morph], 'hand'))
+    elif name == 'head':
+        morph = BUILDS + FACES; how = 'head'; f = b.headneck; V, F, N = mesh(f, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0050 * b.hs, 3000); P.append((0, V, F, N, shut_in(b.head_sdf, V, N, .18), [project(Body(kind, **m).headneck, V, 8, .012) for m in morph]))
+    elif name.startswith('hair:') or name.startswith('beard:'):
+        how = 'hat'; t, st = name.split(':'); under = st.endswith('+'); st = st.rstrip('+')
+        if t == 'hair': V, F, N = hair(b, st, under); q = (V - b.hc) / b.hs + [0, .013, -.03]; sh = np.clip(.66 + .36 * (np.linalg.norm(q / [1, 1.12, 1.08], axis=1) - .088) / .026, .58, 1.0); P.append((36, V, F, N, sh, [V] * 3))
+        else: morph = BUILDS + FACES; V, F, N = beard(b, st); hf = b.head_sdf; P.append((40, V, F, N, np.clip(.75 + 18 * hf(V) / b.hs, .7, 1), [V - (Body(kind, **m).head_sdf(V) - hf(V))[:, None] * grad(hf, V) for m in morph]))
+    else:
+        it = ITEMS[name]; row = SLOTS.index(it['slot']) * 4; parts = it['fn'](b); bs = [Body(kind, **m) for m in morph]; others = [it['fn'](o) for o in bs]; trunk = it['slot'] not in ('head', 'neck', 'feet'); how = 'hat' if it['slot'] == 'head' and name != 'veil' else ('head' if name == 'veil' else 'soft' if it['soft'] else 'skirt' if it['slot'] in ('legs', 'body', 'over', 'waist') and name not in ('hose', 'breeches', 'trousers', 'sirwal', 'dhoti', 'jerkin', 'waistcoat', 'bodice', 'short_jacket', 'breeches_stockings') else 'close')
+        for i, p in enumerate(parts):
+            if p[0] == 's':
+                lo, hi = p[5] or box; V, F, N = mesh(p[2], lo, hi, p[3], p[4]); P.append((row + p[1], V, F, N, shut_in(p[2], V, N, .75), [project(o[i][2], swell(b, q, V) if trunk else V, 8) for q, o in zip(bs, others)]))
+            else: V, F, N = p[2]; P.append((row + p[1], V, F, N, np.ones(len(V)), [o[i][2][0] for o in others]))
+    return b, P, how, len(morph)
+
+gd = lambda V: np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1)
+def face_uv(b, V, F):
+    """The face shader draws by longitude and latitude; where the seam runs down the back of the head, points are doubled."""
+    q = V - b.hc; lon = np.degrees(np.arctan2(q[:, 1], q[:, 0])); lon = np.where(lon < -90, lon + 360, lon); lat = np.degrees(np.arcsin(np.clip(q[:, 2] / np.linalg.norm(q, axis=1), -1, 1))); F = F.copy(); src = list(range(len(V))); lo = list(lon)
+    for t in np.where(np.ptp(lon[F], axis=1) > 180)[0]:
+        for j in range(3):
+            i = F[t, j]
+            if lon[i] > 90: src.append(i); lo.append(lon[i] - 360); F[t, j] = len(src) - 1
+    src = A(src); return src, F, np.stack([A(lo) / 360, (90 - lat[src]) / 180], 1)
+def job(a):
+    kind, name = a; t = time.time(); b, P, how, nm = make(kind, name); V, F, N, UV, UV2, BI, BW, D = [], [], [], [], [], [], [], [[] for _ in range(nm)]; fV, fF, fN, fC, fI = [], [], [], [], []; o = fo = 0
+    for p in P:
+        row, v, f, n, sh, ms = p[:6]; h = p[6] if len(p) > 6 else how; I, w = pack4(weights(b, v, h)); uv = np.stack([sh, np.full(len(v), row, float)], 1)
+        if name == 'head': src, f, uv = face_uv(b, v, f); uv2 = np.stack([sh[src], np.zeros(len(src))], 1); v, n, I, w = v[src], n[src], I[src], w[src]; ms = [m[src] for m in ms]
+        else: uv2 = coords(b, v)
+        V.append(v); F.append(f + o); N.append(n); UV.append(uv); UV2.append(uv2); BI.append(I); BW.append(w); o += len(v)
+        for d, m in zip(D, ms): d.append(m)
+        # the same seen from some way off: a fifth of the faces, and no buttons
+        if len(f) >= 60 or 32 <= row < 44:
+            if name.startswith('hair'): continue
+            gv, gf = (v, f) if len(f) < 60 else simplify(v, f, max(int(len(f) * (.15 if name != 'head' else .07)), 24)); fV.append(gv); fF.append(gf + fo); fN.append(normals(gv, face_out(gv, gf, normals(gv, gf)))); fC.append(np.full(len(gv), row)); fI.append((lambda q: np.where((h == 'skirt') & (q >= 7), 0, q))(np.argmax(weights(b, gv, h), 1))); fo += len(gv)
+    if name.startswith('hair'):                                       # hair from afar: its outline, as one solid
+        v = np.concatenate(V); cen = v.mean(0); lo, hi = v.min(0) - .02, v.max(0) + .02; from scipy.spatial import cKDTree; tr = cKDTree(v[np.unique(np.concatenate(F))]); gv, gf, gn = mesh(lambda P: tr.query(P)[0] - .013, lo, hi, .012, 260); gv = gv - gn * .008; fV, fF, fN, fC, fI = [gv], [gf], [gn], [np.full(len(gv), 36)], [np.full(len(gv), 2)]
+    V, F, N, UV, UV2, BI, BW = map(np.concatenate, (V, F, N, UV, UV2, BI, BW)); r3 = lambda a, q: (np.round(np.asarray(a) * q) / q).astype('<f4').tobytes()
+    raw = r3(gd(V), 1e4) + r3(gd(N), 128) + r3(UV, 256 if name != 'head' else 1e5) + r3(UV2, 512) + BI.tobytes() + BW.tobytes() + b''.join(r3(gd(np.concatenate(d)), 1e4) for d in D) + F[:, ::-1].astype('<i4').tobytes()
+    if not fV: fV, fF, fN, fC, fI = [np.zeros((0, 3))], [np.zeros((0, 3), int)], [np.zeros((0, 3))], [np.zeros(0)], [np.zeros(0)]
+    fV, fF, fN, fC, fI = map(np.concatenate, (fV, fF, fN, fC, fI)); raw += r3(gd(fV), 1e3) + r3(gd(fN), 64) + np.stack([fC, fI], 1).astype('<f4').tobytes() + fF[:, ::-1].astype('<i4').tobytes()
+    e = dict(nv=len(V), nf=len(F), nm=nm, fv=len(fV), ff=len(fF), raw=len(raw))
+    if name in ITEMS:
+        it = ITEMS[name]; c = it['covers'](b); n = lambda z: 9 if z >= 9 else round(z / b.H, 4); e.update(slot=it['slot'], label=it['label'], hat=it['hat'] or '', covers=[round(c.get('arm', 0), 3), n(c.get('lo', 9)), n(c.get('hi', 0)), round(c.get('gap', 0), 3)])
+    return kind, name, e, zlib.compress(raw, 9), time.time() - t
+
+if __name__ == '__main__':
+    only = [a[7:].split(',') for a in sys.argv[1:] if a.startswith('--only=')]; jobs = []
+    for kind, w in (('man', 'm'), ('woman', 'w'), ('child', 'c')):
+        names = ['skin', 'head'] + ['hair:' + s + u for s in STYLES[kind] for u in ('', '+')] + (['beard:' + s for s in BEARDS] if kind == 'man' else []) + [n for n, i in ITEMS.items() if w in i['who']]; jobs += [(kind, n) for n in names if not only or n in only[0]]
+    os.makedirs(OUT, exist_ok=True); done = {k: {} for k in ('man', 'woman', 'child')}
+    with ProcessPoolExecutor(2) as ex:
+        for kind, name, e, z, t in ex.map(job, jobs): done[kind][name] = (e, z); print('%-6s %-22s %5d faces %4d far  %3d kB  %.1f s' % (kind, name, e['nf'], e['ff'], len(z) // 1024, t), flush=True)
+    for kind, D in done.items():
+        p = os.path.join(OUT, kind + '.bin')
+        if only and os.path.exists(p):                                   # (the rest as it was)
+            r = open(p, 'rb').read(); n = int.from_bytes(r[:4], 'little'); h = json.loads(r[4:4 + n]); D = {**{k: (e, r[4 + n + e['at']:4 + n + e['at'] + e['size']]) for k, e in h['meshes'].items()}, **D}
+        b = Body(kind); J = {k: [round(float(q), 5) for q in gd(A([v]))[0]] for k, v in dict(Hips=[0, 0, b.waist], Torso=[0, 0, b.waist], Head=[0, -.006, b.sh + .045 * b.g], ArmR=b.S, ForeR=b.E, HandR=b.W, LegR=b.Hp, ShinR=b.Kn, Foot=b.An, HeadC=b.hc).items()}; at = 0
+        for e, z in D.values(): e.update(at=at, size=len(z)); at += len(z)
+        h = json.dumps(dict(kind=kind, height=b.H, g=b.g, joints=J, meshes={k: e for k, (e, z) in D.items()})).encode(); open(p, 'wb').write(len(h).to_bytes(4, 'little') + h + b''.join(z for e, z in D.values())); print(kind, len(D), 'meshes', os.path.getsize(p) // 1024, 'kB')

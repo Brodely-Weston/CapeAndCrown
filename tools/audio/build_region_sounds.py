@@ -1,13 +1,14 @@
 """Cape & Crown: the sounds of the world's shores (Stage 1.72), all synthesised.
 
-    python tools/audio/build_region_sounds.py [beds|calls|shore]     -> godot/assets/audio/region/*.ogg
+    python tools/audio/build_region_sounds.py [beds|calls|shore|voices]     -> godot/assets/audio/region/*.ogg
 
 beds   seamless stereo loops (32 s): woods, jungle, palms, desert, ice, harbour. Everything in them is laid on a circle
        (noise shaped in the frequency domain, sounds that run past the end carried round to the start), so there is no seam
 calls  single sounds played now and then round the ship: birds, beasts, whales, ice, the noises of a town
 shore  music as it comes over the water from a town: a phrase of its region's tune (build_world_music.py) on one
        instrument and a drum, dulled by the distance
-scripts/region_audio.gd plays them and scripts/regions.gd says where.
+voices what people say to each other in a town on foot (no words, only the tune of talk), and a tavern's murmur
+scripts/region_audio.gd (and, for the voices, scripts/townsfolk.gd) plays them and scripts/regions.gd says where.
 """
 import os
 import subprocess
@@ -332,7 +333,62 @@ def shore():
     for g in w.ALL: g()
 
 
+# ------------------------------------------------------------------ voices (Stage 1.82)
+VOWELS = {'a': (750, 1250, 2600), 'e': (480, 1850, 2550), 'i': (310, 2200, 2950), 'o': (470, 900, 2500), 'u': (340, 750, 2350), 'A': (620, 1450, 2500)}
+
+
+def phrase(f0, size, n, end):
+    """Somebody speaking close by, no words in it: n syllables, a pitch that falls through the phrase and turns at its end
+    (end: '.' down, '?' up, '!' high in the middle), each syllable a consonant and a vowel. size: 1 a man's throat, more for a smaller one."""
+    out = []
+    stress = R.integers(1, max(2, n - 1))
+    for i in range(n):
+        u = i / max(1, n - 1)
+        f = f0 * (1.12 - 0.22 * u) * R.uniform(0.94, 1.06) * (1.16 if i == stress else 1) * (1.12 if end == '!' and 0.2 < u < 0.7 else 1)
+        f2 = f * R.uniform(0.92, 1.06)
+        if i == n - 1: f2 = f * {'.': 0.78, '?': 1.38, '!': 0.85}[end]
+        d = R.uniform(0.10, 0.17) * (1.25 if i == stress else 1) * (1.5 if i == n - 1 else 1)
+        k = R.choice(['stop', 'nasal', 'fric', 'liquid', 'none'], p=[0.32, 0.22, 0.18, 0.2, 0.08])
+        if k == 'fric': out.append(band(int(0.055 * SR), 2600, 7000) * np.sin(np.linspace(0, np.pi, int(0.055 * SR))) * 0.05)
+        elif k == 'stop': out += [np.zeros(int(0.035 * SR)), band(int(0.012 * SR), 700, 4000) * np.linspace(1, 0, int(0.012 * SR)) * 0.08]
+        m = int(d * SR); t = np.arange(m) / m
+        ph = PI2 * np.cumsum(f + (f2 - f) * t + f * 0.012 * np.sin(PI2 * 5.5 * t * d)) / SR
+        a, b = (VOWELS[R.choice(list(VOWELS), p=[0.24, 0.2, 0.14, 0.2, 0.1, 0.12])] for _ in 'ab')
+        start = {'nasal': (280, 1100, 2300), 'liquid': (380, 1200, 2400)}.get(k, tuple(0.8 * q for q in a))
+        F = [(start[j] + (a[j] - start[j]) * np.clip(t / 0.3, 0, 1) + (b[j] - a[j]) * 0.35 * np.clip((t - 0.5) * 2, 0, 1)) * size for j in range(3)]
+        x = np.zeros(m); fi = f + (f2 - f) * t
+        for h in range(1, int(4800 / f)):
+            x += np.sin(h * ph + h * h * 0.3) / h ** 0.75 * (np.exp(-((h * fi - F[0]) / 110) ** 2) + 0.55 * np.exp(-((h * fi - F[1]) / 150) ** 2) + 0.3 * np.exp(-((h * fi - F[2]) / 220) ** 2) + 0.05)
+        x += band(m, 1500, 5000) * 0.012
+        env = np.minimum(1, t / (0.25 if k in ('nasal', 'liquid') else 0.1)) * np.minimum(1, (1 - t) / (0.5 if i == n - 1 else 0.22))
+        out.append(x * env * (1 - 0.3 * u) * (1.2 if i == stress else 1) * R.uniform(0.85, 1.1))
+        if R.random() < 0.12 and i < n - 2: out.append(np.zeros(int(R.uniform(0.08, 0.2) * SR)))
+    return np.concatenate(out)
+
+
+def voices():
+    """What people in the street say to each other and to the captain: talk_<m|w|c>_<n>; and the tavern's murmur."""
+    global R
+    R = np.random.default_rng(1582)
+    for who, f0, size, count in (('m', 118, 1.0, 8), ('w', 205, 1.16, 8), ('c', 300, 1.32, 4)):
+        for i in range(count):
+            x = phrase(f0 * R.uniform(0.95, 1.06), size, [3, 5, 6, 8, 9, 7, 11, 4][i], '.?.!..?!'[i])
+            save('talk_%s_%d' % (who, i), air(x, 0.10, 0.35, 5000), -19, 0.7)
+    # a room full of people drinking: voices on every side, a mug set down, a laugh
+    b = stereo(lambda: band(N, 180, 900, -0.6) * slow(N, 5, 0.5, 1)) * 0.02
+    for _ in range(120):
+        who = R.choice(3, p=[0.72, 0.26, 0.02])
+        x = phrase((112, 200, 290)[who] * R.uniform(0.88, 1.15), (1, 1.16, 1.3)[who], R.integers(4, 13), R.choice(list('..?!')))
+        add(b, air(x, 0.35, 0.7, 2600), R.uniform(0, L), R.uniform(-0.8, 0.8), R.uniform(0.05, 0.2))
+    for _ in range(9):
+        f = R.uniform(150, 260)
+        x = seq([(i * R.uniform(0.15, 0.19), phrase(f * (1.15 - 0.05 * i), 1.0, 1, '.'), 1 - 0.1 * i) for i in range(R.integers(3, 7))])
+        add(b, air(x, 0.35, 0.7, 2600), R.uniform(0, L), R.uniform(-0.7, 0.7), R.uniform(0.08, 0.2))
+    for _ in range(16): add(b, air(knock(R.uniform(240, 700), 0.04), 0.35, 0.6), R.uniform(0, L), R.uniform(-0.8, 0.8), R.uniform(0.04, 0.12))
+    save('tavern', b, -25)
+
+
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['beds', 'calls', 'shore']
+    todo = sys.argv[1:] or ['beds', 'calls', 'shore', 'voices']
     sys.argv = sys.argv[:1]
-    for k in todo: {'beds': beds, 'calls': calls, 'shore': shore}[k]()
+    for k in todo: {'beds': beds, 'calls': calls, 'shore': shore, 'voices': voices}[k]()

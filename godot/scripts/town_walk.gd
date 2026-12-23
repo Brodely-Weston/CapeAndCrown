@@ -685,13 +685,50 @@ func _step_places() -> float:
 		if absf(t) > 110.0 or i % 3 != 0: continue
 		var q: Vector2 = plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (2.4 if i % 2 else 5.0)
 		if free_at(q): dock.append({"pos": _v3(q, plan.DECK), "yaw": atan2(-plan.quay[i][1].x, -plan.quay[i][1].y), "pose": "idle"})
+	var gather := _gatherings(shop + play + dock)
 	if shop.is_empty(): shop = dock.duplicate()
 	if play.is_empty(): play = shop.duplicate()
 	if serve.is_empty(): serve = shop.duplicate()
-	folk_data = {"homes": homes, "places": places, "keepers": keepers, "shop": shop, "dock": dock, "serve": serve, "play": play}
+	folk_data = {"homes": homes, "places": places, "keepers": keepers, "shop": shop, "dock": dock, "serve": serve, "play": play, "gather": gather}
 	_berth()
 	_clock("places", t0)
 	return 1.0
+
+
+## Stage 1.82: where people stop to talk: small rings of places facing each other, about the squares, before the church,
+## the palace and the tavern, on the quay and at street corners; clear of doors, stalls and the captain's berth.
+func _gatherings(others: Array) -> Array:
+	var at: Array = []                      # [where, "square" | "quay" | "street"]
+	for c in ([plan.market] + ([plan.loc(plan.g.terreiro[0])] if plan.g.has("terreiro") else [])):
+		for r: float in [8.0, 14.0, 20.0]:
+			for i in 6: at.append([c + Vector2.from_angle(i * TAU / 6.0 + r) * r, "square"])
+	for i in range(4, plan.quay.size() - 4, 5):
+		if absf(plan.quay[i][2]) < 110.0: at.append([plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (plan.quay_w - 2.6), "quay"])
+	for b in plan.buildings:
+		if b.meta.type != "house" and not b.role in ["Church", "Palace"] and b.role == "": continue
+		if b.role == "" and int(b.n) % 4 != 0: continue
+		var along := Vector2(b.az.y, -b.az.x)
+		for s: float in [3.6, -3.6]: at.append([b.step + b.az * 2.6 + along * s, "street"])
+	var out: Array = []
+	var count := {"square": 0, "quay": 0, "street": 0}
+	for e in at:
+		var c: Vector2 = e[0]
+		if count[e[1]] >= {"square": 9, "quay": 5, "street": 14}[e[1]]: continue
+		if out.any(func(g): return (g.c as Vector2).distance_to(c) < 7.0): continue
+		if others.any(func(v): return _flat(v.pos).distance_to(c) < 1.7 and absf(v.pos.y - ground_y(c)) < 2.0): continue
+		if plan.buildings.any(func(b): return (b.step as Vector2).distance_to(c) < 2.8): continue
+		if not plan.quay.is_empty() and c.distance_to(plan.shore) < 9.0: continue
+		var turn := out.size() * 0.7
+		var spots: Array = []
+		for i in 4:
+			var u := Vector2.from_angle(turn + i * TAU / 4.0)
+			var q := c + u * 0.72
+			if not free_at(q) or not free_at(c + u * 1.1) or absf(ground_y(q) - ground_y(c)) > 0.35: break
+			spots.append({"pos": _v3(q, ground_y(q)), "yaw": atan2(u.x, u.y), "pose": "idle", "ring": out.size()})
+		if spots.size() < 4: continue
+		count[e[1]] += 1
+		out.append({"c": c, "kind": e[1], "spots": spots, "next": 0.0, "lines": 0, "who": -1})
+	return out
 
 
 static func _flat(v: Vector3) -> Vector2:
@@ -784,6 +821,9 @@ func prune() -> void:
 	var there := func(v: Dictionary, reach := 0.9) -> bool:
 		var path := way(map, from, v.pos)
 		return not path.is_empty() and _flat(path[-1]).distance_to(_flat(v.pos)) < reach and absf(path[-1].y - v.pos.y) < 1.0
+	folk_data.gather = folk_data.gather.filter(func(g): return there.call(g.spots[0]) and there.call(g.spots[2]))
+	for i in folk_data.gather.size():
+		for v in folk_data.gather[i].spots: v.ring = i
 	for h in folk_data.homes.values():
 		h.spots = h.spots.filter(there)
 		var beds: Array = h.beds.filter(func(v): return there.call(v, 1.8))

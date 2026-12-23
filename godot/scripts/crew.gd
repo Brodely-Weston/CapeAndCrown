@@ -113,20 +113,19 @@ func setup(s: Object, o := {}) -> void:
 	if stand:
 		pos = _model_pos(stand)
 	_stand_home = pos
-	var cap_kind: Array = opts.get("captain", ["Captain", "C"])
-	var sail_kind: Array = opts.get("sailor", ["Sailor", "S"])
-	captain = _spawn(cap_kind[0], cap_kind[1])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1502 + hash(String(ship.get("type_id"))) % 1000 + int(opts.get("seed", 0))
+	# (Stage 1.83) who they are: opts.region (scripts/regions.gd), the captain's role and the hands' (Clothing.look)
+	var region: String = opts.get("region", "iberia")
+	var hand := func() -> Dictionary: return Clothing.look(region, "man", opts.get("sailor", "sailor"), rng)
+	captain = _spawn(Clothing.look_of_captain() if opts.is_empty() else Clothing.look(region, "man", opts.get("captain", "shipmaster"), rng))
 	captain.node.position = pos
 	_grip = model.find_child("TillerGrip", true, false) as Node3D
 	# sailors at their stations
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1502 + hash(String(ship.get("type_id"))) % 1000 + int(opts.get("seed", 0))
-	if not opts.is_empty():
-		CharacterRig.dress(captain, rng, 1.0, opts.get("merchant", false))
-		CharacterRig.randomize_face(captain, rng)
+	CharacterRig.randomize_face(captain, rng, "calm" if opts.is_empty() else "")
 	if opts.get("parrot", false):
 		# the corsair captain's parrot, on his right shoulder
-		var pb := CharacterRig.attach(captain, "Parrot", "Torso", Vector3(0.155, 0.355, 0.015), Vector3(0, -0.2, 0))
+		var pb := CharacterRig.attach(captain, "Parrot", "Torso", Vector3(0.165, 0.345, 0.0), Vector3(0, -0.2, 0))
 		parrot = {"body": pb, "head": pb.find_child("Parrot_Head", true, false), "wl": pb.find_child("Parrot_WingL", true, false),
 			"wr": pb.find_child("Parrot_WingR", true, false), "look": 0.0, "look_t": 0.0, "flap": 0.0, "flap_t": randf_range(3.0, 9.0)}
 	# Stage 1.25: a one-man boat (the rowboat): no deck crew; the captain himself sits at the oars
@@ -142,12 +141,11 @@ func setup(s: Object, o := {}) -> void:
 			continue
 		var station := {"job": st.job, "a": st.a, "b": st.get("b", st.a), "face": st.get("face", 0.0), "who": null}
 		stations.append(station)
-		var m := _spawn(sail_kind[0], sail_kind[1])
+		var m := _spawn(hand.call())
 		m["offset"] = rng.randf() * 40.0                  # each sailor's own place in the work rhythm
 		m["wphase"] = 0.0                                  # stride phase, advanced by distance walked
 		m["dir"] = 1.0
 		m["props"] = {}
-		CharacterRig.dress(m, rng, 0.5)
 		CharacterRig.randomize_face(m, rng)
 		_take_station(m, station)
 		m["node"].rotation.y = m.yaw
@@ -161,7 +159,7 @@ func setup(s: Object, o := {}) -> void:
 		if oar == null:
 			continue
 		var ghost := solo and (not tag.begins_with("L") or hidden_rower)
-		var m := _spawn(cap_kind[0], cap_kind[1]) if solo and not ghost else _spawn(sail_kind[0], sail_kind[1])
+		var m := _spawn(Clothing.look_of_captain() if solo and not ghost and opts.is_empty() else hand.call())
 		m["ghost"] = ghost                                 # pulls the other oar of a one-man boat, unseen
 		m["job"] = "row"
 		m["oar"] = oar
@@ -180,7 +178,6 @@ func setup(s: Object, o := {}) -> void:
 		m["phase"] = rng.randf() * TAU
 		m["node"].position = _model_pos(seat)
 		m["node"].rotation.y = PI                          # rowers face aft
-		CharacterRig.dress(m, rng, 0.25)
 		CharacterRig.randomize_face(m, rng)
 		m["rank"] = rng.randf()
 		_body(m, 0.24, 0.0)
@@ -231,12 +228,20 @@ func set_manning(frac: float) -> void:
 					if is_same(st.who, m): st.who = null
 
 
-func _spawn(root_name: String, prefix: String) -> Dictionary:
-	var m := CharacterRig.spawn(root_name, prefix)
+func _spawn(look: Dictionary) -> Dictionary:
+	var m := CharacterRig.spawn(look)
 	add_child(m.node)
-	for mi in m.node.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	CharacterRig.shadows(m, true)
 	return m
+
+
+## The captain has changed his clothes: whoever stands for him aboard wears the new ones.
+func redress() -> void:
+	if not opts.is_empty(): return
+	for m: Dictionary in [pov()] + ([] if _solo else [captain]):
+		m.look.wear = Game.clothes.duplicate(true)
+		CharacterRig._dress(m)
+		CharacterRig.shadows(m, true)
 
 
 ## Stage 1.28: the captain's own eyes, for the first-person view: the person who is the captain (on a one-man boat,
@@ -329,6 +334,7 @@ func _animate_rowers(delta: float) -> void:
 			oar.rotation = oar.rotation.lerp(stow, minf(1.0, delta * 2.5))
 			if m.get("aboard", true) and (m.node as Node3D).visible:
 				CharacterRig.sit_pose(m, _t + float(m.phase))
+				CharacterRig.cloth_update(m)
 			continue
 		if not m.get("aboard", true):
 			# an empty bench: its oar is held level, out of the stroke
@@ -353,6 +359,7 @@ func _animate_rowers(delta: float) -> void:
 			var across: Vector3 = axis * 0.16 * float(m.side)
 			_aim_arm(m, "ArmL", g + across)
 			_aim_arm(m, "ArmR", g - across)
+		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if rowing else "")
 
 
@@ -561,7 +568,7 @@ func _show_prop(m: Dictionary) -> void:
 	var want: String = {"swab": "Mop", "repair": "Hammer", "carry": "Crate_Small"}.get(m.job, "")
 	if want != "" and not (m.props as Dictionary).has(want):
 		match want:
-			"Mop": m.props[want] = CharacterRig.attach(m, "Mop", "ArmR", Vector3(0, -0.6, 0.0), Vector3.ZERO)
+			"Mop": m.props[want] = CharacterRig.attach(m, "Mop", "ArmR", Vector3(0, -0.61, 0.0), Vector3.ZERO)
 			"Hammer": m.props[want] = CharacterRig.attach(m, "Hammer", "ArmR", Vector3(0, -0.6, -0.02), Vector3(-1.2, 0, 0))
 			"Crate_Small": m.props[want] = CharacterRig.attach(m, "Crate_Small", "Torso", Vector3(0, 0.22, -0.18), Vector3.ZERO)
 	for k in m.props:
@@ -771,6 +778,12 @@ func _gather() -> void:
 		if m.get("aboard", true) and not m.get("ghost", false): _fixed.append(m)
 	_benches = _fixed.slice(0 if _solo else 1)
 	_bodies.append_array(_fixed)
+	# (Stage 1.83) from further off than that each is one simple figure; made one a frame as they draw away
+	for m: Dictionary in [captain] + rowers + sailors:
+		if m.get("is_far", false) == _near and not m.get("ghost", false):
+			CharacterRig.cloth_update(m)
+			CharacterRig.set_far(m, not _near)
+			if not _near: break
 	for m: Dictionary in sailors:
 		if m.get("aboard", true): _bodies.append(m)
 

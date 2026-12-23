@@ -19,7 +19,6 @@ const FIRST_F := ["Maria", "Inês", "Catarina", "Isabel", "Beatriz", "Leonor", "
 const TOWN_TITLES := ["Townsman", "Cooper", "Rope-maker", "Sailmaker", "Carpenter", "Fisherman", "Water-carrier", "Mason"]
 const WOMEN_TITLES := ["Townswoman", "Laundress", "Seamstress", "Fishwife", "Baker", "Spinner", "Water-seller"]
 ## character model per kind: [root name in crew.glb, part prefix]. Sailors are men only (here: the stevedores).
-const MODELS := {"M": ["Townsman", "M"], "W": ["Woman", "W"], "B": ["Boy", "B"], "G": ["Girl", "G"], "S": ["Sailor", "S"], "N": ["Captain", "C"]}
 const SPEED := 1.6
 const ADULTS := 130
 const CHILDREN := 30
@@ -39,6 +38,7 @@ var shop_points: Array = []
 var dock_points: Array = []
 var serve_points: Array = []
 var play_points: Array = []
+var rings: Array = []           # Stage 1.82: where people stop to talk (TownWalk._gatherings)
 var _t := 0.0
 var _check := 0
 var teleports := 0              # people who couldn't find a path (debug)
@@ -57,6 +57,7 @@ func setup(data: Dictionary, p_nav: RID, p_titles: Dictionary) -> void:
 	dock_points = data.dock
 	serve_points = data.serve
 	play_points = data.play
+	rings = data.get("gather", [])
 	_assign()
 
 
@@ -140,17 +141,17 @@ func _assign() -> void:
 
 
 func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
-	var model: Array = MODELS[job.sex]
-	var m := CharacterRig.spawn(model[0], model[1])
+	# (Stage 1.83) Lisbon's own people, and a few of the many who came there: Genoese and Flemings, Moors, and Africans
+	var region := "iberia"
+	var roll := rng.randf()
+	if job.role in ["shopper", "dock"]: region = "guinea" if roll < 0.07 else ("maghreb" if roll < 0.11 else ("north" if roll < 0.16 else ("italy" if roll < 0.20 else "iberia")))
+	var who: String = {"W": "woman", "B": "boy", "G": "girl"}.get(job.sex, "man")
+	var dress: String = {"N": "noble", "S": "sailor"}.get(job.sex, "")
+	if job.title in ["Palace Guard", "Watchman"]: dress = "guard"
+	elif job.role == "keeper" and job.key == "Church": dress = "monk"
+	elif job.role == "keeper" and job.key in ["Guild", "Bank"]: dress = "rich"
+	var m := CharacterRig.spawn(Clothing.look(region, who, dress, rng))
 	add_child(m.node)
-	match job.sex:
-		"N":
-			var hat := m.node.find_child("C_Hat", true, false) as Node3D
-			if hat: hat.visible = false
-		"M": CharacterRig.dress(m, rng, 0.0 if job.role == "post" and job.key == "Shipyard" else 0.75)
-		"B": CharacterRig.dress(m, rng, 0.5)
-		"S": CharacterRig.dress(m, rng, 0.3)
-		_: CharacterRig.dress(m, rng)
 	var looks := {"Palace Guard": "stern", "Clerk of the Casa": "cool"}
 	CharacterRig.randomize_face(m, rng, looks.get(job.title, ""))
 	var female: bool = job.sex in ["W", "G"]
@@ -165,7 +166,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"wait": 0.0, "tries": 0, "seat": "", "talk_t": 0.0, "phase": rng.randf() * TAU, "crate": null,
 		"bp": Vector2.ZERO, "br": 0.2 if job.role == "child" else (0.3 if job.role == "dock" else BodySpace.R), "bw": 1.0, "bpush": 0.0,
 		"y": 0.0, "d": INF, "from": Vector2.INF, "stand": Vector2.ZERO, "held": 0.0, "held_d": INF, "replans": 0, "back": 0.0, "gave": false,
-		"beside": false, "strayed": false, "give_way": 0.0, "shoved": 0.0, "turn": false,
+		"beside": false, "strayed": false, "give_way": 0.0, "shoved": 0.0, "say_until": 0.0, "says": 0, "heed": 0.0, "pitch": rng.randf_range(0.9, 1.12), "turn": false,
 		"acc": 0.0, "skip": 1, "at": -1, "seen": true,
 		"speed": 1.15 if job.role == "child" else 1.0,
 	}, true)
@@ -179,9 +180,9 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		for k in ["ForeL", "ForeR"]: (p.parts[k] as Node3D).rotation = Vector3(1.2, 0, 0)
 	p["far"] = CharacterRig.far_mesh(p)
 	p["is_far"] = false
-	# (near to, it stands in for his shadow: one thing to draw, not forty)
-	for mi: MeshInstance3D in (p.parts.Hips as Node3D).find_children("*", "MeshInstance3D", true, false) + [p.parts.Hips]:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (near to, it stands in for his shadow: one thing to draw, not ten)
+	CharacterRig.shadows(p, false)
+	for mi: MeshInstance3D in (p.parts.Hips as Node3D).find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(p.far as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	p.node.add_child(p.far)
 	homes[b.home].residents.append(p)
@@ -214,6 +215,7 @@ func _activity(p: Dictionary, minutes: float) -> String:
 	elif t < work_end:
 		return "work"
 	if p.tavern_goer and t < 1290.0: return "tavern"
+	if p.role != "keeper" and int(p.id) % 5 < 2 and t < 1215.0: return "gather"      # out for the air till dusk
 	return "home"
 
 
@@ -229,9 +231,20 @@ func _target_for(p: Dictionary, act: String) -> Dictionary:
 			match p.role:
 				"keeper": return keeper_places[p.key]
 				"post": return places[p.place]
-				"dock": return _pick(dock_points, p)
+				"dock":
+					if not p.crate or rng.randf() < 0.12:
+						var q := _join(p, ["quay"])
+						if not q.is_empty(): return q
+					return _pick(dock_points, p)
 				"serve": return _pick(serve_points, p)
+		"gather":
+			var r := _join(p, ["square", "street", "quay"])
+			return r if not r.is_empty() else _pick(shop_points, p)
 		"shop":
+			# between one stall and the next, a word with somebody
+			if rng.randf() < 0.45:
+				var r := _join(p, ["square", "street", "quay"])
+				if not r.is_empty(): return r
 			return _pick(shop_points, p)
 		"play":
 			return _pick(play_points, p)
@@ -409,7 +422,7 @@ func _walk_round(p: Dictionary, others: Array, left: float, delta: float) -> Vec
 		# gone so far round somebody that a wall is in the way now: think again from here
 		p.replans = int(p.replans) + 1
 		_go.call_deferred(p)
-	elif h > 3.0 and int(p.replans) < 4 and (p.act in ["home", "shop", "play"] or p.role in ["dock", "serve"] and p.act == "work"):
+	elif h > 3.0 and int(p.replans) < 4 and (p.act in ["home", "shop", "play", "gather"] or p.role in ["dock", "serve"] and p.act == "work"):
 		# no getting past: something else will do as well
 		p.replans = int(p.replans) + 1
 		p.target = _target_for(p, p.act)
@@ -589,6 +602,7 @@ func _arrive(p: Dictionary) -> void:
 	else:
 		node.rotation = Vector3(0.0, p.target.yaw, 0.0)
 	p.idle_t = rng.randf_range(8.0, 25.0)
+	if p.target.has("ring"): p.idle_t = rng.randf_range(40.0, 95.0)
 
 
 ## Call every frame with the clock, the captain's position, and the building and storey he is in (-1: out of doors).
@@ -616,6 +630,7 @@ func update(delta: float, minutes: float, player_pos: Vector3, room := -1, level
 		_step(p, d, player_pos)
 	_make_way(delta)
 	_be_solid(player_pos)
+	_converse(delta, player_pos)
 
 
 var _n := 0
@@ -643,6 +658,7 @@ func _see(p: Dictionary, player_pos: Vector3, room: int, level: int) -> void:
 	if far != p.is_far:
 		p.is_far = far
 		(p.parts.Hips as Node3D).visible = not far
+		(p.sk as Node3D).visible = not far
 	(p.far as MeshInstance3D).visible = far or not (p.arrived and p.target.pose in ["sit", "sleep"])
 	(p.far as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if not far else (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if d < 50.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	p.skip = (1 if d < 28.0 else (2 if d < 60.0 else 4)) if seen else (3 if d < 40.0 else 8)
@@ -655,11 +671,11 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		var d := player_pos - node.global_position
 		if p.target.pose != "sleep" and p.target.pose != "sit":
 			node.rotation.y = lerp_angle(node.rotation.y, atan2(-d.x, -d.z), minf(1.0, delta * 5.0))
-		_pose(p, true, delta)
+		_pose(p, _t < float(p.say_until) + 0.2, delta)
 		return
 	if p.arrived:
 		# roaming activities pick somewhere new after a while
-		if p.act in ["home", "shop", "play"] or (p.act == "work" and p.role in ["dock", "serve"]):
+		if p.act in ["home", "shop", "play", "gather"] or (p.act == "work" and p.role in ["dock", "serve"]):
 			p.idle_t -= delta * (2.5 if p.act == "play" else 1.0)
 			if p.idle_t <= 0.0:
 				p.target = _target_for(p, p.act)
@@ -671,7 +687,10 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		if p.turn:
 			node.rotation.y = lerp_angle(node.rotation.y, float(p.target.yaw), minf(1.0, delta * 5.0))
 			if absf(angle_difference(node.rotation.y, float(p.target.yaw))) < 0.03: p.turn = false
-		if p.seen: _pose(p, false, delta)
+		elif p.target.has("ring") and p.seen:
+			# facing whoever has the word, and he the rest
+			node.rotation.y = lerp_angle(node.rotation.y, float(p.target.yaw) + float(p.heed), minf(1.0, delta * 3.0))
+		if p.seen: _pose(p, _t < float(p.say_until), delta)
 		return
 	if p.path.is_empty():
 		p.wait -= delta
@@ -739,7 +758,7 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 	if p.is_far: return
 	var t: float = _t + p.phase * 3.0
 	if p.crate:
-		(p.crate as Node3D).visible = p.act == "work"
+		(p.crate as Node3D).visible = p.act == "work" and not (p.arrived and p.target.has("ring"))      # (set down while he talks)
 	var pose_name: String = p.target.pose if p.arrived else "walk"
 	# a few variations: some shipwrights work kneeling, boys at play squat down to look at things
 	if pose_name == "work" and int(p.id) % 2 == 1:
@@ -816,8 +835,141 @@ func keeper_present(key: String) -> bool:
 	return false
 
 
-func talk(p: Dictionary) -> void:
+## The captain speaks to somebody: he turns, and answers aloud (as long as there is to say).
+func talk(p: Dictionary, text := "") -> void:
 	p.talk_t = 5.0
+	p.says = clampi(1 + text.length() / 45, 1, 3)
+	p.say_until = 0.0
+	if p.act == "sleep" and p.arrived: p.says = 0
+
+
+## The captain has closed the conversation.
+func hush() -> void:
+	for p in people:
+		if p.says > 0 or p.talk_t > 0.0:
+			p.says = 0
+			p.talk_t = minf(p.talk_t, 0.6)
+
+
+# ------------------------------------------------------------------ Stage 1.82: talk
+# People gather by twos, threes and fours at the rings about the town (TownWalk._gatherings), speak in turn and listen to
+# each other. What is heard is the tune of speech, no words (assets/audio/region/talk_*, build_region_sounds.py voices),
+# from the one who is speaking and only from close by: the town's sound bed has no crowd in it any more.
+
+const VOICES := {"m": 8, "w": 8, "c": 4}
+const EARSHOT := 17.0           # metres from the captain within which a conversation is heard
+const AT_ONCE := 2              # how many of them at a time (the nearest)
+var spoken := 0                 # phrases said (tests), and how many of them aloud
+var aloud := 0
+var _voices: Array = []
+
+
+## A place in a ring where somebody is already waiting or talking; else, now and then, an empty one.
+func _join(p: Dictionary, kinds: Array) -> Dictionary:
+	if rings.is_empty() or p.role == "child": return {}
+	var held := {}                          # ring -> how many are there or on their way
+	var used := {}
+	for q in people:
+		if is_same(q, p) or not q.target.has("ring"): continue
+		held[q.target.ring] = held.get(q.target.ring, 0) + 1
+		used[q.target.pos] = true
+	var best := -1
+	var score := 0.0
+	var here: Vector3 = p.node.global_position
+	for i in rings.size():
+		var g: Dictionary = rings[i]
+		var n: int = held.get(i, 0)
+		if n >= 4 or not g.kind in kinds or p.target.get("ring", -1) == i: continue
+		var s: float = [0.6, 6.0, 2.5, 0.8][n] * rng.randf_range(0.3, 1.0) / (1.0 + Vector2(here.x, here.z).distance_to(g.c) / 40.0)
+		if s > score:
+			score = s
+			best = i
+	if best < 0: return {}
+	# opposite somebody before beside him
+	var spots: Array = rings[best].spots
+	for k: int in [0, 2, 1, 3]:
+		if used.has(spots[k].pos): continue
+		if k == 0 and not used.has(spots[2].pos) and used.has(spots[1].pos): continue
+		return spots[k]
+	for v in spots: if not used.has(v.pos): return v
+	return {}
+
+
+func _converse(delta: float, player_pos: Vector3) -> void:
+	# whoever is answering the captain
+	for p in _minding:
+		if p.says > 0 and p.talk_t > 0.0 and _t > float(p.say_until) + 0.25:
+			p.says -= 1
+			_say(p, -1.0, true)
+			p.talk_t = maxf(p.talk_t, float(p.say_until) - _t + 1.5)
+	var near: Array = []
+	for i in rings.size():
+		var g: Dictionary = rings[i]
+		var d := Vector2(player_pos.x, player_pos.z).distance_to(g.c)
+		if d < MIND: near.append([d, g, i])
+	if near.is_empty(): return
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var there := {}
+	for p in _minding:
+		if p.arrived and p.target.has("ring"):
+			if not there.has(p.target.ring): there[p.target.ring] = []
+			there[p.target.ring].append(p)
+	var heard := 0
+	for e: Array in near:
+		var g: Dictionary = e[1]
+		var who: Array = there.get(e[2], [])
+		if who.size() < 2:
+			for p in who: p.heed = 0.0
+			g.next = _t + 1.0
+			continue
+		if e[0] < EARSHOT: heard += 1
+		if who.any(func(p: Dictionary) -> bool: return p.talk_t > 0.0): g.next = _t + 1.0       # (the captain has broken in)
+		if _t < float(g.next): continue
+		# someone else has the word now
+		var others: Array = who.filter(func(p: Dictionary) -> bool: return int(p.id) != int(g.who))
+		var p: Dictionary = others[rng.randi() % others.size()] if rng.randf() < 0.85 else who[rng.randi() % who.size()]
+		g.who = p.id
+		_say(p, e[0], heard <= AT_ONCE and e[0] < EARSHOT)
+		g.lines += 1
+		g.next = float(p.say_until) + rng.randf_range(0.3, 1.3)
+		if int(g.lines) % 6 == 0: g.next += rng.randf_range(2.5, 6.0)                              # a lull
+		# the rest turn a little toward him
+		for q in who:
+			var to: Vector2 = (p.bp as Vector2) - (q.bp as Vector2)
+			q.heed = 0.0 if is_same(p, q) else clampf(angle_difference(float(q.target.yaw), atan2(-to.x, -to.y)), -0.6, 0.6)
+
+
+## One phrase from him. `loud`: to be heard, not only seen.
+func _say(p: Dictionary, _d: float, loud: bool) -> void:
+	spoken += 1
+	var kind: String = {"W": "w", "G": "c", "B": "c"}.get(p.sex, "m")
+	var s: AudioStream = load("res://assets/audio/region/talk_%s_%d.ogg" % [kind, rng.randi() % VOICES[kind]])
+	p.say_until = _t + s.get_length() / float(p.pitch)
+	if not loud: return
+	var a: AudioStreamPlayer3D
+	for v in _voices: if not v.playing: a = v
+	if a == null:
+		if _voices.size() >= AT_ONCE + 2: return
+		a = AudioStreamPlayer3D.new()
+		a.bus = "Ambience"
+		a.unit_size = 5.0
+		a.max_distance = 34.0
+		add_child(a)
+		_voices.append(a)
+	aloud += 1
+	a.stream = s
+	a.pitch_scale = p.pitch
+	a.volume_db = -5.0 if p.talk_t > 0.0 else -9.0
+	a.global_position = p.node.global_position + Vector3(0, 1.5, 0)
+	a.play()
+
+
+## How full the tavern and the inn are of people sitting over their cups (0..1), for the murmur inside.
+func company(key: String) -> float:
+	var n := 0
+	for p in people:
+		if p.act == "tavern" and p.arrived and String(p.seat).begins_with(key): n += 1
+	return clampf(n / 8.0, 0.0, 1.0)
 
 
 func home_label(key: String) -> String:
@@ -838,7 +990,12 @@ func line(p: Dictionary, minutes: float) -> String:
 			"play": return ["Are you a real sea captain? Have you seen a sea serpent?", "Catch me if you can!",
 				"My father says the ships bring elephants from India one day!", "I'm going to sail to Calicut when I'm big."][int(p.id) % 4]
 			_: return "Mother says I mustn't talk to strangers… but you're a captain, so it's all right."
+	if p.target.has("ring") and p.arrived and p.act in ["gather", "shop"]:
+		return ["We were just saying, Captain: thirty houses in the Rua Nova, and every one let to a Florentine.", "You'll settle it, Captain. Is it farther to India or to the Indies?",
+			"My cousin sailed with Cabral. He won't speak of it, but he never sleeps with the lamp out.", "Pepper is down two cruzados, and he says it will fall again. What do you say?",
+			"Don't mind us, Captain. Half of it's gossip, and the other half's worse."][int(p.id) % 5]
 	match p.act:
+		"gather": return "A fine evening for it, Captain. Too fine to be indoors."
 		"home":
 			if h < 12.0:
 				return "Bom dia, Captain! A bite of bread and I'm off to %s." % wp if p.role != "shopper" else "Bom dia, Captain! I'll be at the market once the stalls are up."

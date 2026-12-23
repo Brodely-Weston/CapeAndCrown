@@ -1,105 +1,223 @@
 class_name CharacterRig
-## Shared helpers for the placeholder anime characters in crew.glb (rigid jointed parts, posed procedurally).
-## Characters face -Z in Godot. Arms hang along -Y from the shoulder; rotation.x > 0 swings a limb forward,
-## while for the torso and head rotation.x > 0 leans back / looks up (< 0 leans forward / looks down).
-## Models (root name / part prefix): Sailor S, Captain C, Corsair X, CorsairCaptain K, and the townsfolk Townsman M, Woman W, Boy B, Girl G.
-## Townsfolk have a <P>_Skirt (standing) and <P>_SkirtSit (draped over the thighs) that swap when they sit,
-## so the legs never pass through a skirt or tunic. Legs bend at the knee (<P>_Shin* under <P>_Leg*), arms at the
-## elbow (<P>_Fore* under <P>_Arm*). Garments and hair use a cloth shader that pushes them out of the way of
-## the limbs each frame (cloth_update), so skirts bulge round knees and hair slides over shoulders.
-## Faces are drawn by shaders/face.gdshader: randomised per person, with blinking and expressions.
+## People, as they are seen and posed (rewritten in Stage 1.83). A person is put together from a "look" (Clothing.look): a body
+## of a man, a woman or a child in his own build, a head, hair, perhaps a beard, and whatever he wears, each a mesh of
+## its own (scripts/people.gd) shared with everybody else who has the same, all hung on one skeleton and drawn with one
+## material holding his colours. wear() changes a garment at any time.
+##
+## They are posed as before, by turning a few joints (m.parts: Hips, Torso, Head, Arm*, Fore* from the elbow, Leg*, Shin* from
+## the knee; L is his own left), which cloth_update() hands on to the skeleton: call it after posing, every frame.
+## People face -Z. Arms hang along -Y from the shoulder; rotation.x > 0 swings a limb forward, while for the trunk and head
+## it leans back / looks up. Lengths in m (hip_z, thigh, fore) are the body's own: his node is scaled to his height (m.scale).
+## Faces are drawn by shaders/face.gdshader: different for everybody, with blinking and expressions.
 
-const CREW_SCENE := preload("res://assets/models/crew.glb")
+const CREW_SCENE := preload("res://assets/models/crew.glb")          # what they hold: mop, hammer, crate; and the parrot
 const PARTS := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR"]
-const TOON_CLOTH := preload("res://shaders/toon_cloth.gdshader")
-const OUTLINE_CLOTH := preload("res://shaders/outline_cloth.gdshader")
-const GIRTH := {"S": 1.0, "C": 1.0, "X": 1.0, "K": 1.0, "M": 1.0, "W": 0.9, "B": 0.74, "G": 0.72}
+const PERSON := preload("res://shaders/person.gdshader")
+const PERSON_OUTLINE := preload("res://shaders/person_outline.gdshader")
+const FACE := preload("res://shaders/face.gdshader")
+const LAYERS := {"shirt": 1, "legs": 2, "feet": 3, "body": 4, "waist": 5, "over": 6, "neck": 7, "head": 8}
+## Clothes that stand out from the legs: arms are held clear of them, and steps are shorter in the narrow ones.
+const WIDE := {"skirt": 0.13, "gown": 0.13, "high_skirt": 0.16, "coat": 0.08, "kaftan": 0.08, "merchant_gown": 0.10, "pelote": 0.06, "long_robe": 0.10, "cloak": 0.10, "poncho": 0.12, "hakama": 0.06, "sari": 0.06, "wrap_robe": 0.04, "side_robe": 0.05, "feather_skirt": 0.06, "mantle": 0.05, "parka": 0.10, "long_tunic": 0.05, "shawl": 0.06}
+const NARROW := {"skirt": 0.62, "gown": 0.62, "high_skirt": 0.60, "wrap_robe": 0.55, "wrap_skirt": 0.55, "long_robe": 0.60, "side_robe": 0.58, "sari": 0.55, "long_tunic": 0.75, "kaftan": 0.80, "coat": 0.80}
 
-## How far each body type holds its arms away from its sides (radians), so hands clear skirts, coats and
-## thighs, and how long a stride it takes relative to a man in hose (skirts take shorter steps).
-const ARM_OUT := {"S": 0.2, "C": 0.26, "X": 0.22, "K": 0.26, "M": 0.32, "B": 0.32, "W": 0.4, "G": 0.4}
-const STRIDE := {"S": 1.0, "X": 1.0, "K": 0.55, "C": 0.55, "M": 1.0, "B": 1.0, "W": 0.55, "G": 0.55}
-
-# sailors (ship crew and stevedores)
-const SHIRTS := [Color(0.92, 0.9, 0.84), Color(0.62, 0.30, 0.25), Color(0.30, 0.42, 0.55), Color(0.80, 0.72, 0.50), Color(0.45, 0.55, 0.40), Color(0.85, 0.85, 0.88), Color(0.55, 0.35, 0.55), Color(0.78, 0.55, 0.30)]
-const PANTS := [Color(0.36, 0.38, 0.48), Color(0.45, 0.36, 0.26), Color(0.30, 0.30, 0.32), Color(0.55, 0.50, 0.40), Color(0.25, 0.30, 0.25)]
-const HAIRS := [Color(0.32, 0.20, 0.12), Color(0.12, 0.10, 0.10), Color(0.60, 0.38, 0.18), Color(0.80, 0.66, 0.40), Color(0.45, 0.16, 0.10), Color(0.55, 0.55, 0.58)]
-const SKINS := [Color(0.93, 0.78, 0.64), Color(0.82, 0.62, 0.46), Color(0.96, 0.84, 0.74), Color(0.66, 0.46, 0.32)]
-const BANDANAS := [Color(0.72, 0.16, 0.14), Color(0.20, 0.35, 0.62), Color(0.85, 0.75, 0.40)]
-# Lisbon townsfolk c. 1502: wool in madder red, russet, woad blue, weld/ochre, green and undyed browns and greys;
-# black for the better-off; white or cream linen; kerchiefs mostly white.
-const T_TUNIC := [Color(0.55, 0.30, 0.20), Color(0.45, 0.32, 0.20), Color(0.28, 0.36, 0.50), Color(0.32, 0.42, 0.28), Color(0.50, 0.48, 0.44), Color(0.70, 0.55, 0.30), Color(0.18, 0.17, 0.18)]
-const T_HOSE := [Color(0.30, 0.25, 0.22), Color(0.20, 0.22, 0.30), Color(0.45, 0.20, 0.18), Color(0.35, 0.35, 0.32), Color(0.25, 0.30, 0.22)]
-const T_CAP := [Color(0.20, 0.18, 0.18), Color(0.55, 0.15, 0.13), Color(0.30, 0.32, 0.45), Color(0.45, 0.35, 0.22)]
-const T_SKIRT := [Color(0.62, 0.18, 0.15), Color(0.45, 0.30, 0.20), Color(0.25, 0.32, 0.52), Color(0.30, 0.42, 0.30), Color(0.72, 0.55, 0.28), Color(0.22, 0.20, 0.24), Color(0.52, 0.40, 0.30)]
-const T_BODICE := [Color(0.22, 0.20, 0.24), Color(0.40, 0.24, 0.18), Color(0.55, 0.16, 0.14), Color(0.30, 0.30, 0.36), Color(0.36, 0.30, 0.22)]
-const T_KERCHIEF := [Color(0.95, 0.94, 0.90), Color(0.93, 0.89, 0.78), Color(0.95, 0.94, 0.90), Color(0.80, 0.84, 0.90), Color(0.70, 0.30, 0.22)]
-const T_RIBBON := [Color(0.80, 0.20, 0.25), Color(0.25, 0.40, 0.70), Color(0.90, 0.75, 0.30), Color(0.40, 0.60, 0.35)]
-# corsairs and merchant captains
-const P_SHIRTS := [Color(0.88, 0.84, 0.74), Color(0.80, 0.72, 0.55), Color(0.70, 0.30, 0.25), Color(0.30, 0.30, 0.34), Color(0.92, 0.90, 0.86)]
-const P_VESTS := [Color(0.30, 0.22, 0.16), Color(0.18, 0.16, 0.16), Color(0.40, 0.12, 0.12), Color(0.22, 0.28, 0.22), Color(0.45, 0.35, 0.22)]
-const P_SCARVES := [Color(0.20, 0.20, 0.24), Color(0.72, 0.16, 0.14), Color(0.85, 0.70, 0.30), Color(0.25, 0.40, 0.62), Color(0.92, 0.90, 0.85)]
-const P_SASHES := [Color(0.72, 0.18, 0.14), Color(0.20, 0.30, 0.55), Color(0.85, 0.65, 0.25), Color(0.15, 0.14, 0.16)]
-const P_PANTS := [Color(0.40, 0.34, 0.26), Color(0.30, 0.28, 0.28), Color(0.55, 0.48, 0.38), Color(0.25, 0.22, 0.30)]
-const MERCHANT_COATS := [Color(0.30, 0.22, 0.16), Color(0.20, 0.28, 0.22), Color(0.40, 0.14, 0.14), Color(0.22, 0.22, 0.26), Color(0.45, 0.36, 0.22)]
-const T_SHOES := [Color(0.30, 0.20, 0.12), Color(0.22, 0.15, 0.10), Color(0.40, 0.28, 0.16)]
-
-
-static var _kept := {}            # root name -> (PackedScene) the character everybody of that kind is copied from
 static var _crowd: ShaderMaterial
+static var _face_line: ShaderMaterial
 
 
-## The whole character, as he stands now, as one mesh in one material (shaders/crowd.gdshader): for people some way off.
+## A person with this look (see Clothing.look). The returned node has no parent yet.
+static func spawn(look: Dictionary) -> Dictionary:
+	var k: String = look.kind
+	var J := {}
+	for n in ["Hips", "Torso", "Head", "ArmR", "ForeR", "HandR", "LegR", "ShinR", "Foot"]: J[n] = People.joint(k, n)
+	var node := Node3D.new()
+	node.name = "Person"
+	var parts := {}
+	var rest := {}
+	var left := Vector3(-1, 1, 1)
+	var at := {"Hips": J.Hips, "Torso": Vector3.ZERO, "Head": J.Head - J.Torso, "ArmR": J.ArmR - J.Torso, "ForeR": Vector3(0, -(J.ForeR - J.ArmR).length(), 0), "LegR": J.LegR - J.Hips, "ShinR": J.ShinR - J.LegR}
+	for i in PARTS.size():
+		var p: String = PARTS[i]
+		var n := Node3D.new()
+		n.name = p
+		(node if People.PARENT[i] < 0 else parts[PARTS[People.PARENT[i]]]).add_child(n)
+		n.position = at[p] if at.has(p) else at[p.trim_suffix("L") + "R"] * left
+		parts[p] = n
+		rest[p] = n.position
+	var sk := Skeleton3D.new()
+	sk.name = "Skeleton"
+	for i in PARTS.size():
+		sk.add_bone(PARTS[i])
+		if People.PARENT[i] >= 0: sk.set_bone_parent(i, People.PARENT[i])
+		sk.set_bone_rest(i, Transform3D(Basis(), rest[PARTS[i]]))
+	node.add_child(sk)
+	var scale: float = float(look.tall) / float(People.kind(k).head.height)
+	node.scale = Vector3.ONE * scale
+	var skin := ShaderMaterial.new()
+	skin.shader = PERSON
+	skin.set_shader_parameter("shade_softness", 0.14)
+	skin.set_shader_parameter("wrap", 0.28)
+	skin.set_shader_parameter("rim_amount", 0.14)
+	var line := ShaderMaterial.new()
+	line.shader = PERSON_OUTLINE
+	skin.next_pass = line
+	var face := ShaderMaterial.new()
+	face.shader = FACE
+	face.set_shader_parameter("shade_softness", 0.24)
+	face.set_shader_parameter("wrap", 0.42)
+	face.set_shader_parameter("rim_amount", 0.10)
+	if _face_line == null:
+		_face_line = ShaderMaterial.new()
+		_face_line.shader = PERSON_OUTLINE
+		_face_line.set_shader_parameter("cover", [Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0)])
+	face.next_pass = _face_line
+	var m := {"node": node, "parts": parts, "rest": rest, "look": look, "sk": sk, "scale": scale, "phase": 0.0,
+		"prefix": {"man": "M", "woman": "W", "boy": "B", "girl": "G"}[look.who],
+		"hip_z": J.LegR.y, "thigh": (J.ShinR - J.LegR).length(), "fore": (J.HandR - J.ForeR).length() + 0.105 * float(People.kind(k).head.g),
+		"arm_out": 0.16, "stride": 1.0, "mat": skin, "line": line, "face": face, "meshes": {},
+		"blink_t": randf_range(0.5, 4.0), "blink_a": 1.0}
+	_put(m, "skin", "skin")
+	_put(m, "face", "head").material_override = face
+	if String(look.get("beard", "")) != "": _put(m, "beard", "beard:" + look.beard)
+	_dress(m)
+	return m
+
+
+## One mesh of his, in his build.
+static func _put(m: Dictionary, what: String, mesh: String) -> MeshInstance3D:
+	var L: Dictionary = m.look
+	var mi := MeshInstance3D.new()
+	mi.name = what.capitalize()
+	mi.mesh = People.mesh(L.kind, mesh)
+	mi.skin = People.kind(L.kind).skin
+	mi.material_override = m.mat
+	m.sk.add_child(mi)
+	mi.skeleton = NodePath("..")
+	var to := [maxf(-L.fat, 0.0), maxf(L.fat, 0.0), clampf((L.fit - 0.3) / 0.7, -0.4, 1.0), L.jaw, L.nose, L.long]
+	for i in mi.get_blend_shape_count(): mi.set_blend_shape_value(i, to[i])
+	m.meshes[what] = mi
+	return mi
+
+
+## Dress him in look.wear: the meshes he hasn't on yet, his colours, what covers what, and hair or no hair under the hat.
+static func _dress(m: Dictionary) -> void:
+	var L: Dictionary = m.look
+	for s in LAYERS:
+		if m.meshes.has(s):
+			(m.meshes[s] as Node).free()
+			m.meshes.erase(s)
+	var pal := PackedColorArray()
+	pal.resize(44)
+	pal.fill(Color(0.5, 0.5, 0.5))
+	for i in 4: pal[i] = L.skin
+	pal[36] = L.hair_col
+	pal[40] = (L.hair_col as Color).darkened(0.12)
+	var cover := []
+	for i in 9: cover.append(Vector4(0, 9, 0, 0))
+	var out: float = 0.13 + 0.10 * maxf(L.fat, 0.0) + 0.05 * L.fit
+	var stride: float = 1.0
+	var hat := ""
+	var more := 0.0
+	for s in L.wear:
+		var g: Dictionary = L.wear[s]
+		if not People.has(L.kind, g.id): continue
+		var e := People.entry(L.kind, g.id)
+		_put(m, s, g.id)
+		for i in mini(4, g.col.size()): pal[LAYERS[s] * 4 + i] = g.col[i]
+		cover[LAYERS[s]] = Vector4(e.covers[0], e.covers[1], e.covers[2], e.covers[3])
+		more = maxf(more, WIDE.get(g.id, 0.0))
+		stride = minf(stride, NARROW.get(g.id, 1.0))
+		if s == "head": hat = e.hat
+	m.arm_out = out + more
+	m.stride = stride
+	if m.meshes.has("hair"):
+		(m.meshes.hair as Node).free()
+		m.meshes.erase("hair")
+	if hat != "full": _put(m, "hair", "hair:" + String(L.hair) + ("+" if hat == "brim" else ""))
+	(m.mat as ShaderMaterial).set_shader_parameter("pal", as_seen(pal))
+	m["pal"] = pal
+	for mat in [m.mat, m.line]: (mat as ShaderMaterial).set_shader_parameter("cover", cover)
+	(m.face as ShaderMaterial).set_shader_parameter("skin", as_seen([L.skin])[0])
+	(m.face as ShaderMaterial).set_shader_parameter("brow_color", as_seen([(L.hair_col as Color).darkened(0.35)])[0])
+
+
+## Colours as bare numbers: given a Color, the engine would turn it to linear light itself, and the shaders for people
+## (shaders/screen_colour.gdshaderinc) do that at the end.
+static func as_seen(cols: Variant) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for c: Color in cols: out.append(Vector4(c.r, c.g, c.b, 1.0))
+	return out
+
+
+## Put a garment on him, or (an empty one) take off what he has in that slot.
+static func wear(m: Dictionary, slot: String, garment: Dictionary) -> void:
+	if garment.is_empty(): m.look.wear.erase(slot)
+	else: m.look.wear[slot] = garment
+	_dress(m)
+
+
+static func shadows(m: Dictionary, on: bool) -> void:
+	for s in m.meshes: (m.meshes[s] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on and not s in ["face", "beard", "neck", "waist"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The whole person as he stands now as one mesh in one material (shaders/crowd.gdshader): for people some way off.
 static func far_mesh(m: Dictionary) -> MeshInstance3D:
+	var L: Dictionary = m.look
+	var h: Dictionary = People.kind(L.kind).head
+	var limb := [0.0, 0.0, 0.0, 3.0, 4.0, 3.0, 4.0, 1.0, 2.0, 1.0, 2.0]
+	var x: Array[Transform3D] = []
+	var joint := PackedFloat32Array()
+	var g: float = 1.0 + 0.16 * maxf(L.fat, 0.0) - 0.08 * maxf(-L.fat, 0.0)
+	for i in PARTS.size():
+		var t := Transform3D()
+		var n: Node = m.parts[PARTS[i]]
+		while n != m.node:
+			t = (n as Node3D).transform * t
+			n = n.get_parent()
+		var fat := g if i != 2 else 1.0
+		x.append(t * Transform3D(Basis.from_scale(Vector3(fat, 1.0, fat)), Vector3.ZERO) * People.bind_pose(h, PARTS[i]).affine_inverse())
+		joint.append(t.origin.y if i in [3, 4, 7, 8] else 0.0)
+	for i in [5, 6, 9, 10]: joint[i] = joint[People.PARENT[i]]
 	var v := PackedVector3Array()
-	var n := PackedVector3Array()
+	var nn := PackedVector3Array()
 	var c := PackedColorArray()
 	var u := PackedVector2Array()
 	var idx := PackedInt32Array()
-	var root: Node3D = m.node
-	var limbs := {m.parts.LegL: 1.0, m.parts.LegR: 2.0, m.parts.ArmL: 3.0, m.parts.ArmR: 4.0}
-	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		var x := mi.transform
-		var shown := mi.visible
-		var limb := 0.0
-		var joint := 0.0
-		if limbs.has(mi): limb = limbs[mi]
-		var p := mi.get_parent() as Node3D
-		while p != root:
-			if limbs.has(p): limb = limbs[p]
-			shown = shown and p.visible
-			x = p.transform * x
-			p = p.get_parent() as Node3D
-		if not shown or mi.mesh == null: continue
-		if limb > 0.0:
-			p = limbs.find_key(limb)
-			while p != root:
-				joint = (p.transform * Vector3(0, joint, 0)).y
-				p = p.get_parent() as Node3D
-		var skin := Color(0.8, 0.6, 0.5)
+	for s in m.meshes:
+		var name: String = "head" if s == "face" else (s if s == "skin" else ("beard:" + L.beard if s == "beard" else ("hair:" + L.hair + ("+" if People.entry(L.kind, L.wear.get("head", {}).get("id", "")).get("hat", "") == "brim" else "") if s == "hair" else L.wear[s].id)))
+		var f := People.far(L.kind, name)
+		var base := v.size()
+		var fv: PackedVector3Array = f[0]
+		var fn: PackedVector3Array = f[1]
+		var fc: PackedVector2Array = f[2]
+		for i in fv.size():
+			var b := int(fc[i].y)
+			v.append(x[b] * fv[i])
+			nn.append(x[b].basis * fn[i])
+			c.append(m.pal[int(fc[i].x)])
+			u.append(Vector2(limb[b], joint[b]))
+		for q in f[3] as PackedInt32Array: idx.append(base + q)
+	for mi: MeshInstance3D in (m.parts.Hips as Node3D).find_children("*", "MeshInstance3D", true, false):      # what he carries
+		if mi.mesh == null or not mi.visible: continue
+		var t := Transform3D()
+		var n: Node = mi
+		while n != m.node:
+			t = (n as Node3D).transform * t
+			n = n.get_parent()
 		for i in mi.mesh.get_surface_count():
 			var arr := mi.mesh.surface_get_arrays(i)
 			var mat := mi.get_active_material(i) as ShaderMaterial
 			var col = mat.get_shader_parameter("albedo") if mat else null
-			if not (col is Color): col = skin           # (the face, in the colour of the neck)
-			elif i == 0: skin = col
 			var base := v.size()
-			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			v.append_array(x * vs)
-			n.append_array(Transform3D(x.basis.orthonormalized(), Vector3.ZERO) * (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array))
-			var cs := PackedColorArray()
-			cs.resize(vs.size())
-			cs.fill((col as Color).srgb_to_linear())
-			c.append_array(cs)
-			var us := PackedVector2Array()
-			us.resize(vs.size())
-			us.fill(Vector2(limb, joint))
-			u.append_array(us)
-			for k: int in (arr[Mesh.ARRAY_INDEX] as PackedInt32Array): idx.append(base + k)
+			v.append_array(t * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+			nn.append_array(Transform3D(t.basis.orthonormalized(), Vector3.ZERO) * (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+			for q in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+				c.append((col if col is Color else Color(0.5, 0.4, 0.3)))
+				u.append(Vector2.ZERO)
+			for q in arr[Mesh.ARRAY_INDEX] as PackedInt32Array: idx.append(base + q)
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	out[Mesh.ARRAY_VERTEX] = v
-	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_NORMAL] = nn
 	out[Mesh.ARRAY_COLOR] = c
 	out[Mesh.ARRAY_TEX_UV] = u
 	out[Mesh.ARRAY_INDEX] = idx
@@ -112,85 +230,6 @@ static func far_mesh(m: Dictionary) -> MeshInstance3D:
 	var far := MeshInstance3D.new()
 	far.mesh = am
 	return far
-
-
-## Instance a character from crew.glb (see the model list above). The returned node has no parent yet.
-static func spawn(root_name: String, prefix: String) -> Dictionary:
-	# (Stage 1.78: copied from one kept of each kind; reading the whole of crew.glb for every person took 15 ms each)
-	if not _kept.has(root_name):
-		var inst: Node = CREW_SCENE.instantiate()
-		var first := inst.find_child(root_name, true, false) as Node3D
-		first.get_parent().remove_child(first)
-		inst.free()
-		first.owner = null
-		for n in first.find_children("*", "", true, false): n.owner = first
-		ToonMaterials.apply(first)
-		var ps := PackedScene.new()
-		ps.pack(first)
-		first.free()
-		_kept[root_name] = ps
-	var node := (_kept[root_name] as PackedScene).instantiate() as Node3D
-	node.scene_file_path = ""
-	var parts := {}
-	var rest := {}
-	for p in PARTS:
-		parts[p] = node.find_child(prefix + "_" + p, true, false)
-		rest[p] = parts[p].position
-	var m := {"node": node, "parts": parts, "rest": rest, "prefix": prefix, "phase": 0.0,
-		"arm_out": ARM_OUT.get(prefix, 0.2), "stride": STRIDE.get(prefix, 1.0),
-		"hip_z": float(rest.Hips.y + rest.LegL.y),          # height of the leg joints when standing
-		"thigh": -float(rest.ShinL.y),                     # hip-to-knee length
-		"fore": -float(rest.ForeL.y) / 0.47 * 0.5,         # elbow-to-fingertip length
-		"girth": GIRTH.get(prefix, 1.0), "cloth": [],
-		"blink_t": randf_range(0.5, 4.0), "blink_a": 1.0, "face": null,
-		"skirt": node.find_child(prefix + "_Skirt", true, false), "skirt_sit": node.find_child(prefix + "_SkirtSit", true, false)}
-	if m.skirt_sit:
-		(m.skirt_sit as Node3D).visible = false
-	# garments and hair that give way to the body (each character gets its own copies)
-	var legs_cloth: Array = [prefix + "_Skirt", prefix + "_SkirtSit"]
-	if prefix == "C" or prefix == "K":
-		legs_cloth.append(prefix + "_Hips")              # the captains' long coat skirts
-	for nm in legs_cloth:
-		var mi := node.find_child(nm, true, false) as MeshInstance3D
-		if mi:
-			_clothify(m, mi, range(mi.mesh.get_surface_count()), "legs")
-	for nm in ["W_Kerchief", "S_Bandana", "G_Ribbons", "X_Headscarf"]:
-		var mi := node.find_child(nm, true, false) as MeshInstance3D
-		if mi:
-			_clothify(m, mi, range(mi.mesh.get_surface_count()), "hair")
-	var head := parts.Head as MeshInstance3D
-	var hair_s: Array = []
-	for i in head.mesh.get_surface_count():
-		var src := head.mesh.surface_get_material(i)
-		if src and (src.resource_name.ends_with("Hair") or src.resource_name.ends_with("HairHi")):
-			hair_s.append(i)
-	_clothify(m, head, hair_s, "hair")
-	# each character gets its own copy of the face material, so faces can differ and animate separately
-	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var src := mi.mesh.surface_get_material(i)
-			if src and src.resource_name.ends_with("Face"):
-				var fm := (mi.get_surface_override_material(i) as ShaderMaterial).duplicate() as ShaderMaterial
-				mi.set_surface_override_material(i, fm)
-				m.face = fm
-	return m
-
-
-static func _clothify(m: Dictionary, mi: MeshInstance3D, surfaces: Array, kind: String) -> void:
-	for i in surfaces:
-		var src := mi.get_surface_override_material(i) as ShaderMaterial
-		if src == null:
-			continue
-		var cm := src.duplicate() as ShaderMaterial
-		cm.shader = TOON_CLOTH
-		if src.next_pass:
-			var o := ShaderMaterial.new()
-			o.shader = OUTLINE_CLOTH
-			o.set_shader_parameter("no_cutaway", true)
-			cm.next_pass = o
-		mi.set_surface_override_material(i, cm)
-	if not surfaces.is_empty():
-		m.cloth.append({"mi": mi, "surfaces": surfaces, "kind": kind})
 
 
 ## Elbows: rotation.x > 0 bends the forearm forward/up (0 = straight arm).
@@ -208,10 +247,6 @@ static func pose(m: Dictionary, arm_l: Vector3, arm_r: Vector3, leg_l := 0.0, le
 	P.Torso.rotation = torso
 	P.Head.rotation = head
 	P.Hips.position = m.rest.Hips + Vector3(0, bob, 0)
-	if m.skirt_sit:
-		var sitting := minf(leg_l, leg_r) > 1.0
-		(m.skirt as Node3D).visible = not sitting
-		(m.skirt_sit as Node3D).visible = sitting
 
 
 ## Height of the leg joints above the ground for a thigh angle a (forward from straight down) and a knee bend b.
@@ -242,7 +277,7 @@ static func walk_pose(m: Dictionary, phase: float, amount: float, t: float, run 
 static func sit_pose(m: Dictionary, t: float, talk := 0.0) -> void:
 	var gest := maxf(0.0, sin(t * 2.3)) * 0.9 * talk
 	pose(m, Vector3(0.3, 0, 0.18), Vector3(0.3 + gest * 0.3, 0, -0.18), 1.5, 1.5, Vector3(0.05, 0, 0),
-		Vector3(-0.05 + sin(t * 0.7) * 0.05, sin(t * 0.4) * 0.3, 0), 0.51 - float(m.hip_z), -1.5, -1.5, 1.05, 1.05 + gest)
+		Vector3(-0.05 + sin(t * 0.7) * 0.05, sin(t * 0.4) * 0.3, 0), 0.51 / float(m.scale) - float(m.hip_z), -1.5, -1.5, 1.05, 1.05 + gest)
 
 
 ## Down on one knee (right knee on the ground), e.g. hammering low; hit 0..1 swings the right arm.
@@ -260,59 +295,6 @@ static func crouch_pose(m: Dictionary, t: float) -> void:
 		h - float(m.hip_z), -2.35, -2.35, 0.8 + sin(t * 2.0) * 0.3, 0.9)
 
 
-static func _pick(a: Array, rng: RandomNumberGenerator) -> Color:
-	return a[rng.randi() % a.size()]
-
-
-## Recolour a character so townsfolk look different from one another. `merchant` gives a captain (C) a
-## merchant master's plain coat instead of the player's blue and gold.
-static func dress(m: Dictionary, rng: RandomNumberGenerator, hat_chance := 0.5, merchant := false) -> void:
-	var chosen := {}
-	match m.prefix:
-		"S", "C":
-			var pal := {"CrewShirt": SHIRTS, "CrewPants": PANTS, "CrewHair": HAIRS, "CrewBandana": BANDANAS, "CrewSkin": SKINS}
-			if m.prefix == "C" and merchant:
-				pal = {"CaptCoat": MERCHANT_COATS, "CaptHair": HAIRS, "CaptSkin": SKINS, "CaptSash": P_SASHES}
-			for key in pal:
-				chosen[key] = _pick(pal[key], rng)
-		"X":
-			var pal := {"PirShirt": P_SHIRTS, "PirCoat": P_VESTS, "PirPants": P_PANTS, "PirHair": HAIRS, "PirBandana": P_SCARVES, "PirSash": P_SASHES, "PirSkin": SKINS}
-			for key in pal:
-				chosen[key] = _pick(pal[key], rng)
-		"K":
-			chosen["PirCaptSkin"] = _pick(SKINS, rng)
-		_:
-			var k: String = m.prefix
-			var female := k == "W" or k == "G"
-			chosen["Town%sSkin" % k] = _pick(SKINS, rng)
-			chosen["Town%sHair" % k] = _pick(HAIRS.slice(0, 5) if k != "M" else HAIRS, rng)
-			chosen["Town%sCloth1" % k] = _pick(T_SKIRT if female else T_TUNIC, rng)
-			chosen["Town%sCloth2" % k] = _pick(T_BODICE if female else T_HOSE, rng)
-			chosen["Town%sCloth3" % k] = _pick({"W": T_KERCHIEF, "G": T_RIBBON}.get(k, T_CAP), rng)
-			chosen["Town%sShoes" % k] = _pick(T_SHOES, rng)
-	for mi in m.node.find_children("*", "MeshInstance3D", true, false):
-		var mesh: Mesh = mi.mesh
-		for i in mesh.get_surface_count():
-			var src := mesh.surface_get_material(i)
-			if src and chosen.has(src.resource_name):
-				var mat := (mi.get_surface_override_material(i) as ShaderMaterial).duplicate() as ShaderMaterial
-				mat.set_shader_parameter("albedo", chosen[src.resource_name])
-				mi.set_surface_override_material(i, mat)
-	if m.face:
-		for key in chosen:
-			if String(key).ends_with("Skin"):
-				(m.face as ShaderMaterial).set_shader_parameter("skin", chosen[key])
-			elif String(key).ends_with("Hair"):
-				(m.face as ShaderMaterial).set_shader_parameter("brow_color", (chosen[key] as Color).darkened(0.45))
-	var hat := m.node.find_child(String(m.prefix) + "_Cap", true, false) as Node3D
-	if hat == null:
-		hat = m.node.find_child("S_Bandana", true, false) as Node3D
-	if hat == null:
-		hat = m.node.find_child("X_Headscarf", true, false) as Node3D
-	if hat:
-		hat.visible = rng.randf() < hat_chance
-
-
 static func attach(m: Dictionary, prop: String, part: String, offset: Vector3, rot: Vector3) -> Node3D:
 	var inst: Node = CREW_SCENE.instantiate()
 	var p := inst.find_child(prop, true, false) as Node3D
@@ -327,15 +309,11 @@ static func attach(m: Dictionary, prop: String, part: String, offset: Vector3, r
 
 
 # ------------------------------------------------------------------ faces
-const EYE_COLOURS := [Color(0.36, 0.22, 0.12), Color(0.45, 0.30, 0.14), Color(0.55, 0.38, 0.16), Color(0.42, 0.45, 0.20),
-	Color(0.30, 0.50, 0.32), Color(0.40, 0.48, 0.58), Color(0.30, 0.52, 0.80), Color(0.25, 0.18, 0.12)]
 const ARCHETYPES := {
-	"M": ["calm", "calm", "stern", "cheerful", "sleepy", "cool"],
-	"S": ["calm", "cheerful", "stern", "genki", "sleepy"],
-	"W": ["gentle", "gentle", "cheerful", "cool", "sleepy", "genki"],
-	"B": ["genki", "genki", "cheerful", "calm", "cool"],
-	"G": ["genki", "gentle", "cheerful", "cheerful"],
-	"C": ["calm"],
+	"M": ["calm", "calm", "stern", "cheerful", "sleepy", "cool", "stern"],
+	"W": ["gentle", "gentle", "calm", "cheerful", "cool", "sleepy"],
+	"B": ["genki", "cheerful", "calm", "cool"],
+	"G": ["genki", "gentle", "cheerful", "calm"],
 }
 
 
@@ -353,11 +331,10 @@ static func randomize_face(m: Dictionary, rng: RandomNumberGenerator, archetype 
 	if archetype == "":
 		var pool: Array = ARCHETYPES.get(k, ["calm"])
 		archetype = pool[rng.randi() % pool.size()]
-	var size := 0.9 if k in ["M", "S"] else (1.08 if child else 1.0)
-	var ew := 13.0 * size * rng.randf_range(0.95, 1.05)
-	var eh := 18.0 * size * rng.randf_range(0.94, 1.06)
-	var p := {"eye_sep": rng.randf_range(19.5, 22.5), "eye_y": rng.randf_range(-12.5, -10.5) if k in ["M", "S"] else rng.randf_range(-12.0, -9.5), "eye_tilt": rng.randf_range(-0.04, 0.04),
-		"iris_scale": rng.randf_range(0.9, 1.08), "pupil_scale": rng.randf_range(0.85, 1.15), "lid": 0.0,
+	var ew := (10.0 if k == "M" else (10.4 if child else 9.9)) * rng.randf_range(0.94, 1.06)
+	var eh := (6.2 if k == "M" else (8.0 if child else 6.9)) * rng.randf_range(0.90, 1.10)
+	var p := {"eye_sep": rng.randf_range(19.6, 21.6), "eye_y": rng.randf_range(-11.0, -9.0) if k == "M" else (rng.randf_range(-13.5, -11.5) if child else rng.randf_range(-11.5, -9.5)), "eye_tilt": rng.randf_range(-0.04, 0.04),
+		"lips": rng.randf_range(0.0, 0.12) if k == "M" else (0.08 if child else rng.randf_range(0.15, 0.5)), "iris_scale": rng.randf_range(0.9, 1.08), "pupil_scale": rng.randf_range(0.85, 1.15), "lid": 0.0,
 		"lash": rng.randf_range(0.7, 1.0) if female else (rng.randf_range(0.35, 0.6) if child else rng.randf_range(0.15, 0.4)),
 		"wing": 1.0 if female and rng.randf() < 0.7 else 0.0, "sparkle": 0.0, "brow_y": rng.randf_range(-1.5, 1.5),
 		"brow_thick": rng.randf_range(0.8, 1.0) if female else rng.randf_range(1.0, 1.35), "brow_tilt": 0.0,
@@ -387,9 +364,9 @@ static func randomize_face(m: Dictionary, rng: RandomNumberGenerator, archetype 
 	p["eye_h"] = eh
 	for key in p:
 		f.set_shader_parameter(key, p[key])
-	var ec: Color = EYE_COLOURS[rng.randi() % EYE_COLOURS.size()]
-	f.set_shader_parameter("eye_color", ec)
-	f.set_shader_parameter("eye_color2", EYE_COLOURS[rng.randi() % EYE_COLOURS.size()] if rng.randf() < 0.03 else ec)
+	var ec: Color = m.look.eye
+	f.set_shader_parameter("eye_color", as_seen([ec])[0])
+	f.set_shader_parameter("eye_color2", as_seen([ec])[0])
 	m["archetype"] = archetype
 
 
@@ -420,49 +397,20 @@ static func face_update(m: Dictionary, delta: float, t: float, mood := "", talki
 	f.set_shader_parameter("mouth_open", mo)
 
 
-# ------------------------------------------------------------------ cloth
-## Feed each garment and the hair the current limb capsules (in the mesh's own space), so the cloth shader can
-## push the cloth out of their way. Call after posing, every frame.
+## Seen from far off (or near again): one simple mesh in the place of all of his. Made the first time it is wanted.
+static func set_far(m: Dictionary, on: bool) -> void:
+	if m.get("is_far", false) == on: return
+	m["is_far"] = on
+	if on and not m.has("far"):
+		m["far"] = far_mesh(m)
+		(m.node as Node3D).add_child(m.far)
+	if m.has("far"): (m.far as MeshInstance3D).visible = on
+	(m.sk as Node3D).visible = not on
+	(m.parts.Hips as Node3D).visible = not on
+
+
+# ------------------------------------------------------------------ the skeleton
+## Hand the joints' posture on to the skeleton his clothes hang on. Call after posing, every frame.
 static func cloth_update(m: Dictionary) -> void:
-	if m.cloth.is_empty():
-		return
-	var P: Dictionary = m.parts
-	var g: float = m.girth
-	var shin_len: float = float(m.hip_z) - float(m.thigh)
-	var legs: Array = []
-	var arms: Array = []
-	for s in ["L", "R"]:
-		var th: Node3D = P["Leg" + s]
-		var sh: Node3D = P["Shin" + s]
-		var knee := sh.global_position
-		var ankle := sh.global_transform * Vector3(0, -(shin_len - 0.07), 0)
-		legs.append([th.global_position, knee, 0.085 * g])
-		legs.append([knee, ankle, 0.066 * g])
-		legs.append([ankle, sh.global_transform * Vector3(0, -(shin_len - 0.04), -0.11 * g), 0.056 * g])
-		var up: Node3D = P["Arm" + s]
-		var fo: Node3D = P["Fore" + s]
-		arms.append([up.global_position, fo.global_position, 0.066 * g])
-		arms.append([fo.global_position, fo.global_transform * Vector3(0, -float(m.fore), 0), 0.06 * g])
-	var tor: Node3D = P.Torso
-	var sh_y: float = float(m.rest.ArmL.y)
-	var body: Array = [[tor.global_transform * Vector3(0, 0.08, 0), tor.global_transform * Vector3(0, sh_y - 0.06, 0), 0.115 * g],
-		[tor.global_transform * Vector3(0, sh_y - 0.02, 0), (P.ArmL as Node3D).global_position, 0.068 * g],
-		[tor.global_transform * Vector3(0, sh_y - 0.02, 0), (P.ArmR as Node3D).global_position, 0.068 * g]]
-	for c in m.cloth:
-		var caps: Array = (legs + [arms[1], arms[3]]) if c.kind == "legs" else (body + arms)
-		var mi: MeshInstance3D = c.mi
-		var inv := mi.global_transform.affine_inverse()
-		var ca := PackedVector4Array()
-		var cb := PackedVector4Array()
-		for cap in caps:
-			var a: Vector3 = inv * (cap[0] as Vector3)
-			var b: Vector3 = inv * (cap[1] as Vector3)
-			ca.append(Vector4(a.x, a.y, a.z, cap[2]))
-			cb.append(Vector4(b.x, b.y, b.z, 0.0))
-		for i in c.surfaces:
-			var mat := mi.get_surface_override_material(i) as ShaderMaterial
-			for target in [mat, mat.next_pass]:
-				if target:
-					target.set_shader_parameter("cap_a", ca)
-					target.set_shader_parameter("cap_b", cb)
-					target.set_shader_parameter("cap_count", caps.size())
+	var sk: Skeleton3D = m.sk
+	for i in PARTS.size(): sk.set_bone_pose(i, (m.parts[PARTS[i]] as Node3D).transform)

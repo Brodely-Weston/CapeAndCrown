@@ -17,6 +17,8 @@ var camera: Camera3D
 var ashore := false              # on foot in a town scene: `port` is where we are, not the camera's place
 var port := {}
 var indoors := false
+var near_quay := 1.0             # ashore: 1 on the quay, 0 well inland of it (Stage 1.82: no harbour crowd in the market square)
+var tavern := 0.0                # ashore: how full the tavern is that we are in
 var region := "ocean"
 var land := "woods"
 var near_land := 0.0             # 0..1
@@ -78,10 +80,11 @@ func wanted() -> Dictionary:
 			if night: out["woods_night"] = near_land * calm * 0.35
 		"ice": out["ice_wind"] = near_land
 	if near_town > 0.0 and not night:
-		out["harbour"] = near_town * (1.0 if hour_kind(Game.minutes) == "d" else 0.6) * lerpf(0.5, 1.0, calm)
+		out["harbour"] = near_town * (near_quay if ashore else 1.0) * (1.0 if hour_kind(Game.minutes) == "d" else 0.6) * lerpf(0.5, 1.0, calm)
 	for k in out.keys():
 		if out[k] < 0.02: out.erase(k)
 		elif indoors: out[k] *= 0.3
+	if tavern > 0.0: out["tavern"] = lerpf(0.3, 1.0, tavern)
 	return out
 
 
@@ -106,7 +109,7 @@ func _process(delta: float) -> void:
 	for k in _beds.keys():
 		var p: AudioStreamPlayer = _beds[k]
 		var v := db_to_linear(p.volume_db)
-		v = move_toward(v, float(want.get(k, 0.0)) * db_to_linear(BED_DB), delta * 0.25)
+		v = move_toward(v, float(want.get(k, 0.0)) * db_to_linear(BED_DB), delta * (0.6 if k == "tavern" else 0.25))
 		if v <= 0.001 and not want.has(k):
 			p.queue_free()
 			_beds.erase(k)

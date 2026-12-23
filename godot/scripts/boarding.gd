@@ -741,10 +741,15 @@ func _spawn_fighters() -> void:
 		_fighters.append(_new_fighter("d", D, k, _shown_d))
 
 
+## Whose men they are (Stage 1.83): dressed and looking as in their part of the world.
+func _region_of(info: Dictionary) -> String:
+	return "iberia" if info.player else preload("res://scripts/npc_ships.gd").region_of(f)
+
+
 func _new_fighter(side: String, info: Dictionary, k: int, n: int) -> Dictionary:
 	var corsair: bool = info.corsair
-	var m := CharacterRig.spawn("Corsair" if corsair else "Sailor", "X" if corsair else "S")
-	CharacterRig.dress(m, _rng, 0.5)
+	var m := CharacterRig.spawn(Clothing.look(_region_of(info), "man", "sailor", _rng))
+	CharacterRig.shadows(m, true)
 	CharacterRig.randomize_face(m, _rng)
 	(info.model as Node3D).add_child(m.node)
 	var sword := _make_sword()

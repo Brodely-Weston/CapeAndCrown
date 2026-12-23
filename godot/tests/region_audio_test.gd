@@ -42,7 +42,10 @@ func _run() -> void:
 	for r in R.SHORE: used["region/shore_" + R.SHORE[r]] = true
 	for c in R.CALLS:
 		for s in c.s: used["region/" + s] = true
-	for b in ["woods_day", "woods_night", "jungle_day", "jungle_night", "palm_shore", "dry_wind", "ice_wind", "harbour"]: used["region/" + b] = true
+	for b in ["woods_day", "woods_night", "jungle_day", "jungle_night", "palm_shore", "dry_wind", "ice_wind", "harbour", "tavern"]: used["region/" + b] = true
+	var TF = load("res://scripts/townsfolk.gd")
+	for v in TF.VOICES:
+		for i in TF.VOICES[v]: used["region/talk_%s_%d" % [v, i]] = true
 	var lost: Array = []
 	for u in used:
 		if not ResourceLoader.exists("res://assets/audio/%s.ogg" % u): lost.append(u)

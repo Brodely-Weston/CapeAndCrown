@@ -28,10 +28,14 @@ void fragment() {
 	dirt *= mix(1.0, 0.82, COLOR.g) * (0.92 + 0.16 * n2);
 	// setts: rows of roughly square stones with dark joints, a little uneven
 	vec2 q = p * vec2(1.6, 1.25) * sett_scale;
+	vec2 fw = fwidth(q);                             // (before the rows are shifted, which jumps)
+	float wide = max(fw.x, fw.y);                    // stones to a pixel: far off, where they are smaller than one, the
+	float melt = smoothstep(0.3, 0.9, wide);         // pattern settles into its average instead of shimmering (Stage 1.82)
 	q.x += floor(q.y) * 0.5;
 	vec2 f = fract(q) - 0.5;
-	float joint = smoothstep(0.36, 0.47, max(abs(f.x), abs(f.y)));
-	vec3 stone = texture(tex_rock, p / 4.0).rgb * stone_tint * (0.86 + 0.22 * fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453));
+	float soft = min(wide, 0.6) * 0.5;
+	float joint = mix(smoothstep(0.36 - soft, 0.47 + soft, max(abs(f.x), abs(f.y))), 0.31, melt);
+	vec3 stone = texture(tex_rock, p / 4.0).rgb * stone_tint * (0.86 + 0.22 * mix(fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453), 0.5, melt));
 	stone = mix(stone, stone * 0.55, joint);
 	ALBEDO = mix(dirt, stone, COLOR.r) * brightness;
 	// ragged edges: the cover breaks up where the noise is low

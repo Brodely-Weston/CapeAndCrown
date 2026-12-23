@@ -12,7 +12,7 @@ Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit**
 
 A new game starts ashore in Lisbon, on the middle pier beside your humble barca. Walk to the end of the pier and press **F** to board and put to sea (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
 
-At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
 
@@ -1017,6 +1017,29 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.83 — Clothes, and the people in them.** Everybody in the game is now put together from parts: a body (man, woman or child),
+    a face, hair, perhaps a beard, and clothes worn as items in eight slots (head, neck, shirt, body, over all, waist, legs, feet).
+    One system (`scripts/clothing.gd`) dresses the captain, crews, boarders and townsfolk alike from `data/clothing.json`: 71 garments
+    and more than 500 outfits, with a set for men, women, boys, girls, sailors and the well-to-do in each of 33 regions of the world.
+    *The captain:* **O** (or "The captain's clothes" in port) shows him, what he has on and what is in his sea chest. He can look
+    anywhere but change only in port or inside the Outfitter's in Lisbon; shirt and hose can be changed but not left off. He begins plainly:
+    linen shirt, open jerkin, breeches and stockings. What he wears is seen ashore and aboard, and is saved.
+    *Variety:* height, weight and fitness are drawn from bell curves about what was usual for each people at the time (men 1.57 m on
+    average in Japan to 1.73 m in Polynesia, women about 7% shorter; most lean, about one in twenty stout; sailors and guards the
+    fittest), and so are jaw, nose, length of face, skin, hair, eyes and dress. Every garment is fitted to every build.
+    *Looks:* all models are new (`tools/people`): truer proportions, defined noses, jaws and cheekbones, smaller eyes and hair in
+    layered locks. A person is one skinned figure of some eight meshes in two materials, and one simple mesh from afar.
+    Shaders for people reckon their colours as seen on the screen (`shaders/screen_colour.gdshaderinc`), so near and far figures match
+    in every renderer. Tests: `people_test`; pictures: `tests/people_sheet.gd`. Not in yet: buying clothes, and any effect of what is worn.
+  - **1.82 — A word in the square.** Walking about Lisbon, the crowd noise that played everywhere is gone from the streets and
+    the market: the harbour's bustle is heard on the quay and fades within a few paces of it, and the tavern and the inn have a
+    murmur of their own, as loud as they are full. Instead people gather to talk: 28 rings of places (`TownWalk._gatherings`)
+    about the squares, on the quay and at street corners, where twos, threes and fours stop on their rounds, or of an evening,
+    speak in turn and turn to whoever has the word (`Townsfolk._converse`). They are heard only from close by, two groups at
+    most at once; and whoever the captain speaks to answers aloud. No words, only the tune of speech
+    (`build_region_sounds.py voices`).
+    The quay no longer flickers: `Harbours._quad` had laid every face twice in the same place, once each way (all towns'
+    quays and jetties, at sea too). Cobbles far off settle into an even tone instead of shimmering. `crowd_test.gd`.
   - **1.81 — The film to itself.** The Lisbon quay no longer flashes up as the prologue's chart appears: the chart fades in
     over a second and had nothing opaque behind it, so the sea scene showed through, with the camera still where the
     loading screen's last look round had left it. And the world is silent (sea, gulls, harbour, guns) through the whole
