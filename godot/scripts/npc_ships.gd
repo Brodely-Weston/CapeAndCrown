@@ -1,12 +1,10 @@
 extends Node3D
 ## Draws the NPC fleets (merchants and pirates) simulated by the Merchants autoload: a ship model for every ship of each fleet near
 ## the camera, riding the waves, sails set and braced to the wind (furled at anchor), flying its nation's colours,
-## with a label over the leader when you come close. Ships far away are not drawn.
+## when the camera is near enough. (Who they are: scripts/inspect_panel.gd.)
 
-var show_labels := true      # off during the prologue
 var DRAW_DIST := 2600.0       # from the view-distance setting (Settings.view("ships"))
 const ROPE_DIST := 350.0
-const LABEL_DIST := 420.0
 const CREW_DIST := 220.0         # crews are put aboard ships this close to the camera (and taken off beyond +60 m)
 
 
@@ -198,7 +196,6 @@ const FLAGS := {
 
 var camera: Camera3D
 var _ships := {}         # ship uid -> visual {node, model, sails, ropes, ...}
-var _labels := {}        # fleet id -> Label3D
 var _t := 0.0
 
 
@@ -300,7 +297,6 @@ func _process(delta: float) -> void:
 	var cam := camera.global_position
 	var cam2 := Vector2(cam.x, cam.z)
 	var seen := {}
-	var seen_f := {}
 	for f in Merchants.fleets:
 		var lead: Vector2 = Merchants.lead_pos(f)
 		if lead.distance_to(cam2) > DRAW_DIST + 300.0:
@@ -318,14 +314,6 @@ func _process(delta: float) -> void:
 			seen[uid] = true
 			_pose_ship(_ships[uid], p, pose[1], pose[5], float(pose[2]), w, delta, cam)
 			_man(_ships[uid], f, uid, p.distance_to(cam2))
-		seen_f[f.id] = true
-		if not _labels.has(f.id):
-			_labels[f.id] = _make_label()
-		var lbl: Label3D = _labels[f.id]
-		lbl.visible = show_labels and lead.distance_to(cam2) < LABEL_DIST
-		if lbl.visible:
-			lbl.global_position = Vector3(lead.x, float(World.ships[f.ships[0].type].length) * 0.9 + 6.0, lead.y)
-			lbl.text = Merchants.describe(f)
 	for uid in _ships.keys():
 		if not seen.has(uid):
 			(_ships[uid].node as Node3D).queue_free()
@@ -334,10 +322,6 @@ func _process(delta: float) -> void:
 	if _evict_t <= 0.0:
 		_evict_t = 10.0
 		_evict_models()
-	for id in _labels.keys():
-		if not seen_f.has(id):
-			(_labels[id] as Node3D).queue_free()
-			_labels.erase(id)
 
 
 ## Stage 1.83: where a fleet's people are from (scripts/regions.gd): her nation's part of the world; corsairs, their lair's.
@@ -386,19 +370,6 @@ func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
 	for s in f.ships:
 		if int(s.uid) == uid:
 			crew.set_manning(float(s.get("crew", st.crew_max)) / maxf(1.0, float(st.crew_max)))
-
-
-func _make_label() -> Label3D:
-	var lbl := Label3D.new()
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 64
-	lbl.pixel_size = 0.03
-	lbl.outline_size = 14
-	lbl.modulate = Color(1, 0.96, 0.86)
-	lbl.outline_modulate = Color(0.12, 0.08, 0.04)
-	lbl.no_depth_test = true
-	add_child(lbl)
-	return lbl
 
 
 func _make_ship(type_id: String, nation: String) -> Dictionary:

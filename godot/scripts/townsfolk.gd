@@ -868,6 +868,7 @@ const AT_ONCE := 2              # how many of them at a time (the nearest)
 var spoken := 0                 # phrases said (tests), and how many of them aloud
 var aloud := 0
 var _voices: Array = []
+var _said := {}
 
 
 ## A place in a ring where somebody is already waiting or talking; else, now and then, an empty one.
@@ -949,9 +950,16 @@ func _converse(delta: float, player_pos: Vector3) -> void:
 func _say(p: Dictionary, _d: float, loud: bool) -> void:
 	spoken += 1
 	var kind: String = {"W": "w", "G": "c", "B": "c"}.get(p.sex, "m")
-	var s: AudioStream = load("res://assets/audio/region/talk_%s_%d.ogg" % [kind, rng.randi() % VOICES[kind]])
+	var take: int = rng.randi() % VOICES[kind]
+	var last: Array = _said.get(kind, [])                 # (Stage 1.90: not one of the last few phrases again)
+	while take in last: take = (take + 1) % int(VOICES[kind])
+	last.append(take)
+	if last.size() > int(VOICES[kind]) / 2: last.pop_front()
+	_said[kind] = last
+	var s: AudioStream = load("res://assets/audio/region/talk_%s_%d.ogg" % [kind, take])
 	p.say_until = _t + s.get_length() / float(p.pitch)
-	if not loud: return
+	if not loud or not (p.talk_t > 0.0 or Music.let_ambient()): return        # (while there is a tune, only he who answers the captain is heard)
+	if p.talk_t <= 0.0: Music.ambient(s.get_length())
 	var a: AudioStreamPlayer3D
 	for v in _voices: if not v.playing: a = v
 	if a == null:

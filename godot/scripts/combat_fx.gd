@@ -15,6 +15,12 @@ var _sounds: Array = []       # {t, stream, pos, db}
 var _smoke_mat: StandardMaterial3D
 var _ball_mesh: SphereMesh
 var _flash_mat: StandardMaterial3D
+# (Stage 1.90: kept for good. A material's shader is thrown away with the last material that uses it and must be built again for
+# the next: the first shot and the first splash each stopped the game while it was)
+var _splash_mesh: SphereMesh
+var _flash_mesh: SphereMesh
+var _smoke_mesh: QuadMesh
+var _lights: Array = []          # (lamps for the flashes, always there and dark: a scene's first lamp has its price too)
 
 
 func _ready() -> void:
@@ -52,6 +58,50 @@ func _ready() -> void:
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.albedo_color = Color(1.0, 0.8, 0.4)
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flash_mesh = SphereMesh.new()
+	_flash_mesh.radius = 0.9
+	_flash_mesh.height = 1.8
+	_smoke_mesh = QuadMesh.new()
+	_smoke_mesh.size = Vector2(2.6, 2.6)
+	_smoke_mesh.material = _smoke_mat
+	_splash_mesh = SphereMesh.new()
+	_splash_mesh.radius = 0.4
+	_splash_mesh.height = 0.8
+	_splash_mesh.radial_segments = 6
+	_splash_mesh.rings = 3
+	var wet := StandardMaterial3D.new()
+	wet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wet.vertex_color_use_as_albedo = true
+	_splash_mesh.material = wet
+	for i in 6:
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.75, 0.4)
+		light.light_energy = 0.0
+		light.omni_range = 18.0
+		add_child(light)
+		_lights.append(light)
+
+
+## Everything a cannonade draws, drawn once behind the loading screen where the camera looks (main.gd: _prewarm_fx), so that the
+## first real one costs what the tenth does. Returns what it made, to be cleared away.
+func rehearse(at: Vector3, right: Vector3) -> Array:
+	var before := get_children()
+	_muzzle(at - right * 4.0, -right)
+	_splash(at + right * 8.0)
+	ImpactFX.spawn(self, at + right * 2.0, 5.0)
+	for k in 3:
+		var b := MeshInstance3D.new()
+		b.mesh = _ball_mesh
+		add_child(b)
+		b.global_position = at + right * (k - 1.0) + Vector3.UP
+	var pl := AudioStreamPlayer3D.new()          # (and a gun nobody hears)
+	pl.bus = "SFX"
+	pl.stream = CANNON[0]
+	pl.volume_db = -80.0
+	add_child(pl)
+	pl.play()
+	return get_children().filter(func(n: Node) -> bool: return not n in before)
 
 
 func _near(p: Vector3) -> float:
@@ -77,10 +127,7 @@ func _on_fired(muzzles: PackedVector3Array, dir: Vector3, _by_player: bool) -> v
 func _muzzle(at: Vector3, dir: Vector3) -> void:
 	# flash
 	var flash := MeshInstance3D.new()
-	var fm := SphereMesh.new()
-	fm.radius = 0.9
-	fm.height = 1.8
-	flash.mesh = fm
+	flash.mesh = _flash_mesh
 	flash.material_override = _flash_mat
 	add_child(flash)
 	flash.global_position = at + dir * 1.0
@@ -88,15 +135,12 @@ func _muzzle(at: Vector3, dir: Vector3) -> void:
 	tw.tween_property(flash, "scale", Vector3.ONE * 2.2, 0.12)
 	tw.parallel().tween_property(flash, "transparency", 1.0, 0.12)
 	tw.tween_callback(flash.queue_free)
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.75, 0.4)
+	var light: OmniLight3D = _lights.pop_front()
+	_lights.append(light)
 	light.light_energy = 6.0
-	light.omni_range = 18.0
-	add_child(light)
 	light.global_position = at + dir * 2.0
 	var lt := light.create_tween()
 	lt.tween_property(light, "light_energy", 0.0, 0.18)
-	lt.tween_callback(light.queue_free)
 	# powder smoke: a white cloud blown out from the gun port, drifting and spreading
 	var p := CPUParticles3D.new()
 	p.amount = 22
@@ -110,10 +154,7 @@ func _muzzle(at: Vector3, dir: Vector3) -> void:
 	p.damping_min = 2.5
 	p.damping_max = 4.0
 	p.gravity = Vector3(0, 0.35, 0)
-	var q := QuadMesh.new()
-	q.size = Vector2(2.6, 2.6)
-	q.material = _smoke_mat
-	p.mesh = q
+	p.mesh = _smoke_mesh
 	p.scale_amount_min = 0.8
 	p.scale_amount_max = 1.6
 	var sc := Curve.new()
@@ -166,17 +207,7 @@ func _splash(at: Vector3) -> void:
 	p.gravity = Vector3(0, -9.8, 0)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.6
-	var m := SphereMesh.new()
-	m.radius = 0.4
-	m.height = 0.8
-	m.radial_segments = 6
-	m.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
-	m.material = mat
-	p.mesh = m
+	p.mesh = _splash_mesh
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 0.95))
 	g.set_color(1, Color(0.85, 0.92, 1, 0.0))

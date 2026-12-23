@@ -12,7 +12,7 @@ Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit**
 
 A new game starts in the captain's own house in Lisbon, with a first errand that teaches the ropes: follow the gold mark to the tavern, then to your barca at the quay. Press **F** beside her to board (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
 
-At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · **P** belongings · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · **P** belongings · click a ship or **T** to look at her · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
 
@@ -1017,6 +1017,20 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.90 — After the second playtest.** *The first gun:* the pause was the graphics driver building the shaders of the ball, the flash and the
+    splash the first time each was drawn (the gunnery itself takes some 2 ms). The effects' materials are kept for good now, and a whole volley is
+    fired unseen behind the loading screen (`CombatFX.rehearse`). *Sound:* one tune at a time, whatever starts it, with a crossfade of a second and a
+    half; tunes and other sounds take turns (`Music.let_ambient`): while a tune plays no bird, bell, voice or timber is begun, the shore's sound beds
+    fall silent and the sea draws back, and a tune that is due waits for what is in the air. Wind, rain and gunfire are always heard. A harbour is
+    heard to about 200 m and a town's noises to 330 (were 800 and 900). 70 new sounds (`tools/audio/build_region_sounds.py more`) and a memory of what was
+    heard when, so that none comes again within half a minute, nor as often as it did before within a hundred seconds. *Aboard* (`crew_audio.gd`): timbers,
+    canvas, water, and now and then the crew, quieter than townspeople and louder from the captain's own eyes. All volumes begin at 40% (settings
+    from before are put back to that once). *Ships:* no more names over them; click on one, or **T**, for a card (`inspect_panel.gd`): who, whose,
+    what about, where bound, how strong. A ship going down says so. A red mark stands over whoever is after you. On the small chart a mark's shape is the
+    kind of ship and its size hers (`ship_icon.gd`). *Wages* mount up by the day and are paid in port, or from the Crew page; slaves have none. What can't be
+    paid is owed: some hands leave, and from the fifth day at sea the rest may mutiny (`mutiny.gd`): pay, promise (once), or face them down, and lose the ship if
+    that fails. *Repairs:* docking no longer mends a hull. The shipwright (Harbour page) does, for her price x 30% x the share of hull gone, so never more than 30% of
+    her price; as much as the purse allows, if that is less. Test: `playtest2_test`.
   - **1.89 — Belongings, health and Lisbon's shops.** *Belongings* (**P**, `scripts/inventory.gd` autoload `Inventory`, `inventory_panel.gd`): stacks
     of things in places, by kind; any number of stacks, so many of a thing to a stack (`stack`). 24 places at first, another row of six when they
     are full, 1,200 at most. On the left the captain as he is dressed and a picture of each garment (`captain_view.gd`); on the right what a

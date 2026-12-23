@@ -660,6 +660,12 @@ func apply_damage(amount: float) -> void:
 		sank.emit()
 
 
+## Mend so many points of her hull.
+func mend(points: float) -> void:
+	hp = minf(max_hp, hp + points)
+	Game.ship_hp = hp
+
+
 func repair() -> void:
 	hp = max_hp
 	Game.ship_hp = hp
@@ -690,7 +696,10 @@ func dock_at_port(port: Dictionary) -> void:
 	sail = 0
 	sail_set = 0.0
 	rowing = false
-	repair()                  # the shipwrights see to her while she lies alongside
+	if hp <= 0.0: repair()
+	_sink = 0.0
+	wrecked = false
+	Game.ship_hp = hp         # (Stage 1.90: as she came in; the shipwright is paid for mending her: port_screen.gd)
 	helm = 0.0
 	rudder = 0.0
 	yaw_rate = 0.0

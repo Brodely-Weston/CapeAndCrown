@@ -46,6 +46,11 @@ func _run() -> void:
 	var TF = load("res://scripts/townsfolk.gd")
 	for v in TF.VOICES:
 		for i in TF.VOICES[v]: used["region/talk_%s_%d" % [v, i]] = true
+	var CA = load("res://scripts/crew_audio.gd")          # (Stage 1.90: life aboard, and more waves)
+	for d in [CA.SHIP, CA.CREW]:
+		for k in d:
+			for i in int(d[k]): used["region/" + ("%s_%d" % [k, i] if int(d[k]) > 1 else k)] = true
+	for i in 4: used["region/swell_%d" % i] = true
 	var lost: Array = []
 	for u in used:
 		if not ResourceLoader.exists("res://assets/audio/%s.ogg" % u): lost.append(u)

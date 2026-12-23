@@ -232,7 +232,7 @@ func _ready() -> void:
 	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var hl := Label.new()
-	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nP                    Your belongings: food, physic, charts and letters\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nQ / E                Fire the port / starboard guns (a galley's bow guns on either)\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nP                    Your belongings: food, physic, charts and letters\nT / click a ship     What is known of her: who she is, where bound, how strong\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nOn the small chart the marks are ships, the bigger the greater: a broad hull (carracks, cogs), an arrowhead\n(lateen sail), a long one with oars (galleys), a box (junks), a drop (boats). Red rim: corsairs. Blue rim: patrols.\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
 	hl.add_theme_font_size_override("font_size", 16)
 	hl.add_theme_color_override("font_color", INK)
 	_help.add_child(hl)
@@ -351,7 +351,7 @@ func _process(_delta: float) -> void:
 		var low := minf(df, dw)
 		_lbl_stores.text = "Food %s · Water %s" % [_days(df), _days(dw)]
 		_lbl_stores.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if low < 3.0 else (Color(1.0, 0.75, 0.35) if low < 7.0 else INK))
-		_lbl_purse.text = "%d ducats · hold %d/%d" % [Game.gold, int(ceil(Economy.hold_used() - 0.001)), Economy.hold_capacity()]
+		_lbl_purse.text = "%d ducats · hold %d/%d%s" % [Game.gold, int(ceil(Economy.hold_used() - 0.001)), Economy.hold_capacity(), ("\nwages %s %d" % ["overdue" if Game.unpaid > 0.0 else "due", int(ceil(Game.arrears))]) if Game.arrears > 0.0 else ""]
 	_lbl_crew_state.text = state
 	_lbl_crew_state.add_theme_color_override("font_color", col)
 	var bat := Combat.batteries(ship.type_id)
@@ -477,25 +477,20 @@ func _draw_minimap() -> void:
 				"Selknam": Color(1.0, 0.45, 0.45), "Yaghan": Color(0.75, 0.75, 0.8), "Kawesqar": Color(0.5, 0.85, 0.8), "Chono": Color(0.6, 0.75, 0.85),
 				"Huilliche": Color(0.65, 0.75, 1.0), "Mapuche": Color(0.5, 0.65, 1.0), "Chango": Color(0.9, 0.8, 0.55)}.get(fl.nation, Color(1.0, 0.45, 0.4))
 			var flh := Merchants.lead_heading(fl)
-			var hd := Vector2(-sin(flh), -cos(flh))
-			var hr := Vector2(-hd.y, hd.x)
-			var tri := PackedVector2Array([fq + hd * 5, fq - hd * 4 + hr * 3, fq - hd * 4 - hr * 3])
+			# (Stage 1.90: each kind of ship has a mark of her own, as big as she is: scripts/ship_icon.gd)
+			var lead: String = fl.ships[0].type
+			for q: Dictionary in fl.ships:
+				if q.state != "sinking" and float(World.ships[q.type].tons) > float(World.ships[lead].tons): lead = q.type
 			if fl.get("role", "") == "pirate":
 				# corsairs: a black mark ringed in red, larger, and pulsing while they chase or fight
-				var big := 1.5 + (0.35 * sin(Time.get_ticks_msec() / 150.0) if fl.mode != "prowl" else 0.0)
-				tri = PackedVector2Array([fq + hd * 5 * big, fq - hd * 4 * big + hr * 3 * big, fq - hd * 4 * big - hr * 3 * big])
-				_minimap.draw_colored_polygon(tri, Color(0.08, 0.07, 0.07))
-				tri.append(tri[0])
-				_minimap.draw_polyline(tri, Color(1.0, 0.25, 0.2), 1.5)
+				ShipIcon.draw(_minimap, fq, flh, lead, Color(0.08, 0.07, 0.07), Color(1.0, 0.25, 0.2), 1.6, 1.12 + (0.2 * sin(Time.get_ticks_msec() / 150.0) if fl.mode != "prowl" else 0.0))
 				if fl.get("bounty", false):
 					_minimap.draw_arc(fq, 9.0, 0.0, TAU, 20, Color(1.0, 0.8, 0.25), 1.5)
 			elif fl.get("role", "") == "patrol":
-				# coastal patrols: a small diamond in their nation's colour, outlined in blue
-				var dia := PackedVector2Array([fq + hd * 5, fq + hr * 4, fq - hd * 5, fq - hr * 4, fq + hd * 5])
-				_minimap.draw_colored_polygon(dia.slice(0, 4), col)
-				_minimap.draw_polyline(dia, Color(0.35, 0.6, 1.0), 1.2)
+				# coastal patrols: in their nation's colour, rimmed in blue
+				ShipIcon.draw(_minimap, fq, flh, lead, col, Color(0.2, 0.45, 1.0), 1.7)
 			else:
-				_minimap.draw_colored_polygon(tri, col)
+				ShipIcon.draw(_minimap, fq, flh, lead, col, Color(0.08, 0.1, 0.14, 0.9))
 	# where our errands lead
 	for e: Dictionary in Quests.places():
 		var eq: Vector2 = to_px.call(ship.position.x + World.wrap_dx(e.pos.x - ship.position.x), e.pos.y)

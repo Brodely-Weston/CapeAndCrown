@@ -8,9 +8,12 @@ extends Node3D
 const DIR := "res://assets/audio/region/%s.ogg"
 const LAND_NEAR := 70.0          # metres off the coast: the land at its loudest
 const LAND_FAR := 1100.0         # and no longer heard
-const TOWN_FAR := {"capital": 800.0, "port": 650.0, "village": 350.0}
+const TOWN_NEAR := 90.0          # metres off the quay: the harbour at its loudest (Stage 1.90: and gone a little way out)
+const TOWN_FAR := {"capital": 230.0, "port": 200.0, "village": 150.0}
 const TOWN_LOUD := {"capital": 1.0, "port": 0.8, "village": 0.35}
 const BED_DB := -3.0
+const KIND_REST := 100.0         # seconds before a kind of sound is as likely again as it was...
+const KIND_LEAST := 30.0         # ...and before it is heard again at all, if there is anything else
 const SHORE_MUSIC_WAIT := Vector2(45.0, 130.0)
 
 var camera: Camera3D
@@ -29,7 +32,9 @@ var _beds := {}                  # name -> AudioStreamPlayer
 var _look := 0.0
 var _call := 4.0
 var _music := 12.0
-var _last := ""
+var _heard := {}                 # kind (its first take) and take -> when it was last heard (seconds)
+var _t := 0.0
+var _duck := 1.0                 # 0 while there is a tune
 var _shore: AudioStreamPlayer3D
 var _rng := RandomNumberGenerator.new()
 
@@ -55,7 +60,7 @@ func look() -> void:
 	near_land = 0.45 if ashore else 1.0 - smoothstep(LAND_NEAR, LAND_FAR, World.coast_distance(at.x, at.y))
 	if land == "ice": near_land = maxf(near_land, 0.6)      # the ice is land enough
 	var far: float = TOWN_FAR.get(town.kind, 500.0)
-	near_town = (1.0 if ashore else 1.0 - smoothstep(60.0, far, town_d)) * float(TOWN_LOUD.get(town.kind, 0.6))
+	near_town = (1.0 if ashore else 1.0 - smoothstep(TOWN_NEAR, far, town_d)) * float(TOWN_LOUD.get(town.kind, 0.6))
 
 
 static func hour_kind(minutes: float) -> String:
@@ -94,6 +99,8 @@ func _process(delta: float) -> void:
 	if _look <= 0.0:
 		_look = 0.25
 		look()
+	_t += delta
+	_duck = move_toward(_duck, 0.0 if Music.playing() else 1.0, delta * 0.5)
 	var want := wanted()
 	for k in want:
 		if not _beds.has(k):
@@ -109,7 +116,7 @@ func _process(delta: float) -> void:
 	for k in _beds.keys():
 		var p: AudioStreamPlayer = _beds[k]
 		var v := db_to_linear(p.volume_db)
-		v = move_toward(v, float(want.get(k, 0.0)) * db_to_linear(BED_DB), delta * (0.6 if k == "tavern" else 0.25))
+		v = move_toward(v, float(want.get(k, 0.0)) * _duck * db_to_linear(BED_DB), delta * (0.6 if k in ["tavern", "harbour"] else 0.25))
 		if v <= 0.001 and not want.has(k):
 			p.queue_free()
 			_beds.erase(k)
@@ -117,13 +124,13 @@ func _process(delta: float) -> void:
 			p.volume_db = linear_to_db(maxf(v, 0.001))
 	_call -= delta
 	if _call <= 0.0:
-		_call = _rng.randf_range(5.0, 17.0)
-		var c := pick_call()
+		_call = _rng.randf_range(6.0, 21.0)
+		var c := pick_call() if Music.let_ambient() else {}
 		if not c.is_empty(): _sound(c)
 	_music -= delta
 	if _music <= 0.0:
 		_music = _rng.randf_range(SHORE_MUSIC_WAIT.x, SHORE_MUSIC_WAIT.y)
-		if near_town > 0.12 and World.storm < 0.35 and not indoors and not Music.playing():
+		if near_town > 0.12 and World.storm < 0.35 and not indoors and Music.let_ambient():
 			_from_shore()
 
 
@@ -144,7 +151,7 @@ func calls_here() -> Array:
 		if c.has("calm") and World.storm > 0.2: continue
 		match c.where:
 			"shore": if coast > c.within or land == "ice" and not c.has("high"): continue
-			"town": if (0.0 if ashore else town_d) > c.within or c.get("not_village", false) and town.kind == "village": continue
+			"town": if (0.0 if ashore else town_d) > minf(c.within, 330.0) or c.get("not_village", false) and town.kind == "village": continue
 			"sea": if ashore or coast < c.off or land == "ice": continue
 			"ice": if land != "ice": continue
 		out.append(c)
@@ -155,25 +162,39 @@ func pick_call() -> Dictionary:
 	if World.storm > 0.6: return {}
 	var pool := calls_here()
 	var total := 1.0                               # (a share of silence: a lone kind of sound mustn't tick like a clock)
-	for c in pool: total += c.w
+	for c in pool: total += c.w * fresh(c.s[0])
 	var r := _rng.randf() * total
 	for c in pool:
-		r -= c.w
+		r -= c.w * fresh(c.s[0])
 		if r <= 0.0: return c
 	return {}
 
 
+## How likely a kind of sound is again (0..1), by how long since it was heard.
+func fresh(kind: String) -> float:
+	var ago: float = _t - float(_heard.get("*" + kind, -1000.0))
+	return 0.0 if ago < KIND_LEAST else clampf(ago / KIND_REST, 0.05, 1.0)
+
+
+## A take of it: the one not heard for longest, or the next to that.
+func take_of(names: Array) -> String:
+	var l := names.duplicate()
+	l.sort_custom(func(a: String, b: String) -> bool: return float(_heard.get(a, -1000.0 - hash(a) % 97)) < float(_heard.get(b, -1000.0 - hash(b) % 97)))
+	return l[_rng.randi() % maxi(1, mini(2, l.size() - 1))]
+
+
 func _sound(c: Dictionary) -> void:
 	var names: Array = c.s
-	var id: String = names[_rng.randi() % names.size()]
-	if id == _last and c.where != "shore": return        # (birds repeat themselves; a bell or a whale just now is enough)
-	_last = id
+	var id := take_of(names)
+	_heard["*" + String(names[0])] = _t
+	_heard[id] = _t
 	var p := _player3d(id)
+	Music.ambient(p.stream.get_length())
 	var a := _rng.randf() * TAU
 	var d := _rng.randf_range(18.0, 60.0)
 	var from := camera.global_position
 	var to := Vector3(from.x + cos(a) * d, _rng.randf_range(8.0, 22.0) if c.get("high", false) else 2.0, from.z + sin(a) * d)
-	if c.where == "town" and not ashore and id != "timber_creak":
+	if c.where == "town" and not ashore and not id.begins_with("timber"):
 		to = from + (Vector3(town.town[0], 0, town.town[1]) - from).limit_length(d + 10.0)      # from the town's side
 	elif c.where == "shore" and not c.get("high", false) and not ashore:
 		var g := Vector2.ZERO                             # from the land's side
@@ -213,4 +234,5 @@ func _from_shore() -> void:
 	else:
 		_shore.global_position = from + (Vector3(town.town[0], 4.0, town.town[1]) - from).limit_length(45.0)
 	_shore.play()
-	Music.hold(_shore.stream.get_length() + 10.0)
+	Music.guest(_shore, _shore.stream.get_length())
+	Music.ambient(_shore.stream.get_length())

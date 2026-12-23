@@ -29,11 +29,13 @@ func _ready() -> void:
 	v.add_child(tabs)
 	# --- audio
 	var a := _page(tabs, "Audio")
+	var quiet := UIKit.label(a, "Is the game too quiet? Every volume starts at 40%. Turn up the master volume first, then the others to taste.", 15, UIKit.NAVY)
+	quiet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_slider(a, "Master volume", "master", 0.0, 1.0, 0.05, true)
 	_slider(a, "Music", "music", 0.0, 1.0, 0.05, true)
 	_slider(a, "Sound effects", "sfx", 0.0, 1.0, 0.05, true)
-	_slider(a, "Ambience (sea, wind, rain)", "ambience", 0.0, 1.0, 0.05, true)
-	UIKit.label(a, "Music plays now and then, each region of the world with its own tunes, with quiet spells between so the sea and the shore can be heard; no new tune starts in a heavy storm. Ambience is the sea, the weather, wildlife, towns and music heard from the shore.", 13, Color(0.45, 0.33, 0.12)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_slider(a, "Ambience (sea, wind, shore, crew)", "ambience", 0.0, 1.0, 0.05, true)
+	UIKit.label(a, "Music plays now and then, each region of the world with its own tunes, and between them the sea, the shore and your crew can be heard: they take turns with the music; no new tune starts in a heavy storm. Ambience is the sea, the weather, wildlife, towns and music heard from the shore.", 13, Color(0.45, 0.33, 0.12)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# --- display
 	var d := _page(tabs, "Display")
 	_choice(d, "Window", "window", [["windowed", "Windowed"], ["borderless", "Borderless fullscreen"], ["fullscreen", "Exclusive fullscreen"]])

@@ -93,7 +93,6 @@ func start() -> void:
 	main.hud.visible = false
 	main.rig.set_process(false)
 	main.rig.set_process_unhandled_input(false)
-	main.npcs.show_labels = false
 	Weather.base_override = 0.06
 	_black.modulate.a = 1.0
 	Loading.film_sound = 0.0             # Stage 1.81: the film has its music to itself: no sea, gulls or harbour till it is over

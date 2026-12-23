@@ -2060,6 +2060,7 @@ func describe(f: Dictionary) -> String:
 	var counts := {}
 	for s in f.ships:
 		if s.state != "sinking": counts[s.type] = counts.get(s.type, 0) + 1
+	if counts.is_empty(): return "%s\nSinking" % short_name(f)
 	var parts: Array = []
 	for t in counts:
 		var nm: String = World.ships[t].name

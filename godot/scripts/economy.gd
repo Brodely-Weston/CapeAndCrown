@@ -10,8 +10,9 @@ extends Node
 ## (Merchants autoload) trade through the same stocks, so their traffic moves prices too.
 ##
 ## The player: ducats in Game.gold, cargo (goods and provisions) in Game.cargo, by good id -> units (food and water
-## may be fractional: they are eaten at sea). Wages are paid at midnight (Game.day_changed); wages that cannot be
-## paid are owed (Game.arrears), and some of the unpaid hands leave at the next port.
+## may be fractional: they are eaten at sea). Stage 1.90: wages mount up by the day (Game.arrears) and are paid out of the captain's
+## purse when he comes into port, or when he chooses. What he can't pay he owes: some of the unpaid hands leave there and then,
+## and those who stay will not wait for ever (scripts/mutiny.gd). Slaves are paid nothing and are owed nothing.
 
 signal stocks_changed(port_id: String)
 signal player_money_changed
@@ -347,27 +348,66 @@ func _on_new_day(_day: int) -> void:
 	var due := daily_wages() + Fleet.daily_wages()       # the flagship's hands and every other ship's (Stage 1.31)
 	if due <= 0:
 		return
-	var total := float(due) + Game.arrears
-	var paid := int(minf(float(Game.gold), total))
+	Game.arrears += due
+
+
+## Payday: all that is owed, as far as the purse goes. [paid, still owed]. What stays unpaid is a debt from today (Game.unpaid).
+func pay_wages() -> Array:
+	var due := int(ceil(Game.arrears - 0.001))
+	if due <= 0: return [0, 0]
+	var paid := mini(Game.gold, due)
 	Game.gold -= paid
-	Game.arrears = total - paid
+	Game.arrears = float(due - paid)
+	if Game.arrears <= 0.0:
+		Game.unpaid = 0.0
+		Game.promised = false
+	else:
+		if Game.unpaid <= 0.0: Game.unpaid_since = Game.day
+		Game.unpaid = Game.arrears
 	player_money_changed.emit()
 	wages_paid.emit(paid, Game.arrears)
+	return [paid, due - paid]
 
 
-## Unpaid hands leave when the ship comes into port: a quarter of the crew at most, by how many days are owed.
-## Returns the crew mix after they go (the arrears are cleared either way).
+## Unpaid hands leave when the ship comes into port and isn't paid off: a quarter of the paid hands at most, by how many days are owed.
+## Returns the crew mix after they go; what was owed to those who left goes with them.
 func settle_arrears(mix: Dictionary) -> Dictionary:
 	if Game.arrears <= 0.0:
 		return mix
 	var daily := float(daily_wages(mix))
-	var n := CrewTypes.count(mix)
-	var share := 1.0 if daily <= 0.0 else minf(1.0, Game.arrears / daily)
+	var n := paid_hands(mix)
+	var share := 1.0 if daily <= 0.0 else minf(1.0, Game.arrears / (daily * 5.0))
 	var leave := mini(n, int(ceil(0.25 * n * share)))
-	Game.arrears = 0.0
 	if leave <= 0:
 		return mix
+	Game.arrears = floorf(Game.arrears * (1.0 - float(leave) / n))
+	Game.unpaid = minf(Game.unpaid, Game.arrears)
 	return _remove_paid_hands(mix, leave)
+
+
+## Hands who draw wages.
+func paid_hands(mix: Dictionary) -> int:
+	var n := 0
+	for t in mix:
+		if int(CrewTypes.info(t).get("wage", 0)) > 0: n += int(mix[t])
+	return n
+
+
+# ------------------------------------------------------------------ the shipwright (Stage 1.90)
+const REPAIR_SHARE := 0.30          # of a ship's price: the most a repair can come to, with nothing left of her but a few planks
+const REPAIR_LEAST := 400.0         # (what the smallest boats are reckoned at)
+
+
+## Ducats to mend so many hull points of a ship of this type. It goes by her price and by how much of her hull is gone.
+func repair_cost(type: String, points: float) -> int:
+	var st: Dictionary = World.ships[type]
+	return int(ceil(maxf(REPAIR_LEAST, float(st.price)) * REPAIR_SHARE * clampf(points / float(st.hull_hp), 0.0, 1.0) - 0.001))
+
+
+## Hull points that so many ducats will mend.
+func repair_worth(type: String, ducats: int, points: float) -> float:
+	var all := repair_cost(type, points)
+	return points if ducats >= all or all <= 0 else points * float(ducats) / float(all)
 
 
 ## Paid hands leave (slaves don't), the least skilled first.
@@ -386,6 +426,8 @@ func _remove_paid_hands(mix: Dictionary, n: int) -> Dictionary:
 func new_game() -> void:
 	Game.gold = START_GOLD
 	Game.arrears = 0.0
+	Game.unpaid = 0.0
+	Game.promised = false
 	var crew := float(CrewTypes.count(Game.crew_mix)) if not Game.crew_mix.is_empty() else float(World.ships.barca.crew_max)
 	var units := ceilf(crew * START_SUPPLY_DAYS / RATIONS)
 	Game.cargo = {"food": units, "water": units}

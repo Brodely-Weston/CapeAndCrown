@@ -34,6 +34,9 @@ var prologue: CanvasLayer
 var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.gd)
 var fleet_panel: CanvasLayer    # Stage 1.31: the Fleet screen (scripts/fleet_panel.gd)
 var journal: CanvasLayer        # Stage 1.86: errands in hand, J (scripts/quest_panel.gd)
+var mutiny: CanvasLayer         # Stage 1.90: the unpaid crew (scripts/mutiny.gd)
+var crew_audio: Node3D          # ...life aboard, to be heard
+var inspect: CanvasLayer        # ...what is known of a ship one has clicked on (scripts/inspect_panel.gd)
 var ambush: CanvasLayer         # Stage 1.87: the corsair who waits for him on his first errand (scripts/ambush.gd)
 var inventory: CanvasLayer      # Stage 1.89: the captain's belongings, P (scripts/inventory_panel.gd)
 var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/wardrobe_panel.gd)
@@ -141,6 +144,17 @@ func _ready() -> void:
 		inventory.close()
 		wardrobe.open())
 	Captain.told.connect(hud.message)
+	mutiny = preload("res://scripts/mutiny.gd").new()                # Stage 1.90
+	mutiny.main = self
+	mutiny.ship = ship
+	add_child(mutiny)
+	crew_audio = preload("res://scripts/crew_audio.gd").new()
+	crew_audio.main = self
+	crew_audio.ship = ship
+	add_child(crew_audio)
+	inspect = preload("res://scripts/inspect_panel.gd").new()
+	inspect.main = self
+	add_child(inspect)
 	ambush = preload("res://scripts/ambush.gd").new()                # Stage 1.87
 	ambush.name = "Ambush"
 	ambush.main = self
@@ -308,7 +322,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "inspect": [KEY_T], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -348,6 +362,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause") and inventory.visible:
 		inventory.close()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("pause") and inspect.visible:
+		inspect.close()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and wardrobe.visible:
@@ -396,6 +414,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		inventory.toggle()
 	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible:
 		return
+	if inspect.input(event): return
 	if boarding.active:
 		return                        # lashed alongside: the fight is in hand (see the boarding panel)
 	if event.is_action_pressed("board") and not ship.docked and not ship.wrecked:
@@ -449,11 +468,9 @@ func _prewarm_fx() -> void:
 	add_child(holder)
 	ImpactFX.spawn(holder, at, 12.0)
 	ImpactFX.spawn(holder, at + cam.global_basis.x * 4.0, 12.0, true)
-	var before := gunfx.get_child_count()
-	gunfx._muzzle(at - cam.global_basis.x * 4.0, -cam.global_basis.x)
-	gunfx._splash(at + cam.global_basis.x * 8.0)
-	var made: Array = gunfx.get_children().slice(before)
-	for i in 3:
+	var made: Array = gunfx.rehearse(at, cam.global_basis.x)
+	made.append_array(gunfx.rehearse(ship.position + Vector3(0, 2.5, 0) - ship.left() * ship.beam * 0.5, ship.left()))      # (and its light on her own planks)
+	for i in 8:                                     # (Stage 1.90: long enough for the flash to fade and the smoke to spread, which are drawn otherwise)
 		await get_tree().process_frame
 	holder.queue_free()
 	for n in made:
@@ -535,21 +552,22 @@ func _process(delta: float) -> void:
 
 func _on_wages(paid: int, owed: float) -> void:
 	if owed > 0.0:
-		hud.message("Payday: only %d ducats to pay the crew; %d owed. Unpaid hands will leave at the next port." % [paid, int(owed)])
+		hud.message("Payday: %d ducats is all you have, and the crew is still owed %d. They will not wait for ever." % [paid, int(owed)])
 	else:
-		hud.message("Payday: %d ducats in wages." % paid)
+		hud.message("Payday: %d ducats to the crew, and everyone is square." % paid)
 
 
 func _enter_port(p: Dictionary) -> void:
 	_current_port = p
 	ship.dock_at_port(p)
-	for s in Fleet.ships:                 # the shipwrights see to the rest of the fleet too
-		s.hp = s.max_hp
-	if Game.arrears > 0.0:
-		var before := ship.crew_count
-		ship.set_crew_mix(Economy.settle_arrears(ship.crew_mix))
-		if before > ship.crew_count:
-			hud.message("%d unpaid hand%s left the ship at %s." % [before - ship.crew_count, "" if before - ship.crew_count == 1 else "s", p.name])
+	if Game.arrears > 0.0:                # payday (Stage 1.90)
+		Economy.pay_wages()
+		if Game.arrears > 0.0:
+			var before := ship.crew_count
+			ship.set_crew_mix(Economy.settle_arrears(ship.crew_mix))
+			if before > ship.crew_count:
+				hud.message("%d unpaid hand%s left the ship at %s." % [before - ship.crew_count, "" if before - ship.crew_count == 1 else "s", p.name])
+	if ship.hp < ship.max_hp - 0.5: hud.message("Her hull is at %d of %d. The shipwright can mend her: Harbour." % [int(ship.hp), int(ship.max_hp)])
 	Game.port_id = p.id
 	if Game.visit(p.id): hud.message("%s is marked on your chart." % p.name)
 	Quests.note("dock", {"port": p.id})
@@ -582,6 +600,7 @@ func _on_ship_selected(id: String) -> void:
 		ShipFittings.strip(-1)       # the yard takes the old hull; what was fitted to her is ours still
 	ship.configure(id)
 	Game.ship_type = id
+	Game.ship_hp = ship.hp
 	ship.dock_at_port(_current_port)
 	_make_lantern()
 	hud.message("Now commanding: %s (%s)" % [ship.stats.name, World.ship_class_name(id)])
@@ -787,6 +806,8 @@ func _rescue() -> void:
 		Game.cargo = {}
 		Quests.cargo_lost.call_deferred()
 		Game.arrears = 0.0
+		Game.unpaid = 0.0
+		Game.promised = false
 		_make_lantern()
 		_current_port = p
 		Game.port_id = p.id
@@ -816,6 +837,8 @@ func lose_ship(text: String) -> void:
 		Game.cargo = {}
 		Quests.cargo_lost.call_deferred()
 		Game.arrears = 0.0
+		Game.unpaid = 0.0
+		Game.promised = false
 		_make_lantern()
 		_current_port = p
 		Game.port_id = p.id

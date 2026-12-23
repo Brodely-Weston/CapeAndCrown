@@ -50,7 +50,7 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"scene": scene_state.get("scene", "sea"), "state": scene_state,
 		"game": {"ship_type": Game.ship_type, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
 			"wreck": wreck, "port_id": Game.port_id, "visited": Game.visited.keys(), "charted": Game.charted.keys(), "minutes": Game.minutes, "day": Game.day,
-			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears,
+			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears, "unpaid": Game.unpaid, "unpaid_since": Game.unpaid_since, "promised": Game.promised,
 			"fittings": ShipFittings.of(-1), "components": Game.components, "clothes": Clothing.save_state()},
 		"economy": Economy.save_state(),
 		"fleet": Fleet.save_state(),
@@ -83,6 +83,9 @@ static func load_slot(slot: int) -> bool:
 	Game.day = int(g.get("day", 0))
 	Game.gold = int(g.get("gold", Economy.START_GOLD))
 	Game.arrears = float(g.get("arrears", 0.0))
+	Game.unpaid = float(g.get("unpaid", 0.0))
+	Game.unpaid_since = int(g.get("unpaid_since", 0))
+	Game.promised = bool(g.get("promised", false))
 	Game.cargo = {}
 	var cg: Dictionary = g.get("cargo", {})
 	for k in cg:

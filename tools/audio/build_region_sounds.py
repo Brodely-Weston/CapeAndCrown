@@ -1,12 +1,13 @@
 """Cape & Crown: the sounds of the world's shores (Stage 1.72), all synthesised.
 
-    python tools/audio/build_region_sounds.py [beds|calls|shore|voices]     -> godot/assets/audio/region/*.ogg
+    python tools/audio/build_region_sounds.py [beds|calls|shore|voices|more]     -> godot/assets/audio/region/*.ogg
 
 beds   seamless stereo loops (32 s): woods, jungle, palms, desert, ice, harbour. Everything in them is laid on a circle
        (noise shaped in the frequency domain, sounds that run past the end carried round to the start), so there is no seam
 calls  single sounds played now and then round the ship: birds, beasts, whales, ice, the noises of a town
 shore  music as it comes over the water from a town: a phrase of its region's tune (build_world_music.py) on one
        instrument and a drum, dulled by the distance
+more   (Stage 1.90) other voices for the calls, new ones, the ship's timbers, canvas and water, and her crew
 voices what people say to each other in a town on foot (no words, only the tune of talk), and a tavern's murmur
 scripts/region_audio.gd (and, for the voices, scripts/townsfolk.gd) plays them and scripts/regions.gd says where.
 """
@@ -76,10 +77,10 @@ def tone(contour, dur, harm=(1,), a=0.01, r=0.03, am=None):
 
 def seq(parts, tail=0.0):
     """[(start, sound, gain)] -> one sound"""
-    n = max(int(s * SR) + len(x) for s, x, g in parts) + int(tail * SR)
+    n = max(max(0, int(s * SR)) + len(x) for s, x, g in parts) + int(tail * SR)
     y = np.zeros(n)
     for s, x, g in parts:
-        i = int(s * SR); y[i:i + len(x)] += x * g
+        i = max(0, int(s * SR)); y[i:i + len(x)] += x * g
     return y
 
 
@@ -388,7 +389,76 @@ def voices():
     save('tavern', b, -25)
 
 
+def more():
+    """Stage 1.90: second and third voices for what there was one of, new kinds, the noises of the ship herself, and her crew."""
+    global R
+    R = np.random.default_rng(1590)
+    for i, (f, n, l) in enumerate(((1080, 3, False), (1220, 8, True), (930, 1, True), (1380, 5, False))): save('gull_%d' % (i + 3), gull(f, n, l))
+    for i in range(2): save('tern_%d' % (i + 2), air(seq([(k * R.uniform(0.3, 0.5), rough(tone([(0, 2700 + 300 * i), (0.3, 3600 + 300 * i), (1, 2300)], R.uniform(0.18, 0.3), (1, 0.5, 0.2), am=(62 + 12 * i, 0.7)), 2000, 7000, 0.3), R.uniform(0.6, 1)) for k in range(4 - i)]), 0.15))
+    for i in range(2): save('parrot_%d' % (i + 2), air(seq([(k * R.uniform(0.2, 0.42), rough(tone([(0, 1300), (0.4, 2300 + 400 * i), (1, 1200)], R.uniform(0.14, 0.3), (1, 0.8, 0.6, 0.4), am=(80 + 30 * i, 0.6)), 1500, 6000, 0.5), R.uniform(0.5, 1)) for k in range(4 + i)]), 0.4, 1.3))
+    hoot = lambda f, pat: air(seq([(t, tone([(0, f * 0.95), (0.3, f), (1, f * 0.92)], d, (1, 0.12), 0.06, 0.12), g) for t, d, g in pat]), 0.6, 1.6, 1500)
+    save('owl_1', hoot(330, ((0, 0.6, 1), (1.1, 0.6, 0.8)))); save('owl_2', air(seq([(0, tone([(0, 900), (0.3, 1250), (1, 1000)], 0.35, (1, 0.2), 0.05, 0.1), 0.7), (0.7, tone([(0, 950), (0.3, 1300), (1, 980)], 0.3, (1, 0.2), 0.05, 0.1), 0.6)]), 0.7, 1.8, 2000))
+    save('dove_1', hoot(470, ((0, 0.4, 1), (0.6, 0.4, 0.9), (1.2, 0.7, 1), (2.6, 0.4, 0.8), (3.2, 0.7, 0.9))))
+    save('loon_1', air(tone([(0, 600), (0.25, 640), (0.4, 960), (0.75, 940), (1, 620)], 2.4, (1, 0.15, 0.05), 0.2, 0.6), 0.8, 2.6, 2500))
+    save('eagle_1', air(seq([(k * 0.13, tone([(0, 3400), (1, 2700)], 0.1, (1, 0.25)), 0.5 + 0.05 * k) for k in range(5)] + [(0.75, tone([(0, 3300), (1, 2300)], 0.5, (1, 0.2)), 1)]), 0.4, 1.4))
+    save('seal_2', air(seq([(k * R.uniform(0.5, 0.9), rough(tone([(0, 200), (0.3, 340), (1, 170)], 0.5, (1, 0.9, 0.9, 0.7, 0.5, 0.4, 0.2), 0.03, 0.15, (40, 0.5)), 250, 1800, 0.5), R.uniform(0.7, 1)) for k in range(3)]), 0.4))
+    n = int(3.4 * SR); t = np.arange(n) / SR
+    save('whale_blow_1', air(sum(band(n, 200, 2200, -0.4) * np.clip((t - a) / 0.05, 0, 1) * np.exp(-np.clip(t - a, 0, None) / 0.35) * g for a, g in ((0, 1), (1.7, 0.7))) * np.minimum(1, (3.4 - t) / 0.2), 0.25))
+    bark = lambda f, g: rough(tone([(0, f), (0.25, f * 1.8), (1, f * 0.85)], 0.14, (1, 0.9, 0.7, 0.5, 0.3), 0.006, 0.07), 400, 3000, 0.7)
+    save('dog_1', air(seq([(a, bark(420, 1), q) for a, q in ((0, 0.9), (0.24, 1), (0.5, 0.8))]), 0.5, 1.2)); save('dog_2', air(seq([(a, bark(210, 1), q) for a, q in ((0, 1), (0.9, 0.9), (1.4, 0.7), (2.8, 0.8))]), 0.6, 1.4))
+    c = lambda pts, d: rough(tone(pts, d, (1, 0.9, 0.7, 0.5, 0.35, 0.2), 0.02, 0.06, (36, 0.2)), 900, 4000, 0.18)
+    save('cock_1', air(seq([(0, c([(0, 600), (1, 720)], 0.2), 0.7), (0.28, c([(0, 700), (0.4, 830), (1, 780)], 0.24), 0.8), (0.6, c([(0, 860), (0.2, 1020), (0.7, 860), (1, 430)], 1.25), 1)]), 0.6, 1.6))
+    # beasts of field and farm, crows, sparrows, a kite, wolves, monkeys, a camel
+    save('sheep', air(seq([(a, rough(tone([(0, f * 0.9), (0.2, f), (1, f * 0.88)], d, (1, 0.9, 0.8, 0.6, 0.5, 0.3), 0.04, 0.12, (13, 0.55)), 400, 2600, 0.3), g) for a, f, d, g in ((0, 330, 0.8, 1), (1.4, 420, 0.6, 0.6), (2.5, 300, 0.9, 0.8))]), 0.4, 1.2))
+    save('goat', air(seq([(a, rough(tone([(0, f), (0.2, f * 1.1), (1, f * 0.95)], d, (1, 0.8, 0.8, 0.6, 0.5, 0.4), 0.02, 0.1, (21, 0.7)), 600, 3200, 0.3), g) for a, f, d, g in ((0, 470, 0.55, 1), (0.8, 500, 0.7, 0.9))]), 0.4, 1.2))
+    save('donkey', air(seq([(k * 0.95, rough(tone([(0, 560), (1, 640)], 0.36, (1, 0.8, 0.7, 0.6, 0.4), 0.03, 0.05, (52, 0.3)), 500, 3000, 0.6), 0.75) for k in range(4)] + [(k * 0.95 + 0.42, rough(tone([(0, 260), (1, 200)], 0.42, (1, 0.9, 0.9, 0.8, 0.6, 0.4), 0.03, 0.1, (44, 0.4)), 300, 2200, 0.6), 1 - 0.12 * k) for k in range(4)]), 0.5, 1.6))
+    save('camel', air(rough(tone([(0, 120), (0.3, 190), (0.6, 150), (1, 110)], 2.2, (1, 0.9, 0.9, 0.8, 0.6, 0.5, 0.4), 0.2, 0.5, (17, 0.6)), 200, 1400, 0.6), 0.3, 1.0))
+    caw = lambda f: rough(tone([(0, f), (0.3, f * 1.12), (1, f * 0.86)], 0.32, (1, 0.9, 0.9, 0.7, 0.6, 0.4, 0.3), 0.02, 0.08, (58, 0.7)), 900, 3800, 0.6)
+    save('crow_0', air(seq([(k * 0.55, caw(560), 1 - 0.1 * k) for k in range(3)]), 0.45, 1.4)); save('crow_1', air(seq([(0, caw(500), 0.8), (1.3, caw(620), 1), (1.75, caw(600), 0.8)]), 0.5, 1.6))
+    save('sparrows', air(seq([(R.uniform(0, 3.0), tone([(0, R.uniform(3600, 4600)), (0.4, R.uniform(4300, 5600)), (1, R.uniform(3300, 4300))], R.uniform(0.04, 0.09), (1, 0.2)), R.uniform(0.2, 1)) for _ in range(38)]), 0.2, 0.6, 6000))
+    save('kite', air(tone([(0, 2300), (0.12, 3000), (0.25, 2500), (0.4, 2900), (0.55, 2450), (0.7, 2800), (1, 2100)], 1.7, (1, 0.18), 0.05, 0.4), 0.5, 1.6))
+    for i in range(2): save('songbird_%d' % i, air(seq([(k * R.uniform(1.0, 1.5), songbird((2, 0, 1)[(k + i) % 3]), R.uniform(0.6, 1)) for k in range(3)]), 0.3, 1.0, 6000))
+    save('wolf', air(seq([(0, tone([(0, 300), (0.2, 480), (0.7, 500), (1, 380)], 3.0, (1, 0.35, 0.12), 0.3, 0.8), 0.9), (2.0, tone([(0, 360), (0.25, 600), (0.7, 580), (1, 420)], 2.6, (1, 0.3, 0.1), 0.3, 0.8), 0.6)]), 1.0, 3.0, 1600))
+    save('monkey', air(seq([(k * R.uniform(0.1, 0.17), tone([(0, 900), (0.5, 1500 + 60 * k), (1, 1000)], 0.08, (1, 0.6, 0.3), 0.01, 0.03), 0.4 + 0.05 * k) for k in range(12)]), 0.5, 1.4))
+    save('cicada', air(band(int(4.2 * SR), 3800, 6400) * np.clip(np.interp(np.arange(int(4.2 * SR)) / SR, [0, 0.8, 3.2, 4.2], [0, 1, 1, 0]), 0, 1) * (0.55 + 0.45 * np.sign(np.sin(PI2 * 46 * np.arange(int(4.2 * SR)) / SR))), 0.1, 0.4, 7000))
+    for i in range(2): save('frogs_%d' % i, air(seq([(R.uniform(0, 2.6), frog(R.uniform(500, 1500 - 500 * i)), R.uniform(0.3, 1)) for _ in range(7)]), 0.4, 1.0))
+    # a working town: an adze, a hammer, a cart, a porter's shout
+    save('hammer', air(seq([(k * 0.52 + R.normal(0, 0.02), knock(R.uniform(520, 640), 0.03), R.uniform(0.7, 1)) for k in range(7)]), 0.5, 1.2)); save('adze', air(seq([(k * 0.8 + R.normal(0, 0.04), knock(R.uniform(260, 330), 0.05), R.uniform(0.6, 1)) for k in range(5)]), 0.5, 1.2))
+    n = int(5 * SR); t = np.arange(n) / SR
+    save('cart', air((band(n, 60, 700, -0.5) * (0.6 + 0.4 * np.abs(np.sin(PI2 * 1.3 * t))) + 0.5 * seq([(k * 0.38, knock(R.uniform(150, 260), 0.03), R.uniform(0.3, 1)) for k in range(12)] + [(0, np.zeros(n), 0)])[:n] + 0.25 * creak(5, 60)) * np.sin(np.pi * t / 5) ** 0.7, 0.2, 0.6))
+    for i in range(2): save('hawker_%d' % i, air(seq([(0, phrase(150 + 60 * i, 1.0 + 0.12 * i, 3, '!'), 1), (1.3, phrase(160 + 60 * i, 1.0 + 0.12 * i, 5 - i, '?'), 0.9)]), 0.6, 1.5, 3000))
+    # the ship: her timbers, her canvas, water along the side, a block, a rope taking the strain; a fish leaping, dolphins
+    for i in range(4): save('ship_creak_%d' % i, air(seq([(0, creak(R.uniform(0.7, 1.7), R.uniform(45, 95)), 1)] + ([(R.uniform(1.6, 2.2), creak(R.uniform(0.5, 0.9), R.uniform(60, 120)), 0.6)] if i % 2 else [])), 0.12, 0.4))
+    for i in range(3):
+        n = int(1.5 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+        for k in range(3 + 2 * i): a = R.uniform(0, 1.0); x += band(n, 90, 1100, -0.3) * np.clip((t - a) / 0.012, 0, 1) * np.exp(-np.clip(t - a, 0, None) / R.uniform(0.04, 0.1)) * R.uniform(0.4, 1)
+        save('sail_flap_%d' % i, air(x, 0.1, 0.3))
+    for i in range(3):
+        n = int(2.4 * SR); t = np.arange(n) / SR; b = np.zeros(n)
+        for _ in range(26): k = R.integers(0, n - 2000); m = R.integers(300, 1500); b[k:k + m] += np.sin(PI2 * np.cumsum(R.uniform(350, 1100) * np.linspace(1, 1.5, m)) / SR) * np.exp(-np.linspace(0, 5, m)) * R.uniform(0.1, 0.5)
+        save('hull_lap_%d' % i, (band(n, 200, 2400, -0.3) * 0.35 * np.sin(np.pi * t / 2.4) ** 2 * (0.6 + 0.4 * np.sin(PI2 * (1.2 + i * 0.4) * t)) + b * np.sin(np.pi * t / 2.4)))
+    for i in range(2): save('block_%d' % i, air(seq([(a, knock(R.uniform(380, 700), 0.02), g) for a, g in ((0, 1), (0.13 + 0.05 * i, 0.6), (0.31, 0.35))] + [(0.4, creak(0.6, 130), 0.35)]), 0.15, 0.4))
+    for i in range(4):          # (single waves, beside the five of build_sea_sounds.py)
+        d = 3.6 + 0.8 * i; n = int(d * SR); t = np.arange(n) / SR; c = 1.0 + 0.35 * i
+        up = np.where(t < c, (t / c) ** 2, np.exp(-(t - c) * (0.9 - 0.1 * i)))
+        save('swell_%d' % i, (band(n, 60, 500, -0.4) * up + 0.55 * band(n, 500, 5500, -0.35) * np.clip((t - c * 0.75) / 0.4, 0, 1) * np.exp(-np.clip(t - c, 0, None) * 1.3)) * np.minimum(1, t / 0.1) * np.minimum(1, (d - t) / 0.5))
+    n = int(1.0 * SR); t = np.arange(n) / SR
+    save('fish_leap', air(seq([(0, band(n, 500, 6000, -0.2) * np.exp(-t / 0.05) * np.minimum(1, t / 0.004), 0.5), (0.55, band(n, 300, 5000, -0.3) * np.exp(-t / 0.13) * np.minimum(1, t / 0.006), 1)]), 0.1, 0.3))
+    save('dolphins', air(seq([(k * 0.7 + R.uniform(0, 0.2), band(int(0.5 * SR), 500, 4500, -0.3) * np.exp(-np.arange(int(0.5 * SR)) / SR / 0.09), R.uniform(0.5, 1)) for k in range(4)] + [(0.3 + k * 0.9, tone([(0, 5200), (0.5, 8200), (1, 6000)], 0.5, (1,), 0.05, 0.1), 0.18) for k in range(3)]), 0.1, 0.4, 6000))
+    save('petrel', air(seq([(k * 0.33, tone([(0, 1500), (0.5, 1900), (1, 1300)], 0.2, (1, 0.5, 0.3), am=(45, 0.6)), 0.5 + 0.08 * k) for k in range(6)]), 0.3, 1.0))
+    # her crew: men calling along the deck, a laugh, a pull on a rope, somebody whistling
+    for i in range(6): save('crew_talk_%d' % i, air(seq([(0, phrase(R.uniform(98, 140), 1.0, int(R.integers(4, 9)), '.?!.!?'[i]), 1), (R.uniform(1.6, 2.4), phrase(R.uniform(98, 145), 1.0, int(R.integers(2, 6)), '.!.?!.'[i]), 0.8)]), 0.12, 0.4, 4200), -19, 0.7)
+    for i in range(2): save('crew_call_%d' % i, air(seq([(0, phrase((165, 150)[i], 1.0, 2, '!'), 1), (0.9, phrase((175, 140)[i], 1.0, 3 - i, '!'), 0.9)]), 0.35, 1.0, 3800), -18, 0.75)
+    for i in range(2):
+        f = (185, 150)[i]; save('crew_laugh_%d' % i, air(seq([(k * R.uniform(0.16, 0.19), phrase(f * (1.18 - 0.05 * k), 1.0, 1, '.'), 1 - 0.09 * k) for k in range(6 + i)] + [(0.35, phrase(f * 0.8, 1.0, 1, '.'), 0.4), (0.55, phrase(f * 0.78, 1.0, 1, '.'), 0.4)]), 0.15, 0.5, 4200), -19, 0.7)
+    save('crew_haul', air(seq([(k * 1.35, seq([(0, phrase(150, 1.0, 1, '?'), 0.7), (0.42, phrase(118, 1.0, 1, '.'), 1), (0.47, phrase(104, 1.0, 1, '.'), 0.7), (0.5, phrase(131, 1.0, 1, '.'), 0.6)]), 1) for k in range(4)]), 0.2, 0.6, 3800), -19, 0.7)
+    for i, notes in enumerate((((67, 1), (69, .5), (71, .5), (74, 1.5), (71, .5), (69, 1), (67, 2)), ((62, .5), (65, .5), (69, 1), (67, .5), (65, .5), (64, 1), (62, 1.5)))):
+        p = []; a = 0
+        for m, d in notes: f = 440 * 2 ** ((m + 12 - 69) / 12); p.append((a, tone([(0, f * 0.97), (0.2, f), (1, f * 1.003)], d * 0.42, (1, 0.04), 0.03, 0.05, (5.5, 0.12)) + band(int(d * 0.42 * SR), f * 0.8, f * 1.3) * 0.02, 0.8)); a += d * 0.45
+        save('crew_whistle_%d' % i, air(seq(p), 0.2, 0.6), -22, 0.5)
+
+
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['beds', 'calls', 'shore', 'voices']
+    todo = sys.argv[1:] or ['beds', 'calls', 'shore', 'voices', 'more']
     sys.argv = sys.argv[:1]
-    for k in todo: {'beds': beds, 'calls': calls, 'shore': shore, 'voices': voices}[k]()
+    for k in todo: {'beds': beds, 'calls': calls, 'shore': shore, 'voices': voices, 'more': more}[k]()

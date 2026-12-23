@@ -24,7 +24,7 @@ const VIEW := {
 }
 
 var data := {
-	"master": 0.8, "music": 0.7, "sfx": 0.8, "ambience": 0.8,
+	"master": 0.4, "music": 0.4, "sfx": 0.4, "ambience": 0.4,          # (Stage 1.90; were 0.8, 0.7, 0.8, 0.8)
 	"window": "windowed", "vsync": true, "fps_cap": 0,
 	"preset": "high", "render_scale": 1.0, "msaa": 2, "shadows": "high", "ssao": true, "glow": true,
 	"view": "normal", "vegetation": 1.0, "weather_particles": 1.0,
@@ -51,14 +51,19 @@ func load_settings() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(PATH) != OK:
 		return
+	var fresh := data.duplicate()
 	for k in data.keys():
 		data[k] = cf.get_value("settings", k, data[k])
+	if not cf.has_section_key("settings", "volumes"):          # (a file from before 1.90 has the old volumes in it, chosen or not: once more from the start)
+		for k in ["master", "music", "sfx", "ambience"]: data[k] = fresh[k]
+		save_settings()
 
 
 func save_settings() -> void:
 	var cf := ConfigFile.new()
 	for k in data:
 		cf.set_value("settings", k, data[k])
+	cf.set_value("settings", "volumes", 2)
 	cf.save(PATH)
 
 

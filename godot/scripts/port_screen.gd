@@ -42,6 +42,7 @@ var _yard_head: Label
 var _ship_info: Label
 var _quests: QuestView
 var _quest_note: Label
+var _yard: VBoxContainer
 var _errand: Label               # Stage 1.87: what the story asks of him now, under the tabs
 
 
@@ -97,6 +98,9 @@ func _ready() -> void:
 	_ashore.add_theme_font_size_override("font_size", 19)
 	_ashore.pressed.connect(func(): close(); go_ashore.emit())
 	h.add_child(_ashore)
+	_yard = VBoxContainer.new()                       # Stage 1.90: the shipwright
+	_yard.add_theme_constant_override("separation", 4)
+	h.add_child(_yard)
 	_fleet_btn = Button.new()
 	_fleet_btn.custom_minimum_size = Vector2(0, 40)
 	_fleet_btn.add_theme_font_size_override("font_size", 17)
@@ -297,8 +301,9 @@ func _refresh() -> void:
 	_show_errand()
 	var cap := Economy.hold_capacity()
 	_purse.text = "%s ducats\nHold %d / %d   ·   wages %d a day%s" % [_thousands(Game.gold), int(ceil(Economy.hold_used() - 0.001)), cap,
-		Economy.daily_wages(ship.crew_mix) + Fleet.daily_wages(), ("\n%d owed!" % int(Game.arrears)) if Game.arrears > 0.0 else ""]
+		Economy.daily_wages(ship.crew_mix) + Fleet.daily_wages(), ("\n%s %d" % ["wages overdue:" if Game.unpaid > 0.0 else "wages due when you next dock:", int(ceil(Game.arrears))]) if Game.arrears > 0.0 else ""]
 	match _tabs.current_tab:
+		0: _refresh_yard()
 		1: _refresh_market()
 		2: _refresh_provisions()
 		3: _refresh_crew()
@@ -316,6 +321,49 @@ static func _thousands(n: int) -> String:
 		out = "," + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
+
+
+# ------------------------------------------------------------------ the shipwright (Stage 1.90)
+## What it would cost to mend her, all of it or as far as the purse goes; and the other ships of the fleet.
+func _refresh_yard() -> void:
+	for c in _yard.get_children():
+		_yard.remove_child(c)
+		c.queue_free()
+	var gone: float = ship.max_hp - ship.hp
+	if gone < 0.5:
+		_label(_yard, 14, GREEN).text = "Your %s is sound: hull %d of %d." % [String(ship.stats.name).to_lower(), roundi(ship.hp), int(ship.max_hp)]
+	else:
+		_label(_yard, 15, RED if ship.hp < ship.max_hp * 0.4 else INK).text = "The shipwright has looked your %s over: hull %d of %d." % [String(ship.stats.name).to_lower(), int(ship.hp), int(ship.max_hp)]
+		var cost := Economy.repair_cost(ship.type_id, gone)
+		_big(_yard, "Mend her  —  %s ducats" % _thousands(cost), func(): _mend(cost), Game.gold < cost)
+		if Game.gold < cost and Game.gold > 0:
+			_big(_yard, "Mend what %s ducats will buy  —  to %d of %d" % [_thousands(Game.gold), int(ship.hp + Economy.repair_worth(ship.type_id, Game.gold, gone)), int(ship.max_hp)], func(): _mend(Game.gold), false)
+	var hurt: Array = Fleet.ships.filter(func(s: Dictionary) -> bool: return s.state != "sinking" and float(s.hp) < float(s.max_hp) - 0.5)
+	if not hurt.is_empty():
+		var sum := 0
+		for s: Dictionary in hurt: sum += Economy.repair_cost(s.type, float(s.max_hp) - float(s.hp))
+		_big(_yard, "Mend the rest of the fleet  (%d ship%s)  —  %s ducats" % [hurt.size(), "" if hurt.size() == 1 else "s", _thousands(sum)], func():
+			Game.gold -= sum
+			for s: Dictionary in hurt: s.hp = s.max_hp
+			Economy.player_money_changed.emit(), Game.gold < sum)
+
+
+func _big(parent: Node, text: String, cb: Callable, off: bool) -> void:
+	var b := Button.new()
+	b.text = text
+	b.disabled = off
+	b.custom_minimum_size = Vector2(0, 38)
+	b.add_theme_font_size_override("font_size", 16)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+
+
+func _mend(ducats: int) -> void:
+	if Game.gold < ducats: return
+	var points := Economy.repair_worth(ship.type_id, ducats, ship.max_hp - ship.hp)
+	Game.gold -= ducats
+	ship.mend(points)
+	Economy.player_money_changed.emit()
 
 
 # ------------------------------------------------------------------ market
@@ -462,6 +510,14 @@ func _refresh_crew() -> void:
 	var eff := _label(_crew_box, 13, INK)
 	eff.text = "Speed %+.1f%%   Reload %+.0f%%   Sail handling %+.0f%%   Turning %+.0f%%   ·   At sea a day: %.2f food, %.2f water" % [
 		(float(e.speed) - 1.0) * 100.0, (float(e.reload) - 1.0) * 100.0, (float(e.sail) - 1.0) * 100.0, (float(e.turn) - 1.0) * 100.0, float(e.food) / Economy.RATIONS, float(e.water) / Economy.RATIONS]
+	if Game.arrears > 0.0:
+		var due := int(ceil(Game.arrears))
+		var pr := HBoxContainer.new()
+		_crew_box.add_child(pr)
+		_label(pr, 14, RED if Game.unpaid > 0.0 else INK).text = "%s  %d ducats   " % ["Overdue to the crew:" if Game.unpaid > 0.0 else "Earned since the last payday:", due]
+		_button(pr, "Pay them now", func():
+			Economy.pay_wages()
+			_refresh(), Game.gold <= 0)
 	if not e.can_sail:
 		eff.text = "Too few hands to sail!   " + eff.text
 	for t in CrewTypes.order():
