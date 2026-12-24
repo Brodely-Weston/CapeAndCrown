@@ -88,6 +88,153 @@ HD = {
         barrels=[(-2.72, -.35), (-2.72, -1.02), (-2.70, -1.68), (-1.72, 7.35), (-1.60, 8.05)], hearth=(1.70, 7.45), sacks=(2.55, -.75), coils=[(.75, 10.3), (-1.9, -6.8), (.55, 6.0)], binnacle=(-.60, -8.75), ladder=1.95, belay={},
         crew=[('haul', .45, -1.28, 0), ('haul', .45, 6.15, 0), ('lookout', 0.0, 10.55, 0), ('carry', .35, -5.3, None, .35, -1.95), ('coil', -1.25, -7.1, 180), ('repair', 2.30, -1.45, -90)], fenders=(-7.05, 7.9), cat=(.945, .895), hawse=.965, bitts=9.15,
         wounds=[(1, 1, 4, 6, -3.6, -2.6), (1, -1, 1, 4, 1.2, 2.3), (1, -1, 10, 11, -2.6, -1.95), (2, 1, 1, 4, 2.4, 3.6), (2, -1, 4, 6, 3.4, 4.4), (2, 1, 10, 11, .75, 1.42), (2, -1, 10, 11, 1.95, 2.60), (2, 1, 15, 16, -11.3, -10.5)], deckwounds=[(2, -.1, 4.6, .32, .55)]),
+
+    # ---- Stage 1.98: the great carrack of the India run
+    'nau': dict(  # a poop over the quarterdeck, a forecastle that leans out past her stem, tops and topsails, a spritsail; two guns a side fire through lidded ports under the quarterdeck
+        spec=dict(FB=2.6, bulwark=1.02, aft=[(.30, 2.2), (.14, 2.0)], fore=[(.83, 2.4)], over=2.0, tiller=2.5,
+                  masts=[dict(name='SqFore', kind='square', t=.885, h=12.4, r0=.29, rake=.06, course=10.0, drop=7.6, top=True, topmast=6.5, topsail=6.2, sh=3, gap=.45),
+                         dict(name='SqMain', kind='square', t=.51, h=19.0, r0=.42, rake=.03, course=14.5, drop=11.5, top=True, topmast=8.5, topsail=8.8, sh=4, gap=.50),
+                         dict(name='Mizzen', kind='lateen', t=.235, h=11.0, r0=.22, rake=.08, yard=13.5, sh=3, gap=.50)]),
+        bowsprit=dict(len=10.5, ang=.45, sprit=7.0), whip=-8.55, pavis=True, lantern=True, capstan=(0, -1.95), open=3,
+        palette=dict(paint=(.44, .10, .075), paint2=(.80, .765, .67), oak=(.55, .385, .23), tar=(.22, .165, .125)), port=.35,
+        mounts=[(1, -3.05), (-1, -3.05), (1, 2.20), (-1, 2.20), (1, 5.05), (-1, 5.05), (1, -6.72, 'lid'), (-1, -6.72, 'lid'), (1, -9.52, 'lid'), (-1, -9.52, 'lid')],
+        strakes='tttWpoWoooo', upper='ooooWqppq', poop='oooWqppq', fore='oooooWqppq', hatch=(3.62, 1.7, 1.3), barrels=[(-3.35, 3.40), (-3.35, 4.02), (3.30, .62), (3.30, 1.24), (-1.15, 7.55), (-1.05, 8.25)], hearth=(-2.55, 7.05), sacks=(3.2, 3.85),
+        coils=[(1.9, -8.9), (-1.6, 11.3), (1.05, 6.6), (-1.9, -11.6)], binnacle=(.95, -7.9), ladder=2.35, ladders=(1.80, 1.95), belay=dict(SqFore=(3.30, 6.45, 3.85), SqMain=(-6.45, -1.95, -6.00)),
+        crew=[('haul', .62, -.62, 0), ('haul', .55, 5.6, 0), ('lookout', 0.0, 13.3, 0), ('swab', -2.0, -6.4, None, -2.0, -8.9), ('carry', 1.5, -4.0, None, 1.35, 6.2), ('repair', 2.85, -1.2, -90), ('coil', -1.2, -12.0, 180), ('idle', 1.5, -11.2, 90), ('idle', 1.35, 11.6, 90), ('idle', -2.9, -.4, 90)],
+        fenders=(-10.6, -4.6, -1.9, .95, 3.62, 6.6), cat=(.925, .893), anchor=2.0, hawse=.965, bitts=11.75,
+        wounds=[(1, 1, 3, 5, -2.6, -1.4), (1, -1, 1, 4, 2.6, 3.9), (1, -1, 9, 10, 3.05, 4.15), (2, 1, 1, 4, 4.3, 5.8), (2, -1, 3, 5, -5.2, -4.0), (2, 1, 9, 10, 3.05, 4.25), (2, -1, 9, 10, -.9, .3), (2, 1, 15, 17, -7.0, -6.05)], deckwounds=[(2, -1.9, .6, .42, .70)]),
+
+    # ---- Stage 1.99: the other round ships
+    'bark': dict(  # the English bark: a handy three-master in the Tudors' green and white, a small forecastle leaning out over her bow, a spritsail
+        spec=dict(aft=[(.26, 1.5)], fore=[(.86, 1.7)], over=1.1, tiller=2.3,
+                  masts=[dict(name='SqFore', kind='square', t=.80, h=12.0, r0=.22, rake=.05, course=8.2, drop=7.0, sh=2),
+                         dict(name='SqMain', kind='square', t=.52, h=16.0, r0=.30, rake=.03, course=11.0, drop=9.0, top=True, topmast=5.5, topsail=6.4),
+                         dict(name='Mizzen', kind='lateen', t=.17, h=9.5, r0=.17, rake=.08, yard=11.0)]),
+        bowsprit=dict(len=7.6, ang=.45, sprit=5.0), palette=dict(paint=(.12, .30, .17), paint2=(.80, .765, .67), oak=(.60, .43, .26)), port=.37,
+        mounts=[(1, -3.30), (-1, -4.18), (1, -1.32), (-1, -2.25), (1, 2.35), (-1, 1.40), (1, 4.42), (-1, 3.42)], strakes='tttWppWoo', upper='ooWqpq', fore='ooooWqp', hatch=(5.42, .9, .66), barrels=[(-2.62, 4.75), (-2.45, 5.42), (2.72, .72)], hearth=(-1.35, 6.95), sacks=(2.62, 1.45),
+        coils=[(.75, 9.4), (-1.6, -7.9), (-1.1, .25)], binnacle=(-.75, -8.35), ladder=1.85, ladders=(0, 1.55), belay=dict(SqFore=(2.90, 5.45), SqMain=(-5.95, -.45, -6.45)),
+        crew=[('haul', .55, -.72, 0), ('haul', .95, 5.72, 0), ('lookout', 0.0, 10.2, 0), ('swab', -1.35, -6.4, None, -1.35, -9.3), ('carry', .55, -4.0, None, 1.25, 5.6), ('repair', 2.45, -.35, -90), ('coil', -.9, -9.9, 180), ('idle', -2.3, .45, 90)],
+        fenders=(-6.4, .9, 5.9), cat=(.945, .905), anchor=1.45, hawse=.965, bitts=9.15,
+        wounds=[(1, 1, 3, 5, -2.7, -1.7), (1, -1, 1, 3, 1.9, 2.9), (1, -1, 7, 8, -3.42, -3.0), (2, 1, 1, 3, 3.2, 4.4), (2, -1, 3, 5, -4.4, -3.4), (2, 1, 7, 8, 3.1, 3.65), (2, -1, 7, 8, 2.1, 2.7), (2, 1, 12, 13, -8.6, -7.8)], deckwounds=[(2, .35, 2.1, .34, .58)]),
+    'nef': dict(  # the old French nef: round at both ends, battlemented castles built out over bow and stern, one great sail and a small mizzen; blue and gold
+        spec=dict(aft=[(.25, 1.6)], fore=[(.86, 1.7)], over=1.2, stern_w=.40, aft_w=.74, tiller=2.3,
+                  masts=[dict(name='SqMain', kind='square', t=.55, h=14.0, r0=.30, rake=.04, course=11.0, drop=9.0, top=True, topmast=3.8, topsail=4.4), dict(name='Mizzen', kind='lateen', t=.155, h=8.0, r0=.15, rake=.08, yard=9.0)]),
+        palette=dict(paint=(.09, .16, .40), paint2=(.72, .52, .17), oak=(.58, .42, .26)), port=.37, crenel=True, mounts=[(1, -2.95), (-1, -2.95), (1, 3.45), (-1, 3.45)], strakes='tttWppWoo', upper='oooWqpq', fore='ooooWpq', hatch=(2.25, 1.5, .90),
+        barrels=[(-2.95, 1.75), (-2.98, 1.08), (2.98, 1.55), (-1.35, 5.95), (-1.25, 6.60)], sacks=(2.95, -1.05), hearth=(-2.55, 4.85), coils=[(.7, 8.6), (-1.6, -6.0)], ladder=1.95, ladders=(0, 1.70), belay=dict(SqMain=(-5.70, -1.05, -5.35)),
+        crew=[('haul', .55, -.25, 0), ('lookout', 0.0, 9.3, 0), ('carry', .7, -3.4, None, 1.30, 4.6), ('coil', -.95, -7.6, 180), ('repair', 2.6, .55, -90)], fenders=(-3.9, -1.7, 1.7, 5.3), cat=(.945, .905), anchor=1.45, hawse=.965, bitts=8.35, windlass=5.70,
+        wounds=[(1, 1, 3, 5, -2.1, -1.1), (1, -1, 1, 3, 2.2, 3.3), (1, -1, 7, 8, -2.2, -1.5), (2, 1, 1, 3, 3.6, 4.7), (2, -1, 3, 5, -3.6, -2.6), (2, 1, 7, 8, 2.0, 2.7), (2, -1, 7, 8, 4.2, 4.8), (2, 1, 9, 11, -6.9, -6.1)], deckwounds=[(2, .1, -1.9, .36, .58)]),
+    'hulk': dict(  # the hulk of the Hanse: deep and round, her planks sweeping up like a banana's skin, overlapping; two masts; plain oak and ochre
+        spec=dict(aft=[(.26, 1.8)], fore=[(.86, 1.7)], over=1.3, bow_rise=1.05, stern_rise=1.0, stern_w=.34, aft_w=.66, tiller=2.7,
+                  masts=[dict(name='SqMain', kind='square', t=.55, h=17.0, r0=.36, rake=.03, course=13.0, drop=11.0, top=True, topmast=5.0, topsail=5.8, sh=4, gap=.5), dict(name='Mizzen', kind='lateen', t=.18, h=10.0, r0=.20, rake=.08, yard=11.5)]),
+        palette=dict(paint=(.55, .38, .12), oak=(.50, .345, .20), tar=(.20, .15, .115)), port=.37, lap=.030, open=3, mounts=[(1, -4.05), (-1, -4.05), (1, -1.72), (-1, -1.72), (1, 3.20), (-1, 3.20), (1, 5.60), (-1, 5.60)],
+        strakes='ttttWpoWooo', upper='oooWoppo', fore='oooWopo', hatch=(4.40, 1.7, 1.15), barrels=[(-3.45, 4.12), (-3.42, 4.75), (3.42, 4.12), (3.40, 4.75), (3.52, 1.65), (3.52, 2.30), (-1.6, 7.85)], sacks=(-3.40, 1.95), hearth=(-2.65, 7.05), coils=[(.75, 11.1), (-1.7, -8.0)],
+        ladder=2.25, ladders=(0, 1.95), belay=dict(SqMain=(-7.15, -2.65, -6.80)), windlass=7.75,
+        crew=[('haul', .62, .35, 0), ('lookout', 0.0, 12.0, 0), ('carry', 1.25, -4.9, None, 1.45, 6.7), ('repair', 2.75, .55, -90), ('coil', -1.15, -10.0, 180), ('idle', -2.8, .35, 90)], fenders=(-5.3, -2.9, 1.9, 4.4, 6.9), cat=(.945, .905), anchor=1.5, hawse=.965, bitts=10.85,
+        wounds=[(1, 1, 3, 6, -3.4, -2.3), (1, -1, 1, 4, 3.9, 5.1), (1, -1, 9, 10, 1.75, 2.55), (2, 1, 1, 4, 5.2, 6.6), (2, -1, 3, 6, -3.6, -2.5), (2, 1, 9, 10, -3.3, -2.6), (2, -1, 9, 10, 4.1, 4.75), (2, 1, 11, 13, -8.6, -7.7)], deckwounds=[(2, -.2, 2.5, .40, .65)]),
+    'cog': dict(  # the cog: a straight stem and sternpost, a flat floor, overlapping planks, the ends of her beams showing through them, battlemented castles, one striped sail
+        spec=dict(aft=[(.22, 1.6)], fore=[(.88, 1.7)], over=.6, straight=(.50, .42), bow_p=2.5, bow_rise=.80, stern_rise=.70, stern_w=.10, aft_w=.74, tiller=2.6, masts=[dict(name='SqMain', kind='square', t=.55, h=15.0, r0=.32, rake=.02, course=11.5, drop=10.0, sh=4, gap=.5)]),
+        palette=dict(paint=(.46, .10, .075), paint2=(.80, .765, .67), oak=(.60, .43, .27), tar=(.25, .185, .135)), port=.37, lap=.036, open=3, crenel=True, beams=(-5.0, -2.45, 2.15, 4.75, 7.1), mounts=[(1, -3.55), (-1, -3.55), (1, -1.32), (-1, -1.32), (1, 3.40), (-1, 3.40)],
+        strakes='tttoooWooo', upper='ooWqpqo', fore='ooWqpqo', hatch=(2.25, 1.5, .95), barrels=[(-3.05, 2.20), (-3.08, 1.55), (3.08, 1.55), (3.05, 2.20), (-2.45, 5.15), (-2.35, 5.80)], sacks=(2.75, 5.05), hearth=(-1.15, 5.95), coils=[(.65, 9.3), (-1.2, -6.4)],
+        ladder=2.05, ladders=(0, 1.55), belay=dict(SqMain=(-5.9, -2.30)), windlass=6.85, crew=[('haul', .60, .15, 0), ('lookout', 0.0, 9.75, 0), ('carry', .95, -3.9, None, 1.20, 5.6), ('coil', -.95, -8.2, 180)], fenders=(), cat=(.950, .920), anchor=1.35, hawse=.962, bitts=9.35,
+        wounds=[(1, 1, 3, 5, -3.0, -2.0), (1, -1, 1, 3, 2.5, 3.6), (1, -1, 8, 9, 1.85, 2.65), (2, 1, 1, 3, 3.4, 4.6), (2, -1, 3, 5, -2.4, -1.4), (2, 1, 8, 9, 4.15, 4.9), (2, -1, 8, 9, -2.8, -2.3), (2, 1, 10, 12, -7.6, -6.9)], deckwounds=[(2, .1, 4.4, .36, .60)]),
+    'marciliana': dict(  # the Adriatic marciliana: broad and flat-floored, a high stern and hardly any forecastle, three masts; Venetian red and gold
+        spec=dict(tiller=2.5, masts=[dict(name='SqFore', kind='square', t=.80, h=10.0, r0=.22, rake=.06, course=7.0, drop=6.0, sh=2), dict(name='SqMain', kind='square', t=.52, h=15.0, r0=.33, rake=.03, course=11.5, drop=9.5, top=True, topmast=4.2, topsail=4.8), dict(name='Mizzen', kind='lateen', t=.16, h=8.0, r0=.15, rake=.08, yard=9.0)]),
+        palette=dict(paint=(.47, .095, .065), paint2=(.70, .50, .17), oak=(.61, .45, .28)), port=.37, mounts=[(1, -3.25), (-1, -3.25), (1, 2.30), (-1, 2.30), (1, 4.55), (-1, 4.55)], strakes='ttWppWoo', upper='ooooWpq', fore='op', hatch=(3.42, 1.9, 1.15),
+        barrels=[(-3.28, 3.12), (-3.25, 3.75), (3.28, .95), (3.28, .30), (-1.85, 7.35), (-1.70, 7.98)], sacks=(-3.10, .75), hearth=(1.95, 7.25), baskets=[(3.15, 3.42), (2.55, 6.35)], coils=[(.75, 9.35), (-1.7, -7.4)], ladder=2.15, belay=dict(SqFore=(3.33, 5.18), SqMain=(-6.05, -1.55, -6.50)),
+        crew=[('haul', .58, -.80, 0), ('lookout', 0.0, 9.9, 0), ('carry', .85, -4.0, None, 1.25, 5.9), ('coil', -1.0, -9.0, 180), ('repair', 2.75, -.75, -90)], fenders=(-6.4, -1.9, 1.3, 6.1), cat=(.945, .895), hawse=.965, bitts=8.45,
+        wounds=[(1, 1, 2, 4, -2.6, -1.6), (1, -1, 1, 3, 2.9, 4.0), (1, -1, 6, 7, 3.05, 3.8), (2, 1, 1, 3, 3.4, 4.6), (2, -1, 2, 4, -4.4, -3.4), (2, 1, 6, 7, 3.1, 3.75), (2, -1, 6, 7, -2.5, -1.85), (2, 1, 12, 13, -8.5, -7.7)], deckwounds=[(2, -.1, 1.55, .38, .60)]),
+    'caramoussal': dict(  # the Ottoman caramoussal: a towering poop, a low open bow, a tall main topsail; green and red
+        spec=dict(aft=[(.30, 1.5), (.14, 1.3)], fore=[], tiller=2.2, masts=[dict(name='SqFore', kind='square', t=.86, h=8.5, r0=.18, rake=.10, course=5.6, drop=4.8, sh=2, gap=.5), dict(name='SqMain', kind='square', t=.53, h=13.5, r0=.29, rake=.03, course=9.4, drop=7.6, top=True, topmast=6.0, topsail=6.4, gap=.45),
+                  dict(name='Mizzen', kind='lateen', t=.215, h=7.6, r0=.14, rake=.08, yard=8.0, sh=2)]),
+        palette=dict(paint=(.09, .28, .20), paint2=(.50, .12, .085), oak=(.63, .47, .29)), port=.37, lantern=True, mounts=[(1, -2.04), (-1, -2.965), (1, 1.64), (-1, -1.11), (1, 3.66), (-1, 2.65), (1, 5.69), (-1, 4.675)], strakes='ttWppWoo', upper='ooWpqp', poop='ooWpq',
+        barrels=[(-2.62, .95), (-2.62, .30), (-1.65, 6.65)], sacks=(-2.0, 6.02), coils=[(.55, 8.05), (-1.6, -5.0)], ladder=1.72, ladders=(1.30, 0), belay=dict(SqFore=(.75, 6.42), SqMain=(-4.45, -.36, -4.85)),
+        crew=[('haul', .52, -.60, 0), ('lookout', 0.0, 8.05, 0), ('carry', .15, -3.0, None, .55, 5.4), ('coil', -.85, -8.6, 180)], fenders=(-5.0, -3.4, .8, 5.6), bitts=8.55,
+        wounds=[(1, 1, 2, 4, -1.5, -.5), (1, -1, 1, 3, 2.4, 3.4), (1, -1, 6, 7, 3.45, 3.90), (2, 1, 1, 3, 2.9, 4.0), (2, -1, 2, 4, -3.6, -2.7), (2, 1, 6, 7, 2.42, 2.92), (2, -1, 6, 7, 5.42, 5.95), (2, 1, 11, 12, -6.3, -5.6)], deckwounds=[(2, .05, 4.1, .30, .52)]),
+
+    # ---- Stage 2.00 (6.1): the galleon
+    'galleon': dict(  # The new man-of-war: longer and lower than the carrack, two decks of guns behind lidded ports, the forecastle low and set back from the prow with a beakhead before it, a square
+        # tuck stern with an open gallery round it, four masts (square on the two foremost, lateen on the two aftermost), the mainmast about as long as the keel. After the galleons in Joao de Castro's
+        # Roteiro do Mar Roxo (1541), Baker's drawings (c. 1580) and the usual proportions. Blue and white, the colours of the arms of Portugal; King Manuel's armillary sphere on her stern
+        spec=dict(L=32.0, B=9.0, D=3.2, FB=3.55, bulwark=1.02, bow_rise=.62, stern_rise=.78, stern_w=.80, tmax=.42, follow=True, tum=.115, aft=[(.34, 2.1), (.17, 2.0)], fore=[(.73, 1.9)], tf=.925, tiller=2.6,
+                  masts=[dict(name='SqFore', kind='square', t=.80, h=14.2, r0=.31, rake=.03, course=10.5, drop=8.6, top=True, topmast=7.0, topsail=6.8, ys=(9.15, 8.65, 8.15), chain=(106, 101)),
+                         dict(name='SqMain', kind='square', t=.505, h=20.5, r0=.45, rake=.02, course=15.0, drop=12.0, top=True, topmast=9.0, topsail=9.2, ys=(-.40, -.90, -1.92, -2.42, -2.92), chain=(12, 9)),
+                         dict(name='Mizzen', kind='lateen', t=.275, h=12.0, r0=.24, rake=.05, yard=14.0, sh=3, gap=.55, chain=(19, 16)),
+                         dict(name='Bonaventure', kind='lateen', t=.065, h=8.6, r0=.17, rake=.06, yard=9.0, sh=2, gap=.50, chain=(205, 201))]),
+        bowsprit=dict(len=11.5, ang=.42, sprit=7.0, heel=.16), beak=4.5, gallery=dict(fwd=3.4, out=.80), whip=-9.05, lantern=3, sphere=True, zig={'upper': 6, 'fore': 5, 'poop': 5}, capstan=(0, -2.45), open=3, low=(4, .30),
+        palette=dict(red=(.44, .10, .075), paint=(.055, .135, .29), paint2=(.80, .765, .67), oak=(.50, .34, .195), tar=(.17, .125, .095)), port=.355,
+        mounts=[(1, -.20, 'low'), (-1, -.20, 'low'), (1, -2.60, 'low'), (-1, -2.60, 'low'), (1, 2.20, 'low'), (-1, 2.20, 'low'), (1, -5.00, 'low'), (-1, -5.00, 'low'), (1, 4.60, 'low'), (-1, 4.60, 'low'), (1, -7.40, 'low'), (-1, -7.40, 'low'),
+                (1, 7.00, 'low'), (-1, 7.00, 'low'), (1, -9.80, 'low'), (-1, -9.80, 'low'), (1, 9.30, 'low'), (-1, 9.30, 'low'), (1, -12.20, 'low'), (-1, -12.20, 'low'),
+                (1, -1.40, 'deck'), (-1, -1.40, 'deck'), (1, 1.00, 'deck'), (-1, 1.00, 'deck'), (1, -3.80, 'deck'), (-1, -3.80, 'deck'), (1, 3.40, 'deck'), (-1, 3.40, 'deck'), (1, 5.80, 'deck'), (-1, 5.80, 'deck'),
+                (1, -6.20, 'lid'), (-1, -6.20, 'lid'), (1, -8.60, 'lid'), (-1, -8.60, 'lid'), (1, 8.20, 'lid'), (-1, 8.20, 'lid'), (1, -11.00, 'lid'), (-1, -11.00, 'lid'), (1, -13.40, 'lid'), (-1, -13.40, 'lid')],
+        strakes='tttWoooWpqpWooo', upper='ooooWqpqo', poop='oooWqpqo', fore='oooWqpqo', hatch=(2.75, 1.9, 1.5), hatch2=(5.05, 1.2, .9), barrels=[(4.0, 2.05), (-4.0, 2.05), (-4.0, 4.45), (4.0, 4.45), (4.0, -.25), (-1.9, 6.75), (-2.5, 6.80)],
+        shot=[(4.0, -.62), (-4.0, -.42), (3.9, 2.55), (-3.9, 2.55), (3.9, 4.95), (-3.9, 4.95), (-4.0, -2.60)], coils=[(1.9, -9.6), (-1.6, 11.7), (-2.1, -13.9), (1.7, 7.0)], binnacle=(1.0, -8.35), ladder=.98, ladders=(1.55, .74),
+        belay=dict(SqFore=(2.20, 7.02, 4.60), SqMain=(-7.55, -2.62, -6.95)),
+        crew=[('haul', .66, -.72, 0), ('haul', -.5, 7.05, 0), ('lookout', 0.0, 12.7, 0), ('swab', -2.2, -6.4, None, -2.2, -9.7), ('carry', 1.15, -3.2, None, 1.10, 4.3), ('repair', 3.0, -.25, -90), ('coil', -1.4, -12.6, 180), ('idle', 1.5, -11.6, 90), ('idle', 1.45, 11.2, 90), ('idle', -3.0, 2.2, 90),
+              ('carry', -1.15, 5.2, None, -1.2, -2.9), ('idle', -1.6, 9.0, -90)],
+        fenders=(-11.0, -8.6, -6.2, -3.8, 1.0, 3.4, 5.8, 8.2), cat=(.905, .862), anchor=2.3, hawse=.955, bitts=11.35,
+        wounds=[(1, 1, 8, 10, -1.95, -.85), (1, -1, 1, 2, 2.9, 4.2), (1, -1, 13, 14, 1.85, 2.55), (1, 1, 8, 10, 6.2, 7.3), (2, 1, 1, 2, 5.2, 6.6), (2, -1, 8, 10, -4.5, -3.2), (2, 1, 13, 14, 4.25, 4.95), (2, -1, 13, 14, -.55, .15), (2, 1, 19, 21, -9.7, -8.7), (2, -1, 8, 10, 5.0, 6.1)], deckwounds=[(2, -2.2, .35, .42, .70)]),
+
+    # ---- Stage 2.01 (6.2): the two great carracks of war
+    'greatShip': dict(  # the King's great ship, the Regent and the Sovereign: a four-masted carrack with mighty castles and a low waist, three tiers of guns, in the Tudors' green and white, St George's shields along her castles, a rose on her stern
+        spec=dict(L=36.0, B=10.5, D=3.4, FB=3.6, bulwark=1.02, bow_rise=.62, stern_rise=.70, stern_w=.66, follow=True, tum=.085, aft=[(.34, 2.4), (.17, 2.16)], fore=[(.80, 2.64)], over=2.4, tiller=2.6,
+                  masts=[dict(name='SqFore', kind='square', t=.880, h=15.2, r0=.34, rake=.05, course=12.0, drop=9.2, top=True, topmast=7.5, topsail=7.4, ys=(13.75, 13.25, 12.75), chain=(107, 101)),
+                         dict(name='SqMain', kind='square', t=.502, h=23.0, r0=.50, rake=.02, course=17.0, drop=13.5, top=True, topmast=10.0, topsail=10.5, ys=(-.35, -.85, -2.35, -2.85, -3.30), chain=(12, 9)),
+                         dict(name='Mizzen', kind='lateen', t=.289, h=14.0, r0=.26, rake=.04, yard=16.0, ys=(-7.35, -7.80, -9.40), chain=(17, 15)),
+                         dict(name='Bonaventure', kind='lateen', t=.085, h=9.6, r0=.19, rake=.06, yard=10.5, sh=2, gap=.50, chain=(206, 202))]),
+        bowsprit=dict(len=12.0, ang=.48, sprit=8.0), whip=-9.25, lantern=3, pavis=True, badge='rose', capstan=(0, -2.70), open=3, low=(4, .30),
+        palette=dict(red=(.44, .10, .075), paint=(.10, .30, .16), paint2=(.80, .765, .67), oak=(.51, .355, .21), tar=(.19, .14, .105)), port=.355,
+        mounts=[(1, -0.50, 'low'), (-1, -0.50, 'low'), (1, -2.80, 'low'), (-1, -2.80, 'low'), (1, 1.80, 'low'), (-1, 1.80, 'low'), (1, -5.10, 'low'), (-1, -5.10, 'low'), (1, 4.10, 'low'), (-1, 4.10, 'low'), (1, -7.40, 'low'), (-1, -7.40, 'low'), (1, 6.40, 'low'), (-1, 6.40, 'low'), (1, -9.70, 'low'), (-1, -9.70, 'low'), (1, 8.70, 'low'), (-1, 8.70, 'low'), (1, -12.00, 'low'), (-1, -12.00, 'low'), (1, 11.00, 'low'), (-1, 11.00, 'low'), (1, -14.30, 'low'), (-1, -14.30, 'low'), (1, -1.65, 'deck'), (-1, -1.65, 'deck'), (1, 0.65, 'deck'), (-1, 0.65, 'deck'), (1, -3.95, 'deck'), (-1, -3.95, 'deck'), (1, 2.95, 'deck'), (-1, 2.95, 'deck'), (1, -6.25, 'lid'), (-1, -6.25, 'lid'), (1, 5.25, 'deck'), (-1, 5.25, 'deck'), (1, -8.55, 'lid'), (-1, -8.55, 'lid'), (1, 7.55, 'deck'), (-1, 7.55, 'deck'), (1, -10.85, 'lid'), (-1, -10.85, 'lid'), (1, 9.85, 'deck'), (-1, 9.85, 'deck'), (1, -13.15, 'lid'), (-1, -13.15, 'lid'), (1, -15.45, 'lid'), (-1, -15.45, 'lid'), (1, -6.60, 'qdeck'), (-1, -6.60, 'qdeck'), (1, -8.55, 'qdeck'), (-1, -8.55, 'qdeck'), (1, -10.50, 'qdeck'), (-1, -10.50, 'qdeck'), (1, -12.70, 'qlid'), (-1, -12.70, 'qlid'), (1, -14.90, 'qlid'), (-1, -14.90, 'qlid')],
+        strakes='tttWoooWpqpWooo', upper='ooooWqpqpq', poop='oooWqpqpq', fore='ooooooWqpqp', hatch=(3.55, 2.1, 1.6), hatch2=(6.45, 1.3, .95), barrels=[(4.6, 1.55), (4.6, 2.1), (-4.6, 1.8), (-4.6, 4.1), (4.6, 6.2), (4.6, 6.75), (-2.4, 9.75), (-3.0, 9.6)],
+        shot=[(4.6, -.5), (-4.6, -.5), (4.6, 4.1), (-4.6, 6.4), (4.6, 8.7), (-4.6, 8.6), (-4.6, -2.8)], coils=[(1.9, -7.6), (-1.7, 15.2), (-2.1, -16.3), (1.7, 8.7)], binnacle=(1.05, -8.35), ladder=1.0, ladders=(.76, .95),
+        belay=dict(SqFore=(4.10, 8.72, 6.40), SqMain=(-9.52, -2.80, -7.58)),
+        crew=[('haul', .7, -1.05, 0), ('haul', -.6, 8.6, 0), ('lookout', 0.0, 16.2, 0), ('swab', -1.0, -7.0, None, -1.0, -10.6), ('carry', 1.25, -3.6, None, 1.35, 5.6), ('repair', 3.2, -.5, -90), ('coil', -1.6, -14.2, 180), ('idle', 1.6, -13.4, 90), ('idle', 1.7, 14.6, 90), ('idle', -3.1, 1.8, 90),
+              ('carry', -1.25, 7.0, None, -1.3, -3.2), ('idle', -2.0, 12.4, -90), ('swab', 1.9, -15.0, None, 1.9, -12.8), ('idle', 3.1, 4.1, -90)],
+        fenders=(-13.15, -10.85, -8.55, -6.25, -3.95, .65, 2.95, 5.25, 7.55), cat=(.930, .895), anchor=2.5, hawse=.965, bitts=15.35,
+        wounds=[(1, 1, 8, 10, -1.55, -.35), (1, -1, 1, 2, 2.4, 3.9), (1, -1, 13, 14, 1.45, 2.15), (1, 1, 8, 10, 7.0, 8.2), (2, 1, 1, 2, 4.7, 6.3), (2, -1, 8, 10, -5.0, -3.6), (2, 1, 13, 14, 3.75, 4.45), (2, -1, 13, 14, -.85, -.15), (2, 1, 19, 21, -9.9, -9.0), (2, -1, 8, 10, 4.6, 5.8)], deckwounds=[(2, -2.6, .7, .44, .72)]),
+    'carraque': dict(  # the French grande nef, the Cordeliere of Anne of Brittany and her sisters: as tall, a little shorter; royal blue sown with golden lilies, the Franciscan cord with its knots carved round her castles
+        spec=dict(L=34.0, B=10.0, D=3.3, FB=3.6, bulwark=1.02, bow_rise=.80, stern_rise=.90, stern_w=.60, follow=True, tum=.095, aft=[(.315, 2.4), (.16, 2.16)], fore=[(.79, 2.4)], over=2.9, tiller=2.6,
+                  masts=[dict(name='SqFore', kind='square', t=.875, h=14.6, r0=.33, rake=.05, course=11.5, drop=8.8, top=True, topmast=7.0, topsail=7.0, ys=(12.75, 12.25, 11.75), chain=(106, 101)),
+                         dict(name='SqMain', kind='square', t=.505, h=22.0, r0=.48, rake=.02, course=16.0, drop=13.0, top=True, topmast=9.5, topsail=10.0, ys=(-.95, -1.45, -1.95, -3.30, -3.80), chain=(12, 9)),
+                         dict(name='Mizzen', kind='lateen', t=.263, h=13.5, r0=.25, rake=.04, yard=15.0, ys=(-7.72, -8.16, -8.60), chain=(17, 15)),
+                         dict(name='Bonaventure', kind='lateen', t=.085, h=9.2, r0=.18, rake=.06, yard=10.0, sh=2, gap=.50, chain=(206, 202))]),
+        bowsprit=dict(len=11.5, ang=.50, sprit=7.6), whip=-9.40, lantern=True, lys={'upper': 6, 'poop': 5, 'fore': 7}, cord=True, badge='lys', capstan=(0, -3.35), open=3, low=(4, .30),
+        palette=dict(red=(.44, .10, .075), paint=(.075, .125, .36), paint2=(.66, .47, .15), oak=(.57, .40, .24), tar=(.20, .15, .11)), port=.355,
+        mounts=[(1, -1.50, 'low'), (-1, -1.50, 'low'), (1, 0.80, 'low'), (-1, 0.80, 'low'), (1, -3.80, 'low'), (-1, -3.80, 'low'), (1, 3.10, 'low'), (-1, 3.10, 'low'), (1, -6.10, 'low'), (-1, -6.10, 'low'), (1, 5.40, 'low'), (-1, 5.40, 'low'), (1, -8.40, 'low'), (-1, -8.40, 'low'), (1, 7.70, 'low'), (-1, 7.70, 'low'), (1, -10.70, 'low'), (-1, -10.70, 'low'), (1, 10.00, 'low'), (-1, 10.00, 'low'), (1, -13.00, 'low'), (-1, -13.00, 'low'), (1, -0.35, 'deck'), (-1, -0.35, 'deck'), (1, -2.65, 'deck'), (-1, -2.65, 'deck'), (1, 1.95, 'deck'), (-1, 1.95, 'deck'), (1, -4.95, 'deck'), (-1, -4.95, 'deck'), (1, 4.25, 'deck'), (-1, 4.25, 'deck'), (1, -7.25, 'lid'), (-1, -7.25, 'lid'), (1, 6.55, 'deck'), (-1, 6.55, 'deck'), (1, -9.55, 'lid'), (-1, -9.55, 'lid'), (1, 8.85, 'deck'), (-1, 8.85, 'deck'), (1, -11.85, 'lid'), (-1, -11.85, 'lid'), (1, -14.15, 'lid'), (-1, -14.15, 'lid'), (1, -7.10, 'qdeck'), (-1, -7.10, 'qdeck'), (1, -9.20, 'qdeck'), (-1, -9.20, 'qdeck'), (1, -12.90, 'qlid'), (-1, -12.90, 'qlid')],
+        strakes='tttWoooWqpqWooo', upper='ooooWqpppq', poop='oooWqpppq', fore='oooooWqppq', hatch=(3.15, 2.0, 1.5), hatch2=(5.45, 1.3, .9), barrels=[(4.4, .8), (-4.4, .8), (-4.4, 3.1), (4.4, 5.15), (4.4, 5.7), (-2.3, 8.85), (-2.9, 8.7)],
+        shot=[(4.4, 3.1), (-4.4, 5.4), (4.4, -1.5), (-4.4, -1.5), (4.4, 7.7), (-4.4, 7.7)], coils=[(1.9, -8.2), (-1.6, 14.3), (-2.0, -15.2), (1.7, 7.7)], binnacle=(1.05, -7.55), ladder=1.0, ladders=(1.2, .95),
+        belay=dict(SqFore=(3.10, 7.70, 5.40), SqMain=(-10.45, -3.80, -8.16)),
+        crew=[('haul', .7, -1.05, 0), ('haul', -.6, 7.5, 0), ('lookout', -.7, 13.9, 0), ('swab', -1.6, -7.2, None, -1.6, -10.6), ('carry', 1.25, -4.2, None, 1.35, 4.8), ('repair', 3.0, .8, -90), ('coil', -1.5, -13.2, 180), ('idle', 1.6, -12.6, 90), ('idle', 1.7, 13.6, 90), ('idle', -3.0, 3.1, 90),
+              ('carry', -1.25, 6.0, None, -1.3, -4.0), ('idle', -1.9, 11.4, -90)],
+        fenders=(-11.85, -9.55, -7.25, -4.95, -.35, 1.95, 4.25, 6.55), cat=(.930, .895), anchor=2.4, hawse=.965, bitts=14.5,
+        wounds=[(1, 1, 8, 10, .1, 1.3), (1, -1, 1, 2, 3.0, 4.4), (1, -1, 13, 14, 2.75, 3.45), (1, 1, 8, 10, 6.0, 7.2), (2, 1, 1, 2, 5.2, 6.7), (2, -1, 8, 10, -4.6, -3.95), (2, 1, 13, 14, 5.05, 5.75), (2, -1, 13, 14, .45, 1.15), (2, 1, 19, 21, -10.9, -10.0), (2, -1, 8, 10, 4.6, 5.8)], deckwounds=[(2, -2.5, 1.0, .42, .70)]),
+
+    # ---- Stage 2.02 (7): the small galleys. bow: the platform their guns stand on: y of its front edge, how long, half how wide, how many guns on it (and on the arrumbada over them), how far apart
+    'bergantim': dict(  # the brigantine: a small quick galley, six oars a side on an outrigger, one lateen, two guns over her spur
+        spec=dict(aft=[(.14, .40)], fore=[], tiller=1.55, masts=[dict(name='Main', kind='lateen', t=.605, h=8.2, r0=.13, rake=.10, yard=10.5, sh=2, sheet=-4.6)]),
+        palette=dict(paint=(.46, .10, .075), paint2=(.80, .765, .67), oak=(.62, .45, .28), tar=(.23, .17, .125)), mounts=[], port=.33, strakes='tWpWo', upper='pq', corsia=(.42, .22), apostis=.56, spur=1.7, bow=dict(y=6.95, len=2.95, w=1.18, n=(2,), gap=1.02),
+        oars={q: [round(-4.35 + 1.28 * k, 2) for k in range(6)] for q in (1, -1)}, awning=('CanvasRed', 1.24), helm=.27, barrels=[], coils=[(.42, -5.75)], belay={}, crew=[('lookout', .0, 4.15, 0), ('haul', .02, .55, 0), ('idle', -.35, -6.2, 180)], fenders=(), nocat=True, bitts=None, nolights=True, hawse=.95,
+        wounds=[(1, 1, 1, 2, -1.2, -.4), (1, -1, 1, 2, 1.4, 2.2), (2, 1, 1, 2, 2.3, 3.1), (2, -1, 1, 2, -3.0, -2.2), (2, 1, 3, 4, -.55, .15), (2, -1, 3, 4, .75, 1.4)], deckwounds=[]),
+    'fusta': dict(  # the fusta: long and lean, ten oars a side, a spur, and the arrumbada, the fighting platform over her guns
+        spec=dict(aft=[(.13, .45)], fore=[], tiller=1.9, masts=[dict(name='Main', kind='lateen', t=.60, h=11.8, r0=.17, rake=.06, yard=15.0, sh=3, sheet=-7.0)]),
+        palette=dict(paint=(.08, .18, .38), paint2=(.80, .765, .67), oak=(.60, .43, .27), tar=(.21, .155, .115)), mounts=[], port=.33, strakes='tWpWo', upper='pq', corsia=(.45, .24), apostis=.58, spur=2.8, wings=True, lantern=True,
+        bow=dict(y=11.05, len=3.0, w=2.62, n=(5, 3), gap=1.0, up=1.24), oars={q: [round(-7.35 + 1.46 * k, 2) for k in range(10)] for q in (1, -1)}, awning=('CanvasBlue', 1.2), barrels=[], coils=[(.65, -9.3)], belay={},
+        crew=[('lookout', .35, 8.75, 0), ('haul', .02, 1.35, 0), ('idle', -.40, -10.0, 180), ('carry', .0, -7.4, None, .0, .8)], fenders=(), nocat=True, bitts=None, hawse=.95, nolights=True,
+        wounds=[(1, 1, 1, 2, -2.4, -1.4), (1, -1, 1, 2, 2.6, 3.6), (2, 1, 1, 2, 4.2, 5.2), (2, -1, 1, 2, -5.4, -4.4), (2, 1, 3, 4, -.9, -.1), (2, -1, 3, 4, 1.5, 2.3)], deckwounds=[]),
+    'fragata': dict(  # the fragata: an open dispatch boat, six oars a side pulled over the gunwale, one lateen; the red and gold of Aragon
+        spec=dict(aft=[(.13, .30)], fore=[], tiller=1.35, masts=[dict(name='Main', kind='lateen', t=.60, h=7.9, r0=.12, rake=.10, yard=9.0, sh=2, gap=.5, sheet=-3.7)]),
+        palette=dict(paint=(.47, .10, .07), paint2=(.74, .53, .16), oak=(.63, .46, .29)), mounts=[], port=.33, strakes='tWqpo', upper='q', bow=dict(y=5.65, len=2.95, w=1.14, n=(2,), gap=1.02), oars={q: [round(-3.75 + .93 * k, 2) for k in range(6)] for q in (1, -1)}, thwarts=True,
+        barrels=[], coils=[(.38, -4.75)], belay={}, crew=[('lookout', .0, 2.92, 0), ('haul', .0, .2, 0)], fenders=(), nocat=True, bitts=None, nolights=True, hawse=.95,
+        wounds=[(1, 1, 1, 3, -1.0, -.3), (1, -1, 1, 3, .8, 1.5), (2, 1, 1, 3, 1.6, 2.3), (2, -1, 1, 3, -2.5, -1.8)], deckwounds=[]),
+    'feluca': dict(  # the felucca: a light decked coaster of Genoa, two lateens, seven oars a side over the gunwale, a little tilt over her stern
+        spec=dict(aft=[(.13, .32)], fore=[], tiller=1.55, masts=[dict(name='Main', kind='lateen', t=.565, h=8.4, r0=.13, rake=.12, yard=10.0, sh=2, gap=.5, sheet=-4.7), dict(name='Fore', kind='lateen', t=.868, h=6.2, r0=.10, rake=.16, yard=6.4, sh=2, ys=[4.22, 3.88])]),
+        palette=dict(paint=(.10, .25, .40), paint2=(.80, .765, .67), oak=(.61, .45, .28)), mounts=[], port=.33, strakes='tWpqo', upper='p', bow=dict(y=6.95, len=2.95, w=1.36, n=(2,), gap=1.44), oars={q: [round(-4.65 + 1.0 * k, 2) for k in range(7)] for q in (1, -1)}, thwarts=True, awning=('Canvas', 1.18),
+        barrels=[], coils=[(.42, -5.9)], belay={}, crew=[('lookout', .0, 4.15, 0), ('haul', .0, .2, 0), ('idle', -.4, -6.3, 180)], fenders=(), nocat=True, bitts=None, nolights=True, hawse=.95,
+        wounds=[(1, 1, 1, 3, -1.4, -.6), (1, -1, 1, 3, 1.0, 1.8), (2, 1, 1, 3, 2.2, 3.0), (2, -1, 1, 3, -3.3, -2.5)], deckwounds=[]),
+    'caique': dict(  # the kayik of Constantinople: a sharp, light boat, five oars a side, one small lateen; no guns
+        spec=dict(aft=[(.17, .20)], fore=[], tiller=1.15, bow_rise=.55, stern_rise=.45, masts=[dict(name='Main', kind='lateen', t=.665, h=5.6, r0=.09, rake=.12, yard=6.6, sh=2, gap=.42, sheet=-2.9)]),
+        palette=dict(paint=(.09, .30, .27), paint2=(.52, .13, .08), oak=(.66, .49, .31)), mounts=[], port=.33, strakes='tWqpo', upper='q', oars={q: [round(-2.75 + .92 * k, 2) for k in range(5)] for q in (1, -1)}, thwarts=True, barrels=[(.0, 3.05)], coils=[(.32, -3.75)], baskets=[(.0, 2.35)], belay={},
+        crew=[('lookout', .0, 3.65, 0), ('haul', .0, .95, 0)], fenders=(), nocat=True, bitts=None, nolights=True, hawse=.95,
+        wounds=[(1, 1, 1, 3, -.9, -.25), (1, -1, 1, 3, .4, 1.05), (2, 1, 1, 3, 1.3, 1.95), (2, -1, 1, 3, -2.2, -1.55)], deckwounds=[]),
 }
 KIND = dict(t='tar', o='oak', p='paint', q='paint2', W='wale', b='bottom')
 TH = .10                       # her side is this thick
@@ -97,15 +244,30 @@ class Lines(BS.Hull):
     """Her lines without the castles: the planking runs in one sweep from end to end, and the quarterdeck's sides stand on top of it."""
     def __init__(s, sp):
         super().__init__(dict(sp, aft=[], fore=[])); s.te, s.rise = sp['aft'][0]; s.yb = s.y(s.te); s.HANCE = .62
-        s.ts, s.frise = sp['fore'][0] if sp.get('fore') else (2.0, 0.0); s.HF = .50; s.yf = s.raw(s.ts, s.main_deck(s.ts) + s.frise).y if s.frise else 99.0      # (yf: where the step up to the forecastle deck really is: her bow rakes)
+        s.ts, s.frise = sp['fore'][0] if sp.get('fore') else (2.0, 0.0); s.HF = .50; s.te2, s.rise2 = sp['aft'][1] if len(sp['aft']) > 1 else (-1.0, 0.0); s.yp = s.y(s.te2); s.bul = sp['bulwark']; s.aftw = sp.get('aft_w', 0.0); s.tum = sp.get('tum', .06); s.tf = sp.get('tf', 9.0); s.over = sp.get('over', 0.0); s.plat = None; s.cor = 0.0; s.yf = s.raw(s.ts, s.main_deck(s.ts) + s.frise).y if s.frise else 99.0; s.yw = s.raw(s.tf, s.main_deck(s.tf)).y if s.tf < 1 else 999.0      # (yw: the wall before the forecastle; yf: where the step up to the forecastle deck really is: her bow rakes)
+    def main_deck(s, t): return s.sheer(min(1, max(0, t))) - s.sp['bulwark'] if s.sp.get('follow') else super().main_deck(t)          # (follow: her decks run with her sheer, and every port sits alike)
+    def head(s, t): return s.main_deck(t) + .30                                    # (the top of her side before the forecastle, where the beakhead springs)
+    def keel_z(s, t):
+        if s.sp.get('straight'): return -s.sp['D']
+        return super().keel_z(t)
     def S(s, t): return s.sheer(min(1, max(0, t)))
     def W(s, t): return -.05 + .22 * max(0, (t - .72) / .28) ** 2
     def raw(s, t, z):
         t = min(1.0, max(0.0, t)); hb, zs, zk = s.half_beam(t), s.S(t), s.keel_z(t); v = (z - zk) / max(.01, zs - zk); vv = min(1.0, max(0.0, v)); a = math.acos(1 - vv); p = .62 + .9 * abs(t - .45)
-        x = hb * max(0.0, math.sin(a)) ** p * (1 - .05 * max(0.0, (a / (math.pi / 2) - .78) / .22) ** 2) - max(0.0, z - zs) * .06 * min(1, hb)
+        x = hb * max(0.0, math.sin(a)) ** p * (1 - .05 * max(0.0, (a / (math.pi / 2) - .78) / .22) ** 2) - max(0.0, z - zs) * s.tum * min(1, hb)
         y = s.y(t)
-        if t > .8: y += (t - .8) / .2 * .05 * s.L * vv * v
+        st = s.sp.get('straight')                                                             # (a cog's stem and sternpost: straight, raking out from a flat keel)
+        if st: y += -(zs - z) * st[0] * max(0.0, (t - .68) / .32) ** 1.4 + (zs - z) * st[1] * max(0.0, (.30 - t) / .30) ** 1.4
+        elif t > .8 and s.tf < 1: y += (t - .8) / .2 * .05 * s.L * min(1.0, v) ** 2
+        elif t > .8: y += (t - .8) / .2 * .05 * s.L * vv * v
         if t < .04: y -= (1 - t / .04) * .022 * s.L * v
+        def out(rise):                                                                        # how far built out at this height: wholly at the castle's deck, even where her sheer sweeps up to it
+            if not s.aftw: return min(1.0, (z - zs) / max(.5, rise - s.bul)) ** .85
+            d = s.main_deck(t) + rise - .03; b = min(zs, d - .75); return min(1.0, max(0.0, (z - b) / (d - b))) ** .85
+        if s.over and t > s.ts and (z > zs or s.aftw):                                                  # a tall forecastle: it leans out over the bow to its deck, and stands upright from there
+            u = (t - s.ts) / (1 - s.ts); w = out(s.frise); x += (s.half_beam(s.ts) * max(0.0, 1 - u ** 2.5) ** .72 - max(0.0, z - zs) * .03 - x) * w; y += s.over * u * u * w
+        if s.aftw and t < s.te:                                                    # an aftercastle built out over a narrow stern
+            u = 1 - t / s.te; w = out(s.rise); x += (s.half_beam(s.te) * (1 - u ** 1.8) + s.aftw * s.B / 2 * u ** 1.8 - max(0.0, z - zs) * .03 - x) * w
         return V(max(0.0, x), y, z)
     def at(s, t, z, off=0.0, side=1):
         """A point on her side and the way it faces; off: this far out of the planking (inboard if negative)."""
@@ -116,9 +278,19 @@ class Lines(BS.Hull):
         return V(p.x * side, p.y, p.z), V(n.x * side, n.y, n.z)
     def edge(s, t, z, side=1): return s.raw(t, z).x * side                       # (the outside of the planking)
     def inner(s, t, z): return max(.02, s.raw(t, z).x - TH)
-    def deck(s, t): return s.main_deck(t) + (s.rise if t < s.te else 0.0) + (s.frise if t > s.ts else 0.0)
-    def deck_y(s, y): return s.main_deck(s.t_of(y)) + (s.rise if y < s.yb else 0.0) + (s.frise if y > s.yf else 0.0)
-    def top(s, t): return s.S(t) + (s.rise if t < s.te else 0.0) + (s.frise if t > s.ts else 0.0)
+    def t_at(s, y, z):
+        """The station whose side is at y at this height (the bow rakes)."""
+        a, b = 0.0, 1.0
+        for _ in range(24): m = (a + b) / 2; a, b = (m, b) if s.raw(m, z).y < y else (a, m)
+        return a
+    def deck(s, t): return s.main_deck(t) + (s.rise2 if t < s.te2 else 0.0) + (s.rise if t < s.te else 0.0) + (s.frise if s.ts < t < s.tf else 0.0)
+    def deck_y(s, y):
+        """The level people stand on: on a galley the gangway between the benches, and the platform in her bow."""
+        if s.plat and y > s.plat[0]: return s.plat[1]
+        return s.deck_y_(y) + (s.cor if s.cor and s.yb < y else 0.0)
+    def deck_y_(s, y): return s.main_deck(s.t_of(y)) + (s.rise2 if y < s.yp else 0.0) + (s.rise if y < s.yb else 0.0) + (s.frise if s.yf < y < s.yw else 0.0)
+    def pend(s, h): return s.t_of(s.yp + s.HANCE * (1 - min(1, max(0, h))) ** 2.4)      # (and the poop's)
+    def top(s, t): return s.head(t) if t > s.tf else s.S(t) + (s.rise2 if t < s.te2 else 0.0) + (s.rise if t < s.te else 0.0) + (s.frise if t > s.ts else 0.0)
     def bounds(s, t, n): return [s.W(t) + (s.S(t) - s.W(t)) * j / n for j in range(n + 1)]
     def fend(s, h): return s.t_of(s.y(s.ts) - s.HF * (1 - min(1, max(0, h))) ** 2.4)      # ... and where the forecastle's side begins
     def qend(s, h): return s.t_of(s.yb + s.HANCE * (1 - min(1, max(0, h))) ** 2.4)      # where the quarterdeck's side ends, h of the way up it
@@ -126,18 +298,20 @@ class Lines(BS.Hull):
 
 class Ship:
     def __init__(s, key):
-        s.key, s.hd = key, HD[key]; s.sp = dict(BS.SPECS.get(key, {}), **s.hd.get('spec', {})); s.H = Lines(s.sp); s.L, s.B = s.H.L, s.H.B; bpy.ops.wm.read_factory_settings(use_empty=True)
+        s.key, s.hd = key, dict(HD[key]); s.what = [m[2] if len(m) > 2 else '' for m in s.hd['mounts']]; s.lidded = [w != '' for w in s.what]; s.hd['mounts'] = [m[:2] for m in s.hd['mounts']]; s.sp = dict(BS.SPECS.get(key, {}), **s.hd.get('spec', {})); s.H = Lines(s.sp); s.L, s.B = s.H.L, s.H.B; s.bow_ = s.hd.get('bow'); s.H.cor = s.hd.get('corsia', (0, 0))[1]
+        if s.bow_: b = s.bow_; b['z'] = s.H.S(1) + .06; s.H.plat = (b['y'] - b['len'], b['z'] + b.get('up', 0.0))
+        bpy.ops.wm.read_factory_settings(use_empty=True)
         s.trim = Trim(s.hd.get('palette')); ti, tn = s.trim.paint(); sa, sn = spar_tex()
         s.M = [material('Hull', img=ti, normal=tn, normal_strength=.55), material('Rope', (.17, .115, .062), rough=1), material('Iron', (.040, .037, .035)), material('Spar', img=sa, normal=sn, normal_strength=.35), material('DarkWood', (.105, .055, .027)),
                material('Glass', (.10, .11, .10), emit=(.26, .15, .05)), material('Canvas', (.36, .28, .175), rough=1), material('Gold', (.72, .47, .12), rough=.4, metal=.8)]
-        s.ROPE, s.IRON, s.SPAR, s.DARK, s.GLASS, s.CANVAS, s.GOLD = range(1, 8); s.root = empty(key, (0, 0, 0)); s.hull, s.props = HB(s.trim), HB(s.trim); s.whole = {1: HB(s.trim), 2: HB(s.trim)}; s.broken = {1: HB(s.trim), 2: HB(s.trim)}; s.rng = random.Random(1502)
-        s.NS = len(s.hd['strakes']); s.sill = s.NS - 2; s.lids = [HB(s.trim) for _ in s.hd['mounts']]
+        s.ROPE, s.IRON, s.SPAR, s.DARK, s.GLASS, s.CANVAS, s.GOLD = range(1, 8); s.WHITE = 8; s.M += [material('ShieldWhite', (.80, .765, .67), rough=1)] if s.hd.get('pavis') else []; s.root = empty(key, (0, 0, 0)); s.hull, s.props = HB(s.trim), HB(s.trim); s.whole = {1: HB(s.trim), 2: HB(s.trim)}; s.broken = {1: HB(s.trim), 2: HB(s.trim)}; s.rng = random.Random(1502)
+        s.NS = len(s.hd['strakes']); s.sill = s.NS - s.hd.get('open', 2); s.lap = s.hd.get('lap', 0.0); s.lids = [HB(s.trim) for _ in s.hd['mounts']]
 
     # ------------------------------------------------------------------ her side
     def stations(s, a, b):
         """Where the planking is bent: every 28 cm, closer at the bow, and at the edges of every port and wound. The same for all of it, so no two planks part."""
         if not hasattr(s, 'T'):
-            H = s.H; cut = sorted({round(H.t_of(q), 6) for d, y in s.hd['mounts'] for q in (y - s.hd['port'], y + s.hd['port'])} | {round(H.t_of(w[k]), 6) for w in s.hd['wounds'] for k in (4, 5)} | {H.te - .012, H.te - .004} | ({H.ts + .008} if H.frise else set())); t = 0.0; T = list(cut)
+            H = s.H; cut = sorted({round(H.t_of(q), 6) for d, y in s.hd['mounts'] for q in (y - s.hd['port'], y + s.hd['port'])} | {round(H.t_of(w[k]), 6) for w in s.hd['wounds'] for k in (4, 5)} | {H.te - .012, H.te - .004} | ({H.ts + .008} if H.frise else set()) | ({H.te2 - .012, H.te2 - .004} if H.rise2 else set())); t = 0.0; T = list(cut)
             while t < 1.0:
                 if all(abs(t - c) > .005 for c in cut): T.append(t)
                 t += .0225 if t < .80 else (.0125 if t < .93 else .007)
@@ -158,29 +332,37 @@ class Ship:
                 if ends:
                     e_ = ends(max(0, min(1, (z - lo + ends.z0(t)) / ends.h))); tt = e_ + (b - e_) * f if ends.start else a + (e_ - a) * f; zz = z - H.S(t) + H.S(tt)
                 else: zz = z
+                if s.lap and not inside and not wale and kind != 'bottom': o += s.lap * (1 - q / (len(rows) - 1)) if q else -.01
                 p, n = H.at(tt, zz, base + (-o if inside else o) + tilt * f, side); up = V(0, 0, 1)
                 if inside: n = -n
                 A.append(p); B_.append((n + up * lean).normalized()); C.append(s.trim.uv('timber' if wale else kind, seed, (p.y + H.L / 2) / s.trim.U + seed * .173, .03 + .94 * min(1, max(0, (z - lo) / max(.01, hi - lo)))))
             P.append(A); N.append(B_); U.append(C)
         mb.grid(P, N, U)
         if wale:
-            for i in (0, -1): mb.face([P[i][q] for q in range(len(rows))], (0, -1 if i == 0 else 1, 0), [s.trim.uv('end', 0, .1 + q * .01, .5) for q in range(len(rows))])
+            for i in ((0, -1) if not ends else (0,) if ends.start else (-1,)): mb.face([P[i][q] for q in range(len(rows))], (0, -1 if i == 0 else 1, 0), [s.trim.uv('end', 0, .1 + q * .01, .5) for q in range(len(rows))])
 
     def cuts(s, side, j):
         """What is let into strake j on this side: [(t from, t to, 'port', k) or (.., 'wound', wound)]."""
         out = []; H = s.H
         if s.sill <= j < s.NS:
             for k, (sd, y) in enumerate(s.hd['mounts']):
-                if sd == side: out.append((round(H.t_of(y - s.hd['port']), 6), round(H.t_of(y + s.hd['port']), 6), 'port', k))
+                if sd == side and s.what[k] in ('', 'lid', 'deck'): out.append((round(H.t_of(y - s.hd['port']), 6), round(H.t_of(y + s.hd['port']), 6), 'port', k))
+        if s.hd.get('low') and s.hd['low'][0] <= j < s.hd['low'][0] + 3:
+            for k, (sd, y) in enumerate(s.hd['mounts']):
+                if sd == side and s.what[k] == 'low': out.append((round(H.t_of(y - s.hd['port']), 6), round(H.t_of(y + s.hd['port']), 6), 'port', k))
+        top = s.NS + len(s.hd['upper'])
+        if top - 3 <= j < top:
+            for k, (sd, y) in enumerate(s.hd['mounts']):
+                if sd == side and s.what[k][:1] == 'q': out.append((round(H.t_of(y - s.hd['port']), 6), round(H.t_of(y + s.hd['port']), 6), 'port', k))
         for w in s.hd['wounds']:
             if w[1] == side and w[2] <= j <= w[3]: out.append((round(H.t_of(w[4]), 6), round(H.t_of(w[5]), 6), 'wound', w))
         return sorted(out, key=lambda c: c[0])
 
-    def runs(s, side, j, a, b):
+    def runs(s, side, j, a, b, rail=False):
         """The strake from a to b in pieces: [(from, to, mesh builder)]."""
         out, t = [], a
         for (c, d, what, k) in s.cuts(side, j):
-            if d <= a or c >= b: continue
+            if d <= a or c >= b or (rail and what == 'port' and s.lidded[k]): continue          # (the rail runs on over a port with a lid)
             if c > t: out.append((t, c, s.hull))
             out.append((c, d, s.lids[k] if what == 'port' else s.whole[k[0]])); t = d
         return out + [(t, b, s.hull)]
@@ -189,6 +371,7 @@ class Ship:
         """The lower edge of strake j, as a function of t."""
         H, n = s.H, s.NS
         if j <= n: return lambda t: H.W(t) + (H.S(t) - H.W(t)) * j / n
+        if j >= 200: return lambda t: H.S(t) + H.rise + H.rise2 * (j - 200) / len(s.hd['poop'])          # (the poop's from 200)
         if j >= 100: return lambda t: H.S(t) + H.frise * (j - 100) / len(s.hd['fore'])          # (the forecastle's strakes are numbered from 100)
         m = len(s.hd['upper']); return lambda t: H.S(t) + H.rise * (j - n) / m
 
@@ -198,7 +381,7 @@ class Ship:
             zl = lambda t, k=k: H.keel_z(t) + (H.W(t) - H.keel_z(t)) * (k / 6) ** 1.25; zh = lambda t, k=k: H.keel_z(t) + (H.W(t) - H.keel_z(t)) * ((k + 1) / 6) ** 1.25
             s.strake(hb, sd, 40 + k, 0.0, 1.0, zl, zh, 'bottom')
         for j, c in enumerate(s.hd['strakes']):
-            for a, b, mb in s.runs(sd, j, 0.0, 1.0): s.strake(mb, sd, j, a, b, s.zline(j), s.zline(j + 1), KIND[c])
+            for a, b, mb in s.runs(sd, j, 0.0, 1.0 if j < s.sill or H.tf > 1 else H.tf): s.strake(mb, sd, j, a, b, s.zline(j), s.zline(j + 1), KIND[c])
         m = len(s.hd['upper'])
         class End:                                                                            # the quarterdeck's side, cut off forward in a hollow curve
             h = H.rise; start = False
@@ -209,37 +392,45 @@ class Ship:
             for a, b, mb in s.runs(sd, n + j, 0.0, H.te - .012): s.strake(mb, sd, n + j, a, b, s.zline(n + j), s.zline(n + j + 1), KIND[c])
             s.strake(hb, sd, n + j, H.te - .012, H.te + .03, s.zline(n + j), s.zline(n + j + 1), KIND[c], ends=End(j)); s.strake(hb, sd, n + j, H.te - .012, H.te + .03, s.zline(n + j), s.zline(n + j + 1), 'oak', inside=True, ends=End(j))
         # ---- inside: the bulwark's lining, the timbers' heads standing up it, and the waterway along the deck's edge
-        fw = min(.985, H.ts + .02)
+        fw = min(.985, H.t_at(H.yf + .15, H.main_deck(H.ts)) if s.sp.get('straight') else H.ts + .02)
         for j in range(s.sill - 1, n):
             zl = (lambda t: min(H.main_deck(t), H.S(t) - .1) - .02) if j == s.sill - 1 else s.zline(j)
             for a, b, mb in s.runs(sd, max(j, s.sill), H.te - .004, fw) if j >= s.sill else [(H.te - .004, fw, hb)]: s.strake(mb, sd, j, a, b, zl, s.zline(j + 1), 'oak', inside=True, seed=j * 7 + 11 + sd)
-        qa = H.te - .012
+        qa = H.te - .012; q0 = H.te2 - .004 if H.rise2 else .004
         for j in range(3):
-            f = lambda t, j=j: H.deck(min(t, H.te - .001)) - .02 + (H.S(t) + H.rise - H.deck(min(t, H.te - .001)) + .02) * j / 3
-            for a, b, mb in (s.runs(sd, n + m - 1, .004, qa) if j else [(.004, qa, hb)]): s.strake(mb, sd, j, a, b, f, (lambda t, j=j: H.deck(min(t, H.te - .001)) - .02 + (H.S(t) + H.rise - H.deck(min(t, H.te - .001)) + .02) * (j + 1) / 3), 'oak', inside=True, seed=j * 3 + 2 + sd)
-        for lo, hi in [(a, b) for a, b in ((.02, H.te - .015), (H.te + .012, min(.955, H.ts - .004)), (H.ts + .012, .965)) if a < b]:                                # waterways
+            cut = (0, .298, .65, 1) if any(w[:1] == 'q' for w in s.what) else (0, 1 / 3, 2 / 3, 1); f = lambda t, j=j: H.deck(min(t, H.te - .001)) - .02 + (H.S(t) + H.rise - H.deck(min(t, H.te - .001)) + .02) * cut[j]
+            for a, b, mb in (s.runs(sd, n + m - 1, q0, qa) if j else [(q0, qa, hb)]): s.strake(mb, sd, j, a, b, f, (lambda t, j=j: H.deck(min(t, H.te - .001)) - .02 + (H.S(t) + H.rise - H.deck(min(t, H.te - .001)) + .02) * cut[j + 1]), 'oak', inside=True, seed=j * 3 + 2 + sd)
+        for lo, hi in [(a, b) for a, b in ((.02, H.te2 - .015), (max(.02, H.te2 + .012), H.te - .015), (H.te + .012, min(.955, H.ts - .004)), (H.ts + .012, .965)) if a < b]:                                # waterways
             ts = s.stations(lo, hi); hb.sweep([V(H.inner(t, H.deck(t)) * sd, H.raw(t, H.deck(t)).y, H.deck(t)) for t in ts], [(.02, -.01), (-.11, -.01), (-.11, .022), (-.085, .035), (.02, .06)], 'timber', side=(sd, 0, 0), seed=2)
-        ports = [H.t_of(y + q * (s.hd['port'] + .05)) for (d, y) in s.hd['mounts'] if d == sd for q in (-1, 1)]; hurt = [w for w in s.hd['wounds'] if w[1] == sd and w[3] == n - 1]
-        heads = [t for t in [H.te + .025 + .606 / H.L * k for k in range(24) if H.te + .025 + .606 / H.L * k < min(.906, H.ts - .012)] if all(abs(H.y(t) - y) > s.hd['port'] + .17 for d, y in s.hd['mounts'] if d == sd) and not any(H.t_of(w[4]) - .012 < t < H.t_of(w[5]) + .012 for w in hurt)]
+        ports = [H.t_of(y + q * (s.hd['port'] + .05)) for (d, y), w in zip(s.hd['mounts'], s.what) if d == sd and w in ('', 'lid', 'deck') for q in (-1, 1)]; hurt = [w for w in s.hd['wounds'] if w[1] == sd and w[3] == n - 1]
+        heads = [t for t in [H.te + .025 + .606 / H.L * k for k in range(24) if H.te + .025 + .606 / H.L * k < min(.906, H.ts - .012)] if all(abs(H.y(t) - y) > s.hd['port'] + .17 for (d, y), w in zip(s.hd['mounts'], s.what) if d == sd and w in ('', 'lid', 'deck')) and not any(H.t_of(w[4]) - .012 < t < H.t_of(w[5]) + .012 for w in hurt)]
         for y, w in [(t, .085) for t in heads] + [(t, .10) for t in ports] + [(H.t_of(w[k]) + (.008 if k == 5 else -.008), .09) for w in hurt for k in (4, 5)]:
             z0, z1 = H.main_deck(y) - .02, H.S(y) - .02; a, na = H.at(y, z0, -TH - .035, sd); b, _ = H.at(y, z1, -TH - .035, sd); hb.beam(a, b, w, .085, 'timber', up=na, seed=int(y * 90))
-        for t in [.03 + .5625 / H.L * k for k in range(12) if .03 + .5625 / H.L * k < H.te - .03]: z0, z1 = H.deck(t) - .02, H.S(t) + H.rise - .02; a, na = H.at(t, z0, -TH - .03, sd); b, _ = H.at(t, z1, -TH - .03, sd); hb.beam(a, b, .08, .075, 'timber', up=na, seed=int(t * 90))
+        for t in [.03 + .5625 / H.L * k for k in range(24) if max(.02, H.te2 + .02) < .03 + .5625 / H.L * k < H.te - .03 and not any(d == sd and w[:1] == 'q' and abs(H.y(.03 + .5625 / H.L * k) - y) < s.hd['port'] + .12 for (d, y), w in zip(s.hd['mounts'], s.what))]: z0, z1 = H.deck(t) - .02, H.S(t) + H.rise - .02; a, na = H.at(t, z0, -TH - .03, sd); b, _ = H.at(t, z1, -TH - .03, sd); hb.beam(a, b, .08, .075, 'timber', up=na, seed=int(t * 90))
         # ---- the rails. The main rail runs from the foot of the quarterdeck to the stem, in pieces round the ports and the wounds
         RAIL = [(-TH - .075, -.012), (.045, -.012), (.062, .012), (.045, .055), (.02, .068), (-TH - .05, .068), (-TH - .075, .045)]
         def rail(mb, a, b): ts = s.stations(a, b); mb.sweep([V(*H.at(t, H.S(t), 0, sd)[0]) for t in ts], [(x * sd, y) for x, y in RAIL], 'timber', side=[V(H.at(t, H.S(t), 0, sd)[1].x, H.at(t, H.S(t), 0, sd)[1].y, 0) for t in ts], seed=1, u0=a * H.L / s.trim.U)
         s.rail = getattr(s, 'rail', {}); s.rail[sd] = rail
-        for a, b, mb in s.runs(sd, n - 1, H.t_of(H.yb + H.HANCE) - .004, H.fend(0) + .004 if H.frise else .996): rail(mb, a, b)
+        for a, b, mb in s.runs(sd, n - 1, H.t_of(H.yb + H.HANCE) - .004, H.fend(0) + .004 if H.frise else .996, True): rail(mb, a, b)
         top = lambda t: H.S(t) + H.rise
         def qrail(mb, a, b): ts = s.stations(a, b); mb.sweep([V(*H.at(t, top(t), 0, sd)[0]) for t in ts], [(x * sd, y) for x, y in RAIL], 'timber', side=[V(sd, 0, 0)] * len(ts), seed=2)
-        for a, b, mb in s.runs(sd, n + m - 1, -.002, H.te - .012): qrail(mb, a, b)
+        for a, b, mb in s.runs(sd, n + m - 1, H.t_of(H.yp + H.HANCE) - .004 if H.rise2 else -.002, H.te - .012, True): qrail(mb, a, b)
         s.qrail = getattr(s, 'qrail', {}); s.qrail[sd] = qrail
         path = [V(*H.at(H.te - .012, top(H.te - .012), 0, sd)[0])] + [V(*H.at(H.qend(h), H.S(H.te) + H.rise * h, 0, sd)[0]) for h in (1.0, .985, .95, .88, .78, .66, .52, .38, .25, .14, .06, .01)] + [V(*H.at(H.t_of(H.yb + H.HANCE + .05), H.S(H.te) + .0, 0, sd)[0])]
         hb.sweep(path, [(x * sd, y) for x, y in RAIL], 'timber', side=(sd, 0, 0), seed=2)
         # ---- outside: fenders between the wales, the chainwale and its irons, a cathead and a hawse hole
         if H.frise: s.fore_side(sd, RAIL)
+        if H.rise2: s.poop_side(sd, RAIL)
+        if s.hd.get('pavis'): s.pavis(sd)
+        if s.hd.get('crenel'): s.crenel(sd)
+        for part, j in s.hd.get('zig', {}).items(): s.zigzag(sd, part, j)
+        for part, j in s.hd.get('lys', {}).items(): s.lilies(sd, part, j)
+        if s.hd.get('cord'): s.cord(sd)
+        for y in s.hd.get('beams', ()): t = H.t_of(y); z = H.main_deck(t) - .20; p, na = H.at(t, z, 0, sd); hb.box((p.x - .10 * sd, y, z), (.62, .27, .25), 'timber', bev=.03, seed=int(y * 3)); hb.box((p.x + .213 * sd, y, z), (.012, .20, .18), 'end', bev=0)
         zW = [j for j, c in enumerate(s.hd['strakes']) if c == 'W']; tc, ta = s.hd.get('cat', (.888, .842))
         for y in s.hd.get('fenders', (-4.6, 3.35)): t = H.t_of(y); a, na = H.at(t, s.zline(zW[0])(t) + .1, .05, sd); b, _ = H.at(t, s.zline(zW[1])(t) + .02, .05, sd); hb.beam(a, b, .13, .07, 'timber', up=na, seed=3)
-        t = s.hd.get('hawse', .925); p, na = H.at(t, H.S(t) - .24, 0, sd); hb.ring(p + na * .012, .075, .028, na, 14, 6, m=s.IRON); hb.cyl(p - na * .02, p + na * .014, .07, kind='dark', seg=12)
+        t = s.hd.get('hawse', .925); p, na = H.at(t, H.S(t) - .24 if H.tf > 1 else H.main_deck(t) - .42, 0, sd); hb.ring(p + na * .012, .075, .028, na, 14, 6, m=s.IRON); hb.cyl(p - na * .02, p + na * .014, .07, kind='dark', seg=12)
+        if s.hd.get('nocat'): return
         t = tc; p, na = H.at(t, H.top(t), 0, sd); a = V(p.x - .55 * sd, p.y - .10, p.z + .125); b = V(p.x + .52 * sd, p.y + .16, p.z + .215); hb.beam(a, b, .15, .15, 'timber', bev=.02, seed=4)
         d = (b - a).normalized(); hb.ring(b - d * .03, .10, .014, d, 10, 5, m=s.IRON); s.cat = getattr(s, 'cat', {}); s.cat[sd] = b
         hb.beam(p + V(.02 * sd, .01, -.40) + na * .02, p + V(.40 * sd, .12, .10), .09, .09, 'timber', seed=1)
@@ -247,8 +438,9 @@ class Ship:
     # ------------------------------------------------------------------ decks
     def decks(s):
         H, hb = s.H, s.hull; W = .165
-        for t0, t1, seed in [z for z in ((.004, H.te, 3), (H.te, min(.985, H.ts + .012), 0), (H.ts, .988, 5)) if z[0] < z[1]]:
-            ts = s.stations(t0, t1); dk = lambda t: H.main_deck(t) + (H.rise if t0 < H.te else H.frise if t0 >= H.ts else 0.0); e = [H.inner(t, dk(t)) + .015 for t in ts]; ys = [H.raw(t, dk(t)).y for t in ts]; ys[-1] = ys[-1] if t0 >= H.te else H.yb + .04; ys[0] = ys[0] if t0 < H.te else H.yf - .04 if t0 >= H.ts else H.yb - .02; half = int(H.B / 2 / W) + 1
+        room = [k for k, l in enumerate(s.lidded) if l]; s.under = H.t_at(H.yf + .12, H.main_deck(H.ts)) if s.sp.get('straight') else H.ts + .012          # (how far the deck runs in under the forecastle)
+        for t0, t1, seed, up in [z for z in ((.004, H.te2, 2, H.rise + H.rise2), (max(.004, H.te2), H.te, 3, H.rise), (H.te, min(.985, s.under), 0, 0.0), (H.ts, .988 if H.tf > 1 else H.tf, 5, H.frise), (H.tf - .004, .985, 0, 0.0)) if z[0] < z[1]]:
+            ts = s.stations(t0, t1); dk = lambda t: H.main_deck(t) + up; e = [H.inner(t, dk(t)) + .015 for t in ts]; ys = [H.raw(t, dk(t)).y for t in ts]; ys[-1] = ys[-1] if t0 >= H.te else (H.yb if t0 >= H.te2 else H.yp) + .04; ys[0] = (H.yp - .02 if t0 == H.te2 else ys[0]) if t0 < H.te else ys[0] if t0 > H.ts + .01 else H.yf - .04 if t0 >= H.ts else H.yb - .02; half = int(H.B / 2 / W) + 1
             for i in range(-half, half):
                 x0, x1 = i * W, (i + 1) * W; pick = (i * 5 + 40 + seed) % 6; du = ((i * 7 + 60) % 11) / 11 + seed * .1; g = .006
                 def piece(mb, ka, kb, ya=None, yb=None):
@@ -257,14 +449,18 @@ class Ship:
                         for kk, X in ((k, x0), (k, x1), (k + 1, x1), (k + 1, x0)): x = min(e[kk], max(-e[kk], X)); q.append(V(x, ys[kk], dk(ts[kk]))); u.append(s.trim.uv('deck', pick, ys[kk] / s.trim.U + du, (x - x0) / W))
                         mb.face(q, (0, 0, 1), u)
                 piece(hb, 0, len(ts) - 1)
+        if room: s.gunroom()
         # the edge of the quarterdeck: a nosing on a beam, the bulkhead under it planked upright, a low door into the cuddy, a ladder, a breast rail
-        z1, z0 = H.deck(H.te - .001), H.main_deck(H.te); yb = H.yb; w = H.inner(H.te, z1); lx = s.hd.get('ladder', 1.04); ns = round(H.rise / .25) - 1; dh = H.rise - .115; T = 'timber'
+        z1, z0 = H.deck(H.te - .001), H.main_deck(H.te); yb = H.yb; empty('Ladder_0', (s.hd.get('ladder', 1.04), yb, z1), s.root) if H.tf < 1 or 'low' in s.hd else None; w = H.inner(H.te, z1); lx = s.hd.get('ladder', 1.04); ns = round(H.rise / .25) - 1; dh = min(1.85, H.rise - .115); T = 'timber'
         hb.sweep([V(-w - .03, yb + .03, z1), V(w + .03, yb + .03, z1)], [(.05, .012), (.05, -.05), (.02, -.075), (-.06, -.075), (-.06, .012)], T, side=(0, 1, 0), seed=1)
         n = round(2 * w / .1625); pw = 2 * w / n; dx, dw = -w * .36, .36; door = H.rise > .85          # (under a lower deck there is no room for a door)
         for i in range(n):
             x = -w + (i + .5) * pw
-            if door and abs(x - dx) < dw + .02: continue
+            if door and abs(x - dx) < dw + .02:
+                if z1 - z0 - dh > .2: hb.box((x, yb + .015, (z0 + dh + .045 + z1 - .055) / 2), (pw - .004, .05, z1 - z0 - dh - .10), 'oak', bev=.007, seed=i * 5 + 1)
+                continue
             hb.box((x, yb + .015, (z0 + z1) / 2 - .03), (pw - .004, .05, z1 - z0 - .05), 'oak', bev=.007, seed=i * 5 + 1)
+        s.cheeks(H.te, yb + .015, z0, z1, w)
         if door: s.door(hb, dx, dw, dh, yb, z0)
         for i in range(ns if H.rise >= .6 else 0): hb.box((lx, yb + .02 + (ns - i) * .17, z0 + H.rise / (ns + 1) * (i + 1) - .01), (.56, .17, .035), 'light', seed=i, bev=.008)
         for q in ((-1, 1) if H.rise >= .6 else ()): hb.beam((lx + q * .29, yb + .19 + .17 * ns, z0 + .01), (lx + q * .29, yb + .05, z0 + H.rise - .02), .045, .15, T, up=(0, 1, 0), seed=q + 2)
@@ -278,15 +474,138 @@ class Ship:
             k = max(1, int((b - a) / .19))
             for i in range(1, k): x = a + (b - a) * i / k; hb.lathe([(.022, 0), (.024, .06), (.034, .10), (.020, .20), (.033, .33), (.020, .45), (.026, .50), (.022, .55)], (x, ly, z1 + .125), seg=8, kind='light')
 
+        if H.rise2: s.brk(H.yp, H.deck(H.te2 + .001), H.deck(H.te2 - .001), H.inner(H.te2, H.deck(H.te2 - .001)), s.hd['ladders'][0], 1)
         if H.frise: s.fore_step()
 
-    def door(s, hb, dx, dw, dh, yb, z0):
+    def cheeks(s, t, y, z0, z1, w):
+        """Where her sides lean in, the wedge between the last plank of a bulkhead and the side."""
+        a = s.H.inner(t, z0 + .02) + .02
+        if a - w < .04: return
+        for sd in (1, -1):
+            for o in (.026, -.026): s.hull.face([V(sd * (w - .03), y + o, z0), V(sd * a, y + o, z0), V(sd * (w + .02), y + o, z1 - .04), V(sd * (w - .03), y + o, z1 - .04)], (0, 1 if o > 0 else -1, 0), [s.trim.uv('oak', 3, u, v) for u, v in ((0, .1), (0, .95), (.4, .3), (.4, .1))])
+
+    def brk(s, yb, z0, z1, w, lx, f):
+        """Where one deck ends a man's height above the next, which lies towards the bow (f = 1) or the stern (-1): bulkhead, door, ladder and breast rail."""
+        hb = s.hull; T = 'timber'; rise = z1 - z0; dh = min(1.85, rise - .115); ns = round(rise / .25) - 1; dx, dw = -w * .36, .36; n = round(2 * w / .1625); pw = 2 * w / n; (empty('Ladder_%d' % (1 if f > 0 else 2), (lx, yb, z1), s.root) if s.H.tf < 1 or 'low' in s.hd else None)
+        hb.sweep([V(-w - .03, yb + .03 * f, z1), V(w + .03, yb + .03 * f, z1)], [(y * f, z) for y, z in ((.05, .012), (.05, -.05), (.02, -.075), (-.06, -.075), (-.06, .012))], T, side=(0, 1, 0), seed=1)
+        for i in range(n):
+            x = -w + (i + .5) * pw; b = z0 if abs(x - dx) >= dw + .02 else z0 + dh + .045
+            if z1 - b > .16: hb.box((x, yb + .015 * f, (b + z1) / 2 - .03), (pw - .004, .05, z1 - b - .05), 'oak', bev=.007, seed=i * 5 + 1)
+        s.cheeks(s.H.t_at(yb, z0), yb + .015 * f, z0, z1, w); s.door(hb, dx, dw, dh, yb, z0, f)
+        for i in range(ns): hb.box((lx, yb + f * (.02 + (ns - i) * .17), z0 + rise / (ns + 1) * (i + 1) - .01), (.56, .17, .035), 'light', seed=i, bev=.008)
+        for q in (-1, 1): hb.beam((lx + q * .29, yb + f * (.19 + .17 * ns), z0 + .01), (lx + q * .29, yb + f * .05, z0 + rise - .02), .045, .15, T, up=(0, 1, 0), seed=q + 2)
+        posts = [-w + .04, -w * .62, -w * .22, .22 * w, lx - .40]
+        for x in posts: hb.box((x, yb, z1 + .33), (.08, .08, .70), T, seed=int(x * 9)); hb.lathe([(.03, 0), (.052, .03), (.045, .065), (0, .085)], (x, yb, z1 + .74), seg=10, kind='timber')
+        hb.box(((posts[0] + posts[-1]) / 2, yb, z1 + .70), (posts[-1] - posts[0] + .16, .10, .07), T, bev=.02); hb.box(((posts[0] + posts[-1]) / 2, yb, z1 + .10), (posts[-1] - posts[0], .055, .05), T)
+        for a, b in zip(posts, posts[1:]):
+            k = max(1, int((b - a) / .22))
+            for i in range(1, k): x = a + (b - a) * i / k; hb.lathe([(.022, 0), (.024, .06), (.034, .10), (.020, .20), (.033, .33), (.020, .45), (.026, .50), (.022, .55)], (x, yb, z1 + .125), seg=6, kind='light')
+
+    def poop_side(s, sd, RAIL):
+        """The poop's sides, standing on the quarterdeck's as those stand on the hull."""
+        H, hb = s.H, s.hull; lay = s.hd['poop']; m = len(lay); a1 = H.te2 - .012; top = lambda t: H.S(t) + H.rise + H.rise2
+        class End:
+            h = H.rise2; start = False
+            def __init__(q, j): q.j = j
+            def z0(q, t): return H.rise2 * q.j / m
+            def __call__(q, u): return H.pend(u)
+        for j, c in enumerate(lay):
+            for a, b, mb in s.runs(sd, 200 + j, 0.0, a1): s.strake(mb, sd, 200 + j, a, b, s.zline(200 + j), s.zline(201 + j), KIND[c])
+            for k in (0, 1): s.strake(hb, sd, 200 + j, a1, H.te2 + .03, s.zline(200 + j), s.zline(201 + j), KIND[c] if k == 0 else 'oak', inside=k == 1, ends=End(j))
+        dk = lambda t: H.deck(min(t, H.te2 - .001)) - .02
+        for j in range(3): s.strake(hb, sd, j, .004, a1, (lambda t, j=j: dk(t) + (top(t) - dk(t)) * j / 3), (lambda t, j=j: dk(t) + (top(t) - dk(t)) * (j + 1) / 3), 'oak', inside=True, seed=j * 3 + 6 + sd)
+        for t in [.025 + .5625 / H.L * k for k in range(12) if .025 + .5625 / H.L * k < H.te2 - .02]: a, na = H.at(t, dk(t), -TH - .03, sd); b, _ = H.at(t, top(t) - .02, -TH - .03, sd); hb.beam(a, b, .08, .075, 'timber', up=na, seed=int(t * 90))
+        ts = s.stations(-.002, a1); hb.sweep([V(*H.at(t, top(t), 0, sd)[0]) for t in ts], [(x * sd, y) for x, y in RAIL], 'timber', side=[V(sd, 0, 0)] * len(ts), seed=2)
+        path = [V(*H.at(a1, top(a1), 0, sd)[0])] + [V(*H.at(H.pend(h), H.S(H.te2) + H.rise + H.rise2 * h, 0, sd)[0]) for h in (1.0, .985, .95, .88, .78, .66, .52, .38, .25, .14, .06, .01)] + [V(*H.at(H.t_of(H.yp + H.HANCE + .05), H.S(H.te2) + H.rise, 0, sd)[0])]
+        hb.sweep(path, [(x * sd, y) for x, y in RAIL], 'timber', side=(sd, 0, 0), seed=2)
+
+    LYS = [[(-.055, -.17), (.055, -.17), (.030, -.02), (.075, .10), (0, .24), (-.075, .10), (-.030, -.02)], [(.035, -.05), (.12, .08), (.19, .06), (.17, -.03), (.13, .01), (.05, -.13)], [(-.035, -.05), (-.05, -.13), (-.13, .01), (-.17, -.03), (-.19, .06), (-.12, .08)], [(-.10, -.075), (.10, -.075), (.10, -.035), (-.10, -.035)]]
+
+    def lilies(s, sd, part, j):
+        """Golden lilies along a castle's side, three strakes of blue high."""
+        H = s.H; base, y0, y1 = {'upper': (s.NS, -H.L / 2 - .1, H.yb - .75), 'poop': (200, -H.L / 2 - .1, H.yp - .65), 'fore': (100, H.yf + .60, H.raw(.975, H.top(1)).y)}[part]; mid = s.zline(base + j + (1 if part == 'fore' else 1)); n = max(1, round((y1 - y0) / .78))
+        for i in range(n):
+            y = y0 + (y1 - y0) * (i + .5) / n; z = mid(H.t_of(y)) + (.12 if part != 'fore' else 0); t = H.t_at(y, z)
+            if part == 'upper' and any(d == sd and w[:1] == 'q' and abs(q - y) < .72 for (d, q), w in zip(s.hd['mounts'], s.what)): continue
+            if any(w[1] == sd and w[2] <= base + j + 1 and w[3] >= base + j and w[4] - .3 < y < w[5] + .3 for w in s.hd['wounds']): continue
+            p, na = H.at(t, z, .014, sd); al = V(0, 0, 1).cross(na).normalized(); up = na.cross(al).normalized(); [s.hull.plate([(a * 1.15, b * 1.15) for a, b in O], .012, p, along=al, up=up, m=s.GOLD) for O in s.LYS]
+
+    def cord(s, sd):
+        """The cord of St Francis, with its knots, carved along the foot of her castles' paint: Anne of Brittany's own badge."""
+        H = s.H
+        for base, j, t0, t1 in ((s.NS, 4, .004, H.te - .02), (200, 3, .004, H.te2 - .02), (100, 5, H.ts + .02, .975)):
+            f = s.zline(base + j); ts = [t0 + (t1 - t0) * i / 40 for i in range(41)]; P = [H.at(t, f(t) + .12, .085, sd)[0] for t in ts]; s.hull.tube(P, .034, 6, m=s.GOLD); run = 0.0
+            for a, b in zip(P, P[1:]):
+                run += (b - a).length
+                if run > 1.15: run = 0.0; d = (b - a).normalized(); [s.hull.ring(b + d * q, .050, .022, d, 10, 5, m=s.GOLD) for q in (-.045, 0, .045)]; s.hull.tube([b + V(.02 * sd, 0, -.03), b + V(.03 * sd, .02, -.12), b + V(.02 * sd, -.01, -.21)], .018, 5, m=s.GOLD)
+
+    def badge(s, pt):
+        """What is carved high on her stern: the Tudors' rose, or the three lilies of France under a crown."""
+        H, hb = s.H, s.hull; z = H.S(0) + H.rise + H.rise2 * .60; c = pt(z, 0, .06); u = V(0, .1, 1).normalized(); x = V(1, 0, 0); n = V(0, -1, .1).normalized()
+        if s.hd['badge'] == 'rose':
+            hb.lathe([(0, 0), (.66, 0), (.70, .02), (.70, .05), (.66, .07), (0, .07)], c + V(0, .05, 0), n, 28, kind='paint', hard=.6); hb.ring(c, .69, .035, n, 30, 6, m=s.GOLD)
+            for r, k, m, d in ((.36, .24, 'red', .03), (.20, .155, None, .065)):
+                for i in range(5): a = math.pi / 2 + i / 5 * math.tau + (.63 if m is None else 0); q = c + n * d + (x * math.cos(a) + u * math.sin(a)) * r; hb.lathe([(k, 0), (k * .9, .035), (0, .05)], q, n, 12, m=0 if m else s.WHITE, kind=m, hard=1.5)
+            hb.lathe([(.10, 0), (.08, .05), (0, .06)], c + n * .10, n, 12, m=s.GOLD, hard=2)
+        else:
+            hb.plate([(-.62, .60), (.62, .60), (.62, -.10), (.42, -.52), (0, -.80), (-.42, -.52), (-.62, -.10)], .06, c, x, u, 'paint', seed=0); O = [(-.62, .60), (.62, .60), (.62, -.10), (.42, -.52), (0, -.80), (-.42, -.52), (-.62, -.10)]; hb.tube([c + n * .035 + x * a + u * b for a, b in O], .035, 6, m=s.GOLD, closed=True)
+            for a, b in ((-.29, .24), (.29, .24), (0, -.32)): [hb.plate([(p * 1.25, q * 1.25) for p, q in L], .03, c + n * .045 + x * a + u * b, x, u, m=s.GOLD) for L in s.LYS]
+            hb.beam(c + u * .70 - x * .40, c + u * .70 + x * .40, .10, .10, m=s.GOLD, up=u); [hb.plate([(-.07, 0), (.07, 0), (.045, .14), (0, .22), (-.045, .14)], .05, c + u * .74 + x * (i * .185), x, u, m=s.GOLD) for i in (-2, -1, 0, 1, 2)]
+
+    def zigzag(s, sd, part, j):
+        """A row of painted triangles along strake j of a castle's side, white on her colour."""
+        H = s.H; base, y0, y1 = {'upper': (s.NS, -H.L / 2 - .25, H.yb - .55), 'poop': (200, -H.L / 2 - .25, H.yp - .50), 'fore': (100, H.yf + .45, H.raw(H.tf, H.S(H.tf)).y - .12 if H.tf < 1 else H.L / 2)}[part]; lo, hi = s.zline(base + j), s.zline(base + j + 1); n = max(1, round((y1 - y0) / .42))
+        for i in range(n):
+            P = []
+            for f, v in ((i + .06, .10), (i + .94, .10), (i + .5, .90)): y = y0 + (y1 - y0) * f / n; tt = H.t_at(y, lo(H.t_of(y))); P.append(H.at(tt, lo(tt) + (hi(tt) - lo(tt)) * v, .009, sd))
+            if not any(w[1] == sd and w[2] <= base + j <= w[3] and w[4] - .3 < P[2][0].y < w[5] + .3 for w in s.hd['wounds']): s.hull.face([p for p, _ in P], [q for _, q in P], [s.trim.uv('paint2', 0, .1 + i * .01, v) for v in (.3, .3, .6)])
+
+    def crenel(s, sd):
+        """Battlements along the castles' rails."""
+        H, hb = s.H, s.hull; run = [(.012, H.te - .03)] + ([(H.ts + .03, .975)] if H.over else [])
+        for t0, t1 in run:
+            y0, y1 = H.raw(t0, H.top(t0)).y, H.raw(t1, H.top(t1)).y; n = max(1, round((y1 - y0) / .80))
+            for i in range(n):
+                y = y0 + (y1 - y0) * (i + .5) / n; t = H.t_at(y, H.S(H.t_of(y)) + (H.rise if y < 0 else H.frise)); z = H.top(t); p, na = H.at(t, z - .01, -.045, sd); al = V(0, 0, 1).cross(na).normalized(); w = (y1 - y0) / n * .29
+                hb.plate([(-w, .04), (w, .04), (w, .40), (-w, .40)], .075, p, along=al, up=(0, 0, 1), kind='oak', seed=i); hb.beam(p + V(0, 0, .425) - al * (w + .025), p + V(0, 0, .425) + al * (w + .025), .13, .055, 'timber', up=(0, 0, 1), seed=i)
+
+    def pavis(s, sd):
+        """The shields of the knights aboard, hung along the poop and the forecastle: white, with the cross of the Order of Christ."""
+        H, hb = s.H, s.hull
+        for y0, y1 in ((-H.L / 2 + .15, H.yp - .30), (H.yf + .55, H.raw(.978, H.top(1)).y)):
+            n = int((y1 - y0) / .56)
+            for i in range(n + 1):
+                y = y0 + (y1 - y0) * i / n; z = H.top(H.t_of(y)) - .42; t = H.t_at(y, z); p, na = H.at(t, z, .062, sd); al = V(0, 0, 1).cross(na).normalized(); up = na.cross(al).normalized()
+                hb.plate([(-.20, .27), (.20, .27), (.20, -.02), (.13, -.18), (0, -.29), (-.13, -.18), (-.20, -.02)], .025, p, along=al, up=up, m=s.WHITE); q = p + na * .016
+                for O in ([(-.028, -.20), (.028, -.20), (.028, .22), (-.028, .22)], [(-.15, .02), (.15, .02), (.15, .076), (-.15, .076)]): hb.plate(O, .008, q, along=al, up=up, kind='red' if 'red' in s.trim.rows else 'paint', seed=i)
+
+    def gunroom(s):
+        """The steerage under the quarterdeck, where guns stand at lidded ports: its deck, and darkness round it (seen only through the ports)."""
+        H = s.H; ys = [y for (d, y), w in zip(s.hd['mounts'], s.what) if w == 'lid']; aft = [y for y in ys if y < H.yb]; low = [y for (d, y), w in zip(s.hd['mounts'], s.what) if w == 'low']
+        if aft: s.room(min(aft) - 1.5, H.yb, H.main_deck, H.rise - .06)
+        if any(y > H.yf for y in ys): s.room(H.yf, H.yw - .15, H.main_deck, H.frise - .06)
+        cab = [y for (d, y), w in zip(s.hd['mounts'], s.what) if w == 'qlid']
+        if cab: s.room(min(cab) - 1.4, H.yp, lambda t: H.main_deck(t) + H.rise, H.rise2 - .06)
+        if low: s.room(min(low) - 1.4, max(low) + 1.4, s.lowdeck, None)
+
+    def lowdeck(s, t): return s.zline(s.hd['low'][0])(t) - s.hd['low'][1]
+
+    def room(s, a, b, deck, high):
+        H, hb = s.H, s.hull; D = lambda pts, n: hb.face(pts, n, [s.trim.uv('dark', 0, i * .1, .5) for i in range(len(pts))])
+        k = max(10, round((b - a) / .9)); Y = [a + (b - a) * i / k for i in range(k + 1)]; z = [deck(H.t_of(y)) for y in Y]; W = [H.inner(H.t_of(y), q) + .02 for y, q in zip(Y, z)]; c = [q + high for q in z] if high else [H.main_deck(H.t_of(y)) - .06 for y in Y]; C = [H.inner(H.t_of(y), q) + .02 for y, q in zip(Y, c)]
+        for i in range(k):
+            for sd in (1, -1):
+                for v in range(4): f = v / 4, (v + 1) / 4; hb.face([V(sd * W[i] * f[0], Y[i], z[i]), V(sd * W[i + 1] * f[0], Y[i + 1], z[i + 1]), V(sd * W[i + 1] * f[1], Y[i + 1], z[i + 1]), V(sd * W[i] * f[1], Y[i], z[i])], (0, 0, 1), [s.trim.uv('deck', v, y / 5, u) for y, u in ((Y[i], 0), (Y[i + 1], 0), (Y[i + 1], 1), (Y[i], 1))])
+                D([V(0, Y[i], c[i]), V(0, Y[i + 1], c[i + 1]), V(sd * C[i + 1], Y[i + 1], c[i + 1]), V(sd * C[i], Y[i], c[i])], (0, 0, -1)); m = .012 * sd; D([V(m, Y[i], z[i]), V(m, Y[i + 1], z[i + 1]), V(m, Y[i + 1], c[i + 1]), V(m, Y[i], c[i])], (sd, 0, 0))
+        D([V(-W[0], a, z[0]), V(W[0], a, z[0]), V(C[0], a, c[0]), V(-C[0], a, c[0])], (0, 1, 0)); D([V(-W[-1], b - .03, z[-1]), V(W[-1], b - .03, z[-1]), V(C[-1], b - .03, c[-1]), V(-C[-1], b - .03, c[-1])], (0, -1, 0))
+
+    def door(s, hb, dx, dw, dh, yb, z0, f=1):
         T = 'timber'
-        for q in (-1, 1): hb.box((dx + q * (dw + .03), yb + .03, z0 + dh / 2 + .01), (.09, .09, dh + .035), T, seed=q + 3)
-        hb.box((dx, yb + .03, z0 + dh), (dw * 2 + .15, .09, .09), T); hb.box((dx, yb + .035, z0 + .02), (dw * 2, .10, .05), T)
-        for i in range(4): hb.box((dx - dw + (i + .5) * dw / 2, yb + .012, z0 + dh / 2), (dw / 2 - .004, .035, dh - .085), 'light', bev=.006, seed=i)
-        for z in (.18, dh - .185): hb.box((dx - .06, yb + .034, z0 + z), (dw * 1.5, .012, .045), m=s.IRON, bev=.003)
-        hb.ring((dx + dw - .12, yb + .045, z0 + .45), .035, .007, (0, 1, 0), 10, 5, m=s.IRON)
+        for q in (-1, 1): hb.box((dx + q * (dw + .03), yb + f * .03, z0 + dh / 2 + .01), (.09, .09, dh + .035), T, seed=q + 3)
+        hb.box((dx, yb + f * .03, z0 + dh), (dw * 2 + .15, .09, .09), T); hb.box((dx, yb + f * .035, z0 + .02), (dw * 2, .10, .05), T)
+        for i in range(4): hb.box((dx - dw + (i + .5) * dw / 2, yb + f * .012, z0 + dh / 2), (dw / 2 - .004, .035, dh - .085), 'light', bev=.006, seed=i)
+        for z in (.18, dh - .185): hb.box((dx - .06, yb + f * .034, z0 + z), (dw * 1.5, .012, .045), m=s.IRON, bev=.003)
+        hb.ring((dx + dw - .12, yb + f * .045, z0 + .45), .035, .007, (0, 1, 0), 10, 5, m=s.IRON)
 
     # ------------------------------------------------------------------ the forecastle: its sides on the main sheer, hollowed down to the waist; the step up to its deck
     def fore_side(s, sd, RAIL):
@@ -297,23 +616,97 @@ class Ship:
             def z0(q, t): return H.frise * q.j / m
             def __call__(q, u): return H.fend(u)
         for j, c in enumerate(lay):
-            for a, b, mb in s.runs(sd, 100 + j, a0, 1.0): s.strake(mb, sd, 100 + j, a, b, s.zline(100 + j), s.zline(101 + j), KIND[c])
+            for a, b, mb in s.runs(sd, 100 + j, a0, min(1.0, H.tf)): s.strake(mb, sd, 100 + j, a, b, s.zline(100 + j), s.zline(101 + j), KIND[c])
             for k in (0, 1): s.strake(hb, sd, 100 + j, H.ts - .03, a0, s.zline(100 + j), s.zline(101 + j), KIND[c] if k == 0 else 'oak', inside=k == 1, ends=Start(j))
         dk = lambda t: H.main_deck(t) + H.frise - .02
-        for j in range(3): s.strake(hb, sd, j, a0, .988, (lambda t, j=j: dk(t) + (top(t) - dk(t)) * j / 3), (lambda t, j=j: dk(t) + (top(t) - dk(t)) * (j + 1) / 3), 'oak', inside=True, seed=j * 3 + 4 + sd)
-        for t in [H.ts + .022 + .5 / H.L * k for k in range(8) if H.ts + .022 + .5 / H.L * k < .965]: a, na = H.at(t, dk(t), -TH - .03, sd); b, _ = H.at(t, top(t) - .02, -TH - .03, sd); hb.beam(a, b, .08, .075, 'timber', up=na, seed=int(t * 90))
-        ts = s.stations(a0, .996); hb.sweep([V(*H.at(t, top(t), 0, sd)[0]) for t in ts], [(x * sd, y) for x, y in RAIL], 'timber', side=[V(H.at(t, top(t), 0, sd)[1].x, H.at(t, top(t), 0, sd)[1].y, 0) for t in ts], seed=2)
+        for j in range(3): s.strake(hb, sd, j, a0, min(H.tf, .997 if H.over else .988), (lambda t, j=j: dk(t) + (top(t) - dk(t)) * j / 3), (lambda t, j=j: dk(t) + (top(t) - dk(t)) * (j + 1) / 3), 'oak', inside=True, seed=j * 3 + 4 + sd)
+        for t in [H.ts + .022 + .5 / H.L * k for k in range(16) if H.ts + .022 + .5 / H.L * k < min(.965, H.tf - .012)]: a, na = H.at(t, dk(t), -TH - .03, sd); b, _ = H.at(t, top(t) - .02, -TH - .03, sd); hb.beam(a, b, .08, .075, 'timber', up=na, seed=int(t * 90))
+        ts = s.stations(a0, min(.996, H.tf)); hb.sweep([V(*H.at(t, top(t), 0, sd)[0]) for t in ts], [(x * sd, y) for x, y in RAIL], 'timber', side=[V(H.at(t, top(t), 0, sd)[1].x, H.at(t, top(t), 0, sd)[1].y, 0) for t in ts], seed=2)
         path = [V(*H.at(H.fend(0) - .004, H.S(H.fend(0)), 0, sd)[0])] + [V(*H.at(H.fend(h), H.S(H.fend(h)) + H.frise * h, 0, sd)[0]) for h in (.02, .08, .18, .32, .48, .64, .78, .89, .96, 1.0)] + [V(*H.at(a0, top(a0), 0, sd)[0])]
         hb.sweep(path, [(x * sd, y) for x, y in RAIL], 'timber', side=(sd, 0, 0), seed=2)
 
     def fore_step(s):
         H, hb = s.H, s.hull; T = 'timber'; z1, z0 = H.main_deck(H.ts) + H.frise, H.main_deck(H.ts); y = H.yf; w = H.inner(H.ts, z1)
+        if H.tf < 1: s.wall()
+        if H.frise > 1.5: s.brk(y, z0, z1, w - .03, s.hd['ladders'][1], -1); return s.bell(y, z1)
         hb.sweep([V(-w - .03, y - .03, z1), V(w + .03, y - .03, z1)], [(-.05, .012), (-.05, -.05), (-.02, -.075), (.06, -.075), (.06, .012)], T, side=(0, 1, 0), seed=1); n = round(2 * w / .168); pw = 2 * w / n
         for i in range(n): x = -w + (i + .5) * pw; hb.box((x, y - .015, (z0 + z1) / 2 - .03), (pw - .004, .05, z1 - z0 - .05), 'oak', bev=.007, seed=i * 5 + 2)
         for i in (range(2) if H.frise > .4 else ()): hb.box((0, y - .16 - (1 - i) * .20, z0 + H.frise * (i + 1) / 3 - .02), (.70, .20, .04), 'light', seed=i, bev=.008)
         if H.frise <= .4: hb.box((0, y - .16, z0 + H.frise / 4), (.80, .26, H.frise / 2), 'light', bev=.012); return
         for q in (-1, 1): hb.plate([(-.50, 0), (0, 0), (0, H.frise * 2 / 3 - .02), (-.24, H.frise * 2 / 3 - .02), (-.27, H.frise / 3), (-.50, H.frise / 3 - .02)], .045, (q * .36, y - .035, z0), (0, 1, 0), (0, 0, 1), T, seed=1)
-        # the ship's bell in its little frame on the forecastle's edge
+        s.bell(y, z1)
+
+    def wall(s):
+        """The forecastle's front, planked up and down across her bow, with a door out to the head and two small ports; and what is left of her side before it."""
+        H, hb = s.H, s.hull; T = 'timber'; t = H.tf; z0, z1, z2 = H.main_deck(t), H.main_deck(t) + H.frise, H.S(t) + H.frise; at = lambda x, z, o=0.0: V(x, H.raw(t, z).y + o, z); w = lambda z: H.raw(t, z).x - .03
+        n = round(2 * w(z0) / .17); up = [z0 - .03, H.S(t), z2]
+        for i in range(n):
+            f = (i + .5) / n * 2 - 1
+            for a, b in zip(up, up[1:]):
+                x0, x1 = f * w(a), f * w(b)
+                if a < H.S(t) - .01 and abs(x0 + .62) < .36: continue
+                hb.beam(at(x0, a), at(x1, b), 2 * w(z0) / n - .004, .055, 'oak', up=(0, 1, 0), bev=.006, seed=i * 5 + 3)
+        # the door, to port of the bowsprit; over it the planks begin again
+        zt = z0 + 1.0; hb.box(at(-.62, (z0 + zt) / 2, .01) , (.66, .05, zt - z0 - .03), 'light', bev=.01, seed=2); [hb.box(at(-.62 + q * .37, (z0 + zt) / 2, .02), (.08, .10, zt - z0), T, seed=q + 2) for q in (-1, 1)]; hb.box(at(-.62, zt, .02), (.84, .10, .08), T); [hb.box(at(-.66, z0 + q, .045), (.50, .014, .05), m=s.IRON, bev=.003) for q in (.22, .78)]
+        for sx in (-1, 1): x = sx * w(z1) * .66; hb.box(at(x, z0 + .62, .03), (.42, .06, .42), T, seed=1); hb.box(at(x, z0 + .62, .065), (.33, .02, .33), 'paint', bev=.004); hb.ring(at(x, z0 + .56, .085), .04, .009, (0, 1, 0), 10, 5, m=s.IRON)
+        for z, h, d in ((H.S(t), .11, .07), (z1 - .02, .09, .06)): hb.beam(at(-w(z) - .04, z, .04), at(w(z) + .04, z, .04), h, d, T, up=(0, 1, 0), seed=2)
+        hb.beam(at(-w(z2) - .06, z2 + .025, 0), at(w(z2) + .06, z2 + .025, 0), .08, .19, T, up=(0, 1, 0), bev=.02, seed=1)
+        lay = s.hd['fore']; m = len(lay)
+        for j, c in enumerate(lay):                                                             # her bands of paint carried across
+            if c in 'pq': a, b = H.S(t) + H.frise * j / m, H.S(t) + H.frise * (j + 1) / m; hb.beam(at(-w(a), (a + b) / 2, .032), at(w(a), (a + b) / 2, .032), b - a - .006, .014, KIND[c], up=(0, 1, 0), bev=.003, seed=j)
+        for i in range(-3, 4): x = i * w(z1) * .27; hb.beam(at(x, z1, -.05), at(x, z2 - .02, -.05), .08, .07, T, up=(0, 1, 0), seed=i + 4)
+        hd_ = lambda q: H.head(q)
+        for sd in (1, -1):
+            ts = s.stations(t, .990); s.strake(hb, sd, 3, t, .990, lambda q: H.main_deck(q) - .03, hd_, 'oak', inside=True, seed=5 + sd)
+            hb.sweep([V(*H.at(q, hd_(q), 0, sd)[0]) for q in ts], [(x * sd, z) for x, z in [(-TH - .06, -.012), (.05, -.012), (.065, .015), (.05, .06), (-TH - .04, .06)]], T, side=[V(H.at(q, hd_(q), 0, sd)[1].x, H.at(q, hd_(q), 0, sd)[1].y, 0) for q in ts], seed=1)
+        s.beakhead()
+
+    def beakhead(s):
+        """The beak: two pairs of rails springing from her bows and meeting well before the stem, planked between, a grating to stand on, the long knee under it all."""
+        H, hb = s.H, s.hull; T = 'timber'; L = s.hd['beak']; N_ = H.raw(1, H.head(1)); z = N_.z; k = 14
+        def bez(a, b, c, d): return lambda f: a * (1 - f) ** 3 + b * 3 * f * (1 - f) ** 2 + c * 3 * f * f * (1 - f) + d * f ** 3
+        A, a_ = H.at(.952, H.head(.952) + .03, .05, 1)[0], H.at(.945, H.head(.945) - .82, .05, 1)[0]; tip = V(.05, N_.y + L, z + .95)
+        U = bez(A, V(A.x * .80, N_.y + .3, z - .02), V(.42, N_.y + L * .62, z + .22), tip); W = bez(a_, V(a_.x * .78, N_.y + .1, z - .86), V(.30, N_.y + L * .55, z - .42), tip + V(-.01, -.22, -.30)); P = lambda f, v, sd: (lambda p: V(p.x * sd, p.y, p.z))(W(f) + (U(f) - W(f)) * v)
+        for sd in (1, -1):
+            for j, kind in enumerate(('oak', 'paint', 'paint2', 'oak')):
+                for o, q in ((0.0, 1), (-.045, -1)):
+                    R = [[P(i / k, (j + e) / 4, sd) + V(o * sd, 0, 0) for e in (0, 1)] for i in range(k + 1)]; nn = [(R[min(k, i + 1)][0] - R[max(0, i - 1)][0]).cross(V(0, 0, 1)).normalized() * (1 if sd > 0 else -1) for i in range(k + 1)]; nn = [(-a if a.x * sd < 0 else a) * q for a in nn]
+                    hb.grid(R, [[a, a] for a in nn], [[s.trim.uv(kind if q > 0 else 'oak', j + 2, r[0].y / s.trim.U, v) for v in (.04, .96)] for r in R])
+            for f, r in ((1.0, (.10, .12)), (0.0, (.10, .13))): pts = [P(i / k, f, sd) + V(.012 * sd, 0, 0) for i in range(k + 1)]; hb.sweep(pts, [(-r[0] / 2, -r[1] / 2), (r[0] / 2, -r[1] / 2), (r[0] / 2 + .015, 0), (r[0] / 2, r[1] / 2), (-r[0] / 2, r[1] / 2)], T, side=(1, 0, 0), seed=int(f) + 1)
+            for i in range(1, 7): f = i / 7.4; hb.beam(P(f, .0, sd) + V(.035 * sd, 0, -.02), P(f, 1.0, sd) + V(.035 * sd, 0, .02), .085, .05, T, up=(sd, 0, 0), seed=i)
+        for i in range(30):                                                                     # the grating over it
+            f = .10 + .78 * i / 29; p = P(f, .55, 1)
+            if p.y > N_.y - .15 and p.x > .10: hb.box((0, p.y, p.z), (2 * p.x - .05, .055, .045), 'light', bev=0, seed=i)
+        for q in (-.55, 0, .55): a, b = P(.24, .55, 1), P(.84, .55, 1); hb.beam(V(q * a.x, a.y, a.z - .05), V(q * b.x, b.y, b.z - .05), .07, .05, 'light', up=(0, 0, 1), bev=0)
+        S_ = lambda q: H.raw(1, q)                                                              # the knee of the head, grown from the stem
+        O = [(S_(v).y - .06, v) for v in (z - 1.75, z - 1.35, z - .95, z - .55, z - .15)] + [(N_.y + L * f, z + q) for f, q in ((.25, -.22), (.5, -.06), (.75, .22), (.94, .56))] + [(N_.y + L * f, z + q) for f, q in ((.96, .40), (.80, -.02), (.60, -.42), (.40, -.80), (.22, -1.20), (.10, -1.56))]
+        hb.plate(O, .17, (0, 0, 0), (0, 1, 0), (0, 0, 1), T, seed=1)
+        c = V(0, N_.y + L + .02, z + 1.00); hb.lathe([(0, -.13), (.13, -.12), (.16, 0), (.13, .12), (0, .13)], c, (1, 0, 0), 14, kind='timber'); [hb.lathe([(0, 0), (.095, 0), (.075, .03), (0, .045)], c + V(q * .13, 0, 0), (q, 0, 0), 12, m=s.GOLD) for q in (-1, 1)]; hb.cyl(c + V(0, -.32, -.16), c, .11, .13, kind='timber', seg=10)          # a scroll carved at its end
+        b0 = s.sprit(.13); kn = V(0, b0.y - .1, z - .50)                                          # the gammoning: the bowsprit lashed down to the knee
+        for i in range(5): o = V(0, (i - 2) * .055, 0); hb.tube([b0 + o + V(.17, 0, .02), b0 + o + V(0, 0, .19), b0 + o + V(-.17, 0, .02), kn + o * .8 + V(-.10, 0, 0), kn + o * .8 + V(0, 0, -.08), kn + o * .8 + V(.10, 0, 0)], .021, 6, m=s.ROPE, closed=True)
+
+    def galleries(s):
+        """An open gallery round her stern at the great cabin's floor, on carved brackets, with a rail of turned balusters."""
+        H, hb = s.H, s.hull; T = 'timber'; g = s.hd['gallery']; z = H.main_deck(0) + H.rise + .02; out = g['out']; Y0 = H.raw(0, z).y; ya = Y0 + g['fwd']; X = lambda y: H.raw(H.t_at(y, z), z).x; bend = lambda x: Y0 - out - .18 * (1 - (x / (X(Y0) + out)) ** 2)
+        side = [(X(ya + .8) - .02, ya + .8), (X(ya) + out * .82, ya), (X((ya + Y0) / 2) + out, (ya + Y0) / 2), (X(Y0) + out, Y0 + .1)]; c = X(Y0) + out * .86; back = [(c * f, bend(c * f)) for f in (1, .5, 0, -.5, -1)]; path = side + back + [(-x, y) for x, y in side[::-1]]
+        inn = [(X(y) - .10, y) for x, y in side[:-1]] + [(X(Y0) - .10, Y0 + .12)] + [(c * f * .82, Y0 + .12) for f in (1, .5, 0, -.5, -1)]; inn += [(-x, y) for x, y in inn[:4][::-1]]
+        for i in range(len(path) - 1):
+            q = [path[i], path[i + 1], inn[i + 1], inn[i]]
+            for zz, n in ((z, 1), (z - .10, -1)): hb.face([V(x, y, zz) for x, y in q], (0, 0, n), [s.trim.uv('deck' if n > 0 else 'oak', 1, x / 5 + y / 5, .1 + .8 * (k > 1)) for k, (x, y) in enumerate(q)])
+            a, b = V(*path[i], z), V(*path[i + 1], z); d = b - a; o = V(d.y, -d.x, 0).normalized(); ln = d.length
+            hb.beam(a - V(0, 0, .06), b - V(0, 0, .06), .10, .20, T, up=(0, 0, 1), seed=i); hb.beam(a + o * .055 - V(0, 0, .06), b + o * .055 - V(0, 0, .06), .012, .11, 'paint', up=(0, 0, 1), bev=0, seed=i)
+            hb.beam(a + V(0, 0, .88), b + V(0, 0, .88), .13, .075, T, up=(0, 0, 1), bev=.02, seed=i + 1); hb.beam(a + V(0, 0, .13), b + V(0, 0, .13), .075, .05, T, up=(0, 0, 1), seed=i + 2); k = max(1, round(ln / .20))
+            for j in range(1, k): p = a + d * j / k; hb.lathe([(.026, 0), (.028, .06), (.044, .12), (.046, .20), (.024, .32), (.020, .44), (.036, .54), (.026, .60), (.026, .70)], p + V(0, 0, .15), seg=7, kind='light')
+        for i, (x, y) in enumerate(path[1:-1]): hb.box((x, y, z + .42), (.11, .11, .98), T, seed=i, bev=.015); hb.lathe([(.05, 0), (.075, .035), (.065, .10), (0, .14)], (x, y, z + .91), seg=10, m=s.GOLD)
+        prof = [(0, 0), (.96, 0), (.93, -.10), (.72, -.16), (.52, -.34), (.34, -.42), (.20, -.62), (0, -.72)]                # the brackets, two curves and a drop
+        for f in (-1, -.66, -.33, 0, .33, .66, 1): x = f * X(Y0) * .92; zz = z - .16; hb.plate([(a * out * 1.05, b) for a, b in prof], .10, (x, H.raw(0, zz - .3).y + .10, zz), (0, -1, 0), (0, 0, 1), T, seed=int(f * 3) + 4)
+        for sd in (1, -1):
+            for y in (ya + .02, (ya + Y0) / 2, Y0 + .30): zz = z - .16; hb.plate([(a * out * .92, b) for a, b in prof], .10, (sd * (X(y) - .10), y, zz), (sd, 0, 0), (0, 0, 1), T, seed=3)
+            y = Y0 + 1.15; tt = H.t_at(y, z + .5); p, na = H.at(tt, z + .5, .03, sd); q, _ = H.at(tt, z + 1.5, .03, sd); hb.beam(H.at(tt, z + .02, .03, sd)[0], q, .72, .05, T, up=na, seed=2); hb.beam(H.at(tt, z + .06, .055, sd)[0], H.at(tt, z + 1.46, .055, sd)[0], .56, .03, 'light', up=na, seed=3)          # a door out to it on either side
+
+    def bell(s, y, z1):
+        """The ship's bell in its little frame on the forecastle's edge."""
+        hb, T = s.hull, 'timber'
         for q in (-1, 1): hb.box((.95 + q * .17, y + .07, z1 + .36), (.065, .08, .72), T, seed=q + 1)
         hb.box((.95, y + .07, z1 + .74), (.50, .11, .06), T, bev=.015); hb.lathe([(0, .235), (.035, .23), (.055, .19), (.066, .09), (.100, .01), (.104, 0), (.085, .005), (.05, .10), (0, .12)], (.95, y + .07, z1 + .44), seg=14, m=s.GOLD); hb.cyl((.95, y + .07, z1 + .67), (.95, y + .07, z1 + .72), .012, m=s.IRON, seg=6); hb.cyl((.95, y + .07, z1 + .36), (.95, y + .07, z1 + .56), .008, .014, m=s.IRON, seg=6)
 
@@ -322,21 +715,25 @@ class Ship:
         H, pr = s.H, s.props
         for sd, tag in ((1, 'R'), (-1, 'L')):
             for k, y in enumerate(s.hd['oars'][sd]):
-                t = H.t_of(y); zd = H.main_deck(t); p, na = H.at(t, H.S(t), -TH / 2 - .01, sd); zt = p.z + .165; xt = abs(p.x); xr = H.inner(t, zd) - .80
-                pr.box((p.x, y, p.z + .085), (.11, .34, .055), 'timber', bev=.012, seed=k); [pr.cyl((p.x, y + q * .065, p.z + .10), (p.x, y + q * .065, p.z + .27), .017, .013, kind='light', seg=6) for q in (-1, 1)]          # the thole pins on their block
-                pr.box((sd * xr, y + .55, zd + .44), (.86, .30, .05), 'light', bev=.012, seed=k + 1)
-                for q in (-.36, .36): pr.plate([(-.13, 0), (.13, 0), (.10, .20), (.13, .415), (-.13, .415), (-.10, .20)], .045, (sd * xr + q, y + .55, zd), (0, 1, 0), (0, 0, 1), 'timber', seed=k)
-                pr.box((sd * xr, y - .16, zd + .055), (.80, .10, .09), 'timber', bev=.015, seed=k + 2)                                                    # (a stretcher for his feet)
-                reach = 2.8 + .08 * H.B; ang = math.atan2(zt - .1, reach); outl = math.hypot(reach, zt - .1); inl = xt - xr + .12; d = V(math.cos(ang), 0, -math.sin(ang)); om = HB(s.trim)
+                t = H.t_of(y); zd = H.main_deck(t); p, na = H.at(t, H.S(t), -TH / 2 - .01, sd); zt = p.z + .165; xt = abs(p.x); xr = H.inner(t, zd) - .80; ap = s.hd.get('apostis'); wb = .86; reach = 2.8 + .08 * H.B
+                if ap: xt = s.ap; zt = s.zap + .125; xi = H.inner(t, zd + .4) - .06; c = s.hd['corsia'][0]; xr = (c + xi) / 2 + .04; wb = xi - c - .02; reach = 4.0 + .08 * H.B; p = V(xt * sd, y, s.zap - .03)
+                elif s.hd.get('thwarts'): xi = H.inner(t, zd + .4) - .03; xr = xi * .53; reach = 2.7
+                (pr.box((p.x, y, p.z + .085), (.11, .34, .055), 'timber', bev=.012, seed=k) if not ap else None); [pr.cyl((p.x, y + q * .065, p.z + .10), (p.x, y + q * .065, p.z + .27), .017, .013, kind='light', seg=6) for q in (-1, 1)]          # the thole pins on their block
+                if s.hd.get('thwarts'):                                                    # (an open boat: thwarts from side to side)
+                    if sd > 0: pr.box((0, y + .55, zd + .44), (2 * xi, .26, .05), 'light', bev=.012, seed=k + 1); pr.box((0, y + .55, zd + .21), (.10, .10, .42), 'timber', seed=k); pr.box((0, y - .12, zd + .05), (1.5 * xi, .09, .08), 'timber', bev=.015, seed=k + 2); [pr.plate([(-.13, .42), (.13, .42), (.13, .40), (0, .12)], .05, (q * (xi - .03), y + .55, zd), (0, 1, 0), (0, 0, 1), 'timber', seed=k) for q in (-1, 1)]
+                else: pr.box((sd * xr, y + .55, zd + .44), (wb, .30, .05), 'light', bev=.012, seed=k + 1)
+                for q in (() if s.hd.get('thwarts') else (-wb * .42, wb * .42)): pr.plate([(-.13, 0), (.13, 0), (.10, .20), (.13, .415), (-.13, .415), (-.10, .20)], .045, (sd * xr + q, y + .55, zd), (0, 1, 0), (0, 0, 1), 'timber', seed=k)
+                (pr.box((sd * xr, y - .16, zd + .055), (wb - .06, .10, .09), 'timber', bev=.015, seed=k + 2) if not s.hd.get('thwarts') else None)                                                    # (a stretcher for his feet)
+                ang = math.atan2(zt - .1, reach); outl = math.hypot(reach, zt - .1); inl = xt - xr + .12; d = V(math.cos(ang), 0, -math.sin(ang)); om = HB(s.trim)
                 om.cyl(d * -(inl - .30), d * (outl - .95), .036, .030, seg=8, m=s.SPAR, tile=2.0); om.cyl(d * -(inl + .04), d * -(inl - .30), .021, .025, seg=8, m=s.SPAR); om.cyl(d * -.16, d * .14, .042, m=s.ROPE, seg=8)
                 om.plate([(-.98, -.028), (-.70, -.045), (-.30, -.082), (-.04, -.090), (0, -.070), (0, .070), (-.04, .090), (-.30, .082), (-.70, .045), (-.98, .028)], .032, d * outl, d, (math.sin(ang), 0, math.cos(ang)), 'light', seed=k)
                 e = empty('Oar_%s_%d' % (tag, k), (sd * xt, y, zt), s.root); e.rotation_euler = (0, 0, 0 if sd > 0 else math.pi); om.build('OarMesh_%s_%d' % (tag, k), s.M, e); empty('OarGrip_%s_%d' % (tag, k), tuple(d * -(inl - .12)), e); r = empty('Rower_%s_%d' % (tag, k), (sd * xr, y + .55, zd), s.root); r.rotation_euler = (0, 0, math.pi)
 
     # ------------------------------------------------------------------ ends: transom, stern post, keel and stem
     def ends(s):
-        H, hb = s.H, s.hull; n = s.NS; m = len(s.hd['upper']); edges = [s.zline(j)(0) for j in range(n + m + 1)]; zk = H.keel_z(0)
+        H, hb = s.H, s.hull; n = s.NS; m = len(s.hd['upper']); mp = len(s.hd.get('poop', '')); edges = [s.zline(j)(0) for j in range(n + m + 1)] + [s.zline(201 + j)(0) for j in range(mp)]; zk = H.keel_z(0)
         def pt(z, x, o=0.0): p = H.raw(0, z); return V(x, p.y - o, z)
-        nb = V(0, -1, -.1).normalized(); lay = s.hd['strakes'] + s.hd['upper']; zb = [zk + (edges[0] - zk) * k / 5 for k in range(6)]
+        nb = V(0, -1, -.1).normalized(); lay = s.hd['strakes'] + s.hd['upper'] + s.hd.get('poop', ''); zb = [zk + (edges[0] - zk) * k / 5 for k in range(6)]
         for i in range(5): a, b = H.raw(0, zb[i]).x, H.raw(0, zb[i + 1]).x; hb.face([pt(zb[i], -a), pt(zb[i], a), pt(zb[i + 1], b), pt(zb[i + 1], -b)], nb, [s.trim.uv('bottom', i, x / 5 + .3 * i, v) for x, v in ((-a, 0), (a, 0), (b, 1), (-b, 1))])
         for j, c in enumerate(lay):
             z, y = edges[j], edges[j + 1]; a, b = H.raw(0, z).x, H.raw(0, y).x; o = .045 if c == 'W' else 0.0; k = KIND[c] if c != 'W' else 'timber'
@@ -353,23 +750,30 @@ class Ship:
         for i in range(12):
             f = lambda q: -x + 2 * x * q / 12; g = lambda q: zt + .02 + .10 * math.cos(q / 12 * math.pi - math.pi / 2)
             for o, nn in ((0, nb), (-TH, -nb)): hb.face([pt(zt - .01, f(i), o), pt(zt - .01, f(i + 1), o), pt(g(i + 1), f(i + 1), o), pt(g(i), f(i), o)], nn, [s.trim.uv('oak', 2, a / 5, b) for a, b in ((f(i), .1), (f(i + 1), .1), (f(i + 1), .6), (f(i), .6))])
-        z = H.S(0) - .02; y = pt(z, 0).y
-        lw = min(.66, H.raw(0, z).x * .5); wide = H.raw(0, z).x > 1.12
-        for sx in (-lw, lw):                                                                # two small stern lights with shutters
+        if 'gallery' in s.hd: s.galleries(); zz = H.main_deck(0) + H.rise + .86; q = pt(zz, 0, .02); hb.box(tuple(q), (.74, .06, 1.62), 'timber', (.1, 0, 0), .02, 1); hb.box((0, q.y - .035, zz - .02), (.58, .03, 1.50), 'light', (.1, 0, 0), .01, 2); [hb.box((-.06, q.y - .055 - e * .1, zz + e), (.42, .012, .05), m=s.IRON, rot=(.1, 0, 0), bev=.003) for e in (-.5, .5)]
+        if s.hd.get('sphere'): s.sphere(pt)
+        if s.hd.get('badge'): s.badge(pt)
+        for z, sx, y, wide in [] if s.hd.get('nolights') else [(z, sx, pt(z, 0).y, H.raw(0, z).x > 1.12) for z in ([H.S(0) - .02] if not H.aftw else [H.S(0) + max(.5, H.rise - H.bul) * .62]) + ([H.main_deck(0) + H.rise + 1.12] if H.rise2 else []) for lw in [min(.66 if not H.rise2 else 1.15, H.raw(0, z).x * .5)] for sx in ((-lw, lw) if not H.rise2 or 'gallery' in s.hd else (-lw, 0, lw) if z > H.S(0) else (-lw, lw))]:                                                                # two small stern lights with shutters
             hb.box((sx, y - .012, z), (.40, .06, .36), 'timber', (.1, 0, 0), .015, 3); hb.box((sx, y - .040, z), (.28, .02, .24), m=s.GLASS, rot=(.1, 0, 0), bev=0)
             for q in ((-1, 1) if wide else ()): hb.box((sx + q * .315, y - .035, z), (.20, .025, .34), 'light', (.1, 0, 0), .008, q + 1)
             hb.box((sx, y - .053, z), (.022, .02, .25), 'timber', (.1, 0, 0), 0); hb.box((sx, y - .053, z), (.29, .02, .022), 'timber', (.1, 0, 0), 0)
+        if s.hd.get('crenel'):
+            x = H.raw(0, zt).x - .25; k = max(3, round(2 * x / .82))
+            for i in range(k): a = -x + 2 * x * (i + .5) / k; w = x / k * .58; q = pt(zt, a, -.05); hb.box((a, q.y, zt + .30), (2 * w, .075, .36), 'oak', bev=.008, seed=i); hb.box((a, q.y, zt + .50), (2 * w + .05, .13, .055), 'timber', seed=i)
         KP = [(-.075, .03), (.075, .03), (.075, -.13), (.055, -.16), (-.055, -.16), (-.075, -.13)]
-        hb.sweep([V(0, -H.L / 2 - .04, H.keel_z(0))] + [V(0, H.y(t), H.keel_z(t)) for t in [i / 40 for i in range(1, 37)]], KP, 'timber', seed=2)
-        st = [V(0, H.y(t), H.keel_z(t) - .02) for t in (.89, .91, .93, .95, .965, .98, .99)] + [H.raw(1, .02 + (H.S(1) - .02) * i / 14) + V(0, .02, 0) for i in range(15)] + ([H.raw(1, H.S(1) + H.frise * i / 4) + V(0, .02, 0) for i in range(1, 5)] if H.frise else []); top = st[-1]; st += [top + V(0, .07, .16), top + V(0, .13, .32), top + V(0, .20, .46)]
+        if s.sp.get('straight'): hb.sweep([H.raw(0, H.keel_z(0)) + V(0, -.04, 0), H.raw(1, H.keel_z(1)) + V(0, .04, 0)], KP, 'timber', seed=2)
+        else: hb.sweep([V(0, -H.L / 2 - .04, H.keel_z(0))] + [V(0, H.y(t), H.keel_z(t)) for t in [i / 40 for i in range(1, 37)]], KP, 'timber', seed=2)
+        st = ([H.raw(1, H.keel_z(1) + (.02 - H.keel_z(1)) * i / 7) + V(0, .02, 0) for i in range(7)] if s.sp.get('straight') else [V(0, H.y(t), H.keel_z(t) - .02) for t in (.89, .91, .93, .95, .965, .98, .99)]) + [H.raw(1, .02 + ((H.S(1) if H.tf > 1 else H.head(1)) - .02) * i / 14) + V(0, .02, 0) for i in range(15)] + ([] if H.tf < 1 else [H.raw(1, H.S(1) + H.frise * i / 4) + V(0, .02, 0) for i in range(1, 5)] if H.frise else []); top = st[-1]; st += [top + V(0, .07, .16), top + V(0, .13, .32), top + V(0, .20, .46)] if H.tf > 1 and not s.bow_ else [top + V(0, .03, .12)]
         hb.sweep(st, [(-.085, -.09), (.085, -.09), (.085, .06), (.045, .13), (-.045, .13), (-.085, .06)], 'timber', seed=1); hb.lathe([(0, 0), (.09, .01), (.11, .07), (.075, .12), (0, .14)], st[-1] + V(0, .012, -.03), (0, .4, 1), 10, kind='timber')
         hb.sweep([V(0, H.raw(1, H.top(1)).y - q, H.top(1) - .10 - q * .10) for q in (0.02, .16, .30, .42)], [(-.24, 0), (.24, 0), (.24, .10), (-.24, .10)], 'timber', seed=4)          # breasthook
-        hb.sweep([pt(z, 0, .06) for z in [zk - .10 + (zd - .25 - zk) * i / 8 for i in range(9)]], [(-.08, -.08), (.08, -.08), (.08, .08), (-.08, .08)], 'timber', seed=2)          # sternpost
+        hb.sweep([pt(z, 0, .06) for z in [zk - .10 + ((H.S(0) + .55 if H.rise2 else zd - .25) - zk) * i / 8 for i in range(9)]], [(-.08, -.08), (.08, -.08), (.08, .08), (-.08, .08)], 'timber', seed=2)          # sternpost
         # kevels to belay to; bitts forward
         for sd in (1, -1):
             for y in [y for q in s.hd['belay'].values() for y in q]:
                 t = H.t_of(y); p, _ = H.at(t, H.top(t) - .13, -TH - .06, sd); hb.box(p, (.06, .07, .09), 'timber', bev=.01); hb.cyl(p + V(-.03 * sd, -.17, .035), p + V(-.03 * sd, .17, .035), .022, kind='light', seg=8)
-        yb = s.hd.get('bitts', 5.55); zb = H.deck_y(yb)
+        yb = s.hd.get('bitts', 5.55)
+        if yb is None: return
+        zb = H.deck_y(yb)
         for sx in (-.2, .2): hb.box((sx, yb, zb + .27), (.12, .12, .60), 'timber', bev=.02, seed=2)
         hb.cyl((-.38, yb - .02, zb + .40), (.38, yb - .02, zb + .40), .05, kind='timber', seg=10)
 
@@ -377,16 +781,34 @@ class Ship:
     def ports(s):
         H = s.H; hw = s.hd['port']; n = s.NS; cnt = {1: 0, -1: 0}
         for k, (sd, y) in enumerate(s.hd['mounts']):
-            t = H.t_of(y); a, b = H.t_of(y - hw), H.t_of(y + hw); mb = s.lids[k]; tag = 'S' if sd > 0 else 'P'; i = cnt[sd]; cnt[sd] += 1; zs = s.zline(s.sill)
+            t = H.t_of(y); a, b = H.t_of(y - hw), H.t_of(y + hw); mb = s.lids[k]; tag = 'S' if sd > 0 else 'P'; i = cnt[sd]; cnt[sd] += 1; low = s.what[k] == 'low'; q_ = s.what[k][:1] == 'q'; j0 = s.hd['low'][0] if low else n + len(s.hd['upper']) - 3 if q_ else s.sill; zs, zt = s.zline(j0), (s.zline(j0 + 3) if low or q_ else H.S)
+            lip = .002 if s.lidded[k] else .03
             # the sill and the port's cheeks, seen when it is open (the same from outside and in)
-            for tt, q in ((a, 1), (b, -1)): P = [H.at(tt, zs(tt), 0, sd)[0], H.at(tt, zs(tt), -TH, sd)[0], H.at(tt, H.S(tt), -TH, sd)[0], H.at(tt, H.S(tt), 0, sd)[0]]; s.hull.face(P, (0, q, 0), [s.trim.uv('end', 0, u, v) for u, v in ((0, 0), (.02, 0), (.02, 1), (0, 1))])
-            A, na = H.at(a, zs(a), 0, sd); B, nb = H.at(b, zs(b), 0, sd); s.hull.sweep([A - na * TH / 2 + V(0, -.02, -.01), B - nb * TH / 2 + V(0, .02, -.01)], [(-TH / 2 - .05, -.02), (TH / 2 + .02, -.02), (TH / 2 + .02, .03), (-TH / 2 - .05, .03)], 'timber', side=(1, 0, 0), seed=2)
-            for tt, q in ((a - .0075, -1), (b + .0075, 1)): p, _ = H.at(tt, zs(tt) + .06, -TH - .085, sd); s.hull.ring(p, .042, .010, (0, 1, 0), 10, 5, m=s.IRON); s.hull.cyl(p + V(.05 * sd, 0, .035), p + V(-.005 * sd, 0, .035), .018, m=s.IRON, seg=6)
+            for tt, q in ((a, 1), (b, -1)): P = [H.at(tt, zs(tt), 0, sd)[0], H.at(tt, zs(tt), -TH, sd)[0], H.at(tt, zt(tt), -TH, sd)[0], H.at(tt, zt(tt), 0, sd)[0]]; s.hull.face(P, (0, q, 0), [s.trim.uv('end', 0, u, v) for u, v in ((0, 0), (.02, 0), (.02, 1), (0, 1))])
+            A, na = H.at(a, zs(a), 0, sd); B, nb = H.at(b, zs(b), 0, sd); s.hull.sweep([A - na * TH / 2 + V(0, -.02, -.01), B - nb * TH / 2 + V(0, .02, -.01)], [(-TH / 2 - .05, -.02), (TH / 2 + .02, -.02), (TH / 2 + .02, lip), (-TH / 2 - .05, lip)], 'timber', side=(1, 0, 0), seed=2)
+            for tt, q in ((a - .0075, -1), (b + .0075, 1)) if not s.lidded[k] else (): p, _ = H.at(tt, zs(tt) + .06, -TH - .085, sd); s.hull.ring(p, .042, .010, (0, 1, 0), 10, 5, m=s.IRON); s.hull.cyl(p + V(.05 * sd, 0, .035), p + V(-.005 * sd, 0, .035), .018, m=s.IRON, seg=6)
+            if s.lidded[k]: s.lid(k, sd, y, t, a, b, tag, i, zs, zt, s.lowdeck(t) if low else H.main_deck(t) + (H.rise if q_ else 0)); continue
             # the closing piece: an iron socket for a swivel gun in the rail over it, straps inside to hold it
             p, na = H.at(t, H.S(t), -TH / 2 - .015, sd); mb.lathe([(.085, .062), (.085, .085), (.05, .094), (.032, .094), (.032, .070)], p, seg=12, m=s.IRON)
             for q in (-.62, .62): c, nn = H.at(H.t_of(y + q * hw), zs(t) + .155, -TH - .018, sd); mb.box(c, (.014, .05, .33), m=s.IRON, bev=.003, rot=(0, 0, 0))
-            m = mb.build('GunPort_%s_%d' % (tag, i), s.M, s.root); back = min(H.inner(H.t_of(y + q), H.main_deck(t) + .5) for q in ((-.40, 0, .40) if s.key in ('barca', 'barinel') else (-.50, 0, .50))) - .085; e = empty('GunMount_%s_%d' % (tag, i), (back * sd, y, H.main_deck(t)), s.root); e.rotation_euler = (0, 0, -math.pi / 2 * sd)                 # (square to the keel, and so far in that a carriage's corners clear the bulwark where it curves)
+            m = mb.build('GunPort_%s_%d' % (tag, i), s.M, s.root); back = min(H.inner(H.t_of(y + q), H.main_deck(t) + .5) for q in ((-.40, 0, .40) if s.key in ('barca', 'barinel') else (-.50, 0, .50))) - s.hd.get('inset', .085); e = empty('GunMount_%s_%d' % (tag, i), (back * sd, y, H.main_deck(t)), s.root); e.rotation_euler = (0, 0, -math.pi / 2 * sd)                 # (square to the keel, and so far in that a carriage's corners clear the bulwark where it curves)
             r = empty('Rail_%s_%d' % (tag, i), (0, abs(p.x) - back, H.S(t) + .09 - H.main_deck(t)), e)
+
+    def lid(s, k, sd, y, t, a, b, tag, i, zs, zt, zd):
+        """A port in her side with a lid on hinges: GunPort_ is the lid shut, GunOpen_ the same raised, its red inside showing."""
+        H = s.H; hw = s.hd['port']; mb = s.lids[k]; z0, z1 = zs(t), zt(t); hh = z1 - z0; n = s.NS
+        s.hull.face([H.at(a, zt(a), 0, sd)[0], H.at(b, zt(b), 0, sd)[0], H.at(b, zt(b), -TH, sd)[0], H.at(a, zt(a), -TH, sd)[0]], (0, 0, -1), [s.trim.uv('timber', 0, u, v) for u, v in ((0, 0), (.1, 0), (.1, .5), (0, .5))])
+        for yy, q in ((y - hw - .035, 0), (y + hw + .035, 1)): tt = H.t_of(yy); p, na = H.at(tt, z0 - .04, .012, sd); r, _ = H.at(tt, z1 + .06, .012, sd); s.hull.beam(p, r, .07, .05, 'timber', up=na, seed=q)
+        p, na = H.at(H.t_of(y - hw - .07), z1 + .035, .016, sd); r, _ = H.at(H.t_of(y + hw + .07), z1 + .035, .016, sd); s.hull.beam(p, r, .07, .06, 'timber', up=na, seed=3)
+        for q in (-.55, .55):                                                                 # shut: strap hinges down the planks, a ring to haul it up by
+            tt = H.t_of(y + q * hw); p, na = H.at(tt, z1 + .02, .012, sd); r, _ = H.at(tt, z0 + .10, .012, sd); mb.beam(p, r, .055, .014, m=s.IRON, up=na, bev=.003); mb.cyl(p + V(0, -.05, 0), p + V(0, .05, 0), .022, m=s.IRON, seg=8)
+        p, na = H.at(t, z0 + .16, .02, sd); mb.ring(p, .045, .010, na, 10, 5, m=s.IRON); mb.build('GunPort_%s_%d' % (tag, i), s.M, s.root)
+        up = HB(s.trim); p, na = H.at(t, z1 + .02, .05, sd); d = V(sd * .94, 0, .34).normalized(); nn = V(-sd * .34, 0, .94); e = p + d * hh
+        up.beam(p, e, hw * 2 - .02, .055, 'red' if 'red' in s.trim.rows else 'paint', up=nn, seed=1, bev=.008)
+        for q in (-.55, .55): c = V(0, q * hw, 0); up.beam(p + c + nn * .034, p + c + nn * .034 + d * hh * .86, .055, .014, m=s.IRON, up=nn, bev=.003); up.cyl(p + c + V(0, -.05, 0), p + c + V(0, .05, 0), .022, m=s.IRON, seg=8)
+        for q in (-1, 1): up.tube([p + V(-.03 * sd, q * hw * .8, .42), e - d * .06 + V(0, q * hw * .8, 0) + nn * .03], .011, 5, m=s.ROPE)
+        up.build('GunOpen_%s_%d' % (tag, i), s.M, s.root)
+        back = min(H.inner(H.t_of(y + q), zd + .5) for q in (-.50, 0, .50)) - .085; o = empty('GunMount_%s_%d' % (tag, i), (back * sd, y, zd), s.root); o.rotation_euler = (0, 0, -math.pi / 2 * sd); empty('Rail_%s_%d' % (tag, i), (0, abs(H.at(t, z0, 0, sd)[0].x) - TH / 2 - .02 - back, z0 + .035 - zd), o); (empty('OnDeck_%s_%d' % (tag, i), (0, 0, 0), o) if s.what[k] in ('deck', 'qdeck') else None)
 
     def wounds(s):
         H, rg = s.H, s.rng; n = s.NS; m = len(s.hd['upper']); lay = s.hd['strakes'] + s.hd['upper']
@@ -433,6 +855,7 @@ class Ship:
     def rig(s):
         H = s.H; rg = Rig(s.root, [s.M[s.ROPE], s.M[s.SPAR], s.M[s.DARK], s.M[s.IRON]], 0, 1, 2, 3); fw = HB(s.trim); fly = []
         for i, md in enumerate(s.sp['masts']): fly.append(s.mast(md, rg, fw, i))
+        if s.hd.get('bowsprit'): s.bowsprit(rg, fw)
         s.flags(fly, fw); fw.build('Rigging', s.M, s.root)
 
     def mast(s, md, rg, fw, order):
@@ -442,18 +865,19 @@ class Ship:
         for d in ((1.25, 2.5, 3.75, 5.0) if h > 8 else (1.2, 2.4)): [hb.ring(at(d + q * .042), R(d) + .012, .021, ax, 16, 6, m=s.ROPE) for q in (-1, 0, 1)]
         for q in ((-1, 1) if not md.get('top') else ()): hb.beam(at(h - 1.15) + V(q * (R(h) + .045), 0, 0), at(h - .28) + V(q * (R(h) + .03), 0, 0), .08, .20, 'timber', up=(1, 0, 0), seed=q + 1, bev=.02)
         if not md.get('top'): hb.box(at(h - .30), (.62, .20, .09), 'timber', rot=(rake, 0, 0), bev=.02); hb.box(at(h - .30), (.20, .56, .08), 'timber', rot=(rake, 0, 0), bev=.02); hb.lathe([(R(h) * .95, 0), (R(h) * 1.5, .03), (R(h) * 1.5, .10), (.05, .16), (0, .17)], at(h - .02), ax, 12, kind='timber')
-        rg.line((0, y, foot), top, r0 + .06, 'mast'); nm = md['name']; ch = {}; bot = {1: [], -1: []}; ys = [y - .15 - md.get('gap', .6) * k for k in range(md.get('sh', 3))]; j = s.NS + 2 if y < H.yb else s.NS - 2; low = [k for k, c in enumerate(s.hd['strakes']) if c == 'W'][1 if y < H.yb else 0]
+        rg.line((0, y, foot), top, r0 + .06, 'mast'); nm = md['name']; ch = {}; bot = {1: [], -1: []}; ys = list(md['ys']) if 'ys' in md else [y - .15 - md.get('gap', .6) * k for k in range(md.get('sh', 3))]; tall = y > H.yf and H.over; j = 106 if tall else s.NS + 2 if y < H.yb else s.NS - 2; low = 101 if tall else [k for k, c in enumerate(s.hd['strakes']) if c == 'W'][1 if y < H.yb else 0]; T_ = (lambda yy: H.t_at(yy, s.zline(j)(H.t_of(yy)))) if tall else H.t_of
+        if 'chain' in md: j, low = md['chain']; T_ = lambda yy: H.t_at(yy, s.zline(j)(H.t_of(yy)))
         for sd in (1, -1):
             pts = []
-            for yy in [ys[-1] - .32] + ys[::-1] + [ys[0] + .32]: tt = H.t_of(yy); pts.append(H.at(tt, s.zline(j)(tt) - .03, .03, sd))
+            for yy in [ys[-1] - .32] + ys[::-1] + [ys[0] + .32]: tt = T_(yy); pts.append(H.at(tt, s.zline(j)(tt) - .03, .03, sd))
             zc = sum(p.z for p, _ in pts) / len(pts); s.hull.sweep([V(p.x, p.y, zc) for p, _ in pts], [(-.03, 0), (.30 * sd, .0), (.33 * sd, .02), (.33 * sd, .05), (.30 * sd, .07), (-.03, .07)] if sd > 0 else [(.03, 0), (-.30, 0), (-.33, .02), (-.33, .05), (-.30, .07), (.03, .07)], 'timber', side=(1, 0, 0), seed=3)          # the chainwale
             for k, yy in enumerate(ys):
-                tt = H.t_of(yy); p, na = H.at(tt, zc, 0, sd); e = V(p.x + .30 * sd, yy, zc + .075); bot[sd].append(e + V(0, 0, .05)); lo, nl = H.at(tt, s.zline(low)(tt) + .06, .075, sd); s.hull.beam(e + V(.035 * sd, 0, .06), lo, .035, .014, m=s.IRON, up=(sd, 0, 0), bev=.003); s.hull.lathe([(0, 0), (.028, .004), (.018, .02), (0, .022)], lo, nl, 8, m=s.IRON)
+                tt = T_(yy); p, na = H.at(tt, zc, 0, sd); e = V(p.x + .30 * sd, yy, zc + .075); bot[sd].append(e + V(0, 0, .05)); lo, nl = H.at(tt, s.zline(low)(tt) + .06, .075, sd); s.hull.beam(e + V(.035 * sd, 0, .06), lo, .035, .014, m=s.IRON, up=(sd, 0, 0), bev=.003); s.hull.lathe([(0, 0), (.028, .004), (.018, .02), (0, .022)], lo, nl, 8, m=s.IRON)
                 hb.ring(e + V(0, 0, .02), .045, .011, (0, 1, 0), 10, 5, m=s.IRON)
-            for yy in (ys[-1] - .2, (ys[0] + ys[-1]) / 2, ys[0] + .2): tt = H.t_of(yy); p, na = H.at(tt, zc - .24, .02, sd); s.hull.beam(p, V(H.at(tt, zc, 0, sd)[0].x + .25 * sd, yy, zc + .01), .07, .07, 'timber', seed=2)
+            for yy in (ys[-1] - .2, (ys[0] + ys[-1]) / 2, ys[0] + .2): tt = T_(yy); p, na = H.at(tt, zc - .24, .02, sd); s.hull.beam(p, V(H.at(tt, zc, 0, sd)[0].x + .25 * sd, yy, zc + .01), .07, .07, 'timber', seed=2)
         rg.shrouds(nm, top, bot)
         if lat: return s.lateen(md, rg, top, foot, y)
-        nxt = min([m for m in s.sp['masts'] if m['kind'] == 'square' and m['t'] > t], key=lambda m: m['t'], default=None); st = H.raw(1, H.top(1)) + V(0, .20, .30) if nxt is None else V(0, H.y(nxt['t']) - nxt['r0'] - .02, H.deck(nxt['t']) + 1.75)          # (her stay: to the stem, or the foot of the mast ahead)
+        nxt = min([m for m in s.sp['masts'] if m['kind'] == 'square' and m['t'] > t], key=lambda m: m['t'], default=None); st = (s.sprit(.42) if s.hd.get('bowsprit') else H.raw(1, H.top(1)) + V(0, .20, .30)) if nxt is None else V(0, H.y(nxt['t']) - nxt['r0'] - .02, H.deck(nxt['t']) + 1.75)          # (her stay: to the stem, or the foot of the mast ahead)
         if nxt: fw.ring((0, H.y(nxt['t']) + .05, H.deck(nxt['t']) + 1.75), nxt['r0'] + .02, .025, (0, 0, 1), 14, 6, m=s.ROPE)
         fw.tube([top - V(0, 0, .6), st], .034, 7, m=s.ROPE); fw.ring(st, .12, .03, (0, 1, .35), 12, 6, m=s.ROPE); fw.lathe([(0, -.15), (.075, -.09), (.09, 0), (.075, .09), (0, .15)], st + (top - st).normalized() * .55, (top - st), 8, m=s.DARK); rg.line(top - V(0, 0, .6), st, .065, 'stay')
         # the pin rail at the mast's foot
@@ -482,6 +906,19 @@ class Ship:
         if not hasattr(s, '_plain'): s._plain = sail_tex('sail_%s_top' % s.key, cross='none')
         rg.square(md['name'] + 'Top', (0, yp, z2), md['topsail'], tm * .84 - .98, False, hd_, {q: rt(be[2], q) for q in (-1, 1)}, {q: V(q * (md['course'] / 2 - .2), 0, .05) for q in (-1, 1)}, s._plain, .55, sheet_parent=course); return hd_
 
+    def sprit(s, f):
+        """A point f of the way along the bowsprit from where it lies on the forecastle's rail (f < 0: inboard of it) to its end."""
+        b = s.hd['bowsprit']; o = s.H.raw(1, s.H.top(1)) + V(b.get('heel', .24), 0, .30); return o + V(0, math.cos(b['ang']), math.sin(b['ang'])) * b['len'] * f
+
+    def bowsprit(s, rg, fw):
+        """The bowsprit, stepped below and lying over the forecastle's rail beside the stem; and the spritsail slung under it."""
+        b = s.hd['bowsprit']; H = s.H; a, o, e = s.sprit(-.42 if H.tf > 1 else -.24), s.sprit(0), s.sprit(1); d = (e - a).normalized(); n = 5
+        for i in range(n): p, q = a + (e - a) * i / n, a + (e - a) * (i + 1) / n; r = lambda f: .23 - .11 * f; s.hull.cyl(p, q, r(i / n), r((i + 1) / n), seg=14, m=s.SPAR, caps=i in (0, n - 1), tile=2.0, turns=2)
+        [s.hull.ring(o + d * (k * .05 - .1), .215, .022, d, 14, 6, m=s.ROPE) for k in range(5)]; rg.line(a, e, .26, 'sprit'); at = s.sprit(.74); ctr = at - V(0, 0, .42); rt = lambda t, sd: H.at(t, H.top(t) + .075, -.05, sd)[0]
+        [fw.ring(at + d * (k * .045 - .045), .17, .02, d, 12, 5, m=s.ROPE) for k in range(3)]; fw.cyl(ctr, at, .03, m=s.ROPE, seg=6)
+        if not hasattr(s, '_plain'): s._plain = sail_tex('sail_%s_top' % s.key, cross='none')
+        rg.square('SqSprit', ctr, b['sprit'], b['sprit'] * .46, False, e + V(0, -.1, .35), {q: rt(.950 if H.tf > 1 else H.tf - .012, q) for q in (-1, 1)}, {q: rt(.925 if H.tf > 1 else H.tf - .035, q) for q in (-1, 1)}, s._plain, .35)
+
     def square_cloth(s):
         if not hasattr(s, '_cloth'): s._cloth = sail_tex('sail_' + s.key, cross=s.sp.get('sail_cross', 'christ'))
         return s._cloth
@@ -492,14 +929,15 @@ class Ship:
         ahead = min([q - y for q in others if q > y], default=None); behind = min([y - q for q in others if q < y], default=None); ra = behind - 1.4 if behind is not None else at.y + H.L / 2 + .8; rf = ahead - 1.4 if ahead is not None else H.raw(1, H.top(1)).y + .8 - at.y
         yf, ya = min(Ly * .45, rf / ca), min(Ly * .55, ra / ca); off = r0 + .1 + .002 * (yf + ya) + .06; Rm = Matrix.Rotation(-ang, 3, 'X'); O = V(off, 0, 0); Tp = at + O + Rm @ V(0, yf - .25, -.12)
         tack = V(0, H.yb + .02, H.deck(H.te - .001) + .76) if y < H.yb else None; cy = at.y - min(Ly * .3, ra - .4); cz = H.deck_y(cy) + 2.0
+        gal = s.hd.get('corsia') or s.hd.get('thwarts')                                     # (a galley's sail abaft the mast never swings out over her gun platform, and her flagstaff stands upright)
         for k in range(1, 21):
-            f = k / 20; q = abs(Tp.y + (cy - Tp.y) * f - at.y) + .5; need = max(H.deck_y(min(H.L / 2 - .1, max(-H.L / 2 + .1, at.y - q + 2 * q * i / 24))) for i in range(25)) + 2.0; cz = max(cz, (need - Tp.z * (1 - f)) / f)
+            f = k / 20; q = abs(Tp.y + (cy - Tp.y) * f - at.y) + .5; need = max(H.deck_y(min(H.L / 2 - .1, max(-H.L / 2 + .1, at.y - q + (1.3 if gal and Tp.y + (cy - Tp.y) * f < at.y else 2) * q * i / 24))) for i in range(25)) + 2.0; cz = max(cz, (need - Tp.z * (1 - f)) / f)
         if tack is None:                             # the foremost: to the stem head; one abaft another: to a ring in the deck
             if ahead is None: tack = H.raw(1, H.top(1)) + V(0, .16, .30)
             else: ty = md.get('tack') or min(at.y + min(Ly * .3, ahead - 1.0), H.y(max(m['t'] for m in s.sp['masts'])) - .9); tack = V(0, ty, H.deck_y(ty) + .07); s.hull.ring(tack - V(0, 0, .02), .045, .011, (1, 0, 0), 10, 5, m=s.IRON)
         rt = lambda yy, sd, up: H.at(max(.02, H.t_of(yy)), H.top(max(.02, H.t_of(yy))) + up, -.05, sd)[0]; q = md.get('sheet', min(cy - 1.5, at.y - 1.0))
-        yo, so = rg.lateen(nm, at, top, ang, yf, ya, r0, tack, V(0, cy, cz), [rt(q, sd, .075) for sd in (-1, 1)], [rt(-H.L / 2 + .45, sd, .075) for sd in (-1, 1)], lambda c: lateen_tex('sail_%s_%s' % (s.key, nm.lower()), c, cross=s.sp.get('sail_cross', 'christ')))
-        pk = V(.1, -ya + .35, .2); st = HB(s.trim); st.cyl(pk, pk + V(0, 0, 1.4), .022, seg=6, m=s.SPAR); st.build('FlagStaff_' + nm, s.M, yo); return at + O + Rm @ (pk + V(0, 0, 1.4)), yo, pk + V(0, 0, 1.0)
+        yo, so = rg.lateen(nm, at, top, ang, yf, ya, r0, tack, V(0, cy, cz), [rt(q, sd, .075) for sd in (-1, 1)], [rt(H.yb + .22 if s.hd.get('awning') else -H.L / 2 + .45, sd, .075) for sd in (-1, 1)], lambda c: lateen_tex('sail_%s_%s' % (s.key, nm.lower()), c, cross=s.sp.get('sail_cross', 'christ')))
+        pk = V(.1, -ya + .35, .2); u = Rm.transposed() @ V(0, 0, 1) if gal else V(0, 0, 1); pk = V(.06, -ya + .3, 0) if gal else pk; st = HB(s.trim); st.cyl(pk, pk + u * 1.4, .022, seg=6, m=s.SPAR); st.build('FlagStaff_' + nm, s.M, yo); return at + O + Rm @ (pk + u * 1.4), yo, pk + u * 1.0
 
     def flags(s, fly, fw):
         H = s.H; f, p = material('Flag', img=BS.flag_tex(), rough=1), material('Pennant', img=BS.pennant_tex(), rough=1); sc = .6 + .03 * H.L
@@ -510,10 +948,97 @@ class Ship:
         fly.sort(key=lambda q: -q[0].z)
         for i, (_, par, loc) in enumerate(fly[1:], 1): plane('Pennant%d' % i, 2.6 * sc, .22 * sc, p, empty('FlagPole%d' % i, tuple(loc), par), .85, 16)
         e = empty('FlagPole', tuple(fly[0][2]), fly[0][1]); plane('Flag', 1.6 * sc, sc, f, e); plane('Pennant', 4 * sc, .25 * sc, p, e, .85, 24, -.8 * sc)
-        zt = H.S(0) + H.rise; ye = H.raw(0, zt).y - .13; fw.cyl((.34, ye + .03, zt - .32), (.34, ye - .22, zt + 2.2), .03, .022, seg=8, m=s.SPAR); fw.lathe([(0, 0), (.04, .015), (.045, .05), (0, .09)], (.34, ye - .222, zt + 2.19), seg=8, m=s.GOLD); [fw.box((.34, ye + .05 - q * .08, zt - .22 + q * .16), (.12, .13, .04), m=s.IRON, bev=.004) for q in (0, 1)]
+        zt = H.S(0) + H.rise + H.rise2; ye = H.raw(0, zt).y - .13; fw.cyl((.34, ye + .03, zt - .32), (.34, ye - .22, zt + 2.2), .03, .022, seg=8, m=s.SPAR); fw.lathe([(0, 0), (.04, .015), (.045, .05), (0, .09)], (.34, ye - .222, zt + 2.19), seg=8, m=s.GOLD); [fw.box((.34, ye + .05 - q * .08, zt - .22 + q * .16), (.12, .13, .04), m=s.IRON, bev=.004) for q in (0, 1)]
         plane('Ensign', .8 + .035 * H.L, .5 + .022 * H.L, f, empty('EnsignPole', (.34, ye - .19, zt + 1.8), s.root), seg=10)
 
     # ------------------------------------------------------------------ what lies about on deck; anchors; rudder; markers
+    def galley(s):
+        """What makes her a galley: the gangway (corsia) between the benches, the outrigger (apostis) her oars are pulled on, the spur, and the platform in her bow with the guns."""
+        H, hb, pr = s.H, s.hull, s.props; T = 'timber'; b = s.bow_; end = H.plat[0] if b else H.y(.90)
+        if s.hd.get('corsia'):
+            c, h = s.hd['corsia']; a = H.yb + .06; n = round((end - a) / 1.2); ys = [a + (end - a) * i / n for i in range(n + 1)]; z = lambda y: H.main_deck(H.t_of(y)) + h
+            for y0, y1 in zip(ys, ys[1:]):
+                for k in range(5): x0, x1 = -c + 2 * c * k / 5, -c + 2 * c * (k + 1) / 5; hb.face([V(x0, y0, z(y0)), V(x1, y0, z(y0)), V(x1, y1, z(y1)), V(x0, y1, z(y1))], (0, 0, 1), [s.trim.uv('deck', k + 1, y / 5 + k * .23, v) for y, v in ((y0, 0), (y0, 1), (y1, 1), (y1, 0))])
+                for q in (-1, 1): hb.beam((q * (c - .02), y0 + .002, z(y0) - h / 2 + .01), (q * (c - .02), y1 - .002, z(y1) - h / 2 + .01), .05, h, 'oak', up=(q, 0, 0), bev=.004, seed=2); hb.beam((q * c, y0 + .002, z(y0) + .005), (q * c, y1 - .002, z(y1) + .005), .07, .05, T, up=(0, 0, 1), bev=.01, seed=1)
+            s.ap = max(H.half_beam(t / 20) for t in range(6, 15)) + s.hd['apostis']; s.zap = H.main_deck(.5) + .44; y0, y1 = min(s.hd['oars'][1]) - .55, max(s.hd['oars'][1]) + .75
+            for sd in (1, -1):
+                hb.beam((sd * s.ap, y0, s.zap), (sd * s.ap, y1, s.zap), .15, .11, T, up=(0, 0, 1), bev=.02, seed=1); hb.beam((sd * (s.ap + .079), y0 + .05, s.zap), (sd * (s.ap + .079), y1 - .05, s.zap), .008, .07, 'paint', up=(0, 0, 1), bev=0, seed=1)
+                for y in [y0 + .04 + (y1 - y0 - .08) * i / 9 for i in range(10)]:                 # the brackets that carry it (bacalari)
+                    t = H.t_of(y); p, _ = H.at(t, H.S(t) - .02, -.02, sd); q, _ = H.at(t, H.S(t) - .42, .01, sd); hb.beam(p + V(-.03 * sd, 0, .07), (sd * (s.ap + .03), y, s.zap - .035), .08, .07, T, up=(0, 0, 1), seed=int(y * 3)); hb.beam(q, (sd * (s.ap - .06), y, s.zap - .08), .05, .06, T, up=(0, 0, 1), seed=2)
+                for y, q in ((y0, -1), (y1, 1)): t = H.t_of(y + q * .02); p, _ = H.at(t, H.S(t), 0, sd); hb.beam(p + V(-.05 * sd, 0, .06), (sd * (s.ap + .06), y, s.zap), .16, .10, T, up=(0, 0, 1), bev=.02, seed=2)
+        if s.hd.get('spur'):                                                                   # a long beak well above the water: to board over, not to ram with
+            S1 = H.raw(1, H.S(1) - .16); e = S1 + V(0, s.hd['spur'], .20); a = S1 + V(0, -.55, -.10); hb.beam(a, S1 + V(0, s.hd['spur'] * .55, .06), .20, .22, T, up=(0, 0, 1), bev=.03, seed=1); hb.lathe([(.12, 0), (.10, .5), (.065, s.hd['spur'] * .46 - .12), (.05, s.hd['spur'] * .46), (0, s.hd['spur'] * .46 + .16)], S1 + V(0, s.hd['spur'] * .53, .05), (e - S1).normalized(), 10, kind=T)
+            hb.lathe([(.075, 0), (.07, .16), (.05, .30), (0, .40)], e - (e - S1).normalized() * .22, (e - S1).normalized(), 10, m=s.IRON)
+            for sd in (1, -1):
+                p, _ = H.at(.955, H.S(.955) - .10, .02, sd); hb.sweep([p, (p + S1) / 2 + V(.05 * sd, .25, .02), S1 + V(.13 * sd, .30, .02), S1 + V(.09 * sd, s.hd['spur'] * .5, .08)], [(-.045, -.06), (.045, -.06), (.045, .06), (-.045, .06)], T, side=(1, 0, 0), seed=2)
+            for q in (.35, .43, .51): hb.ring(S1 + V(0, s.hd['spur'] * q, .02 + q * .08), .145, .02, (0, 1, .05), 12, 5, m=s.ROPE)
+        if s.hd.get('wings'):                                                                  # the tall curved horns of her stern
+            zt = H.top(0)
+            for sd in (1, -1): x = H.raw(0, zt).x; y = H.raw(0, zt).y; hb.sweep([V(sd * (x - .03), y + .5, zt + .04), V(sd * x, y - .02, zt + .10), V(sd * (x + .02), y - .40, zt + .32), V(sd * (x - .02), y - .62, zt + .72), V(sd * (x - .08), y - .60, zt + 1.08)], [(-.045, -.10), (.045, -.10), (.045, .10), (-.045, .10)], T, side=(1, 0, 0), seed=1); hb.lathe([(0, -.09), (.07, -.05), (.09, 0), (.07, .05), (0, .09)], V(sd * (x - .08), y - .58, zt + 1.13), (1, 0, 0), 10, m=s.GOLD, hard=2)
+        if not b: return
+        yf, z, w, L = b['y'], b['z'], b['w'], b['len']; y0 = yf - L; k = 0
+        def floor(z, w, y0, y1):
+            n = round(2 * w / .165)
+            for i in range(n): x0, x1 = -w + 2 * w * i / n, -w + 2 * w * (i + 1) / n; hb.box(((x0 + x1) / 2, (y0 + y1) / 2, z - .025), (x1 - x0 - .005, y1 - y0, .05), 'deck', bev=.005, seed=i)
+            hb.box((0, (y0 + y1) / 2, z - .046), (2 * w - .02, y1 - y0 - .02, .016), T, bev=0)             # (under the seams)
+            for y in (y0 + .06, (y0 + y1) / 2, y1 - .05): hb.box((0, y, z - .10), (2 * w - .04, .13, .11), T, seed=int(y))
+        def coam(z, w):                                                                        # the sill they fire over, and a low rail either side
+            hb.box((0, yf + .055, z + .13), (2 * w + .06, .11, .27), T, bev=.015, seed=2); hb.box((0, yf + .115, z + .13), (2 * w - .10, .012, .16), 'paint', bev=0); [hb.box((q * (w - .03), yf - L / 2, z + .16), (.06, L - .02, .32), 'oak', bev=.01, seed=1) for q in (-1, 1)]; [hb.box((q * (w - .03), yf - L / 2, z + .335), (.11, L + .04, .05), T, bev=.012, seed=2) for q in (-1, 1)]
+        def guns(z, n, zs, below):
+            nonlocal k
+            for i in sorted(range(n), key=lambda i: (abs(i - (n - 1) / 2), i)):
+                x = (i - (n - 1) / 2) * b['gap']; e = empty('GunMount_B_%d' % k, (x, yf, z), s.root); empty('Rail_B_%d' % k, (0, .055, .268), e); hb.lathe([(.06, .262), (.06, .285), (.032, .290), (.030, .270)], (x, yf + .055, z), seg=10, m=s.IRON); (empty('Below_B_%d' % k, (0, 0, 0), e) if below else None); k += 1
+        floor(z, w, y0, yf); coam(z, w)
+        for y in (y0 + .10, yf - L * .45, yf - .12):                                          # knees up to it from her sides
+            t = min(.97, H.t_of(y))
+            for sd in (1, -1):
+                p, _ = H.at(t, H.S(t) - .42, .02, sd); q = V(sd * (w - .10), y, z - .14)
+                if w > abs(p.x) + .15: hb.beam(p, q, .09, .10, T, up=(0, 1, 0), bev=.012, seed=2)
+        hb.box((0, y0 - .02, (z + H.main_deck(H.t_of(y0))) / 2 - .05), (min(2 * w, 2 * H.inner(H.t_of(y0), H.S(H.t_of(y0)) - .1)) - .04, .05, z - H.main_deck(H.t_of(y0)) - .10), 'oak', bev=.006, seed=3)
+        guns(z, b['n'][0], z, len(b['n']) > 1)
+        zc = H.main_deck(H.t_of(y0)) + H.cor
+        if len(b['n']) > 1:
+            u = z + b['up']; wu = w - .12; floor(u, wu, y0, yf); coam(u, wu)
+            for y in (y0 + .08, (y0 + yf) / 2, yf - .10):
+                for sd in (1, -1): hb.beam((sd * (w - .01), y, z - .04), (sd * (wu + .03), y, u - .10), .11, .11, T, up=(0, 1, 0), bev=.015, seed=int(y))
+            for sd in (1, -1):                                                                 # a breastwork either side of it, painted
+                for i in range(6): y = y0 + .1 + (L - .2) * i / 5; hb.box((sd * (wu - .03), y, u + .62), (.055, .055, .56), T, seed=i)
+                hb.box((sd * (wu - .03), (y0 + yf) / 2, u + .90), (.09, L + .02, .055), T, bev=.012); hb.box((sd * (wu + .005), (y0 + yf) / 2, u + .60), (.02, L - .06, .36), 'paint2', bev=0); hb.box((sd * (wu + .017), (y0 + yf) / 2, u + .60), (.012, L - .10, .14), 'paint', bev=0)
+            guns(u, b['n'][1], u, False); n = 5; empty('Ladder_0', (0, y0, u), s.root); empty('Ladder_1', (0, H.yb, H.deck(H.te - .001)), s.root)
+            for i in range(n - 1): hb.box((0, y0 - .06 - (n - 1 - i) * .15, zc + (u - zc) * (i + 1) / n - .02), (.52, .15, .04), 'light', seed=i, bev=.008)
+            for q in (-1, 1): hb.beam((q * .27, y0 - .12 - .15 * (n - 1), zc), (q * .27, y0 - .05, u - .03), .045, .13, T, up=(0, 1, 0), seed=q + 2)
+        else: hb.box((0, y0 - .20, (zc + z) / 2 - (z - zc) / 4), (.62, .30, (z - zc) / 2), 'light', bev=.012)
+        for sd in (1, -1):                                                                     # a grapnel hung either side of it
+            x = w - .25; g = V(sd * (w + .10), y0 + .35, z - .10); pr.cyl(g, g + V(0, 0, -.62), .020, .026, seg=7, m=s.IRON); pr.ring(g + V(0, 0, .04), .05, .012, (0, 1, 0), 10, 5, m=s.IRON); [pr.tube([g + V(0, 0, -.62), g + V(math.cos(a) * .13, math.sin(a) * .13, -.60), g + V(math.cos(a) * .22, math.sin(a) * .22, -.44)], [.024, .020, .010], 6, m=s.IRON) for a in (.3, .3 + math.pi / 2, .3 + math.pi, .3 + math.pi * 1.5)]
+
+    def awning(s):
+        """The tilt over her poop (tendal), cloth on hoops."""
+        H = s.H; name, h0 = s.hd['awning']; col = {'CanvasRed': (.23, .022, .018), 'CanvasBlue': (.022, .06, .19), 'Canvas': (.36, .28, .175)}[name]; M = [material(name, col, rough=1), material('CanvasWhite', (.72, .66, .54), rough=1), s.M[0]]
+        ya, yb = H.raw(0, H.top(0)).y + .06, H.yb - .10; n = 6; g = HB(s.trim); f = HB(s.trim); rows = []
+        for i in range(n):
+            y = ya + (yb - ya) * i / (n - 1); t = min(H.te - .001, max(.004, H.t_of(y))); w = H.raw(t, H.top(t)).x - .05; z = H.top(t); zd = H.deck(t); rows.append([V(math.copysign(abs(math.cos(a)) ** .55, math.cos(a)) * (w + .06 * math.sin(a)), y, z + (zd + h0 - z) * min(1, math.sin(a) * 1.6) + math.sin(a) * (1.18 + .10 * math.sin(math.pi * i / (n - 1)))) for a in [math.pi * q / 14 for q in range(15)]]); g.tube([p + V(0, 0, -.03) for p in rows[-1]], .028, 6, m=s.SPAR)
+        for i in range(n - 1):
+            for q in range(14):
+                P = [rows[i][q], rows[i + 1][q], rows[i + 1][q + 1], rows[i][q + 1]]; nn = (P[2] - P[0]).cross(P[1] - P[3]); nn = nn if nn.z > 0 or (abs(nn.z) < .01 and nn.x * P[0].x > 0) else -nn; c = (P[0] + P[1] + P[2] + P[3]) / 4 - V(0, (P[0].y + P[1].y) / 2, H.deck(.05)); nn = nn if nn.dot(c) > 0 else -nn; f.face(P, nn, [(0, 0), (1, 0), (1, 1), (0, 1)], m=(q // 2) % 2)
+        g.build('AwningHoops', s.M, s.root); f.build('Awning', M, s.root)
+
+    def lamps(s, pr, n):
+        H = s.H; zt = H.top(0); y = H.raw(0, zt).y - .16
+        for k, x in enumerate((0,) if n is True else (0, -H.raw(0, zt).x * .72, H.raw(0, zt).x * .72)):
+            u = 1.0 if k == 0 else .74; h = .62 if k == 0 else .44; pr.tube([(x, y + .14, zt + .10), (x, y - .12, zt + .30 * u), (x, y - .20, zt + h)], .032, 8, m=s.IRON); c = V(x, y - .20, zt + h); L = lambda p: [(a * u, b * u) for a, b in p]
+            pr.lathe(L([(0, 0), (.10, 0), (.17, .06), (.17, .09)]), c, seg=8, m=s.GOLD); pr.lathe(L([(.15, .09), (.20, .50)]), c, seg=8, m=s.GLASS, hard=.2); pr.lathe(L([(.23, .50), (.22, .54), (.12, .68), (.05, .72), (.05, .78), (0, .82)]), c, seg=8, m=s.GOLD); [pr.beam(c + V(.155 * math.cos(a), .155 * math.sin(a), .09) * u, c + V(.205 * math.cos(a), .205 * math.sin(a), .50) * u, .018, .018, m=s.GOLD, bev=0) for a in [i / 8 * math.tau for i in range(8)]]
+
+    def sphere(s, pt):
+        """King Manuel's badge, the armillary sphere, gilt on her stern, between two shields of the Order of Christ."""
+        H, hb = s.H, s.hull; z = H.S(0) + H.rise + H.rise2 * .69; c = pt(z, 0, .10); R = .46; s.M += [material('ShieldWhite', (.80, .765, .67), rough=1)] if len(s.M) < 9 else []
+        hb.lathe([(0, 0), (.57, 0), (.605, .02), (.605, .05), (.57, .07), (0, .07)], c + V(0, .085, 0), (0, -1, -.1), 28, kind='paint', hard=.6); hb.ring(c + V(0, .02, 0), .595, .032, (0, 1, .1), 30, 6, m=s.GOLD)
+        for ax, r in (((0, 1, .1), R), ((1, .25, 0), R * .98), ((-1, .30, 0), R * .98), ((.42, .22, 1), R * .97), ((0, .30, 1), R * .96)):          # its circles, seen nearly edge on: flattened against the stern
+            a = V(*ax).normalized(); u = a.orthogonal().normalized(); v = a.cross(u); hb.tube([(lambda p: c + V(p.x, -.03 + p.y * .10, p.z))((u * math.cos(k / 28 * math.tau) + v * math.sin(k / 28 * math.tau)) * r) for k in range(28)], .020, 6, m=s.GOLD, closed=True)
+        hb.beam(c + V(-.24, -.04, -.50), c + V(.24, -.04, .50), .035, .035, m=s.GOLD, up=(0, 1, 0)); hb.lathe([(0, -.07), (.05, -.05), (.07, 0), (.05, .05), (0, .07)], c + V(0, -.06, 0), (0, 0, 1), 12, m=s.GOLD, hard=2)
+        for sx in (-1, 1):
+            p = pt(z + .05, sx * H.raw(0, z).x * .60, .03); hb.plate([(-.36, .46), (.36, .46), (.36, -.06), (.24, -.32), (0, -.50), (-.24, -.32), (-.36, -.06)], .05, p, (1, 0, 0), (0, .1, 1), m=8); q = p + V(0, -.032, 0)
+            for O in ([(-.05, -.36), (.05, -.36), (.05, .38), (-.05, .38)], [(-.27, .03), (.27, .03), (.27, .13), (-.27, .13)]): hb.plate(O, .014, q, (1, 0, 0), (0, .1, 1), 'red' if 'red' in s.trim.rows else 'paint', seed=1)
+
     def hatch(s, pr, y, wx, wy):
         z = s.H.deck_y(y); T = 'timber'
         for q in (-1, 1): pr.box((q * wx / 2, y, z + .07), (.09, wy + .09, .18), T, seed=q + 1, bev=.018); pr.box((0, y + q * wy / 2, z + .07), (wx - .09, .09, .18), T, seed=q + 2, bev=.018)
@@ -522,15 +1047,31 @@ class Ship:
 
     def gear(s):
         H, pr = s.H, s.props; hd = s.hd; dz = H.deck_y; T = 'timber'
+        def aboard(x, y, r): return math.copysign(min(abs(x), min(H.inner(H.t_of(y + q), dz(y) + h) for q in (-.3, 0, .3) for h in (.02, .7)) - .10 - r), x) if x else x          # (nothing stands through her side)
         if 'hatch' in hd: s.hatch(pr, *hd['hatch'])
+        if 'hatch2' in hd: s.hatch(pr, *hd['hatch2'])
+        for (x, y) in hd.get('shot', []):                                                     # a rack of iron balls by the guns
+            z = dz(y); x = aboard(x, y, .12); pr.box((x, y, z + .06), (.20, .74, .12), T, bev=.012, seed=1); [pr.lathe([(0, -.062), (.044, -.044), (.062, 0), (.044, .044), (0, .062)], (x, y - .28 + i * .14, z + .155), seg=8, m=s.IRON, hard=2) for i in range(5)]
         if 'binnacle' in hd:                                                                # the compass in its box, a lamp beside it
             x, y = hd['binnacle']; z = dz(y); pr.box((x, y, z + .42), (.44, .40, .80), 'light', bev=.02); pr.box((x, y, z + .84), (.52, .48, .06), T, bev=.02); pr.lathe([(.15, 0), (.17, .03), (.16, .06), (0, .06)], (x, y, z + .87), seg=16, m=s.GOLD); pr.box((x, y - .205, z + .55), (.26, .015, .26), m=s.GLASS, bev=0)
+        if 'windlass' in hd:                                                                # a barrel on its side between two posts, turned with handspikes
+            y = hd['windlass']; z = dz(y); w = min(1.25, H.inner(H.t_of(y), z) - 1.1)
+            for q in (-1, 1): pr.box((q * w, y, z + .36), (.13, .34, .74), T, bev=.02, seed=q + 1); pr.beam((q * w, y + .12, z + .05), (q * w, y + .62, z + .05), .11, .10, T, seed=2)
+            pr.cyl((-w + .06, y, z + .46), (w - .06, y, z + .46), .155, kind='light', seg=8); [pr.ring((x, y, z + .46), .165, .022, (1, 0, 0), 12, 5, m=s.ROPE) for x in (-.09, -.045, 0, .045, .09)]
+            for x, a in ((-w * .55, .5), (w * .5, -.35)): pr.beam((x, y, z + .46), (x, y + math.sin(a) * .85, z + .46 + math.cos(a) * .85), .055, .055, 'light', bev=.01)
+        if 'capstan' in hd:
+            x, y = hd['capstan']; z = dz(y); pr.lathe([(.44, 0), (.44, .06), (.30, .10), (.24, .30), (.21, .55), (.25, .74), (.31, .78), (.31, .98), (.27, 1.02), (0, 1.02)], (x, y, z), seg=18, kind='timber', hard=.8); [pr.beam(V(x, y, z) + V(math.cos(a), math.sin(a), 0) * .25 + V(0, 0, .12), V(x, y, z) + V(math.cos(a), math.sin(a), 0) * .22 + V(0, 0, .74), .07, .07, 'light', up=(math.cos(a), math.sin(a), 0), seed=k) for k, a in enumerate([i / 6 * math.tau for i in range(6)])]
+            [pr.box((x, y, z + .88), (1.7, .065, .065), 'light', rot=(0, 0, a), bev=.012, seed=1) for a in (.35, .35 + math.pi / 2)]
+        if hd.get('lantern'):                                                               # the great lantern on the taffrail
+            s.lamps(pr, hd['lantern'])
+        for (x, y) in ():
+            c = V(0, 0, 0); pr.lathe([(0, 0), (.10, 0), (.17, .06), (.17, .09)], c, seg=8, m=s.GOLD); pr.lathe([(.15, .09), (.20, .50)], c, seg=8, m=s.GLASS, hard=.2); pr.lathe([(.23, .50), (.22, .54), (.12, .68), (.05, .72), (.05, .78), (0, .82)], c, seg=8, m=s.GOLD); [pr.beam(c + V(.155 * math.cos(a), .155 * math.sin(a), .09), c + V(.205 * math.cos(a), .205 * math.sin(a), .50), .018, .018, m=s.GOLD, bev=0) for a in [i / 8 * math.tau for i in range(8)]]
         for (x, y) in hd.get('baskets', []):                                                 # nets in their baskets
-            z = dz(y); pr.lathe([(.24, 0), (.31, .30), (.33, .31), (.31, .33), (.28, .28), (0, .25)], (x, y, z), seg=14, m=s.ROPE, hard=.9); [pr.ring((x, y, z + q), .245 + .22 * q, .012, (0, 0, 1), 16, 5, m=s.ROPE) for q in (.06, .14, .22)]; pr.lathe([(.27, .27), (.22, .36), (.10, .42), (0, .43)], (x, y, z), seg=10, m=s.CANVAS, hard=2)
+            z = dz(y); x = aboard(x, y, .34); pr.lathe([(.24, 0), (.31, .30), (.33, .31), (.31, .33), (.28, .28), (0, .25)], (x, y, z), seg=14, m=s.ROPE, hard=.9); [pr.ring((x, y, z + q), .245 + .22 * q, .012, (0, 0, 1), 16, 5, m=s.ROPE) for q in (.06, .14, .22)]; pr.lathe([(.27, .27), (.22, .36), (.10, .42), (0, .43)], (x, y, z), seg=10, m=s.CANVAS, hard=2)
         for (x, y) in hd['barrels']:
-            z = dz(y); prof = [(.225, 0), (.262, .16), (.283, .34), (.283, .42), (.262, .60), (.225, .76)]; pr.lathe(prof, (x, y, z), seg=16, kind='light', seed=int(y * 7), hard=1.5); pr.lathe([(.225, .76), (.205, .76), (.20, .735), (0, .735)], (x, y, z), seg=16, kind='light')
+            z = dz(y); x = aboard(x, y, .29); prof = [(.225, 0), (.262, .16), (.283, .34), (.283, .42), (.262, .60), (.225, .76)]; pr.lathe(prof, (x, y, z), seg=16, kind='light', seed=int(y * 7), hard=1.5); pr.lathe([(.225, .76), (.205, .76), (.20, .735), (0, .735)], (x, y, z), seg=16, kind='light')
             for a, r in ((.05, .236), (.20, .270), (.56, .270), (.71, .236)): pr.lathe([(r, -.022), (r + .009, -.02), (r + .009, .02), (r, .022)], (x, y, z + a), seg=16, m=s.IRON)
-        if 'sacks' in hd: x, y = hd['sacks']; z = dz(y)
+        if 'sacks' in hd: x, y = hd['sacks']; z = dz(y); x = aboard(x, y, .30)
         for i, (dx, dy, hz, a) in enumerate(((0, 0, 0, .3), (-.10, -.44, 0, 1.2), (-.02, -.20, .24, .8)) if 'sacks' in hd else ()): pr.lathe([(0, 0), (.20, .01), (.27, .08), (.28, .16), (.22, .25), (.10, .30), (0, .305)], (x + dx, y + dy, z + hz), seg=12, m=s.CANVAS, hard=2); pr.lathe([(.04, .27), (.035, .33), (.075, .39), (0, .38)], (x + dx + .06, y + dy, z + hz), seg=8, m=s.CANVAS)
         for (x, y) in hd['coils']:
             z = dz(y)
@@ -542,24 +1083,29 @@ class Ship:
             pr.box((x, y, z + .34), (.66, .62, .10), 'char', bev=0); [pr.cyl((x - .22 + i * .15, y - .20, z + .40), (x - .16 + i * .11, y + .20, z + .43), .035, kind='char', seg=6) for i in range(4)]
             for q in (-1, 1): pr.cyl((x + q * .30, y, z + .38), (x + q * .30, y, z + .98), .014, m=s.IRON, seg=6)
             pr.cyl((x - .33, y, z + .96), (x + .33, y, z + .96), .014, m=s.IRON, seg=6); pr.lathe([(0, 0), (.10, .01), (.155, .08), (.16, .16), (.14, .23), (.16, .25), (.13, .25), (.12, .20), (0, .19)], (x, y, z + .56), seg=12, m=s.IRON); pr.tube([(x - .14, y, z + .80), (x - .08, y, z + .92), (x + .08, y, z + .92), (x + .14, y, z + .80)], .008, 5, m=s.IRON)
-        for sd in (1, -1):                                                                    # an anchor under each cathead, flat against the bow, clear of the planking
-            c = s.cat[sd]; tc, t = hd.get('cat', (.888, .842)); a, na = H.at(t, H.top(tc) - (.27 if not H.frise else .62), .13, sd); al = V(-.18 * sd * 0, -1, -.16).normalized(); al = (al - na * al.dot(na)).normalized(); top = c + V(0, -.02, -.30); shank = (a - top); L = 1.12 * (H.L / 12.5) ** .5; d = shank.normalized(); foot = top + d * L; sidew = V(0, 0, 1); sidew = (sidew - d * sidew.dot(d)).normalized(); out = d.cross(sidew)
+        if s.bow_ or s.hd.get('corsia'): s.galley()
+        if s.hd.get('awning'): s.awning()
+        for sd in (1, -1) if not hd.get('nocat') else ():                                     # an anchor under each cathead, flat against the bow, clear of the planking
+            c = s.cat[sd]; tc, t = hd.get('cat', (.888, .842)); a, na = H.at(t, H.top(tc) - hd.get('anchor', .27 if not H.frise else .62), .13, sd); al = V(-.18 * sd * 0, -1, -.16).normalized(); al = (al - na * al.dot(na)).normalized(); top = c + V(0, -.02, -.30); shank = (a - top); L = 1.12 * (H.L / 12.5) ** .5; d = shank.normalized(); foot = top + d * L; sidew = V(0, 0, 1); sidew = (sidew - d * sidew.dot(d)).normalized(); out = d.cross(sidew)
             pr.cyl(top, foot, .030, .038, seg=8, m=s.IRON); pr.ring(top - d * .07, .075, .014, out, 12, 6, m=s.IRON)
             for q in (-1, 1):
                 pr.tube([foot, foot + sidew * q * .16 - d * .025, foot + sidew * q * .30 - d * .12, foot + sidew * q * .38 - d * .26], [.038, .034, .028, .016], 8, m=s.IRON); f = foot + sidew * q * .335 - d * .185
                 pr.plate([(-.10, -.055), (.10, 0), (-.10, .055)], .014, f - sidew * q * .02, along=(sidew * q * .45 - d).normalized(), up=out, m=s.IRON)
             pr.beam(top + d * .08 - out * .48, top + d * .08 + out * .48, .07, .09, T, up=d, bev=.015); pr.tube([c + V(0, 0, -.05), top - d * .14], .016, 6, m=s.ROPE); p = H.at(t + .01, H.top(t) - .02, .05, sd)[0]; pr.tube([foot - d * .18, (foot + p) / 2 + na * .06, p], .014, 6, m=s.ROPE)
         # ---- steering
-        TL = s.sp['tiller']; kz = H.keel_z(0); st = H.deck(.01) + 1.25; rud = HB(s.trim); w = .8 + .03 * H.L; O = [(.05, kz + .06), (-w, kz + .06), (-w * .97, -.35), (-w * .72, .42), (-w * .40, H.MD), (-.12, H.MD + .42), (.05, H.MD + .42)]
+        TL = s.sp['tiller']; kz = H.keel_z(0); st = H.main_deck(.01) + 1.0 if hd.get('whip') else H.deck(.01) + 1.25; rud = HB(s.trim); w = .8 + .03 * H.L; O = [(.05, kz + .06), (-w, kz + .06), (-w * .97, -.35), (-w * .72, .42), (-w * .40, H.MD), (-.12, H.MD + .42), (.05, H.MD + .42)]
         rud.plate(O, .13, (0, 0, 0), (0, 1, 0), (0, 0, 1), 'tar', seed=1)
         for q in (-1, 1):
             for i in range(1, 5): yy = -w * i / 5; rud.box((q * .067, yy, (kz + .30) / 2 - .05), (.006, .012, 1.0), 'dark', bev=0)                       # (the planks it is made of)
             for z in (kz * .72, -.12, H.MD * .62): l = .62 if z < 0 else .42; rud.box((q * .072, -l / 2 + .04, z), (.016, l, .075), m=s.IRON, bev=.004)
         rud.cyl((0, 0, H.MD + .25), (0, 0, st), .10, .095, 'timber', 12); rud.box((0, 0, st - .06), (.25, .25, .22), T, bev=.03)
         for q in (0, .17): rud.box((0, 0, st - .14 + q), (.265, .265, .03), m=s.IRON, bev=.005)
-        ro = rud.build('Rudder', s.M, s.root); ro.location = (0, -H.L / 2 - .12, 0); ro.rotation_euler = (.1, 0, 0); til = HB(s.trim); a = .06; d = V(0, math.cos(a), -math.sin(a))
+        ro = rud.build('Rudder', s.M, s.root); sk = s.sp.get('straight'); rk = math.atan(sk[1]) if sk else .1; yh = H.raw(0, 0).y - .15 if sk else -H.L / 2 - .12; ro.location = (0, yh, 0); ro.rotation_euler = (rk, 0, 0); til = HB(s.trim); a = .06; d = V(0, math.cos(a), -math.sin(a))
         til.box((0, .10, 0), (.13, .30, .13), T, bev=.02); til.lathe([(.062, .12), (.060, TL * .3), (.050, TL * .7), (.040, TL - .32), (.044, TL - .30), (.033, TL - .27), (.036, TL - .10), (.044, TL - .05), (.030, TL), (0, TL + .01)], (0, 0, 0), d, 10, kind='light', hard=1.5)
-        to = til.build('Tiller', s.M, ro); to.location = (0, 0, st - .12); to.rotation_euler = (-.1, 0, 0); empty('TillerGrip', (0, TL - .05, -.17), to); empty('HelmStand', (.45, -H.L / 2 - .12 + TL * .95, H.deck(.01)), s.root)
+        to = til.build('Tiller', s.M, ro); to.location = (0, 0, (st - .12) / math.cos(rk) if sk else st - .12); to.rotation_euler = (-rk, 0, 0); empty('TillerGrip', (0, TL - .05, -.17), to); (empty('HelmStand', (hd.get('helm', .45), yh - (math.tan(rk) * st if sk else 0) + TL * .95, H.deck(.01)), s.root) if not hd.get('whip') else None)
+        if hd.get('whip'):                                                                  # a lever that comes up through the quarterdeck from the tiller below; the game leans it over as she steers
+            y = hd['whip']; z = dz(y); pr.box((0, y, z + .035), (.62, .34, .07), T, bev=.02); pr.box((0, y, z + .072), (.46, .10, .01), 'dark', bev=0); wh = HB(s.trim); wh.lathe([(.042, -.25), (.042, .30), (.034, .80), (.030, 1.30), (.040, 1.36), (.040, 1.42), (0, 1.46)], seg=10, kind='light', hard=1.2)
+            e = empty('Whipstaff', (0, y, z), s.root); wh.build('WhipstaffMesh', s.M, e); empty('HelmStand', (0, y - .60, z), s.root)
 
     def markers(s):
         H = s.H; dp = empty('DeckProfile', (0, 0, 0), s.root)

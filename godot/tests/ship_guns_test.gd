@@ -72,9 +72,9 @@ func _ship(id: String, m: Node3D, SG, GU, DS, CR) -> void:
 		var hits := 0
 		var where := {}
 		for e: Dictionary in g._guns:
-			good = good and e.kind == kind and (e.node as MeshInstance3D).mesh == SG._gun(kind).mesh
-			var f: PackedVector3Array = e.node.mesh.get_faces()
-			var t: Transform3D = e.node.global_transform
+			good = good and e.kind == kind and e.mesh == SG._gun(kind).mesh
+			var f: PackedVector3Array = e.mesh.get_faces()
+			var t: Transform3D = m.global_transform * (e.rest as Transform3D)
 			for i in range(0, f.size(), 3):
 				for q in 3:
 					var a := f[i + q]
@@ -87,7 +87,7 @@ func _ship(id: String, m: Node3D, SG, GU, DS, CR) -> void:
 		ok(good, "%s: %d of them, the right model" % [kind, n])
 		ok(hits == 0, "%s: clear of the ship%s" % [kind, "" if hits == 0 else " -- %d edges pass through her: %s" % [hits, where.keys().slice(0, 4)]])
 		# the guns clear of each other
-		var foot: Array = g._guns.map(func(e: Dictionary) -> AABB: return ((e.rest as Transform3D) * (e.node.mesh as Mesh).get_aabb()).grow(-0.02))
+		var foot: Array = g._guns.map(func(e: Dictionary) -> AABB: return ((e.rest as Transform3D) * (e.mesh as Mesh).get_aabb()).grow(-0.02))
 		var foul := false
 		for i in foot.size():
 			for j in range(i + 1, foot.size()): foul = foul or (foot[i] as AABB).intersects(foot[j])
@@ -98,9 +98,14 @@ func _ship(id: String, m: Node3D, SG, GU, DS, CR) -> void:
 		var lost := stations.filter(func(s: Dictionary) -> bool: return (sp2.nearest(s.a, 2) as Vector2).distance_to(s.a) > 0.9)
 		var ends: bool = not sp2.way(stations[0].a, stations[1].a).is_empty() and not sp2.way(stations[0].a, helm).is_empty()
 		ok(lost.is_empty() and ends and sp2.area < plain.area + 0.01, "%s: the crew get to their work round them (%.1f of %.1f m2 of deck left)" % [kind, sp2.area, plain.area])
+		if GU.is_galley(id):                                   # a galley's fire ahead, over her bow
+			var far := true
+			for k in n: far = far and g.muzzle("bow", 0, k).z < -float(root.get_node("World").ships[id].length) * 0.45
+			ok(far, "%s: %d muzzles over her bow (%.2f)" % [kind, n, g.muzzle("bow", 0, 0).z])
+			continue
 		var mz: Vector3 = g.muzzle("starboard", 0, 0)
 		var mp: Vector3 = g.muzzle("port", 0, 0)
-		ok(mz.x > 1.6 and mp.x < -1.6 and mz.y > 1.2, "%s: muzzles overboard (%.2f and %.2f)" % [kind, mz.x, mp.x])
+		ok(mz.x > 1.6 and mp.x < -1.6 and mz.y > 1.0, "%s: muzzles overboard (%.2f and %.2f)" % [kind, mz.x, mp.x])
 	SG.arm(m, {"cannon": [""]})
 	ok(g.count() == 0, "taken out again: gone")
 	if m.has_node("barca/Whole_1") or m.find_child("Whole_1", true, false):

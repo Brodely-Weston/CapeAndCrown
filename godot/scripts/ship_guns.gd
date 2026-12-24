@@ -5,19 +5,25 @@ extends Node3D
 ## A detailed ship (tools/blender/build_ship_hd.py) has places for guns: GunMount_<P|S|B>_<n>, on the deck at the inside of the bulwark (port, starboard, bow), each with a child
 ## Rail_... at the top of the rail, and GunPort_<P|S|B>_<n>, the piece of bulwark that closes the port there. They stay empty until something is fitted: then each set in her
 ## slots (Guns.sets) fills the next mounts of its side, half to port and half to starboard, with the model of that very gun (assets/models/guns.glb, build_ship_guns.py). A gun on a
+## Stage 1.98: for ships of many guns they are drawn together: all of one kind aboard are one MultiMesh, near to as they are, from NEAR on as a plain shape of 100 triangles or so
+## without outline or shadow; and all her shut ports are one mesh (kept, for others of her type with the same ports shut).
 ## carriage stands on the deck and its port is opened; a swivel gun goes into the socket in the rail and the port stays shut. Ships without mounts are left as they are.
 
 const MODELS := "res://assets/models/guns.glb"
-const FAR := 260.0                        # metres beyond which guns aren't drawn
+const NEAR := 75.0                        # metres beyond which guns are drawn as plain shapes
+const FAR := 420.0                        # ... and beyond which not at all
 const RECOIL := 0.42                      # how far a gun on a carriage runs back when it is fired
 
-static var _stock := {}                   # kind -> {mesh, mats, muzzle, swivel, back, half}
+static var _stock := {}                   # kind -> {mesh (with her materials), far, muzzle, swivel, back, half}
 static var _aboard := {}                  # whose ("player" or an NPC ship's uid) -> ShipGuns
 
 var whose = null
 var _model: Node3D
 var _mounts := {}                         # side letter -> [{at: Node3D, rail: Node3D, port: Node3D}]
-var _guns: Array = []                     # {node, kind, side, slot, k, rest: Transform3D, swivel, kick}
+var _guns: Array = []                     # {mesh, lot: MultiMesh, i: its place in it, kind, side, slot, k, rest: Transform3D, swivel, kick}
+var _drawn: Array = []                    # the nodes that draw them
+var _shut: MeshInstance3D                 # her shut ports, all in one
+static var _shut_kept := {}               # model file + which are shut -> WeakRef of their mesh
 var _sig := ""
 
 
@@ -61,10 +67,15 @@ static func _gun(kind: String) -> Dictionary:
 		var sc: Node = (load(MODELS) as PackedScene).instantiate()
 		for mi: MeshInstance3D in sc.find_children("Gun_*", "MeshInstance3D", true, false):
 			var id := String(mi.name).substr(4)
-			var mats: Array = []
-			for i in mi.mesh.get_surface_count(): mats.append(ToonMaterials.convert_material(mi.mesh.surface_get_material(i)))
+			var mesh := mi.mesh.duplicate() as Mesh
+			for i in mesh.get_surface_count(): mesh.surface_set_material(i, ToonMaterials.convert_material(mi.mesh.surface_get_material(i)))
+			var plain := (sc.find_child("Far_" + id, true, false) as MeshInstance3D).mesh.duplicate() as Mesh
+			for i in plain.get_surface_count():
+				var mat := ToonMaterials.convert_material(plain.surface_get_material(i)).duplicate() as Material
+				mat.next_pass = null
+				plain.surface_set_material(i, mat)
 			var box := mi.mesh.get_aabb()
-			_stock[id] = {"mesh": mi.mesh, "mats": mats, "muzzle": (mi.get_node("Muzzle_" + id) as Node3D).position, "swivel": mi.has_node("Swivel_" + id), "back": box.end.z, "half": maxf(-box.position.x, box.end.x)}
+			_stock[id] = {"mesh": mesh, "far": plain, "muzzle": (mi.get_node("Muzzle_" + id) as Node3D).position, "swivel": mi.has_node("Swivel_" + id), "back": box.end.z, "half": maxf(-box.position.x, box.end.x)}
 		sc.free()
 	return _stock.get(kind, {})
 
@@ -73,7 +84,7 @@ func _read() -> void:
 	for m: Node3D in _model.find_children("GunMount_*", "", true, false):
 		var p := String(m.name).split("_")
 		if not _mounts.has(p[1]): _mounts[p[1]] = []
-		(_mounts[p[1]] as Array).append({"n": int(p[2]), "at": m, "rail": m.find_child("Rail_*", false, false), "port": _model.find_child("GunPort_%s_%s" % [p[1], p[2]], true, false)})
+		(_mounts[p[1]] as Array).append({"n": int(p[2]), "at": m, "rail": m.find_child("Rail_*", false, false), "port": _model.find_child("GunPort_%s_%s" % [p[1], p[2]], true, false), "open": _model.find_child("GunOpen_%s_%s" % [p[1], p[2]], true, false)})
 	for k in _mounts: (_mounts[k] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.n < b.n)
 
 
@@ -82,14 +93,14 @@ func fit(fittings: Dictionary) -> void:
 	var sig := str(sets)
 	if sig == _sig: return
 	_sig = sig
-	for g: Dictionary in _guns:
-		(g.node as Node3D).queue_free()
+	for n: Node in _drawn: n.queue_free()
+	_drawn.clear()
 	_guns.clear()
 	for side: String in _mounts:
 		var list: Array = _mounts[side]
 		var i := 0
 		for m: Dictionary in list:
-			if m.port: (m.port as Node3D).visible = true
+			_open(m, false)
 		for s: Dictionary in sets:
 			var G := _gun(s.kind)
 			if G.is_empty(): continue
@@ -97,16 +108,85 @@ func fit(fittings: Dictionary) -> void:
 				if i >= list.size(): break                       # (more guns than places for them: the rest are below)
 				var m: Dictionary = list[i]
 				i += 1
-				var mi := MeshInstance3D.new()
-				mi.mesh = G.mesh
-				for q in (G.mats as Array).size(): mi.set_surface_override_material(q, G.mats[q])
-				mi.visibility_range_end = FAR
-				add_child(mi)
 				var on_rail: bool = G.swivel and m.rail != null
-				mi.transform = _in_model(m.rail if on_rail else m.at)
-				if m.port: (m.port as Node3D).visible = on_rail
-				_guns.append({"node": mi, "kind": s.kind, "side": side, "slot": int(s.slot), "k": k, "rest": mi.transform, "swivel": on_rail, "kick": 0.0})
+				var below: bool = (m.open != null and m.at.find_child("OnDeck*", false, false) == null) or m.at.find_child("Below*", false, false) != null      # (under a deck, not in anybody's way)
+				_open(m, m.open != null or not on_rail)                   # (at a lidded port a swivel gun stands on the sill)
+				_guns.append({"mesh": G.mesh, "kind": s.kind, "side": side, "slot": int(s.slot), "k": k, "rest": _in_model(m.rail if on_rail else m.at), "swivel": on_rail, "below": below, "kick": 0.0})
+	var kinds := {}
+	for g: Dictionary in _guns:
+		if not kinds.has(g.kind): kinds[g.kind] = []
+		kinds[g.kind].append(g)
+	for kind: String in kinds: _draw_together(kind, kinds[kind])
+	_shut_ports()
 	set_process(false)
+
+
+func _draw_together(kind: String, list: Array) -> void:
+	var G := _gun(kind)
+	for near: bool in [true, false]:
+		var lot := MultiMesh.new()
+		lot.transform_format = MultiMesh.TRANSFORM_3D
+		lot.mesh = G.mesh if near else G.far
+		lot.instance_count = list.size()
+		for i in list.size():
+			lot.set_instance_transform(i, list[i].rest)
+			if near:
+				list[i].lot = lot
+				list[i].i = i
+		var n := MultiMeshInstance3D.new()
+		n.name = ("Guns_" if near else "FarGuns_") + kind
+		n.multimesh = lot
+		if near:
+			n.visibility_range_end = NEAR
+			n.visibility_range_end_margin = 4.0
+		else:
+			n.visibility_range_begin = NEAR
+			n.visibility_range_begin_margin = 4.0
+			n.visibility_range_end = FAR
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+		_drawn.append(n)
+
+
+## Her ports are pieces of bulwark, or lids, of their own, so that each can be opened: a ship of many guns has as many of them. Those showing are put together in one mesh; the pieces
+## stay where they are, seen by no camera (layers = 0), as the record of what is open.
+func _shut_ports() -> void:
+	var pieces: Array = []
+	var key := _model.scene_file_path
+	for side: String in _mounts:
+		for m: Dictionary in _mounts[side]:
+			for p: MeshInstance3D in [m.port, m.open]:
+				if p == null: continue
+				p.layers = 0
+				if p.visible:
+					pieces.append(p)
+					key += " " + String(p.name)
+	if _shut == null:
+		_shut = MeshInstance3D.new()
+		_shut.name = "ShutPorts"
+		add_child(_shut)
+	var kept: WeakRef = _shut_kept.get(key)
+	var mesh: ArrayMesh = kept.get_ref() if kept else null
+	if mesh == null and not pieces.is_empty():
+		var by := {}                           # material -> SurfaceTool
+		for p: MeshInstance3D in pieces:
+			for q in p.mesh.get_surface_count():
+				var mat := p.get_active_material(q)
+				if not by.has(mat): by[mat] = SurfaceTool.new()
+				(by[mat] as SurfaceTool).append_from(p.mesh, q, _in_model(p))
+		mesh = ArrayMesh.new()
+		for mat: Material in by:
+			(by[mat] as SurfaceTool).commit(mesh)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+		for k in _shut_kept.keys(): if (_shut_kept[k] as WeakRef).get_ref() == null: _shut_kept.erase(k)
+		_shut_kept[key] = weakref(mesh)
+	_shut.mesh = mesh
+
+
+## GunOpen_...: the port's lid, raised (only ports low in her side have one).
+func _open(m: Dictionary, yes: bool) -> void:
+	if m.port: (m.port as Node3D).visible = not yes
+	if m.open: (m.open as Node3D).visible = yes
 
 
 func _in_model(n: Node3D) -> Transform3D:
@@ -126,6 +206,7 @@ func count() -> int:
 func footprints() -> Array:
 	var out: Array = []
 	for g: Dictionary in _guns:
+		if g.below: continue
 		var G := _gun(g.kind)
 		var t: Transform3D = g.rest
 		var f := Transform2D(Vector2(t.basis.x.x, t.basis.x.z), Vector2(t.basis.z.x, t.basis.z.z), Vector2(t.origin.x, t.origin.z))
@@ -161,7 +242,7 @@ func _process(delta: float) -> void:
 		var x := clampf(1.0 - float(g.kick), 0.0, 1.0)            # 0 the moment it is fired .. 1 run out again
 		var back := smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.35, 1.0, x))
 		if float(g.kick) <= 0.0: back = 0.0
-		g.node.transform = (g.rest as Transform3D) * (Transform3D(Basis(Vector3.RIGHT, 0.16 * back), Vector3.ZERO) if g.swivel else Transform3D(Basis(), Vector3(0.0, 0.0, RECOIL * back)))
+		(g.lot as MultiMesh).set_instance_transform(g.i, (g.rest as Transform3D) * (Transform3D(Basis(Vector3.RIGHT, 0.16 * back), Vector3.ZERO) if g.swivel else Transform3D(Basis(), Vector3(0.0, 0.0, RECOIL * back))))
 	if not busy: set_process(false)
 
 

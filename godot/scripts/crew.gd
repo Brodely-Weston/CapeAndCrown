@@ -488,6 +488,7 @@ func _animate_captain(delta: float) -> void:
 	captain["side"] = lerpf(captain.get("side", side), side, minf(1.0, delta * 2.0))
 	var stand := grip_end + Vector3(0.5 * captain.side, 0.0, 0.18)
 	var half := clampf(ship.get("beam") * 0.25, 0.6, 1.25)
+	if _stand_home.x > 0.05 and _stand_home.x < 0.4: half = _stand_home.x + 0.05         # (Stage 2.02: a narrow stern under an awning: he keeps his head clear of its side)
 	stand.x = clampf(stand.x, -half, half)
 	if space.at(Vector2(stand.x, stand.z)) == 0:
 		var on := space.nearest(Vector2(stand.x, stand.z), 1, 0.5)

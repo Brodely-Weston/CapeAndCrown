@@ -7,6 +7,7 @@ Its origin is what it is mounted by:
   * a gun on a carriage: the deck under the inside of the ship's bulwark. Nothing of the carriage comes nearer the bulwark than 5 cm;
     the barrel reaches out over the port's sill (bore 54-80 cm above the deck).
   * a swivel gun (it has an empty Swivel_<id>): the socket in the top of the rail.
+Far_<id> is the same gun as it looks from a ship's length or three away: about 100 triangles in two materials, for scripts/ship_guns.gd to draw beyond NEAR.
 The same guns as in the pictures of tools/items/build_guns.py; change one, change the other.
 """
 import bpy, math, os, sys
@@ -27,7 +28,7 @@ def mats():
 
 class Gun(HB):
     """x: outboard (0 = the mount), y: sideways, z: up. (Turned to +Y as it is built.)"""
-    def __init__(s): super().__init__(); s.M = Matrix.Rotation(math.pi / 2, 4, 'Z'); s.muzzle = V(0, 0, 0)
+    def __init__(s): super().__init__(); s.wheels = []; s.M = Matrix.Rotation(math.pi / 2, 4, 'Z'); s.muzzle = V(0, 0, 0)
 
     def barrel(s, L, r, m, z, out, rings=4, knob=True, swell=1.18, bore=.5, cup=None, mz=1.0, lift=0.0):
         """L long, its mouth `out` beyond the mount. cup: from this share of its length it widens to a chambered mouth, mz times as thick."""
@@ -60,7 +61,7 @@ class Gun(HB):
             s.box((tr, q * (w + .040), z - .16), (.05, .010, .28), m=STRAP, bev=0); s.box((tail + .13, q * (w + .038), .11), (.05, .010, .17), m=STRAP, bev=0)
         s.trunnions(m, tr, max(.030, r * .30), w + .045); s.box((tail + .12, 0, .10), (.12, w * 2 - .07, .12), m=OAK); s.box((tr - .42, 0, z - .30), (.10, w * 2 - .07, .13), m=OAK); s.box((f - .10, 0, z - .30), (.09, w * 2 - .07, .12), m=OAK)
         s.plate([(-.16, -.035), (.16, -.035), (-.16, .055)], .11, (xb + .20, 0, z - r - .02), (1, 0, 0), (0, 0, 1), m=OAK)                                  # the quoin
-        ax = min(f - R - .02, tr + .05); s.box((ax, 0, R), (.12, w * 2 + .10, .13), m=OAK); [s.wheel(ax, q * (w + .115), R) for q in (-1, 1)]; [s.ring((tail + .10, q * (w + .055), .10), .035, .008, (0, 1, 0), 10, 5, STRAP) for q in (-1, 1)]
+        ax = min(f - R - .02, tr + .05); s.box((ax, 0, R), (.12, w * 2 + .10, .13), m=OAK); [s.wheel(ax, q * (w + .115), R) for q in (-1, 1)]; s.wheels = [(ax, q * (w + .115), R) for q in (-1, 1)]; [s.ring((tail + .10, q * (w + .055), .10), .035, .008, (0, 1, 0), 10, 5, STRAP) for q in (-1, 1)]
 
     def truck(s, m):
         """A low bed on four small wheels."""
@@ -120,11 +121,21 @@ def general(g): g.barrel(2.3, .19, IRON, .62, .78, rings=7, swell=1.1, bore=.55)
 def hwangja(g): g.barrel(1.65, .130, OLD, .60, .62, rings=6, swell=1.05, knob=False); g.dolphins(OLD, (-.62,), .70, .24, .11, .02); g.truck(OLD)
 def jija(g): g.barrel(2.1, .195, BRONZE, .63, .72, rings=9, swell=1.04, knob=False, bore=.6); g.dolphins(BRONZE, (-1.0, -.35), .80, .28, .14, .026); g.truck(BRONZE)
 
+def far(g):
+    """The gun as a few plain shapes: a tapered barrel, and what it stands on."""
+    f = Gun(); ax = (V(*g.muzzle) - V(g.x0, 0, g.z)); L = ax.length; o = V(g.x0, 0, g.z); xs = [(g.M.inverted() @ V(*p)) for p in g.p]; m = g.m[0]; m = m if m in (BRONZE, OLD, IRON) else BRONZE
+    f.lathe([(0, 0), (g.r * 1.06, 0), (g.r * .72, L * .92), (g.r * .85, L), (0, L)], o, ax.normalized(), 7, m)
+    if getattr(g, 'sw', False): f.box((0, 0, g.z / 2 - .06), (.05, g.r * 2.3, g.z), m=IRON, bev=0); f.box((g.x0 - .32, 0, g.z), (.66, .05, .05), m=IRON, bev=0); return f
+    x0, x1 = min(p.x for p in xs) + .02, -.08; w = g.r * 1.12 + .055 if not g.wheels else g.r * 1.12 + .055
+    f.box(((x0 + x1) / 2, 0, g.z * .42), (x1 - x0, w * 2 + .06, g.z * (.42 if g.wheels else .62)), m=OAK, bev=0)
+    for (x, y, R) in g.wheels: f.lathe([(0, -.05), (R, -.05), (R, .05), (0, .05)], (x, y, R), (0, 1, 0), 9, OAK)
+    return f
+
 GUNS = [berco, serpentine, falconet, falcon, bombard, camelete, camelo, saker, demiculverin, culverin, basilisk, courser, zarbzan, cetbang, lela, bowlmouth, general, hwangja, jija]
 if __name__ == '__main__':
     av = sys.argv; out = os.path.abspath(av[av.index('--out') + 1] if '--out' in av else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../godot/assets/models/guns.glb')); M = mats(); root = empty('guns', (0, 0, 0))
     for f in GUNS:
-        g = Gun(); f(g); id = f.__name__; o = g.build('Gun_' + id, M, root); empty('Muzzle_' + id, tuple(g.M @ g.muzzle), o)
+        g = Gun(); f(g); id = f.__name__; o = g.build('Gun_' + id, M, root); fg = far(g); fg.build('Far_' + id, M, root); empty('Muzzle_' + id, tuple(g.M @ g.muzzle), o)
         if getattr(g, 'sw', False): empty('Swivel_' + id, (0, 0, 0), o)
-        xs = [p[1] for p in g.p]; ys = [p[0] for p in g.p]; print('%-13s %5d triangles   inboard %.2f  outboard %.2f  wide %.2f  high %.2f  lowest %.2f' % (id, g.tris(), -min(xs), max(xs), max(ys) - min(ys), max(p[2] for p in g.p), min(p[2] for p in g.p)))
+        xs = [p[1] for p in g.p]; ys = [p[0] for p in g.p]; print('%-13s %5d triangles (%d far off)   inboard %.2f  outboard %.2f  wide %.2f  high %.2f  lowest %.2f' % (id, g.tris(), fg.tris(), -min(xs), max(xs), max(ys) - min(ys), max(p[2] for p in g.p), min(p[2] for p in g.p)))
     export_glb(out)

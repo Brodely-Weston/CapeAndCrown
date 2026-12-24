@@ -64,6 +64,13 @@ func _join(over: Dictionary, crew: Node3D) -> Array:
 		for e: Array in list: half = maxi(half, absi(e[0].x))
 		var rise := absf(crew.deck_height(list[0][0].y * CELL) - crew.deck_height(list[0][1].y * CELL))
 		var wanted: Array = [(half * CELL + 0.3) * 0.62]
+		var marked := false
+		for l: Node3D in crew.get_parent().find_children("Ladder_*", "", true, false):      # (Stage 2.00: her model says where her ladders are)
+			var at: Vector3 = crew.get_parent().to_local(l.global_position)
+			if absf(at.z - (list[0][0].y + list[0][1].y) * 0.5 * CELL) < 1.6:
+				wanted = [at.x]
+				marked = true
+		if not marked and crew.get_parent().find_child("Ladder_0", true, false): continue      # (a wall: nobody goes through it)
 		if rise < 0.75: wanted = [half * CELL * 0.6, 0.0, -half * CELL * 0.6]
 		for x: float in wanted:
 			var best: Array = []

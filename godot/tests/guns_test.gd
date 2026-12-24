@@ -94,7 +94,7 @@ func _run() -> void:
 		var told := 0.0
 		var hits := 0
 		var spread: Array = []
-		for r in 60:
+		for r in 240:
 			C.player_reload.clear(); C.shots.clear()
 			G.shot = {"iron": 100, "lead": 100}
 			place.call(d)
@@ -104,7 +104,7 @@ func _run() -> void:
 			var now: int = C.shots.filter(func(x): return x.hit).size()
 			hits += now
 			spread.append(now)
-		ok(absf(hits - told) < told * 0.10 and spread.max() - spread.min() <= 3, "at %d m he is told %.2f of 5 balls will strike, and %.2f do; never fewer than %d nor more than %d" % [int(d), told / 60.0, hits / 60.0, spread.min(), spread.max()])
+		ok(absf(hits - told) < told * 0.10 and spread.max() - spread.min() <= 3, "at %d m he is told %.2f of 5 balls will strike, and %.2f do; never fewer than %d nor more than %d" % [int(d), told / 240.0, hits / 240.0, spread.min(), spread.max()])
 	C.shots.clear()
 	# ---- what each shot does
 	s.max_hp = 60.0
@@ -114,14 +114,21 @@ func _run() -> void:
 		s.crew = 40
 		s.mix = {"experienced": 40}
 		C.shot_kind = kind
-		C.player_reload.clear(); C.shots.clear(); C._burning.clear()
-		G.shot = {"iron": 100, "lead": 100, "bar": 100, "hail": 100, "fire": 100}
-		place.call(35.0)
-		C.player_fire("port", C.battery_dir("port", ship.heading))
-		for i in 25:
-			await process_frame
-			s.pos = Vector2(ship.position.x, ship.position.z) + C.battery_dir("port", ship.heading) * 35.0
-		hurt[kind] = [snappedf(60.0 - s.hp, 0.1), snappedf(1.0 - float(s.get("rig", 1.0)), 0.01), 40 - int(s.crew), snappedf(maxf(0.0, s.get("burn", 0.0)), 1.0)]
+		var sum := [0.0, 0.0, 0.0, 0.0]          # the mean of eight broadsides: one alone is five balls, and a matter of luck
+		for n in 8:
+			for k in ["rig", "burn", "mix"]: s.erase(k)
+			s.crew = 40
+			s.mix = {"experienced": 40}
+			C.player_reload.clear(); C.shots.clear(); C._burning.clear()
+			G.shot = {"iron": 100, "lead": 100, "bar": 100, "hail": 100, "fire": 100}
+			place.call(35.0)
+			C.player_fire("port", C.battery_dir("port", ship.heading))
+			for i in 25:
+				await process_frame
+				s.pos = Vector2(ship.position.x, ship.position.z) + C.battery_dir("port", ship.heading) * 35.0
+			var got := [60.0 - float(s.hp), 1.0 - float(s.get("rig", 1.0)), 40.0 - float(s.crew), maxf(0.0, s.get("burn", 0.0))]
+			for k in 4: sum[k] += got[k] / 8.0
+		hurt[kind] = sum.map(func(x: float) -> float: return snappedf(x, 0.01))
 	print("      hull, sails, hands, fire: ", hurt)
 	ok(hurt.iron[0] > hurt.bar[0] and hurt.iron[0] > hurt.hail[0] and hurt.bar[1] > hurt.iron[1] * 2.0 and hurt.hail[2] > hurt.iron[2] and hurt.fire[3] > 5.0 and hurt.iron[3] == 0.0, "iron for the hull, bar for the rigging, hail for the men, wildfire burns")
 	# ---- a fight, seen

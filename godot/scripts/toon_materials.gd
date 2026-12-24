@@ -38,7 +38,8 @@ static func character_outline_material() -> ShaderMaterial:
 
 
 static func apply(root: Node) -> void:
-	for b: Node3D in root.find_children("Broken_*", "Node3D", true, false): b.visible = false      # (a detailed ship's shot-away parts: ShipGuns.wear)
+	for what in ["Broken_*", "GunOpen_*"]:      # (a detailed ship's shot-away parts: ShipGuns.wear; her ports' raised lids: ShipGuns.fit)
+		for b: Node3D in root.find_children(what, "Node3D", true, false): b.visible = false
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
 		if mesh == null:

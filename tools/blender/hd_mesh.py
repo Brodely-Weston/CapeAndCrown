@@ -182,6 +182,7 @@ class Trim:
     def __init__(s, palette=None, name='ship_timber', seed=5):
         s.pal = dict(s.PALETTE, **(palette or {})); s.rows = {}; k = 0; lay = dict(s.LAYOUT)
         if 'paint2' in s.pal: lay.update(tar=3, paint=2); lay = dict([q for q in lay.items() if q[0] != 'deck'][:5] + [('paint2', 2), ('deck', 6)] + [q for q in lay.items() if q[0] in ('light', 'raw', 'char', 'end', 'iron', 'dark')])          # (a second colour, for whitewashed upperworks)
+        if 'red' in s.pal: lay.update(oak=5, red=1)          # (one strip of a third colour)
         for nm, n in lay.items(): s.rows[nm] = list(range(k, k + n)); k += n
         s.name, s.seed = name, seed
 
@@ -200,7 +201,7 @@ class Trim:
                     col *= (1 + (.25 if nm == 'iron' else .05) * (c - .5))[..., None]; a[yy] = col; h[yy] = ht + c * .1; continue
                 if nm == 'end':
                     u = (x % 128) / 128 - .5; d = np.hypot(u * 2, (y - .5) * 2 + .35); col *= (1 + .10 * np.sin(d * 34 + w * 3) + .12 * (c - .5))[..., None]; a[yy] = col; h[yy] = ht; continue
-                k1 = {'paint': .35, 'paint2': .35, 'tar': .7, 'bottom': .5, 'char': 1.6, 'raw': 1.5}.get(nm, 1.0)
+                k1 = {'paint': .35, 'paint2': .35, 'red': .35, 'tar': .7, 'bottom': .5, 'char': 1.6, 'raw': 1.5}.get(nm, 1.0)
                 # the figure of the wood: long soft streaks, and a few darker lines that wander along the plank
                 g = 1 + k1 * (.20 * (l - .5) + .13 * (f - .5) + .10 * (c - .5)); lines = np.abs(((y * (3.2 + q % 3) + w * 1.6 + q * .37) % 1) - .5) * 2; g -= k1 * .075 * ss(.80, 1, lines); ht = ht + (f - .5) * .10 * k1 - .05 * k1 * ss(.80, 1, lines)
                 butts = [] if nm in ('timber', 'raw', 'char', 'light') else ([int(rng.uniform(.1, .9) * S)] if nm != 'deck' else [int(S * (b + rng.uniform(-.05, .05))) for b in (.18, .68)])
@@ -210,13 +211,13 @@ class Trim:
                 if nm == 'deck': col *= np.array([1, 1 + .015 * (q - 2.5) / 3, 1 + .05 * (q - 2.5) / 3])
                 if nm in ('raw', 'char'):
                     a[yy] = col; h[yy] = ht + (f - .5) * .4; continue
-                if nm in ('paint', 'paint2'): col = col * (1 - .10 * ss(.62, .75, c)[..., None]) + .05 * ss(.70, .80, l)[..., None] * np.array([.6, .5, .4])          # (brushed on, rubbed in places)
+                if nm in ('paint', 'paint2', 'red'): col = col * (1 - .10 * ss(.62, .75, c)[..., None]) + .05 * ss(.70, .80, l)[..., None] * np.array([.6, .5, .4])          # (brushed on, rubbed in places)
                 # the plank's edges: a soft shadow into the seam, a little light along the top
                 e = np.minimum(y, 1 - y); wd = .085 if nm != 'timber' else .05; dk = {'deck': .40, 'timber': .22, 'light': .35}.get(nm, .42); col *= (1 - dk * (1 - ss(0, wd, e)))[..., None]; col *= (1 + .07 * ss(.055, .10, y) * (1 - ss(.10, .22, y)))[..., None]; ht = ht - .5 * (1 - ss(0, wd * .9, e))
                 for b in butts:
                     d = np.abs(((x - b + S / 2) % S) - S / 2); col *= (1 - .45 * (1 - ss(.6, 2.6, d)))[..., None]; ht = ht - .4 * (1 - ss(.6, 2.6, d))
                     for sg in (-1, 1): s._peg(col, ht, x, (b + sg * 13) % S, (.27, .73), nm)
-                if nm in ('oak', 'tar', 'deck', 'bottom', 'paint', 'paint2'):
+                if nm in ('oak', 'tar', 'deck', 'bottom', 'paint', 'paint2', 'red'):
                     step = S / 8                                        # trenails where the frames or beams lie behind
                     for i in range(8): s._peg(col, ht, x, int((i + .5) * step + (q % 2) * 3), ((.30,) if (i + q) % 2 else (.70,)), nm)
                 a[yy] = col; h[yy] = ht
@@ -252,6 +253,8 @@ def sail_tex(name, cross='christ', n=1024, cloths=11, base=(.90, .855, .755), re
     for r in (.15, .25):
         a *= (1 - .06 * (1 - ss(.010, .012, np.abs(yy - r))))[..., None]; t = (xx * cloths * 2) % 1 - .5; m = (1 - ss(.0022, .0036, np.abs(t / cloths / 2))) * (yy > r - .004) * (yy < r + .034); a = a * (1 - .5 * m[..., None]) + np.array([.42, .33, .20]) * .5 * m[..., None]
     line(yy - .80, .0030, .22); a = _george(a, xx, (yy - .50) * .78, .33, soft, weave, xx, cloths, red) if cross == 'george' else a; t = (xx * cloths * 5) % 1 - .5; m = (1 - ss(.0016, .0026, np.abs(t / cloths / 5))) * (np.abs(yy - .80) < .010); a = a * (1 - .5 * m[..., None]) + np.array([.42, .33, .20]) * .5 * m[..., None]
+    if cross == 'stripes':                                                                    # broad cloths dyed red, turn and turn about
+        k = np.floor(xx * cloths).astype(int) % 2; a = a * (1 - k[..., None] * .92) + np.array(red) * (1 + .10 * (soft - .5) + .08 * (weave - .5))[..., None] * k[..., None] * .92
     if cross == 'christ':
         X, Y, A = (xx - .5), (yy - .505), .235; X = X * 1.0; Y = Y * .75
         def arm(u, v): half = A * (.095 + .185 * np.clip(u / A, 0, 1) ** 1.7); end = A * (1 - .045 * (1 - np.clip(np.abs(v) / (A * .28), 0, 1) ** 2)); return np.minimum(np.minimum(u + .01, end - u), half - np.abs(v))

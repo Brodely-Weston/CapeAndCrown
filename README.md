@@ -1017,6 +1017,26 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **2.02 — The small galleys (stage 7).** The bergantim, fusta, fragata, feluca and caique as detailed ships. New parts: the gangway between the benches (`corsia`), the outrigger the oars are pulled on (`apostis`), plain
+    thwarts for the boats that row over the gunwale, the spur, a tilt on hoops over the stern (`awning`), and a platform in the bow with all the guns (`GunMount_B_<n>`): two each on the bergantim, fragata and feluca; on the
+    fusta five, and three swivels or small guns on the arrumbada over them. The caique carries none. A mount under another deck has a child `Below_B_<n>`, so its gun is in nobody's way. The seams between the platform's
+    planks let the deck map's rays through: there is a floor under them now. The captain at the tiller keeps within the headroom of a narrow awning (`crew.gd`, by where `HelmStand` is). The flagstaffs on these ships'
+    yards stand upright; on the lateen ships built before 2.02 they still lean with the yard until those are rebuilt.
+  - **2.01 — The great ship and the carraque (stage 6.2).** 58 and 50 guns on three tiers: a lower gun deck, the main deck, and the aftercastle (`'qdeck'` and `'qlid'`: on the quarterdeck, and in the cabin
+    under the poop). The great ship in Tudor green and white with St George's shields and a rose on her stern; the carraque after Anne of Brittany's Cordeliere, blue sown with golden lilies (`lys`), with the
+    knotted cord of St Francis (`cord`) and the arms of France (`badge`).
+  - **2.00 — The galleon (stage 6.1).** Two decks of guns, 40 of them, every one behind a lidded port red inside; a forecastle set back from the prow with a planked front, and before it the beakhead with its
+    rails, grating and knee, the bowsprit lashed down to it; a square stern with an open gallery round it on brackets, King Manuel's armillary sphere gilt between two shields, three lanterns; four masts,
+    the mainmast about as long as the keel; a row of painted triangles. After Joao de Castro's Roteiro do Mar Roxo, Baker's drawings and the usual proportions. New in `build_ship_hd.py`: ports of three
+    kinds (`'low'` on a lower gun deck, `'deck'` in the open waist, `'lid'` under a castle), `follow` (decks that run with the sheer), `tum`, `tf` + `beak`, `gallery`, `zig`, `sphere`, `ladder` markers
+    (`Ladder_<n>`: `build_decks.gd` puts the ways up where her ladders are, and nowhere else).
+  - **1.99 — The other round ships.** Bark (Tudor green and white, small overhanging forecastle, spritsail), nef (battlemented castles built out over both ends, blue and gold), hulk (deep, round, overlapping
+    planks), cog (straight raking stem and sternpost, beam ends through her sides, battlements, striped sail), marciliana (broad, low forward), caramoussal (two-tiered poop, no forecastle). New in
+    `build_ship_hd.py`: `aft_w` (an aftercastle wider than the stern under it), `straight`, `lap`, `crenel`, `beams`, `windlass`, a `stripes` sail; barrels, sacks and baskets are kept inside her by themselves.
+  - **1.98 — Guns drawn together, and the nau.** `ship_guns.gd`: all the guns of one kind aboard are one MultiMesh, from 75 m on a plain shape of about 100 triangles (`Far_<id>` in guns.glb) without
+    outline or shadow, and a ship's shut ports are one mesh. Eight armed naves latinas: 2705 draw calls near to before, 1613 now; 1032 and 568 at 140 m (guns now add next to nothing).
+    The nau, built plank by plank: quarterdeck and poop, a forecastle leaning out past the stem, two tops, bowsprit and spritsail, whipstaff, capstan, lantern, the knights' shields; ten guns, six in the waist
+    and four in the steerage under the quarterdeck behind lidded ports (`GunPort_` the lid shut, `GunOpen_` raised).
   - **1.97 — The three caravels.** The light caravel (`assets/models/caravel.glb`), caravela redonda and nave latina built plank by plank with their guns to be seen and their damage (6, 8 and
     10 guns; the two sides a little staggered, so that great guns don't meet in the middle). New in `build_ship_hd.py`: big lateen sails on two and three masts, a fighting top with topmast and topsail
     (the redonda's), a binnacle, a second paint. The boat that lay upside down on the old decks is gone: the guns need the room. `clean_old_ship_files` knows these three.
@@ -1368,11 +1388,10 @@ tools/            content generators (Blender model script, terrain builder)
   1. ~~barca~~, ~~barinel~~ (forecastle, second mast, lateen, sweeps)
   2. ~~her relatives: crayer, balinger, barque, pinasse, buss~~
   3. ~~caravels: lightCaravel, caravelaRedonda, naveLatina~~
-  4. nau (tall castles, bowsprit, topsails and tops, lidded gun ports). **With her, before the many-gunned ships:** guns drawn more simply far off, and drawn together
-     (`ship_guns.gd` makes one mesh node a gun; fine for 4, not for 58)
-  5. the other round ships: bark, nef, hulk, cog, marciliana, caramoussal
-  6. galleon, greatShip, carraque (two gun decks, 40-58 guns; may be split)
-  7. small galleys: bergantim, fusta, fragata, feluca, caique (benches, outrigger, ram, bow battery `GunMount_B_*`)
+  4. ~~nau (tall castles, bowsprit, topsails and tops, lidded gun ports; guns drawn together, and more simply far off)~~
+  5. ~~the other round ships: bark, nef, hulk, cog, marciliana, caramoussal~~
+  6. 6.1: ~~galleon~~ (two gun decks, 40 guns); 6.2: ~~greatShip, carraque~~ (58 and 50 guns)
+  7. ~~small galleys: bergantim, fusta, fragata, feluca, caique~~ (benches, outrigger, spur, bow battery `GunMount_B_*`)
   8. large galleys: galley, galiot, bastarda, galeaGrossa, tarida
   9. the North: knarr, birlinn, koch, lodya, ushkuy, shnyaka, skuta, femboring, itaomachip (lapped and sewn planking)
   10. Indian Ocean and Nile: sambuk, mtepe, dhoni, parao, djerm

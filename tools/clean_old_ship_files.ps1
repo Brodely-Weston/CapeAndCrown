@@ -20,6 +20,21 @@ $ships = [ordered]@{
     'caravel'  = @{ old = @('sail_main', 'sail_mizzen');  new = @('sail_lightCaravel_main', 'sail_lightCaravel_mizzen'); up = $true }      # Stage 1.97 (the light caravel's files lie one folder up)
     'caravelaRedonda' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_main', 'sail_mizzen'); new = @('sail_caravelaRedonda', 'sail_caravelaRedonda_top', 'sail_caravelaRedonda_main', 'sail_caravelaRedonda_mizzen') }
     'naveLatina' = @{ old = @('sail_fore', 'sail_main', 'sail_mizzen'); new = @('sail_naveLatina_fore', 'sail_naveLatina_main', 'sail_naveLatina_mizzen') }
+    'nau'      = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen'); new = @('sail_nau', 'sail_nau_top', 'sail_nau_mizzen') }      # Stage 1.98
+    'bark' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen'); new = @('sail_bark', 'sail_bark_top', 'sail_bark_mizzen') }      # Stage 1.99
+    'nef' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen'); new = @('sail_nef', 'sail_nef_top', 'sail_nef_mizzen') }
+    'hulk' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen'); new = @('sail_hulk', 'sail_hulk_top', 'sail_hulk_mizzen') }
+    'cog' = @{ old = @('sail_sq_11'); new = @('sail_cog') }
+    'marciliana' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen'); new = @('sail_marciliana', 'sail_marciliana_top', 'sail_marciliana_mizzen') }
+    'caramoussal' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen'); new = @('sail_caramoussal', 'sail_caramoussal_top', 'sail_caramoussal_mizzen') }
+    'galleon'  = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen', 'sail_bonaventure'); new = @('sail_galleon', 'sail_galleon_top', 'sail_galleon_mizzen', 'sail_galleon_bonaventure') }      # Stage 2.00
+    'greatShip' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen', 'sail_bonaventure'); new = @('sail_greatShip', 'sail_greatShip_top', 'sail_greatShip_mizzen', 'sail_greatShip_bonaventure') }      # Stage 2.01
+    'carraque' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_mizzen', 'sail_bonaventure'); new = @('sail_carraque', 'sail_carraque_top', 'sail_carraque_mizzen', 'sail_carraque_bonaventure') }
+    'bergantim' = @{ old = @('sail_main'); new = @('sail_bergantim_main') }      # Stage 2.02
+    'fusta' = @{ old = @('sail_main'); new = @('sail_fusta_main') }
+    'fragata' = @{ old = @('sail_main'); new = @('sail_fragata_main') }
+    'feluca' = @{ old = @('sail_main', 'sail_fore'); new = @('sail_feluca_main', 'sail_feluca_fore') }
+    'caique' = @{ old = @('sail_main'); new = @('sail_caique_main') }
 }
 
 $repo = Split-Path -Parent $PSScriptRoot
