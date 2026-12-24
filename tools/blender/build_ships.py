@@ -1731,7 +1731,7 @@ def preview(path, sp):
 
 HD_SHIPS = ('barca', 'barinel', 'crayer', 'balinger', 'barque', 'pinasse', 'buss', 'caravelaRedonda', 'naveLatina', 'nau', 'bark', 'nef', 'hulk', 'cog', 'marciliana', 'caramoussal', 'galleon', 'greatShip', 'carraque', 'bergantim', 'fusta', 'fragata', 'feluca', 'caique', 'galiot', 'galley', 'bastarda', 'galeaGrossa', 'tarida',
             'knarr', 'birlinn', 'koch', 'lodya', 'ushkuy', 'shnyaka', 'skuta', 'femboring', 'itaomachip',
-            'sambuk', 'mtepe', 'dhoni', 'parao', 'djerm', 'lancaran', 'jong', 'ghe', 'korakora', 'karakoa', 'balangay')            # Stage 1.94: these are built by build_ship_hd.py, from their lines here
+            'sambuk', 'mtepe', 'dhoni', 'parao', 'djerm', 'lancaran', 'jong', 'ghe', 'korakora', 'karakoa', 'balangay', 'wangkang', 'fuchuan', 'shachuan', 'maengseon', 'jounseon', 'kenminsen', 'sekibune', 'kobaya')            # Stage 1.94: these are built by build_ship_hd.py, from their lines here
 if __name__ == '__main__':
     os.makedirs(OUTDIR, exist_ok=True)
     for key, sp in SPECS.items():

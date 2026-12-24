@@ -263,6 +263,22 @@ def sail_tex(name, cross='christ', n=1024, cloths=11, base=(.90, .855, .755), re
     a = a.reshape(n, 2, n, 2, 3).mean((1, 3)); h = h.reshape(n, 2, n, 2).mean((1, 3)); w = weave.reshape(n, 2, n, 2).mean((1, 3)); return save_png(name, a), save_png(name + '_n', normal_from_height(h * .5 + w * .10, 1.6), colorspace='Non-Color')
 
 
+def junk_tex(name, battens, cloth='bamboo', n=1024, base=None):
+    """A battened sail: mats of split bamboo (or rushes) sewn side by side in every panel between the battens, or cotton in upright cloths."""
+    base = np.array(base or {'bamboo': (.62, .46, .28), 'rush': (.74, .65, .45), 'cotton': (.85, .79, .67)}[cloth]); y, x = np.mgrid[0:n, 0:n] / n; rng = np.random.default_rng(12); f = noise2(n, n, 256, 256, 41, 3); c = noise2(n, n, 7, 7, 42, 3); a = np.ones((n, n, 3)) * base; h = np.ones((n, n)) * .5
+    P = battens + 1; row = np.minimum((y * P).astype(int), P - 1); v = y * P - row; w = {'bamboo': 7, 'rush': 6, 'cotton': 13}[cloth]; col = np.minimum((x * w).astype(int), w - 1); u = x * w - col
+    if cloth == 'cotton': tone = 1 + rng.uniform(-.035, .035, (1, w))[0 * row, col]; tw = ((x * 200) % 1 < .5) * .02
+    else:
+        tone = 1 + rng.uniform(-.10, .09, (P, w))[row, col]; q = 46 if cloth == 'bamboo' else 34; i, j = np.floor(x * q * 2.2), np.floor(y * q * 2.2); tw = np.where((i + j) % 4 < 2, .06, -.05) + np.where((i + j) % 4 < 2, np.abs(((y * q * 2.2 * 4) % 1) - .5), np.abs(((x * q * 2.2 * 4) % 1) - .5)) * .10          # (the twill of the plaiting)
+    a *= (tone * (1 + tw) * (.93 + .12 * f) * (.90 + .17 * c))[..., None]; h += tw * 1.6
+    e = np.minimum(u, 1 - u) / w; s_ = 1 - ss(.0008, .0030, e); a *= (1 - .30 * s_)[..., None]; h -= .3 * s_                       # the seams
+    d = np.minimum(v, 1 - v) / P; s_ = 1 - ss(.002, .009, d); a *= (1 - .34 * s_)[..., None]                                       # the shadow and grime along each batten
+    for k in range(5 if cloth != 'cotton' else 3):                                                                                 # patches
+        px, py = rng.uniform(.08, .85), rng.uniform(.08, .85); m = (x > px) & (x < px + rng.uniform(.04, .07)) & (y > py) & (y < py + rng.uniform(.03, .05)); a[m] *= rng.choice([.84, .90, 1.10])
+    e = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)); a *= (1 - .30 * (1 - ss(.006, .013, e)))[..., None]
+    return save_png(name, a), save_png(name + '_n', normal_from_height(h * .5, 2.0), colorspace='Non-Color')
+
+
 def lateen_tex(name, corners, cross='christ', n=1024, cloths=17, base=(.90, .855, .755), red=(.60, .07, .08)):
     """A linen lateen sail, in the same hand as sail_tex: narrow cloths, patches where the tack, peak and clew are made fast, the cross in its middle. corners: the tack, peak and clew in the picture (u, v)."""
     S = n * 2; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); yy = (yy + .5) / S; xx = (xx + .5) / S; a = np.ones((S, S, 3), np.float32) * np.array(base, np.float32); h = np.zeros((S, S), np.float32); soft = noise2(S, S, 5, 5, 43, 4).astype(np.float32); weave = noise2(S, S, 256, 256, 42, 2).astype(np.float32)

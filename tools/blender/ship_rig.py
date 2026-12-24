@@ -128,7 +128,7 @@ class Rig:
         return yo, so
 
     # ------------------------------------------------------------------ junk (Stage 1.46)
-    def junk(s, name, attach, top, mast_r, w, drop, lead, battens, tex, sheet_to, brace_limit=1.25):
+    def junk(s, name, attach, top, mast_r, w, drop, lead, battens, tex, sheet_to, brace_limit=1.25, peak=0.24, fine=False):
         """A battened lug sail of the Chinese and Korean kind, set fore-and-aft on an unstayed mast. Pivot_<name> sits
         on the mast at the yard; in its frame the sail lies in the plane x = just beside the mast, `lead` of its length
         forward of the mast and the rest aft, the yard rising aft to a peak and the leech fanned out. Full-length
@@ -138,27 +138,29 @@ class Rig:
         root = s.root
         piv = empty('Pivot_' + name, tuple(attach), root)
         empty('BraceLimit_' + name, (brace_limit, 0, 0), piv)
-        off = mast_r + 0.1
+        off = mast_r + 0.1; side = 0.0
+        if fine: side, off = mast_r + 0.17, 0.0          # (Stage 2.07: yard and sail are objects set beside the mast, so that only the belly turns when the wind does)
         fwd, aft = lead * w, (1 - lead) * w
-        peak = 0.24 * drop
+        peak = peak * drop
         T, P = Vector((off, fwd, 0.0)), Vector((off, -aft, peak))
         F, C = Vector((off, fwd * 0.92, -drop)), Vector((off, -aft * 1.06, -drop))
         def pt(u, v):
             h = T + (P - T) * u; f = F + (C - F) * u
             q = h + (f - h) * v
             q.y -= 0.09 * w * math.sin(math.pi * v) * u ** 3          # the fanned, rounded leech
-            q.x += 0.035 * w * math.sin(math.pi * u) * math.sin(math.pi * v)
+            q.x += (0.022 if fine else 0.035) * w * math.sin(math.pi * u) * math.sin(math.pi * v)
+            if fine: q.x += .055 * abs(math.sin(math.pi * v * (battens + 1))) * math.sin(math.pi * u) ** .5; q.y += .07 * u ** 8 * abs(math.sin(math.pi * v * (battens + 1)))          # (every panel fills by itself, and its free edge is cut hollow)
             return q
         yd = MB()
         yd.cyl(tuple(T + Vector((0.02, 0.3, 0.06))), tuple(P + Vector((0.02, -0.2, 0.06))), 0.07 + 0.002 * w, 0.05 + 0.001 * w, s.SPAR, 8)
         yd.lathe((off, 0.0, 0.3), [(0.001, -0.15), (0.09, -0.08), (0.1, 0), (0.09, 0.08), (0.001, 0.15)], s.DARK, 6)   # halyard block
         yo = yd.build('Yard_' + name, s.M, piv)
-        NU, NV = 16, 14; sm = MB(); sm.w2 = []; idx = {}
+        NU, NV = 16, 4 * (battens + 1) if fine else 14; sm = MB(); sm.w2 = []; idx = {}
         for i in range(NU + 1):
             for j in range(NV + 1):
                 u, v = i / NU, j / NV
                 idx[(i, j)] = sm.add_v(pt(u, v))
-                sm.w2.append((0.6 * math.sin(math.pi * u) * math.sin(math.pi * v), 0.55 * v ** 0.8))   # stiff: battens hold it
+                sm.w2.append((0.6 * math.sin(math.pi * u) * math.sin(math.pi * v), (0.2 if fine else 0.55) * v ** 0.8))   # stiff: battens hold it
         for i in range(NU):
             for j in range(NV):
                 q = [idx[(i, j)], idx[(i, j + 1)], idx[(i + 1, j + 1)], idx[(i + 1, j)]]
@@ -171,11 +173,26 @@ class Rig:
         for k in range(1, battens + 2):
             v = min(1.0, k / (battens + 1))
             a, b = pt(0.0, v) + Vector((0.04, 0.15, 0)), pt(1.0, v) + Vector((0.04, -0.15, 0))
-            bt.cyl(tuple(a), tuple(b), 0.045 + 0.0015 * w, 0.035 + 0.001 * w, s.SPAR, 6)
+            if fine:                                       # a split bamboo on either face, lashed through; the lowest is the boom; a parrel holds each to the mast
+                foot = k == battens + 1; r = .058 + .002 * w if foot else .026 + .001 * w
+                for o in ((-.03,) if foot else (-.075, 0.0)): bt.cyl(tuple(a + Vector((o, 0, 0))), tuple(b + Vector((o, 0, 0))), r, r * .8, s.SPAR, 6)
+                for q in range(9): c_ = a + (b - a) * ((q + .5) / 9); bt.torus(tuple(c_ + Vector((-.037, 0, 0))), r + .035, .009, s.ROPE, 6, 3, rot=(math.pi / 2, 0, 0))
+                f = (a.y) / max(.01, a.y - b.y); zc = a.z + (b.z - a.z) * f; bt.torus((-side, 0, zc), mast_r + .12, .016, s.ROPE, 14, 4)
+            else: bt.cyl(tuple(a), tuple(b), 0.045 + 0.0015 * w, 0.035 + 0.001 * w, s.SPAR, 6)
             ends.append(b)
         bt.build('Battens_' + name, s.M, so)
         # running rigging: halyard to the masthead, a parrel round the mast, sheetlets from every other batten end
+        if fine: yo.location = so.location = (side, 0, 0)
         s.rope(yo, (off, 0.0, 0.3), root, Vector(top) - Vector((0, 0, 0.3)), 0.004, 0.03)
+        if fine:                                           # sheetlets from the batten ends to two euphroes, and from each a sheet to the deck; topping lifts under the boom
+            half = (len(ends) + 1) // 2; mid = Vector((off, C.y - .16 * w, 0))
+            for q, part in enumerate((ends[:half], ends[half:])):
+                if not part: continue
+                zc = sum(e.z for e in part) / len(part) - .16 * drop; e_ = Vector((off, min(e.y for e in part) - (.10 if q else .13) * w, zc)); u = MB(); u.lathe(tuple(e_), [(0.001, -.26), (.05, -.20), (.045, 0), (.05, .20), (0.001, .26)], s.DARK, 6); u.build('Euphroe%d_%s' % (q, name), s.M, so)
+                for i, e in enumerate(part): s.rope(so, e, so, e_ + Vector((0, 0, .18 - .36 * i / max(1, len(part) - 1))), .012, .011)
+                s.rope(so, e_ - Vector((0, 0, .24)), root, Vector(sheet_to) + Vector((.12 * (1 - 2 * q), 0, 0)), .03, .017)
+            for e in (F * .55 + C * .45, F * .12 + C * .88): s.rope(root, Vector(top) - Vector((0, 0, .45)), so, e + Vector((-.05, 0, -.06)), .006, .012)
+            return yo, so
         for k, e in enumerate(ends):
             if k % 2 == len(ends) % 2 or k == len(ends) - 1:
                 s.rope(so, e, root, sheet_to, 0.04, 0.018)

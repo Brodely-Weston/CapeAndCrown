@@ -1017,6 +1017,14 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **2.09 — Japan (stage 12, part 3).** The kenminsen, sekibune and kobaya as detailed ships: hulls of broad boards on a flat keel-plank (`box`), a long raking stem, sails of straw matting on masts held by stays alone (`bare`). New:
+    cabins with latticed windows and boarded roofs (`houses`), and `shelves`, whatever stands out over her sides on beams: the kenminsen's walkways, the warships' wall of planks with loopholes (tate-ita) and the indigo and white curtain along it.
+    Their oars are still pulled like the galleys', sitting; the real ones were sculled standing. That would need a rowing motion of its own.
+  - **2.08 — Korea (stage 12, part 2).** The maengseon and joun-seon as detailed ships: flat-bottomed, pegged together without iron, the ends of their cross-beams showing through the sides; the maengseon's bow of great planks stood on
+    end, the joun-seon's planked across. Cotton sails on the warship, rush matting on the rice ship, with her bales of tax rice (`bales`).
+  - **2.07 — China (stage 12, part 1).** The wangkang, fuchuan and shachuan as detailed ships. New: flat bows (`bow_w` in the spec, `prow`), square sections (`box`, `flat`), deep junk rudders (`jrudder`), palisades of bamboo (`bamboo`), leeboards,
+    wooden anchors (`wanchors`), lattice rails (`fret`), and a proper battened sail (`Rig.junk(fine=True)`: mats of plaited bamboo between pairs of split bamboos, sheetlets to two euphroes, lifts). It keeps to one side of its mast and only its belly
+    turns with the wind; before, the cloth left its battens and went through the mast on one tack. After the pictures of Ming times the shachuan has two masts, not three, and no overhanging stern (both are later).
   - **2.06 — Southeast Asia (stage 11).** The lancaran, jong, ghe, korakora, karakoa and balangay as detailed ships. New: tanja sails (`cant` on a mast: a mat sail between a yard and a boom, hung aslant), floats on booms with the
     paddlers sitting on walkways outboard (`outrigger`, with `shields` along them on the karakoa), serpent's heads and tails (`naga`), and a forestay split in two so that it clears a gun platform in the bow. The jong is planks
     laid on planks, without a nail or iron, steered by a rudder on each quarter; she is carvel all over and has no paint but a band at the stern. The platforms are for the guns the game lets these ships carry.
@@ -1409,7 +1417,7 @@ tools/            content generators (Blender model script, terrain builder)
   9. ~~the North: knarr, birlinn, koch, lodya, ushkuy, shnyaka, skuta, femboring, itaomachip~~ (lapped and sewn planking)
   10. ~~Indian Ocean and Nile: sambuk, mtepe, dhoni, parao, djerm~~
   11. ~~Southeast Asia: lancaran, jong, ghe, korakora, karakoa, balangay~~ (tanja sails, floats and paddlers)
-  12. China, Korea, Japan: wangkang, fuchuan, shachuan, maengseon, jounseon, kenminsen, sekibune, kobaya (junk sails, flat bows; may be split)
+  12. 12.1: ~~China: wangkang, fuchuan, shachuan~~; 12.2: ~~Korea: maengseon, jounseon~~; 12.3: ~~Japan: kenminsen, sekibune, kobaya~~ (junk sails, flat bows, shield walls)
   13. Pacific canoes under sail and the balsa raft: tongiaki, kaulua, proa, lakatoi, wakataua, masawa, balsa
   14. canoes and boats: tomoko, tomol, tluu, acalli, canoa, chem, twincanoe, igara, birchbark, mishoon, barkcanoe, dalca, wampo, piragua, rowboat, tubeboat
 
