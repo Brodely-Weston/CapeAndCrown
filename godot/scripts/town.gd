@@ -9,27 +9,27 @@ const DOOR_NAMES := {"Captain": "Your house", "Guard": "Guard tower", "Store": "
 ## Per building: sign text, short map label, keeper title and what they say for now.
 const BUILDINGS := {
 	"Palace": {"sign": "Paço da Ribeira", "name": "Royal Palace (Paço da Ribeira)", "map": "Palace", "keeper": "Royal Chamberlain",
-		"line": "Mind the plaster, Captain, it is hardly dry. His Majesty King Manuel keeps his bed at the Alcáçova until the last masons are gone, but it is in this hall that he will hear of distant shores. Come back when you have discoveries to report."},
+		"line": "[worried] Mind the plaster, Captain, it is hardly dry. His Majesty King Manuel keeps his bed at the Alcáçova until the last masons are gone, but it is in this hall that he will hear of distant shores. Come back when you have discoveries to report."},
 	"Shipyard": {"sign": "Ribeira das Naus", "name": "Royal Shipyard", "map": "Shipyard", "keeper": "Master Shipwright",
-		"line": "Every nau bound for the Indies is laid down on these slips. Buying, repairing and refitting ships will be done here."},
+		"line": "[smile] Every nau bound for the Indies is laid down on these slips. Buying, repairing and refitting ships will be done here."},
 	"Guild": {"sign": "Casa da Índia", "name": "Trade House (Casa da Índia)", "map": "Trade", "keeper": "Factor of the Casa",
-		"line": "All the pepper of the Indies passes through this house. Trade contracts and commissions will be offered at this desk."},
+		"line": "[stern] All the pepper of the Indies passes through this house. Trade contracts and commissions will be offered at this desk."},
 	"Market": {"sign": "Market", "name": "Market Square", "map": "Market", "keeper": "Market Trader",
-		"line": "Bread! Cheese! Sardines, still looking at you! Whatever you mean to walk on, Captain, buy it before you walk. (Cargo is bought and sold from your ship.)"},
+		"line": "[happy] Bread! Cheese! Sardines, still looking at you! Whatever you mean to walk on, Captain, buy it before you walk. (Cargo is bought and sold from your ship.)"},
 	"Tavern": {"sign": "Tavern", "name": "Tavern — The Anchor & Lantern", "map": "Tavern", "keeper": "Tavern Keeper",
-		"line": "Sailors drink here between voyages. If there's work to be had, it's on the board there. And if there's talk, it's here at the counter."},
+		"line": "[smile] Sailors drink here between voyages. If there's work to be had, it's on the board there. And if there's talk, it's here at the counter."},
 	"Inn": {"sign": "Inn", "name": "Inn", "map": "Inn", "keeper": "Innkeeper",
-		"line": "A bed for the night, Captain? Clean straw, and nobody else in it. Or sit, and I'll bring you something hot."},
+		"line": "[smile] A bed for the night, Captain? Clean straw, and nobody else in it. Or sit, and I'll bring you something hot."},
 	"Church": {"sign": "Sé de Lisboa", "name": "Lisbon Cathedral (Sé)", "map": "Sé", "keeper": "Priest",
-		"line": "Mariners light a candle here before sailing for the open sea. May God grant you fair winds."},
+		"line": "[calm] Mariners light a candle here before sailing for the open sea. May God grant you fair winds."},
 	"Outfitter": {"sign": "Outfitter", "name": "Outfitter", "map": "Shop", "keeper": "Outfitter",
-		"line": "Compasses, quadrants and lanterns — equipment for your voyages will be sold here. For charts, ask at the chartmaker's by the Casa. If you'd change your clothes, Captain, there's a glass and a screen at the back.  (O)"},
+		"line": "[smile] Compasses, quadrants and lanterns — equipment for your voyages will be sold here. For charts, ask at the chartmaker's by the Casa. If you'd change your clothes, Captain, there's a glass and a screen at the back.  (O)"},
 	"Bank": {"sign": "Money Changer", "name": "Money Changer", "map": "Bank", "keeper": "Money Changer",
-		"line": "Cruzados, ducats, dobras — I'll hold your coin safely. Banking opens in a later stage."},
+		"line": "[sly] Cruzados, ducats, dobras — I'll hold your coin safely. Banking opens in a later stage."},
 	"Apothecary": {"sign": "Botica", "name": "Apothecary (Botica)", "map": "Physic", "keeper": "Apothecary",
-		"line": "Wounds, fevers, fluxes and the melancholy. The first three I can sell you something for. A captain ought to carry linen and salve at the least: the surgeon is always ashore when he's wanted."},
+		"line": "[thoughtful] Wounds, fevers, fluxes and the melancholy. The first three I can sell you something for. A captain ought to carry linen and salve at the least: the surgeon is always ashore when he's wanted."},
 	"Chartmaker": {"sign": "Mestre de Cartas", "name": "Chartmaker (Mestre de Cartas)", "map": "Charts", "keeper": "Chartmaker",
-		"line": "Every pilot who comes home sits in that chair and tells me where he has been. I draw no coast that a Christian of my acquaintance hasn't seen: past Malabar, or the far side of Vera Cruz, you'll get sea monsters elsewhere, but not from me."},
+		"line": "[sly] Every pilot who comes home sits in that chair and tells me where he has been. I draw no coast that a Christian of my acquaintance hasn't seen: past Malabar, or the far side of Vera Cruz, you'll get sea monsters elsewhere, but not from me."},
 }
 
 @onready var player: CharacterBody3D = $Player
@@ -376,8 +376,7 @@ func _interact() -> void:
 		_scene(_near, Quests.scene_with(_near.key), "start")
 	elif not _near.is_empty():
 		var said: String = BUILDINGS[_near.key].line if _near_is_keeper else folk.line(_near, Game.minutes)
-		folk.talk(_near, said)
-		hud.show_dialog("%s — %s" % [_near.name, _near.title], said, _talk_of(_near))
+		_say(_near, said, _talk_of(_near))
 		Quests.note("talk", {"who": _near.key if _near_is_keeper else String(_near.title)})
 	elif _at_board:
 		journal.open_board()
@@ -492,13 +491,13 @@ func _lodging(p: Dictionary) -> Array:
 
 func _dine(p: Dictionary) -> void:
 	if Game.gold < int(MEAL[p.key]):
-		_say(p, "On credit? No, Captain.", _talk_of(p))
+		_say(p, "[stern] On credit? No, Captain.", _talk_of(p))
 		return
 	Game.gold -= int(MEAL[p.key])
 	Economy.player_money_changed.emit()
 	Game.pass_time(30.0)
 	Captain.dine()
-	_say(p, "There. Pottage with a bone in it, bread, and the red. You looked as if you could use it.", _talk_of(p))
+	_say(p, "[happy] There. Pottage with a bone in it, bread, and the red. You looked as if you could use it.", _talk_of(p))
 
 
 func _night_text() -> String:
@@ -539,35 +538,37 @@ func _tavern_talk(p: Dictionary) -> Array:
 	return out
 
 
-func _say(p: Dictionary, text: String, options: Array) -> void:
-	folk.talk(p, text)
-	hud.show_dialog("%s — %s" % [p.name, p.title], text, options)
+func _say(p: Dictionary, text: String, options: Array, mood := "") -> void:
+	var m := Moods.split(text)                                  # (Stage 1.92: said with a face to it)
+	if mood == "": mood = m[0]
+	folk.talk(p, m[1], mood)
+	hud.show_dialog("%s — %s" % [p.name, p.title], m[1], options, p, Moods.of(p, mood))
 
 
 func _settle(p: Dictionary, q: Dictionary) -> void:
 	Quests.hand(q, Game.port_id)
-	_say(p, String(q.done) if String(q.done) != "" else "Well done, Captain.", _tavern_talk(p))
+	_say(p, String(q.done) if String(q.done) != "" else "Well done, Captain.", _tavern_talk(p), q.get("done_mood", "") if q.get("done_mood", "") != "" else "happy")
 
 
 func _rumour(p: Dictionary) -> void:
 	var a := Quests.ask(Game.port_id)
-	if (a.quest as Dictionary).is_empty(): _say(p, a.text, _tavern_talk(p))
+	if (a.quest as Dictionary).is_empty(): _say(p, a.text, _tavern_talk(p), a.mood)
 	else: _offer(p, a.quest)
 
 
 func _offer(p: Dictionary, q: Dictionary) -> void:
 	_say(p, "%s\n\n(%d ducats, within %d days)" % [q.text, int(q.pay), int(q.days)],
-		[["I'll look into it.", _take_up.bind(p, q)], ["Not for me.", _turn_down.bind(p, q)], ["Let me think about it.", func(): _say(p, "It will keep a few days.", _tavern_talk(p))]])
+		[["I'll look into it.", _take_up.bind(p, q)], ["Not for me.", _turn_down.bind(p, q)], ["Let me think about it.", func(): _say(p, "[calm] It will keep a few days.", _tavern_talk(p))]], q.get("mood", ""))
 
 
 func _take_up(p: Dictionary, q: Dictionary) -> void:
 	var why := Quests.accept(q)
-	_say(p, "Good. It's in your journal, Captain. Mind how you go." if why == "" else why + " Come back when you're ready: it will keep a few days.", _tavern_talk(p))
+	_say(p, "[smile] Good. It's in your journal, Captain. Mind how you go." if why == "" else "[thoughtful] " + why + " Come back when you're ready: it will keep a few days.", _tavern_talk(p))
 
 
 func _turn_down(p: Dictionary, q: Dictionary) -> void:
 	Quests.decline(q)
-	_say(p, "As you like. Somebody will.", _tavern_talk(p))
+	_say(p, "[thoughtful] As you like. Somebody will.", _tavern_talk(p))
 
 
 func _to_the_board() -> void:

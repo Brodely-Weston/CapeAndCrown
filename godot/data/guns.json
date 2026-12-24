@@ -1,0 +1,727 @@
+{
+ "_doc": "Stage 1.93: guns and what they fire (scripts/guns.gd). A gun: load (how it is loaded), lb (weight of its ball), takes (the shot it fires; the first is its own, used when it can't fire what is asked for), range (m, the furthest it reaches), damage (hull points for each ball that strikes), reload (s, with a full trained crew), accuracy (at close quarters), price (ducats for one gun), sizes (guns to a set, from-to, always even: one set to a cannon slot), makers (groups of regions: founders), tier (1 any founder, 2 not in a village, 3 a capital only). A shot: hull, rig, crew = its harm against that of the gun's own ball, burn (s), range and accuracy (times the gun's), price each. The guns are of 1502 or near it; ranges are the game's, not the gunner's.",
+ "founders": {
+  "west": [
+   "iberia",
+   "north",
+   "isles",
+   "baltic",
+   "russia"
+  ],
+  "med": [
+   "italy",
+   "iberia"
+  ],
+  "islam": [
+   "levant",
+   "maghreb",
+   "arabia"
+  ],
+  "india": [
+   "gujarat",
+   "india"
+  ],
+  "sea": [
+   "java",
+   "spice",
+   "siam"
+  ],
+  "china": [
+   "china"
+  ],
+  "korea": [
+   "korea"
+  ]
+ },
+ "outfits": {
+  "_doc": "what other people's ships carry, by whose build they are: [light, middling, great]",
+  "west": [
+   [
+    "berco",
+    "falconet",
+    "falcon"
+   ],
+   [
+    "falcon",
+    "bombard",
+    "saker"
+   ],
+   [
+    "bombard",
+    "camelo",
+    "demiculverin",
+    "falcon"
+   ]
+  ],
+  "med": [
+   [
+    "berco",
+    "falconet",
+    "falcon"
+   ],
+   [
+    "falcon",
+    "bombard",
+    "saker"
+   ],
+   [
+    "bombard",
+    "demiculverin",
+    "falcon",
+    "culverin"
+   ]
+  ],
+  "islam": [
+   [
+    "zarbzan",
+    "berco"
+   ],
+   [
+    "zarbzan",
+    "bombard"
+   ],
+   [
+    "bombard",
+    "zarbzan",
+    "basilisk"
+   ]
+  ],
+  "india": [
+   [
+    "zarbzan",
+    "lela"
+   ],
+   [
+    "zarbzan",
+    "bombard"
+   ],
+   [
+    "bombard",
+    "zarbzan"
+   ]
+  ],
+  "sea": [
+   [
+    "cetbang",
+    "lela"
+   ],
+   [
+    "cetbang",
+    "lela"
+   ],
+   [
+    "lela",
+    "cetbang"
+   ]
+  ],
+  "china": [
+   [
+    "bowlmouth"
+   ],
+   [
+    "bowlmouth",
+    "general"
+   ],
+   [
+    "general",
+    "bowlmouth"
+   ]
+  ],
+  "korea": [
+   [
+    "hwangja"
+   ],
+   [
+    "hwangja",
+    "jija"
+   ],
+   [
+    "jija",
+    "hwangja"
+   ]
+  ]
+ },
+ "origins": {
+  "Venice": "med",
+  "Genoa": "med",
+  "Aragon": "med",
+  "Ottoman": "islam",
+  "Morocco": "islam",
+  "Arabia": "islam",
+  "Malabar": "india",
+  "Malacca": "sea",
+  "Java, Pegu and the Malay ports": "sea",
+  "Siam and Dai Viet": "china",
+  "Dai Viet and Champa": "china",
+  "Ternate, Tidore and the Moluccas": "sea",
+  "Cebu and the Visayas": "sea",
+  "the Philippines and Sulu": "sea",
+  "Ming China (Fujian)": "china",
+  "Ming China (the Yangtze and the north)": "china",
+  "Joseon Korea": "korea"
+ },
+ "guns": {
+  "berco": {
+   "name": "Berço",
+   "native": "swivel gun",
+   "load": "breech",
+   "lb": 1,
+   "takes": [
+    "lead",
+    "iron",
+    "hail"
+   ],
+   "range": 115,
+   "damage": 2.2,
+   "reload": 5.0,
+   "accuracy": 0.8,
+   "price": 45,
+   "sizes": [
+    2,
+    16
+   ],
+   "makers": [
+    "west",
+    "med"
+   ],
+   "tier": 1,
+   "blurb": "A swivel on the rail, its powder ready measured in a chamber like a mug: knock one out, wedge in the next, and fire again."
+  },
+  "serpentine": {
+   "name": "Serpentine",
+   "native": "",
+   "load": "breech",
+   "lb": 1,
+   "takes": [
+    "lead",
+    "iron",
+    "hail"
+   ],
+   "range": 175,
+   "damage": 2.6,
+   "reload": 7.5,
+   "accuracy": 0.84,
+   "price": 70,
+   "sizes": [
+    2,
+    16
+   ],
+   "makers": [
+    "west",
+    "med"
+   ],
+   "tier": 1,
+   "blurb": "Long, thin and wrought of iron. It does little harm, but does it from further off than most."
+  },
+  "falconet": {
+   "name": "Falconet",
+   "native": "falconete",
+   "load": "muzzle",
+   "lb": 2,
+   "takes": [
+    "lead",
+    "iron",
+    "hail"
+   ],
+   "range": 185,
+   "damage": 3.2,
+   "reload": 8.0,
+   "accuracy": 0.83,
+   "price": 110,
+   "sizes": [
+    2,
+    16
+   ],
+   "makers": [
+    "west",
+    "med"
+   ],
+   "tier": 1,
+   "blurb": "Two pounds of shot from a light bronze barrel. Every master who can pay for one wants a pair."
+  },
+  "falcon": {
+   "name": "Falcon",
+   "native": "falcão",
+   "load": "breech",
+   "lb": 3,
+   "takes": [
+    "iron",
+    "bar",
+    "hail",
+    "fire"
+   ],
+   "range": 200,
+   "damage": 4.0,
+   "reload": 9.0,
+   "accuracy": 0.81,
+   "price": 170,
+   "sizes": [
+    2,
+    16
+   ],
+   "makers": [
+    "west",
+    "med"
+   ],
+   "tier": 1,
+   "blurb": "The caravels' own gun, bronze, on a carriage on the upper deck."
+  },
+  "bombard": {
+   "name": "Wrought-iron bombard",
+   "native": "bombarda",
+   "load": "breech",
+   "lb": 9,
+   "takes": [
+    "stone",
+    "hail",
+    "fire"
+   ],
+   "range": 135,
+   "damage": 7.5,
+   "reload": 15.0,
+   "accuracy": 0.58,
+   "price": 190,
+   "sizes": [
+    2,
+    12
+   ],
+   "makers": [
+    "west",
+    "med",
+    "islam"
+   ],
+   "tier": 1,
+   "blurb": "Iron staves hooped like a cask, bedded in a baulk of oak. Short, slow and none too true, and terrible close to."
+  },
+  "camelete": {
+   "name": "Camelete",
+   "native": "small stone-gun",
+   "load": "muzzle",
+   "lb": 8,
+   "takes": [
+    "stone",
+    "hail",
+    "fire"
+   ],
+   "range": 155,
+   "damage": 6.6,
+   "reload": 12.0,
+   "accuracy": 0.66,
+   "price": 260,
+   "sizes": [
+    2,
+    14
+   ],
+   "makers": [
+    "west"
+   ],
+   "tier": 2,
+   "blurb": "A camelo's calf: a chambered bronze barrel throwing eight pounds of stone."
+  },
+  "camelo": {
+   "name": "Camelo",
+   "native": "stone-gun",
+   "load": "muzzle",
+   "lb": 16,
+   "takes": [
+    "stone",
+    "hail",
+    "fire"
+   ],
+   "range": 170,
+   "damage": 10.0,
+   "reload": 15.5,
+   "accuracy": 0.64,
+   "price": 430,
+   "sizes": [
+    2,
+    12
+   ],
+   "makers": [
+    "west"
+   ],
+   "tier": 3,
+   "blurb": "Bronze, short and wide in the mouth. The stone breaks up as it strikes and leaves a hole a boy could climb through."
+  },
+  "saker": {
+   "name": "Saker",
+   "native": "sacre",
+   "load": "muzzle",
+   "lb": 6,
+   "takes": [
+    "iron",
+    "bar",
+    "hail",
+    "fire"
+   ],
+   "range": 225,
+   "damage": 5.4,
+   "reload": 11.0,
+   "accuracy": 0.82,
+   "price": 360,
+   "sizes": [
+    2,
+    16
+   ],
+   "makers": [
+    "west",
+    "med"
+   ],
+   "tier": 2,
+   "blurb": "Named for the hawk. Six pounds of iron, sent straight and far: newly come into fashion, and here to stay."
+  },
+  "demiculverin": {
+   "name": "Demi-culverin",
+   "native": "meia-colubrina",
+   "load": "muzzle",
+   "lb": 9,
+   "takes": [
+    "iron",
+    "bar",
+    "hail",
+    "fire"
+   ],
+   "range": 255,
+   "damage": 7.0,
+   "reload": 13.0,
+   "accuracy": 0.79,
+   "price": 620,
+   "sizes": [
+    2,
+    12
+   ],
+   "makers": [
+    "west",
+    "med"
+   ],
+   "tier": 3,
+   "blurb": "Half a culverin's shot and most of its reach."
+  },
+  "culverin": {
+   "name": "Culverin",
+   "native": "colubrina",
+   "load": "muzzle",
+   "lb": 17,
+   "takes": [
+    "iron",
+    "bar",
+    "hail",
+    "fire"
+   ],
+   "range": 285,
+   "damage": 9.2,
+   "reload": 16.0,
+   "accuracy": 0.77,
+   "price": 980,
+   "sizes": [
+    2,
+    8
+   ],
+   "makers": [
+    "west",
+    "med"
+   ],
+   "tier": 3,
+   "blurb": "A great serpent of bronze, thirty times as long as it is wide. Few founders can cast one, and few ships can bear many."
+  },
+  "basilisk": {
+   "name": "Basilisk",
+   "native": "basilisco",
+   "load": "muzzle",
+   "lb": 14,
+   "takes": [
+    "iron",
+    "bar",
+    "hail",
+    "fire"
+   ],
+   "range": 320,
+   "damage": 10.5,
+   "reload": 22.0,
+   "accuracy": 0.74,
+   "price": 1900,
+   "sizes": [
+    2,
+    4
+   ],
+   "makers": [
+    "med",
+    "islam"
+   ],
+   "tier": 3,
+   "blurb": "The longest gun there is, and the slowest to serve. What it looks at it generally kills."
+  },
+  "courser": {
+   "name": "Great galley cannon",
+   "native": "cannone di corsia",
+   "load": "muzzle",
+   "lb": 45,
+   "takes": [
+    "iron",
+    "bar",
+    "fire"
+   ],
+   "range": 205,
+   "damage": 17.0,
+   "reload": 24.0,
+   "accuracy": 0.66,
+   "price": 2400,
+   "sizes": [
+    2,
+    2
+   ],
+   "makers": [
+    "med",
+    "islam"
+   ],
+   "tier": 3,
+   "blurb": "It lies along the middle of a galley and runs back between the benches when it is fired. One shot can settle a fight, if it hits."
+  },
+  "zarbzan": {
+   "name": "Zarbzan",
+   "native": "darbzen",
+   "load": "muzzle",
+   "lb": 4,
+   "takes": [
+    "iron",
+    "bar",
+    "hail",
+    "fire"
+   ],
+   "range": 190,
+   "damage": 4.2,
+   "reload": 9.0,
+   "accuracy": 0.78,
+   "price": 180,
+   "sizes": [
+    2,
+    16
+   ],
+   "makers": [
+    "islam",
+    "india"
+   ],
+   "tier": 1,
+   "blurb": "A light bronze field-gun of the Turks and the Mamluks, taken to sea with its carriage."
+  },
+  "cetbang": {
+   "name": "Cetbang",
+   "native": "meriam coak",
+   "load": "breech",
+   "lb": 1,
+   "takes": [
+    "lead",
+    "iron",
+    "hail"
+   ],
+   "range": 110,
+   "damage": 2.3,
+   "reload": 5.5,
+   "accuracy": 0.74,
+   "price": 50,
+   "sizes": [
+    2,
+    16
+   ],
+   "makers": [
+    "sea"
+   ],
+   "tier": 1,
+   "blurb": "Java's swivel, cast in bronze with a dragon at the breech and a pole to turn it by."
+  },
+  "lela": {
+   "name": "Lela",
+   "native": "",
+   "load": "muzzle",
+   "lb": 3,
+   "takes": [
+    "lead",
+    "iron",
+    "hail"
+   ],
+   "range": 165,
+   "damage": 3.4,
+   "reload": 9.0,
+   "accuracy": 0.75,
+   "price": 120,
+   "sizes": [
+    2,
+    14
+   ],
+   "makers": [
+    "sea",
+    "india"
+   ],
+   "tier": 2,
+   "blurb": "A slender bronze gun of the Malay coast, as much a rich man's ornament as a weapon."
+  },
+  "bowlmouth": {
+   "name": "Bowl-mouth bombard",
+   "native": "wankou chong",
+   "load": "muzzle",
+   "lb": 7,
+   "takes": [
+    "stone",
+    "hail",
+    "fire"
+   ],
+   "range": 125,
+   "damage": 6.4,
+   "reload": 12.5,
+   "accuracy": 0.6,
+   "price": 170,
+   "sizes": [
+    2,
+    12
+   ],
+   "makers": [
+    "china"
+   ],
+   "tier": 1,
+   "blurb": "A bronze barrel with a mouth like a rice bowl, to sit a stone in. The Emperor's ships have carried them since his great-grandfather's day."
+  },
+  "general": {
+   "name": "General gun",
+   "native": "jiangjun",
+   "load": "muzzle",
+   "lb": 10,
+   "takes": [
+    "iron",
+    "stone",
+    "hail"
+   ],
+   "range": 180,
+   "damage": 7.6,
+   "reload": 14.5,
+   "accuracy": 0.68,
+   "price": 480,
+   "sizes": [
+    2,
+    8
+   ],
+   "makers": [
+    "china"
+   ],
+   "tier": 3,
+   "blurb": "Iron, banded with heavy rings, and given a rank in the army."
+  },
+  "hwangja": {
+   "name": "Hwangja gun",
+   "native": "hwangja chongtong",
+   "load": "muzzle",
+   "lb": 2,
+   "takes": [
+    "lead",
+    "iron",
+    "hail"
+   ],
+   "range": 170,
+   "damage": 3.0,
+   "reload": 8.5,
+   "accuracy": 0.77,
+   "price": 100,
+   "sizes": [
+    2,
+    14
+   ],
+   "makers": [
+    "korea"
+   ],
+   "tier": 1,
+   "blurb": "The Yellow gun, smallest of the four named for the opening words of the Thousand Characters."
+  },
+  "jija": {
+   "name": "Jija gun",
+   "native": "jija chongtong",
+   "load": "muzzle",
+   "lb": 9,
+   "takes": [
+    "iron",
+    "stone",
+    "hail"
+   ],
+   "range": 205,
+   "damage": 7.0,
+   "reload": 14.0,
+   "accuracy": 0.72,
+   "price": 520,
+   "sizes": [
+    2,
+    8
+   ],
+   "makers": [
+    "korea"
+   ],
+   "tier": 2,
+   "blurb": "The Earth gun, second only to Heaven: it throws iron, or an arrow as long as a man."
+  }
+ },
+ "shot": {
+  "stone": {
+   "name": "Stone shot",
+   "hull": 1.0,
+   "rig": 0.08,
+   "crew": 0.1,
+   "burn": 0,
+   "range": 1.0,
+   "accuracy": 1.0,
+   "price": 1,
+   "blurb": "Cut by hand to a gauge. Light for its size, so a gun may be made wide and thin; it breaks up in the planking and leaves a ragged hole."
+  },
+  "iron": {
+   "name": "Iron shot",
+   "hull": 1.0,
+   "rig": 0.06,
+   "crew": 0.05,
+   "burn": 0,
+   "range": 1.0,
+   "accuracy": 1.0,
+   "price": 3,
+   "blurb": "Cast round and true. It goes in one side and, at a fair distance, out of the other."
+  },
+  "lead": {
+   "name": "Iron-cored lead shot",
+   "hull": 0.92,
+   "rig": 0.05,
+   "crew": 0.14,
+   "burn": 0,
+   "range": 1.0,
+   "accuracy": 1.03,
+   "price": 2,
+   "blurb": "A die of iron with lead run round it, for the small guns. Poor against oak, better against men."
+  },
+  "bar": {
+   "name": "Bar shot",
+   "hull": 0.3,
+   "rig": 1.0,
+   "crew": 0.12,
+   "burn": 0,
+   "range": 0.62,
+   "accuracy": 0.88,
+   "price": 7,
+   "blurb": "Two halves of a ball on an iron bar. It tumbles as it flies, and takes shrouds, yards and canvas with it: she will not run far."
+  },
+  "hail": {
+   "name": "Hail shot",
+   "hull": 0.12,
+   "rig": 0.12,
+   "crew": 1.0,
+   "burn": 0,
+   "range": 0.4,
+   "accuracy": 1.12,
+   "price": 4,
+   "blurb": "A bag of flints, dice and broken iron. At a pistol's length it clears a deck; at twice that it is only a noise."
+  },
+  "fire": {
+   "name": "Wildfire shot",
+   "hull": 0.45,
+   "rig": 0.25,
+   "crew": 0.2,
+   "burn": 14,
+   "range": 0.52,
+   "accuracy": 0.78,
+   "price": 14,
+   "blurb": "A ball wrapped in tow, pitch and saltpetre, and lit as it goes in. It sets her alight, if it doesn't go out on the way."
+  }
+ }
+}

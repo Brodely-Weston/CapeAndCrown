@@ -20,6 +20,9 @@ var _flash_mat: StandardMaterial3D
 var _splash_mesh: SphereMesh
 var _flash_mesh: SphereMesh
 var _smoke_mesh: QuadMesh
+var _flame_t := 0.0
+var _flame_mats: Array = []
+var _soot_mat: StandardMaterial3D
 var _lights: Array = []          # (lamps for the flashes, always there and dark: a scene's first lamp has its price too)
 
 
@@ -28,6 +31,7 @@ func _ready() -> void:
 	Combat.ball.connect(_on_ball)
 	Combat.landed.connect(_on_landed)
 	_smoke_mat = StandardMaterial3D.new()
+	_smoke_mat.render_priority = 6            # (after the sea, which is clear too and would cover it)
 	_smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_smoke_mat.vertex_color_use_as_albedo = true
@@ -52,12 +56,21 @@ func _ready() -> void:
 	_ball_mesh.radial_segments = 8
 	_ball_mesh.rings = 4
 	var bm := StandardMaterial3D.new()
+	bm.render_priority = 6            # (after the sea, which is clear too and would cover it)
 	bm.albedo_color = Color(0.08, 0.08, 0.08)
 	_ball_mesh.material = bm
 	_flash_mat = StandardMaterial3D.new()
+	_flash_mat.render_priority = 6            # (after the sea, which is clear too and would cover it)
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.albedo_color = Color(1.0, 0.8, 0.4)
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for c in [Color(1.0, 0.45, 0.08), Color(1.0, 0.72, 0.18)]:
+		var fm := _flash_mat.duplicate()
+		fm.albedo_color = c
+		_flame_mats.append(fm)
+	_soot_mat = _smoke_mat.duplicate()
+	_soot_mat.vertex_color_use_as_albedo = false
+	_soot_mat.albedo_color = Color(0.16, 0.14, 0.13, 0.75)
 	_flash_mesh = SphereMesh.new()
 	_flash_mesh.radius = 0.9
 	_flash_mesh.height = 1.8
@@ -70,6 +83,7 @@ func _ready() -> void:
 	_splash_mesh.radial_segments = 6
 	_splash_mesh.rings = 3
 	var wet := StandardMaterial3D.new()
+	wet.render_priority = 6            # (after the sea, which is clear too and would cover it)
 	wet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	wet.vertex_color_use_as_albedo = true
@@ -90,6 +104,7 @@ func rehearse(at: Vector3, right: Vector3) -> Array:
 	_muzzle(at - right * 4.0, -right)
 	_splash(at + right * 8.0)
 	ImpactFX.spawn(self, at + right * 2.0, 5.0)
+	_puff(at + right * 5.0, 0.0, 2.0, 2.0)
 	for k in 3:
 		var b := MeshInstance3D.new()
 		b.mesh = _ball_mesh
@@ -171,11 +186,13 @@ func _muzzle(at: Vector3, dir: Vector3) -> void:
 	get_tree().create_timer(5.0).timeout.connect(p.queue_free)
 
 
-func _on_ball(from: Vector3, to: Vector3, time: float) -> void:
+func _on_ball(from: Vector3, to: Vector3, time: float, weight := 6.0, burning := false) -> void:
 	if _near(from) > FX_DIST and _near(to) > FX_DIST:
 		return
 	var b := MeshInstance3D.new()
 	b.mesh = _ball_mesh
+	if burning: b.material_override = _flash_mat
+	b.scale = Vector3.ONE * clampf(pow(weight / 6.0, 1.0 / 3.0), 0.55, 1.7)
 	b.visible = false
 	add_child(b)
 	_balls.append({"node": b, "from": from, "to": to, "t": 0.0, "T": maxf(0.05, time), "delay": 0.0})
@@ -223,7 +240,40 @@ func _play_later(stream: AudioStream, pos: Vector3, dist: float, loud: float) ->
 	_sounds.append({"t": dist / SOUND_SPEED, "stream": stream, "pos": pos, "db": loud})
 
 
+## Stage 1.93: smoke and flame from a ship that is burning, a puff at a time.
+func _flames(delta: float) -> void:
+	_flame_t -= delta
+	if _flame_t > 0.0: return
+	_flame_t = 0.12
+	for s: Dictionary in Combat._burning:
+		if float(s.get("burn", 0.0)) > 0.0: _puff(Vector3(s.pos.x, 0, s.pos.y), float(s.heading), float(s.L), float(s.B))
+	var ship: Node3D = Merchants.player
+	if Combat.player_burning() and ship and is_instance_valid(ship): _puff(ship.position, float(ship.heading), float(ship.length), float(ship.beam))
+
+
+func _puff(at: Vector3, heading: float, L: float, B: float) -> void:
+	if _near(at) > FX_DIST * 0.6: return
+	var fwd := Vector3(-sin(heading), 0, -cos(heading))
+	at += fwd * randf_range(-0.3, 0.3) * L + fwd.cross(Vector3.UP) * randf_range(-0.3, 0.3) * B + Vector3(0, 1.6 + L * 0.13, 0)
+	for k in 2:
+		var n := MeshInstance3D.new()
+		n.mesh = _flash_mesh if k == 0 else _smoke_mesh
+		n.material_override = _flame_mats[randi() % 2] if k == 0 else _soot_mat
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+		n.global_position = at
+		n.scale = Vector3.ONE * (randf_range(0.7, 1.4) if k == 0 else 1.2)
+		n.transparency = 0.1 if k == 0 else 0.35
+		var life := 0.55 if k == 0 else 3.0
+		var tw := n.create_tween()
+		tw.tween_property(n, "global_position", at + Vector3(randf_range(-0.6, 0.6), 3.0 if k == 0 else 13.0, randf_range(-0.6, 0.6)), life)
+		tw.parallel().tween_property(n, "scale", Vector3.ONE * (0.15 if k == 0 else 3.2), life)
+		tw.parallel().tween_property(n, "transparency", 1.0, life)
+		tw.tween_callback(n.queue_free)
+
+
 func _process(delta: float) -> void:
+	_flames(delta)
 	for k in range(_balls.size() - 1, -1, -1):
 		var b: Dictionary = _balls[k]
 		b.t = float(b.t) + delta

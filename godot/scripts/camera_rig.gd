@@ -13,6 +13,7 @@ var _cur_dist := 70.0
 var _follow := 0.0
 var focus_offset := Vector3(0, 7, 0)   # point on the ship to look at (ship-local)
 var first_person := false
+var aiming := false                     # the guns have the mouse (scripts/battle_view.gd)
 var fp_yaw := 0.0                       # head turned from the bow (radians, + to port)
 var fp_pitch := 0.0                     # + looks up
 const FP_NEAR := 0.06
@@ -52,6 +53,7 @@ func reset_view() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if aiming: return
 	if UIKit.modal_open(get_tree()):
 		return          # a menu or the port screen is up: its scrolling and dragging aren't for the camera
 	if first_person:

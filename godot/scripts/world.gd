@@ -619,7 +619,7 @@ func ship_summary(id: String) -> String:
 	var st: Dictionary = ships[id]
 	var sail := ("Speed %.1f kn" % (float(st.speed) * 0.5)) if float(st.speed) > 0.0 else "No sail"
 	var era := ("   ·   an older design (%s)" % st.era) if st.has("era") else ""
-	return "%s  ·  %s%s\nDurability %d   Hold %d   Guns %d   %s%s\nCrew %d–%d   Price %s\nComponent slots: %s" % [st.name, ship_class_name(id), era,
+	return "%s  ·  %s%s\nDurability %d   Hold %d   Guns up to %d   %s%s\nCrew %d–%d   Price %s\nComponent slots: %s" % [st.name, ship_class_name(id), era,
 		int(st.hull_hp), int(st.cargo), int(st.cannons), sail,
 		("   Oars %.1f kn" % (float(st.oar_speed) * 0.5)) if float(st.oar_speed) > 0 else "", int(st.crew_min), int(st.crew_max),
 		"free" if int(st.price) == 0 else "%d ducats" % int(st.price), ShipFittings.slots_text(id)]

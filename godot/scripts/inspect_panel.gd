@@ -233,7 +233,7 @@ func refresh() -> void:
 		_row("Making", "%.1f knots" % (absf(float(s.speed)) * 0.5))
 		if not f.is_empty() and (f.ships as Array).size() > 1: _row("In company", "%d ships" % f.ships.filter(func(o: Dictionary) -> bool: return o.state != "sinking").size())
 		if f.get("role", "") == "trade" and not s.get("escort", false): _row("Cargo", Merchants.cargo_text(f).trim_prefix("laden with "))
-		_row("Burden", "%d tons,  %s" % [int(st.tons), "%d guns" % int(st.cannons) if int(st.cannons) > 0 else "no guns"])
+		_row("Burden", "%d tons,  %s" % [int(st.tons), "%d guns" % Guns.count(Guns.fit_out(s)) if int(st.cannons) > 0 else "no guns"])
 		_row("Hands", "about %d" % maxi(1, roundi(float(s.get("crew", st.crew_max)) / 5.0) * 5 if float(s.get("crew", st.crew_max)) > 12 else int(s.get("crew", st.crew_max))))
 		if not f.is_empty() and f.role != "escort": _row("In a fight", _odds(f))
 	_hull.max_value = float(s.max_hp)

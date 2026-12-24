@@ -37,6 +37,7 @@ var crew_count := 0           # hands aboard (crew_min..crew_max in data/ships.j
 var crew_mix: Dictionary = {}  # who they are: crew type id -> hands (data/crew_types.json); crew_count is their sum
 var crew_sail := 1.0          # how quickly sail is set or furled (crew skill)
 var crew_turn := 1.0          # how smartly she is put about (crew skill)
+var rig_state := 1.0         # her sails and rigging: 1 whole, less as shot tears them (Combat, Stage 1.93)
 var crew_speed := 1.0         # speed multiplier from how well she is manned (crew_effect)
 var crew_reload := 1.0        # gun reload time multiplier from manning and skill
 var undermanned := false      # fewer than CREW_TO_SAIL of her complement: she cannot make sail or row
@@ -405,7 +406,7 @@ func _move(delta: float, w: Vector2) -> void:
 		sail = 0
 		rowing = false
 	sail_set = move_toward(sail_set, sail / 3.0, delta * float(stats.sail_rate) * crew_sail)
-	var v_sail := max_speed * efficiency * sail_set * w.y
+	var v_sail := max_speed * efficiency * sail_set * w.y * rig_state
 	var v_oar := 0.0
 	if rowing:
 		v_oar = oar_speed * (0.45 + 0.55 * stamina)
@@ -668,6 +669,7 @@ func mend(points: float) -> void:
 
 func repair() -> void:
 	hp = max_hp
+	rig_state = 1.0
 	Game.ship_hp = hp
 	wrecked = false
 	_sink = 0.0
@@ -688,6 +690,8 @@ func jolt(push: Vector3, impact: float) -> void:
 
 ## Berth at a port (beside the pier, or off the quay), bow to seaward, sails furled.
 func dock_at_port(port: Dictionary) -> void:
+	rig_state = 1.0                         # (new canvas and cordage are found on any quay)
+	Combat._burn = 0.0
 	var b: Dictionary = World.find_berth(port, length, beam)
 	heading = b.heading
 	position = Vector3(b.pos.x, World.wave_height(b.pos.x, b.pos.y) * 0.8 - 0.3, b.pos.y)

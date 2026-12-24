@@ -55,7 +55,7 @@ static func depth(m: Dictionary) -> Array:
 	var h: Dictionary = PE.kind(m.look.kind).head
 	var at: Array[Transform3D] = []
 	var x: Array[Transform3D] = []
-	for i in 11:
+	for i in CR.PARTS.size():
 		var n: Node = m.parts[CR.PARTS[i]]
 		var t := Transform3D()
 		while n != m.node:

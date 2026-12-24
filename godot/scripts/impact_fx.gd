@@ -47,20 +47,18 @@ func _build(strength: float, land: bool) -> void:
 			planks.angular_velocity_max = 160.0
 	# a ring of foam spreading on the surface
 	var foam := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 1.0
-	disc.bottom_radius = 1.0
-	disc.height = 0.05
-	disc.radial_segments = 24
+	var disc := PlaneMesh.new()
+	disc.size = Vector2(2, 2)
 	foam.mesh = disc
-	foam.material_override = _mat("foam", Color(1, 1, 1, 0.7))
+	var white: StandardMaterial3D = _mat("foam", Color(1, 1, 1, 0.55)).duplicate()          # (Stage 1.93: a soft ring; the plain white disc it was had never shown, being drawn before the sea)
+	foam.material_override = white
 	foam.position.y = -global_position.y + 0.15
 	foam.scale = Vector3(0.5, 1, 0.5)
 	add_child(foam)
 	var r := 3.0 + 7.0 * k
 	var tw := create_tween().set_parallel()
 	tw.tween_property(foam, "scale", Vector3(r, 1, r), 2.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tw.tween_property(foam, "transparency", 1.0, 2.2)
+	tw.tween_property(white, "albedo_color:a", 0.0, 2.2)
 	get_tree().create_timer(4.5).timeout.connect(queue_free)
 
 
@@ -113,10 +111,23 @@ static func _mat(key: String, c: Color) -> StandardMaterial3D:
 	if _mats.has(key):
 		return _mats[key]
 	var m := StandardMaterial3D.new()
+	m.render_priority = 6            # (after the sea, which is clear too and would cover it)
 	m.albedo_color = c
 	m.vertex_color_use_as_albedo = key.begins_with("particle")
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if key != "particle_solid" else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	if key != "particle_solid":
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if key == "foam":
+		var t := GradientTexture2D.new()
+		t.width = 64
+		t.height = 64
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(0.5, 0.0)
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.45, 0.78, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.20), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0)])
+		t.gradient = g
+		m.albedo_texture = t
 	_mats[key] = m
 	return m

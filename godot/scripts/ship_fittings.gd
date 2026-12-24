@@ -5,7 +5,7 @@ class_name ShipFittings
 ## `fittings` in the ship's own dictionary for the rest of the fleet. Components owned but not fitted lie in the fleet's
 ## stores (Game.components). They are fitted and taken out only in port. A lost ship takes hers with her.
 ##
-## The components so far (Stage 1.74: figureheads and special equipment) are PLACEHOLDERS: they carry the numbers they
+## Guns (Stage 1.93) are the first real ones: scripts/guns.gd. The others so far (Stage 1.74: figureheads and special equipment) are PLACEHOLDERS: they carry the numbers they
 ## are meant to have ("effects"), which are shown, but nothing in the game reads them yet. A new game puts one of each in
 ## the stores (stock_placeholders), as there is nowhere to buy them.
 ## Ships are named as in the Fleet autoload: -1 is the flagship, 0.. the ships of Fleet.ships.
@@ -30,7 +30,7 @@ static func kind_info(kind: String) -> Dictionary:
 
 
 static func component(id: String) -> Dictionary:
-	return data().components.get(id, {})
+	return data().components[id] if data().components.has(id) else Guns.component(id)      # (Stage 1.93: sets of guns make themselves)
 
 
 ## How many slots of a kind a ship type has.
@@ -126,10 +126,19 @@ static func why_not(i: int) -> String:
 	return ""
 
 
+## How many guns too many ship i would have with this set in that slot (Stage 1.93: her slots are one limit, the guns in them all together another).
+static func guns_over(i: int, slot: int, id: String) -> int:
+	var n := Guns.count(of(i)) + int(component(id).get("guns", 0))
+	var a: Array = of(i).get("cannon", [])
+	if slot >= 0 and slot < a.size() and a[slot] != "": n -= int(component(a[slot]).get("guns", 0))
+	return n - Guns.room(type_of(i))
+
+
 ## Put a component from the stores into a slot; what was there goes back to the stores. False if it can't be done.
 static func fit(i: int, kind: String, slot: int, id: String) -> bool:
 	if why_not(i) != "" or component(id).get("kind", "") != kind or int(Game.components.get(id, 0)) < 1:
 		return false
+	if kind == "cannon" and guns_over(i, slot, id) > 0: return false
 	var a: Array = of(i).get(kind, [])
 	if slot < 0 or slot >= a.size():
 		return false

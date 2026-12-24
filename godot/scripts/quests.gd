@@ -140,7 +140,7 @@ func ask(pid: String) -> Dictionary:
 	var left := rumors_left(pid)
 	if int(left[0]) <= 0:
 		var d := int(ceil(float(left[1])))
-		return {"text": String(_one(D.nothing)).format({"days": "a day" if d <= 1 else "%d days" % d}), "quest": {}}
+		return {"text": _tell(D.nothing).format({"days": "a day" if d <= 1 else "%d days" % d}), "mood": _mood, "quest": {}}
 	if float(left[1]) <= 0.0: rumors[pid] = {"since": Game.total_minutes(), "told": 0, "open": rumors.get(pid, {}).get("open", [])}
 	for i in 12:
 		var q := make(_pick("rumor"), pid, "rumor")
@@ -149,8 +149,8 @@ func ask(pid: String) -> Dictionary:
 		rumors[pid].told = int(rumors[pid].told) + 1
 		(rumors[pid].open as Array).append(q)
 		changed.emit()
-		return {"text": q.text, "quest": q}
-	return {"text": _one(D.quiet), "quest": {}}
+		return {"text": q.text, "mood": q.mood, "quest": q}
+	return {"text": _tell(D.quiet), "mood": _mood, "quest": {}}
 
 
 ## Rumours told here and not yet taken up.
@@ -165,8 +165,25 @@ func open_rumors(pid: String) -> Array:
 func _one(a: Array): return a[_rng.randi() % a.size()]
 
 
+## One of these things to say; how it is said is then in _mood (scripts/moods.gd).
+var _mood := ""
+func _tell(a: Array) -> String:
+	var m := Moods.split(_one(a))
+	_mood = m[0]
+	return m[1]
+
+
 static func _dock(p: Dictionary) -> Vector2:
 	return Vector2(p.dock[0], p.dock[1])
+
+
+## Whether a ship can lie there and look about her: deep enough, and all round it too (Stage 1.92: a search off Suakin led onto the shore).
+static func _open_water(at: Vector2) -> bool:
+	if World.height_at(at.x, at.y) > -4.0: return false
+	for i in 8:
+		var q := at + Vector2.from_angle(i * TAU / 8.0) * 160.0
+		if World.height_at(q.x, q.y) > -2.5: return false
+	return true
 
 
 static func _way(a: Vector2, b: Vector2) -> float:
@@ -268,11 +285,11 @@ func make(type: String, pid: String, source: String) -> Dictionary:
 		"search":
 			if not Merchants.ready_done: return {}
 			var at := Vector2.INF
-			for i in 12:
+			for i in 40:
 				var out := _dock(p) + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(2500.0, 13000.0)
 				out = Merchants._sea_point_near(out, 1200.0)
 				var d := _way(_dock(p), out)
-				if d < 2000.0 or d > 16000.0: continue
+				if d < 2000.0 or d > 16000.0 or not _open_water(out): continue
 				var close: Array = Regions.nearest_port(out)
 				if not close.is_empty() and not Merchants.same_sea(p, close[0]): continue
 				at = out
@@ -299,8 +316,11 @@ func make(type: String, pid: String, source: String) -> Dictionary:
 	var fill := func(s: String) -> String:
 		var o := s.format(f).replace("one corsair ship(s)", "one corsair ship").replace("two corsair ship(s)", "two corsair ships").replace("one hull(s)", "one hull").replace("two hull(s)", "two hulls")
 		return o.substr(0, 1).to_upper() + o.substr(1)
-	return {"uid": _uid, "type": type, "from": source, "port": pid, "giver": f.giver, "key": key, "title": fill.call(_one(T.titles)), "text": _sentences(fill.call(_one(words))), "pay": int(pay), "days": int(days),
-		"km": snappedf(km, 0.1), "steps": steps, "at": 0, "done": _sentences(fill.call(_one(T.done)))}
+	var text := _sentences(fill.call(_tell(words)))
+	var mood := _mood
+	var done := _sentences(fill.call(_tell(T.done)))
+	return {"uid": _uid, "type": type, "from": source, "port": pid, "giver": f.giver, "key": key, "title": fill.call(_one(T.titles)), "text": text, "mood": mood, "pay": int(pay), "days": int(days),
+		"km": snappedf(km, 0.1), "steps": steps, "at": 0, "done": done, "done_mood": _mood}
 
 
 ## (a giver such as "a friar" may stand at the head of a later sentence too)
@@ -373,6 +393,9 @@ func start_story(id: String) -> bool:
 	var q: Dictionary = (D.story[id] as Dictionary).duplicate(true)
 	_uid += 1
 	q.merge({"uid": _uid, "id": id, "type": "story", "from": "story", "port": "lisbon", "giver": "", "text": "", "pay": 0, "at": 0, "done": ""})
+	var last := Moods.split(q.done)
+	q.done_mood = last[0]
+	q.done = last[1]
 	active.push_front(q)
 	told.emit("%s\n%s" % [q.title, step(q).text])
 	changed.emit()

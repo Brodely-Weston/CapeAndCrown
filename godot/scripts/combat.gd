@@ -1,35 +1,47 @@
 extends Node
-## Gunnery (autoload "Combat"). Every armed ship carries its guns (data/ships.json "cannons") in batteries: ships
-## with sailing hulls carry them as broadsides, half to port and half to starboard, firing across the beam; galleys
-## (bergantim, fusta, war galley) mount them in the bow, firing ahead. A battery fires when it is loaded and an
-## enemy lies within range and inside its arc, one ball per gun. Each ball is decided as it leaves the muzzle — the
-## nearer and bigger the target, the likelier a hit — and flies a short while before striking or splashing.
+## Gunnery (autoload "Combat"). Rebuilt in Stage 1.93. A ship fires the guns in her cannon slots and no others (scripts/guns.gd, data/guns.json): sets of 2 to 16, half of
+## each on either side of a sailing ship, all of them in the bow of a galley (bergantim, fusta, war galley). Each set loads at its own pace. A battery fires at what
+## lies inside its arc, one ball a gun.
+##
+## How many balls strike is worked out for each set as it fires: chance() says how likely one ball is to, from the gun, the shot, the distance, the size of the target, how fast she
+## crosses the muzzles, the sea and the crew; of n balls that share strike, give or take less than one. The same figure is what the player is shown before he fires (preview()).
 ##
 ## NPC ships fire on their fleet's foes (Merchants fleets carry `foes`: fleet ids or "player" -> seconds left): a
 ## pirate fleet in a fight takes its prey as foe, and anyone shot at takes the shooter as foe for a while, so
-## merchants defend themselves and anyone fired on by the player fires back. The player fires by hand: Q port,
-## E starboard (either key fires the bow guns of a galley).
+## merchants defend themselves and anyone fired on by the player fires back. The player fires by hand: he holds Shift, looks over one side and clicks (scripts/battle_view.gd).
+##
+## Shot does harm of four kinds: to the hull, to sails and rigging (`rig`, 1 whole .. RIG_LEAST: her speed), to the crew, and by fire (`burn`: seconds yet to burn).
 ##
 ## Nothing here draws; the sea scene's CombatFX turns the signals into smoke, flashes, balls in flight, splashes
 ## and splinters.
 
 signal fired(muzzles: PackedVector3Array, dir: Vector3, by_player: bool)
-signal ball(from: Vector3, to: Vector3, time: float)
+signal ball(from: Vector3, to: Vector3, time: float, weight: float, burning: bool)
 signal landed(at: Vector3, hit: bool, on_player: bool, damage: float)
+signal struck(at: Vector3, hull: float, crew: int, rig: float, on_player: bool, by_player: bool)          # what a ball did
 signal player_hit(damage: float, by: String)            # our ship was struck (by = fleet description)
+signal fight(on: bool)                                  # we are in a fight, or out of it
 
-const RANGE := 210.0          # longest range a gun is fired at (m)
-const RELOAD := 9.0           # seconds to reload a battery
-const DAMAGE := 5.0           # hull points per ball that strikes
 const BALL_SPEED := 150.0     # m/s, for the flight time (balls fly lower and slower than reality: easy to see)
 const BROADSIDE_ARC := 0.75   # radians either side of the beam
 const BOW_ARC := 0.45         # radians either side of the bow
-const FOE_MEMORY := 120.0
-const MERCHANT_RELOAD := 1.6  # merchantmen reload this much slower (thin crews, no trained gunners)     # seconds a ship that fired on a fleet stays its foe
+const FOE_MEMORY := 120.0     # seconds a ship that fired on a fleet stays its foe
+const MERCHANT_RELOAD := 1.6  # merchantmen reload this much slower (thin crews, no trained gunners)
+const RIG_LEAST := 0.35       # however torn her canvas, she keeps this much of her speed
+const RIG_MEND := 1.0 / 240.0 # of her rigging made good in a second, once nobody is firing at her
+const FIGHT_REACH := 650.0    # metres within which a foe means a fight
+const FIGHT_LINGERS := 7.0
 
 var shots: Array = []         # balls in flight
-var player_reload := {"port": 0.0, "starboard": 0.0, "bow": 0.0}
+var player_reload := {}       # "port:0" (side and slot) -> seconds yet
+var shot_kind := "iron"       # what the player has asked for (guns that can't fire it use their own ball)
+var in_fight := false
 var log_counts := {}          # for tests: "fired", "hits", "misses", "npc sunk by gunfire"
+var _fight_t := 0.0
+var _look_t := 0.0
+var _burning: Array = []      # ships on fire, or with rigging to mend: their dictionaries
+var _burn := 0.0              # our own: seconds yet to burn
+var _hurt_t := 0.0            # since we were last fired on
 var _rng := RandomNumberGenerator.new()
 
 
@@ -37,15 +49,27 @@ func _ready() -> void:
 	_rng.randomize()
 
 
-## How a hull carries its guns: {"bow": n} for galleys, {"port": n, "starboard": n} for the rest.
+func new_game() -> void:
+	player_reload = {}
+	shots = []
+	_burning = []
+	_burn = 0.0
+	shot_kind = "iron"
+	in_fight = false
+	_fight_t = 0.0
+
+
+## The most guns this hull could have, and where: {"bow": n} for galleys, {"port": n, "starboard": n} for the rest ({} if she is not built for any).
 static func batteries(type_id: String) -> Dictionary:
-	var st: Dictionary = World.ships[type_id]
-	var n := int(st.cannons)
-	if n <= 0:
-		return {}
-	if String(st.get("hull", "")) == "galley":
-		return {"bow": n}
+	var n := Guns.room(type_id)
+	if n <= 0: return {}
+	if Guns.is_galley(type_id): return {"bow": n}
 	return {"port": int(ceil(n / 2.0)), "starboard": int(ceil(n / 2.0))}
+
+
+## Our own guns: side -> [{slot, kind, n}] ({}: none fitted).
+func player_batteries() -> Dictionary:
+	return Guns.batteries(Game.ship_type, ShipFittings.of(-1))
 
 
 ## The direction a battery fires in, for a ship facing `heading`.
@@ -61,51 +85,181 @@ static func battery_dir(battery: String, heading: float) -> Vector2:
 		_: return -right
 
 
-## Fraction loaded (0..1) of one of the player's batteries.
+static func arc(battery: String) -> float:
+	return BOW_ARC if battery == "bow" else BROADSIDE_ARC
+
+
+func _loads_in(p: Dictionary, ship: Node3D) -> float:
+	return float(Guns.gun(p.kind).reload) * (float(ship.crew_reload) if ship and is_instance_valid(ship) else 1.0)
+
+
+## Share of the guns on a side that are loaded, those that are loading counting for how far they have got (0..1).
 func player_ready(battery: String) -> float:
-	var full := RELOAD
-	var ship: Node3D = Merchants.player
-	if ship and is_instance_valid(ship):
-		full *= float(ship.crew_reload)
-	return clampf(1.0 - float(player_reload.get(battery, 0.0)) / full, 0.0, 1.0)
+	var n := 0.0
+	var r := 0.0
+	for p: Dictionary in player_batteries().get(battery, []):
+		n += float(p.n)
+		r += float(p.n) * clampf(1.0 - float(player_reload.get("%s:%d" % [battery, p.slot], 0.0)) / maxf(0.1, _loads_in(p, Merchants.player)), 0.0, 1.0)
+	return r / n if n > 0.0 else 0.0
 
 
-## The player fires a battery: "port" / "starboard" (a galley fires her bow guns on either). Returns a status word:
-## "fired", "loading", "no guns".
-func player_fire(side: String) -> String:
+# ------------------------------------------------------------------ how likely a ball is to strike
+## d: metres to her. L: her length. across: how fast she crosses the muzzles (m/s). skill: the gunners (1 good). wave: metres of sea.
+static func chance(kind: String, shot: String, d: float, L := 22.0, across := 0.0, skill := 1.0, wave := 0.0) -> float:
+	var g := Guns.gun(kind)
+	var s := Guns.shot(shot)
+	var x := d / (float(g.range) * float(s.range))
+	if x > 1.0: return 0.0
+	var far := 1.0 - 0.68 * pow(clampf((x - 0.2) / 0.8, 0.0, 1.0), 1.15)                 # (good to a fifth of its range, a third as good at the end of it)
+	var size := clampf(0.62 + L / 58.0, 0.75, 1.22)
+	var moving := 1.0 - clampf(absf(across) * 0.018, 0.0, 0.28)
+	var sea := 1.0 - clampf((wave - 0.4) * 0.07, 0.0, 0.2)
+	return clampf(float(g.accuracy) * float(s.accuracy) * far * size * moving * sea * skill, 0.04, 0.96)
+
+
+## The furthest any of these guns reaches with this shot.
+static func reach(pieces: Array, shot: String, lots := {}, endless := true) -> float:
+	var r := 0.0
+	for p: Dictionary in pieces:
+		var f := Guns.fires(p.kind, shot, lots, endless)
+		if f != "": r = maxf(r, float(Guns.gun(p.kind).range) * float(Guns.shot(f).range))
+	return r
+
+
+static func _across(me: Dictionary, e: Dictionary) -> float:
+	var to := (e.pos as Vector2) - (me.pos as Vector2)
+	if to.length() < 1.0: return 0.0
+	var v := _way_of(e) - _way_of(me)
+	return absf(v.dot(to.normalized().orthogonal()))
+
+
+static func _way_of(u: Dictionary) -> Vector2:
+	var h := float(u.get("heading", 0.0))
+	return Vector2(-sin(h), -cos(h)) * float(u.get("speed", 0.0))
+
+
+static func _wave_at(p: Vector2) -> float:
+	var a := World.wave_amplitudes(p.x, p.y)
+	return a.x + a.y
+
+
+## Which of our batteries looks this way (a direction on the water).
+func side_toward(dir: Vector2) -> String:
+	var me := _player_unit()
+	if me.is_empty(): return ""
+	if Guns.is_galley(me.type): return "bow"
+	return "starboard" if dir.dot(battery_dir("starboard", me.heading)) >= 0.0 else "port"
+
+
+## What would happen if we fired this side now, looking that way: {side, pieces: [{slot, kind, n, shot, left, reach}], loaded, guns, reach, target: {} or a unit, d, chance (of one ball, over the loaded
+## guns), hits, damage, bearing: Vector2}. The target is the ship nearest to where he looks, in the arc and in reach.
+func preview(side: String, look: Vector2) -> Dictionary:
+	var me := _player_unit()
+	var out := {"side": side, "pieces": [], "loaded": 0, "guns": 0, "reach": 0.0, "target": {}, "d": 0.0, "chance": 0.0, "hits": 0.0, "damage": 0.0, "bearing": look, "beyond": {}}
+	if me.is_empty(): return out
+	var ship: Node3D = me.ref
+	for p: Dictionary in player_batteries().get(side, []):
+		var f := Guns.fires(p.kind, shot_kind, Game.shot)
+		var left := float(player_reload.get("%s:%d" % [side, p.slot], 0.0))
+		var r := 0.0 if f == "" else float(Guns.gun(p.kind).range) * float(Guns.shot(f).range)
+		out.pieces.append({"slot": p.slot, "kind": p.kind, "n": p.n, "shot": f, "left": left, "reach": r, "loads_in": _loads_in(p, ship)})
+		out.guns += int(p.n)
+		if left <= 0.0 and f != "": out.loaded += int(p.n)
+		out.reach = maxf(out.reach, r)
+	var mid := battery_dir(side, me.heading)
+	var off := clampf(mid.angle_to(look), -arc(side), arc(side))
+	out.bearing = mid.rotated(off)
+	# whom he is looking at
+	var best := INF
+	var beyond := INF
+	for f in Merchants.fleets:
+		if f.get("role", "") == "escort": continue
+		if (f.ships as Array).is_empty() or absf((f.ships[0].pos as Vector2).x - me.pos.x) > 1500.0: continue
+		for s in f.ships:
+			if s.state == "sinking" or s.state == "port" or f.state == "port": continue
+			var to := (s.pos as Vector2) - (me.pos as Vector2)
+			var d := to.length()
+			if d > 700.0 or not _in_arc(me, side, s.pos): continue
+			var a := absf((out.bearing as Vector2).angle_to(to)) + d * 0.0004
+			if d > out.reach:
+				if a < beyond:
+					beyond = a
+					out.beyond = {"ref": s, "fleet": f, "pos": s.pos, "L": s.L, "heading": s.heading, "speed": s.speed, "d": d}
+			elif a < best:
+				best = a
+				out.target = {"ref": s, "fleet": f, "pos": s.pos, "L": s.L, "heading": s.heading, "speed": s.speed}
+	if not out.target.is_empty():
+		out.d = (out.target.pos as Vector2).distance_to(me.pos)
+		var across := _across(me, out.target)
+		var wave := _wave_at(me.pos)
+		var n := 0.0
+		for p: Dictionary in out.pieces:
+			if p.shot == "" or float(p.left) > 0.0: continue
+			var c := chance(p.kind, p.shot, out.d, out.target.L, across, _skill(me), wave)
+			n += float(p.n)
+			out.hits += c * float(p.n)
+			out.damage += c * float(p.n) * float(Guns.gun(p.kind).damage) * float(Guns.shot(p.shot).hull)
+		if n > 0.0: out.chance = out.hits / n
+	return out
+
+
+## How likely a ball from this side is to strike a ship of ordinary size at each of n distances out to `to` (for the picture on the water): over all its guns that have shot.
+func chances_along(pieces: Array, to: float, n: int, L := 22.0) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in n:
+		var d := to * (i + 0.5) / n
+		var c := 0.0
+		var k := 0.0
+		for p: Dictionary in pieces:
+			if p.shot == "": continue
+			c += chance(p.kind, p.shot, d, L) * float(p.n)
+			k += float(p.n)
+		out.append(c / k if k > 0.0 else 0.0)
+	return out
+
+
+## Trained hands lay a gun better: our crew's own fighting worth, others' by what they are.
+func _skill(me: Dictionary) -> float:
+	if me.get("player", false):
+		return clampf(0.72 + 0.28 * float(CrewTypes.mix_factors((me.ref as Node3D).crew_mix).fight), 0.7, 1.15)
+	return 0.78 if (me.fleet as Dictionary).get("role", "trade") == "trade" else 0.9
+
+
+## The player fires a battery at what he looks at (`look`: a direction on the water; zero: straight out). Returns a status word:
+## "fired", "loading", "no guns", "no shot", "boarding".
+func player_fire(side: String, look := Vector2.ZERO) -> String:
 	var ship: Node3D = Merchants.player
 	if ship == null or not is_instance_valid(ship) or ship.wrecked or ship.docked:
 		return "no guns"
 	if bool(ship.get("held")):
 		return "boarding"                 # (Stage 1.70) every hand is in the fight on deck: none at the guns
-	var bat := batteries(ship.type_id)
-	if bat.is_empty():
-		return "no guns"
+	var bat := player_batteries()
+	if bat.is_empty(): return "no guns"
 	var battery := "bow" if bat.has("bow") else side
-	if float(player_reload[battery]) > 0.0:
-		return "loading"
-	player_reload[battery] = RELOAD * float(ship.crew_reload)
 	var me := _player_unit()
-	# aim: the nearest ship of anyone's inside the arc and range; otherwise the balls fly out to full range
-	var best: Dictionary = {}
-	var bd := INF
-	for f in Merchants.fleets:
-		for s in f.ships:
-			if s.state == "sinking": continue
-			var d := (s.pos as Vector2).distance_to(me.pos)
-			if d < RANGE and d < bd and _in_arc(me, battery, s.pos):
-				bd = d
-				best = {"ref": s, "fleet": f, "pos": s.pos, "L": s.L}
-	_fire(me, battery, int(bat[battery]), best)
+	var pv := preview(battery, look if look != Vector2.ZERO else battery_dir(battery, me.heading))
+	var go: Array = pv.pieces.filter(func(p: Dictionary) -> bool: return p.shot != "" and float(p.left) <= 0.0)
+	if go.is_empty(): return "no shot" if pv.pieces.all(func(p: Dictionary) -> bool: return p.shot == "") else "loading"
+	for p: Dictionary in go:
+		p.n = mini(int(p.n), int(Game.shot.get(p.shot, 0)))          # (the last of the shot goes to the first guns)
+		Game.use_shot(p.shot, int(p.n))
+		player_reload["%s:%d" % [battery, p.slot]] = p.loads_in
+	_fire(me, battery, go.filter(func(p: Dictionary) -> bool: return int(p.n) > 0), pv.target, pv.bearing)
 	return "fired"
 
 
 func _process(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	for k in player_reload:
-		player_reload[k] = maxf(0.0, float(player_reload[k]) - delta)
+	for k in player_reload.keys():
+		player_reload[k] = float(player_reload[k]) - delta
+		if float(player_reload[k]) <= 0.0: player_reload.erase(k)
 	var pl := _player_unit()
+	_tend(delta, pl)
+	_look_t -= delta
+	if _look_t <= 0.0:
+		_look_t = 0.25
+		_watch(pl)
 	# NPC gunnery: every fleet with foes looks for one to fire on
 	for f in Merchants.fleets:
 		var foes: Dictionary = f.get("foes", {})
@@ -123,30 +277,43 @@ func _process(delta: float) -> void:
 				if of.is_empty(): continue
 				for s in of.ships:
 					if s.state == "sail" or s.state == "anchor":
-						enemies.append({"ref": s, "fleet": of, "pos": s.pos, "L": s.L})
+						enemies.append({"ref": s, "fleet": of, "pos": s.pos, "L": s.L, "heading": s.heading, "speed": s.speed})
 		if enemies.is_empty():
 			continue
 		for s in f.ships:
 			if s.state == "sinking": continue
 			if s.get("held", false): continue      # (Stage 1.70) lashed alongside in a boarding: her men are fighting, not firing
+			var bat := Guns.batteries(s.type, Guns.fit_out(s))
+			if bat.is_empty(): continue
 			var rl: Dictionary = s.get("reload", {})
 			s.reload = rl
 			var me := {"ref": s, "fleet": f, "pos": s.pos, "heading": s.heading, "L": s.L, "B": s.B, "speed": s.speed, "type": s.type}
-			var bat := batteries(s.type)
 			for battery in bat:
-				rl[battery] = maxf(0.0, float(rl.get(battery, _rng.randf_range(0.0, 3.0))) - delta)
-				if float(rl[battery]) > 0.0: continue
+				var ready: Array = []
+				for p: Dictionary in bat[battery]:
+					var key2 := "%s:%d" % [battery, p.slot]
+					rl[key2] = maxf(0.0, float(rl.get(key2, _rng.randf_range(0.0, 3.0))) - delta)
+					if float(rl[key2]) <= 0.0: ready.append(p)
+				if ready.is_empty(): continue
 				var best: Dictionary = {}
 				var bd := INF
+				var far := reach(ready, "") * Guns.HOLD_BACK
 				for e in enemies:
 					var d := (e.pos as Vector2).distance_to(s.pos)
-					if d < RANGE * 0.92 and d < bd and _in_arc(me, battery, e.pos):
+					if d < far and d < bd and _in_arc(me, battery, e.pos):
 						bd = d
 						best = e
 				if best.is_empty(): continue
-				# merchant crews are thin and no gunners: they load slowly
-				rl[battery] = RELOAD * _rng.randf_range(0.9, 1.25) * (MERCHANT_RELOAD if f.get("role", "trade") == "trade" else 1.0) * float(Merchants.manning(s).reload)
-				_fire(me, battery, int(bat[battery]), best)
+				var want := _their_shot(f, s, best, bd)
+				var go: Array = []
+				for p: Dictionary in ready:
+					var sh := Guns.fires(p.kind, want, {}, true)
+					if bd > float(Guns.gun(p.kind).range) * float(Guns.shot(sh).range) * Guns.HOLD_BACK: sh = Guns.fires(p.kind, "", {}, true)
+					if bd > float(Guns.gun(p.kind).range) * float(Guns.shot(sh).range) * Guns.HOLD_BACK: continue
+					go.append({"slot": p.slot, "kind": p.kind, "n": p.n, "shot": sh})
+					# merchant crews are thin and no gunners: they load slowly
+					rl["%s:%d" % [battery, p.slot]] = float(Guns.gun(p.kind).reload) * _rng.randf_range(0.95, 1.2) * (MERCHANT_RELOAD if f.get("role", "trade") == "trade" else 1.0) * float(Merchants.manning(s).reload)
+				if not go.is_empty(): _fire(me, battery, go, best, (best.pos - s.pos).normalized())
 	# balls in flight
 	for k in range(shots.size() - 1, -1, -1):
 		var sh: Dictionary = shots[k]
@@ -154,6 +321,65 @@ func _process(delta: float) -> void:
 		if float(sh.t) >= float(sh.T):
 			shots.remove_at(k)
 			_land(sh)
+
+
+## What the sea's other gunners load: corsairs who mean to board cut her rigging, and close to sweep her deck; else each gun its own ball.
+func _their_shot(f: Dictionary, s: Dictionary, e: Dictionary, d: float) -> String:
+	if f.get("role", "") != "pirate": return ""
+	var r := (int(s.get("uid", 0)) + int(Time.get_ticks_msec() / 9000)) % 5
+	if d < 60.0 and f.get("boarders", false): return "hail"
+	if r == 0 and float(e.get("speed", 0.0)) > 5.0: return "bar"
+	return ""
+
+
+# ------------------------------------------------------------------ fire, and torn canvas
+func _tend(delta: float, pl: Dictionary) -> void:
+	for i in range(_burning.size() - 1, -1, -1):
+		var s: Dictionary = _burning[i]
+		if s.state == "sinking":
+			s.erase("burn")
+			_burning.remove_at(i)
+			continue
+		if float(s.get("burn", 0.0)) > 0.0:
+			s.burn = float(s.burn) - delta
+			Merchants.damage_ship(s, (0.25 + float(s.max_hp) * 0.0035) * delta, "fire")
+			if s.state == "sinking" and s.has("our_shot"): log_counts["burnt"] = int(log_counts.get("burnt", 0)) + 1
+		elif Time.get_ticks_msec() - int(s.get("fired_on", 0)) > 20000:
+			s.rig = minf(1.0, float(s.get("rig", 1.0)) + delta * RIG_MEND)
+			if float(s.rig) >= 1.0:
+				s.erase("rig")
+				s.erase("burn")
+				_burning.remove_at(i)
+	if pl.is_empty(): return
+	var ship: Node3D = pl.ref
+	_hurt_t += delta
+	if _burn > 0.0:
+		_burn -= delta
+		ship.apply_damage((0.25 + float(ship.max_hp) * 0.0035) * delta)
+	elif float(ship.rig_state) < 1.0 and _hurt_t > 20.0:
+		ship.rig_state = minf(1.0, float(ship.rig_state) + delta * RIG_MEND)
+
+
+func player_burning() -> bool:
+	return _burn > 0.0
+
+
+## Is anybody after us, or have we fired on somebody, near enough to matter?
+func _watch(pl: Dictionary) -> void:
+	var near := false
+	if not pl.is_empty() and not bool((pl.ref as Node3D).get("held")):
+		for f in Merchants.fleets:
+			var after: bool = (f.get("foes", {}) as Dictionary).has("player") or (f.get("target") is String and f.target == "player" and f.get("mode", "") in ["fight", "hunt"])
+			if not after or f.state == "port": continue
+			for s in f.ships:
+				if s.state != "sinking" and (s.pos as Vector2).distance_to(pl.pos) < FIGHT_REACH: near = true
+			if near: break
+	_fight_t = FIGHT_LINGERS if near else _fight_t - 0.25
+	if pl.is_empty(): _fight_t = 0.0
+	var on := _fight_t > 0.0
+	if on != in_fight:
+		in_fight = on
+		fight.emit(on)
 
 
 func _player_unit() -> Dictionary:
@@ -168,13 +394,11 @@ func _in_arc(me: Dictionary, battery: String, at: Vector2) -> bool:
 	var to := (at - (me.pos as Vector2))
 	if to.length() < 1.0:
 		return false
-	var dir := battery_dir(battery, float(me.heading))
-	var ang := absf(dir.angle_to(to))
-	return ang < (BOW_ARC if battery == "bow" else BROADSIDE_ARC)
+	return absf(battery_dir(battery, float(me.heading)).angle_to(to)) < arc(battery)
 
 
-## One battery fires: one ball per gun at `target` (a unit dict, or empty to fire blind down the bearing).
-func _fire(me: Dictionary, battery: String, guns: int, target: Dictionary) -> void:
+## One battery fires: one ball per gun of `pieces` ({kind, n, shot}) at `target` (a unit dict, or empty to fire down the bearing).
+func _fire(me: Dictionary, battery: String, pieces: Array, target: Dictionary, bearing: Vector2) -> void:
 	var heading := float(me.heading)
 	var fwd := Vector2(-sin(heading), -cos(heading))
 	var dir := battery_dir(battery, heading)
@@ -184,6 +408,8 @@ func _fire(me: Dictionary, battery: String, guns: int, target: Dictionary) -> vo
 	var by_player: bool = me.get("player", false)
 	var muzzles := PackedVector3Array()
 	var deck := 1.4 + B * 0.12
+	var guns := 0
+	for p: Dictionary in pieces: guns += int(p.n)
 	for g in guns:
 		var m := pos
 		if battery == "bow":
@@ -197,29 +423,43 @@ func _fire(me: Dictionary, battery: String, guns: int, target: Dictionary) -> vo
 	fired.emit(muzzles, Vector3(dir.x, 0, dir.y), by_player)
 	log_counts.fired = int(log_counts.get("fired", 0)) + guns
 	var shooter_key = "player" if by_player else int((me.fleet as Dictionary).get("id", -1))
-	for g in guns:
-		var from := muzzles[g]
-		var sh := {"t": -_rng.randf_range(0.0, 0.35), "from": from, "by_player": by_player, "shooter": shooter_key,
-			"shooter_name": "" if by_player else Merchants.short_name(me.fleet)}
-		if target.is_empty():
-			var reach := RANGE * _rng.randf_range(0.8, 1.05)
-			var to2 := Vector2(from.x, from.z) + dir * reach + fwd * _rng.randf_range(-12.0, 12.0)
-			sh.merge({"hit": false, "to": Vector3(to2.x, 0, to2.y), "target": null})
-		else:
-			var tpos: Vector2 = target.pos
-			var d := tpos.distance_to(Vector2(from.x, from.z))
-			var size := clampf(float(target.L) / 22.0, 0.6, 1.3)
-			var steady := 0.8 if float(me.get("speed", 0.0)) > 8.0 else 1.0
-			var p := clampf(0.95 - d / RANGE * 0.75, 0.1, 0.85) * size * steady
-			var hit := _rng.randf() < p
-			var miss := Vector2.ZERO
-			if not hit:
-				miss = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(float(target.L) * 0.5 + 4.0, float(target.L) * 0.5 + 22.0)
-			sh.merge({"hit": hit, "target": target.ref, "target_fleet": target.fleet, "miss": miss,
-				"to": Vector3(tpos.x + miss.x, 0, tpos.y + miss.y), "local": _rng.randf_range(-0.35, 0.35)})
-		sh.T = (Vector2(from.x, from.z).distance_to(Vector2(sh.to.x, sh.to.z))) / BALL_SPEED
-		shots.append(sh)
-		ball.emit(from, sh.to, float(sh.T) - float(sh.t))
+	var across := _across(me, target) if not target.is_empty() else 0.0
+	var wave := _wave_at(pos)
+	var g := -1
+	for p: Dictionary in pieces:
+		var G := Guns.gun(p.kind)
+		var S := Guns.shot(p.shot)
+		var far := float(G.range) * float(S.range)
+		var n := int(p.n)
+		var d0 := (target.pos as Vector2).distance_to(pos) if not target.is_empty() else INF
+		var c := chance(p.kind, p.shot, d0, float(target.L), across, _skill(me), wave) if d0 <= far else 0.0
+		# (that share of them, no more and no less: only the odd one is left to luck)
+		var good := clampi(int(floor(c * n + _rng.randf())), 0, n)
+		var strikes: Array = []
+		for k in n: strikes.append(k < good)
+		for k in range(n - 1, 0, -1):
+			var j := _rng.randi_range(0, k)
+			var x = strikes[k]; strikes[k] = strikes[j]; strikes[j] = x
+		for k in n:
+			g += 1
+			var from := muzzles[g]
+			var sh := {"t": -_rng.randf_range(0.0, 0.35), "from": from, "by_player": by_player, "shooter": shooter_key, "kind": p.kind, "shot": p.shot,
+				"shooter_name": "" if by_player else Merchants.short_name(me.fleet)}
+			if target.is_empty() or d0 > far:
+				var to2 := Vector2(from.x, from.z) + bearing.rotated(_rng.randf_range(-0.03, 0.03)) * far * _rng.randf_range(0.93, 1.0)
+				sh.merge({"hit": false, "to": Vector3(to2.x, 0, to2.y), "target": null})
+			else:
+				var tpos: Vector2 = target.pos
+				var miss := Vector2.ZERO
+				if not strikes[k]:
+					# over her, or short, or past one end of her
+					miss = bearing * _rng.randf_range(-0.09, 0.14) * d0 + bearing.orthogonal() * _rng.randf_range(-0.05, 0.05) * d0
+					if miss.length() < float(target.L) * 0.5 + 3.0: miss = miss.normalized() * (float(target.L) * 0.5 + _rng.randf_range(3.0, 10.0))
+				sh.merge({"hit": strikes[k], "target": target.ref, "target_fleet": target.fleet, "miss": miss,
+					"to": Vector3(tpos.x + miss.x, 0, tpos.y + miss.y), "local": _rng.randf_range(-0.35, 0.35)})
+			sh.T = (Vector2(from.x, from.z).distance_to(Vector2(sh.to.x, sh.to.z))) / BALL_SPEED
+			shots.append(sh)
+			ball.emit(from, sh.to, float(sh.T) - float(sh.t), float(G.lb), float(S.burn) > 0.0)
 
 
 func _land(sh: Dictionary) -> void:
@@ -230,7 +470,9 @@ func _land(sh: Dictionary) -> void:
 		log_counts.misses = int(log_counts.get("misses", 0)) + 1
 		_provoke(sh)
 		return
-	var dmg := DAMAGE * _rng.randf_range(0.7, 1.3)
+	var S := Guns.shot(sh.shot)
+	var weight: float = float(Guns.gun(sh.kind).damage) * _rng.randf_range(0.85, 1.15)
+	var dmg: float = weight * float(S.hull)
 	log_counts.hits = int(log_counts.get("hits", 0)) + 1
 	if tref is Dictionary:
 		var s: Dictionary = tref
@@ -240,16 +482,41 @@ func _land(sh: Dictionary) -> void:
 		var fwd := Vector2(-sin(s.heading), -cos(s.heading))
 		var p := (s.pos as Vector2) + fwd * float(sh.local) * float(s.L)
 		if sh.by_player: s.our_shot = Time.get_ticks_msec()          # (whose doing it was, should she sink: Quests)
+		s.fired_on = Time.get_ticks_msec()
+		var torn := weight * float(S.rig) / (float(s.max_hp) * 0.55)
+		var men := _men(weight * float(S.crew) * 0.45)
+		if men > 0:
+			if not s.has("mix"): s.mix = CrewTypes.make_mix(int(s.get("crew", float(World.ships[s.type].crew_max) * 0.6)), "patrol", _rng)
+			men = mini(men, CrewTypes.count(s.mix))
+			s.mix = CrewTypes.trim(s.mix, men)
+			s.crew = CrewTypes.count(s.mix)
+			s.erase("_eff")
+		s.rig = maxf(RIG_LEAST, float(s.get("rig", 1.0)) - torn)
+		if float(S.burn) > 0.0: s.burn = minf(45.0, maxf(0.0, float(s.get("burn", 0.0))) + float(S.burn))
+		if not _burning.any(func(o: Dictionary) -> bool: return is_same(o, s)): _burning.append(s)
 		Merchants.damage_ship(s, dmg, "gunfire")
 		landed.emit(Vector3(p.x, 1.2, p.y), true, false, dmg)
+		struck.emit(Vector3(p.x, 1.2, p.y), dmg, men, torn, false, sh.by_player)
 	elif is_instance_valid(tref):
 		var shp: Node3D = tref
 		var fwd3: Vector3 = shp.forward()
 		var p3: Vector3 = shp.position + fwd3 * float(sh.local) * float(shp.length)
+		_hurt_t = 0.0
+		var torn := weight * float(S.rig) / (float(shp.max_hp) * 0.55)
+		shp.rig_state = maxf(RIG_LEAST, float(shp.rig_state) - torn)
+		if float(S.burn) > 0.0: _burn = minf(45.0, maxf(0.0, _burn) + float(S.burn))
+		var men := mini(_men(weight * float(S.crew) * 0.45), maxi(0, int(shp.crew_count) - 1))
+		if men > 0: shp.set_crew_mix(CrewTypes.trim(shp.crew_mix, men))
 		landed.emit(Vector3(p3.x, 1.2, p3.z), true, true, dmg)
+		struck.emit(Vector3(p3.x, 1.2, p3.z), dmg, men, torn, true, false)
 		player_hit.emit(dmg, String(sh.shooter_name))
 		shp.apply_damage(dmg)
 	_provoke(sh)
+
+
+## So many men, the odd part of one left to luck.
+func _men(x: float) -> int:
+	return int(floor(x + _rng.randf()))
 
 
 ## Being fired on makes the shooter a foe of the fleet aimed at.

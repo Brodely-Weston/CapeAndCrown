@@ -4,7 +4,7 @@
 
 needs numpy, scipy, scikit-image, fast-simplification. Bodies, heads, hair and beards come from shapes.py, garments from wear.py.
 Every mesh is made once for the plain build of its kind and carried over to a thin, a stout and a strong one (blend shapes;
-heads also to a broad jaw, a big nose, a long face), and is hung on the eleven bones that scripts/character_rig.gd poses.
+heads also to a broad jaw, a big nose, a long face), and is hung on the thirteen bones that scripts/character_rig.gd poses.
 A file is a JSON header (its length first, 4 bytes) and one deflated block for each mesh; scripts/people.gd reads them.
 """
 import json, os, sys, time, zlib
@@ -14,12 +14,12 @@ from wear import *
 from faces import EXPR, features, hollow, inside, soften, surface
 import style
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'data', 'people')
-BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR']
+BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR', 'FootL', 'FootR']
 SLOTS = ['skin', 'shirt', 'legs', 'feet', 'body', 'waist', 'over', 'neck', 'head', 'hair', 'beard']
 BUILDS = [dict(fat=-1.), dict(fat=1.), dict(fit=1.)]; FACES = [dict(jaw=1.), dict(nose=1.), dict(long=1.)]
 
 def weights(b, V, how):
-    W = np.zeros((len(V), 11)); x, y, z = V.T; g = b.g
+    W = np.zeros((len(V), len(BONES))); x, y, z = V.T; g = b.g
     if how == 'head': W[:, 2] = step(b.sh + .035 * g, b.chin + .02, z); W[:, 1] = 1 - W[:, 2]; return W
     if how == 'hat': W[:, 2] = 1; return W
     a, on = b.arm(V); L = x < 0; free = how == 'soft'
@@ -30,6 +30,9 @@ def weights(b, V, how):
     if how == 'skirt': q = q * (1 - .35 * step(.02, -.16 * g, y))                                                        # the back of a skirt follows less
     body = 1 - arm; W[:, 1] = body * trunk; W[:, 0] = body * (1 - trunk) * (1 - q)
     for i, s in ((0, 1 - r), (1, r)): W[:, 7 + i] = body * (1 - trunk) * q * s * (1 - shin); W[:, 9 + i] = body * (1 - trunk) * q * s * shin
+    if how == 'close':                                                                                                  # below the ankle: the foot (what hangs loose there stays with the shin)
+        foot = 1 - step(b.An[2] - .022 * g, b.An[2] + .026 * g, z)
+        for i in (0, 1): W[:, 11 + i] = W[:, 9 + i] * foot; W[:, 9 + i] *= 1 - foot
     for i, m in ((0, L), (1, ~L)): W[m, 3 + i] = (arm * (1 - fore))[m]; W[m, 5 + i] = (arm * fore)[m]
     return W
 def pack4(W):
@@ -56,7 +59,7 @@ def make(kind, name):
         V, F, N = compact(V, F[~((on > 0) & (a > b.L - .004))], N)
         P.append((0, V, F, N, shut_in(f, V, N, .30), [project(q.sdf, swell(b, q, V), 8) for q in (Body(kind, **m) for m in morph)])); Vh, Fh, Nh = hands(b); P.append((0, Vh, Fh, Nh, np.ones(len(Vh)), [Vh + (Body(kind, **m).W - b.W) * np.sign(Vh[:, :1]) * A([[1, 0, 0]]) + (Body(kind, **m).W - b.W) * A([[0, 1, 1]]) for m in morph], 'hand'))
     elif name == 'head':
-        morph = BUILDS + FACES; how = 'head'; f = b.headneck; V, F, N = mesh(f, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0023 * b.hs, 6500); V, F, N = compact(V, F[~inside(b, V)[F].all(1)], N); hs = [Body(kind, **m) for m in morph]
+        morph = BUILDS + FACES; how = 'head'; f = b.headneck; V, F, N = mesh(f, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0023 * b.hs, 6500); V, F, N = style.finer(b, V, F, N); V, F, N = compact(V, F[~inside(b, V)[F].all(1)], N); hs = [Body(kind, **m) for m in morph]
         P.append((0, V, F, soften(b, V, N), hollow(b, V, N), [project(q.headneck, V, 8, .012) for q in hs] + [V] * len(EXPR), 'head', dict(zone=np.zeros(len(V)))))
         base = features(b); others = [features(q) for q in hs] + [features(b, **{x: 1.}) for x in EXPR]
         for i, p in enumerate(base): P.append((0, p['V'], p['F'], soften(b, p['V'], p['N']) if p['zone'].max() < 1 else p['N'], p['shade'] * (hollow(b, p['V'], p['N']) if p['zone'].max() < 1 else 1), [o[i]['V'] for o in others], 'head', p))

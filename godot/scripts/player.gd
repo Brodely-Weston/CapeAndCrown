@@ -67,7 +67,8 @@ func _physics_process(delta: float) -> void:
 	_speed = flat.length()
 	if _speed > 0.2:
 		rig.node.rotation.y = lerp_angle(rig.node.rotation.y, atan2(-flat.x, -flat.z), minf(1.0, delta * 10.0))
-	_phase += _speed * delta * 2.4
+	_phase += CharacterRig.steps(rig, _speed * delta, _speed)
+	CharacterRig.on_slope(rig, global_position, delta)
 	var amount := clampf(_speed / WALK, 0.0, 1.0)
 	CharacterRig.walk_pose(rig, _phase, amount, _t, _speed > WALK + 0.5)
 	CharacterRig.face_update(rig, delta, _t)

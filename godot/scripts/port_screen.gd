@@ -40,9 +40,14 @@ var _ship_buttons: Array = []    # the Ships tab's buttons, by class and size
 var _ship_rows: VBoxContainer     # (Stage 1.35) rebuilt for each port's shipyard
 var _yard_head: Label
 var _ship_info: Label
+var _ship_pic: TextureRect        # (Stage 1.92) the hull being looked at: her picture, name, figures, and the button to take her
+var _ship_name: Label
+var _ship_take: Button
+var _looking_at := ""
 var _quests: QuestView
 var _quest_note: Label
 var _yard: VBoxContainer
+var _founder: VBoxContainer      # Stage 1.93: guns and shot
 var _errand: Label               # Stage 1.87: what the story asks of him now, under the tabs
 
 
@@ -137,13 +142,44 @@ func _ready() -> void:
 	_prov = _page("Provisions")
 	# --- crew
 	_crew_box = _page("Crew", true)
-	# --- ships
-	var s := _page("Ships", true)
+	# --- ships (Stage 1.92: a picture of each to choose from, and the chosen one by herself beside them)
+	var s := _page("Ships")
 	_yard_head = _label(s, 14, INK)
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 14)
+	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.add_child(halves)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	halves.add_child(sc)
 	_ship_rows = VBoxContainer.new()
 	_ship_rows.add_theme_constant_override("separation", 6)
-	s.add_child(_ship_rows)
-	_ship_info = _label(s, 14, INK)
+	_ship_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(_ship_rows)
+	var one := VBoxContainer.new()
+	one.custom_minimum_size = Vector2(352, 0)
+	one.add_theme_constant_override("separation", 5)
+	halves.add_child(one)
+	_ship_pic = TextureRect.new()
+	_ship_pic.custom_minimum_size = Vector2(352, 220)
+	_ship_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ship_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_ship_pic.clip_contents = true
+	one.add_child(_ship_pic)
+	_ship_name = _label(one, 19, NAVY)
+	_ship_info = _label(one, 13, INK)
+	_ship_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ship_info.custom_minimum_size = Vector2(352, 0)
+	var room := Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	one.add_child(room)
+	_ship_take = Button.new()
+	_ship_take.custom_minimum_size = Vector2(0, 40)
+	_ship_take.add_theme_font_size_override("font_size", 16)
+	_ship_take.pressed.connect(func(): if _looking_at != "": _select(_looking_at))
+	one.add_child(_ship_take)
 	# --- the tavern
 	var tv := _page("Tavern", true)
 	var th := HBoxContainer.new()
@@ -164,6 +200,8 @@ func _ready() -> void:
 	btn.custom_minimum_size = Vector2(0, 46)
 	btn.add_theme_font_size_override("font_size", 20)
 	btn.pressed.connect(func(): close(); set_sail.emit())
+	# --- guns (Stage 1.93)
+	_founder = _page("Gunfounder", true)
 	v.add_child(btn)
 	_tabs.tab_changed.connect(func(_i: int): _refresh())
 	Economy.player_money_changed.connect(func(): if visible: _refresh())
@@ -178,8 +216,14 @@ func _build_ship_rows(port: Dictionary) -> void:
 		c.queue_free()
 	_ship_buttons.clear()
 	var here: Array = port.get("ships", [])
-	_yard_head.text = "The shipyard of %s builds these hulls — try any of them (free for now, while testing):" % port.name
+	_yard_head.text = "The shipyard of %s builds these hulls. Look them over; any of them may be tried (free for now, while testing)." % port.name
 	var s := _ship_rows
+	var chosen := StyleBoxFlat.new()
+	chosen.bg_color = NAVY
+	chosen.border_color = Color(0.86, 0.66, 0.22)
+	chosen.set_border_width_all(3)
+	chosen.set_corner_radius_all(3)
+	chosen.set_content_margin_all(4)
 	# one row per class (data/ship_classes.json order), each from the smallest hull to the largest
 	for cls in World.ship_classes:
 		var ids: Array = []
@@ -209,12 +253,30 @@ func _build_ship_rows(port: Dictionary) -> void:
 		for id in ids:
 			var st: Dictionary = World.ships[id]
 			var sbtn := Button.new()
-			sbtn.text = "%s  ·  %d t%s" % [st.name, int(st.tons), "  (oars)" if float(st.oar_speed) > 0 else ""]
 			sbtn.toggle_mode = true
 			sbtn.set_meta("id", id)
-			sbtn.pressed.connect(func(): _select(id))
+			sbtn.custom_minimum_size = CARD
+			sbtn.add_theme_font_size_override("font_size", 13)
+			sbtn.text = "%s\n%d t%s" % [st.name, int(st.tons), "  ·  oars" if float(st.oar_speed) > 0 else ""]
+			sbtn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			sbtn.icon = ship_picture(id, true)
+			sbtn.expand_icon = true
+			sbtn.add_theme_stylebox_override("pressed", chosen)
+			sbtn.add_theme_stylebox_override("hover_pressed", chosen)
+			sbtn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sbtn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			sbtn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sbtn.pressed.connect(func(): _look_at(id))
 			row.add_child(sbtn)
 			_ship_buttons.append(sbtn)
+
+
+const CARD := Vector2(139, 128)
+const PICTURE := "res://assets/ships/%s%s.webp"
+## A ship's picture (tests/ship_pictures.gd makes them from the models); a small one for a list. Null if she has none.
+static func ship_picture(id: String, small := false) -> Texture2D:
+	var path := PICTURE % [id, "_s" if small else ""]
+	return load(path) if ResourceLoader.exists(path) else null
 
 
 func _page(title: String, scroll := false) -> VBoxContainer:
@@ -264,9 +326,8 @@ func open(port: Dictionary, current_type: String) -> void:
 	_ashore.text = "Go Ashore" if walkable else "Go Ashore  (this town isn't built yet)"
 	_fleet_btn.text = "Your fleet  (%d other ship%s)  —  move crew and cargo" % [Fleet.ships.size(), "" if Fleet.ships.size() == 1 else "s"]
 	_build_ship_rows(port)
-	for b in _ship_buttons:
-		b.button_pressed = b.get_meta("id") == current_type
-	_ship_info.text = World.ship_summary(current_type) if World.ships.has(current_type) else ""
+	_looking_at = ""
+	_look_at(current_type)
 	visible = true
 	_quests._said = ""
 	_tabs.set_tab_title(5, {"tavern": "Tavern", "caravanserai": "Inn", "wineshop": "Wine shop", "meeting": "Meeting place"}[Quests._house(port.id)] + ("  •" if not Quests.business(port.id).is_empty() else ""))
@@ -308,6 +369,7 @@ func _refresh() -> void:
 		2: _refresh_provisions()
 		3: _refresh_crew()
 		4: _refresh_ships()
+		6: _refresh_founder()
 		5:
 			_quest_note.text = ""
 			_quests.port = _port.id
@@ -585,19 +647,173 @@ func _dismiss(t: String, k: int) -> void:
 	_refresh()
 
 
+# ------------------------------------------------------------------ guns and shot (Stage 1.93)
+func _refresh_founder() -> void:
+	for c in _founder.get_children():
+		_founder.remove_child(c)
+		c.queue_free()
+	var sold := Guns.sold_at(_port)
+	var room := Guns.room(Game.ship_type)
+	var have := Guns.count(ShipFittings.of(-1))
+	var slots := ShipFittings.slots(Game.ship_type, "cannon")
+	var top := HBoxContainer.new()
+	_founder.add_child(top)
+	var l := _label(top, 14, INK)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.text = ("Your %s has %d cannon slot%s and may carry %d guns in them all together; she has %d. Guns are sold in sets of 2 to 16, one set to a slot." % [String(World.ships[Game.ship_type].name).to_lower(), slots, "" if slots == 1 else "s", room, have]) if room > 0 else "Your %s was not built to carry guns." % String(World.ships[Game.ship_type].name).to_lower()
+	_button(top, "Fit them…", func(): open_fittings.emit())
+	if sold.is_empty():
+		_label(_founder, 15, GOLD).text = "Nobody casts guns here."
+	else:
+		_label(_founder, 16, NAVY).text = "Shot"
+		for id: String in Guns.shot_at(_port): _shot_row(id)
+		_label(_founder, 16, NAVY).text = "Guns"
+		for k: String in sold: _gun_row(k, room)
+	var mine: Array = Game.components.keys().filter(func(id: String) -> bool: return Guns.parts(id)[1] > 0)
+	if not mine.is_empty():
+		_label(_founder, 16, NAVY).text = "In your stores"
+		for id: String in mine:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			_founder.add_child(row)
+			_pic(row, Guns.component_icon(id), Vector2(60, 40))
+			var n := _label(row, 14, INK)
+			n.text = "%s   (%d set%s)" % [ShipFittings.component(id).name, int(Game.components[id]), "" if int(Game.components[id]) == 1 else "s"]
+			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if not sold.is_empty(): _button(row, "Sell for %d" % Guns.worth(id), func(): sell_guns(id))
+
+
+func _pic(parent: Node, tex: Texture2D, size: Vector2) -> void:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.custom_minimum_size = size
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	parent.add_child(t)
+
+
+func _words(parent: Node, name: String, lines: Array) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(v)
+	_label(v, 16, NAVY).text = name
+	for t: Array in lines:
+		var l := _label(v, 12, t[1])
+		l.text = t[0]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _shot_row(id: String) -> void:
+	var s := Guns.shot(id)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_founder.add_child(row)
+	_pic(row, Guns.icon("shot_" + id), Vector2(56, 48))
+	_words(row, s.name, [[_sentence(Guns.shot_figures(id)), GREEN], [s.blurb, INK]])
+	var side := VBoxContainer.new()
+	row.add_child(side)
+	_label(side, 12, INK).text = "you have %d" % int(Game.shot.get(id, 0))
+	var buys := HBoxContainer.new()
+	side.add_child(buys)
+	for n: int in [20, 100]: _button(buys, "%d for %d" % [n, n * int(s.price)], func(): buy_shot(id, n), Game.gold < n * int(s.price))
+
+
+## Remembered between one look and the next: how big a set he has chosen of each gun.
+var _sizes := {}
+
+func _gun_row(k: String, room: int) -> void:
+	var g := Guns.gun(k)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_founder.add_child(row)
+	_pic(row, Guns.icon("gun_" + k), Vector2(96, 72))
+	_words(row, String(g.name) + ("   (%s)" % g.native if g.native != "" else ""), [[Guns.figures(k), GREEN], ["Fires %s." % Guns.takes(k), GOLD], [g.blurb, INK]])
+	var side := VBoxContainer.new()
+	row.add_child(side)
+	var pick := OptionButton.new()
+	pick.custom_minimum_size = Vector2(130, 0)
+	pick.add_theme_font_size_override("font_size", 13)
+	var sizes := Guns.sizes(k)
+	for n: int in sizes: pick.add_item("%d guns%s" % [n, "" if n <= room or room == 0 else "  (too many)"])
+	pick.select(maxi(0, sizes.find(_sizes.get(k, sizes[0]))))
+	side.add_child(pick)
+	var b := _button(side, "", func(): buy_guns(k, sizes[pick.selected]))
+	var show := func(_i := 0) -> void:
+		var n: int = sizes[pick.selected]
+		_sizes[k] = n
+		b.text = "Buy for %d" % Guns.price(Guns.set_id(k, n))
+		b.disabled = Game.gold < Guns.price(Guns.set_id(k, n))
+	pick.item_selected.connect(show)
+	show.call()
+
+
+static func _sentence(s: String) -> String:
+	return s.substr(0, 1).to_upper() + s.substr(1) + "."
+
+
+func buy_shot(id: String, n: int) -> bool:
+	var cost := n * int(Guns.shot(id).price)
+	if Game.gold < cost or not id in Guns.shot_at(_port): return false
+	Game.gold -= cost
+	Game.shot[id] = int(Game.shot.get(id, 0)) + n
+	Economy.player_money_changed.emit()
+	_refresh()
+	return true
+
+
+## Into the fleet's stores; and straight into an empty slot of the ship he is in, if they go there.
+func buy_guns(k: String, n: int) -> bool:
+	var id := Guns.set_id(k, n)
+	if Game.gold < Guns.price(id) or not k in Guns.sold_at(_port): return false
+	Game.gold -= Guns.price(id)
+	ShipFittings.store(id)
+	var at: int = (ShipFittings.of(-1).cannon as Array).find("")
+	if at >= 0: ShipFittings.fit(-1, "cannon", at, id)
+	Economy.player_money_changed.emit()
+	_refresh()
+	return true
+
+
+func sell_guns(id: String) -> bool:
+	if int(Game.components.get(id, 0)) <= 0 or Guns.sold_at(_port).is_empty(): return false
+	ShipFittings.store(id, -1)
+	Game.gold += Guns.worth(id)
+	Economy.player_money_changed.emit()
+	_refresh()
+	return true
+
+
 # ------------------------------------------------------------------ ships (handling test)
 func _refresh_ships() -> void:
 	var used := Economy.hold_used()
 	for b in _ship_buttons:
 		var id: String = b.get_meta("id")
 		var fits := float(World.ships[id].cargo) + 0.001 >= used
-		b.disabled = not fits
-		b.tooltip_text = World.ship_summary(id) + ("" if fits else "\nYour cargo (%d units) won't fit in her hold." % int(ceil(used)))
+		b.modulate = Color(1, 1, 1, 1.0 if fits else 0.55)
+		b.tooltip_text = "" if fits else "Your cargo (%d units) won't fit in her hold." % int(ceil(used))
+	_look_at(_looking_at if World.ships.has(_looking_at) else Game.ship_type)
+
+
+## Show this hull, without taking her yet.
+func _look_at(id: String) -> void:
+	if not World.ships.has(id): return
+	_looking_at = id
+	for b in _ship_buttons: b.set_pressed_no_signal(b.get_meta("id") == id)
+	var st: Dictionary = World.ships[id]
+	var yours := id == Game.ship_type
+	var fits := float(st.cargo) + 0.001 >= Economy.hold_used()
+	_ship_pic.texture = ship_picture(id)
+	_ship_name.text = "%s%s" % [st.name, "  —  your ship" if yours else ""]
+	var told := World.ship_summary(id)
+	_ship_info.text = "%s\n%d m long, %.1f in the beam, %d tons\n%s" % ["Class: " + World.ship_class_name(id) + ("  ·  " + String(st.origin) if st.has("origin") else ""), int(st.length), float(st.beam), int(st.tons), told.substr(told.find("\n") + 1)]
+	_ship_take.text = "This is the ship you have" if yours else ("Take the %s" % st.name if fits else "Your cargo won't fit in her hold")
+	_ship_take.disabled = yours or not fits
 
 
 func _select(id: String) -> void:
-	for b in _ship_buttons:
-		b.button_pressed = b.get_meta("id") == id
-	_ship_info.text = World.ship_summary(id)
 	ship_selected.emit(id)
+	_looking_at = id
 	_refresh()
+	_look_at(id)

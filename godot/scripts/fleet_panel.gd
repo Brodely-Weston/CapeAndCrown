@@ -87,9 +87,18 @@ func refresh(reset := false) -> void:
 		var used := 0.0
 		for g in r.cargo: used += float(r.cargo[g])
 		var where := "flagship" if r.flagship else ("sinking!" if r.get("sinking", false) else ("in company" if r.near else "too far to exchange"))
-		var l := UIKit.label(_list, "%s%s   ·   crew %d / %d (%d to sail)   ·   hull %d%%   ·   hold %d / %d   ·   %s" % ["★ " if r.flagship else "", r.name,
+		var row := HBoxContainer.new()                       # (Stage 1.92: her picture beside her)
+		row.add_theme_constant_override("separation", 10)
+		_list.add_child(row)
+		var pic := TextureRect.new()
+		pic.texture = preload("res://scripts/port_screen.gd").ship_picture(r.type, true)
+		pic.custom_minimum_size = Vector2(80, 50)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		row.add_child(pic)
+		var l := UIKit.label(row, "%s%s   ·   crew %d / %d (%d to sail)   ·   hull %d%%   ·   hold %d / %d   ·   %s" % ["★ " if r.flagship else "", r.name,
 			crew, int(r.crew_max), int(r.crew_sail), int(round(100.0 * float(r.hp) / maxf(1.0, float(r.max_hp)))), int(ceil(used - 0.001)), int(r.cap), where],
 			15, RED if crew < int(r.crew_sail) and not r.flagship else INK)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.tooltip_text = CrewTypes.describe(r.crew)
 	if _roster.size() < 2:
 		UIKit.label(_list, "No other ships yet. Take one by boarding (B, alongside an enemy at low speed) and she will sail with you.", 14, GOLD)

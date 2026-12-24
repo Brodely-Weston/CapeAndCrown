@@ -60,7 +60,7 @@ func add_ship(s: Dictionary, cargo := {}) -> void:
 	s.crew = CrewTypes.count(s.mix)
 	s.cargo = cargo.duplicate()
 	s.name = World.ships[s.type].name
-	s.fittings = ShipFittings.shape(s.type, s.get("fittings", {}))
+	s.fittings = ShipFittings.shape(s.type, Guns.fit_out(s))          # (a prize brings her guns: Stage 1.93)
 	ships.append(s)
 	var f := escort()
 	if not f.is_empty():

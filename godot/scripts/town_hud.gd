@@ -11,6 +11,7 @@ var _banner: Label
 var _banner_t := 0.0
 var _prompt: Label
 var _dialog: PanelContainer
+var portrait: Portraits
 var _d_name: Label
 var _d_text: Label
 var _help: Label
@@ -58,7 +59,12 @@ func _ready() -> void:
 	add_child(_dialog)
 	var dv := VBoxContainer.new()
 	dv.add_theme_constant_override("separation", 6)
-	_dialog.add_child(dv)
+	var dh := HBoxContainer.new()                                   # (Stage 1.92: whoever is speaking, beside what he says)
+	dh.add_theme_constant_override("separation", 16)
+	_dialog.add_child(dh)
+	portrait = Portraits.new()
+	dh.add_child(portrait)
+	dh.add_child(dv)
 	_d_name = _label(dv, 20, Color(0.09, 0.2, 0.32))
 	_d_text = _label(dv, 18, INK)
 	_d_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -166,7 +172,9 @@ func set_prompt(text: String) -> void:
 
 
 ## options: [[text, Callable]], picked with the mouse or 1, 2, 3...
-func show_dialog(who: String, text: String, options: Array = []) -> void:
+## person: the one who says it, for his picture ({}: nobody does), and in what mood.
+func show_dialog(who: String, text: String, options: Array = [], person := {}, mood := "") -> void:
+	portrait.show_person(person, mood)
 	_d_name.text = who
 	_d_text.text = text
 	_opts = options

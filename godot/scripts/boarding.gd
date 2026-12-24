@@ -1006,7 +1006,7 @@ func _update_fighters(delta: float) -> void:
 				node.global_position = (j.from as Vector3).lerp(dest, u) + Vector3(0, 1.5 * sin(PI * u), 0)
 				var dirv := dest - (j.from as Vector3)
 				node.rotation = Vector3(0, atan2(-dirv.x, -dirv.z), 0)
-				CharacterRig.pose(m, Vector3(1.2, 0, 0.5), Vector3(1.8, 0, -0.4), 0.9, -0.2, Vector3(-0.2, 0, 0), Vector3.ZERO, 0.0, -1.3, -0.6, 0.4, 0.5)
+				CharacterRig.pose(m, Vector3(1.2, 0, 0.5), Vector3(1.8, 0, -0.4), 0.9, -0.2, Vector3(-0.2, 0, 0), Vector3.ZERO, 0.0, -1.3, -0.6, 0.4, 0.5, false)
 				if u >= 1.0:
 					node.get_parent().remove_child(node)
 					(to.model as Node3D).add_child(node)
@@ -1028,7 +1028,7 @@ func _update_fighters(delta: float) -> void:
 				var dist := d.length()
 				if dist > 1.15:
 					var step := _advance(fi, Vector2(q.x, q.z), delta)
-					fi.walk = float(fi.walk) + step * 3.2
+					fi.walk = float(fi.walk) + CharacterRig.steps(m, step, step / maxf(delta, 0.001))
 					if float(fi.held) < 0.3: CharacterRig.walk_pose(m, float(fi.walk), 1.0, tt)
 					else: _stance(m, tt, 1.0)
 					if float(fi.held) > 1.5:
@@ -1066,7 +1066,7 @@ func _update_fighters(delta: float) -> void:
 				fi.fall = minf(1.0, float(fi.fall) + delta * 1.8)
 				var e := float(fi.fall)
 				e = e * e * (3.0 - 2.0 * e)
-				CharacterRig.pose(m, Vector3(0.4 + e * 1.2, 0, 0.6), Vector3(0.3 + e * 1.6, 0, -0.6), 0.2 * e, -0.1 * e, Vector3.ZERO, Vector3(0.3 * e, 0, 0), 0.0, -0.3 * e, -0.1 * e)
+				CharacterRig.pose(m, Vector3(0.4 + e * 1.2, 0, 0.6), Vector3(0.3 + e * 1.6, 0, -0.6), 0.2 * e, -0.1 * e, Vector3.ZERO, Vector3(0.3 * e, 0, 0), 0.0, -0.3 * e, -0.1 * e, 0.15, 0.15, false)
 				node.position = (fi.lp as Vector3) + Vector3(0, 0.12 * e, 0)
 				node.rotation = Vector3(float(fi.get("fall_dir", -1.0)) * 1.5 * e, float(fi.yaw), 0)
 			"surrender":
@@ -1075,13 +1075,13 @@ func _update_fighters(delta: float) -> void:
 				_place(fi)
 			"cheer":
 				var w := maxf(0.0, sin(tt * 5.0))
-				CharacterRig.pose(m, Vector3(0.3, 0, 0.3), Vector3(2.4 + w * 0.5, 0, -0.2), 0.0, 0.0, Vector3(0.1, 0, 0), Vector3(0.25, 0, 0), 0.03 * w, 0.0, 0.0, 0.2, 0.3)
+				CharacterRig.pose(m, Vector3(0.3, 0, 0.3), Vector3(2.4 + w * 0.5, 0, -0.2), 0.0, 0.0, Vector3(0.1, 0, 0), Vector3(0.25, 0, 0), 0.0, -0.12 * (1.0 - w), -0.12 * (1.0 - w), 0.2, 0.3)
 				_place(fi)
 			_:
 				_stance(m, tt, 1.0)
 				_place(fi)
 		CharacterRig.cloth_update(m)
-		CharacterRig.face_update(m, delta, tt)
+		CharacterRig.face_update(m, delta, tt, {"fight": "angry", "close": "stern", "surrender": "worried", "cheer": "happy", "dead": "sleep"}.get(fi.state, ""))
 	_make_room(delta)
 
 
@@ -1089,7 +1089,7 @@ func _update_fighters(delta: float) -> void:
 static func _stance(m: Dictionary, t: float, ready: float) -> void:
 	var sway := sin(t * 1.9) * 0.05
 	CharacterRig.pose(m, Vector3(0.5 * ready, 0, 0.35), Vector3(0.9 * ready + sway, 0, -0.2), 0.3 * ready, -0.25 * ready,
-		Vector3(-0.08 * ready, sway, 0), Vector3(0.05, 0, 0), -0.04 * ready, -0.3 * ready, -0.25 * ready, 0.3, 0.8 * ready + 0.15)
+		Vector3(-0.08 * ready, sway, 0), Vector3(0.05, 0, 0), 0.0, -0.3 * ready, -0.25 * ready, 0.3, 0.8 * ready + 0.15)
 
 
 ## Cut and parry: the sword arm rises and strikes down; the body turns into the blow.
@@ -1097,7 +1097,7 @@ static func _swing(m: Dictionary, ph: float, t: float) -> void:
 	var s := sin(ph)
 	var up := maxf(0.0, s)
 	CharacterRig.pose(m, Vector3(0.7 - 0.2 * s, 0, 0.35), Vector3(1.55 + 1.05 * s, 0, -0.25 - 0.15 * up), 0.35, -0.3,
-		Vector3(-0.1 - 0.1 * (1.0 - up), 0.25 * s, 0), Vector3(0.05, -0.2 * s, 0), -0.06, -0.35, -0.3, 0.5, 0.35 + 0.45 * up)
+		Vector3(-0.1 - 0.1 * (1.0 - up), 0.25 * s, 0), Vector3(0.05, -0.2 * s, 0), 0.0, -0.35, -0.3, 0.5, 0.35 + 0.45 * up)
 
 
 # ------------------------------------------------------------------ grapnels and boarding nets

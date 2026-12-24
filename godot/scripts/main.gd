@@ -40,6 +40,7 @@ var inspect: CanvasLayer        # ...what is known of a ship one has clicked on 
 var ambush: CanvasLayer         # Stage 1.87: the corsair who waits for him on his first errand (scripts/ambush.gd)
 var inventory: CanvasLayer      # Stage 1.89: the captain's belongings, P (scripts/inventory_panel.gd)
 var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/wardrobe_panel.gd)
+var battle: BattleView           # Stage 1.93: laying the guns, and the sign of a fight
 var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
 
@@ -87,6 +88,8 @@ func _ready() -> void:
 	add_child(gunfx)
 	gunfx.camera = rig.cam
 	Merchants.player = ship
+	ship.rig_state = Game.rig                  # (as a save had it)
+	Game.rig = 1.0
 	Merchants.pirates_hunting.connect(_on_pirates_hunting)
 	Merchants.ship_sunk.connect(_on_npc_sunk)
 	Merchants.backup_called.connect(_on_backup_called)
@@ -152,6 +155,9 @@ func _ready() -> void:
 	crew_audio.main = self
 	crew_audio.ship = ship
 	add_child(crew_audio)
+	battle = BattleView.new()                                   # Stage 1.93
+	battle.main = self
+	add_child(battle)
 	inspect = preload("res://scripts/inspect_panel.gd").new()
 	inspect.main = self
 	add_child(inspect)
@@ -322,7 +328,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "inspect": [KEY_T], "oars": [KEY_R], "fire_port": [KEY_Q], "fire_starboard": [KEY_E], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "inspect": [KEY_T], "oars": [KEY_R], "aim": [KEY_SHIFT], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -414,6 +420,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		inventory.toggle()
 	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible:
 		return
+	if battle.input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if inspect.input(event): return
 	if boarding.active:
 		return                        # lashed alongside: the fight is in hand (see the boarding panel)
@@ -436,15 +445,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		ship.sail = maxi(0, ship.sail - 1)
 	elif event.is_action_pressed("interact") and not _near_port.is_empty():
 		_enter_port(_near_port)
-	elif event.is_action_pressed("fire_port") or event.is_action_pressed("fire_starboard"):
-		var side := "port" if event.is_action_pressed("fire_port") else "starboard"
-		var r := Combat.player_fire(side)
-		if r == "loading":
-			hud.message("The %s guns are still loading." % ("bow" if Combat.batteries(ship.type_id).has("bow") else side))
-		elif r == "boarding":
-			hud.message("Every hand is fighting on deck: no one to serve the guns.")
-		elif r == "no guns":
-			hud.message("This ship carries no guns.")
 	elif event.is_action_pressed("oars"):
 		if ship.toggle_oars():
 			hud.message("Oars out — row, row!" if ship.rowing else "Oars shipped.")

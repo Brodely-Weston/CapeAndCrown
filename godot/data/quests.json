@@ -1,5 +1,5 @@
 {
- "_doc": "Stage 1.86: quests (scripts/quests.gd). board/rumor: how requests appear. types: the random kinds; board/rumor = how often each turns up there (0 never), pay = [fixed, per km there, share of the goods' worth], titles/texts/done picked at random. {giver} {port} {to} {goods} {n} {source} {lair} {dir} {days} are filled in. story: scripted quests by id (the introduction: README, Stage 1.87); the papers they give are in data/items.json.",
+ "_doc": "Stage 1.86: quests (scripts/quests.gd). A text somebody says may begin with how he says it, in square brackets (scripts/moods.gd): [worried] There's been... board/rumor: how requests appear. types: the random kinds; board/rumor = how often each turns up there (0 never), pay = [fixed, per km there, share of the goods' worth], titles/texts/done picked at random. {giver} {port} {to} {goods} {n} {source} {lair} {dir} {days} are filled in. story: scripted quests by id (the introduction: README, Stage 1.87); the papers they give are in data/items.json.",
  "board": {
   "places": {
    "capital": 5,
@@ -151,8 +151,8 @@
     "{n} units of {goods}, bought and paid for in {to}. {giver} wants them there whole and dry."
    ],
    "done": [
-    "The goods are counted ashore at {to}, and the count is right.",
-    "{to} has its {goods}. The receiver signs, and pays."
+    "[smile] The goods are counted ashore at {to}, and the count is right.",
+    "[smile] {to} has its {goods}. The receiver signs, and pays."
    ]
   },
   "passage": {
@@ -177,8 +177,8 @@
     "{giver} has not written to a cousin in {to} for nine years, and now cannot wait another month."
    ],
    "done": [
-    "The letter is put into the right hand. It is read twice, and paid for once.",
-    "The seals are looked at closely, and found whole."
+    "[smile] The letter is put into the right hand. It is read twice, and paid for once.",
+    "[smile] The seals are looked at closely, and found whole."
    ]
   },
   "supply": {
@@ -202,12 +202,12 @@
     "Wanted by {giver}: {goods}, {n} units. Try {source}. Payment on the quay."
    ],
    "rumors": [
-    "You didn't have it from me, but {giver} is desperate for {goods}. {n} units would do, and he'll pay well over the market. They have it in {source}.",
-    "There's {giver}, who sits here every night cursing because no ship brings {goods}. {n} units from {source} and you'd have a friend for life."
+    "[sly] You didn't have it from me, but {giver} is desperate for {goods}. {n} units would do, and he'll pay well over the market. They have it in {source}.",
+    "[happy] There's {giver}, who sits here every night cursing because no ship brings {goods}. {n} units from {source} and you'd have a friend for life."
    ],
    "done": [
-    "{giver} opens a bale, smiles for the first time in a month, and pays.",
-    "The {goods} goes straight off the quay. So does the money, into your purse."
+    "[happy] {giver} opens a bale, smiles for the first time in a month, and pays.",
+    "[happy] The {goods} goes straight off the quay. So does the money, into your purse."
    ]
   },
   "hunt": {
@@ -230,12 +230,12 @@
     "The shipowners of {port} have put up a purse for anyone who sinks or takes {n} corsair ship(s). They were last seen off {lair}, but no one will ask where you found them."
    ],
    "rumors": [
-    "Three men came in yesterday who'd rowed since Tuesday. Corsairs, off {lair}. The shipowners would pay for {n} hull(s) fewer, sunk or taken, and I'd see that they did.",
-    "They say no one sails past {lair} without a guard any more. There's a purse for whoever sends {n} corsair ship(s) to the bottom, or brings them in."
+    "[worried] Three men came in yesterday who'd rowed since Tuesday. Corsairs, off {lair}. The shipowners would pay for {n} hull(s) fewer, sunk or taken, and I'd see that they did.",
+    "[angry] They say no one sails past {lair} without a guard any more. There's a purse for whoever sends {n} corsair ship(s) to the bottom, or brings them in."
    ],
    "done": [
-    "The shipowners count out the purse, and stand a round for the crew.",
-    "Word had got here before you. They cheer on the quay."
+    "[happy] The shipowners count out the purse, and stand a round for the crew.",
+    "[happy] Word had got here before you. They cheer on the quay."
    ]
   },
   "search": {
@@ -255,9 +255,9 @@
     "The hulk that will not sink"
    ],
    "rumors": [
-    "A fisherman swears there's a hulk drifting {dir} of here, masts gone and not a soul aboard. {giver} would pay to know whose she was. I can show you on the chart about where.",
-    "There's been a light on the water at night, {dir} of here, where no light should be. {giver} wants somebody with a cool head to go and look.",
-    "One of the boats brought up a chest lid in its net, {dir} of here. {giver} thinks there's more. Go and see, and tell us what you find."
+    "[thoughtful] A fisherman swears there's a hulk drifting {dir} of here, masts gone and not a soul aboard. {giver} would pay to know whose she was. I can show you on the chart about where.",
+    "[worried] There's been a light on the water at night, {dir} of here, where no light should be. {giver} wants somebody with a cool head to go and look.",
+    "[surprised] One of the boats brought up a chest lid in its net, {dir} of here. {giver} thinks there's more. Go and see, and tell us what you find."
    ],
    "found": [
     "Broken planking, a sea chest without its lid, and a name on a transom: enough to tell the tale by.",
@@ -265,8 +265,8 @@
     "Nothing but weed and gulls, and one oar with a mark burnt in it. Somebody ashore will know that mark."
    ],
    "done": [
-    "They listen in silence. Then somebody says a name, and somebody else pays.",
-    "So that was it. {giver} pays what was promised, and a little over for the telling."
+    "[sad] They listen in silence. Then somebody says a name, and somebody else pays.",
+    "[surprised] So that was it. {giver} pays what was promised, and a little over for the telling."
    ]
   },
   "news": {
@@ -288,24 +288,24 @@
     "{giver} would know how things stand in {to}: prices, quarrels, who is building ships. Go, listen, and come back."
    ],
    "rumors": [
-    "Nobody's come in from {to} for weeks, and {giver} is getting nervous. Go and see how things stand there, and bring the word back."
+    "[worried] Nobody's come in from {to} for weeks, and {giver} is getting nervous. Go and see how things stand there, and bring the word back."
    ],
    "found": [
     "You sit an evening among the talkers of {to}. There is plenty to carry home."
    ],
    "done": [
-    "{giver} hears you out, asks three sharp questions, and pays.",
-    "It was worth the asking, it seems. {giver} pays without haggling."
+    "[thoughtful] {giver} hears you out, asks three sharp questions, and pays.",
+    "[smile] It was worth the asking, it seems. {giver} pays without haggling."
    ]
   }
  },
  "nothing": [
-  "Nothing more tonight, Captain. I've told you all that's worth telling; come back in {days}.",
-  "If I hear more I'll say so. Give it {days}.",
-  "You've had the best of it already. The rest is lies, and I don't charge for those. Try me again in {days}."
+  "[smile] Nothing more tonight, Captain. I've told you all that's worth telling; come back in {days}.",
+  "[thoughtful] If I hear more I'll say so. Give it {days}.",
+  "[sly] You've had the best of it already. The rest is lies, and I don't charge for those. Try me again in {days}."
  ],
  "quiet": [
-  "It's a quiet week, Captain. Ships come, ships go."
+  "[sad] It's a quiet week, Captain. Ships come, ships go."
  ],
  "story": {
   "first_errand": {
@@ -314,7 +314,7 @@
    "pay": 600,
    "keeper": "Tavern",
    "text": "Your first errand as a captain: the keeper of the Anchor & Lantern sent word at first light that he has work for a man with a ship.",
-   "done": "“Sealed and signed. So it's true: Lisbon has a new captain. This is yours, and well earned. Look at the board there whenever you want for work, and ask me what I've heard. I hear most things.”",
+   "done": "[happy] “Sealed and signed. So it's true: Lisbon has a new captain. This is yours, and well earned. Look at the board there whenever you want for work, and ask me what I've heard. I hear most things.”",
    "steps": [
     {
      "do": "leave",
@@ -341,7 +341,7 @@
      "text": "Speak with the tavern keeper at his counter",
      "scene": {
       "start": {
-       "says": "There you are, Captain! Hm. Captain. I'll have to get used to that. I sent for you because I need a man with a hull, and every other hull I trust is off to Flanders.\n\nMy cousin is factor of the salt-house at Lagos, down in the Algarve. The sardines are running, and he has no salt left to cure them. Will you carry him some?",
+       "says": "[smile] There you are, Captain! Hm. Captain. I'll have to get used to that. I sent for you because I need a man with a hull, and every other hull I trust is off to Flanders.\n\nMy cousin is factor of the salt-house at Lagos, down in the Algarve. The sardines are running, and he has no salt left to cure them. Will you carry him some?",
        "answers": [
         [
          "What would you have me take?",
@@ -358,7 +358,7 @@
        ]
       },
       "land": {
-       "says": "Ten days by mule, over the hills, and salt drinks every shower on the way. By sea it's a few days, if the wind is kind. Round Cape St Vincent, and Lagos is the first good harbour beyond.",
+       "says": "[thoughtful] Ten days by mule, over the hills, and salt drinks every shower on the way. By sea it's a few days, if the wind is kind. Round Cape St Vincent, and Lagos is the first good harbour beyond.",
        "answers": [
         [
          "What would you have me take?",
@@ -371,7 +371,7 @@
        ]
       },
       "goods": {
-       "says": "Ten measures of salt, and four casks of wine for his own cellar. You'll find both on the market here, and salt is cheap at home. Sell them at Lagos: what they fetch is yours.\n\nBut see to your ship first. Six lads can't sail her and fight her: sign on hands until you're ten. And lay in food and water for forty days. The sea doesn't care that it's a short trip.",
+       "says": "[stern] Ten measures of salt, and four casks of wine for his own cellar. You'll find both on the market here, and salt is cheap at home. Sell them at Lagos: what they fetch is yours.\n\nBut see to your ship first. Six lads can't sail her and fight her: sign on hands until you're ten. And lay in food and water for forty days. The sea doesn't care that it's a short trip.",
        "answers": [
         [
          "Fight her?",
@@ -388,7 +388,7 @@
        ]
       },
       "danger": {
-       "says": "The King's patrols keep the roads of Lisbon safe, and not a cable's length more. Past that there are corsairs, who like a small ship with a new captain. If one comes for you, you may fight or you may run. There's no shame in running with a full hold.",
+       "says": "[worried] The King's patrols keep the roads of Lisbon safe, and not a cable's length more. Past that there are corsairs, who like a small ship with a new captain. If one comes for you, you may fight or you may run. There's no shame in running with a full hold.",
        "answers": [
         [
          "I'll do it.",
@@ -402,7 +402,7 @@
       },
       "yes": {
        "agree": true,
-       "says": "Good man. Have my cousin put it in writing that the goods came safe, and bring me the letter: there's 600 ducats here for you when I see his seal.\n\nYour barca is where you left her, at the quay. Go aboard, and you can do all your buying and hiring from there.",
+       "says": "[happy] Good man. Have my cousin put it in writing that the goods came safe, and bring me the letter: there's 600 ducats here for you when I see his seal.\n\nYour barca is where you left her, at the quay. Go aboard, and you can do all your buying and hiring from there.",
        "answers": [
         [
          "I'll be back with your letter.",

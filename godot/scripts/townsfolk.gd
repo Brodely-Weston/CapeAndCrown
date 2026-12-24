@@ -160,6 +160,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	CharacterRig.randomize_face(m, own, looks.get(job.title, ""))
 	var female: bool = job.sex in ["W", "G"]
 	var first: String = (FIRST_F if female else FIRST)[rng.randi() % (FIRST_F if female else FIRST).size()]
+	CharacterRig.set_gait(m, _gait_of(job, m, own), own)
 	var p := m
 	p.merge({
 		"id": people.size(), "name": "%s %s" % [first, job.get("surname", LAST[rng.randi() % LAST.size()])],
@@ -172,7 +173,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"y": 0.0, "d": INF, "from": Vector2.INF, "stand": Vector2.ZERO, "held": 0.0, "held_d": INF, "replans": 0, "back": 0.0, "gave": false,
 		"beside": false, "strayed": false, "give_way": 0.0, "shoved": 0.0, "say_until": 0.0, "says": 0, "heed": 0.0, "pitch": rng.randf_range(0.9, 1.12), "turn": false,
 		"acc": 0.0, "skip": 1, "at": -1, "seen": true,
-		"speed": 1.15 if job.role == "child" else 1.0,
+		"speed": float(m.gait.pace),
 	}, true)
 	p.goer = p.tavern_goer
 	if job.role == "dock":
@@ -192,6 +193,20 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	homes[b.home].residents.append(p)
 	people.append(p)
 	return p
+
+
+## Stage 1.92: how he goes about, by what he is and how he is made.
+func _gait_of(job: Dictionary, m: Dictionary, own: RandomNumberGenerator) -> String:
+	var some := func(a: Array) -> String: return a[own.randi() % a.size()]
+	if job.sex == "B": return some.call(["skip", "scamper", "scamper", "easy"])
+	if job.sex == "G": return some.call(["skip", "skip", "scamper", "easy"])
+	if job.title in ["Palace Guard", "Watchman"]: return "march"
+	if job.role == "dock": return "laden" if own.randf() < 0.7 else "swagger"
+	if job.sex == "N" or job.role == "keeper" and job.key in ["Church", "Guild", "Bank", "Palace"]: return "stately"
+	if m.look.get("old", false): return some.call(["shuffle", "shuffle", "weary", "stroll"])
+	if job.sex == "W": return some.call(["demure", "graceful", "graceful", "easy", "brisk", "skirts", "stroll"] if m.look.wear.has("legs") else ["graceful", "easy", "brisk", "demure"])
+	if job.sex == "S" or String(job.title).contains("ailor") or String(job.title) in ["Fisherman", "Pilot", "Boatman"]: return "swagger"
+	return some.call(["easy", "easy", "brisk", "stroll", "swagger", "weary", "brisk"])
 
 
 # ------------------------------------------------------------------ the daily round
@@ -400,7 +415,7 @@ func _walk_round(p: Dictionary, others: Array, left: float, delta: float) -> Vec
 	p.strayed = true
 	if went > 0.0001:
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(from.x - q.x, from.y - q.y), minf(1.0, delta * 6.0))
-	p.phase += went * 2.4
+	p.phase += CharacterRig.steps(p, went, went / maxf(delta, 0.001))
 	var y := lerpf(pos.y, nxt.y, clampf(went / maxf(dist, 0.001), 0.0, 1.0)) if float(p.back) <= 0.0 else pos.y
 	if float(p.back) > 0.0: return Vector3(q.x, y, q.y)
 	var rest := q.distance_to(goal)
@@ -487,7 +502,7 @@ func _back_to_spot(p: Dictionary, delta: float) -> bool:
 	if float(p.bw) == 0.0: return false
 	p.give_way = float(p.give_way) - delta
 	if float(p.give_way) > 0.0:
-		p.phase += float(p.shoved) * delta * 2.4
+		p.phase += CharacterRig.steps(p, float(p.shoved) * delta, p.shoved)
 		p.shoved = lerpf(p.shoved, 0.0, minf(1.0, delta * 8.0))
 		return float(p.shoved) > 0.15
 	var d := (p.bp as Vector2).distance_to(p.stand)
@@ -504,7 +519,7 @@ func _back_to_spot(p: Dictionary, delta: float) -> bool:
 	var q := BodySpace.steer(p, p.stand, SPEED * 0.8 * speed_mul * delta, others, _can_go)
 	if q == from: return false
 	p.bp = q
-	p.phase += from.distance_to(q) * 2.4
+	p.phase += CharacterRig.steps(p, from.distance_to(q), from.distance_to(q) / maxf(delta, 0.001))
 	p.node.rotation.y = lerp_angle(p.node.rotation.y, atan2(from.x - q.x, from.y - q.y), minf(1.0, delta * 6.0))
 	_stand_at(p, q, p.node.global_position.y)
 	if q.distance_to(p.stand) < 0.04: p.turn = true
@@ -713,7 +728,7 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		y = pos.y
 		left = 0.0
 	else:
-		p.phase += left * 2.4
+		p.phase += CharacterRig.steps(p, left, left / maxf(delta, 0.001))
 		p.held = 0.0
 		p.bpush = 0.0
 	while left > 0.0 and p.pi < p.path.size():
@@ -748,14 +763,12 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 
 func _walk_show(p: Dictionary, delta: float) -> void:
 	(p.far as MeshInstance3D).set_instance_shader_parameter("stride", p.phase)
+	(p.far as MeshInstance3D).set_instance_shader_parameter("hip", p.hip_z)
 	(p.far as MeshInstance3D).set_instance_shader_parameter("swing", 0.0 if p.arrived or p.crate else 0.85)
 	if p.is_far: return
-	CharacterRig.walk_pose(p, p.phase, 0.85, _t)
-	if p.crate:
-		(p.parts.ArmL as Node3D).rotation = Vector3(0.4, 0, 0.25)
-		(p.parts.ArmR as Node3D).rotation = Vector3(0.4, 0, -0.25)
-		(p.parts.ForeL as Node3D).rotation = Vector3(1.2, 0, 0)
-		(p.parts.ForeR as Node3D).rotation = Vector3(1.2, 0, 0)
+	CharacterRig.on_slope(p, (p.node as Node3D).global_position, delta)
+	CharacterRig.walk_pose(p, p.phase, 1.0, _t)
+	if p.crate: CharacterRig.arms(p, Vector3(0.4, 0, 0.25), Vector3(0.4, 0, -0.25), 1.2, 1.2)
 	_face(p, _t + p.phase * 3.0, false, delta)
 	CharacterRig.cloth_update(p)
 
@@ -773,12 +786,12 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 		pose_name = "crouch"
 	match pose_name:
 		"sleep":
-			CharacterRig.pose(p, Vector3(0.2, 0, 0.3), Vector3(0.2, 0, -0.3), 0, 0, Vector3(sin(t * 0.8) * 0.02, 0, 0), Vector3(0, 0.3, 0), 0.0, -0.08, -0.15, 1.35, 1.3)   # hands folded on the belly
+			CharacterRig.pose(p, Vector3(0.2, 0, 0.3), Vector3(0.2, 0, -0.3), 0, 0, Vector3(sin(t * 0.8) * 0.02, 0, 0), Vector3(0, 0.3, 0), 0.0, -0.08, -0.15, 1.35, 1.3, false)   # hands folded on the belly
 		"sit":
 			CharacterRig.sit_pose(p, t, 1.0 if (talking or p.act == "tavern") else 0.0)
 		"work":
 			var hit := pow(maxf(0.0, sin(t * 4.0)), 3.0)
-			CharacterRig.pose(p, Vector3(0.55, 0, 0.25), Vector3(0.4 + hit * 0.8, 0, -0.1), 0.25, -0.05, Vector3(-0.3, 0, 0), Vector3(-0.35, 0, 0), -0.06, -0.35, -0.12, 0.8, 0.6 + hit * 1.1)
+			CharacterRig.pose(p, Vector3(0.55, 0, 0.25), Vector3(0.4 + hit * 0.8, 0, -0.1), 0.25, -0.05, Vector3(-0.3, 0, 0), Vector3(-0.35, 0, 0), 0.0, -0.35, -0.12, 0.8, 0.6 + hit * 1.1)
 		"kneel":
 			CharacterRig.kneel_pose(p, pow(maxf(0.0, sin(t * 4.0)), 3.0))
 		"crouch":
@@ -790,11 +803,9 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 			# talking gestures come from the forearms
 			var g := maxf(0.0, sin(t * 3.0)) * 0.8 if talking else 0.0
 			var front: bool = p.target.pose in ["keeper", "stand", "browse"]
-			var shift := sin(t * 0.25) * 0.5 + 0.5                      # weight shifts from foot to foot
-			CharacterRig.pose(p, Vector3(0.18 if front else 0.08, 0, 0.32 if front else 0.12), Vector3(0.18 if front else 0.08 + g * 0.3, 0, -0.32 if front else -0.12),
-				0.03 * shift, 0.03 * (1.0 - shift), Vector3(0, sin(t * 0.3) * 0.1, 0),
-				Vector3(-0.05 if p.target.pose != "browse" else -0.25, sin(t * 0.45) * 0.35, 0), sin(t * 1.6) * 0.01, -0.12 * shift, -0.12 * (1.0 - shift),
-				(1.25 if front else 0.2), (1.25 if front else 0.2) + g)
+			CharacterRig.stand_pose(p, t, Vector3(0.18 if front else 0.08, 0, 0.32 if front else 0.12), Vector3(0.18 if front else 0.08 + g * 0.3, 0, -0.32 if front else -0.12),
+				(1.25 if front else 0.2), (1.25 if front else 0.2) + g, Vector3(0, sin(t * 0.3) * 0.1, 0),
+				Vector3(-0.05 if p.target.pose != "browse" else -0.25, sin(t * 0.45) * 0.35, 0))
 	_face(p, t, talking, delta)
 	CharacterRig.cloth_update(p)
 
@@ -804,8 +815,13 @@ func _face(p: Dictionary, t: float, talking: bool, delta: float) -> void:
 	var chat := talking
 	if p.arrived and p.target.pose == "sleep":
 		mood = "sleep"
-	elif talking:
-		mood = "smile" if p.title != "Palace Guard" else "stern"
+	elif p.talk_t > 0.0:
+		mood = Moods.of(p, p.get("says_it", ""))                              # (Stage 1.92: as what he is saying is meant)
+	elif p.arrived and p.target.has("ring") and int(p.target.ring) < rings.size() and rings[p.target.ring].has("mood"):
+		var g: Dictionary = rings[p.target.ring]                              # among others: the one who speaks, and how each of the rest takes it
+		var hear: Array = Moods.HEARD.get(g.mood, [""])
+		mood = g.mood if int(g.who) == int(p.id) else hear[int(p.id) % hear.size()]
+	elif talking: mood = Moods.of(p, "")
 	elif p.title == "Palace Guard":
 		mood = "stern"
 	elif p.act == "tavern":
@@ -842,7 +858,8 @@ func keeper_present(key: String) -> bool:
 
 
 ## The captain speaks to somebody: he turns, and answers aloud (as long as there is to say).
-func talk(p: Dictionary, text := "") -> void:
+func talk(p: Dictionary, text := "", mood := "") -> void:
+	p["says_it"] = mood
 	p.talk_t = 5.0
 	p.says = clampi(1 + text.length() / 45, 1, 3)
 	p.say_until = 0.0
@@ -938,6 +955,7 @@ func _converse(delta: float, player_pos: Vector3) -> void:
 		g.who = p.id
 		_say(p, e[0], heard <= AT_ONCE and e[0] < EARSHOT)
 		g.lines += 1
+		if not g.has("mood") or int(g.lines) % 4 == 1: g["mood"] = ["smile", "happy", "happy", "smile", "", "surprised", "worried", "sad", "angry", "sly", "thoughtful"][rng.randi() % 11]      # (another matter)
 		g.next = float(p.say_until) + rng.randf_range(0.3, 1.3)
 		if int(g.lines) % 6 == 0: g.next += rng.randf_range(2.5, 6.0)                              # a lull
 		# the rest turn a little toward him
@@ -1003,49 +1021,49 @@ func line(p: Dictionary, minutes: float) -> String:
 	var wp: String = work_place.get(p.key, "work")
 	if p.role == "child":
 		match p.act:
-			"play": return ["Are you a real sea captain? Have you seen a sea serpent?", "Catch me if you can!",
-				"My father says the ships bring elephants from India one day!", "I'm going to sail to Calicut when I'm big."][int(p.id) % 4]
-			_: return "Mother says I mustn't talk to strangers… but you're a captain, so it's all right."
+			"play": return ["[surprised] Are you a real sea captain? Have you seen a sea serpent?", "[happy] Catch me if you can!",
+				"[surprised] My father says the ships bring elephants from India one day!", "[happy] I'm going to sail to Calicut when I'm big."][int(p.id) % 4]
+			_: return "[worried] Mother says I mustn't talk to strangers… but you're a captain, so it's all right."
 	if p.target.has("ring") and p.arrived and p.act in ["gather", "shop"]:
-		return ["We were just saying, Captain: thirty houses in the Rua Nova, and every one let to a Florentine.", "You'll settle it, Captain. Is it farther to India or to the Indies?",
-			"My cousin sailed with Cabral. He won't speak of it, but he never sleeps with the lamp out.", "Pepper is down two cruzados, and he says it will fall again. What do you say?",
-			"Don't mind us, Captain. Half of it's gossip, and the other half's worse."][int(p.id) % 5]
+		return ["[angry] We were just saying, Captain: thirty houses in the Rua Nova, and every one let to a Florentine.", "[sly] You'll settle it, Captain. Is it farther to India or to the Indies?",
+			"[sad] My cousin sailed with Cabral. He won't speak of it, but he never sleeps with the lamp out.", "[worried] Pepper is down two cruzados, and he says it will fall again. What do you say?",
+			"[happy] Don't mind us, Captain. Half of it's gossip, and the other half's worse."][int(p.id) % 5]
 	match p.act:
-		"gather": return "A fine evening for it, Captain. Too fine to be indoors."
+		"gather": return "[happy] A fine evening for it, Captain. Too fine to be indoors."
 		"home":
 			if h < 12.0:
-				return "Bom dia, Captain! A bite of bread and I'm off to %s." % wp if p.role != "shopper" else "Bom dia, Captain! I'll be at the market once the stalls are up."
-			return "Boa noite, Captain. A long day at %s — my bed is calling." % wp
+				return "[smile] Bom dia, Captain! A bite of bread and I'm off to %s." % wp if p.role != "shopper" else "[smile] Bom dia, Captain! I'll be at the market once the stalls are up."
+			return "[sad] Boa noite, Captain. A long day at %s — my bed is calling." % wp
 		"shop":
 			if p.sex == "W" and int(p.id) % 2 == 0:
-				return ["Bread, oil and a little salt fish — that's supper sorted.", "The washing won't do itself, but the market comes first!"][int(p.id) % 4 / 2]
-			return ["Sardines this fresh, and the price they ask! Still, it's Lisbon.", "They say pepper from Calicut is coming in on the next fleet.",
-				"Good cloth from Flanders today, Captain. Feel the weave.", "Oranges from the Algarve — sweet as honey."][int(p.id) % 4]
+				return ["Bread, oil and a little salt fish — that's supper sorted.", "[thoughtful] The washing won't do itself, but the market comes first!"][int(p.id) % 4 / 2]
+			return ["[angry] Sardines this fresh, and the price they ask! Still, it's Lisbon.", "They say pepper from Calicut is coming in on the next fleet.",
+				"Good cloth from Flanders today, Captain. Feel the weave.", "[happy] Oranges from the Algarve — sweet as honey."][int(p.id) % 4]
 		"church":
-			return "Shh, Captain — Mass is about to begin."
+			return "[stern] Shh, Captain — Mass is about to begin."
 		"tavern":
-			return "Sit with us, Captain! To fair winds and full holds!"
+			return "[happy] Sit with us, Captain! To fair winds and full holds!"
 		"work":
 			match p.role:
 				"post":
 					match p.title:
-						"Gentleman of the Court": return "The King still sleeps up at the Alcáçova, but the business is done here now. Nearer the ships, and nearer the pepper."
-						"Clerk of the Storehouses": return "Guinea on this side, India on that. Every sack is weighed twice, Captain, and written down three times."
-						"Royal Cosmographer": return "Look all you like, but copy nothing. A man was hanged for less than this chart, or so they tell us."
-						"Palace Guard": return "Move along, Captain. Only those summoned may approach His Majesty."
+						"Gentleman of the Court": return "[calm] The King still sleeps up at the Alcáçova, but the business is done here now. Nearer the ships, and nearer the pepper."
+						"Clerk of the Storehouses": return "[stern] Guinea on this side, India on that. Every sack is weighed twice, Captain, and written down three times."
+						"Royal Cosmographer": return "[stern] Look all you like, but copy nothing. A man was hanged for less than this chart, or so they tell us."
+						"Palace Guard": return "[stern] Move along, Captain. Only those summoned may approach His Majesty."
 						"Shipwright": return "Oak from the Alentejo, pine from Leiria. She'll be a fine nau when she's done."
 						"Watchman": return "All quiet on the walls, Captain. The gates shut at nightfall."
 						"Warehouseman": return "Sugar from Madeira, wool from England, pepper from God knows where. Mind the bales."
-						"Sawyer": return "Two men, one saw, and a pine as long as a caravel. We'll be at it till Christmas."
+						"Sawyer": return "[sad] Two men, one saw, and a pine as long as a caravel. We'll be at it till Christmas."
 						"Weaver": return "Wool from the Alentejo, Captain. This piece is promised to the mercer by Sunday."
 						"Baker": return "Bread for the houses and biscuit for the ships. The oven's never cold."
-						"Shoemaker": return "A deck ruins good leather, Captain. Bring them to me when the soles go."
-						"Blacksmith": return "Nails, hinges, bolts -- the shipyard eats iron faster than I can beat it."
-						"Cooper": return "A cask that leaks has killed more sailors than any storm. Mine don't leak."
+						"Shoemaker": return "[thoughtful] A deck ruins good leather, Captain. Bring them to me when the soles go."
+						"Blacksmith": return "[angry] Nails, hinges, bolts -- the shipyard eats iron faster than I can beat it."
+						"Cooper": return "[stern] A cask that leaks has killed more sailors than any storm. Mine don't leak."
 						"Chandler": return "Rope, pitch, canvas and tallow: all a ship eats that her crew doesn't."
-						"Fisherman": return "The nets want mending before the tide. Sit, if you don't mind the smell."
-						"Clerk of the Casa": return "Every peppercorn is weighed and written down, Captain. Every one."
-						_: return "Fresh today, Captain! Have a look, have a look."
-				"dock": return "Mind your back, Captain — salt for Flanders, coming through!"
-				"serve": return "Wine, Captain? We've a good red from Ribatejo tonight."
+						"Fisherman": return "[calm] The nets want mending before the tide. Sit, if you don't mind the smell."
+						"Clerk of the Casa": return "[stern] Every peppercorn is weighed and written down, Captain. Every one."
+						_: return "[happy] Fresh today, Captain! Have a look, have a look."
+				"dock": return "[angry] Mind your back, Captain — salt for Flanders, coming through!"
+				"serve": return "[smile] Wine, Captain? We've a good red from Ribatejo tonight."
 	return "Good day, Captain."

@@ -135,6 +135,23 @@ def features(b, **e):
     out += mouth(b, e)
     for p in out: p['V'] = b.hc + p['V'] * b.hs
     return out
+from shapes import project
+def finer(b, V, F, N, times=4):
+    """The head's faces cut small about the mouth, before the opening is cut out of it: what is left standing at its edge is then hidden behind the lips (it stood in the open mouth as fangs)."""
+    M = MOUTH[b.kind]; ln = 1 + .055 * b.long
+    for _ in range(times):
+        E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); E, back = np.unique(E, axis=0, return_inverse=True); back = back.reshape(3, -1).T; mid = (V[E[:, 0]] + V[E[:, 1]]) / 2; q = (mid - b.hc) / b.hs; h = q[:, 2] / ln - M['z']
+        r = np.sqrt((q[:, 0] / (M['w'] + .0095)) ** 2 + (h / np.where(h > 0, .0125, M['lo'] + .0135)) ** 2); cut = (r < 1.05) & (q[:, 1] > .03) & (np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1) > .0011 * b.hs)
+        if not cut.any(): break
+        new = np.full(len(E), -1); new[cut] = len(V) + np.arange(cut.sum()); n = N[E[cut, 0]] + N[E[cut, 1]]; V = np.concatenate([V, project(b.headneck, mid[cut], 4, .003)]); N = np.concatenate([N, n / np.linalg.norm(n, axis=1, keepdims=True)]); out = []
+        for f, e in zip(F, new[back]):
+            k = [i for i in range(3) if e[i] >= 0]
+            if not k: out.append(f)
+            elif len(k) == 3: out += [(f[0], e[0], e[2]), (e[0], f[1], e[1]), (e[2], e[1], f[2]), (e[0], e[1], e[2])]
+            elif len(k) == 1: i = k[0]; j, l = (i + 1) % 3, (i + 2) % 3; out += [(f[i], e[i], f[l]), (e[i], f[j], f[l])]
+            else: i = ({0, 1, 2} - set(k)).pop(); j, l = (i + 1) % 3, (i + 2) % 3; out += [(e[j], f[l], e[l]), (f[i], f[j], e[j]), (f[i], e[j], e[l])]
+        F = A(out)
+    return V, F, N
 def inside(b, V, k=.96):
     q = (V - b.hc) / b.hs; ln = 1 + .055 * b.long; z = q[:, 2] / ln; E, M = b.eye, MOUTH[b.kind]; x = np.abs(q[:, 0]) - E['x']; h = z - E['z'] - E['tilt'] * x / E['w'] * E['up']; i = (x / (E['w'] * 1.04 + OUTX)) ** 2 + (h / np.where(h > 0, E['up'] + OUTU, E['lo'] + OUTL)) ** 2 < k * k
     h = z - M['z']; return (i | ((q[:, 0] / (M['w'] + .0095)) ** 2 + (h / np.where(h > 0, .0125, M['lo'] + .0135)) ** 2 < .86 ** 2)) & (q[:, 1] > .03)
@@ -384,7 +401,7 @@ def install(BP):
         W = with_arm(b, V, lambda: w0(b, V, how), True)
         if how == 'close':                                    # below the crotch each leg is moved by its own bones alone, up to its innermost edge
             u = step(b.hip - .07 * b.g, b.hip - .14 * b.g, V[:, 2]); R = V[:, 0] > 0
-            for l, r in ((7, 8), (9, 10)): W[R, r] += (W[:, l] * u)[R]; W[R, l] *= (1 - u)[R]; W[~R, l] += (W[:, r] * u)[~R]; W[~R, r] *= (1 - u)[~R]
+            for l, r in ((7, 8), (9, 10), (11, 12)): W[R, r] += (W[:, l] * u)[R]; W[R, l] *= (1 - u)[R]; W[~R, l] += (W[:, r] * u)[~R]; W[~R, r] *= (1 - u)[~R]
         return W
     BP.weights = weights
     def coords(b, V): return with_arm(b, V, lambda: co(b, V), False) if not hairy[0] else np.stack([(V[:, 2] - b.hc[2]) / b.hs + .5, np.arctan2(V[:, 0], V[:, 1] - b.hc[1] + .02) / (2 * np.pi) + .5], 1)      # (hair: where on the head it lies, however the head is turned)

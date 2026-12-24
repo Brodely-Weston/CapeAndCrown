@@ -1017,6 +1017,27 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.93 — Gunnery.** *Guns* (`data/guns.json`, `scripts/guns.gd`): nineteen kinds of about 1502, from berços and falconets to camelos, sakers, culverins and a galley's great
+    gun, with others cast in Java, the Turkish lands, China and Korea. They come in sets of 2 to 16, one set to a cannon slot; a ship has so many slots **and** may carry so many guns in
+    all (`slots.cannon`, `cannons` in ships.json, now always even). Only what is in the slots fires: half of every set a side, or all of it in a galley's bow. A **Gunfounder** tab in port
+    sells what that country cast, and shot, and buys guns back at half; the component screen shows slots and guns against their limits. Other ships are armed by whose build they are
+    (`Guns.fit_out`), and a prize brings her guns. *Shot:* stone, iron, iron-cored lead, bar (rigging), hail (men, close to), wildfire (burns). It is used up. Guns fire what is asked for
+    if they can, else their own ball. *Gunnery* (`combat.gd`): `chance()` gives the odds of one ball from gun, shot, distance, the target's size and movement, sea and crew; of a
+    battery that share strikes, and only the odd ball is luck (it had been thrown for each ball, which is why it swung so). Torn rigging slows a ship and is mended in peace; fires burn
+    themselves out. *The battle view* (`battle_view.gd`): two blades clash at the top while a foe is near; hold **Shift** and look over a side: reach and odds painted on the sea, the
+    target bracketed, odds, balls and damage in the panel; left button fires, wheel or 1-6 changes the shot. Q and E are gone. *Also:* smoke, flashes, splashes and foam are drawn
+    after the sea, which had been hiding them. Pictures: `tools/items/build_guns.py`. Tests: `guns_test`. Not in yet: weight of guns, effects of the figureheads on gunnery.
+  - **1.92 — Feet on the ground, and faces that mean it.** *Feet:* people have ankles (thirteen bones), and it is the feet that lead (`CharacterRig.walk_pose`): each is set
+    down heel first, stays where it is while he passes over it and is rolled off the ball of the foot; the hips ride as high as the legs allow and the legs are bent to fit
+    (`_reach`). Steps lengthen with speed and are as long as the ground covered (`steps`), so nothing slides; slopes and stairs count (`on_slope`). Whatever else he does, he is let
+    down until his soles are on the floor (`_ground`), and breathing no longer lifts him. *Ways of walking* (`GAITS`: fourteen, each person's a little his own): sailors swagger,
+    guards march, the old shuffle, courtiers are stately, porters go wide and low, children skip and scamper; `Townsfolk._gait_of` says who has which, and pace goes with it.
+    *Expressions* (`moods.gd`): any line may begin with how it is said, `[worried] There's been a light on the water`; it is in the speaker's face, never on the screen, and those
+    who listen to each other in the street take it each in his way. Men's open mouths no longer show bits of chin like fangs. *Portraits* (`portraits.gd`): who is speaking, beside
+    what he says, with that same expression; taken from the person himself, once for each mood. *The Ships tab* has a picture of every hull to choose from and a large one with her
+    figures; she is only looked at till **Take the ...** is pressed. Pictures: `assets/ships`, made from the models by `tests/ship_pictures.gd` -- **run it again for a hull whose model
+    is changed** (`-- nau galley`). They are in the fleet list too. *Fixed:* a search might lead onto the shore (Suakin): the spot must now be deep, and deep all round.
+    Tests: `gait_test` (soles and sliding, every gait), `feet_town_test` (the same on Lisbon's own streets and stairs).
   - **1.91 — People redrawn.** Every body, face, hairstyle, beard and garment made anew in a cel-shaded, drawn style (`tools/people/style.py`):
     longer legs, narrower shoulders, rounder heads, two-tone light (`shaders/person_light.gdshaderinc`) and fine coloured outlines. *Builds:* a body is
     seven sliders (shoulders, chest, belly, hips, arms, legs, neck), blend shapes of the skin and of every garment; `Clothing.body()` sets them all from
@@ -1304,6 +1325,12 @@ tools/            content generators (Blender model script, terrain builder)
 - **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
 
 ## Design notes (decided, not built yet)
+
+- **Residents of walkable towns** (agreed December 2026; to be built *and tested* with the second walkable town). People are not saved: a town's are made again from its seed each time
+  (Lisbon 1502), about 2 ms each, and dropped on leaving; bodies and clothes are one shared 23 MB library. When people can die, save only what differs from the seed: town, who, what
+  (dead since a day, replaced by seed n, story marks). A replacement moves into the empty home, so no town empties. 423 ports of 20 come to some 0.3 MB if every one had a record of
+  seed and id, 9 MB with full looks. A change to how people are made reshuffles them: before a release freeze the maker, or save the looks of those the player has met. To measure with
+  the second town: memory after going to and fro between the two, time to make its people, the cost of a frame with both crowds seen, the size of the save.
 - **Time advances with the story.** The game stays set in 1502 while the world's regions are built; later the date
   moves forward with story progress (not with days at sea), and ports, nations and borders are revisited then to
   follow history (e.g. Portuguese Sofala 1505, Mozambique 1507, Hormuz 1507, Goa 1510, Malacca 1511; the Ottoman

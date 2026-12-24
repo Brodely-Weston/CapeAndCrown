@@ -4,8 +4,8 @@ class_name People
 ## and shared by everybody who wears it. The colours are the wearer's (scripts/character_rig.gd), not the mesh's.
 
 const DIR := "res://data/people/%s.bin"
-const BONES := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR"]
-const PARENT := [-1, 0, 1, 1, 1, 3, 4, 0, 0, 7, 8]
+const BONES := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR", "FootL", "FootR"]
+const PARENT := [-1, 0, 1, 1, 1, 3, 4, 0, 0, 7, 8, 9, 10]
 ## The parts of a body, each a blend shape of the skin and of every garment that lies on it, in amounts from about -0.6 to 1 (Clothing.body); a head has
 ## "thin", "stout", "jaw", "nose", "long" and its expressions (tools/people/faces.py: EXPR). Which a mesh has: its entry's "mix".
 const PARTS := ["shoulders", "chest", "belly", "hips", "arms", "legs", "neck"]
@@ -31,6 +31,24 @@ static func has(k: String, name: String) -> bool:
 	return kind(k).head.meshes.has(name)
 
 
+## The sole of a shoe (or a bare foot: "skin") as it was made: how high over the ground, how far back the heel and how far forward the ball of the foot, from the middle of the ankle.
+static func sole(k: String, name: String) -> Vector3:
+	var K := kind(k)
+	var had: Dictionary = K.get_or_add("soles", {})
+	if not had.has(name):
+		var low := 0.03
+		var back := 0.0
+		var fore := 0.0
+		var an := joint(k, "Foot")
+		for v: Vector3 in (mesh(k, name).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array): low = minf(low, v.y)
+		for v: Vector3 in (mesh(k, name).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			if v.y > low + 0.006: continue
+			back = maxf(back, v.z - an.z)
+			fore = maxf(fore, an.z - v.z)
+		had[name] = Vector3(low, back, fore)
+	return had[name]
+
+
 ## A garment's own entry: slot, label, hat ("", "brim", "full"), covers.
 static func entry(k: String, name: String) -> Dictionary:
 	return kind(k).head.meshes.get(name, {})
@@ -46,6 +64,7 @@ static func bind_pose(h: Dictionary, bone: String) -> Transform3D:
 		"Fore": return Transform3D(Basis(Quaternion(Vector3.DOWN, ((at.call("HandR") - at.call("ForeR")) * flip).normalized())), at.call("ForeR") * flip)
 		"Leg": return Transform3D(Basis(), at.call("LegR") * flip)
 		"Shin": return Transform3D(Basis(), at.call("ShinR") * flip)
+		"Foot": return Transform3D(Basis(), at.call("Foot") * flip)
 	return Transform3D(Basis(), at.call(bone))
 
 

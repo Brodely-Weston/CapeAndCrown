@@ -261,6 +261,8 @@ the shape of the body itself, so once written it fits men, women and children, t
   `covers` says what it hides of the layers beneath, which are then drawn in so that they don't poke through. Run `build_people.py`.
 - *A new outfit or people:* a line in `build_clothing.py`, such as `'pelote wool dark leather brass'` (garment, then a palette for each zone;
   `?0.3` at the end: worn by three in ten). Run it.
+- *Bones:* thirteen (`BONES` in build_people.py, people.gd and character_rig.gd, in the same order); what is tight below the ankle goes with the foot, what hangs loose there with the shin.
+- *Mouths:* the head is cut finer about the mouth (`style.finer`) before the opening is made in it.
 - *See it:* `godot --path godot -s tests/people_sheet.gd -- out.png iberia:woman japan:man:rich item:man:0.8:0.3:shirt,hose,cloak`
   (`--face`, `--far`, `--pose=walk|sit|kneel|crouch`). Then run `tests/people_test.gd`.
 
@@ -277,6 +279,7 @@ Garments (`<P>_Skirt`, `<P>_SkirtSit`, the captain's `C_Hips`) and hair/head-clo
 vertices out of limb capsules fed each frame by `CharacterRig.cloth_update`.
 
 ## items/build_icons.py (Stage 1.89)
+- `tools/items/build_guns.py [gun_saker shot_bar ...]` (Stage 1.93): the pictures of guns and shot, in the same way.
 The pictures of things the captain can carry: `godot/assets/items/<id>.png`, 160 px on a clear ground. Food, drink and physic are small models rendered in
 Blender (Cycles on the CPU, some four seconds each); the maps are cut from the game's own chart and browned. `python tools/items/build_icons.py [id ...]`
 (needs `bpy`, numpy, Pillow). A new thing: a function of its id here, and an entry in `godot/data/items.json`.

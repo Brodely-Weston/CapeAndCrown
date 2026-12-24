@@ -5,13 +5,13 @@ class_name CharacterRig
 ## material holding his colours. wear() changes a garment at any time.
 ##
 ## They are posed as before, by turning a few joints (m.parts: Hips, Torso, Head, Arm*, Fore* from the elbow, Leg*, Shin* from
-## the knee; L is his own left), which cloth_update() hands on to the skeleton: call it after posing, every frame.
+## the knee, Foot* from the ankle; L is his own left), which cloth_update() hands on to the skeleton: call it after posing, every frame.
 ## People face -Z. Arms hang along -Y from the shoulder; rotation.x > 0 swings a limb forward, while for the trunk and head
 ## it leans back / looks up. Lengths in m (hip_z, thigh, fore) are the body's own: his node is scaled to his height (m.scale).
 ## Faces are drawn by shaders/face.gdshader: different for everybody, with blinking and expressions.
 
 const CREW_SCENE := preload("res://assets/models/crew.glb")          # what they hold: mop, hammer, crate; and the parrot
-const PARTS := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR"]
+const PARTS := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR", "FootL", "FootR"]
 const PERSON := preload("res://shaders/person.gdshader")
 const PERSON_OUTLINE := preload("res://shaders/person_outline.gdshader")
 const FACE := preload("res://shaders/face.gdshader")
@@ -19,6 +19,8 @@ const LAYERS := {"shirt": 1, "legs": 2, "feet": 3, "body": 4, "waist": 5, "over"
 ## Clothes that stand out so far that the arms must be held further out, by how much (tests/arms_test.gd); and steps are shorter in the narrow ones.
 const CLEAR := {}
 const NARROW := {"skirt": 0.62, "gown": 0.62, "high_skirt": 0.60, "wrap_robe": 0.55, "wrap_skirt": 0.55, "long_robe": 0.60, "side_robe": 0.58, "sari": 0.55, "long_tunic": 0.75, "kaftan": 0.80, "coat": 0.80}
+
+const CLOAKS := ["cloak", "mantle"]          # (arms kept before him, clear of these)
 
 static var _crowd: ShaderMaterial
 
@@ -33,7 +35,7 @@ static func spawn(look: Dictionary) -> Dictionary:
 	var parts := {}
 	var rest := {}
 	var left := Vector3(-1, 1, 1)
-	var at := {"Hips": J.Hips, "Torso": Vector3.ZERO, "Head": J.Head - J.Torso, "ArmR": J.ArmR - J.Torso, "ForeR": Vector3(0, -(J.ForeR - J.ArmR).length(), 0), "LegR": J.LegR - J.Hips, "ShinR": J.ShinR - J.LegR}
+	var at := {"Hips": J.Hips, "Torso": Vector3.ZERO, "Head": J.Head - J.Torso, "ArmR": J.ArmR - J.Torso, "ForeR": Vector3(0, -(J.ForeR - J.ArmR).length(), 0), "LegR": J.LegR - J.Hips, "ShinR": J.ShinR - J.LegR, "FootR": J.Foot - J.ShinR}
 	for i in PARTS.size():
 		var p: String = PARTS[i]
 		var n := Node3D.new()
@@ -68,15 +70,18 @@ static func spawn(look: Dictionary) -> Dictionary:
 	_face_line.set_shader_parameter("skin", as_seen([look.skin])[0])
 	_face_line.set_shader_parameter("cover", [Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0), Vector4(0, 9, 0, 0)])
 	face.next_pass = _face_line
+	rest["Foot"] = J.Foot.y
 	var m := {"node": node, "parts": parts, "rest": rest, "look": look, "sk": sk, "scale": scale, "phase": 0.0,
 		"prefix": {"man": "M", "woman": "W", "boy": "B", "girl": "G"}[look.who],
 		"hip_z": J.LegR.y, "thigh": (J.ShinR - J.LegR).length(), "fore": (J.HandR - J.ForeR).length() + 0.105 * float(People.kind(k).head.g),
-		"clear": 0.28, "stride": 1.0, "mat": skin, "line": line, "face": face, "meshes": {},
+		"g": float(People.kind(k).head.g), "hipx": J.LegR.x, "foot": Vector3(J.Foot.y, 0.050 * float(People.kind(k).head.g), 0.125 * float(People.kind(k).head.g)),
+		"gait": {}, "cycle": 1.4, "going": 1.4, "clear": 0.28, "stride": 1.0, "mat": skin, "line": line, "face": face, "meshes": {},
 		"blink_t": randf_range(0.5, 4.0), "blink_a": 1.0}
 	_put(m, "skin", "skin")
 	_put(m, "face", "head").material_override = face
 	if String(look.get("beard", "")) != "": _put(m, "beard", "beard:" + look.beard)
 	_dress(m)
+	set_gait(m, "easy")
 	return m
 
 
@@ -129,6 +134,8 @@ static func _dress(m: Dictionary) -> void:
 		stride = minf(stride, NARROW.get(g.id, 1.0))
 		if s == "head": hat = e.hat
 	m.clear = clear + more
+	var sole := People.sole(L.kind, L.wear.feet.id if m.meshes.has("feet") else "skin")
+	m.foot = Vector3(float(m.rest.Foot) - sole.x, sole.y, sole.z)
 	m.stride = stride
 	if m.meshes.has("hair"):
 		(m.meshes.hair as Node).free()
@@ -165,12 +172,12 @@ static func shadows(m: Dictionary, on: bool) -> void:
 static func far_mesh(m: Dictionary) -> MeshInstance3D:
 	var L: Dictionary = m.look
 	var h: Dictionary = People.kind(L.kind).head
-	var limb := [0.0, 0.0, 0.0, 3.0, 4.0, 3.0, 4.0, 1.0, 2.0, 1.0, 2.0]
+	var limb := [0.0, 0.0, 0.0, 3.0, 4.0, 3.0, 4.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0]
 	var x: Array[Transform3D] = []
 	var joint := PackedFloat32Array()
 	var B: Dictionary = L.body
 	var thick := func(k: String) -> float: return 1.0 + (0.18 if k != "belly" else 0.30) * float(B[k])
-	var wide := [lerpf(thick.call("hips"), thick.call("belly"), 0.3), lerpf(thick.call("chest"), thick.call("belly"), 0.5), 1.0, thick.call("arms"), thick.call("arms"), thick.call("arms"), thick.call("arms"), thick.call("legs"), thick.call("legs"), thick.call("legs"), thick.call("legs")]
+	var wide := [lerpf(thick.call("hips"), thick.call("belly"), 0.3), lerpf(thick.call("chest"), thick.call("belly"), 0.5), 1.0, thick.call("arms"), thick.call("arms"), thick.call("arms"), thick.call("arms"), thick.call("legs"), thick.call("legs"), thick.call("legs"), thick.call("legs"), 1.0, 1.0]
 	for i in PARTS.size():
 		var t := Transform3D()
 		var n: Node = m.parts[PARTS[i]]
@@ -180,7 +187,7 @@ static func far_mesh(m: Dictionary) -> MeshInstance3D:
 		var fat: float = wide[i]
 		x.append(t * Transform3D(Basis.from_scale(Vector3(fat, 1.0, fat)), Vector3.ZERO) * People.bind_pose(h, PARTS[i]).affine_inverse())
 		joint.append(t.origin.y if i in [3, 4, 7, 8] else 0.0)
-	for i in [5, 6, 9, 10]: joint[i] = joint[People.PARENT[i]]
+	for i in [5, 6, 9, 10, 11, 12]: joint[i] = joint[People.PARENT[i]]
 	var v := PackedVector3Array()
 	var nn := PackedVector3Array()
 	var c := PackedColorArray()
@@ -248,20 +255,31 @@ static func _hold(m: Dictionary, a: Vector3, side: float, elbow: float) -> Vecto
 	return Vector3(a.x, a.y, side * out)
 
 
-## Elbows: rotation.x > 0 bends the forearm forward/up (0 = straight arm).
-static func pose(m: Dictionary, arm_l: Vector3, arm_r: Vector3, leg_l := 0.0, leg_r := 0.0, torso := Vector3.ZERO, head := Vector3.ZERO, bob := 0.0, knee_l := 0.0, knee_r := 0.0, elbow_l := 0.15, elbow_r := 0.15) -> void:
+## Elbows: rotation.x > 0 bends the forearm forward/up (0 = straight arm). Unless ground is false (in the air, lying down) he is then let down, or lifted, until
+## his feet are on the floor, and his soles laid flat on it: `lift` is only for those who are off it.
+static func pose(m: Dictionary, arm_l: Vector3, arm_r: Vector3, leg_l := 0.0, leg_r := 0.0, torso := Vector3.ZERO, head := Vector3.ZERO, lift := 0.0, knee_l := 0.0, knee_r := 0.0, elbow_l := 0.15, elbow_r := 0.15, ground := true) -> void:
+	var P: Dictionary = m.parts
+	arms(m, arm_l, arm_r, elbow_l, elbow_r)
+	P.LegL.rotation = Vector3(leg_l, 0, -0.03)
+	P.LegR.rotation = Vector3(leg_r, 0, 0.03)
+	P.ShinL.rotation = Vector3(knee_l, 0, 0)            # negative bends the knee
+	P.ShinR.rotation = Vector3(knee_r, 0, 0)
+	P.Torso.rotation = torso
+	P.Head.rotation = head
+	P.Hips.rotation = Vector3.ZERO
+	P.Hips.position = m.rest.Hips + Vector3(0, lift, 0)
+	if ground: _ground(m)
+	else:
+		P.FootL.rotation = Vector3(-0.35, 0, 0)
+		P.FootR.rotation = Vector3(-0.35, 0, 0)
+
+
+static func arms(m: Dictionary, arm_l: Vector3, arm_r: Vector3, elbow_l := 0.15, elbow_r := 0.15) -> void:
 	var P: Dictionary = m.parts
 	P.ArmL.rotation = _hold(m, arm_l, -1.0, elbow_l)
 	P.ArmR.rotation = _hold(m, arm_r, 1.0, elbow_r)
-	P.LegL.rotation = Vector3(leg_l, 0, 0)
-	P.LegR.rotation = Vector3(leg_r, 0, 0)
-	P.ShinL.rotation = Vector3(knee_l, 0, 0)            # negative bends the knee
-	P.ShinR.rotation = Vector3(knee_r, 0, 0)
 	P.ForeL.rotation = Vector3(elbow_l, 0, 0)
 	P.ForeR.rotation = Vector3(elbow_r, 0, 0)
-	P.Torso.rotation = torso
-	P.Head.rotation = head
-	P.Hips.position = m.rest.Hips + Vector3(0, bob, 0)
 
 
 ## Height of the leg joints above the ground for a thigh angle a (forward from straight down) and a knee bend b.
@@ -271,43 +289,260 @@ static func hip_height(m: Dictionary, a: float, b: float) -> float:
 	return thigh * cos(a) + shin * cos(a + b)
 
 
-## Walk/run cycle. phase advances with distance travelled; amount 0 = standing, 1 = full stride.
-## Each knee bends while its leg swings forward and straightens as the foot lands.
+# ------------------------------------------------------------------ feet on the floor (Stage 1.92)
+## How far below his ankle the lowest point of his sole is, the foot turned up by `pitch` (toes up > 0): the heel, or the ball of the foot.
+static func _sole(m: Dictionary, pitch: float) -> float:
+	var f: Vector3 = m.foot                    # (ankle's height, heel behind it, ball before it)
+	return f.x * cos(pitch) + maxf(f.y * sin(pitch), -f.z * sin(pitch))
+
+
+## Let him down until whatever is lowest -- a sole, or a knee -- is on the ground, soles flat as far as the ankles allow; a foot that hangs a little above it is set down.
+static func _ground(m: Dictionary) -> void:
+	var P: Dictionary = m.parts
+	var low := INF
+	var hang := [0.0, 0.0]
+	for i in 2:
+		var s: String = "LR"[i]
+		var leg: Transform3D = (P.Hips as Node3D).transform * (P["Leg" + s] as Node3D).transform
+		var shin: Transform3D = leg * (P["Shin" + s] as Node3D).transform
+		var lean: float = (P["Leg" + s] as Node3D).rotation.x + (P["Shin" + s] as Node3D).rotation.x
+		var turn := clampf(-lean, -0.95, 0.7)
+		(P["Foot" + s] as Node3D).rotation = Vector3(turn, 0, 0)
+		hang[i] = minf((shin * (m.rest["Foot" + s] as Vector3)).y - _sole(m, lean + turn), shin.origin.y - 0.055 * float(m.g))
+		low = minf(low, hang[i])
+	P.Hips.position.y -= low
+	for i in 2:
+		var d: float = hang[i] - low
+		if d < 0.004 or d > 0.09: continue
+		var s: String = "LR"[i]
+		var shin: Transform3D = (P.Hips as Node3D).transform * (P["Leg" + s] as Node3D).transform * (P["Shin" + s] as Node3D).transform
+		var foot: Transform3D = shin * (P["Foot" + s] as Node3D).transform
+		_reach(m, i, foot.origin - Vector3(0, d * (1.0 - smoothstep(0.03, 0.09, d)), 0), foot.basis.get_euler().x, 0.0)
+
+
+## Leg i (0 his left) so bent and turned that its ankle is at `to`, and the foot turned up by `pitch` and outward by `out`, as seen from where he stands,
+## wherever his hips are. As far as the leg reaches.
+static func _reach(m: Dictionary, i: int, to: Vector3, pitch: float, out: float) -> void:
+	var P: Dictionary = m.parts
+	var s: String = "LR"[i]
+	var side := -1.0 if i == 0 else 1.0
+	var hips: Transform3D = (P.Hips as Node3D).transform
+	var d: Vector3 = hips.affine_inverse() * to - (P["Leg" + s] as Node3D).position
+	var turn := Basis(Vector3.UP, -side * out * 0.6)              # (knees point the way the feet do, more or less)
+	d = turn.inverse() * d
+	var T: Vector3 = m.rest["Shin" + s]
+	var S: Vector3 = m.rest["Foot" + s]
+	var A := T.y * S.y + T.z * S.z
+	var B := T.z * S.y - T.y * S.z
+	var r := sqrt(A * A + B * B)
+	var e := clampf((d.length_squared() - T.length_squared() - S.length_squared()) * 0.5 / r, -0.95, 0.99985)
+	var k := atan2(B, A) - acos(e)
+	var v := T + Vector3(0, S.y * cos(k) - S.z * sin(k), S.y * sin(k) + S.z * cos(k))
+	var rz := asin(clampf(d.x / Vector2(v.x, v.y).length(), -0.7, 0.7)) - atan2(v.x, -v.y)
+	var y := v.x * sin(rz) + v.y * cos(rz)
+	var rx := wrapf(atan2(d.z, d.y) - atan2(v.z, y), -PI, PI)
+	(P["Leg" + s] as Node3D).basis = turn * Basis(Vector3.RIGHT, rx) * Basis(Vector3.BACK, rz)
+	(P["Shin" + s] as Node3D).basis = Basis(Vector3.RIGHT, k)
+	var above: Basis = hips.basis * (P["Leg" + s] as Node3D).basis * (P["Shin" + s] as Node3D).basis
+	(P["Foot" + s] as Node3D).basis = above.inverse() * Basis(Vector3.UP, -side * out) * Basis(Vector3.RIGHT, pitch)
+
+
+## Ways of walking. pace: how fast, against others; step: how long the steps, against others at that speed; lift: how high the feet; drop: how much he sinks at the knees;
+## sway, roll, twist: his hips from side to side, dipping, and turning; arm, elbow, out: the swing of the arms, their bend, how far out they are held; lean, nod: trunk and head
+## forward; wide, toe: how far apart the feet, how far turned out; strut: chest from side to side; hold: what he does with his arms instead ("front", "skirt").
+const GAITS := {
+	"easy": {},
+	"brisk": {"pace": 1.14, "step": 1.06, "arm": 0.46, "elbow": 0.45, "lean": 0.07, "lift": 1.15, "twist": 0.10},
+	"stroll": {"pace": 0.80, "step": 0.96, "arm": 0.24, "elbow": 0.12, "lean": -0.02, "sway": 0.022, "roll": 0.05, "toe": 0.20},
+	"swagger": {"pace": 0.94, "step": 0.97, "arm": 0.36, "elbow": 0.42, "out": 0.17, "lean": 0.0, "sway": 0.042, "roll": 0.075, "wide": 1.5, "toe": 0.28, "strut": 0.09, "drop": 0.022},
+	"stately": {"pace": 0.76, "step": 0.90, "lean": -0.05, "nod": 0.03, "sway": 0.012, "roll": 0.02, "twist": 0.03, "toe": 0.24, "drop": 0.008, "arm": 0.17, "elbow": 0.24},
+	"demure": {"pace": 0.88, "step": 0.88, "arm": 0.16, "lean": 0.01, "sway": 0.020, "roll": 0.055, "wide": 0.72, "toe": 0.06, "drop": 0.010, "hold": "front"},
+	"graceful": {"pace": 0.92, "step": 0.97, "arm": 0.30, "elbow": 0.22, "out": 0.05, "lean": -0.01, "sway": 0.030, "roll": 0.085, "twist": 0.12, "wide": 0.62, "toe": 0.10, "drop": 0.010},
+	"skirts": {"pace": 1.02, "step": 0.94, "arm": 0.26, "elbow": 0.25, "sway": 0.022, "roll": 0.06, "wide": 0.75, "hold": "skirt"},
+	"shuffle": {"pace": 0.62, "step": 0.72, "lift": 0.35, "arm": 0.12, "elbow": 0.55, "lean": 0.20, "nod": -0.12, "sway": 0.020, "roll": 0.03, "wide": 1.2, "toe": 0.26, "drop": 0.045},
+	"weary": {"pace": 0.76, "step": 0.90, "lift": 0.6, "arm": 0.20, "elbow": 0.06, "lean": 0.13, "nod": 0.18, "sway": 0.026, "roll": 0.05, "drop": 0.035, "toe": 0.18},
+	"march": {"pace": 1.0, "step": 1.05, "arm": 0.30, "elbow": 0.04, "lean": -0.03, "sway": 0.006, "roll": 0.015, "twist": 0.05, "wide": 0.9, "toe": 0.16, "drop": 0.014, "lift": 1.25},
+	"laden": {"pace": 0.86, "step": 0.84, "lean": -0.08, "sway": 0.028, "roll": 0.04, "twist": 0.02, "wide": 1.45, "toe": 0.24, "drop": 0.040},
+	"skip": {"pace": 1.08, "step": 1.10, "arm": 0.62, "elbow": 0.55, "out": 0.10, "lean": 0.03, "lift": 1.9, "sway": 0.016, "roll": 0.05, "strut": 0.10, "drop": 0.030},
+	"scamper": {"pace": 1.18, "step": 0.86, "arm": 0.48, "elbow": 0.95, "out": 0.08, "lean": 0.11, "lift": 1.4, "drop": 0.030},
+}
+const GAIT := {"pace": 1.0, "step": 1.0, "lift": 1.0, "drop": 0.022, "sway": 0.018, "roll": 0.04, "twist": 0.08, "arm": 0.36, "elbow": 0.25, "out": 0.0, "lean": 0.03, "nod": 0.0, "wide": 1.0, "toe": 0.12, "strut": 0.0, "hold": ""}
+
+
+## Give him a way of walking, a little his own (rng).
+static func set_gait(m: Dictionary, name: String, rng: RandomNumberGenerator = null) -> void:
+	var g := GAIT.duplicate()
+	g.merge(GAITS[name], true)
+	if rng:
+		for k in ["pace", "step"]: g[k] *= rng.randf_range(0.95, 1.05)
+		for k in ["lift", "arm", "sway", "roll", "twist", "toe", "wide"]: g[k] *= rng.randf_range(0.82, 1.18)
+		g.lean += rng.randf_range(-0.015, 0.02)
+	g["name"] = name
+	m["gait"] = g
+
+
+## He has gone `dist` metres at `speed` (m/s): how much further on in his step that brings him (add it to his phase; two steps are TAU). The faster the longer the
+## steps, as people do; and the longer the legs.
+static func steps(m: Dictionary, dist: float, speed: float) -> float:
+	var leg: float = float(m.hip_z) * float(m.scale)
+	var c: float = 1.05 * sqrt(clampf(speed, 0.02, 8.0) * leg / 0.87) * float(m.gait.step) * float(m.stride)
+	c = minf(c, 0.98 * leg / _down(speed))
+	var was: float = m.cycle
+	m.cycle = lerpf(was, c, 0.25) if absf(c - was) < 0.6 * was else c            # (metres to two steps)
+	m.going = speed
+	return dist / float(m.cycle) * TAU
+
+
+## The rise of the ground he walks on, from how he has come up or down of late (stairs count as the slope they make): for his feet, and how he leans.
+static func on_slope(m: Dictionary, at: Vector3, delta: float) -> void:
+	var was: Vector3 = m.get("was_at", at)
+	m["was_at"] = at
+	var far_ := Vector2(at.x - was.x, at.z - was.z).length()
+	var s := 0.0
+	if far_ > 0.0005 and far_ < 0.6: s = clampf((at.y - was.y) / far_, -0.7, 0.7)
+	m["slope"] = lerpf(float(m.get("slope", 0.0)), s, minf(1.0, delta * (7.0 if far_ > 0.0005 else 3.0)))
+
+
+## The share of a step for which a foot is on the ground: three fifths walking, a good third at a run.
+static func _down(speed: float) -> float:
+	return lerpf(0.60, 0.36, pow(clampf((speed - 2.0) / 3.5, 0.0, 1.0), 0.45))
+
+
+## Where a foot is in the step, u = 0..1 from its landing: [how far forward of the hips the ankle is, its height over the floor, how far the toes are up].
+## On the floor for the share `on` of it, passing under him exactly as fast as he goes: the heel first, then flat, then rolled off the ball of the foot; and then swung forward.
+static func _tread(m: Dictionary, u: float, c: float, on: float, lift: float, roll: float) -> Vector3:
+	var f: Vector3 = m.foot
+	var front := c * on * 0.38 + 0.02
+	var land := 0.30 * roll
+	var off := -0.85 * roll
+	if u < on:
+		var z := front - c * u
+		var p := 0.0
+		if u < on * 0.16: p = land * (1.0 - smoothstep(0.0, on * 0.16, u))
+		elif u > on * 0.52: p = off * pow((u - on * 0.52) / (on * 0.48), 1.6)
+		if p >= 0.0: return Vector3(z - f.y + f.y * cos(p) - f.x * sin(p), f.x * cos(p) + f.y * sin(p), p)
+		return Vector3(z + f.z - f.z * cos(p) - f.x * sin(p), f.x * cos(p) - f.z * sin(p), p)
+	var v := (u - on) / (1.0 - on)
+	var from := _tread(m, on - 0.0001, c, on, lift, roll)
+	var to := _tread(m, 0.0, c, on, lift, roll)
+	var h := -c * (1.0 - on) * 0.55                                          # (leaves and comes down at the pace of the floor, nearly)
+	var v2 := v * v
+	var v3 := v2 * v
+	var x := from.x * (2 * v3 - 3 * v2 + 1) + h * (v3 - 2 * v2 + v) + to.x * (3 * v2 - 2 * v3) + h * (v3 - v2)
+	var pitch := lerpf(from.z, to.z, smoothstep(0.0, 0.85, v))
+	var y := lerpf(from.y, to.y, smoothstep(0.0, 1.0, v)) + lift * sin(PI * pow(v, 0.8))
+	return Vector3(x, maxf(y, _sole(m, pitch) + minf(lift, 0.03) * 0.5 * sin(PI * v)), pitch)
+
+
+## Walk/run cycle. phase advances with distance travelled (steps() says by how much); amount 0 = standing, 1 = under way. The feet lead: each is set down, stays where it is while
+## he passes over it, and is swung forward again; the hips ride as high as the legs allow, and the legs are bent to fit.
 static func walk_pose(m: Dictionary, phase: float, amount: float, t: float, run := false) -> void:
-	var s := sin(phase)
-	var c := cos(phase)
-	var k: float = m.stride
-	var stride := (0.75 if run else 0.5) * amount * k
-	var arm := (0.6 if run else 0.35) * amount
-	var breathe := sin(t * 1.7) * 0.012 * (1.0 - amount)
-	var lean := (0.12 if run else 0.03) * amount
-	var bend := (1.1 if run else 0.65) * amount * k
-	pose(m, Vector3(-s * arm, 0, 0), Vector3(s * arm, 0, 0),
-		s * stride, -s * stride, Vector3(-lean, 0, 0), Vector3(lean * 0.5, 0, 0), absf(c) * 0.04 * amount * k + breathe - 0.03 * amount,
-		-bend * maxf(0.0, c) - 0.08 * amount, -bend * maxf(0.0, -c) - 0.08 * amount,
-		(1.3 if run else 0.25) * amount + 0.15 + 0.3 * amount * maxf(0.0, -s), (1.3 if run else 0.25) * amount + 0.15 + 0.3 * amount * maxf(0.0, s))
+	var P: Dictionary = m.parts
+	var G: Dictionary = m.gait
+	if amount < 0.02:
+		_stand(m, t, 0.0, phase)
+		arms(m, Vector3(0.02, 0, 0), Vector3(0.02, 0, 0), 0.17, 0.17)
+		return
+	var v: float = m.going
+	var fast := clampf((v - 2.0) / 3.5, 0.0, 1.0)                    # 0 walking .. 1 running
+	var on := _down(v)
+	var c: float = float(m.cycle) / float(m.scale)
+	var small := clampf(c / 1.1, 0.0, 1.0)
+	var go := smoothstep(0.0, 0.35, amount)
+	var lift := lerpf(0.035, 0.13, fast) * float(G.lift) * small * float(m.g)
+	var roll := lerpf(1.0, 0.75, fast) * small * minf(1.0, float(G.lift) + 0.2)
+	var u := fposmod(phase / TAU - 0.25, 1.0)
+	var beat := sin(u * TAU)                                          # > 0 while he stands on the left
+	var swing := cos(u * TAU)                                         # > 0 while the left foot is forward
+	var calm := 1.0 - 0.45 * fast
+	var hips: Node3D = P.Hips
+	hips.rotation = Vector3(-0.06 * fast, -float(G.twist) * swing * small, -float(G.roll) * beat * calm * small)
+	hips.position = m.rest.Hips
+	var slope: float = clampf(m.get("slope", 0.0), -0.6, 0.6)
+	var x: float = m.hipx * lerpf(float(G.wide), 0.55, fast)
+	var way := float(G.sway) * calm * small + (float(m.hipx) - x) * 0.25
+	var feet: Array = []
+	for i in 2:
+		var q := _tread(m, fposmod(u + 0.5 * i, 1.0), c, on, lift, roll)
+		if go < 1.0: q = q.lerp(Vector3(0.0, (m.foot as Vector3).x, 0.0), 1.0 - go)
+		feet.append([Vector3((-1.0 if i == 0 else 1.0) * lerpf(m.hipx, x, go), q.y + q.x * slope, -q.x), q.z + atan(slope) * 0.8])
+	# as high as the legs allow: the longer reach of the two decides, and he never quite straightens up
+	var lim: float = (m.rest.ShinR as Vector3).length() + (m.rest.FootR as Vector3).length() - 0.004
+	var top: float = float(m.hip_z) - lerpf(float(G.drop), 0.055, fast)
+	var high := top
+	for i in 2:
+		var at: Vector3 = feet[i][0]
+		var hip: Vector3 = hips.transform * (P["LegL" if i == 0 else "LegR"] as Node3D).position
+		var dx := at.x - hip.x + way * beat
+		var dz := at.z - hip.z
+		var h: float = at.y + sqrt(maxf(lim * lim - dx * dx - dz * dz, 0.09)) - (hip.y - float(m.hip_z))
+		var w := clampf(0.5 + 0.5 * (h - high) / 0.05, 0.0, 1.0)       # (the lower of the two, without a corner)
+		high = lerpf(h, high, w) - 0.05 * w * (1.0 - w)
+	high += 0.035 * fast * cos(2.0 * TAU * (u - on * 0.5 - 0.25)) * small            # a runner's spring
+	hips.position += Vector3(-way * beat, high - float(m.hip_z), 0)
+	for i in 2: _reach(m, i, feet[i][0], feet[i][1], float(G.toe) * (1.0 - 0.6 * fast))
+	# above the hips
+	var lean: float = lerpf(float(G.lean), 0.20, fast) * small + slope * 0.35
+	P.Torso.rotation = Vector3(-lean, float(G.twist) * swing * small * 1.9 + float(G.strut) * swing * 0.5, float(G.roll) * beat * calm * small * 0.8 - float(G.strut) * 0.5 * beat)
+	P.Head.rotation = Vector3(lean * 0.6 - float(G.nod), -float(G.twist) * swing * small * 0.9, float(G.strut) * 0.3 * beat)
+	var a := lerpf(float(G.arm), 0.72, fast) * small
+	var e := lerpf(float(G.elbow), 1.45, fast)
+	var out := float(G.out)
+	var al := Vector3(-swing * a + 0.04, 0, -out)
+	var ar := Vector3(swing * a + 0.04, 0, out)
+	var el := e + 0.35 * a * maxf(0.0, -swing)
+	var er := e + 0.35 * a * maxf(0.0, swing)
+	if fast < 0.35:
+		match ("front" if m.look.wear.get("over", {}).get("id", "") in CLOAKS else G.hold):
+			"front": al = Vector3(0.20, 0, 0.35); ar = Vector3(0.20, 0, -0.35); el = 1.02 + 0.02 * beat; er = 1.08 + 0.02 * beat
+			"skirt": al = Vector3(0.16 + 0.04 * swing, 0, -0.12); el = 0.42
+	arms(m, al, ar, el, er)
 
 
-## Seated on a bench (seat top ~0.49 m): thighs level, knees bent, hands resting on the lap (talk gestures with them).
+## Standing: both feet on the floor where they are, a little turned out, his weight now on the one and now on the other; and he breathes, from the waist up. bend: his knees.
+static func _stand(m: Dictionary, t: float, bend := 0.0, own := 0.0) -> void:
+	var P: Dictionary = m.parts
+	var hips: Node3D = P.Hips
+	var w := clampf(sin(t * 0.23 + own * 1.7) * 2.2, -1.0, 1.0)              # (a few seconds on each)
+	w = w * (1.5 - 0.5 * w * w)
+	hips.rotation = Vector3(0, 0.05 * w, 0.045 * w)
+	hips.position = m.rest.Hips + Vector3(0.024 * w, -0.013 - bend, 0)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var ease_ := maxf(0.0, -w * side)                                     # the foot he isn't on is a little forward
+		_reach(m, i, Vector3(side * float(m.hipx) * (1.02 + 0.12 * ease_), (m.foot as Vector3).x, -0.05 * ease_ * float(m.g)), 0.0, 0.16 + 0.12 * ease_)
+	var air := sin(t * 1.5 + own)
+	P.Torso.rotation = Vector3(0.012 * air, -0.04 * w, -0.055 * w)
+	P.Head.rotation = Vector3(-0.012 * air, 0, 0.015 * w)
+
+
+## Standing with something for the arms to do, and the trunk and head turned as told.
+static func stand_pose(m: Dictionary, t: float, arm_l: Vector3, arm_r: Vector3, elbow_l: float, elbow_r: float, torso := Vector3.ZERO, head := Vector3.ZERO, bend := 0.0) -> void:
+	_stand(m, t, bend, float(m.get("id", 0)))
+	m.parts.Torso.rotation += torso
+	m.parts.Head.rotation += head
+	arms(m, arm_l, arm_r, elbow_l, elbow_r)
+
+
+## Seated on a bench (seat top ~0.49 m): thighs level, hands resting on the lap (talk gestures with them), the feet on the floor if they reach it.
 static func sit_pose(m: Dictionary, t: float, talk := 0.0) -> void:
 	var gest := maxf(0.0, sin(t * 2.3)) * 0.9 * talk
-	pose(m, Vector3(0.3, 0, 0.18), Vector3(0.3 + gest * 0.3, 0, -0.18), 1.5, 1.5, Vector3(0.05, 0, 0),
-		Vector3(-0.05 + sin(t * 0.7) * 0.05, sin(t * 0.4) * 0.3, 0), 0.51 / float(m.scale) - float(m.hip_z), -1.5, -1.5, 1.05, 1.05 + gest)
+	var P: Dictionary = m.parts
+	pose(m, Vector3(0.3, 0, 0.18), Vector3(0.3 + gest * 0.3, 0, -0.18), 1.5, 1.5, Vector3(0.05 + 0.012 * sin(t * 1.5), 0, 0),
+		Vector3(-0.05 + sin(t * 0.7) * 0.05, sin(t * 0.4) * 0.3, 0), 0.51 / float(m.scale) - float(m.hip_z), -1.5, -1.5, 1.05, 1.05 + gest, false)
+	if P.Hips.position.y + (m.rest.LegR as Vector3).y < (m.rest.FootR as Vector3).length() + (m.foot as Vector3).x + 0.09:
+		for i in 2: _reach(m, i, Vector3((-1.0 if i == 0 else 1.0) * float(m.hipx) * 1.25, (m.foot as Vector3).x, -float(m.thigh) * (0.98 if i == 0 else 0.86)), 0.0, 0.14)
 
 
 ## Down on one knee (right knee on the ground), e.g. hammering low; hit 0..1 swings the right arm.
 static func kneel_pose(m: Dictionary, hit: float) -> void:
-	# between the planted front foot and the back knee resting on the ground
-	var h := (hip_height(m, 1.45, -1.45) + float(m.thigh) * cos(0.12) + 0.05) * 0.5
-	pose(m, Vector3(0.5, 0, 0.3), Vector3(0.45 + hit * 0.7, 0, -0.1), 1.45, -0.12, Vector3(-0.3, 0, 0), Vector3(-0.3, 0, 0),
-		h - float(m.hip_z), -1.45, -1.42, 0.7, 0.5 + hit * 1.1)
+	pose(m, Vector3(0.5, 0, 0.3), Vector3(0.45 + hit * 0.7, 0, -0.1), 1.45, -0.12, Vector3(-0.3, 0, 0), Vector3(-0.3, 0, 0), 0.0, -1.45, -1.42, 0.7, 0.5 + hit * 1.1)
 
 
 ## Squatting on the heels (children at play, looking at something on the ground).
 static func crouch_pose(m: Dictionary, t: float) -> void:
-	var h := hip_height(m, 1.35, -2.35) + 0.02
 	pose(m, Vector3(0.45 + sin(t * 2.0) * 0.1, 0, 0.2), Vector3(0.5, 0, -0.2), 1.35, 1.35, Vector3(-0.45, 0, 0), Vector3(-0.2, sin(t * 0.8) * 0.3, 0),
-		h - float(m.hip_z), -2.35, -2.35, 0.8 + sin(t * 2.0) * 0.3, 0.9)
+		0.0, -2.35, -2.35, 0.8 + sin(t * 2.0) * 0.3, 0.9)
 
 
 static func attach(m: Dictionary, prop: String, part: String, offset: Vector3, rot: Vector3) -> Node3D:
@@ -369,6 +604,13 @@ static func randomize_face(m: Dictionary, rng: RandomNumberGenerator, archetype 
 	_express(m, x)
 
 
+## The same face as somebody else's (his picture: scripts/portraits.gd).
+static func copy_face(from: Dictionary, to: Dictionary) -> void:
+	for k in ["lips", "pupil_scale", "sparkle", "blush", "freckles", "mole", "iris", "eye_top", "eye_color"]: to.face.set_shader_parameter(k, from.face.get_shader_parameter(k))
+	to["archetype"] = from.get("archetype", "")
+	to["expr"] = (from.get("expr", {}) as Dictionary).duplicate()
+
+
 ## Bring the face to these amounts of its blend shapes (what has not changed is left alone).
 static func _express(m: Dictionary, x: Dictionary) -> void:
 	var mi: MeshInstance3D = m.meshes.get("face")
@@ -382,8 +624,8 @@ static func _express(m: Dictionary, x: Dictionary) -> void:
 			was[key] = v
 
 
-## Animate a face: blinking, glancing about, and a mood — "" neutral, "smile", "happy" (^ ^ eyes), "surprised", "angry",
-## "stern", "sad", "sleep" (eyes shut). talking moves the mouth.
+## Animate a face: blinking, glancing about, and a mood — "" neutral, "smile", "happy" (^ ^ eyes), "surprised", "angry", "stern", "sad", "worried",
+## "thoughtful", "sly", "sleep" (eyes shut) — which comes over it in a moment, not at once (delta 0: at once). talking moves the mouth.
 static func face_update(m: Dictionary, delta: float, t: float, mood := "", talking := false) -> void:
 	var f: ShaderMaterial = m.face
 	if f == null or m.get("is_far", false):
@@ -404,14 +646,22 @@ static func face_update(m: Dictionary, delta: float, t: float, mood := "", talki
 	elif m.blink_a < 0.16:
 		b = maxf(b, 1.0 - absf(m.blink_a / 0.08 - 1.0))
 	match mood:
-		"happy": x.happy = 1.0; x.smile = 1.0; b = 0.0
-		"smile": x.smile = 1.0
-		"surprised": x.tall = float(x.get("tall", 0.0)) + 1.0; x.brow_up = 1.0; x.open = 0.45; x.smile = -0.2
-		"angry": x.brow_in = 1.0; x.smile = -0.8; x.brow_up = -0.4
-		"stern": x.brow_in = maxf(0.5, x.get("brow_in", 0.0))
-		"sad": x.brow_in = -1.0; x.smile = -0.8; x.brow_up = 0.2
+		"happy": x.happy = 1.0; x.smile = 1.1; x.brow_up = 0.45; x.open = 0.50
+		"smile": x.smile = 1.4; x.brow_up = float(x.get("brow_up", 0.0)) + 0.15
+		"surprised": x.tall = float(x.get("tall", 0.0)) + 1.0; x.brow_up = 1.3; x.open = 0.6; x.smile = -0.2
+		"angry": x.brow_in = 1.4; x.smile = -1.3; x.brow_up = -0.5; x.tall = float(x.get("tall", 0.0)) - 0.3
+		"stern": x.brow_in = maxf(0.6, x.get("brow_in", 0.0)); x.smile = -0.35; x.brow_up = -0.25
+		"sad": x.brow_in = -1.35; x.smile = -1.45; x.brow_up = 0.3; b = maxf(b, 0.24)
+		"worried": x.brow_in = -1.2; x.smile = -0.7; x.brow_up = 0.8; x.open = 0.12; x.tall = float(x.get("tall", 0.0)) + 0.35
+		"thoughtful": x.brow_in = 0.25; x.brow_up = 0.45; x.smile = -0.2; b = maxf(b, 0.18)
+		"sly": x.smile = 1.3; x.brow_in = 0.6; x.brow_up = 0.35; b = maxf(b, 0.34)
 		"sleep": x.open = 0.0
-	x["blink"] = b
+	var was: Dictionary = m.get_or_add("face_now", {})
+	var ease_ := 1.0 if delta <= 0.0 else minf(1.0, delta * 9.0)
+	for k in ["happy", "smile", "tall", "tilt", "brow_up", "brow_in", "open"]:
+		was[k] = lerpf(float(was.get(k, x.get(k, 0.0))), x.get(k, 0.0), ease_)
+		x[k] = was[k]
+	x["blink"] = b * (1.0 - float(x.happy))
 	if talking:
 		x["open"] = clampf(0.12 + 0.6 * absf(sin(t * 11.0)) * (0.6 + 0.4 * sin(t * 3.7)), 0.0, 1.0)
 	_express(m, x)

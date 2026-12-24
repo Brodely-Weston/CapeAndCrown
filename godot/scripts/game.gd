@@ -12,6 +12,8 @@ var port_id := "lisbon"        # the port the player is in or last visited
 const START_CREW := 6
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
 var fittings: Dictionary = {}  # the flagship's components: slot kind -> [component id or "" per slot] (ShipFittings, Stage 1.73)
+var rig := 1.0                   # the flagship's rigging as a save had it (Ship.rig_state)
+var shot: Dictionary = {}        # balls for the guns, in the magazine: kind -> how many (data/guns.json, Stage 1.93)
 var components: Dictionary = {}  # components owned and not fitted, in the fleet's stores: component id -> how many
 var clothes: Dictionary = {}   # what the captain has on: slot -> garment (Clothing, Stage 1.83)
 var wardrobe: Array = []       # the clothes in his sea chest
@@ -57,6 +59,11 @@ func pass_time(mins: float) -> void:
 
 
 ## Game minutes since the game began.
+func use_shot(kind: String, n: int) -> void:
+	shot[kind] = maxi(0, int(shot.get(kind, 0)) - n)
+	if int(shot[kind]) == 0: shot.erase(kind)
+
+
 func total_minutes() -> float:
 	return day * 1440.0 + minutes
 
@@ -92,6 +99,10 @@ func new_game() -> void:
 	fittings = {}
 	components = {}
 	ShipFittings.stock_placeholders()
+	fittings = ShipFittings.shape(ship_type, {"cannon": ["gun:berco:4"]})          # Stage 1.93: four old swivels came with her
+	shot = {"lead": 100}
+	Combat.new_game()
+	Combat.shot_kind = "lead"
 	Clothing.new_game()
 	wreck = {}
 	port_id = "lisbon"
@@ -227,6 +238,11 @@ func start_scenario(id: String) -> void:
 	visited = {port_id: true}
 	ship_type = t
 	crew_mix = {"experienced": int(World.ships[t].crew_max)}
+	fittings = Guns.fit_out({"type": t, "uid": 1})                # (armed as the yard would send her out)
+	shot = {}
+	for g: Dictionary in Guns.sets(fittings):
+		for k: String in Guns.gun(g.kind).takes: shot[k] = 200
+	Combat.shot_kind = "iron"
 	Economy.new_game()                        # the purse (150,000) and provisions for this crew
 	arrival = "scenario"
 	scenario = String(sc[1])

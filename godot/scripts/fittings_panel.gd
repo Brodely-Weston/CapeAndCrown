@@ -8,13 +8,14 @@ const INK := UIKit.INK
 const NAVY := UIKit.NAVY
 const GOLD := UIKit.GOLD
 const RED := Color(0.62, 0.16, 0.1)
-const TILE := Vector2(118, 50)
+const TILE := Vector2(128, 56)
 
 var ship: Node3D
 var _pick: OptionButton
 var _about: Label
 var _rows: VBoxContainer
 var _sum: Label
+var _guns: Label                # Stage 1.93: what she fires, in a line
 var _note: Label
 var _stores: VBoxContainer
 var _kind := ""                 # the chosen slot
@@ -43,6 +44,8 @@ func _ready() -> void:
 	_about = UIKit.label(line, "", 15, INK)
 	v.add_child(HSeparator.new())
 	_rows = UIKit.vbox(v, 6)
+	_guns = UIKit.label(v, "", 15, NAVY)
+	_guns.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sum = UIKit.label(v, "", 14, NAVY)
 	_sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(HSeparator.new())
@@ -54,6 +57,10 @@ func _ready() -> void:
 	_stores = UIKit.vbox(sc, 4)
 	_stores.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Fleet.changed.connect(func(): if visible: refresh())
+
+
+static func room_of(i: int) -> int:
+	return Guns.room(ShipFittings.type_of(i))
 
 
 func toggle() -> void:
@@ -91,13 +98,16 @@ func refresh(reset := false) -> void:
 	if _slot >= (f.get(_kind, []) as Array).size():
 		_kind = ""
 		_slot = -1
-	_about.text = "%s ship   ·   %d tons   ·   %d guns" % [World.ship_class_name(type), int(World.ships[type].tons), int(World.ships[type].cannons)]
+	var room := Guns.room(type)
+	_about.text = "%s ship   ·   %d tons   ·   %s" % [World.ship_class_name(type), int(World.ships[type].tons), "%d of %d guns, in %d of %d cannon slots" % [Guns.count(f), room, (f.cannon as Array).size() - (f.cannon as Array).count(""), (f.cannon as Array).size()] if room > 0 else "not built to carry guns"]
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
 	for k in ShipFittings.kinds():
 		_kind_row(k, f[k])
 	var sum := ShipFittings.effects_text(ShipFittings.total(i))
+	var dist := Combat.reach(Guns.sets(f), "")
+	_guns.text = "Broadside: %s   ·   longest range %d m" % [", ".join(Guns.sets(f).map(func(p: Dictionary) -> String: return "%d %s" % [int(p.n) if Guns.is_galley(type) else int(p.n) / 2, Guns.gun(p.kind).name])) + (" in the bow" if Guns.is_galley(type) else " on each side"), int(dist)] if dist > 0.0 else ("No guns fitted: she can't fire a shot. Gunfounders sell them in port." if room > 0 else "")
 	_sum.text = ("Together: %s   (placeholders: no effect in play yet)" % sum) if sum != "" else "Nothing fitted that changes her."
 	_note.text = ShipFittings.why_not(i)
 	_fill_stores(i, f)
@@ -109,7 +119,14 @@ func _kind_row(kind: String, fitted: Array) -> void:
 	_rows.add_child(row)
 	var info := ShipFittings.kind_info(kind)
 	var used := fitted.size() - fitted.count("")
-	var l := UIKit.label(row, "%s\n%s" % [info.name, "%d of %d used" % [used, fitted.size()] if not fitted.is_empty() else "no slot"], 14, NAVY if not fitted.is_empty() else GOLD)
+	var told := "%d of %d used" % [used, fitted.size()] if not fitted.is_empty() else "no slot"
+	var over := false
+	if kind == "cannon" and not fitted.is_empty():                # (two limits: the slots, and the guns in them all together)
+		var room := Guns.room(ShipFittings.type_of(_pick.selected - 1))
+		var have := Guns.count({"cannon": fitted})
+		over = have >= room
+		told = "%d of %d slots\n%d of %d guns" % [used, fitted.size(), have, room]
+	var l := UIKit.label(row, "%s\n%s" % [info.name, told], 14, NAVY if not fitted.is_empty() else GOLD)
 	l.custom_minimum_size = Vector2(132, TILE.y)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.tooltip_text = info.blurb
@@ -123,6 +140,11 @@ func _kind_row(kind: String, fitted: Array) -> void:
 		b.button_pressed = kind == _kind and n == _slot
 		b.add_theme_font_size_override("font_size", 13)
 		b.text = String(ShipFittings.component(fitted[n]).name) if fitted[n] != "" else "empty"
+		var pic := Guns.component_icon(fitted[n])
+		if pic:
+			b.icon = pic
+			b.expand_icon = true
+			b.add_theme_constant_override("icon_max_width", 46)
 		b.tooltip_text = _describe(fitted[n]) if fitted[n] != "" else "An empty slot: %s" % String(info.name).to_lower()
 		_dress(b, fitted[n] != "", b.button_pressed)
 		b.pressed.connect(_choose.bind(kind, n))
@@ -131,6 +153,7 @@ func _kind_row(kind: String, fitted: Array) -> void:
 
 static func _describe(id: String) -> String:
 	var c := ShipFittings.component(id)
+	if c.has("gun"): return "%s.  %s" % [Guns.figures(c.gun), c.blurb]
 	var e := ShipFittings.effects_text(c.get("effects", {}))
 	return (e + ".  " if e != "" else "") + String(c.get("blurb", ""))
 
@@ -171,8 +194,17 @@ func _fill_stores(i: int, f: Dictionary) -> void:
 		if c.is_empty() or (chosen and c.kind != _kind): continue
 		any = true
 		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
 		_stores.add_child(row)
-		var l := UIKit.label(row, "%s   ×%d   ·   %s" % [c.name, int(Game.components[id]), _describe(id)], 14, INK)
+		var pic := Guns.component_icon(id)
+		if pic:
+			var t := TextureRect.new()
+			t.texture = pic
+			t.custom_minimum_size = Vector2(54, 40)
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			row.add_child(t)
+		var l := UIKit.label(row, "%s   (%s)   ·   %s" % [c.name, "%d set%s" % [int(Game.components[id]), "" if int(Game.components[id]) == 1 else "s"] if c.has("gun") else str(int(Game.components[id])), _describe(id)], 14, INK)
 		l.tooltip_text = _describe(id)
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -182,6 +214,12 @@ func _fill_stores(i: int, f: Dictionary) -> void:
 			b.add_theme_font_size_override("font_size", 14)
 			b.custom_minimum_size.x = 80.0
 			b.disabled = not can
+			if _kind == "cannon":
+				var many := ShipFittings.guns_over(i, _slot, id)
+				if many > 0:
+					b.disabled = true
+					b.text = "%d too many" % many
+					b.tooltip_text = "She may carry %d guns in all." % room_of(i)
 	if not any:
 		UIKit.label(_stores, "Nothing in store%s." % (" that fits this slot" if chosen else ""), 14, INK)
 	elif not chosen:

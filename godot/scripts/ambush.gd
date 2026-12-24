@@ -114,10 +114,10 @@ func _ask(at: Vector2) -> void:
 	_asking = true
 	for p: CanvasLayer in [main.world_map, main.journal, main.inventory, main.wardrobe, main.fleet_panel, main.fittings_panel]:
 		if p.visible: p.close()                            # (nothing between him and her)
-	var guns: bool = not Combat.batteries(ship.type_id).is_empty()
+	var guns: bool = not Combat.player_batteries().is_empty()
 	var d := at - _here()
 	_text.text = "A barca has slipped her anchorage to the %s and is steering straight for you, no colours flying and too many men at her rail. The King's patrols are behind you. The lads are all looking at you.\n\nWhat are your orders, Captain?" % Quests._bearing(_here(), at)
-	_fight.text = "1   Stand and fight.   " + ("(Q and E fire the guns, B boards her)" if guns else "(no guns aboard: B boards her, close alongside)")
+	_fight.text = "1   Stand and fight.   " + ("(hold Shift and look over your side to lay the guns, left button to fire; B boards her)" if guns else "(no guns aboard: B boards her, close alongside)")
 	_run.text = "2   Run for it.   (all sail with W: her bottom is foul, and you are faster)"
 	if not main.rig.first_person:                         # look her way
 		main.rig.yaw = clampf(angle_difference(ship.heading, atan2(-d.x, -d.y)) + 0.2, -2.4, 2.4)          # (over our own ship's shoulder)

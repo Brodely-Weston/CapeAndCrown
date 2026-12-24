@@ -55,6 +55,8 @@ func _run() -> void:
 	ok(not SF.fit(-1, "armor", 1, "tplate"), "there is no second armor slot")
 	ok(not SF.fit(-1, "sail", 0, "tgun"), "a gun is not a sail")
 	ok(not SF.fit(-1, "sail", 0, "nonsense"), "nor is nonsense")
+	SF.unfit(-1, "cannon", 0)                              # (Stage 1.93: she comes with four swivels)
+	G.components.erase("gun:berco:4")
 	ok(SF.fit(-1, "cannon", 0, "tgun") and SF.fit(-1, "cannon", 0, "tgun") and int(G.components.tgun) == 1, "a new gun puts the old one back in store")
 	ok(SF.unfit(-1, "cannon", 0) and not SF.unfit(-1, "cannon", 0) and int(G.components.tgun) == 2, "and out again, once")
 	SF.fit(-1, "sail", 0, "tsail")
@@ -63,8 +65,10 @@ func _run() -> void:
 	var s2: Dictionary = M._new_ship("galleon")
 	s2.pos = Vector2(m.ship.position.x + 60.0, m.ship.position.z)
 	F.add_ship(s2, {})
+	var hers: int = load("res://scripts/guns.gd").count(SF.of(0))
+	for k in 5: SF.of(0).cannon[k] = ""
 	for i in 5: await process_frame
-	ok(SF.of(0).armor.size() == 5 and SF.of(0).cannon.size() == 5, "a galleon joins, her slots empty")
+	ok(SF.of(0).armor.size() == 5 and SF.of(0).cannon.size() == 5 and hers >= 30, "a galleon joins, and brings her %d guns" % hers)
 	ok(SF.fit(0, "armor", 4, "tplate"), "her fifth armor slot takes a plate (%s)" % SF.why_not(0))
 	ok(F.take_command(0) and G.ship_type == "galleon" and SF.of(-1).armor[4] == "tplate" and SF.of(0).armor[0] == "tplate" and SF.of(0).sail[0] == "tsail", "command shifts: each keeps her own")
 	ok(total.call() == 7, "seven")
