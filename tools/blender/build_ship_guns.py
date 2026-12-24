@@ -1,0 +1,130 @@
+"""Stage 1.94: every gun in data/guns.json as a model to stand on a ship -> godot/assets/models/guns.glb.
+
+    python tools/blender/build_ship_guns.py [--out godot/assets/models/guns.glb]          (Blender's bpy, numpy)
+
+Life size, 1 unit = 1 m. Each gun is one mesh, Gun_<id>, with an empty Muzzle_<id> at its mouth. It points along +Y here (-Z in Godot).
+Its origin is what it is mounted by:
+  * a gun on a carriage: the deck under the inside of the ship's bulwark. Nothing of the carriage comes nearer the bulwark than 5 cm;
+    the barrel reaches out over the port's sill (bore 54-80 cm above the deck).
+  * a swivel gun (it has an empty Swivel_<id>): the socket in the top of the rail.
+The same guns as in the pictures of tools/items/build_guns.py; change one, change the other.
+"""
+import bpy, math, os, sys
+from mathutils import Matrix, Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tw_common import empty, export_glb, material, save_png
+from hd_mesh import HB, Trim, V, noise2
+import numpy as np
+
+BRONZE, OLD, IRON, OAK, BORE, STRAP = range(6)
+
+
+def mats():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    n = 256; l, f = noise2(n, n, 40, 3, 5, 3), noise2(n, n, 6, 6, 6, 3); a = np.ones((n, n, 3)) * np.array([.45, .30, .175]) * (1 + .30 * (l - .5) + .12 * (f - .5))[..., None]
+    return [material('Bronze', (.30, .155, .040), rough=.4, metal=.8), material('BronzeOld', (.105, .078, .036), rough=.45, metal=.8), material('IronGun', (.052, .047, .046), rough=.55, metal=.6), material('Wood', img=save_png('gun_oak', a)), material('DarkBore', (.004, .004, .004)), material('Iron', (.034, .031, .029))]
+
+
+class Gun(HB):
+    """x: outboard (0 = the mount), y: sideways, z: up. (Turned to +Y as it is built.)"""
+    def __init__(s): super().__init__(); s.M = Matrix.Rotation(math.pi / 2, 4, 'Z'); s.muzzle = V(0, 0, 0)
+
+    def barrel(s, L, r, m, z, out, rings=4, knob=True, swell=1.18, bore=.5, cup=None, mz=1.0, lift=0.0):
+        """L long, its mouth `out` beyond the mount. cup: from this share of its length it widens to a chambered mouth, mz times as thick."""
+        x0 = out - L; ax = V(math.cos(lift), 0, math.sin(lift)); o = V(x0, 0, z); at = lambda t: r * (1 - .36 * t) if cup is None or t < cup else r * mz * (1 + .06 * (t - cup))
+        p = [(0, 0), (r * .8, 0), (r * 1.08, .025), (r * 1.08, .075), (at(.07 / L), .09)]; marks = sorted([((i + .7) / rings * .86 * L, 1) for i in range(rings)] + ([(cup * L, 2)] if cup else []))
+        for d, k in marks:
+            q = at(d / L)
+            if k == 1: p += [(q, d - .032), (q * 1.13, d - .020), (q * 1.13, d + .020), (q, d + .032)]
+            else: p += [(at(cup - .001), d - .01), (at(cup + .001), d + .05)]
+        e = at(1) * (swell if cup is None else 1.10); b = at(1) * bore; p += [(at(.95), L * .95), (e * .97, L - .045), (e, L - .03), (e, L - .006), (e * .93, L), (b * 1.08, L)]; p = [p[0]] + sorted(p[1:-1], key=lambda q: q[1]) + [p[-1]]
+        s.lathe(p, o, ax, 18, m); s.lathe([(b * 1.08, 0), (b, -.02), (b, -.22), (0, -.22)], o + ax * L, ax, 14, BORE)
+        if knob: s.lathe([(0, -r * .98), (r * .30, -r * .90), (r * .42, -r * .62), (r * .30, -r * .34), (r * .20, -r * .22), (r * .22, 0)], o, ax, 12, m, hard=1.3)
+        s.muzzle = o + ax * L; s.L, s.r, s.x0, s.z = L, r, x0, z; return x0
+
+    def trunnions(s, m, x, r, w): s.cyl((x, -w, s.z - .02), (x, w, s.z - .02), r, seg=10, m=m)
+    def dolphins(s, m, xs, z, l=.22, h=.12, r=.022):
+        for x in xs: s.tube([(x, 0, z), (x + l * .15, 0, z + h * .8), (x + l * .5, 0, z + h), (x + l * .85, 0, z + h * .8), (x + l, 0, z)], r, 6, m)
+
+    def wheel(s, x, y, R, w=.085):
+        s.lathe([(0, -w * .5), (R * .97, -w * .5), (R, -w * .4), (R, w * .4), (R * .97, w * .5), (0, w * .5)], (x, y, R), (0, 1, 0), 20, OAK); s.lathe([(R + .004, -w * .30), (R + .010, -w * .30), (R + .010, w * .30), (R + .004, w * .30)], (x, y, R), (0, 1, 0), 20, STRAP)
+        s.cyl((x, y - w * .95, R), (x, y + w * .95, R), R * .20, seg=10, m=OAK)
+        for q in (-1, 1): s.box((x, y + q * w * .55, R), (R * 1.55, .014, R * .13), rot=(0, .5, 0), m=STRAP, bev=0); s.box((x, y + q * w * .55, R), (R * .13, .014, R * 1.55), rot=(0, .5, 0), m=STRAP, bev=0); s.cyl((x, y + q * w * .7, R), (x, y + q * w * 1.08, R), .022, seg=8, m=STRAP)
+
+    def carriage(s, R=.38, m=BRONZE):
+        """Two cheeks stepped down to a tail on the deck, on one pair of wheels: a ship's gun of 1500."""
+        z, r = s.z, s.r; w = r * 1.12 + .055; xb = s.x0; tail = xb - .28; tr = max(xb + .40 * s.L, -.62) if xb + .40 * s.L < -.18 else -.24; f = -.06
+        O = [(f, z - .34), (f, z - .06), (f - .05, z - .015), (tr - .22, z - .015), (tr - .26, z - .09), (tr - .50, z - .09), (tr - .55, z - .17), (tail + .22, .20), (tail, .15), (tail, .02), (tail + .20, .012), (tr - .55, z - .40)]
+        for q in (-1, 1):
+            s.plate(O, .072, (0, q * w, 0), (1, 0, 0), (0, 0, 1), m=OAK, seed=q + 1); s.tube([(tr + .10, q * w, z - .012), (tr + .07, q * w, z + r * .34), (tr, q * w, z + r * .52), (tr - .07, q * w, z + r * .34), (tr - .10, q * w, z - .012)], .017, 6, STRAP)
+            s.box((tr, q * (w + .040), z - .16), (.05, .010, .28), m=STRAP, bev=0); s.box((tail + .13, q * (w + .038), .11), (.05, .010, .17), m=STRAP, bev=0)
+        s.trunnions(m, tr, max(.030, r * .30), w + .045); s.box((tail + .12, 0, .10), (.12, w * 2 - .07, .12), m=OAK); s.box((tr - .42, 0, z - .30), (.10, w * 2 - .07, .13), m=OAK); s.box((f - .10, 0, z - .30), (.09, w * 2 - .07, .12), m=OAK)
+        s.plate([(-.16, -.035), (.16, -.035), (-.16, .055)], .11, (xb + .20, 0, z - r - .02), (1, 0, 0), (0, 0, 1), m=OAK)                                  # the quoin
+        ax = min(f - R - .02, tr + .05); s.box((ax, 0, R), (.12, w * 2 + .10, .13), m=OAK); [s.wheel(ax, q * (w + .115), R) for q in (-1, 1)]; [s.ring((tail + .10, q * (w + .055), .10), .035, .008, (0, 1, 0), 10, 5, STRAP) for q in (-1, 1)]
+
+    def truck(s, m):
+        """A low bed on four small wheels."""
+        z, r = s.z, s.r; w = r * 1.10 + .05; f, b = -.06, s.x0 + .10; h = z - .02; R = .13
+        for q in (-1, 1): s.plate([(f, .10), (f, h - .02), (f - .5, h), ((f + b) / 2, h - .04), (b, h * .62), (b, .10)], .075, (0, q * w, 0), (1, 0, 0), (0, 0, 1), m=OAK); [s.box((x, q * (w + .040), h * .5), (.045, .010, h * .7), m=STRAP, bev=0) for x in (f - .35, b + .30)]
+        s.box(((f + b) / 2, 0, h - r - .055), (f - b - .06, w * 2 - .07, .06), m=OAK)
+        for x in (f - .20, b + .22): s.box((x, 0, R), (.10, w * 2 + .10, .10), m=OAK); [s.lathe([(0, -.04), (R, -.04), (R, .04), (0, .04)], (x, q * (w + .095), R), (0, 1, 0), 14, OAK) for q in (-1, 1)]; [s.cyl((x, q * (w + .13), R), (x, q * (w + .165), R), .025, seg=8, m=STRAP) for q in (-1, 1)]
+
+    def bed(s, x0, x1, w, h, straps):
+        """A baulk hollowed to take the gun, on runners flat on the deck, the gun held down with iron."""
+        z, r = s.z, s.r
+        for q in (-1, 1): s.box(((x0 + x1) / 2, q * w * .36, .07), (x1 - x0, w * .20, .14), m=OAK); s.plate([(x0, .14), (x1, .14), (x1, h), (x0 + .15, h), (x0, h - .10)], w * .27, (0, q * w * .37, 0), (1, 0, 0), (0, 0, 1), m=OAK)
+        s.box(((x0 + x1) / 2, 0, .20), (x1 - x0 - .02, w * .6, .12), m=OAK)
+        for x in straps: a = r * 1.10; s.tube([(x, -w * .42, h - .02), (x, -a, z + r * .30), (x, -a * .72, z + a * .74), (x, 0, z + a), (x, a * .72, z + a * .74), (x, a, z + r * .30), (x, w * .42, h - .02)], .022, 6, STRAP); [s.box((x, q * (w * .505 + .004), h * .55), (.06, .010, h * .62), m=STRAP, bev=0) for q in (-1, 1)]
+
+    def swivel(s, r):
+        """The iron fork it turns in; its pin goes down into the socket in the rail."""
+        z = s.z; s.cyl((0, 0, -.16), (0, 0, z - r * 1.35 - .06), .021, seg=8, m=STRAP); s.lathe([(.05, 0), (.05, .02), (.022, .035)], (0, 0, 0), seg=10, m=STRAP); y = r * 1.10 + .025; s.tube([(0, -y, z + .045), (0, -y, z - r * .5), (0, -y * .62, z - r * 1.25), (0, 0, z - r * 1.35 - .05), (0, y * .62, z - r * 1.25), (0, y, z - r * .5), (0, y, z + .045)], .021, 8, STRAP)
+        for q in (-1, 1): s.lathe([(0, 0), (.036, 0), (.036, .02), (0, .028)], (0, q * (y + .012), z), (0, q, 0), 10, STRAP)
+        s.cyl((0, -y, z), (0, y, z), .022, seg=8, m=STRAP); s.sw = True
+
+    def chamber(s, m, c, r):
+        """An open breech, with a mug of powder wedged in it."""
+        x, z = s.x0, s.z
+        for q in (-1, 1): s.box((x - .15, q * r * .92, z - r * .1), (.36, r * .30, r * 1.15), m=m, bev=.008)
+        s.box((x - .355, 0, z - r * .1), (.07, r * 2.14, r * 1.15), m=m, bev=.008); s.box((x - .15, 0, z - r * .62), (.36, r * 1.7, r * .22), m=m, bev=0); s.lathe([(0, 0), (r * .58, 0), (r * .66, .02), (r * .66, .22), (r * .50, .25), (r * .46, .30), (0, .30)], (x - .305, 0, z + r * .06), (1, 0, 0), 12, c)
+        s.tube([(x - .24, 0, z + r * .66), (x - .24, 0, z + r * 1.45), (x - .10, 0, z + r * 1.45), (x - .10, 0, z + r * .66)], .012, 6, c); s.box((x - .312, 0, z + r * .02), (.022, r * 1.3, r * .9), m=OAK, bev=0); return x - .39
+
+    def tail(s, m, x, n=.62): s.tube([(x, 0, s.z), (x - n * .55, 0, s.z + .005), (x - n, 0, s.z + .05)], [.024, .019, .015], 8, m); s.lathe([(0, -.035), (.028, -.018), (.034, 0), (.028, .018), (0, .035)], (x - n, 0, s.z + .05), (1, 0, 0), 8, m, hard=1.5)
+
+
+def swivelled(g, L, r, m, out, c=None, tail=.62, **k): g.barrel(L, r, m, .36, out, knob=False, **k); x = g.chamber(m, c, r) if c is not None else g.x0; g.swivel(r * .92); g.tail(m, x, tail)
+
+def berco(g): swivelled(g, 1.45, .105, BRONZE, .92, IRON, rings=3)
+def serpentine(g): swivelled(g, 2.1, .070, IRON, 1.35, IRON, .5, rings=9, swell=1.35)
+def cetbang(g): swivelled(g, 1.40, .095, OLD, .90, OLD, .70, rings=5, swell=1.55); g.dolphins(OLD, (-.16,), .45, .20, .09, .013)
+def lela(g): swivelled(g, 1.85, .095, BRONZE, 1.10, None, .62, rings=6, swell=1.6); [g.lathe([(0, -.05), (.026, -.03), (.034, 0), (.026, .03), (0, .05)], (-.42 + i * .16, 0, .455), (1, 0, 0), 8, BRONZE, hard=1.5) for i in range(4)]
+def falconet(g): g.barrel(2.1, .110, BRONZE, .60, .78, rings=3); g.carriage(.34)
+def falcon(g): g.barrel(1.75, .135, BRONZE, .62, .75, rings=4, knob=False); g.chamber(BRONZE, IRON, .135); g.x0 -= .36; g.carriage(.36); g.x0 += .36
+def camelete(g): g.barrel(1.45, .165, OLD, .62, .56, rings=2, cup=.42, mz=1.25, bore=.74); g.carriage(.35, OLD)
+def camelo(g): g.barrel(1.75, .215, BRONZE, .69, .62, rings=2, cup=.40, mz=1.30, bore=.76); g.carriage(.40)
+def saker(g): g.barrel(2.6, .155, BRONZE, .66, .95, rings=5); g.dolphins(BRONZE, (-.72,), .77); g.carriage(.38)
+def demiculverin(g): g.barrel(2.8, .185, OLD, .69, 1.02, rings=6); g.dolphins(OLD, (-.78,), .83); g.carriage(.40, OLD)
+def culverin(g): g.barrel(3.3, .205, BRONZE, .73, 1.25, rings=8); g.dolphins(BRONZE, (-.80,), .89); g.carriage(.43)
+def basilisk(g): g.barrel(4.2, .195, OLD, .72, 1.65, rings=11, swell=1.35); g.dolphins(OLD, (-.95,), .87); g.carriage(.42, OLD)
+def zarbzan(g): g.barrel(2.0, .125, BRONZE, .62, .76, rings=2, swell=1.35); g.carriage(.40)
+def courser(g): g.barrel(3.0, .315, BRONZE, .66, 1.05, rings=4, bore=.6); g.dolphins(BRONZE, (-.75,), .90, .30, .14, .03); g.bed(g.x0 + .05, -.07, .92, .56, (-.45, -1.40)); g.trunnions(BRONZE, -.80, .085, .50)
+def bombard(g):
+    L, r = 1.85, .215; o = V(.62 - L, 0, .58); p = [(r, 0)]
+    for i in range(11): d = .06 + i * (L - .12) / 10; p += [(r, d - .040), (r * 1.17, d - .030), (r * 1.17, d + .030), (r, d + .040)]
+    g.lathe([(0, 0)] + p + [(r * 1.17, L), (r * .74, L)], o, (1, 0, 0), 18, IRON); g.lathe([(r * .74, 0), (r * .70, -.02), (r * .70, -.25), (0, -.25)], o + V(L, 0, 0), (1, 0, 0), 14, BORE); g.lathe([(0, 0), (.13, 0), (.145, .03), (.145, .36), (.12, .40), (0, .40)], o - V(.41, 0, 0), (1, 0, 0), 14, IRON); g.muzzle = o + V(L, 0, 0); g.x0, g.r, g.z, g.L = o.x, r, .58, L
+    [g.ring(o + V(-.20, 0, .145), .05, .012, (0, 1, 0), 10, 5, IRON)]; g.bed(o.x - .62, -.07, .66, .50, (-.32, -.95)); g.box((o.x - .50, 0, .52), (.14, .60, .40), m=OAK); g.plate([(-.07, -.14), (.07, -.14), (.03, .16), (-.03, .16)], .16, (o.x - .435, 0, .56), (1, 0, 0), (0, 0, 1), m=OAK)
+def bowlmouth(g):
+    a = .12; ax = V(math.cos(a), 0, math.sin(a)); o = V(-.70, 0, .50); g.lathe([(0, 0), (.19, 0), (.215, .05), (.175, .10), (.175, .42), (.24, .47), (.24, .55), (.175, .60), (.175, .86), (.26, 1.00), (.305, 1.22), (.318, 1.30), (.318, 1.33), (.28, 1.33)], o, ax, 18, OLD); g.lathe([(.28, 0), (.22, -.22), (.12, -.42), (.12, -.50), (0, -.50)], o + ax * 1.33, ax, 14, BORE); g.muzzle = o + ax * 1.33; g.x0, g.r, g.z, g.L = o.x, .185, .53, 1.33
+    g.dolphins(OLD, (-.34,), .72, .20, .09, .018); g.bed(-.86, -.07, .62, .47, (-.40,)); g.trunnions(OLD, -.20, .06, .36)
+def general(g): g.barrel(2.3, .19, IRON, .62, .78, rings=7, swell=1.1, bore=.55); g.truck(IRON)
+def hwangja(g): g.barrel(1.65, .130, OLD, .60, .62, rings=6, swell=1.05, knob=False); g.dolphins(OLD, (-.62,), .70, .24, .11, .02); g.truck(OLD)
+def jija(g): g.barrel(2.1, .195, BRONZE, .63, .72, rings=9, swell=1.04, knob=False, bore=.6); g.dolphins(BRONZE, (-1.0, -.35), .80, .28, .14, .026); g.truck(BRONZE)
+
+GUNS = [berco, serpentine, falconet, falcon, bombard, camelete, camelo, saker, demiculverin, culverin, basilisk, courser, zarbzan, cetbang, lela, bowlmouth, general, hwangja, jija]
+if __name__ == '__main__':
+    av = sys.argv; out = os.path.abspath(av[av.index('--out') + 1] if '--out' in av else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../godot/assets/models/guns.glb')); M = mats(); root = empty('guns', (0, 0, 0))
+    for f in GUNS:
+        g = Gun(); f(g); id = f.__name__; o = g.build('Gun_' + id, M, root); empty('Muzzle_' + id, tuple(g.M @ g.muzzle), o)
+        if getattr(g, 'sw', False): empty('Swivel_' + id, (0, 0, 0), o)
+        xs = [p[1] for p in g.p]; ys = [p[0] for p in g.p]; print('%-13s %5d triangles   inboard %.2f  outboard %.2f  wide %.2f  high %.2f  lowest %.2f' % (id, g.tris(), -min(xs), max(xs), max(ys) - min(ys), max(p[2] for p in g.p), min(p[2] for p in g.p)))
+    export_glb(out)

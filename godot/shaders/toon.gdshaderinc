@@ -19,6 +19,14 @@ void fragment() {
 	vec4 c = albedo;
 	if (use_texture) { c *= texture(albedo_texture, UV); }
 	if (use_vertex_color) { c *= COLOR; }
+#ifdef TW_TORN
+	if (tear > 0.0) {
+		float worn = texture(wear_map, UV).r;
+		float left = worn > 0.97 ? 1.0 : worn - tear * 0.95;
+		if (left < 0.0) { discard; }
+		c.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.05, left)) * mix(1.0, 0.9, tear);
+	}
+#endif
 #ifdef TW_CUTOUT
 	if (c.a < 0.5) { discard; }   // flags with a cut shape (Malacca's swallowtail)
 #endif

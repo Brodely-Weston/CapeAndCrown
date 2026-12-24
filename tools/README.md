@@ -13,7 +13,7 @@ Node names Godot relies on: `Pivot_Main`, `Pivot_Mizzen`, `Sail_Main`, `Sail_Miz
 
 ## `blender/build_ships.py` — the rest of the fleet
 Builds every other hull type at life size from the parameters in its `SPECS` table and exports
-`godot/assets/models/ships/<type>.glb` (barca, bergantim, barinel, fusta, caravelaRedonda, galley, nau, galleon).
+`godot/assets/models/ships/<type>.glb` (bergantim, barinel, fusta, caravelaRedonda, galley, nau, galleon).
 - **Windows:** double-click `blender/build_ships.bat`
 - **Any OS:** `blender --background --python tools/blender/build_ships.py -- --outdir godot/assets/models/ships [--only nau,galleon] [--preview previews/]`
 
@@ -29,6 +29,17 @@ of the shell at those offsets, decked over, joined by cross-beams and one platfo
 `outrigger=dict(..., sides=(1,))` (one float only), `sail_cross='pandanus'` (plaited pandanus matting) and, on a
 lateen mast, `crab=True` (the Oceanic crab-claw sail: a `Boom_<name>` spar along the foot, a child of the sail so it
 furls with it, and the free edge cut deep; `ang` sets the yard's rake).
+
+## `blender/build_ship_hd.py` — the detailed ships (Stage 1.94)
+`python tools/blender/build_ship_hd.py [--only barca]` -> `godot/assets/models/ships/<type>.glb`. The barca so far. Ships listed in its `HD` table are left out of `build_ships.py`
+(`HD_SHIPS` there), but their lines, masts and crew complement still come from `SPECS`. **To rebuild another ship this way:** give it an entry in `HD` (gun mounts at least as many as
+its `cannons` in ships.json, the strakes from the waterline up, hatches, barrels, where ropes belay, crew places, wounds), add it to `HD_SHIPS`, and extend the builder for what
+the barca hasn't got: forecastles, a second deck, more masts and lateen sails (`ship_rig.py` has them), gun ports low in the side, a galley's bow battery (mounts `GunMount_B_<n>`).
+Then run, in order: `ships/build_decks.gd`, `godot --headless --path godot -s tests/ship_guns_test.gd` (it finds the ship by its mounts), `tests/ship_pictures.gd -- <type>`.
+Names the game reads besides those of the other ships: `GunMount_<P|S|B>_<n>` > `Rail_*`, `GunPort_<P|S|B>_<n>`, `Whole_<1|2>`, `Broken_<1|2>`.
+- `blender/hd_mesh.py`: its mesh builder (`HB`), the timber "trim sheet" (`Trim`: 32 strips, one plank each; a palette per ship) and the sail painter.
+- `blender/build_ship_guns.py`: the nineteen guns -> `godot/assets/models/guns.glb`. A new gun in guns.json needs a function here and one in `items/build_guns.py`.
+- `blender/build_sail_wear.py`: `godot/assets/textures/sail_wear.png`, where sails tear and in what order.
 
 ## `blender/ship_rig.py` — shared rigging
 Used by both ship scripts: lateen and square yards and sails (with the second UV map the sail shader reads),

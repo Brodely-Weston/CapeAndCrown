@@ -241,6 +241,8 @@ func _moor_ships() -> float:
 		var st: Dictionary = World.ships.get(type_id, World.ships.lightCaravel)
 		var w: Dictionary = town.ship_at
 		ship = _ship_model(type_id)
+		ShipGuns.arm(ship, ShipFittings.of(-1))
+		ShipGuns.wear(ship, Game.ship_hp / maxf(1.0, float(st.hull_hp)) if Game.ship_hp > 0.0 else 1.0, 1.0)
 		var c: Vector2 = w.p + w.n * (1.5 + float(st.beam) * 0.5)
 		ship.position = Vector3(c.x, -0.3, c.y)
 		ship.rotation.y = atan2(-w.along.x, -w.along.y)

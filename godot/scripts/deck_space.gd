@@ -18,7 +18,28 @@ var ladders: Array = []           # [x, z, z, height, height]: up or down from o
 var _astar: AStarGrid2D
 
 
-static func of(type_id: String) -> DeckSpace:
+## guns: what stands in her gun mounts (ShipGuns; null if she has none): nobody walks where a gun is.
+static func of(type_id: String, guns: ShipGuns = null) -> DeckSpace:
+	if guns != null and guns.count() > 0:
+		var key := type_id + guns.layout()
+		if not _kept.has(key):
+			var plain := of(type_id)
+			var g: DeckSpace
+			# (where long guns bar a narrow deck from side to side, men squeeze round the breeches: as little of them as will do)
+			for squeeze in 14:
+				g = DeckSpace.new()
+				for p in ["x0", "z0", "cell", "nx", "nz", "ladders"]: g.set(p, plain.get(p))
+				g.grid = plain.grid.duplicate()
+				for f: Array in guns.footprints():
+					for j in g.nz:
+						for i in g.nx:
+							if g.grid[j * g.nx + i] == 0: continue
+							var q: Vector2 = (f[0] as Transform2D) * g.point(Vector2i(i, j))
+							if absf(q.x) < float(f[1]) + 0.1 and q.y > -0.3 and q.y < float(f[2]) + 0.1: g.grid[j * g.nx + i] = 0 if q.y < float(f[2]) + 0.1 - squeeze * 0.2 else 1
+				if g._whole(): break
+			g._count()
+			_kept[key] = g
+		return _kept[key]
 	if _kept.has(type_id): return _kept[type_id]
 	if _data.is_empty():
 		var t: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/decks.json"))
@@ -59,6 +80,33 @@ func _from_shape(st: Dictionary) -> void:
 		var w := hb * sqrt(maxf(0.0, 1.0 - pow((z0 + j * cell) / hl, 4.0)))
 		for i in nx: grid[j * nx + i] = 2 if absf(x0 + i * cell) <= w else 0
 	_count()
+
+
+## Bits of deck cut off from the rest by the guns are no use to anybody: only the largest whole stays. False if that loses more than a corner.
+func _whole() -> bool:
+	var all := grid.size() - grid.count(0)
+	var best: Array = []
+	var seen := {}
+	for j in nz:
+		for i in nx:
+			var c := Vector2i(i, j)
+			if seen.has(c) or at_cell(c) == 0: continue
+			var list: Array = [c]
+			seen[c] = true
+			var k := 0
+			while k < list.size():
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var q: Vector2i = list[k] + d
+					if at_cell(q) > 0 and not seen.has(q):
+						seen[q] = true
+						list.append(q)
+				k += 1
+			if list.size() > best.size():
+				for c2: Vector2i in best: grid[c2.y * nx + c2.x] = 0
+				best = list
+			else:
+				for c2: Vector2i in list: grid[c2.y * nx + c2.x] = 0
+	return best.size() >= all - 14
 
 
 func _count() -> void:

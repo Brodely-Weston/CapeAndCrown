@@ -311,9 +311,15 @@ func _process(delta: float) -> void:
 				if _model(pose[4]) == null:
 					continue                     # (her model is still loading: drawn in a frame or two)
 				_ships[uid] = _make_ship(pose[4], f.nation)
+				for s: Dictionary in f.ships:
+					if int(s.uid) == uid:
+						_ships[uid].s = s
+						ShipGuns.arm(_ships[uid].model, Guns.fit_out(s), uid)
 			seen[uid] = true
 			_pose_ship(_ships[uid], p, pose[1], pose[5], float(pose[2]), w, delta, cam)
 			_man(_ships[uid], f, uid, p.distance_to(cam2))
+			var her: Dictionary = _ships[uid].get("s", {})
+			if her.has("max_hp"): ShipGuns.wear(_ships[uid].model, float(her.hp) / maxf(1.0, float(her.max_hp)), float(her.get("rig", 1.0)))
 	for uid in _ships.keys():
 		if not seen.has(uid):
 			(_ships[uid].node as Node3D).queue_free()

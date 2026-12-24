@@ -214,6 +214,7 @@ static func moored(type_id: String, nation: String, pos: Vector2, heading: float
 	var model := (load(Ship.model_path(type_id)) as PackedScene).instantiate() as Node3D
 	node.add_child(model)
 	ToonMaterials.apply(model)
+	ShipGuns.arm(model, Guns.fit_out({"type": type_id, "uid": int(pos.x * 7.0 + pos.y * 13.0)}))
 	for piv: Node3D in model.find_children("Pivot_*", "", true, false):
 		var sm := piv.find_child("Sail_" + String(piv.name).substr(6), false, false) as Node3D
 		if sm: sm.scale = Vector3(1.0, 0.12, 1.0)

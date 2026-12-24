@@ -98,6 +98,7 @@ func _ready() -> void:
 	# (Stage 1.35) the player's own ship type, not the scene's default: configure() records its type and crew in Game,
 	# and this runs before the sea scene reads them -- the default here was turning every ship back into a barca
 	configure(Game.ship_type if World.ships.has(Game.ship_type) else type_id)
+	Fleet.changed.connect(show_guns)
 
 
 static var _gunwales := {}
@@ -182,6 +183,15 @@ func configure(id: String) -> void:
 	# Stage 1.24b: the new crew's handling (speed, sail setting, turning, reloads, whether she can sail at all) —
 	# without this a swapped-in ship kept the previous hull's crew factors
 	set_crew_mix(crew_mix)
+	show_guns()
+
+
+## Stage 1.94: the guns in her cannon slots, on her deck (if her model has places for them); the crew keep clear of them.
+func show_guns() -> void:
+	var model := get_node_or_null("Model") as Node3D
+	if model == null: return
+	var guns := ShipGuns.arm(model, ShipFittings.of(-1), "player")
+	if guns and crew: crew.space = DeckSpace.of(type_id, guns)
 
 
 func _bind_model(model: Node3D) -> void:
@@ -360,6 +370,7 @@ const SIM_STEP := 1.0 / 60.0
 
 
 func _process(delta: float) -> void:
+	if has_node("Model"): ShipGuns.wear(get_node("Model"), hp / maxf(1.0, max_hp), rig_state)
 	delta = minf(delta, 0.25)
 	var n := maxi(1, ceili(delta / SIM_STEP - 0.001))
 	for i in n:

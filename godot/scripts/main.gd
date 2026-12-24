@@ -864,6 +864,7 @@ func _place_wreck() -> void:
 	Merchants.wrecks.append([pos, h, float(st.length), float(st.beam)])
 	var m := (load(Ship.model_path(Game.wreck.type)) as PackedScene).instantiate() as Node3D
 	ToonMaterials.apply(m)
+	ShipGuns.wear(m, 0.0, 1.0)
 	_wreck_node = Node3D.new()
 	_wreck_node.name = "Wreck"
 	_wreck_node.add_child(m)

@@ -1017,6 +1017,16 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.94 — The guns on deck, and the first detailed ship.** *Guns to be seen* (`assets/models/guns.glb`, `scripts/ship_guns.gd`): all nineteen kinds as life-size models, and the
+    ones fitted in a ship's cannon slots stand on her deck, half a side, in the order of her slots. A gun on a carriage opens the port it stands at; a swivel gun goes into the
+    socket in the rail; nothing fitted, nothing there. They follow the component screen at once, run back when fired, and the shot and smoke leave their own mouths
+    (`Combat._fire`). Other ships show what they are armed with (`Guns.fit_out`). The crew and boarders walk round them (`DeckSpace.of(type, guns)`). *The barca* is the first ship
+    built by `tools/blender/build_ship_hd.py`: every plank, rail and frame a piece of its own with a strip of one timber texture to itself, gun ports cut in the bulwark, a
+    cuddy door, ladder, chainwales. **The other ships are as they were**: without `GunMount_*` places they show no guns. *Damage* (`ShipGuns.wear`): below 70% and 40% of her
+    hull the barca's sides, rail and deck are shot through (`Broken_1`, `Broken_2`); as rigging is lost, holes and rents open in the sails of **every** ship
+    (`toon_sail.gdshader`, `assets/textures/sail_wear.png`). All mended with her. Limits: a mount shows any gun that fits a slot, so a great gun looks (as it was) too big for a
+    small deck; guns' weight still does nothing; damage stands in set places, not where each ball struck. `tests/ship_guns_test.gd` puts every kind aboard and looks for
+    anything passing through anything.
   - **1.93 — Gunnery.** *Guns* (`data/guns.json`, `scripts/guns.gd`): nineteen kinds of about 1502, from berços and falconets to camelos, sakers, culverins and a galley's great
     gun, with others cast in Java, the Turkish lands, China and Korea. They come in sets of 2 to 16, one set to a cannon slot; a ship has so many slots **and** may carry so many guns in
     all (`slots.cannon`, `cannons` in ships.json, now always even). Only what is in the slots fires: half of every set a side, or all of it in a galley's bow. A **Gunfounder** tab in port
@@ -1342,6 +1352,6 @@ tools/            content generators (Blender model script, terrain builder)
 - **Each ship model is to be built by hand, later.** The hulls in the game now are prototypes, made by Blender
   scripts (nearly all by `tools/blender/build_ships.py`, from a table of specs). They are to be replaced one at a time, as each is
   needed, by a model built individually for that ship. Until that work is asked for, the ship models are left as they
-  are. The plan covers the look only: a ship's type id, stats, crew places and guns stay, so a new model must bring the
+  are. (The **barca** has been done: Stage 1.94, `tools/blender/build_ship_hd.py`, which is the way for the rest.) The plan covers the look only: a ship's type id, stats, crew places and guns stay, so a new model must bring the
   named nodes the game looks for (see `tools/README.md`).
 - The aim is every sailing-ship type up to the coming of steam (early 1800s), available as the story's clock allows.

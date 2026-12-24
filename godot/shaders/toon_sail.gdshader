@@ -15,6 +15,10 @@ uniform vec3 billow_axis = vec3(1.0, 0.0, 0.0);
 uniform vec4 cap_a[16];          // xyz = capsule start, w = radius
 uniform vec4 cap_b[16];          // xyz = capsule end
 uniform int cap_count = 0;
+// Stage 1.94: shot holes and rents. wear_map: how badly torn the sail must be (tear, 0..1) for the cloth to be gone at each point (white: never).
+uniform float tear = 0.0;
+uniform sampler2D wear_map : hint_default_white, filter_linear_mipmap, repeat_enable;
+#define TW_TORN
 
 void vertex() {
 	vec3 A = billow_axis;

@@ -420,6 +420,16 @@ func _fire(me: Dictionary, battery: String, pieces: Array, target: Dictionary, b
 			var t := 0.0 if guns == 1 else (float(g) / (guns - 1) - 0.5)
 			m += fwd * (t * L * 0.6) + dir * (B * 0.5)
 		muzzles.append(Vector3(m.x, deck, m.y))
+	# (Stage 1.94) a ship whose guns are to be seen fires from their mouths, and they run back
+	var aboard := ShipGuns.of("player" if by_player else int((me.ref as Dictionary).get("uid", -1)))
+	if aboard:
+		var q := 0
+		for p: Dictionary in pieces:
+			for k in int(p.n):
+				var at := aboard.muzzle(battery, int(p.slot), k)
+				if at.is_finite(): muzzles[q] = at
+				q += 1
+			if int(p.n) > 0: aboard.kick(battery, int(p.slot))
 	fired.emit(muzzles, Vector3(dir.x, 0, dir.y), by_player)
 	log_counts.fired = int(log_counts.get("fired", 0)) + guns
 	var shooter_key = "player" if by_player else int((me.fleet as Dictionary).get("id", -1))

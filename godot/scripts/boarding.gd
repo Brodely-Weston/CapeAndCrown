@@ -334,7 +334,7 @@ func _side_info(node: Node3D, model: Node3D, crew, type_id: String, is_player: b
 	var st: Dictionary = World.ships[type_id]
 	var info := {"node": node, "model": model, "crew": crew, "L": float(st.length), "B": float(st.beam),
 		"gun": Ship.gunwale(type_id, model), "player": is_player, "type": type_id, "deck": [], "z0": 0.0, "dz": 1.0,
-		"space": DeckSpace.of(type_id), "corsair": not is_player and f.get("role", "") == "pirate", "tag": ""}
+		"space": DeckSpace.of(type_id, ShipGuns.on(model)), "corsair": not is_player and f.get("role", "") == "pirate", "tag": ""}
 	var dp := model.find_child("DeckProfile", true, false)
 	if dp:
 		var pts: Array = []

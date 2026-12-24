@@ -1729,11 +1729,13 @@ def preview(path, sp):
         scn.render.filepath = path.replace('.png', tag + '.png'); bpy.ops.render.render(write_still=True)
 
 
-os.makedirs(OUTDIR, exist_ok=True)
-for key, sp in SPECS.items():
-    if ONLY and key not in ONLY: continue
-    build(key, sp)
-    export_glb(os.path.join(OUTDIR, key + '.glb'))
-    if PREVIEW:
-        os.makedirs(PREVIEW, exist_ok=True); preview(os.path.join(PREVIEW, key + '.png'), sp)
-    print('BUILT', key)
+HD_SHIPS = ('barca',)            # Stage 1.94: these are built by build_ship_hd.py, from their lines here
+if __name__ == '__main__':
+    os.makedirs(OUTDIR, exist_ok=True)
+    for key, sp in SPECS.items():
+        if key in HD_SHIPS or (ONLY and key not in ONLY): continue
+        build(key, sp)
+        export_glb(os.path.join(OUTDIR, key + '.glb'))
+        if PREVIEW:
+            os.makedirs(PREVIEW, exist_ok=True); preview(os.path.join(PREVIEW, key + '.png'), sp)
+        print('BUILT', key)

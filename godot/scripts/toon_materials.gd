@@ -6,6 +6,7 @@ class_name ToonMaterials
 const TOON := preload("res://shaders/toon.gdshader")
 const TOON_SAIL := preload("res://shaders/toon_sail.gdshader")
 const TOON_DOUBLE := preload("res://shaders/toon_double.gdshader")
+const SAIL_WEAR := "res://assets/textures/sail_wear.png"
 const FLAG := preload("res://shaders/flag.gdshader")
 const OUTLINE := preload("res://shaders/outline.gdshader")
 const FACE := preload("res://shaders/face.gdshader")
@@ -37,6 +38,7 @@ static func character_outline_material() -> ShaderMaterial:
 
 
 static func apply(root: Node) -> void:
+	for b: Node3D in root.find_children("Broken_*", "Node3D", true, false): b.visible = false      # (a detailed ship's shot-away parts: ShipGuns.wear)
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
 		if mesh == null:
@@ -111,6 +113,7 @@ static func convert_material(src: Material) -> Material:
 		outline = false
 	elif name.begins_with("Sail_"):
 		m.shader = TOON_SAIL
+		m.set_shader_parameter("wear_map", load(SAIL_WEAR))
 		m.set_shader_parameter("wrap", 0.4)
 		m.set_shader_parameter("phase", randf() * 20.0)
 		outline = false

@@ -105,7 +105,7 @@ func setup(s: Object, o := {}) -> void:
 	opts = o
 	var model := get_parent() as Node3D
 	_read_deck_profile(model)
-	space = DeckSpace.of(String(ship.get("type_id")))
+	space = DeckSpace.of(String(ship.get("type_id")), ShipGuns.on(model))
 	# captain at the helm
 	var stand := model.find_child("HelmStand", true, false) as Node3D
 	var pos := Vector3(0, TOLDA_DECK, 7.4)
