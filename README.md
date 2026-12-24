@@ -1017,6 +1017,9 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.97 — The three caravels.** The light caravel (`assets/models/caravel.glb`), caravela redonda and nave latina built plank by plank with their guns to be seen and their damage (6, 8 and
+    10 guns; the two sides a little staggered, so that great guns don't meet in the middle). New in `build_ship_hd.py`: big lateen sails on two and three masts, a fighting top with topmast and topsail
+    (the redonda's), a binnacle, a second paint. The boat that lay upside down on the old decks is gone: the guns need the room. `clean_old_ship_files` knows these three.
   - **1.96 — The barinel's relatives.** The crayer and balinger (England), barque and pinasse (France) and the Dutch herring buss, all built plank by plank with their guns to be seen and their
     damage: stage 2 of the ship overhaul. The builder learned St George's cross and plain canvas, several square masts stayed one to the next, two lateens, a second colour for whitewashed
     upperworks, low quarterdecks one only steps up to, and nets in baskets. To make room for guns between the rowers the balinger pulls six sweeps a side (it was eight) and the pinasse
@@ -1364,7 +1367,7 @@ tools/            content generators (Blender model script, terrain builder)
   are. **That work has begun** (Stage 1.94, `tools/blender/build_ship_hd.py`, which is the way for all of them). The order agreed, a chunk at a time; what is new in one serves the next. After each: add its ships and their old sails to the list in `tools/clean_old_ship_files.ps1`, and remind the owner to run the .bat:
   1. ~~barca~~, ~~barinel~~ (forecastle, second mast, lateen, sweeps)
   2. ~~her relatives: crayer, balinger, barque, pinasse, buss~~
-  3. caravels: lightCaravel, caravelaRedonda, naveLatina
+  3. ~~caravels: lightCaravel, caravelaRedonda, naveLatina~~
   4. nau (tall castles, bowsprit, topsails and tops, lidded gun ports). **With her, before the many-gunned ships:** guns drawn more simply far off, and drawn together
      (`ship_guns.gd` makes one mesh node a gun; fine for 4, not for 58)
   5. the other round ships: bark, nef, hulk, cog, marciliana, caramoussal

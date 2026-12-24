@@ -17,15 +17,19 @@ $ships = [ordered]@{
     'barque'   = @{ old = @('sail_sq_11', 'sail_mizzen'); new = @('sail_barque', 'sail_barque_mizzen') }
     'pinasse'  = @{ old = @('sail_main', 'sail_fore');    new = @('sail_pinasse_main', 'sail_pinasse_fore') }
     'buss'     = @{ old = @('sail_sq_11');                new = @('sail_buss') }
+    'caravel'  = @{ old = @('sail_main', 'sail_mizzen');  new = @('sail_lightCaravel_main', 'sail_lightCaravel_mizzen'); up = $true }      # Stage 1.97 (the light caravel's files lie one folder up)
+    'caravelaRedonda' = @{ old = @('sail_sq_11', 'sail_sq_00', 'sail_main', 'sail_mizzen'); new = @('sail_caravelaRedonda', 'sail_caravelaRedonda_top', 'sail_caravelaRedonda_main', 'sail_caravelaRedonda_mizzen') }
+    'naveLatina' = @{ old = @('sail_fore', 'sail_main', 'sail_mizzen'); new = @('sail_naveLatina_fore', 'sail_naveLatina_main', 'sail_naveLatina_mizzen') }
 }
 
 $repo = Split-Path -Parent $PSScriptRoot
-$dir = Join-Path $repo 'godot\assets\models\ships'
+$ships_dir = Join-Path $repo 'godot\assets\models\ships'
 $bin = Join-Path $repo 'to be deleted'
-if (-not (Test-Path -LiteralPath $dir)) { Write-Host "Can't find $dir - is this script still in the repository's tools folder?"; exit 1 }
+if (-not (Test-Path -LiteralPath $ships_dir)) { Write-Host "Can't find $ships_dir - is this script still in the repository's tools folder?"; exit 1 }
 
 $total = 0
 foreach ($ship in $ships.Keys) {
+    $dir = if ($ships[$ship].up) { Split-Path -Parent $ships_dir } else { $ships_dir }
     $need = @("$ship.glb") + (@('ship_timber', 'spar_pine') + $ships[$ship].new | ForEach-Object { "${ship}_$_.png"; "${ship}_${_}_n.png" })
     $missing = @($need | Where-Object { -not (Test-Path -LiteralPath (Join-Path $dir $_)) })
     if ($missing.Count -gt 0) { Write-Host "$ship : left alone, her new files are not all here ($($missing -join ', '))"; continue }
@@ -46,4 +50,4 @@ foreach ($ship in $ships.Keys) {
     $total += $moved
 }
 Write-Host ''
-if ($total -eq 0) { Write-Host 'Nothing to move: the ships folder is tidy.' } else { Write-Host "$total files are now in $bin. Delete that folder whenever you like." }
+if ($total -eq 0) { Write-Host 'Nothing to move: the ship folders are tidy.' } else { Write-Host "$total files are now in $bin. Delete that folder whenever you like." }
