@@ -180,6 +180,13 @@ func _run() -> void:
 				if not clear: continue
 				over[here] = true
 				if good: grid[here] = 0
+		# (Stage 1.96) where a level ends just between two rows, nobody may step off the edge of it: only the ladder joins them
+		if model.find_child("GunMount_*", true, false):
+			for c: Vector2i in over.keys():
+				if over.has(c + Vector2i(0, 1)) and absf(crew.deck_height(c.y * CELL) - crew.deck_height((c.y + 1) * CELL)) > 0.2:
+					var low := c if crew.deck_height(c.y * CELL) < crew.deck_height((c.y + 1) * CELL) else c + Vector2i(0, 1)
+					over.erase(low)
+					grid.erase(low)
 		# scraps nobody could get to are no place to stand
 		var n := 0
 		for c: Vector2i in grid:

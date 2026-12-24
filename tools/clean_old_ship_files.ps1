@@ -1,0 +1,49 @@
+# Moves the texture files that the detailed ships no longer use into "to be deleted", a folder at the top of the repository.
+# Double-click clean_old_ship_files.bat to run it. It is safe to run again: what has been moved already is passed over.
+#
+# Only the files named below are moved, by their exact names, each with its normal map (_n) and its .import files.
+# A ship is left alone if any of the files her new model needs is missing. Nothing is deleted.
+# The folder keeps itself out of Git, so the moved files show up as deleted in the next commit.
+
+$ErrorActionPreference = 'Stop'
+$base = 'deck_planks', 'hull_band', 'hull_bottom', 'hull_planks', 'hull_tarred', 'wood_light'      # every ship from build_ships.py had these
+
+# ship = what else is out of use; what her new model must have beside it before anything is moved (as well as the timber and spar textures)
+$ships = [ordered]@{
+    'barca'    = @{ old = @('sail_sq_11');                new = @('sail_barca') }                                     # Stage 1.94
+    'barinel'  = @{ old = @('sail_sq_11', 'sail_mizzen'); new = @('sail_barinel', 'sail_barinel_mizzen') }            # Stage 1.95
+    'crayer'   = @{ old = @('sail_sq_11', 'sail_mizzen'); new = @('sail_crayer', 'sail_crayer_mizzen') }              # Stage 1.96
+    'balinger' = @{ old = @('sail_sq_11', 'sail_mizzen'); new = @('sail_balinger', 'sail_balinger_mizzen') }
+    'barque'   = @{ old = @('sail_sq_11', 'sail_mizzen'); new = @('sail_barque', 'sail_barque_mizzen') }
+    'pinasse'  = @{ old = @('sail_main', 'sail_fore');    new = @('sail_pinasse_main', 'sail_pinasse_fore') }
+    'buss'     = @{ old = @('sail_sq_11');                new = @('sail_buss') }
+}
+
+$repo = Split-Path -Parent $PSScriptRoot
+$dir = Join-Path $repo 'godot\assets\models\ships'
+$bin = Join-Path $repo 'to be deleted'
+if (-not (Test-Path -LiteralPath $dir)) { Write-Host "Can't find $dir - is this script still in the repository's tools folder?"; exit 1 }
+
+$total = 0
+foreach ($ship in $ships.Keys) {
+    $need = @("$ship.glb") + (@('ship_timber', 'spar_pine') + $ships[$ship].new | ForEach-Object { "${ship}_$_.png"; "${ship}_${_}_n.png" })
+    $missing = @($need | Where-Object { -not (Test-Path -LiteralPath (Join-Path $dir $_)) })
+    if ($missing.Count -gt 0) { Write-Host "$ship : left alone, her new files are not all here ($($missing -join ', '))"; continue }
+    $moved = 0
+    foreach ($part in ($base + $ships[$ship].old)) {
+        foreach ($name in "${ship}_$part.png", "${ship}_$part.png.import", "${ship}_${part}_n.png", "${ship}_${part}_n.png.import") {
+            $file = Join-Path $dir $name
+            if (-not (Test-Path -LiteralPath $file)) { continue }
+            if (-not (Test-Path -LiteralPath $bin)) { New-Item -ItemType Directory -Path $bin | Out-Null }
+            $ignore = Join-Path $bin '.gitignore'
+            if (-not (Test-Path -LiteralPath $ignore)) { Set-Content -LiteralPath $ignore -Value '*' -Encoding Ascii }
+            Move-Item -LiteralPath $file -Destination (Join-Path $bin $name) -Force
+            Write-Host "  moved $name"
+            $moved++
+        }
+    }
+    if ($moved -eq 0) { Write-Host "$ship : nothing to move" } else { Write-Host "$ship : $moved files moved" }
+    $total += $moved
+}
+Write-Host ''
+if ($total -eq 0) { Write-Host 'Nothing to move: the ships folder is tidy.' } else { Write-Host "$total files are now in $bin. Delete that folder whenever you like." }

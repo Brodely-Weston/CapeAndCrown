@@ -180,8 +180,9 @@ class Trim:
     PALETTE = dict(bottom=(.52, .47, .38), tar=(.27, .20, .15), timber=(.36, .245, .155), oak=(.60, .42, .255), paint=(.15, .27, .43), deck=(.60, .47, .32), light=(.58, .425, .265), raw=(.70, .53, .32), char=(.13, .10, .085), end=(.52, .37, .23), iron=(.20, .20, .22), dark=(.05, .04, .035))
 
     def __init__(s, palette=None, name='ship_timber', seed=5):
-        s.pal = dict(s.PALETTE, **(palette or {})); s.rows = {}; k = 0
-        for nm, n in s.LAYOUT: s.rows[nm] = list(range(k, k + n)); k += n
+        s.pal = dict(s.PALETTE, **(palette or {})); s.rows = {}; k = 0; lay = dict(s.LAYOUT)
+        if 'paint2' in s.pal: lay.update(tar=3, paint=2); lay = dict([q for q in lay.items() if q[0] != 'deck'][:5] + [('paint2', 2), ('deck', 6)] + [q for q in lay.items() if q[0] in ('light', 'raw', 'char', 'end', 'iron', 'dark')])          # (a second colour, for whitewashed upperworks)
+        for nm, n in lay.items(): s.rows[nm] = list(range(k, k + n)); k += n
         s.name, s.seed = name, seed
 
     def uv(s, kind, pick, u, v):
@@ -199,7 +200,7 @@ class Trim:
                     col *= (1 + (.25 if nm == 'iron' else .05) * (c - .5))[..., None]; a[yy] = col; h[yy] = ht + c * .1; continue
                 if nm == 'end':
                     u = (x % 128) / 128 - .5; d = np.hypot(u * 2, (y - .5) * 2 + .35); col *= (1 + .10 * np.sin(d * 34 + w * 3) + .12 * (c - .5))[..., None]; a[yy] = col; h[yy] = ht; continue
-                k1 = {'paint': .35, 'tar': .7, 'bottom': .5, 'char': 1.6, 'raw': 1.5}.get(nm, 1.0)
+                k1 = {'paint': .35, 'paint2': .35, 'tar': .7, 'bottom': .5, 'char': 1.6, 'raw': 1.5}.get(nm, 1.0)
                 # the figure of the wood: long soft streaks, and a few darker lines that wander along the plank
                 g = 1 + k1 * (.20 * (l - .5) + .13 * (f - .5) + .10 * (c - .5)); lines = np.abs(((y * (3.2 + q % 3) + w * 1.6 + q * .37) % 1) - .5) * 2; g -= k1 * .075 * ss(.80, 1, lines); ht = ht + (f - .5) * .10 * k1 - .05 * k1 * ss(.80, 1, lines)
                 butts = [] if nm in ('timber', 'raw', 'char', 'light') else ([int(rng.uniform(.1, .9) * S)] if nm != 'deck' else [int(S * (b + rng.uniform(-.05, .05))) for b in (.18, .68)])
@@ -209,13 +210,13 @@ class Trim:
                 if nm == 'deck': col *= np.array([1, 1 + .015 * (q - 2.5) / 3, 1 + .05 * (q - 2.5) / 3])
                 if nm in ('raw', 'char'):
                     a[yy] = col; h[yy] = ht + (f - .5) * .4; continue
-                if nm == 'paint': col = col * (1 - .10 * ss(.62, .75, c)[..., None]) + .05 * ss(.70, .80, l)[..., None] * np.array([.6, .5, .4])          # (brushed on, rubbed in places)
+                if nm in ('paint', 'paint2'): col = col * (1 - .10 * ss(.62, .75, c)[..., None]) + .05 * ss(.70, .80, l)[..., None] * np.array([.6, .5, .4])          # (brushed on, rubbed in places)
                 # the plank's edges: a soft shadow into the seam, a little light along the top
                 e = np.minimum(y, 1 - y); wd = .085 if nm != 'timber' else .05; dk = {'deck': .40, 'timber': .22, 'light': .35}.get(nm, .42); col *= (1 - dk * (1 - ss(0, wd, e)))[..., None]; col *= (1 + .07 * ss(.055, .10, y) * (1 - ss(.10, .22, y)))[..., None]; ht = ht - .5 * (1 - ss(0, wd * .9, e))
                 for b in butts:
                     d = np.abs(((x - b + S / 2) % S) - S / 2); col *= (1 - .45 * (1 - ss(.6, 2.6, d)))[..., None]; ht = ht - .4 * (1 - ss(.6, 2.6, d))
                     for sg in (-1, 1): s._peg(col, ht, x, (b + sg * 13) % S, (.27, .73), nm)
-                if nm in ('oak', 'tar', 'deck', 'bottom', 'paint'):
+                if nm in ('oak', 'tar', 'deck', 'bottom', 'paint', 'paint2'):
                     step = S / 8                                        # trenails where the frames or beams lie behind
                     for i in range(8): s._peg(col, ht, x, int((i + .5) * step + (q % 2) * 3), ((.30,) if (i + q) % 2 else (.70,)), nm)
                 a[yy] = col; h[yy] = ht
@@ -234,7 +235,13 @@ def spar_tex(name='spar_pine', base=(.60, .45, .28), n=512):
     ln = np.abs(((x * 9 + w * .9) % 1) - .5) * 2; a *= (1 - .10 * ss(.86, 1, ln))[..., None]; return save_png(name, a), save_png(name + '_n', normal_from_height(f * .25 - .15 * ss(.86, 1, ln), 1.6), colorspace='Non-Color')
 
 
-def sail_tex(name, cross=True, n=1024, cloths=11, base=(.90, .855, .755), red=(.60, .07, .08)):
+def _george(a, x, Y, A, soft, weave, xx, cloths, red):
+    """The plain red cross of St George, sewn on in long strips."""
+    X = x - .5; w = A * .13; d = np.maximum(np.minimum(w - np.abs(X), A - np.abs(Y)), np.minimum(w - np.abs(Y), A - np.abs(X))); m = ss(-.0006, .0006, d)[..., None]; edge = (1 - ss(.0006, .0014, np.abs(d - .004))) * .14
+    return a * (1 - m) + np.array(red) * (1 + .05 * (soft - .5) + .05 * (weave - .5) - .10 * (1 - ss(.0016, .0032, np.abs(((xx * cloths + .5) % 1 - .5) / cloths))) - edge)[..., None] * m
+
+
+def sail_tex(name, cross='christ', n=1024, cloths=11, base=(.90, .855, .755), red=(.60, .07, .08)):
     """A linen square sail: cloths sewn edge to edge, tablings, two rows of reef points, a bonnet laced on at the foot, the cross of the Order of Christ. Drawn at twice the size and brought down, so every line is smooth."""
     S = n * 2; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); yy = (yy + .5) / S; xx = (xx + .5) / S; a = np.ones((S, S, 3), np.float32) * np.array(base, np.float32); h = np.zeros((S, S), np.float32)
     soft = noise2(S, S, 5, 5, 41, 4).astype(np.float32); weave = noise2(S, S, 256, 256, 42, 2).astype(np.float32); a *= (1 + .07 * (soft - .5) + .05 * (weave - .5))[..., None]; c = np.floor(xx * cloths); a *= (1 + .022 * np.sin(c * 2.4 + 1))[..., None]
@@ -244,8 +251,8 @@ def sail_tex(name, cross=True, n=1024, cloths=11, base=(.90, .855, .755), red=(.
     for e in (yy, 1 - yy, xx, 1 - xx): a *= (1 - .10 * (1 - ss(.016, .019, e)))[..., None]; line(e - .0175, .0016, .16)
     for r in (.15, .25):
         a *= (1 - .06 * (1 - ss(.010, .012, np.abs(yy - r))))[..., None]; t = (xx * cloths * 2) % 1 - .5; m = (1 - ss(.0022, .0036, np.abs(t / cloths / 2))) * (yy > r - .004) * (yy < r + .034); a = a * (1 - .5 * m[..., None]) + np.array([.42, .33, .20]) * .5 * m[..., None]
-    line(yy - .80, .0030, .22); t = (xx * cloths * 5) % 1 - .5; m = (1 - ss(.0016, .0026, np.abs(t / cloths / 5))) * (np.abs(yy - .80) < .010); a = a * (1 - .5 * m[..., None]) + np.array([.42, .33, .20]) * .5 * m[..., None]
-    if cross:
+    line(yy - .80, .0030, .22); a = _george(a, xx, (yy - .50) * .78, .33, soft, weave, xx, cloths, red) if cross == 'george' else a; t = (xx * cloths * 5) % 1 - .5; m = (1 - ss(.0016, .0026, np.abs(t / cloths / 5))) * (np.abs(yy - .80) < .010); a = a * (1 - .5 * m[..., None]) + np.array([.42, .33, .20]) * .5 * m[..., None]
+    if cross == 'christ':
         X, Y, A = (xx - .5), (yy - .505), .235; X = X * 1.0; Y = Y * .75
         def arm(u, v): half = A * (.095 + .185 * np.clip(u / A, 0, 1) ** 1.7); end = A * (1 - .045 * (1 - np.clip(np.abs(v) / (A * .28), 0, 1) ** 2)); return np.minimum(np.minimum(u + .01, end - u), half - np.abs(v))
         d = np.maximum.reduce([arm(Y, X), arm(-Y, X), arm(X, Y), arm(-X, Y)]); m = ss(-.0006, .0006, d)[..., None]; tint = (1 + .05 * (soft - .5) + .05 * (weave - .5) - .10 * (1 - ss(.0016, .0032, np.abs(((xx * cloths + .5) % 1 - .5) / cloths))))[..., None]; a = a * (1 - m) + np.array(red) * tint * m
@@ -253,13 +260,14 @@ def sail_tex(name, cross=True, n=1024, cloths=11, base=(.90, .855, .755), red=(.
     a = a.reshape(n, 2, n, 2, 3).mean((1, 3)); h = h.reshape(n, 2, n, 2).mean((1, 3)); w = weave.reshape(n, 2, n, 2).mean((1, 3)); return save_png(name, a), save_png(name + '_n', normal_from_height(h * .5 + w * .10, 1.6), colorspace='Non-Color')
 
 
-def lateen_tex(name, corners, cross=True, n=1024, cloths=17, base=(.90, .855, .755), red=(.60, .07, .08)):
+def lateen_tex(name, corners, cross='christ', n=1024, cloths=17, base=(.90, .855, .755), red=(.60, .07, .08)):
     """A linen lateen sail, in the same hand as sail_tex: narrow cloths, patches where the tack, peak and clew are made fast, the cross in its middle. corners: the tack, peak and clew in the picture (u, v)."""
     S = n * 2; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); yy = (yy + .5) / S; xx = (xx + .5) / S; a = np.ones((S, S, 3), np.float32) * np.array(base, np.float32); h = np.zeros((S, S), np.float32); soft = noise2(S, S, 5, 5, 43, 4).astype(np.float32); weave = noise2(S, S, 256, 256, 42, 2).astype(np.float32)
     a *= (1 + .07 * (soft - .5) + .05 * (weave - .5))[..., None]; a *= (1 + .020 * np.sin(np.floor(xx * cloths) * 2.4 + 1))[..., None]; seam = 1 - ss(.0014, .0028, np.abs(((xx * cloths + .5) % 1 - .5) / cloths)); a *= (1 - .15 * seam)[..., None]; h += seam * .3; P = [(u, 1 - v) for u, v in corners]
     for i in range(3):                                          # the tablings along its three edges, and the corner patches
         (x0, y0), (x1, y1) = P[i], P[(i + 1) % 3]; l = math.hypot(x1 - x0, y1 - y0); d = np.abs((xx - x0) * (y1 - y0) - (yy - y0) * (x1 - x0)) / l; a *= (1 - .10 * (1 - ss(.013, .015, d)))[..., None]; a *= (1 - .16 * (1 - ss(.0008, .0016, np.abs(d - .014))))[..., None]; r = np.hypot(xx - x0, yy - y0); a *= (1 - .07 * (1 - ss(.075, .077, r)))[..., None]; a *= (1 - .16 * (1 - ss(.0008, .0016, np.abs(r - .076))))[..., None]
-    if cross:
+    if cross == 'george': a = _george(a, xx - sum(p[0] for p in P) / 3 + .5, yy - sum(p[1] for p in P) / 3, .20, soft, weave, xx, cloths, red)
+    if cross == 'christ':
         X, Y, A = xx - sum(p[0] for p in P) / 3, yy - sum(p[1] for p in P) / 3, .165
         def arm(u, v): half = A * (.095 + .185 * np.clip(u / A, 0, 1) ** 1.7); end = A * (1 - .045 * (1 - np.clip(np.abs(v) / (A * .28), 0, 1) ** 2)); return np.minimum(np.minimum(u + .01, end - u), half - np.abs(v))
         d = np.maximum.reduce([arm(Y, X), arm(-Y, X), arm(X, Y), arm(-X, Y)]); m = ss(-.0006, .0006, d)[..., None]; a = a * (1 - m) + np.array(red) * (1 + .05 * (soft - .5) + .05 * (weave - .5) - .10 * seam)[..., None] * m; i = np.maximum(np.minimum(A * .034 - np.abs(X), A * .80 - np.abs(Y)), np.minimum(A * .034 - np.abs(Y), A * .80 - np.abs(X))); m = ss(-.0006, .0006, i)[..., None]; a = a * (1 - m) + np.array(base) * m

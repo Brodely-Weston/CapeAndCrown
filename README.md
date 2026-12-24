@@ -1017,6 +1017,11 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **1.96 — The barinel's relatives.** The crayer and balinger (England), barque and pinasse (France) and the Dutch herring buss, all built plank by plank with their guns to be seen and their
+    damage: stage 2 of the ship overhaul. The builder learned St George's cross and plain canvas, several square masts stayed one to the next, two lateens, a second colour for whitewashed
+    upperworks, low quarterdecks one only steps up to, and nets in baskets. To make room for guns between the rowers the balinger pulls six sweeps a side (it was eight) and the pinasse
+    five (seven); only the look, not the speed. `build_decks.gd` now joins the levels of a detailed ship at her ladders only. **`tools/clean_old_ship_files.bat`**, run by
+    double-clicking after each stage, moves the textures the rebuilt ships no longer use into `to be deleted/` at the top of the repository (which keeps itself out of Git).
   - **1.95 — The barinel.** The second detailed ship, built as the barca was, and the first stage of the ship overhaul planned in the design notes below. New to the builder and there for the
     ships after her: a **forecastle** (its sides hollowed down to the waist, a step up, the ship's bell), any number of masts, **lateen sails** in the new hand, **sweeps** over the rail between
     thole pins with benches and stretchers, a firebox. Five sweeps a side and two guns a side share her waist, each with a stretch of rail to itself, the two sides staggered; her mizzen stands
@@ -1356,9 +1361,9 @@ tools/            content generators (Blender model script, terrain builder)
 - **Each ship model is to be built by hand, later.** The hulls in the game now are prototypes, made by Blender
   scripts (nearly all by `tools/blender/build_ships.py`, from a table of specs). They are to be replaced one at a time, as each is
   needed, by a model built individually for that ship. Until that work is asked for, the ship models are left as they
-  are. **That work has begun** (Stage 1.94, `tools/blender/build_ship_hd.py`, which is the way for all of them). The order agreed, a chunk at a time; what is new in one serves the next:
+  are. **That work has begun** (Stage 1.94, `tools/blender/build_ship_hd.py`, which is the way for all of them). The order agreed, a chunk at a time; what is new in one serves the next. After each: add its ships and their old sails to the list in `tools/clean_old_ship_files.ps1`, and remind the owner to run the .bat:
   1. ~~barca~~, ~~barinel~~ (forecastle, second mast, lateen, sweeps)
-  2. her relatives: crayer, balinger, barque, pinasse, buss
+  2. ~~her relatives: crayer, balinger, barque, pinasse, buss~~
   3. caravels: lightCaravel, caravelaRedonda, naveLatina
   4. nau (tall castles, bowsprit, topsails and tops, lidded gun ports). **With her, before the many-gunned ships:** guns drawn more simply far off, and drawn together
      (`ship_guns.gd` makes one mesh node a gun; fine for 4, not for 58)
