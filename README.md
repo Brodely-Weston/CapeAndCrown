@@ -1017,11 +1017,20 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **2.04 — The North (stage 9), and the galleys' guns as they were.** The war galley carries 12 guns now and the bastarda 14 (they were 18 and 24): five or seven before the mast and light pieces on the arrumbada; the third
+    battery behind it is gone from both (`dais` is still there for another ship). The knarr, birlinn, koch, lodya, ushkuy, shnyaka, skuta, femboring and itaomachip as detailed ships. New: sterns as sharp as the bow (`sharp`,
+    with `rake`, `rocker`, `egg`; `drise` lifts the after deck without her side), stems and sternposts carried up and bent (`posts=((length, turn), ..)`), sewn seams (`sewn`), the kotsa against the ice (`icebelt`), sails of
+    hide and matting (`sail_cloth`), steering oars and quarter rudders (`qrudder=(side, y[, both])`), little houses and thatched roofs (`vaults`), `chests`, `anchors`.
+  - **2.03 — The large galleys (stage 8), and upright flags.** The galiot, war galley, bastarda, great galley and tarida as detailed ships, with the parts of 2.02 and some of their own: the outrigger runs on to the
+    platform (`apto`), a third battery on a stage behind the arrumbada (`dais=(length, height over it, half width)`) that fires over the heads of the men on it, gilt mouldings with roses or crescents along the poop
+    (`gilt`), awnings of two colours, and the tarida's doors for horses (`horseport`). Every gun has its place: galiot 5+5, galley 7+7+4, bastarda 9+9+6, great galley 6+4, tarida 6. On ships with the stage the crew
+    go up to it, not on to the arrumbada before it. The flagstaffs on lateen yards, and the flags and pennants on them, stand upright on all ships of `HD_SHIPS`; the 16 older ones among them were built again
+    for it (and got the closed seams beside their bulkheads and the barrels clear of their sides that later ships had).
   - **2.02 — The small galleys (stage 7).** The bergantim, fusta, fragata, feluca and caique as detailed ships. New parts: the gangway between the benches (`corsia`), the outrigger the oars are pulled on (`apostis`), plain
     thwarts for the boats that row over the gunwale, the spur, a tilt on hoops over the stern (`awning`), and a platform in the bow with all the guns (`GunMount_B_<n>`): two each on the bergantim, fragata and feluca; on the
     fusta five, and three swivels or small guns on the arrumbada over them. The caique carries none. A mount under another deck has a child `Below_B_<n>`, so its gun is in nobody's way. The seams between the platform's
     planks let the deck map's rays through: there is a floor under them now. The captain at the tiller keeps within the headroom of a narrow awning (`crew.gd`, by where `HelmStand` is). The flagstaffs on these ships'
-    yards stand upright; on the lateen ships built before 2.02 they still lean with the yard until those are rebuilt.
+    yards stand upright (on the older lateen ships since 2.03).
   - **2.01 — The great ship and the carraque (stage 6.2).** 58 and 50 guns on three tiers: a lower gun deck, the main deck, and the aftercastle (`'qdeck'` and `'qlid'`: on the quarterdeck, and in the cabin
     under the poop). The great ship in Tudor green and white with St George's shields and a rose on her stern; the carraque after Anne of Brittany's Cordeliere, blue sown with golden lilies (`lys`), with the
     knotted cord of St Francis (`cord`) and the arms of France (`badge`).
@@ -1392,8 +1401,8 @@ tools/            content generators (Blender model script, terrain builder)
   5. ~~the other round ships: bark, nef, hulk, cog, marciliana, caramoussal~~
   6. 6.1: ~~galleon~~ (two gun decks, 40 guns); 6.2: ~~greatShip, carraque~~ (58 and 50 guns)
   7. ~~small galleys: bergantim, fusta, fragata, feluca, caique~~ (benches, outrigger, spur, bow battery `GunMount_B_*`)
-  8. large galleys: galley, galiot, bastarda, galeaGrossa, tarida
-  9. the North: knarr, birlinn, koch, lodya, ushkuy, shnyaka, skuta, femboring, itaomachip (lapped and sewn planking)
+  8. ~~large galleys: galley, galiot, bastarda, galeaGrossa, tarida~~
+  9. ~~the North: knarr, birlinn, koch, lodya, ushkuy, shnyaka, skuta, femboring, itaomachip~~ (lapped and sewn planking)
   10. Indian Ocean and Nile: sambuk, mtepe, dhoni, parao, djerm
   11. Southeast Asia: lancaran, jong, ghe, korakora, karakoa, balangay
   12. China, Korea, Japan: wangkang, fuchuan, shachuan, maengseon, jounseon, kenminsen, sekibune, kobaya (junk sails, flat bows; may be split)

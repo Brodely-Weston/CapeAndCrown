@@ -69,14 +69,14 @@ class HB:
         a, b = Vector(a), Vector(b); y = (b - a).normalized(); x = y.cross(Vector(up)); x = x.normalized() if x.length > 1e-4 else Vector((1, 0, 0)); z = x.cross(y)
         s.box((a + b) / 2, (w, (b - a).length, h), kind, bev=bev, seed=seed, m=m, R=Matrix((x, y, z)).transposed())
 
-    def sweep(s, path, prof, kind='timber', side=None, seed=0, m=0, caps=True, u0=0.0):
+    def sweep(s, path, prof, kind='timber', side=None, seed=0, m=0, caps=True, u0=0.0, sc=None):
         """A moulding: the outline prof [(across, up)] drawn along a path. side: the way "across" points (a vector, or one for each point)."""
         path = [Vector(p) for p in path]; n = len(path); k = len(prof); dist = 0.0; rings, fr, us = [], [], []
         for i, p in enumerate(path):
             t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized(); sd = Vector(side[i] if isinstance(side, list) else (side or (1, 0, 0))); sd = (sd - t * sd.dot(t)).normalized(); up = sd.cross(t)
-            if up.z < 0 or (abs(up.z) < 1e-3 and up.y < 0): up = -up
+            if (fr[-1][1].dot(up) < 0 if sc and fr else up.z < 0 or (abs(up.z) < 1e-3 and up.y < 0)): up = -up          # (sc: its size at every point; and then it may bend back over itself)
             if i: dist += (p - path[i - 1]).length
-            us.append(dist); fr.append((sd, up)); rings.append([p + sd * a + up * b for a, b in prof])
+            us.append(dist); fr.append((sd, up)); rings.append([p + (sd * a + up * b) * (sc[i] if sc else 1) for a, b in prof])
         area = sum(prof[j][0] * prof[(j + 1) % k][1] - prof[(j + 1) % k][0] * prof[j][1] for j in range(k)); sg = 1 if area > 0 else -1
         per = [math.dist(prof[j], prof[(j + 1) % k]) for j in range(k)]
         for j in range(k):

@@ -136,6 +136,8 @@ HULLS = {
 ## Hand-set values where the size formulas don't fit (the rowboat: one man, no guns, oars only, free).
 OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4, "cannons": 0, "hull_hp": 15, "price": 0, "turn": 1.8,
                          "accel": 0.5, "sail_rate": 0.5},
+             # Stage 2.04: a war galley of 1502 had her great gun and four or six lesser ones ahead, and light pieces over them
+             "galley": {"cannons": 12}, "bastarda": {"cannons": 14},
              "knarr": {"cannons": 0}, "djerm": {"cannons": 0}, "caique": {"cannons": 0}, "mtepe": {"cannons": 0}, "dhoni": {"cannons": 0}, "jong": {"cannons": 2}, "wangkang": {"cannons": 2},
              # Stage 1.46: the Ming navy's bronze fire-tubes; the Joseon navy's chongtong; no guns at all in Japan until 1543
              "fuchuan": {"cannons": 8}, "shachuan": {"cannons": 2}, "maengseon": {"cannons": 4}, "jounseon": {"cannons": 0},

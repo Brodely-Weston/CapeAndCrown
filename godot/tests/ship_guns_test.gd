@@ -100,7 +100,7 @@ func _ship(id: String, m: Node3D, SG, GU, DS, CR) -> void:
 		ok(lost.is_empty() and ends and sp2.area < plain.area + 0.01, "%s: the crew get to their work round them (%.1f of %.1f m2 of deck left)" % [kind, sp2.area, plain.area])
 		if GU.is_galley(id):                                   # a galley's fire ahead, over her bow
 			var far := true
-			for k in n: far = far and g.muzzle("bow", 0, k).z < -float(root.get_node("World").ships[id].length) * 0.45
+			for k in n: far = far and g.muzzle("bow", 0, k).z < -float(root.get_node("World").ships[id].length) * (0.45 if k < 14 else 0.39)      # (the third battery stands behind the others)
 			ok(far, "%s: %d muzzles over her bow (%.2f)" % [kind, n, g.muzzle("bow", 0, 0).z])
 			continue
 		var mz: Vector3 = g.muzzle("starboard", 0, 0)

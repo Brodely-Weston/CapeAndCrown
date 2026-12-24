@@ -35,6 +35,20 @@ $ships = [ordered]@{
     'fragata' = @{ old = @('sail_main'); new = @('sail_fragata_main') }
     'feluca' = @{ old = @('sail_main', 'sail_fore'); new = @('sail_feluca_main', 'sail_feluca_fore') }
     'caique' = @{ old = @('sail_main'); new = @('sail_caique_main') }
+    'galiot' = @{ old = @('sail_main', 'sail_fore'); new = @('sail_galiot_main', 'sail_galiot_fore') }      # Stage 2.03
+    'galley' = @{ old = @('sail_main', 'sail_fore'); new = @('sail_galley_main', 'sail_galley_fore') }
+    'bastarda' = @{ old = @('sail_main', 'sail_fore'); new = @('sail_bastarda_main', 'sail_bastarda_fore') }
+    'galeaGrossa' = @{ old = @('sail_main', 'sail_fore', 'sail_mizzen'); new = @('sail_galeaGrossa_main', 'sail_galeaGrossa_fore', 'sail_galeaGrossa_mizzen') }
+    'tarida' = @{ old = @('sail_main', 'sail_fore'); new = @('sail_tarida_main', 'sail_tarida_fore') }
+    'knarr' = @{ old = @('sail_sq_11'); new = @('sail_knarr') }      # Stage 2.04
+    'birlinn' = @{ old = @('sail_sq_11'); new = @('sail_birlinn') }
+    'koch' = @{ old = @('hull_kotsa', 'sail_hide'); new = @('sail_koch') }
+    'lodya' = @{ old = @('hull_kotsa', 'sail_sq_11'); new = @('sail_lodya') }
+    'ushkuy' = @{ old = @('sail_sq_11'); new = @('sail_ushkuy') }
+    'shnyaka' = @{ old = @('sail_sq_11'); new = @('sail_shnyaka') }
+    'skuta' = @{ old = @('sail_sq_11'); new = @('sail_skuta') }
+    'femboring' = @{ old = @('sail_sq_11'); new = @('sail_femboring') }
+    'itaomachip' = @{ old = @('sail_mat'); new = @('sail_itaomachip') }
 }
 
 $repo = Split-Path -Parent $PSScriptRoot
