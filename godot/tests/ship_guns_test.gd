@@ -43,10 +43,15 @@ func _ship(id: String, m: Node3D, SG, GU, DS, CR) -> void:
 	var plain = DS.of(id)
 	var hulls := StaticBody3D.new()                    # everything of hers a gun might foul
 	root.add_child(hulls)
+	var hs := m.to_local((m.find_child("HelmStand", true, false) as Node3D).global_position)
+	var helm := Vector2(hs.x, hs.z)
+	var seats := m.find_children("Rower_*", "", true, false).map(func(r: Node3D) -> AABB:
+		var p := m.to_local(r.global_position)
+		return AABB(p + Vector3(-0.27, 0.0, -0.22), Vector3(0.54, 1.3, 0.72)))            # (a rower on his bench, his feet aft)
 	var ports := {}
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		var nm := String(mi.name)
-		if not (nm in ["Hull", "Props", "Rigging"] or nm.begins_with("Whole") or nm.begins_with("Shrouds") or nm.begins_with("GunPort")): continue
+		if not (nm in ["Hull", "Props", "Rigging"] or nm.begins_with("Whole") or nm.begins_with("Shrouds") or nm.begins_with("OarMesh") or nm.begins_with("Rudder") or nm.begins_with("Tiller") or nm.begins_with("GunPort")): continue
 		var sh := ConcavePolygonShape3D.new()
 		sh.backface_collision = true
 		sh.set_faces(mi.global_transform * mi.mesh.get_faces())
@@ -87,10 +92,11 @@ func _ship(id: String, m: Node3D, SG, GU, DS, CR) -> void:
 		for i in foot.size():
 			for j in range(i + 1, foot.size()): foul = foul or (foot[i] as AABB).intersects(foot[j])
 		ok(not foul, "%s: clear of each other" % kind)
+		if not seats.is_empty(): ok(not seats.any(func(r: AABB) -> bool: return foot.any(func(a: AABB) -> bool: return a.intersects(r))), "%s: clear of the rowers" % kind)
 		# the crew
 		var sp2 = DS.of(id, g)
 		var lost := stations.filter(func(s: Dictionary) -> bool: return (sp2.nearest(s.a, 2) as Vector2).distance_to(s.a) > 0.9)
-		var ends: bool = not sp2.way(stations[0].a, stations[1].a).is_empty() and not sp2.way(stations[0].a, Vector2(0.45, 4.6)).is_empty()
+		var ends: bool = not sp2.way(stations[0].a, stations[1].a).is_empty() and not sp2.way(stations[0].a, helm).is_empty()
 		ok(lost.is_empty() and ends and sp2.area < plain.area + 0.01, "%s: the crew get to their work round them (%.1f of %.1f m2 of deck left)" % [kind, sp2.area, plain.area])
 		var mz: Vector3 = g.muzzle("starboard", 0, 0)
 		var mp: Vector3 = g.muzzle("port", 0, 0)

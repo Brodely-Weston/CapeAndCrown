@@ -251,3 +251,16 @@ def sail_tex(name, cross=True, n=1024, cloths=11, base=(.90, .855, .755), red=(.
         d = np.maximum.reduce([arm(Y, X), arm(-Y, X), arm(X, Y), arm(-X, Y)]); m = ss(-.0006, .0006, d)[..., None]; tint = (1 + .05 * (soft - .5) + .05 * (weave - .5) - .10 * (1 - ss(.0016, .0032, np.abs(((xx * cloths + .5) % 1 - .5) / cloths))))[..., None]; a = a * (1 - m) + np.array(red) * tint * m
         i = np.maximum(np.minimum(A * .034 - np.abs(X), A * .80 - np.abs(Y)), np.minimum(A * .034 - np.abs(Y), A * .80 - np.abs(X))); m = ss(-.0006, .0006, i)[..., None]; a = a * (1 - m) + np.array(base) * m
     a = a.reshape(n, 2, n, 2, 3).mean((1, 3)); h = h.reshape(n, 2, n, 2).mean((1, 3)); w = weave.reshape(n, 2, n, 2).mean((1, 3)); return save_png(name, a), save_png(name + '_n', normal_from_height(h * .5 + w * .10, 1.6), colorspace='Non-Color')
+
+
+def lateen_tex(name, corners, cross=True, n=1024, cloths=17, base=(.90, .855, .755), red=(.60, .07, .08)):
+    """A linen lateen sail, in the same hand as sail_tex: narrow cloths, patches where the tack, peak and clew are made fast, the cross in its middle. corners: the tack, peak and clew in the picture (u, v)."""
+    S = n * 2; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); yy = (yy + .5) / S; xx = (xx + .5) / S; a = np.ones((S, S, 3), np.float32) * np.array(base, np.float32); h = np.zeros((S, S), np.float32); soft = noise2(S, S, 5, 5, 43, 4).astype(np.float32); weave = noise2(S, S, 256, 256, 42, 2).astype(np.float32)
+    a *= (1 + .07 * (soft - .5) + .05 * (weave - .5))[..., None]; a *= (1 + .020 * np.sin(np.floor(xx * cloths) * 2.4 + 1))[..., None]; seam = 1 - ss(.0014, .0028, np.abs(((xx * cloths + .5) % 1 - .5) / cloths)); a *= (1 - .15 * seam)[..., None]; h += seam * .3; P = [(u, 1 - v) for u, v in corners]
+    for i in range(3):                                          # the tablings along its three edges, and the corner patches
+        (x0, y0), (x1, y1) = P[i], P[(i + 1) % 3]; l = math.hypot(x1 - x0, y1 - y0); d = np.abs((xx - x0) * (y1 - y0) - (yy - y0) * (x1 - x0)) / l; a *= (1 - .10 * (1 - ss(.013, .015, d)))[..., None]; a *= (1 - .16 * (1 - ss(.0008, .0016, np.abs(d - .014))))[..., None]; r = np.hypot(xx - x0, yy - y0); a *= (1 - .07 * (1 - ss(.075, .077, r)))[..., None]; a *= (1 - .16 * (1 - ss(.0008, .0016, np.abs(r - .076))))[..., None]
+    if cross:
+        X, Y, A = xx - sum(p[0] for p in P) / 3, yy - sum(p[1] for p in P) / 3, .165
+        def arm(u, v): half = A * (.095 + .185 * np.clip(u / A, 0, 1) ** 1.7); end = A * (1 - .045 * (1 - np.clip(np.abs(v) / (A * .28), 0, 1) ** 2)); return np.minimum(np.minimum(u + .01, end - u), half - np.abs(v))
+        d = np.maximum.reduce([arm(Y, X), arm(-Y, X), arm(X, Y), arm(-X, Y)]); m = ss(-.0006, .0006, d)[..., None]; a = a * (1 - m) + np.array(red) * (1 + .05 * (soft - .5) + .05 * (weave - .5) - .10 * seam)[..., None] * m; i = np.maximum(np.minimum(A * .034 - np.abs(X), A * .80 - np.abs(Y)), np.minimum(A * .034 - np.abs(Y), A * .80 - np.abs(X))); m = ss(-.0006, .0006, i)[..., None]; a = a * (1 - m) + np.array(base) * m
+    a = a.reshape(n, 2, n, 2, 3).mean((1, 3)); h = h.reshape(n, 2, n, 2).mean((1, 3)); w = weave.reshape(n, 2, n, 2).mean((1, 3)); return save_png(name, a), save_png(name + '_n', normal_from_height(h * .5 + w * .10, 1.6), colorspace='Non-Color')

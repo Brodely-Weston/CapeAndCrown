@@ -1729,7 +1729,7 @@ def preview(path, sp):
         scn.render.filepath = path.replace('.png', tag + '.png'); bpy.ops.render.render(write_still=True)
 
 
-HD_SHIPS = ('barca',)            # Stage 1.94: these are built by build_ship_hd.py, from their lines here
+HD_SHIPS = ('barca', 'barinel')            # Stage 1.94: these are built by build_ship_hd.py, from their lines here
 if __name__ == '__main__':
     os.makedirs(OUTDIR, exist_ok=True)
     for key, sp in SPECS.items():
