@@ -32,7 +32,7 @@ lateen mast, `crab=True` (the Oceanic crab-claw sail: a `Boom_<name>` spar along
 furls with it, and the free edge cut deep; `ang` sets the yard's rake).
 
 ## `blender/build_ship_hd.py` — the detailed ships (Stage 1.94)
-`python tools/blender/build_ship_hd.py [--only barca]` -> `godot/assets/models/ships/<type>.glb`. Thirty-nine so far: `HD_SHIPS` in `build_ships.py`. Ships listed in its `HD` table are left out of `build_ships.py`
+`python tools/blender/build_ship_hd.py [--only barca]` -> `godot/assets/models/ships/<type>.glb`. Fifty so far: `HD_SHIPS` in `build_ships.py`. Ships listed in its `HD` table are left out of `build_ships.py`
 (`HD_SHIPS` there), but their lines, masts and crew complement still come from `SPECS`. **To rebuild another ship this way:** give it an entry in `HD` (gun mounts at least as many as
 its `cannons` in ships.json, the strakes from the waterline up, hatches, barrels, where ropes belay, crew places, wounds; `fore` and `oars` if she has them; `spec` for anything in `SPECS` that wants changing), add it to `HD_SHIPS`, and extend the builder for what
 these haven't got: a second deck, bowsprits, tops and topsails (`build_ships.py` has them), lidded gun ports low in the side, a galley's bow battery (mounts `GunMount_B_<n>`).

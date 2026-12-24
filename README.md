@@ -1017,6 +1017,10 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **2.06 — Southeast Asia (stage 11).** The lancaran, jong, ghe, korakora, karakoa and balangay as detailed ships. New: tanja sails (`cant` on a mast: a mat sail between a yard and a boom, hung aslant), floats on booms with the
+    paddlers sitting on walkways outboard (`outrigger`, with `shields` along them on the karakoa), serpent's heads and tails (`naga`), and a forestay split in two so that it clears a gun platform in the bow. The jong is planks
+    laid on planks, without a nail or iron, steered by a rudder on each quarter; she is carvel all over and has no paint but a band at the stern. The platforms are for the guns the game lets these ships carry.
+  - **2.05 — The Indian Ocean and the Nile (stage 10).** The sambuk, mtepe, dhoni, parao and djerm as detailed ships. New: painted eyes (`eyes`), clay jars (`jars`), more headroom under a sail (`over`), palm-mat sails on the two sewn boats.
   - **2.04 — The North (stage 9), and the galleys' guns as they were.** The war galley carries 12 guns now and the bastarda 14 (they were 18 and 24): five or seven before the mast and light pieces on the arrumbada; the third
     battery behind it is gone from both (`dais` is still there for another ship). The knarr, birlinn, koch, lodya, ushkuy, shnyaka, skuta, femboring and itaomachip as detailed ships. New: sterns as sharp as the bow (`sharp`,
     with `rake`, `rocker`, `egg`; `drise` lifts the after deck without her side), stems and sternposts carried up and bent (`posts=((length, turn), ..)`), sewn seams (`sewn`), the kotsa against the ice (`icebelt`), sails of
@@ -1403,8 +1407,8 @@ tools/            content generators (Blender model script, terrain builder)
   7. ~~small galleys: bergantim, fusta, fragata, feluca, caique~~ (benches, outrigger, spur, bow battery `GunMount_B_*`)
   8. ~~large galleys: galley, galiot, bastarda, galeaGrossa, tarida~~
   9. ~~the North: knarr, birlinn, koch, lodya, ushkuy, shnyaka, skuta, femboring, itaomachip~~ (lapped and sewn planking)
-  10. Indian Ocean and Nile: sambuk, mtepe, dhoni, parao, djerm
-  11. Southeast Asia: lancaran, jong, ghe, korakora, karakoa, balangay
+  10. ~~Indian Ocean and Nile: sambuk, mtepe, dhoni, parao, djerm~~
+  11. ~~Southeast Asia: lancaran, jong, ghe, korakora, karakoa, balangay~~ (tanja sails, floats and paddlers)
   12. China, Korea, Japan: wangkang, fuchuan, shachuan, maengseon, jounseon, kenminsen, sekibune, kobaya (junk sails, flat bows; may be split)
   13. Pacific canoes under sail and the balsa raft: tongiaki, kaulua, proa, lakatoi, wakataua, masawa, balsa
   14. canoes and boats: tomoko, tomol, tluu, acalli, canoa, chem, twincanoe, igara, birchbark, mishoon, barkcanoe, dalca, wampo, piragua, rowboat, tubeboat

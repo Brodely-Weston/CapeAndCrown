@@ -49,6 +49,17 @@ $ships = [ordered]@{
     'skuta' = @{ old = @('sail_sq_11'); new = @('sail_skuta') }
     'femboring' = @{ old = @('sail_sq_11'); new = @('sail_femboring') }
     'itaomachip' = @{ old = @('sail_mat'); new = @('sail_itaomachip') }
+    'sambuk' = @{ old = @('sail_main', 'sail_mizzen'); new = @('sail_sambuk_main', 'sail_sambuk_mizzen') }      # Stage 2.05
+    'mtepe' = @{ old = @('sail_sq_11'); new = @('sail_mtepe') }
+    'dhoni' = @{ old = @('sail_sq_11'); new = @('sail_dhoni') }
+    'parao' = @{ old = @('sail_main'); new = @('sail_parao_main') }
+    'djerm' = @{ old = @('sail_main', 'sail_mizzen'); new = @('sail_djerm_main', 'sail_djerm_mizzen') }
+    'lancaran' = @{ old = @('sail_sq_11'); new = @('sail_lancaran') }      # Stage 2.06
+    'jong' = @{ old = @('sail_sq_11'); new = @('sail_jong') }
+    'ghe' = @{ old = @('sail_sq_11'); new = @('sail_ghe') }
+    'korakora' = @{ old = @('sail_sq_11'); new = @('sail_korakora') }
+    'karakoa' = @{ old = @('sail_sq_11'); new = @('sail_karakoa') }
+    'balangay' = @{ old = @('sail_sq_11'); new = @('sail_balangay') }
 }
 
 $repo = Split-Path -Parent $PSScriptRoot
