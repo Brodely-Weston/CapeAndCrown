@@ -24,6 +24,7 @@ static func of(type_id: String, guns: ShipGuns = null) -> DeckSpace:
 	if guns != null and guns.count() > 0:
 		var key := type_id + guns.layout()
 		if not _kept.has(key):
+			while _kept.size() > 60: _kept.erase(_kept.keys()[0])                    # (Stage 2.24: not every arrangement of guns ever met with)
 			var plain := of(type_id)
 			var g: DeckSpace
 			# (where long guns bar a narrow deck from side to side, men squeeze round the breeches: as little of them as will do)
@@ -178,6 +179,36 @@ func along(a: Vector2, b: Vector2, barred := {}) -> int:
 ## A way from one place on deck to another, round everything that stands on it; empty if there is none. `people` are
 ## bodies (see BodySpace) to keep out of the way of, if another way will serve; `fixed` are ones who can't be passed through
 ## and won't move (rowers, the helmsman).
+## (Stage 2.20) Every cell that can be come to from any of these places, with those people in the way who do not move: worked out once, where way() would be asked over and over.
+func within_reach(from: Array, fixed: Array = []) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(nx * nz)
+	var shut := PackedByteArray()
+	shut.resize(nx * nz)
+	for o: Dictionary in fixed:
+		var need := float(o.br) + BodySpace.R - 0.03
+		var c := cell_of(o.bp)
+		for j in range(maxi(0, c.y - 3), mini(nz, c.y + 4)):
+			for i in range(maxi(0, c.x - 3), mini(nx, c.x + 4)):
+				if point(Vector2i(i, j)).distance_to(o.bp) < need: shut[j * nx + i] = 1
+	var todo: Array[Vector2i] = []
+	for p: Vector2 in from:
+		var c := cell_of(nearest(p))
+		if at_cell(c) > 0 and out[c.y * nx + c.x] == 0:
+			out[c.y * nx + c.x] = 1
+			todo.append(c)
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q := c + d
+			if at_cell(q) == 0: continue
+			var k := q.y * nx + q.x
+			if out[k] == 1 or shut[k] == 1: continue
+			out[k] = 1
+			todo.append(q)
+	return out
+
+
 func way(from: Vector2, to: Vector2, people: Array = [], fixed: Array = []) -> Array:
 	if _astar == null:
 		_astar = AStarGrid2D.new()

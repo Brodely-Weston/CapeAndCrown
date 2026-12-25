@@ -207,6 +207,7 @@ func fire() -> String:
 	match r:
 		"loading": _tell("The %s guns are still loading." % side)
 		"boarding": _tell("Every hand is fighting on deck: no one to serve the guns.")
+		"no bearing": _tell("None of these guns can be trained that far round.")
 		"no guns": _tell("There are no guns in her slots. Founders sell them in port (Gunfounder), and they are fitted under Ship components (I).")
 		"no shot": _tell("There is no shot left for these guns. Gunfounders sell it.")
 	_look_t = 0.0
@@ -271,7 +272,7 @@ static func side_name(s: String) -> String:
 
 func _fill() -> void:
 	var pieces: Array = seen.pieces
-	_title.text = side_name(side) + ("   —   %d guns, %d loaded" % [seen.guns, seen.loaded] if seen.guns > 0 else "")
+	_title.text = side_name(side) + ("   —   %d guns, %d loaded" % [seen.guns, seen.loaded] + ("" if seen.on == seen.guns else ", %d bear" % seen.on) if seen.guns > 0 else "")
 	_odds.modulate = Color.WHITE
 	if pieces.is_empty():
 		_target.text = "No guns are fitted."
@@ -288,16 +289,16 @@ func _fill() -> void:
 				_odds.text = "%d%% to hit   ·   about %s of %d balls   ·   about %d damage" % [int(round(seen.chance * 100.0)), _about(seen.hits), seen.loaded, int(round(seen.damage))]
 				_odds.add_theme_color_override("font_color", GREEN if seen.chance > 0.55 else (GOLD if seen.chance > 0.28 else RED))
 			else:
-				_odds.text = "Loading…"
+				_odds.text = "Loading…" if seen.on > 0 else "None of these guns bears there"
 				_odds.add_theme_color_override("font_color", INK)
 		else:
 			var B: Dictionary = seen.beyond
-			_target.text = "%s is out of range: %d m off, and the guns reach %d m." % [Merchants.short_name(B.fleet), int(B.d), int(seen.reach)] if not B.is_empty() else "No ship under these guns."
-			_odds.text = "Range %d m" % int(seen.reach) if seen.reach > 0.0 else "No shot for these guns"
+			_target.text = "%s is out of range: %d m off, and the guns that bear reach %d m." % [Merchants.short_name(B.fleet), int(B.d), int(seen.far)] if not B.is_empty() else "No ship under these guns."
+			_odds.text = "Range %d m" % int(seen.far if seen.far > 0.0 else seen.reach) if seen.reach > 0.0 else "No shot for these guns"
 			_odds.add_theme_color_override("font_color", INK if seen.reach > 0.0 else RED)
 	_guns.text = "     ".join(pieces.map(func(p: Dictionary) -> String:
 		var fired: String = String(Guns.shot(p.shot).name).to_lower() if p.shot != "" else "no shot"
-		return "%d × %s  (%s, %d m)  %s" % [p.n, Guns.gun(p.kind).name, fired, int(p.reach), "ready" if float(p.left) <= 0.0 else "%d s" % int(ceil(float(p.left)))]))
+		return "%d × %s  (%s, %d m, %s)  %s" % [p.n, Guns.gun(p.kind).name, fired, int(p.reach), Guns.arc_text(p, side, p.shot), "does not bear" if not p.bears else "ready" if float(p.left) <= 0.0 else "%d s" % int(ceil(float(p.left)))]))
 	var can := _usable()
 	for id: String in _tiles:
 		var tile: Array = _tiles[id]
@@ -324,8 +325,8 @@ func _paint() -> void:
 	var r: float = seen.reach
 	_fan.visible = r > 0.0
 	if r <= 0.0: return
-	var arc := Combat.arc(side)
-	var key := "%s %d" % [side, int(r)]
+	var arc: Vector2 = seen.arc
+	var key := "%s %d %.3f %.3f" % [side, int(r), arc.x, arc.y]
 	var from: float = (float(main.ship.length) * 0.42 if side == "bow" else float(main.ship.beam) * 0.55)
 	if _fan.get_meta("key", "") != key:
 		_fan.set_meta("key", key)
@@ -337,7 +338,7 @@ func _paint() -> void:
 		for i in nr + 1:
 			for j in na + 1:
 				var u := float(i) / nr
-				var a := (float(j) / na * 2.0 - 1.0) * arc
+				var a := lerpf(arc.x, arc.y, float(j) / na)
 				var d := lerpf(from, r, u)
 				st.set_uv(Vector2(d / r, float(j) / na * 2.0 - 1.0))
 				st.add_vertex(Vector3(sin(a) * d, 0, -cos(a) * d))
@@ -347,11 +348,46 @@ func _paint() -> void:
 				for q in [k, k + 1, k + na + 1, k + 1, k + na + 2, k + na + 1]: st.add_index(q)
 		_fan.mesh = st.commit()
 		_fan.material_override = _mat
-	_mat.set_shader_parameter("chance", Combat.chances_along(seen.pieces, r, STEPS, float(seen.target.L) if not seen.target.is_empty() else 22.0))
+	_chart(r, arc)
 	_mat.set_shader_parameter("rings", r / 50.0)
 	_mat.set_shader_parameter("ready", Combat.player_ready(side))
 	var mid := Combat.battery_dir(side, main.ship.heading)
-	_mat.set_shader_parameter("aim", clampf(mid.angle_to(seen.bearing) / arc, -1.0, 1.0))
+	_mat.set_shader_parameter("aim", clampf(inverse_lerp(arc.x, arc.y, mid.angle_to(seen.bearing)) * 2.0 - 1.0, -1.0, 1.0))
+
+
+## Stage 2.23: every set of guns can be trained so far and no further. The chart of the water, WAYS across by STEPS out: how likely a ball is to strike there, over the guns that bear, and what
+## share of them do; and the ends of each set's own arc.
+const WAYS := 48
+var _map: ImageTexture
+
+func _chart(r: float, arc: Vector2) -> void:
+	var L: float = float(seen.target.L) if not seen.target.is_empty() else 22.0
+	var guns: Array = seen.pieces.filter(func(p: Dictionary) -> bool: return p.shot != "")
+	var arcs: Array = guns.map(func(p: Dictionary) -> Vector2: return Guns.arc(p, side, p.shot))
+	var all := 0.0
+	for p: Dictionary in guns: all += float(p.n)
+	var rows := {}                                    # which sets bear -> [chances outward, share of the guns]
+	var im := Image.create(STEPS, WAYS, false, Image.FORMAT_RGF)
+	for j in WAYS:
+		var a := lerpf(arc.x, arc.y, (j + 0.5) / WAYS)
+		var who := 0
+		for i in guns.size(): if a >= arcs[i].x and a <= arcs[i].y: who |= 1 << i
+		if not rows.has(who):
+			var on: Array = range(guns.size()).filter(func(i: int) -> bool: return who & (1 << i)).map(func(i: int) -> Dictionary: return guns[i])
+			var n := 0.0
+			for p: Dictionary in on: n += float(p.n)
+			rows[who] = [Combat.chances_along(on, r, STEPS, L), n / maxf(1.0, all)]
+		var row: Array = rows[who]
+		for i in STEPS: im.set_pixel(i, j, Color((row[0] as PackedFloat32Array)[i], row[1], 0.0))
+	if _map == null: _map = ImageTexture.create_from_image(im)
+	else: _map.update(im)
+	_mat.set_shader_parameter("chart", _map)
+	var ends := PackedFloat32Array()
+	for a: Vector2 in arcs:
+		for x: float in [a.x, a.y]: ends.append(inverse_lerp(arc.x, arc.y, x) * 2.0 - 1.0)
+	ends.resize(24)
+	_mat.set_shader_parameter("ends", ends)
+	_mat.set_shader_parameter("ends_n", mini(guns.size() * 2, 24))
 
 
 func _place() -> void:
@@ -362,7 +398,8 @@ func _place() -> void:
 	_fan.rotation = Vector3(0, atan2(-mid.x, -mid.y), 0)
 	var r: float = seen.reach
 	var edge: Vector2 = (seen.bearing as Vector2).rotated(0.10 if mid.angle_to(seen.bearing) < 0.0 else -0.10)        # (beside the line he looks along)
-	var c := Combat.chances_along(seen.pieces, r, STEPS, float(seen.target.L) if not seen.target.is_empty() else 22.0) if _look_t > 0.095 else PackedFloat32Array()
+	var on: Array = seen.pieces.filter(func(p: Dictionary) -> bool: return p.bears)
+	var c := Combat.chances_along(on if not on.is_empty() else seen.pieces, r, STEPS, float(seen.target.L) if not seen.target.is_empty() else 22.0) if _look_t > 0.095 else PackedFloat32Array()
 	var cam: Camera3D = main.rig.cam
 	var before := Vector2(-999, -999)
 	for k in _dists.size():

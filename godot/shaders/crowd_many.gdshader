@@ -1,5 +1,5 @@
 // Stage 2.14: the same people as in crowd.gdshader, many drawn at once (scripts/muster.gd): what was his own there comes with each instance here.
-// INSTANCE_CUSTOM: x where in the step, y 0 standing .. 1 running (or less than 0: -1 heaving at a gun, -2 now and then shaking his weapon, -3 ducking), z how high the legs hang, w his own time, whatever the hour (he shifts his weight as he waits).
+// INSTANCE_CUSTOM: x where in the step, y 0 standing .. 1 running (or less than 0: -1 heaving at a gun, -2 now and then shaking his weapon, -3 ducking, -4 seated and pulling at an oar), z how high the legs hang, w his own time, whatever the hour (he shifts his weight as he waits).
 // UV.x: limb (0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm, 5 what is in the right hand); UV.y: the height of its joint.
 shader_type spatial;
 render_mode cull_disabled;
@@ -18,8 +18,15 @@ void vertex() {
 	float hip = INSTANCE_CUSTOM.z;
 	int limb = int(UV.x + 0.5);
 	float open = sin(stride) * swing * 0.6;
+	if (act == 4) {                                    // forward to the catch, back on the pull: his back, and his arms with it (as crew.gd poses the whole men)
+		float lean = 0.25 * sin(stride);
+		float high = max(0.0, VERTEX.y - hip * 0.62);
+		float reach = limb >= 3 ? clamp(length(VERTEX.yz - vec2(UV.y, 0.0)) * 1.8, 0.0, 1.0) : 0.0;
+		VERTEX.z -= high * sin(lean) + reach * 0.14 * sin(stride);
+		VERTEX.y += reach * 0.07 * cos(stride) - high * (1.0 - cos(lean));
+	}
 	VERTEX.y -= hip * (1.0 - cos(open));
-	if (act > 0 && limb >= 3) {
+	if (act > 0 && act < 4 && limb >= 3) {
 		float s = act == 1 ? 1.15 + 0.25 * pull : (act == 2 ? (limb == 3 ? 0.0 : spell * (2.2 + 0.25 * sin(now * 9.0))) : spell * 1.5);
 		if (limb == 5) {
 			vec2 hand = UV2 - vec2(UV.y, 0.0);
@@ -50,8 +57,8 @@ void vertex() {
 	float up = max(0.0, VERTEX.y - hip * 0.5);          // (from the ankles up)
 	float t = now;
 	if (act == 1) VERTEX.z -= up * (0.22 + 0.12 * pull);
-	VERTEX.x += up * 0.022 * sin(t * 0.9) * (1.0 - swing);
-	VERTEX.z += up * (0.014 * sin(t * 1.3 + 1.0) * (1.0 - swing) - 0.10 * swing);
+	if (act != 4) VERTEX.x += up * 0.022 * sin(t * 0.9) * (1.0 - swing);
+	if (act != 4) VERTEX.z += up * (0.014 * sin(t * 1.3 + 1.0) * (1.0 - swing) - 0.10 * swing);
 }
 
 void fragment() {

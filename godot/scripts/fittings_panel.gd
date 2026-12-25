@@ -107,7 +107,14 @@ func refresh(reset := false) -> void:
 		_kind_row(k, f[k])
 	var sum := ShipFittings.effects_text(ShipFittings.total(i))
 	var dist := Combat.reach(Guns.sets(f), "")
-	_guns.text = "Broadside: %s   ·   longest range %d m" % [", ".join(Guns.sets(f).map(func(p: Dictionary) -> String: return "%d %s" % [int(p.n) if Guns.is_galley(type) else int(p.n) / 2, Guns.gun(p.kind).name])) + (" in the bow" if Guns.is_galley(type) else " on each side"), int(dist)] if dist > 0.0 else ("No guns fitted: she can't fire a shot. Gunfounders sell them in port." if room > 0 else "")
+	var bat := Guns.batteries(type, f)
+	var told := func(side: String) -> String:                    # (those of one kind together, whatever slots they are in)
+		var by := {}
+		for p: Dictionary in bat.get(side, []): by[p.kind] = int(by.get(p.kind, 0)) + int(p.n)
+		return ", ".join(by.keys().map(func(k: String) -> String: return "%d %s" % [by[k], Guns.gun(k).name]))
+	_guns.text = ("Broadside: %s   ·   longest range %d m" % [told.call("bow") + " in the bow" if Guns.is_galley(type) else told.call("port") + " on each side", int(dist)]) if dist > 0.0 else ("No guns fitted: she can't fire a shot. Gunfounders sell them in port." if room > 0 else "")
+	if Guns.bow_guns(type) > 0 and dist > 0.0:
+		_guns.text = "Ahead: %s   ·   on each side: %s   ·   longest range %d m" % [told.call("bow"), told.call("port"), int(dist)]
 	_sum.text = ("Together: %s   (placeholders: no effect in play yet)" % sum) if sum != "" else "Nothing fitted that changes her."
 	_note.text = ShipFittings.why_not(i)
 	_fill_stores(i, f)
@@ -131,9 +138,16 @@ func _kind_row(kind: String, fitted: Array) -> void:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.tooltip_text = info.blurb
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	var tiles: Container = row
+	if fitted.size() > 6:                                          # (Stage 2.24: a ship of the line has cannon slots for two rows)
+		tiles = GridContainer.new()
+		(tiles as GridContainer).columns = 6
+		tiles.add_theme_constant_override("h_separation", 8)
+		tiles.add_theme_constant_override("v_separation", 4)
+		row.add_child(tiles)
 	for n in fitted.size():
 		var b := Button.new()
-		b.custom_minimum_size = TILE
+		b.custom_minimum_size = TILE if fitted.size() <= 6 else Vector2(TILE.x, 46)
 		b.clip_text = true
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.toggle_mode = true
@@ -145,10 +159,21 @@ func _kind_row(kind: String, fitted: Array) -> void:
 			b.icon = pic
 			b.expand_icon = true
 			b.add_theme_constant_override("icon_max_width", 46)
-		b.tooltip_text = _describe(fitted[n]) if fitted[n] != "" else "An empty slot: %s" % String(info.name).to_lower()
+		b.tooltip_text = _describe(fitted[n]) + _arc_of(kind, n) if fitted[n] != "" else "An empty slot: %s" % String(info.name).to_lower()
 		_dress(b, fitted[n] != "", b.button_pressed)
 		b.pressed.connect(_choose.bind(kind, n))
-		row.add_child(b)
+		tiles.add_child(b)
+
+
+## Stage 2.23: how far these guns can be trained from where they stand.
+func _arc_of(kind: String, slot: int) -> String:
+	if kind != "cannon": return ""
+	var out: Array = []
+	var bat := Guns.batteries(ShipFittings.type_of(_pick.selected - 1), ShipFittings.of(_pick.selected - 1))
+	for side: String in ["bow", "port"]:
+		for p: Dictionary in bat.get(side, []):
+			if int(p.slot) == slot: out.append("%s: %s" % ["Ahead" if side == "bow" else "On each side", Guns.arc_text(p, side)])
+	return "" if out.is_empty() else "\nArc of fire, with their own shot.  " + ".  ".join(out) + "."
 
 
 static func _describe(id: String) -> String:

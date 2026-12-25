@@ -32,7 +32,7 @@ lateen mast, `crab=True` (the Oceanic crab-claw sail: a `Boom_<name>` spar along
 furls with it, and the free edge cut deep; `ang` sets the yard's rake).
 
 ## `blender/build_ship_hd.py` — the detailed ships (Stage 1.94)
-`python tools/blender/build_ship_hd.py [--only barca]` -> `godot/assets/models/ships/<type>.glb`. Fifty-eight so far: `HD_SHIPS` in `build_ships.py`. Ships listed in its `HD` table are left out of `build_ships.py`
+`python tools/blender/build_ship_hd.py [--only barca]` -> `godot/assets/models/ships/<type>.glb`. Sixty so far: `HD_SHIPS` in `build_ships.py`. Ships listed in its `HD` table are left out of `build_ships.py`
 
 `python tools/blender/build_canoes.py [--only tomol]` makes the canoes, double canoes, the balsa raft and the rowboats (twenty-three; `canoes_table.py` describes them). `build_rowboat.py`, which made the first rowboat, is kept only for reference.
 (`HD_SHIPS` there), but their lines, masts and crew complement still come from `SPECS`. **To rebuild another ship this way:** give it an entry in `HD` (gun mounts at least as many as
@@ -40,6 +40,10 @@ its `cannons` in ships.json, the strakes from the waterline up, hatches, barrels
 these haven't got: a second deck, bowsprits, tops and topsails (`build_ships.py` has them), lidded gun ports low in the side, a galley's bow battery (mounts `GunMount_B_<n>`).
 Then run, in order: `ships/build_decks.gd`, `godot --headless --path godot -s tests/ship_guns_test.gd` (it finds the ship by its mounts), `tests/ship_pictures.gd -- <type>`.
 Names the game reads besides those of the other ships: `GunMount_<P|S|B>_<n>` > `Rail_*`, `GunPort_<P|S|B>_<n>` (and, for a mount marked `'lid'`, `'low'`, `'deck'`, `'qdeck'` or `'qlid'` in `mounts`, its lid raised, `GunOpen_*`; one in the open waist has a child `OnDeck_*`; a galley's guns are all `GunMount_B_<n>`, set by `bow`, and those under her arrumbada have a child `Below_B_<n>`), `Ladder_<n>`, `Whole_<1|2>`, `Broken_<1|2>`.
+- `blender/ship_later.py` (Stage 2.24): what ships after the galleon need, as methods mixed into the builder: `tiers`, `head`, `stern`, `jib`, `gal`, `gaff`, `wheel`, `boats`, `hammocks` (its docstring says what each takes). For any ship of the line start from the `santisimaTrinidad` entry.
+- `ships/build_gun_places.gd` (Stage 2.23): where every ship's guns stand -> `godot/data/gun_places.json`, for their arcs of fire. Run it when a ship's gun mounts change, or for a new ship with guns.
+- `data/build_ship_stats.py`, `LATER` (Stage 2.20): ships of later than 1502 while they are tried: free, and offered by Lisbon's yard only. The list of them is in `GUIDE.md`. A galleass has `bow_guns` in her `OVERRIDES`: so many of her cannons are ahead (mounts `GunMount_B_<n>`), the rest on her sides (`P`, `S`).
+  In `HD` she shows how: `bow=dict(tower=True, y, len, w, up, ahead, yaw, side)` is the round castle, `castle` and `drise` in `spec` a quarterdeck sunk behind its sides, `'under'` a mount below it, `reach` and `loom` long oars.
 - `blender/build_materials.py`: the plank, sail and bottom textures for ships built to order (Stage 2.12) -> `godot/assets/textures/shipbuilding/`. A new material goes in `godot/data/materials.json` and there.
 - `encyclopedia/`: the encyclopedia (Stage 2.19). The texts are the `.txt` files, one line to an entry, columns parted by `|`; `python tools/encyclopedia/build.py` makes `godot/data/encyclopedia.json` of them and complains if anything in the game has no entry, text or picture.
   So a new ship, port, nation, good, gun or item needs a line here. New pictures go loose into `encyclopedia/new/`, and `pack.py` puts them on the sheets; `port_pictures.gd` and `people_pictures.gd` photograph ports and people in the game, `items/build_goods.py` models goods and materials.
@@ -276,6 +280,7 @@ the shape of the body itself, so once written it fits men, women and children, t
   seven sliders. A full build takes about six minutes.
 - *A new garment:* a function in `wear.py` under `@item(name, label, slot, who, covers)`, returning its parts, each with a colour zone 0-3;
   `covers` says what it hides of the layers beneath, which are then drawn in so that they don't poke through. Run `build_people.py`.
+- *What seamen wear* (Stage 2.22): `CREW` in `build_clothing.py`, one `crew(sailor, novice, boatswain, gunner, soldier, carpenter, pilot, rower)` for each region; leave out what a people had not.
 - *A new outfit or people:* a line in `build_clothing.py`, such as `'pelote wool dark leather brass'` (garment, then a palette for each zone;
   `?0.3` at the end: worn by three in ten). Run it.
 - *Bones:* thirteen (`BONES` in build_people.py, people.gd and character_rig.gd, in the same order); what is tight below the ankle goes with the foot, what hangs loose there with the shin.

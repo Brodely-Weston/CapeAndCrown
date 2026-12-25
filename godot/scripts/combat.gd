@@ -2,6 +2,7 @@ extends Node
 ## Gunnery (autoload "Combat"). Rebuilt in Stage 1.93. A ship fires the guns in her cannon slots and no others (scripts/guns.gd, data/guns.json): sets of 2 to 16, half of
 ## each on either side of a sailing ship, all of them in the bow of a galley (bergantim, fusta, war galley). Each set loads at its own pace. A battery fires at what
 ## lies inside its arc, one ball a gun.
+## (Stage 2.23) Every set has an arc of its own, by where in the ship it stands, what gun it is and what is in it (Guns.arc()): only those the captain's line lies in are fired.
 ##
 ## How many balls strike is worked out for each set as it fires: chance() says how likely one ball is to, from the gun, the shot, the distance, the size of the target, how fast she
 ## crosses the muzzles, the sea and the crew; of n balls that share strike, give or take less than one. The same figure is what the player is shown before he fires (preview()).
@@ -23,8 +24,6 @@ signal player_hit(damage: float, by: String)            # our ship was struck (b
 signal fight(on: bool)                                  # we are in a fight, or out of it
 
 const BALL_SPEED := 150.0     # m/s, for the flight time (balls fly lower and slower than reality: easy to see)
-const BROADSIDE_ARC := 0.75   # radians either side of the beam
-const BOW_ARC := 0.45         # radians either side of the bow
 const FOE_MEMORY := 120.0     # seconds a ship that fired on a fleet stays its foe
 const MERCHANT_RELOAD := 1.6  # merchantmen reload this much slower (thin crews, no trained gunners)
 const RIG_LEAST := 0.35       # however torn her canvas, she keeps this much of her speed
@@ -64,6 +63,8 @@ static func batteries(type_id: String) -> Dictionary:
 	var n := Guns.room(type_id)
 	if n <= 0: return {}
 	if Guns.is_galley(type_id): return {"bow": n}
+	var b := Guns.bow_guns(type_id)
+	if b > 0: return {"bow": b, "port": int(ceil((n - b) / 2.0)), "starboard": int(ceil((n - b) / 2.0))}
 	return {"port": int(ceil(n / 2.0)), "starboard": int(ceil(n / 2.0))}
 
 
@@ -85,8 +86,25 @@ static func battery_dir(battery: String, heading: float) -> Vector2:
 		_: return -right
 
 
-static func arc(battery: String) -> float:
-	return BOW_ARC if battery == "bow" else BROADSIDE_ARC
+## The two ends of what these guns ({kind, look, turn, shot?}) can be trained over between them, as radians from battery_dir(). (0, 0): nothing.
+static func reach_of_arc(pieces: Array, battery: String) -> Vector2:
+	var out := Vector2(INF, -INF)
+	for p: Dictionary in pieces:
+		var a := Guns.arc(p, battery, p.get("shot", ""))
+		out = Vector2(minf(out.x, a.x), maxf(out.y, a.y))
+	return out if out.x <= out.y else Vector2.ZERO
+
+
+## Does this set bear on a point that lies `to` from us? give: how much of a ship there is to either side of it, in radians.
+static func bears(p: Dictionary, battery: String, heading: float, to: Vector2, give := 0.0) -> bool:
+	var a := Guns.arc(p, battery, p.get("shot", ""))
+	var x := battery_dir(battery, heading).angle_to(to)
+	return x > a.x - give - 0.0001 and x < a.y + give + 0.0001
+
+
+## How much of a ship L long, d metres off, there is to either side of her middle (radians, and not too much of it).
+static func _breadth(L: float, d: float) -> float:
+	return minf(atan2(L * 0.3, maxf(d, 1.0)), 0.25)
 
 
 func _loads_in(p: Dictionary, ship: Node3D) -> float:
@@ -148,27 +166,50 @@ func side_toward(dir: Vector2) -> String:
 	var me := _player_unit()
 	if me.is_empty(): return ""
 	if Guns.is_galley(me.type): return "bow"
+	if Guns.bow_guns(me.type) > 0:
+		# (Stage 2.23: whichever has the greater weight of metal to bring to bear there)
+		var beam := "starboard" if dir.dot(battery_dir("starboard", me.heading)) >= 0.0 else "port"
+		var bat := player_batteries()
+		var most := [0.0, 0.0]
+		for i in 2:
+			var side: String = ["bow", beam][i]
+			for p: Dictionary in bat.get(side, []):
+				if bears(p.merged({"shot": Guns.fires(p.kind, shot_kind, Game.shot)}), side, me.heading, dir): most[i] += float(Guns.gun(p.kind).damage) * float(p.n)
+		if most[0] + most[1] == 0.0: return "bow" if absf(battery_dir("bow", me.heading).angle_to(dir)) < PI * 0.25 else beam
+		return "bow" if most[0] >= most[1] else beam
 	return "starboard" if dir.dot(battery_dir("starboard", me.heading)) >= 0.0 else "port"
 
 
 ## What would happen if we fired this side now, looking that way: {side, pieces: [{slot, kind, n, shot, left, reach}], loaded, guns, reach, target: {} or a unit, d, chance (of one ball, over the loaded
-## guns), hits, damage, bearing: Vector2}. The target is the ship nearest to where he looks, in the arc and in reach.
+## guns), hits, damage, bearing: Vector2, arc: Vector2, on}. The target is the ship nearest to where he looks, in the arc and in reach.
+## (Stage 2.23) bearing is where he looks, held within the arcs of the guns; a piece `bears` if that line lies in its own; on: how many guns do.
 func preview(side: String, look: Vector2) -> Dictionary:
 	var me := _player_unit()
-	var out := {"side": side, "pieces": [], "loaded": 0, "guns": 0, "reach": 0.0, "target": {}, "d": 0.0, "chance": 0.0, "hits": 0.0, "damage": 0.0, "bearing": look, "beyond": {}}
+	var out := {"side": side, "pieces": [], "loaded": 0, "guns": 0, "reach": 0.0, "target": {}, "d": 0.0, "chance": 0.0, "hits": 0.0, "damage": 0.0, "bearing": look, "beyond": {}, "arc": Vector2.ZERO, "on": 0, "far": 0.0}
 	if me.is_empty(): return out
 	var ship: Node3D = me.ref
 	for p: Dictionary in player_batteries().get(side, []):
 		var f := Guns.fires(p.kind, shot_kind, Game.shot)
 		var left := float(player_reload.get("%s:%d" % [side, p.slot], 0.0))
 		var r := 0.0 if f == "" else float(Guns.gun(p.kind).range) * float(Guns.shot(f).range)
-		out.pieces.append({"slot": p.slot, "kind": p.kind, "n": p.n, "shot": f, "left": left, "reach": r, "loads_in": _loads_in(p, ship)})
+		out.pieces.append({"slot": p.slot, "kind": p.kind, "n": p.n, "shot": f, "left": left, "reach": r, "loads_in": _loads_in(p, ship), "look": p.look, "turn": p.turn, "bears": false})
 		out.guns += int(p.n)
-		if left <= 0.0 and f != "": out.loaded += int(p.n)
 		out.reach = maxf(out.reach, r)
 	var mid := battery_dir(side, me.heading)
-	var off := clampf(mid.angle_to(look), -arc(side), arc(side))
+	var with_shot: Array = out.pieces.filter(func(p: Dictionary) -> bool: return p.shot != "")
+	out.arc = reach_of_arc(with_shot if not with_shot.is_empty() else out.pieces, side)
+	var off := clampf(mid.angle_to(look), out.arc.x, out.arc.y)
 	out.bearing = mid.rotated(off)
+	var on: Array = []
+	for p: Dictionary in with_shot:
+		p.bears = bears(p, side, me.heading, out.bearing)
+		if not p.bears: continue
+		on.append(p)
+		out.on += int(p.n)
+		if float(p.left) <= 0.0: out.loaded += int(p.n)
+	var far := 0.0                                          # (how far those that bear can reach)
+	for p: Dictionary in on: far = maxf(far, float(p.reach))
+	out.far = far
 	# whom he is looking at
 	var best := INF
 	var beyond := INF
@@ -179,9 +220,9 @@ func preview(side: String, look: Vector2) -> Dictionary:
 			if s.state == "sinking" or s.state == "port" or f.state == "port": continue
 			var to := (s.pos as Vector2) - (me.pos as Vector2)
 			var d := to.length()
-			if d > 700.0 or not _in_arc(me, side, s.pos): continue
+			if d > 700.0 or not _in_arc(me, side, s.pos, on, _breadth(s.L, d)): continue
 			var a := absf((out.bearing as Vector2).angle_to(to)) + d * 0.0004
-			if d > out.reach:
+			if d > far:
 				if a < beyond:
 					beyond = a
 					out.beyond = {"ref": s, "fleet": f, "pos": s.pos, "L": s.L, "heading": s.heading, "speed": s.speed, "d": d}
@@ -193,14 +234,21 @@ func preview(side: String, look: Vector2) -> Dictionary:
 		var across := _across(me, out.target)
 		var wave := _wave_at(me.pos)
 		var n := 0.0
-		for p: Dictionary in out.pieces:
-			if p.shot == "" or float(p.left) > 0.0: continue
+		for p: Dictionary in on:
+			if float(p.left) > 0.0 or not aimed_at(p, side, me, out.target): continue
 			var c := chance(p.kind, p.shot, out.d, out.target.L, across, _skill(me), wave)
 			n += float(p.n)
 			out.hits += c * float(p.n)
 			out.damage += c * float(p.n) * float(Guns.gun(p.kind).damage) * float(Guns.shot(p.shot).hull)
 		if n > 0.0: out.chance = out.hits / n
 	return out
+
+
+## Has this set got that ship before its muzzles?
+static func aimed_at(p: Dictionary, side: String, me: Dictionary, target: Dictionary) -> bool:
+	if target.is_empty(): return true
+	var to: Vector2 = (target.pos as Vector2) - (me.pos as Vector2)
+	return bears(p, side, float(me.heading), to, _breadth(float(target.L), to.length()))
 
 
 ## How likely a ball from this side is to strike a ship of ordinary size at each of n distances out to `to` (for the picture on the water): over all its guns that have shot.
@@ -226,7 +274,7 @@ func _skill(me: Dictionary) -> float:
 
 
 ## The player fires a battery at what he looks at (`look`: a direction on the water; zero: straight out). Returns a status word:
-## "fired", "loading", "no guns", "no shot", "boarding".
+## "fired", "loading", "no guns", "no shot", "no bearing", "boarding".
 func player_fire(side: String, look := Vector2.ZERO) -> String:
 	var ship: Node3D = Merchants.player
 	if ship == null or not is_instance_valid(ship) or ship.wrecked or ship.docked:
@@ -235,11 +283,14 @@ func player_fire(side: String, look := Vector2.ZERO) -> String:
 		return "boarding"                 # (Stage 1.70) every hand is in the fight on deck: none at the guns
 	var bat := player_batteries()
 	if bat.is_empty(): return "no guns"
-	var battery := "bow" if bat.has("bow") else side
+	var battery := "bow" if bat.has("bow") and not bat.has("port") else side
 	var me := _player_unit()
 	var pv := preview(battery, look if look != Vector2.ZERO else battery_dir(battery, me.heading))
-	var go: Array = pv.pieces.filter(func(p: Dictionary) -> bool: return p.shot != "" and float(p.left) <= 0.0)
-	if go.is_empty(): return "no shot" if pv.pieces.all(func(p: Dictionary) -> bool: return p.shot == "") else "loading"
+	if pv.pieces.all(func(p: Dictionary) -> bool: return p.shot == ""): return "no shot"
+	var on: Array = pv.pieces.filter(func(p: Dictionary) -> bool: return p.bears and aimed_at(p, battery, me, pv.target))
+	if on.is_empty(): return "no bearing"
+	var go: Array = on.filter(func(p: Dictionary) -> bool: return float(p.left) <= 0.0)
+	if go.is_empty(): return "loading"
 	for p: Dictionary in go:
 		p.n = mini(int(p.n), int(Game.shot.get(p.shot, 0)))          # (the last of the shot goes to the first guns)
 		Game.use_shot(p.shot, int(p.n))
@@ -300,7 +351,7 @@ func _process(delta: float) -> void:
 				var far := reach(ready, "") * Guns.HOLD_BACK
 				for e in enemies:
 					var d := (e.pos as Vector2).distance_to(s.pos)
-					if d < far and d < bd and _in_arc(me, battery, e.pos):
+					if d < far and d < bd and _in_arc(me, battery, e.pos, ready, _breadth(e.L, d)):
 						bd = d
 						best = e
 				if best.is_empty(): continue
@@ -310,6 +361,7 @@ func _process(delta: float) -> void:
 					var sh := Guns.fires(p.kind, want, {}, true)
 					if bd > float(Guns.gun(p.kind).range) * float(Guns.shot(sh).range) * Guns.HOLD_BACK: sh = Guns.fires(p.kind, "", {}, true)
 					if bd > float(Guns.gun(p.kind).range) * float(Guns.shot(sh).range) * Guns.HOLD_BACK: continue
+					if not bears(p.merged({"shot": sh}), battery, me.heading, (best.pos as Vector2) - (s.pos as Vector2), _breadth(best.L, bd)): continue
 					go.append({"slot": p.slot, "kind": p.kind, "n": p.n, "shot": sh})
 					# merchant crews are thin and no gunners: they load slowly
 					rl["%s:%d" % [battery, p.slot]] = float(Guns.gun(p.kind).reload) * _rng.randf_range(0.95, 1.2) * (MERCHANT_RELOAD if f.get("role", "trade") == "trade" else 1.0) * float(Merchants.manning(s).reload)
@@ -390,11 +442,12 @@ func _player_unit() -> Dictionary:
 		"L": ship.length, "B": ship.beam, "speed": absf(ship.speed), "type": ship.type_id, "player": true}
 
 
-func _in_arc(me: Dictionary, battery: String, at: Vector2) -> bool:
+func _in_arc(me: Dictionary, battery: String, at: Vector2, pieces: Array, give := 0.0) -> bool:
 	var to := (at - (me.pos as Vector2))
 	if to.length() < 1.0:
 		return false
-	return absf(battery_dir(battery, float(me.heading)).angle_to(to)) < arc(battery)
+	for p: Dictionary in pieces: if bears(p, battery, float(me.heading), to, give): return true
+	return false
 
 
 ## One battery fires: one ball per gun of `pieces` ({kind, n, shot}) at `target` (a unit dict, or empty to fire down the bearing).

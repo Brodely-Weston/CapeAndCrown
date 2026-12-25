@@ -1,5 +1,5 @@
 {
- "_doc": "Stage 1.93: guns and what they fire (scripts/guns.gd). A gun: load (how it is loaded), lb (weight of its ball), takes (the shot it fires; the first is its own, used when it can't fire what is asked for), range (m, the furthest it reaches), damage (hull points for each ball that strikes), reload (s, with a full trained crew), accuracy (at close quarters), price (ducats for one gun), sizes (guns to a set, from-to, always even: one set to a cannon slot), makers (groups of regions: founders), tier (1 any founder, 2 not in a village, 3 a capital only). A shot: hull, rig, crew = its harm against that of the gun's own ball, burn (s), range and accuracy (times the gun's), price each. The guns are of 1502 or near it; ranges are the game's, not the gunner's. Stage 2.18: metal = what family a gun belongs to (bronze or iron); metals = what it may be cast or forged of, states = how well it has kept: effects are shares of the gun's own damage, range, accuracy and reload (a longer reload is worse), price times its price, tier as a gun's; rank 1 and 'pristine' are the figures under guns as they stand. The looks: assets/textures/guns (tools/items/build_gun_metal.py).",
+ "_doc": "Stage 1.93: guns and what they fire (scripts/guns.gd). A gun: load (how it is loaded), lb (weight of its ball), takes (the shot it fires; the first is its own, used when it can't fire what is asked for), range (m, the furthest it reaches), damage (hull points for each ball that strikes), reload (s, with a full trained crew), accuracy (at close quarters), price (ducats for one gun), sizes (guns to a set, from-to, always even: one set to a cannon slot), makers (groups of regions: founders), tier (1 any founder, 2 not in a village, 3 a capital only). A shot: hull, rig, crew = its harm against that of the gun's own ball, burn (s), range and accuracy (times the gun's), price each. The guns are of 1502 or near it; ranges are the game's, not the gunner's. Stage 2.18: metal = what family a gun belongs to (bronze or iron); metals = what it may be cast or forged of, states = how well it has kept: effects are shares of the gun's own damage, range, accuracy and reload (a longer reload is worse), price times its price, tier as a gun's; rank 1 and 'pristine' are the figures under guns as they stand. The looks: assets/textures/guns (tools/items/build_gun_metal.py). Stage 2.23: train = how far a gun can be turned to either side, times what the place it stands in allows (places); a long barrel or a heavy bed less, a swivel by the second figure of the place. A shot's train: hail spreads, so it needs no careful laying; bar and wildfire are fired only when they point true.",
  "founders": {
   "west": [
    "iberia",
@@ -186,7 +186,9 @@
    ],
    "tier": 1,
    "blurb": "A swivel on the rail, its powder ready measured in a chamber like a mug: knock one out, wedge in the next, and fire again.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1,
+   "swivel": true
   },
   "serpentine": {
    "name": "Serpentine",
@@ -213,7 +215,9 @@
    ],
    "tier": 1,
    "blurb": "Long, thin and wrought of iron. It does little harm, but does it from further off than most.",
-   "metal": "iron"
+   "metal": "iron",
+   "train": 1,
+   "swivel": true
   },
   "falconet": {
    "name": "Falconet",
@@ -240,7 +244,8 @@
    ],
    "tier": 1,
    "blurb": "Two pounds of shot from a light bronze barrel. Every master who can pay for one wants a pair.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1.1
   },
   "falcon": {
    "name": "Falcon",
@@ -268,7 +273,8 @@
    ],
    "tier": 1,
    "blurb": "The caravels' own gun, bronze, on a carriage on the upper deck.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1.06
   },
   "bombard": {
    "name": "Wrought-iron bombard",
@@ -296,7 +302,8 @@
    ],
    "tier": 1,
    "blurb": "Iron staves hooped like a cask, bedded in a baulk of oak. Short, slow and none too true, and terrible close to.",
-   "metal": "iron"
+   "metal": "iron",
+   "train": 0.74
   },
   "camelete": {
    "name": "Camelete",
@@ -322,7 +329,8 @@
    ],
    "tier": 2,
    "blurb": "A camelo's calf: a chambered bronze barrel throwing eight pounds of stone.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1.05
   },
   "camelo": {
    "name": "Camelo",
@@ -348,7 +356,8 @@
    ],
    "tier": 3,
    "blurb": "Bronze, short and wide in the mouth. The stone breaks up as it strikes and leaves a hole a boy could climb through.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 0.95
   },
   "saker": {
    "name": "Saker",
@@ -376,7 +385,8 @@
    ],
    "tier": 2,
    "blurb": "Named for the hawk. Six pounds of iron, sent straight and far: newly come into fashion, and here to stay.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1.0
   },
   "demiculverin": {
    "name": "Demi-culverin",
@@ -404,7 +414,8 @@
    ],
    "tier": 3,
    "blurb": "Half a culverin's shot and most of its reach.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 0.9
   },
   "culverin": {
    "name": "Culverin",
@@ -432,7 +443,8 @@
    ],
    "tier": 3,
    "blurb": "A great serpent of bronze, thirty times as long as it is wide. Few founders can cast one, and few ships can bear many.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 0.8
   },
   "basilisk": {
    "name": "Basilisk",
@@ -460,7 +472,8 @@
    ],
    "tier": 3,
    "blurb": "The longest gun there is, and the slowest to serve. What it looks at it generally kills.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 0.64
   },
   "courser": {
    "name": "Great galley cannon",
@@ -487,7 +500,8 @@
    ],
    "tier": 3,
    "blurb": "It lies along the middle of a galley and runs back between the benches when it is fired. One shot can settle a fight, if it hits.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 0.7
   },
   "zarbzan": {
    "name": "Zarbzan",
@@ -515,7 +529,8 @@
    ],
    "tier": 1,
    "blurb": "A light bronze field-gun of the Turks and the Mamluks, taken to sea with its carriage.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1.1
   },
   "cetbang": {
    "name": "Cetbang",
@@ -541,7 +556,9 @@
    ],
    "tier": 1,
    "blurb": "Java's swivel, cast in bronze with a dragon at the breech and a pole to turn it by.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1,
+   "swivel": true
   },
   "lela": {
    "name": "Lela",
@@ -568,7 +585,9 @@
    ],
    "tier": 2,
    "blurb": "A slender bronze gun of the Malay coast, as much a rich man's ornament as a weapon.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1,
+   "swivel": true
   },
   "bowlmouth": {
    "name": "Bowl-mouth bombard",
@@ -594,7 +613,8 @@
    ],
    "tier": 1,
    "blurb": "A bronze barrel with a mouth like a rice bowl, to sit a stone in. The Emperor's ships have carried them since his great-grandfather's day.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 0.95
   },
   "general": {
    "name": "General gun",
@@ -620,7 +640,8 @@
    ],
    "tier": 3,
    "blurb": "Iron, banded with heavy rings, and given a rank in the army.",
-   "metal": "iron"
+   "metal": "iron",
+   "train": 0.84
   },
   "hwangja": {
    "name": "Hwangja gun",
@@ -646,7 +667,8 @@
    ],
    "tier": 1,
    "blurb": "The Yellow gun, smallest of the four named for the opening words of the Thousand Characters.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 1.1
   },
   "jija": {
    "name": "Jija gun",
@@ -672,7 +694,8 @@
    ],
    "tier": 2,
    "blurb": "The Earth gun, second only to Heaven: it throws iron, or an arrow as long as a man.",
-   "metal": "bronze"
+   "metal": "bronze",
+   "train": 0.9
   }
  },
  "shot": {
@@ -685,7 +708,8 @@
    "range": 1.0,
    "accuracy": 1.0,
    "price": 1,
-   "blurb": "Cut by hand to a gauge. Light for its size, so a gun may be made wide and thin; it breaks up in the planking and leaves a ragged hole."
+   "blurb": "Cut by hand to a gauge. Light for its size, so a gun may be made wide and thin; it breaks up in the planking and leaves a ragged hole.",
+   "train": 1
   },
   "iron": {
    "name": "Iron shot",
@@ -696,7 +720,8 @@
    "range": 1.0,
    "accuracy": 1.0,
    "price": 3,
-   "blurb": "Cast round and true. It goes in one side and, at a fair distance, out of the other."
+   "blurb": "Cast round and true. It goes in one side and, at a fair distance, out of the other.",
+   "train": 1
   },
   "lead": {
    "name": "Iron-cored lead shot",
@@ -707,7 +732,8 @@
    "range": 1.0,
    "accuracy": 1.03,
    "price": 2,
-   "blurb": "A die of iron with lead run round it, for the small guns. Poor against oak, better against men."
+   "blurb": "A die of iron with lead run round it, for the small guns. Poor against oak, better against men.",
+   "train": 1.05
   },
   "bar": {
    "name": "Bar shot",
@@ -718,7 +744,8 @@
    "range": 0.62,
    "accuracy": 0.88,
    "price": 7,
-   "blurb": "Two halves of a ball on an iron bar. It tumbles as it flies, and takes shrouds, yards and canvas with it: she will not run far."
+   "blurb": "Two halves of a ball on an iron bar. It tumbles as it flies, and takes shrouds, yards and canvas with it: she will not run far.",
+   "train": 0.82
   },
   "hail": {
    "name": "Hail shot",
@@ -729,7 +756,8 @@
    "range": 0.4,
    "accuracy": 1.12,
    "price": 4,
-   "blurb": "A bag of flints, dice and broken iron. At a pistol's length it clears a deck; at twice that it is only a noise."
+   "blurb": "A bag of flints, dice and broken iron. At a pistol's length it clears a deck; at twice that it is only a noise.",
+   "train": 1.3
   },
   "fire": {
    "name": "Wildfire shot",
@@ -740,7 +768,8 @@
    "range": 0.52,
    "accuracy": 0.78,
    "price": 14,
-   "blurb": "A ball wrapped in tow, pitch and saltpetre, and lit as it goes in. It sets her alight, if it doesn't go out on the way."
+   "blurb": "A ball wrapped in tow, pitch and saltpetre, and lit as it goes in. It sets her alight, if it doesn't go out on the way.",
+   "train": 0.76
   }
  },
  "metals": {
@@ -1028,5 +1057,33 @@
     0.2
    ]
   }
+ },
+ "places": {
+  "_doc": "Stage 2.23: how many degrees to either side a gun can be trained where it stands (data/gun_places.json says where that is on each ship): [on a carriage, on a swivel]. deck: an open port in the bulwark; lid: a port with a lid; low: the same, under a deck; castle: a fighting tower in the bow; centre: a sled along a galley's keel; flank: beside that one. look: how much further ahead (or astern) those at the ends of her side look, in degrees.",
+  "deck": [
+   40,
+   66
+  ],
+  "lid": [
+   31,
+   46
+  ],
+  "low": [
+   27,
+   40
+  ],
+  "castle": [
+   42,
+   70
+  ],
+  "centre": [
+   10,
+   52
+  ],
+  "flank": [
+   28,
+   56
+  ],
+  "look": 16
  }
 }

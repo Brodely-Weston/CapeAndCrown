@@ -280,6 +280,49 @@ def _(b):
 @item('shawl', 'Shawl', 'over', 'wc', lambda b: dict(arm=.30, lo=b.chest + .03 * b.g, hi=9, gap=.09), soft=True)
 def _(b): g = b.g; z = b.waist - .02 * g; f = cape_(b, z, .030, .0, (.012, .15)); return [S(0, f, .0105, 1700), S(1, edge(f, lambda P: P[:, 2] - z - .014 * g, .012 * g), .009, 520)]
 
+# ------------------------------------------------------------------ Stage 2.22: what people wear at sea
+@item('slops', 'Seaman\'s slops', 'legs', 'mc', lambda b: dict(lo=b.knee - .02, hi=b.waist))
+def _(b): g = b.g; f = legs(b, .014, b.knee - .11 * g, None, .086, .0060); return [S(0, f, .010, 1700), S(1, edge(f, lambda P: P[:, 2] - b.knee + .092 * g, .010 * g, .003), .008, 520)]
+@item('calf_trousers', 'Rolled trousers', 'legs', 'mc', lambda b: dict(lo=b.knee - .10 * b.g, hi=b.waist))
+def _(b): g = b.g; z = b.knee - .19 * g; f = legs(b, .012, z, None, .026, .0028); return [S(0, f, .010, 1500), S(1, lambda P: smax(f(P) - .010 - wrinkle(b, P * A([.5, .5, 2.]), .002), np.abs(P[:, 2] - z - .026 * g) - .024 * g, .006), .008, 620)]
+@item('breechcloth', 'Breechcloth', 'legs', 'mc', lambda b: dict(lo=b.hip - .10 * b.g, hi=b.hip + .070 * b.g))
+def _(b):
+    g = b.g; f = lambda P: b.sdf(P, .03) - .011 * g; w = b.hip + .085 * g; base = lambda P: np.maximum(smax(f(P) + wrinkle(b, P, .002), np.maximum(P[:, 2] - w, b.hip - .105 * g + .22 * np.maximum(0, np.abs(P[:, 0]) - .03) - P[:, 2]), .004), b.arm(P)[1]); return [S(0, base, .009, 1100), S(1, girdle(b, f, w - .012 * g, .013 * g, .005, 0, .002), .008, 420)]
+@item('sea_smock', 'Hooded sea smock', 'body', 'mc', lambda b: dict(arm=.86, lo=b.knee + .20 * b.g, hi=9))
+def _(b):
+    g = b.g; z = b.knee + .15 * g; h, f, s = tunic_(b, .021, .92, z, .040, 7, .040, neck=.014, dip=.030, folds=.0022, puff=.024, v=.10); y = -(b.T[7][2] if len(b.T) > 7 else .07) - .030 * g; r = b.neck_r + .036 * g
+    hood = lambda P: smin(np.hypot(np.hypot(P[:, 0], (P[:, 1] + .014) * .95) - r, (P[:, 2] - b.sh - .010 * g + .20 * P[:, 1]) * .8) - .019 * g, ell(P, (0, y - .022 * g, b.sh - .040 * g), A([.078, .036, .088]) * g), .04)
+    return [S(0, h, .0105, 2900), S(1, edge(h, lambda P: P[:, 2] - z - .012 * g, .009 * g), .009, 600), S(0, cuff(b, f, .86, .925, .006), .008, 260), S(0, lambda P: smax(hood(P) + wrinkle(b, P, .002), -np.maximum(np.abs(P[:, 0]) - .030 * g, -P[:, 1]), .008), .008, 900)]
+@item('leather_apron', 'Leather apron', 'waist', 'm', lambda b: {})
+def _(b):
+    g = b.g; f = flare(b, hang(b, .040, b.knee + .02 * g, .040, b.waist + .016), 5, .02); u = lambda P: b.sdf(P, .06) - .036 * g; T = b.chest + .070 * g
+    return [S(0, lambda P: smax(f(P), np.maximum(np.maximum(np.abs(P[:, 0]) - .150 * g, .02 - P[:, 1]), b.knee + .03 * g - P[:, 2]), .006), .010, 700), S(0, lambda P: smax(u(P), np.maximum(np.maximum(np.abs(P[:, 0]) - (.135 - .30 * np.clip(P[:, 2] - b.waist, 0, .2)) * g, -P[:, 1]), np.maximum(b.waist - .01 - P[:, 2], P[:, 2] - T)), .005), .009, 420), S(1, girdle(b, lambda P: b.sdf(P, .05) - .037 * g, b.waist + .002, .011 * g, .004), .008, 440),
+            S(1, lambda P: smax(np.maximum(u(P), P[:, 2] - b.sh - .05 * g), np.maximum(np.abs(np.abs(P[:, 0]) - .078 * g) - .009 * g, np.maximum(T - .01 - P[:, 2], .02 - P[:, 1])), .003), .008, 200)]
+@item('sleeveless_jacket', 'Sleeveless crossed jacket', 'body', 'mc', lambda b: dict(lo=b.hip - .02 * b.g, hi=9))
+def _(b):
+    g = b.g; h, f, s = tunic_(b, .016, None, b.hip - .05 * g, .016, 5, .014, neck=.018, dip=.070, folds=.0012); return [S(0, h, .0105, 1900), S(1, edge(h, lambda P: P[:, 2] - b.hip + .040 * g, .008 * g), .008, 420)] + crossed(b, h, .015) + [S(1, collar(b, b.sh - .004 * g, b.sh + .032 * g, .024, .018, .006 * g, -.014, .34, .030 * g), .007, 300)]
+@item('brigandine', 'Brigandine', 'over', 'm', lambda b: dict(lo=b.hip + .02, hi=9))
+def _(b):
+    g = b.g; h, f, s = tunic_(b, .026, None, b.hip - .055 * g, .014, 5, .008, neck=.012, dip=.030, folds=0); T = [S(0, h, .0105, 1900), S(2, edge(h, lambda P: P[:, 2] - b.hip + .046 * g, .008 * g), .008, 420), S(2, lambda P: smax(h(P) - .003, np.maximum(np.abs(P[:, 0]) - .007 * g, -P[:, 1]), .003), .007, 180)]
+    for i, z in enumerate(np.linspace(b.hip - .012 * g, b.chest + .035 * g, 8)):
+        for x in (.030, .068, .106): T += [M(1, ball(front(h, z, sd * (x + .010 * (i % 2)) * g) + A([0, .001, 0]), A([.0046, .0036, .0046]) * g)) for sd in SIDES]
+    return T
+@item('breastplate', 'Breastplate', 'over', 'm', lambda b: dict(lo=b.waist - .01, hi=b.sh - .05 * b.g))
+def _(b):
+    g = b.g; f = top(b, .028, b.waist - .015 * g, None, .030, .055, 0, k=.070); keel = lambda P: f(P) - .016 * g * np.exp(-np.abs(P[:, 0]) / (.045 * g)) * (P[:, 1] > 0) * np.clip((b.sh - .05 * g - P[:, 2]) / (.10 * g), 0, 1); s = flare(b, hang(b, .034, b.hip - .02 * g, .040, b.waist + .010), 5, 0)
+    lam = lambda i: lambda P: smax(s(P) - .004 * (i % 2) * g, np.abs(P[:, 2] - b.waist + (.012 + .034 * i) * g) - .019 * g, .003)
+    return [S(0, keel, .0090, 1700), S(1, edge(f, lambda P: np.maximum(np.abs(P[:, 2] - b.waist + .004 * g), 0), .006 * g, .006), .007, 380)] + [S(0, lam(i), .009, 460) for i in range(3)]
+@item('quilted_coat', 'Quilted armour', 'over', 'm', lambda b: dict(arm=.10, lo=b.knee + .22 * b.g, hi=9))
+def _(b):
+    g = b.g; z = b.knee + .17 * g; h, f, s = tunic_(b, .030, None, z, .030, 5, .010, neck=.012, dip=.026, folds=0); q = lambda P: h(P) + .0100 * (1 - np.abs(np.sin(np.arctan2(P[:, 1], P[:, 0]) * 11))) ** 3 * (np.abs(P[:, 0]) > .01 * g)
+    return [S(0, q, .0092, 3000), S(1, edge(h, lambda P: P[:, 2] - z - .010 * g, .012 * g), .009, 560), S(1, lambda P: smax(h(P) - .003, np.maximum(np.abs(P[:, 0]) - .012 * g, -P[:, 1]), .003), .008, 260), S(1, collar(b, b.sh - .002 * g, b.sh + .036 * g, .016, .014, .008 * g, lean=.16), .006, 320), S(2, girdle(b, h, b.waist, .020 * g, .006, 0, .002), .008, 460)]
+@item('rain_cape', 'Straw rain cape', 'over', 'm', lambda b: dict(arm=.60, lo=b.waist + .04, hi=9, gap=.09), soft=True)
+def _(b):
+    g = b.g; T = []
+    for i, (z, d) in enumerate(((b.hip - .10 * g, .030), (b.chest - .03 * g, .046))):
+        f = cape_(b, z, d, .0, (.020, .13)); T.append(S(0, lambda P, f=f, z=z: f(P) + (.007 + .012 * np.clip((z + .10 * g - P[:, 2]) / (.10 * g), 0, 1)) * np.abs(np.sin(np.arctan2(P[:, 1] + .02, P[:, 0]) * 26)), .0092, 2300 - 700 * i))
+    return T + [S(1, collar(b, b.sh + .004 * g, b.sh + .040 * g, .028, .024, .010 * g, -.016, .26), .007, 360)]
+
 # ================================================================== round the neck
 @item('neckcloth', 'Neckcloth', 'neck', 'mc')
 def _(b): g = b.g; f = collar(b, b.sh + .008, b.sh + .046 * g, .014, .011, .010 * g); y = front(f, b.sh + .035 * g)[1]; return [S(0, lambda P: f(P) + wrinkle(b, P * 1.4, .003), .0065, 420), M(0, blade([(0, y - .004, b.sh + .018), (.004, y + .022 * g, b.sh - .03 * g), (-.002, y + .036 * g, b.sh - .095 * g)], .024 * g, .008, (0, 0, b.sh - .1), 6, 6))]
@@ -359,3 +402,30 @@ def _(b):
     hs = b.hs; T = [S(0, lambda P: smax(ell(q_(b, P), (0, -.015, .033), (.1090, .1270, .1210)), np.abs(q_(b, P)[:, 2] - .048 + .09 * q_(b, P)[:, 1]) - .0125, .003) * hs, .0070, 440, HB(b))]
     for i in range(16): a = np.radians(90 + (i / 15 * 2 - 1) * 170); p = A([np.cos(a) * .106, np.sin(a) * .124 - .015, .056]); o = A([np.cos(a) * .42, np.sin(a) * .42, 1.]); T.append(M(1 + i % 3, blade([b.hc + (p + o * (.120 + .02 * (i % 2)) * t) * hs for t in (0, .35, .7, 1)], .0180 * hs, .004, b.hc + A([0, 0, .1]) * hs, 5, 6, (.5, .95, 1, .85, .15))))
     return T
+
+# ------------------------------------------------------------------ Stage 2.22: at sea: round the neck and on the head
+@item('whistle', 'Boatswain\'s whistle', 'neck', 'mc')
+def _(b):
+    T = string_(b, .125, 38, .0040, (0,), .046); g = b.g; p = front(lambda P: b.sdf(P, .045) - .046 * g, b.sh - .135 * g) + A([0, .006, 0]); return T + [M(1, blade([p, p + A([.004, .003, -.030 * g]), p + A([-.002, .003, -.062 * g])], .0062 * g, .0060 * g, (0, 0, b.chest), 6, 6, (.8, 1, 1, .9, .6))), M(1, ball(p + A([.006, .004, -.066 * g]), .0095 * g))]
+@item('powder_horn', 'Powder horn', 'neck', 'mc')
+def _(b):
+    g = b.g; f = lambda P: b.sdf(P, .06) - .040 * g; ln = lambda P: (P[:, 2] - b.waist - .02 * g - 1.12 * (P[:, 0] + .150 * g)) / 1.5; x = -b.T[3][1] - .058 * g; z = b.waist - .055 * g
+    return [S(0, lambda P: smax(f(P), np.maximum(np.abs(ln(P)) - .013 * g, np.maximum(b.arm(P)[1] * .6, b.waist - .06 * g - P[:, 2])), .003), .0085, 760), M(1, blade([(x, .055 * g, z + .060 * g), (x - .008, .030 * g, z - .002), (x - .006, -.030 * g, z - .028 * g), (x + .004, -.085 * g, z - .012 * g)], .026 * g, .024 * g, (0, 0, z), 8, 9, (.25, .55, .8, 1, .95))), M(2, ball((x, .060 * g, z + .066 * g), .0085 * g))]
+@item('hood', 'Woollen hood', 'head', 'mc', hat='full')
+def _(b):
+    g = b.g; hs = b.hs; hd = lambda P: smin(ell(q_(b, P), (0, -.024, .026), (.107, .128, .114)), ell(q_(b, P), (0, -.105, .060), (.040, .070, .050)), .05) * hs; N = lambda P: loft(P, [(b.sh - .075 * g, b.S[0] * 1.10, b.T[6][2] + .052 * g, -.018), (b.sh + .005, b.S[0] * .90, b.T[7][2] + .040 * g, -.018), (b.sh + .050 * g, .092 * hs, .098 * hs, -.016), (b.hc[2] - .03 * hs, .098 * hs, .110 * hs, -.014)], 2.1)
+    f = lambda P: smax(smin(hd(P), N(P), .035) - .0030 * np.sin(q_(b, P)[:, 2] * 48 + 12 * np.abs(q_(b, P)[:, 0])) * hs, -np.maximum(ell(q_(b, P), (0, .118, -.026), (.068, .090, .092)) * hs, b.chin - .020 - P[:, 2]), .006)
+    return [S(0, f, .0092, 1700, (A([-.28, -.28, b.sh - .1 * g]), A([.28, .28, b.H + .06]))), S(1, lambda P: smax(N(P) - .004, np.abs(P[:, 2] - b.sh + .064 * g) - .010 * g, .003), .009, 480, (A([-.28, -.28, b.sh - .1 * g]), A([.28, .28, b.H + .06])))]
+@item('thrum_cap', 'Thrummed cap', 'head', 'mc', hat='brim')
+def _(b): Q = lambda P: turn(P, b.hc + A([0, -.016, .052]) * b.hs, -.18) / b.hs; sh = lambda P: .0040 * np.sin(P[:, 0] * 210) * np.sin(P[:, 1] * 200) * np.sin(P[:, 2] * 170); return [S(0, lambda P: smin(ell(Q(P), (0, 0, .018), (.106, .124, .096)), ell(Q(P), (0, -.02, .100), (.030, .032, .030)), .04) * b.hs + sh(P), .0078, 1000, HB(b)), S(1, lambda P: loft(Q(P), [(-.016, .108, .126, 0), (.018, .110, .128, 0)], 2) * b.hs + sh(P), .0078, 560, HB(b))]
+@item('head_wrap', 'Knotted headcloth', 'head', 'mc', hat='brim')
+def _(b):
+    Q = lambda P: turn(P, b.hc + A([0, -.018, .054]) * b.hs, -.20) / b.hs; w = lambda q: b.hc + A(q) * b.hs
+    return [S(0, lambda P: (smin(ell(Q(P), (0, 0, .010), (.100, .118, .088)), loft(Q(P), [(-.018, .101, .119, 0), (.010, .103, .121, 0)], 2), .010) + .0022 * np.sin(Q(P)[:, 2] * 90 + 7 * Q(P)[:, 0] * 10)) * b.hs, .0078, 760, HB(b)), S(1, lambda P: smax((loft(Q(P), [(-.018, .1035, .1215, 0), (.004, .1050, .1230, 0)], 2)) * b.hs, -9 * np.ones(len(P)), .002), .0072, 420, HB(b)), M(0, ball(w((.012, -.142, .024)), A([.024, .017, .019]) * b.hs))] + [M(0, blade([w((.012, -.146, .020)), w((sd * .030, -.158, -.018)), w((sd * .040, -.146, -.070 - .02 * (sd > 0)))], .019 * b.hs, .006, b.hc, 6, 6)) for sd in SIDES]
+@item('kettle_hat', 'Iron hat', 'head', 'm', hat='brim')
+def _(b): p, Q = hat_(b, (0, -.014, .062), [(-.012, .102, .119, 0), (.045, .094, .110, 0), (.085, .066, .080, 0), (.112, .026, .036, 0)], .162, lambda x, y: -.42 * np.maximum(0, np.hypot(x, y * .95) - .105), t=.0045, tilt=-.10, h=.0080, tris=1700); return [p, S(1, lambda P: smax(np.abs(np.hypot(Q(P)[:, 0], Q(P)[:, 1] * .95) - .158) * b.hs - .006, np.abs(Q(P)[:, 2] + .42 * .054) * b.hs - .007, .003), .007, 460, HB(b)), S(2, collar(b, b.chin - .012, b.chin + .001, .006, .006, .0040, .02, 0), .006, 220)]
+@item('spired_helm', 'Spired helmet', 'head', 'm', hat='full')
+def _(b):
+    hs = b.hs; Q = lambda P: turn(P, b.hc + A([0, -.016, .050]) * hs, -.10) / hs; g = b.g; rib = lambda P: .0022 * np.sin(np.arctan2(Q(P)[:, 1], Q(P)[:, 0]) * 14)
+    ml = lambda P: smax(np.abs(loft(P, [(b.sh + .015 * g, .118 * hs, .120 * hs, -.020), (b.hc[2] - .02 * hs, .104 * hs, .122 * hs, -.016), (b.hc[2] + .06 * hs, .101 * hs, .119 * hs, -.014)], 2.1)) - .0050, -np.maximum(np.abs(P[:, 0]) - .076 * hs, -P[:, 1] + .02), .004)
+    return [S(0, lambda P: (loft(Q(P), [(-.012, .104, .121, 0), (.035, .100, .116, 0), (.085, .066, .076, 0), (.125, .022, .025, 0), (.175, .005, .006, 0)], 2) + rib(P)) * hs, .0075, 1300, HB(b)), S(1, lambda P: loft(Q(P), [(-.018, .1065, .1240, 0), (.008, .1070, .1245, 0)], 2) * hs, .007, 420, HB(b)), S(2, ml, .0080, 800, (A([-.22, -.24, b.sh - .02 * g]), A([.22, .22, b.H])))]

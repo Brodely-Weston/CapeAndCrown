@@ -471,11 +471,13 @@ static func shot_radius(kind: String) -> float:
 ## A man's things for his post: made when he first takes it up, children of the crew (so that they lie in the ship's space), gone with drop().
 static func _kit(c: Node3D, m: Dictionary, post: Dictionary) -> Dictionary:
 	var k: Dictionary = m.get("kit", {})
-	if not k.is_empty(): return k
+	if not k.is_empty():
+		if k.of == post.job: return k
+		drop(m)                                  # (he has been given another's place: another's tools)
 	var root := Node3D.new()
 	root.name = "Kit"
 	c.add_child(root)
-	k = {"root": root}
+	k = {"root": root, "of": post.job}
 	const WOOD := Color(0.45, 0.30, 0.17)
 	const STEEL := Color(0.62, 0.65, 0.68)
 	var new := func(name: String) -> Node3D:

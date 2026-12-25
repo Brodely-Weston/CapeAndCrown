@@ -52,3 +52,19 @@ for w in range(5):
     x = body / (np.max(np.abs(body)) + 1e-9) * env + fizz / (np.max(np.abs(fizz)) + 1e-9) * 0.35 + bubbles * 0.25
     x *= np.minimum(1, t / 0.05) * np.minimum(1, (dur - t) / 0.3)   # no clicks at either end
     save('wave_%d.wav' % w, x, 0.75)
+# --- Stage 2.21: the water along a ship's side under way (bow_wash.wav, 16 s, seamless): a rush that swells and falls as she lifts, with splashes tumbling in it; made louder and
+#     higher with her speed by scripts/sea_audio.gd. And three plunges of a bow into a sea (plunge_0..2.wav).
+rng = np.random.default_rng(1805); L = 16.0; n = int(SR * L); fade = int(SR * 1.5); m = n + fade; t = np.arange(m) / SR
+rush = lowpass(rng.standard_normal(m), 0.28) - lowpass(rng.standard_normal(m), 0.03); low = lowpass(rng.standard_normal(m), 0.05) - lowpass(rng.standard_normal(m), 0.006)
+lift = 0.55 + 0.22 * np.sin(2 * np.pi * t / (L / 4)) + 0.13 * np.sin(2 * np.pi * t / (L / 7) + .7) + 0.10 * np.sin(2 * np.pi * t / (L / 11) + 2.0)
+x = rush / np.abs(rush).max() * .55 * lift ** 1.5 + low / np.abs(low).max() * .8 * (.5 + .5 * lift)
+for i in rng.integers(0, n - 3000, 70):                                # slaps and gurgles
+    l = int(rng.integers(500, 2800)); e = np.exp(-np.linspace(0, 6, l)) * np.minimum(1, np.arange(l) / 60); f = rng.uniform(260, 720); k = np.arange(l) / SR
+    x[i:i + l] += (np.sin(2 * np.pi * f * k * (1 + .5 * k * 8)) * .35 + rng.standard_normal(l) * .3) * e * rng.uniform(.05, .28)
+k = np.linspace(0, 1, fade); head, tail = x[:fade].copy(), x[n:m]; x = x[:n]; x[:fade] = head * k + tail * (1 - k); save('bow_wash.wav', x, .7)
+for w in range(3):
+    dur = 2.6 + .4 * w; n = int(SR * dur); t = np.arange(n) / SR; hit = .18 + .05 * w
+    thud = np.sin(2 * np.pi * (62 - 9 * w) * t * np.exp(-t * .5)) * np.where(t < hit, (t / hit) ** 3, np.exp(-(t - hit) * 6)) * .7
+    env = np.where(t < hit, (t / hit) ** 2 * .4, np.exp(-(t - hit) * (2.0 - .25 * w))); a = np.clip(.04 + .5 * np.exp(-np.clip(t - hit, 0, None) * 2.2) * (t >= hit), .04, .54)
+    s = lowpass_var(rng.standard_normal(n), a) - lowpass(rng.standard_normal(n), .006); f = (lowpass(rng.standard_normal(n), .6) - lowpass(rng.standard_normal(n), .2)) * np.clip(t - hit, 0, None) * np.exp(-np.clip(t - hit, 0, None) * 2.2)
+    x = thud + s / np.abs(s).max() * env + f / np.abs(f).max() * .3; x *= np.minimum(1, t / .02) * np.minimum(1, (dur - t) / .4); save('plunge_%d.wav' % w, x, .75)

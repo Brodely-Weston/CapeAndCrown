@@ -51,6 +51,7 @@ func _run() -> void:
 		for k in d:
 			for i in int(d[k]): used["region/" + ("%s_%d" % [k, i] if int(d[k]) > 1 else k)] = true
 	for i in 4: used["region/swell_%d" % i] = true
+	for i in 3: used["region/hull_lap_%d" % i] = true       # (Stage 2.21: the sea's own)
 	var lost: Array = []
 	for u in used:
 		if not ResourceLoader.exists("res://assets/audio/%s.ogg" % u): lost.append(u)

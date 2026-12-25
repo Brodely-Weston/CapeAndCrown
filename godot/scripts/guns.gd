@@ -1,7 +1,7 @@
 class_name Guns
 ## Stage 1.93: guns, and what they fire (data/guns.json). Guns are bought and fitted in sets of 2 to 16 of a kind, one set to a cannon slot; a set is a ship component like any
 ## other (ShipFittings), its id "gun:<kind>:<how many>". A ship has so many cannon slots, and may carry so many guns in them all together (data/ships.json: slots, cannons).
-## A sailing ship has half of every set on either side; a galley has them all in the bow.
+## A sailing ship has half of every set on either side; a galley has them all in the bow. (Stage 2.20) A galleass has some ahead and the rest on her sides ("bow_guns" in ships.json).
 ## Stage 2.18: a gun may be cast (or forged) of better or poorer metal, and be more or less eaten by rust. Both are part of its kind, wherever a kind is asked for: "saker" is one of
 ## ordinary bronze as it left the founder, "saker:royal", "saker:worn", "saker:royal:worn" others (key(), base(), metal(), state()), and gun() gives each its own figures.
 
@@ -125,7 +125,13 @@ static func component(id: String) -> Dictionary:
 ## The numbers of a gun, in words.
 static func figures(kind: String) -> String:
 	var g := gun(kind)
-	return "%d lb  ·  range %d m  ·  damage %.1f a ball  ·  reloads in %d s  ·  accuracy %d%%" % [int(g.lb), int(g.range), float(g.damage), int(round(float(g.reload))), int(round(float(g.accuracy) * 100.0))]
+	return "%d lb  ·  range %d m  ·  damage %.1f a ball  ·  reloads in %d s  ·  accuracy %d%%  ·  %s" % [int(g.lb), int(g.range), float(g.damage), int(round(float(g.reload))), int(round(float(g.accuracy) * 100.0)), turns(kind)]
+
+
+## How readily it is turned, in words (degrees depend on where in the ship it stands: arc_text()).
+static func turns(kind: String) -> String:
+	var t := float(gun(kind).get("train", 1.0))
+	return "swings freely" if gun(kind).get("swivel", false) else ("turns easily" if t > 1.03 else ("turns well" if t > 0.93 else ("slow to turn" if t > 0.77 else "hardly turns")))
 
 
 static func takes(kind: String) -> String:
@@ -142,6 +148,8 @@ static func shot_figures(id: String) -> String:
 	if float(s.crew) >= 0.5: out.append("kills crew")
 	if float(s.burn) > 0.0: out.append("sets her on fire")
 	if float(s.range) < 1.0: out.append("%d%% of the gun's range" % int(float(s.range) * 100.0))
+	var tr := float(s.get("train", 1.0))
+	if absf(tr - 1.0) > 0.06: out.append("a %s arc of fire" % ("wider" if tr > 1.0 else "narrower"))
 	return ", ".join(out)
 
 
@@ -195,17 +203,99 @@ static func sets(fittings: Dictionary) -> Array:
 	return out
 
 
+## Are all her guns ahead?
 static func is_galley(type: String) -> bool:
-	return String(World.ships.get(type, {}).get("hull", "")) == "galley"
+	return String(World.ships.get(type, {}).get("hull", "")) == "galley" and bow_guns(type) == 0
 
 
-## The guns that bear on each side: {"bow": [{slot, kind, n}]} or {"port": [...], "starboard": [...]}; empty if she has none.
+## Of the guns of a ship that has some ahead and some on her sides, how many are ahead (0: she has them all in one way or the other).
+static func bow_guns(type: String) -> int:
+	return int(World.ships.get(type, {}).get("bow_guns", 0))
+
+
+## Her sets shared out between bow and sides, each set as far as it goes: [{slot, kind, n: ahead, side: on either side}].
+static func shared(all_sets: Array, bow: int, all: int) -> Array:
+	var out: Array = []
+	var n := 0
+	var ahead := 0
+	for p: Dictionary in all_sets:
+		n += int(p.n)
+		var b := mini(roundi(float(n) * bow / maxf(1.0, all) * 0.5) * 2, bow) - ahead        # (in pairs, as the guns come)
+		b = clampi(b, 0, int(p.n))
+		ahead += b
+		out.append({"slot": p.slot, "kind": p.kind, "n": b, "side": ceili((int(p.n) - b) / 2.0)})
+	return out
+
+
+## The guns that bear on each side (Stage 2.23: and where each set stands: `look`, `turn`, see bearing_of()): {"bow": [{slot, kind, n}]} or {"port": [...], "starboard": [...]}, or all three; empty if she has none.
 static func batteries(type: String, fittings: Dictionary) -> Dictionary:
 	var s := sets(fittings)
 	if s.is_empty(): return {}
-	if is_galley(type): return {"bow": s}
+	if is_galley(type): return {"bow": _placed(type, "bow", s)}
+	if bow_guns(type) > 0:
+		var sh := shared(s, bow_guns(type), room(type))
+		var out := {}
+		for w: String in ["bow", "port", "starboard"]:
+			var own: Array = sh.map(func(p: Dictionary) -> Dictionary: return {"slot": p.slot, "kind": p.kind, "n": p.n if w == "bow" else p.side}).filter(func(p: Dictionary) -> bool: return int(p.n) > 0)
+			if not own.is_empty(): out[w] = _placed(type, w, own)
+		return out
 	var half := s.map(func(p: Dictionary) -> Dictionary: return {"slot": p.slot, "kind": p.kind, "n": int(ceil(int(p.n) / 2.0))})
-	return {"port": half, "starboard": half}
+	return {"port": _placed(type, "port", half), "starboard": _placed(type, "starboard", half.duplicate(true))}
+
+
+## Stage 2.23: how far each set can be trained. ---------------------------------------------------------------------------------------------------------------------------------
+static var _places := {}
+static var _arcs := {}
+
+## Where the guns of a side stand, in the order its places are filled: [[what, how far forward 0..1, degrees she looks forward (bow: to starboard)]].
+static func places(type: String, side: String) -> Array:
+	if _places.is_empty(): _places = JSON.parse_string(FileAccess.get_file_as_string("res://data/gun_places.json"))
+	return _places.get(type, {}).get({"bow": "B", "port": "P", "starboard": "S"}[side], [])
+
+
+## What the place allows a set of n guns that starts at the first'th place of that side: Vector2(which way it looks: radians forward of straight out (bow: to starboard), how far to either side).
+static func bearing_of(type: String, side: String, first: int, n: int, kind: String) -> Vector2:
+	var swivel: bool = gun(kind).get("swivel", false)
+	var key_ := "%s %s %d %d %s" % [type, side, first, n, swivel]
+	if not _arcs.has(key_):
+		var R: Dictionary = data().places
+		var list := places(type, side)
+		var mid := 0.0
+		var half := 0.0
+		var k := 0
+		for i in n:
+			var p: Array = list[first + i] if first + i < list.size() else (["low", 0.5, 0] if side != "bow" else ["flank", 0.9, 0])      # (more guns than places: the rest are below)
+			mid += float(p[2]) + (0.0 if side == "bow" else clampf((float(p[1]) - 0.45) / 0.45, -1.0, 1.0) * float(R.look))
+			half += float((R[p[0]] as Array)[1 if swivel else 0])
+			k += 1
+		_arcs[key_] = Vector2(deg_to_rad(mid / maxf(1.0, k)), deg_to_rad(half / maxf(1.0, k)))
+	return _arcs[key_]
+
+
+## The arc of a set (one of batteries(), with its `look` and `turn`) with this shot in it: Vector2(from, to), radians from straight out as angles on the water go (Combat.battery_dir(..).angle_to()).
+static func arc(p: Dictionary, side: String, shot_ := "") -> Vector2:
+	var half := float(p.turn) * float(gun(p.kind).get("train", 1.0)) * (float(shot(shot_).get("train", 1.0)) if shot_ != "" else 1.0)
+	half = minf(half, 1.30)
+	var mid := float(p.look) * (-1.0 if side == "starboard" else 1.0)
+	return Vector2(mid - half, mid + half)
+
+
+## "trains 34° either way, looking 6° ahead", for a slot's guns.
+static func arc_text(p: Dictionary, side: String, shot_ := "") -> String:
+	var a := arc(p, side, shot_)
+	var off := roundi(rad_to_deg(float(p.look)))
+	return "%d° either way" % roundi(rad_to_deg(a.y - a.x) * 0.5) + ("" if absi(off) < 2 or side == "bow" else ", looking %d° %s" % [absi(off), "forward" if off > 0 else "aft"])
+
+
+## Each set of a side told where it stands.
+static func _placed(type: String, side: String, list: Array) -> Array:
+	var i := 0
+	for p: Dictionary in list:
+		var b := bearing_of(type, side, i, int(p.n), p.kind)
+		p.look = b.x
+		p.turn = b.y
+		i += int(p.n)
+	return list
 
 
 ## What sort of captain has this ship, for how good her guns are: "pirate", "patrol" or "trade".

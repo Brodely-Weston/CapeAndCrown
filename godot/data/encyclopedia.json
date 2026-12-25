@@ -125,6 +125,15 @@
 "res://assets/ships/galley.webp"
 ],
 [
+"ship:santisimaTrinidad",
+"ships",
+"Santísima Trinidad",
+"Portugal and Spain",
+"1769 – 1805",
+"The largest warship of her day, built at Havana. In the 1790s her quarterdeck and forecastle were joined into a fourth deck of guns, some hundred and thirty in all, and she rolled so deeply and answered so slowly that sailors named her El Ponderoso. At Cape St Vincent in 1797 she was nearly taken; at Trafalgar in 1805, with over a thousand people aboard, she fought several ships at once until her masts were gone and she struck. Her captors had to scuttle her in the gale next day.",
+"res://assets/ships/santisimaTrinidad.webp"
+],
+[
 "ship:crayer",
 "ships",
 "Crayer",
@@ -393,6 +402,15 @@
 "c. 1400s – 1900s",
 "The slender rowing boat of the Bosphorus, light enough to be driven by one man and elegant enough to carry a sultan. Thousands plied for hire across the Golden Horn before there were bridges. In the Aegean the same name was given to small sailing traders.",
 "res://assets/ships/caique.webp"
+],
+[
+"ship:galleass",
+"ships",
+"Galleass",
+"The Mediterranean",
+"c. 1530s – 1700s",
+"Venice made warships of her great merchant galleys: high-sided, slow, and with guns all round, the heaviest in a round castle at the bow. Five men or more pulled each oar, and she still had to be towed into battle. Six galleasses lay ahead of the Christian line at Lepanto in 1571 and broke up the Ottoman attack before it struck home. Four from Naples sailed with the Armada in 1588. She is not to be seen in 1502.",
+"res://assets/ships/galleass.webp"
 ],
 [
 "ship:sambuk",

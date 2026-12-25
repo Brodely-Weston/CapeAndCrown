@@ -1,11 +1,11 @@
 extends Node3D
-## Stage 1.90: life aboard. The ship's own noises -- timbers, canvas, blocks, water along her side -- and now and then her crew: a few
+## Stage 1.90: life aboard. The ship's own noises -- timbers, canvas, blocks -- and now and then her crew: a few
 ## words, a call along the deck, a laugh, a pull on a rope, somebody whistling. Quieter than people are in a town; from the captain's
 ## own eyes, among them, a good deal nearer. Only when no tune is playing (Music.let_ambient), never the same one twice in a while.
 
-const SHIP := {"ship_creak": 4, "hull_lap": 3, "block": 2, "sail_flap": 3}
+const SHIP := {"ship_creak": 4, "block": 2, "sail_flap": 3}      # (the water along her side: sea_audio.gd)
 const CREW := {"crew_talk": 6, "crew_call": 2, "crew_laugh": 2, "crew_whistle": 2, "crew_haul": 1}
-const LIKELY := {"ship_creak": 3.0, "hull_lap": 2.0, "block": 1.0, "sail_flap": 1.0, "crew_talk": 5.0, "crew_call": 1.2, "crew_laugh": 1.2, "crew_whistle": 0.8, "crew_haul": 0.8}
+const LIKELY := {"ship_creak": 3.0, "block": 1.0, "sail_flap": 1.0, "crew_talk": 5.0, "crew_call": 1.2, "crew_laugh": 1.2, "crew_whistle": 0.8, "crew_haul": 0.8}
 const CREW_DB := -17.0           # from outside; a word in the street is -9
 const CREW_DB_NEAR := -10.5      # from his own eyes
 const SHIP_DB := -19.0
@@ -41,7 +41,6 @@ func play(from: Dictionary) -> void:
 	var total := 0.0
 	for kind: String in from:
 		if kind == "sail_flap" and (ship.sail_set < 0.1 or ship.efficiency > 0.75 and World.storm < 0.3): continue      # (a sail that draws is quiet)
-		if kind == "hull_lap" and absf(ship.speed) < 1.0: continue
 		if kind == "crew_haul" and ship.sail_set > ship.sail / 3.0 - 0.02: continue                              # (they pull when there is something to pull on)
 		for i in int(from[kind]):
 			var id := "%s_%d" % [kind, i] if int(from[kind]) > 1 else kind

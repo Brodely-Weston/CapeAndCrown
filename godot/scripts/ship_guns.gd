@@ -177,6 +177,11 @@ func fit(fittings: Dictionary) -> void:
 	for n: Node in _drawn: n.queue_free()
 	_drawn.clear()
 	_guns.clear()
+	# (Stage 2.20: a ship with mounts in her bow and on her sides, a galleass, has every set shared out between them)
+	var all := 0
+	for side: String in _mounts: all += (_mounts[side] as Array).size()
+	var both: bool = _mounts.has("B") and _mounts.size() > 1
+	var shared: Array = Guns.shared(sets, (_mounts.B as Array).size(), all) if both else []
 	for side: String in _mounts:
 		var list: Array = _mounts[side]
 		var i := 0
@@ -185,7 +190,10 @@ func fit(fittings: Dictionary) -> void:
 		for s: Dictionary in sets:
 			var G := _gun(s.kind)
 			if G.is_empty(): continue
-			for k in (int(s.n) if side == "B" else int(ceil(int(s.n) / 2.0))):
+			var here := int(s.n) if side == "B" else int(ceil(int(s.n) / 2.0))
+			if both:
+				for q: Dictionary in shared: if q.slot == s.slot: here = int(q.n) if side == "B" else int(q.side)
+			for k in here:
 				if i >= list.size(): break                       # (more guns than places for them: the rest are below)
 				var m: Dictionary = list[i]
 				i += 1

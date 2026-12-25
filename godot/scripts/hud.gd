@@ -103,7 +103,7 @@ func _ready() -> void:
 	var gh := HBoxContainer.new()
 	gh.add_theme_constant_override("separation", 6)
 	guns_box.add_child(gh)
-	for side in ["port", "starboard"]:
+	for side in ["port", "bow", "starboard"]:       # (the bow's between them: only for a ship that has both)
 		var gv := VBoxContainer.new()
 		gh.add_child(gv)
 		var gl := Label.new()
@@ -116,6 +116,7 @@ func _ready() -> void:
 		gb.max_value = 1.0
 		gv.add_child(gb)
 		_guns[side] = [gl, gb]
+		if side == "bow": gv.visible = false
 	_oars_box = _stat_box(row, "OARS  R")
 	_lbl_oars = Label.new()
 	_lbl_oars.add_theme_font_size_override("font_size", 15)
@@ -232,7 +233,7 @@ func _ready() -> void:
 	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var hl := Label.new()
-	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller or whipstaff); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nShift (hold)         Lay the guns on the side you look over (a galley's bow guns): range and the odds of a hit\n   + left button     Fire          + wheel or 1-6     Change the shot\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nP                    Your belongings: food, physic, charts and letters\nT / click a ship     What is known of her: who she is, where bound, how strong\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nOn the small chart the marks are ships, the bigger the greater: a broad hull (carracks, cogs), an arrowhead\n(lateen sail), a long one with oars (galleys), a box (junks), a drop (boats). Red rim: corsairs. Blue rim: patrols.\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller, whipstaff or wheel); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nShift (hold)         Lay the guns on the side you look over (a galley's bow guns): how far each set can be trained, range, and the odds of a hit\n   + left button     Fire          + wheel or 1-6     Change the shot\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nP                    Your belongings: food, physic, charts and letters\nT / click a ship     What is known of her: who she is, where bound, how strong\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nOn the small chart the marks are ships, the bigger the greater: a broad hull (carracks, cogs), an arrowhead\n(lateen sail), a long one with oars (galleys), a box (junks), a drop (boats). Red rim: corsairs. Blue rim: patrols.\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
 	hl.add_theme_font_size_override("font_size", 16)
 	hl.add_theme_color_override("font_color", INK)
 	_help.add_child(hl)
@@ -356,7 +357,9 @@ func _process(_delta: float) -> void:
 	_lbl_crew_state.add_theme_color_override("font_color", col)
 	var bat := Combat.player_batteries()
 	for side in _guns:
-		var battery: String = "bow" if bat.has("bow") else side
+		var battery: String = "bow" if bat.has("bow") and not bat.has("port") else side
+		if side == "bow":
+			(_guns[side][1] as Control).get_parent().visible = bat.has("bow") and bat.has("port")
 		var n := 0
 		for p: Dictionary in bat.get(battery, []): n += int(p.n)
 		var gl: Label = _guns[side][0]

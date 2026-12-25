@@ -79,6 +79,7 @@ func _ready() -> void:
 	var sea := preload("res://scripts/sea_audio.gd").new()
 	sea.name = "SeaAudio"
 	sea.camera = rig.cam
+	sea.ship = ship
 	add_child(sea)
 	var shores := preload("res://scripts/region_audio.gd").new()      # Stage 1.72
 	shores.name = "RegionAudio"
@@ -602,13 +603,46 @@ func _on_go_ashore() -> void:
 
 func _on_ship_selected(id: String) -> void:
 	if id != ship.type_id:
+		if ship.stats.has("later"): _hand_back()
 		ShipFittings.strip(-1)       # the yard takes the old hull; what was fitted to her is ours still
 	ship.configure(id)
 	Game.ship_type = id
 	Game.ship_hp = ship.hp
+	if ship.stats.has("later"): _fit_out_for_trial(id)
 	ship.dock_at_port(_current_port)
 	_make_lantern()
 	hud.message("Now commanding: %s (%s)" % [ship.stats.name, World.ship_class_name(id)])
+
+
+## ... and what was lent with her stays with her when she is given up: her guns, and food and water beyond what the hands of any other ship will want.
+func _hand_back() -> void:
+	var own: Dictionary = ShipFittings.of(-1)
+	if own.cannon == Guns.fit_out({"type": ship.type_id, "uid": 1502, "guns_new": true}).cannon:
+		for i in (own.cannon as Array).size(): own.cannon[i] = ""
+	for g: String in ["food", "water"]: Game.cargo[g] = minf(Economy.carried(g), 2.0)
+
+
+## Stage 2.20, TEMPORARY, while the ships of later than 1502 are tried (tools/data/build_ship_stats.py: LATER): one that is taken comes with all her guns, shot for them, a full crew, and
+## food and water for thirty days, so that she can put to sea at once.
+func _fit_out_for_trial(id: String) -> void:
+	var own: Dictionary = ShipFittings.of(-1)
+	if Guns.count(own) == 0:
+		own.cannon = Guns.fit_out({"type": id, "uid": 1502, "guns_new": true}).cannon
+		ship.show_guns()
+	for s: Dictionary in Guns.sets(own):
+		var ball := Guns.fires(s.kind, "", {}, true)
+		if ball != "": Game.shot[ball] = maxi(int(Game.shot.get(ball, 0)), 300)
+	Game.shot["iron"] = maxi(int(Game.shot.get("iron", 0)), 300)
+	var short: int = int(ship.stats.crew_max) - CrewTypes.count(ship.crew_mix)
+	if short > 0:
+		var mix: Dictionary = ship.crew_mix.duplicate()
+		mix["experienced"] = int(mix.get("experienced", 0)) + short
+		ship.set_crew_mix(mix)
+	var eats := Economy.daily_rations(ship.crew_mix)
+	for g: String in ["food", "water"]:
+		var more: float = float(eats[g]) * 30.0 - Economy.carried(g)
+		if more > 0.0: Game.cargo[g] = Economy.carried(g) + ceilf(minf(more, maxf(0.0, Economy.hold_capacity() - Economy.hold_used())))
+	hud.message("She is lent to you to try: armed, manned and stored for thirty days.")
 
 
 ## Day/night from the shared game clock, greyed by the weather where the ship is; lightning flashes.

@@ -146,7 +146,7 @@ func _step(crew: Node3D, guns, dt: float, muster := true) -> void:
 func _seen(crew: Node3D) -> int:
 	var n := 0
 	for m in [crew.captain] + crew.rowers + crew.sailors + (crew.aloft.men if crew.aloft else []):
-		if m.node.visible: n += 1
+		if m.node.visible or (m.get("plain", false) and m.get("aboard", true)): n += 1          # (Stage 2.20: or is seen as a figure)
 	if crew.muster and crew.muster.visible: n += crew.muster.men.filter(func(m): return m.out).size()
 	return n
 

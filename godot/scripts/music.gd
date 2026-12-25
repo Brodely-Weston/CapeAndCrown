@@ -7,7 +7,7 @@ extends Node
 ## the Music bus (Settings: Music volume) and carries on across scene changes. Silent while the game is paused.
 ## Stage 1.90: music and the sounds about it take turns. There is one tune at a time, whatever starts it: a new one takes over from
 ## the last in a short crossfade, and somebody playing on the shore (region_audio.gd) falls silent for it. While a tune plays nothing
-## else is begun -- no birds, bells, voices or creaking timbers, and the sea draws back a little; a while after it they come in again
+## else is begun -- no birds, bells, voices or creaking timbers (but the sea goes on: Stage 2.21, sea_audio.gd); a while after it they come in again
 ## (let_ambient). And a tune whose time has come waits for the sound that is in the air (ambient).
 
 const THEME := "cape_and_crown"      # Stage 1.76: the main theme, for the prologue film (tools/audio/build_theme.py)

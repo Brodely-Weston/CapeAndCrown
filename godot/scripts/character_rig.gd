@@ -20,7 +20,7 @@ const LAYERS := {"shirt": 1, "legs": 2, "feet": 3, "body": 4, "waist": 5, "over"
 const CLEAR := {}
 const NARROW := {"skirt": 0.62, "gown": 0.62, "high_skirt": 0.60, "wrap_robe": 0.55, "wrap_skirt": 0.55, "long_robe": 0.60, "side_robe": 0.58, "sari": 0.55, "long_tunic": 0.75, "kaftan": 0.80, "coat": 0.80}
 
-const CLOAKS := ["cloak", "mantle"]          # (arms kept before him, clear of these)
+const CLOAKS := ["rain_cape", "cloak", "mantle"]          # (arms kept before him, clear of these)
 
 static var _crowd: ShaderMaterial
 

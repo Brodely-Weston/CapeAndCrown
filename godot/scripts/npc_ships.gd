@@ -13,6 +13,7 @@ class Hull extends RefCounted:
 	var type_id := ""
 	var tiller: Node3D
 	var whipstaff: Node3D
+	var wheel: Node3D
 	var beam := 4.0
 	var rowing := false
 	var stamina := 1.0
@@ -375,6 +376,7 @@ func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
 	h.type_id = v.type
 	h.tiller = (v.model as Node3D).find_child("Tiller", true, false)
 	h.whipstaff = (v.model as Node3D).find_child("Whipstaff", true, false)
+	h.wheel = (v.model as Node3D).find_child("Wheel", true, false)
 	h.beam = float(v.beam)
 	crew = preload("res://scripts/crew.gd").new()
 	(v.model as Node3D).add_child(crew)
@@ -438,6 +440,7 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 		var g := oar.find_child("OarGrip_*", false, false) as Node3D
 		var sd := -1.0 if String(oar.name).begins_with("Oar_L") else 1.0
 		oar.rotation = Vector3(0.0, oar.rotation.y - sd * PI * 0.5, (atan2(g.position.y, -g.position.x) if g else 0.3))
+	OarBank.gather(model)                                 # (Stage 2.20: drawn together)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var nm := String(mi.name)
 		if nm.begins_with("Sail") or nm.begins_with("Flag") or nm.begins_with("Pennant") or nm.begins_with("Ensign"):

@@ -239,6 +239,7 @@ func _build_ship_rows(port: Dictionary) -> void:
 			if String(st.get("class", "adventure")) != cls:
 				continue
 			var test_extra: bool = id == "tubeboat" and not st.get("hidden", false)   # offered everywhere while unhidden
+			if st.has("later"): test_extra = port.id == "lisbon"          # (Stage 2.20: ships of later than 1502, at Lisbon only while they are tried)
 			if not (id in here) and not test_extra:
 				continue                 # not built in this port's yard
 			ids.append(id)
@@ -264,7 +265,7 @@ func _build_ship_rows(port: Dictionary) -> void:
 			sbtn.set_meta("id", id)
 			sbtn.custom_minimum_size = CARD
 			sbtn.add_theme_font_size_override("font_size", 13)
-			sbtn.text = "%s\n%d t%s" % [st.name, int(st.tons), "  ·  oars" if float(st.oar_speed) > 0 else ""]
+			sbtn.text = "%s\n%d t%s%s" % [st.name, int(st.tons), "  ·  oars" if float(st.oar_speed) > 0 else "", "  ·  %d" % int(st.later) if st.has("later") else ""]
 			sbtn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			sbtn.icon = ship_picture(id, true)
 			sbtn.expand_icon = true
@@ -896,13 +897,21 @@ func sell_guns(id: String) -> bool:
 
 # ------------------------------------------------------------------ ships (handling test)
 func _refresh_ships() -> void:
-	var used := Economy.hold_used()
+	var used := _kept()
 	for b in _ship_buttons:
 		var id: String = b.get_meta("id")
 		var fits := float(World.ships[id].cargo) + 0.001 >= used
 		b.modulate = Color(1, 1, 1, 1.0 if fits else 0.55)
 		b.tooltip_text = "" if fits else "Your cargo (%d units) won't fit in her hold." % int(ceil(used))
 	_look_at(_looking_at if World.ships.has(_looking_at) else Game.ship_type)
+
+
+## What has to go into another hull: all that is aboard; but the stores lent with a ship that is only being tried (Stage 2.20) stay with her (main.gd: _hand_back).
+func _kept() -> float:
+	var used := Economy.hold_used()
+	if World.ships[Game.ship_type].has("later"):
+		for g: String in ["food", "water"]: used -= maxf(0.0, Economy.carried(g) - 2.0)
+	return used
 
 
 ## Show this hull, without taking her yet.
@@ -912,11 +921,12 @@ func _look_at(id: String) -> void:
 	for b in _ship_buttons: b.set_pressed_no_signal(b.get_meta("id") == id)
 	var st: Dictionary = World.ships[id]
 	var yours := id == Game.ship_type
-	var fits := float(st.cargo) + 0.001 >= Economy.hold_used()
+	var fits := float(st.cargo) + 0.001 >= _kept()
 	_ship_pic.texture = ship_picture(id)
 	_ship_name.text = "%s%s" % [st.name, "  —  your ship" if yours else ""]
 	var told := World.ship_summary(id)
 	_ship_info.text = "%s\n%d m long, %.1f in the beam, %d tons\n%s" % ["Class: " + World.ship_class_name(id) + ("  ·  " + String(st.origin) if st.has("origin") else ""), int(st.length), float(st.beam), int(st.tons), told.substr(told.find("\n") + 1)]
+	if st.has("later"): _ship_info.text += "\nA ship of a later day (%d), to be had at Lisbon only while she is tried: free, with her guns, shot, crew and stores." % int(st.later)
 	_ship_take.text = "This is the ship you have" if yours else ("Take the %s" % st.name if fits else "Your cargo won't fit in her hold")
 	_ship_take.disabled = yours or not fits
 

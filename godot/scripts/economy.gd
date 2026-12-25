@@ -401,6 +401,7 @@ const REPAIR_LEAST := 400.0         # (what the smallest boats are reckoned at)
 ## Ducats to mend so many hull points of a ship of this type. It goes by her price and by how much of her hull is gone.
 func repair_cost(type: String, points: float) -> int:
 	var st: Dictionary = World.ships[type]
+	if st.has("later"): return 0          # (Stage 2.20: free while they are tried)
 	return int(ceil(maxf(REPAIR_LEAST, float(st.price)) * REPAIR_SHARE * clampf(points / float(st.hull_hp), 0.0, 1.0) - 0.001))
 
 

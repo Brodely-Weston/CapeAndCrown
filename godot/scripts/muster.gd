@@ -14,6 +14,7 @@ const RIGS := 20                    # whole people who come up on the player's s
 const CROWD := 38
 const FEW := 10
 const OTHERS := 4                   # .. and on anybody else's
+const A_FRAME := 3
 const RUN := 2.6                    # m/s
 const GAPS := [0.95, 0.78, 0.68, 0.60, 0.54, 0.48]          # how far apart they stand: as far as the deck allows
 const KINDS := 9
@@ -30,6 +31,9 @@ var called := false
 var men: Array = []                 # {at, y, yaw, sit, kind, i, path, p, u, state}: the plain ones
 var _lots: Array = []               # MultiMesh of each kind (standing, then sitting)
 var _want := -1
+var _pulling := false
+var _coming: Array = []           # the posts of those not made yet
+var _reach := PackedByteArray()       # where they can get to from the companionways (DeckSpace.within_reach)
 var _still := false                 # everybody in his place: nothing to do
 var _rng := RandomNumberGenerator.new()
 var posts: Array = []               # the battle stations (BattleStations.posts) of the whole people
@@ -40,6 +44,7 @@ var _posted := false
 func call_up(on: bool) -> void:
 	if on == called: return
 	called = on
+	_reach = PackedByteArray()
 	_want = -1
 	_posted = false
 
@@ -52,6 +57,9 @@ func _process(delta: float) -> void:
 			if m.get("aboard", true) and not m.has("extra") and not m.get("ghost", false): n -= 1
 		n = 0 if n <= 0 else clampi(ceili(n * SHARE), mini(n, 5), MOST)
 	visible = float(crew.manning) > 0.0            # (while boarders fight on deck, they are the crew: scripts/boarding.gd)
+	if not _coming.is_empty():                     # (Stage 2.20: whole people take a while to make: a few in every frame)
+		if n < _want or crew.extra.size() >= _coming.size(): _coming = []
+		else: crew.more_extra(_coming, doors(), A_FRAME)
 	if n != _want:
 		# (what they look like, made up one kind a frame, the first time men of that region are wanted)
 		if not _figures.has(region): _figures[region] = []
@@ -74,6 +82,7 @@ func _muster(n: int) -> void:
 	_still = false
 	if not called or int(crew.hands) == 0:
 		for m: Dictionary in men: m.state = "down"
+		_coming = []
 		crew.dismiss_extra()
 		return
 	if n < had:                                   # men lost: nobody else has to move
@@ -84,7 +93,9 @@ func _muster(n: int) -> void:
 	var own := _own()
 	var left: Array = posts.duplicate()
 	for p: Dictionary in posts.slice(0, own.size()):              # the sailors take the first of them, each the one who is nearest
-		own.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.bp as Vector2).distance_squared_to(p.at) < (b.bp as Vector2).distance_squared_to(p.at))
+		var fit: String = Clothing.AT_QUARTERS.get(p.job, "sailor")          # (Stage 2.22: the gunner to the gun, if he hasn't far to go)
+		var far := func(m: Dictionary) -> float: return (m.bp as Vector2).distance_to(p.at) + (0.0 if m.look.get("trade", "") == fit else 11.0)
+		own.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return far.call(a) < far.call(b))
 		for m: Dictionary in own:
 			if crew.space.way(m.bp, p.at, [], crew._benches + crew._helm).is_empty(): continue
 			own.erase(m)
@@ -92,7 +103,8 @@ func _muster(n: int) -> void:
 			left.erase(p)
 			break
 	left = left.slice(0, n)
-	crew.call_extra(left, doors())
+	crew.call_extra(left, doors(), A_FRAME)
+	_coming = left if crew.extra.size() < left.size() else []
 	var spots := places(crew, n - left.size())
 	if _lots.is_empty(): _make_lots()
 	# those already up keep their places if there are enough of them; men lost are missing from the end of the line
@@ -125,12 +137,15 @@ const KEEP := ["haul", "lookout"]
 
 
 func _rigs(n: int, own: int) -> int:
-	return mini(n, clampi(CROWD - int(crew.rowers.size()) - own, FEW, RIGS) if whole else OTHERS)
+	return mini(n, clampi(CROWD - (mini(crew.rowers.size(), Oarsmen.WHOLE) if crew.rowers.size() >= 30 else int(crew.rowers.size())) - own, FEW, RIGS) if whole else OTHERS)
 
 
 ## Can those who come up get there?
 func can_reach(p: Vector2) -> bool:
-	return doors().any(func(d: Vector2) -> bool: return not crew.space.way(d, p, [], crew._benches + crew._helm).is_empty())
+	var sp: DeckSpace = crew.space
+	if _reach.is_empty() or _reach.size() != sp.nx * sp.nz: _reach = sp.within_reach(doors(), crew._benches + crew._helm)
+	var c := sp.cell_of(sp.nearest(p))
+	return sp.at_cell(c) > 0 and _reach[c.y * sp.nx + c.x] == 1
 
 
 func anywhere() -> Array:
@@ -194,6 +209,13 @@ func _move(delta: float) -> void:
 		for l: MultiMesh in _lots: l.visible_instance_count = 0
 		_still = true
 	if _still:
+		var pulling: bool = crew.oarsmen != null and bool(crew.ship.get("rowing"))
+		if pulling or _pulling:                      # (Stage 2.20: those on the benches lend a hand at the oar)
+			for m: Dictionary in men:
+				if not m.sit or not m.has("lot"): continue
+				var was: Color = (m.lot as MultiMesh).get_instance_custom_data(m.i)
+				(m.lot as MultiMesh).set_instance_custom_data(m.i, Color(crew._row_phase, Oarsmen.PULL if pulling else 0.0, was.b, was.a))
+			_pulling = pulling
 		for m: Dictionary in men:                    # (only those by a gun have anything new to do)
 			if (m.gun as Dictionary).is_empty() or not m.has("lot"): continue
 			var a := _act(m)
@@ -467,7 +489,7 @@ static func _bake(where: String, k: int) -> void:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = SHADER
-	var m := CharacterRig.spawn(Clothing.look(where, "man", "sailor", rng))
+	var m := CharacterRig.spawn(Clothing.look(where, "man", ["soldier", "sailor", "gunner", "sailor", "soldier", "novice", "soldier", "sailor", "sailor"][k % 9], rng))
 	stand_to(m, k, 0.0)
 	var arm := give_arms(m, k)
 	_figures[where].append(_figure(m, arm))
@@ -478,6 +500,9 @@ static func _bake(where: String, k: int) -> void:
 
 
 static func _figure(m: Dictionary, arm: Node3D = null) -> Dictionary:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = SHADER
 	var far := CharacterRig.far_mesh(m)
 	var mesh := far.mesh as ArrayMesh
 	mesh.surface_set_material(0, _mat)

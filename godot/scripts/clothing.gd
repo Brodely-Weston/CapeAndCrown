@@ -70,7 +70,20 @@ const HEIGHT := {"": [1.68, 0.055], "north": [1.71, 0.058], "baltic": [1.71, 0.0
 	"woodlands": [1.71, 0.052], "cape": [1.58, 0.050], "main": [1.60, 0.048], "antilles": [1.61, 0.048]}
 
 
-## Somebody of a region. who: man, woman, boy, girl. role: "" everyday; sailor, rich, or one of data().special.
+## Stage 2.22: what men do aboard: data().regions[..].crew says how each people dresses for it ("sailor" for any it has nothing for).
+const ABOARD := ["sailor", "novice", "boatswain", "gunner", "soldier", "carpenter", "pilot", "rower"]
+## Who the hands at their stations are, one after another; the fighting men and gunners only where there are guns.
+const HANDS := ["sailor", "novice", "boatswain", "sailor", "gunner", "sailor", "carpenter", "soldier", "sailor", "sailor", "pilot", "gunner", "novice", "sailor", "soldier", "sailor"]
+## How those who come up for a fight are dressed, by their posts (scripts/battle_stations.gd).
+const AT_QUARTERS := {"boatswain": "boatswain", "gunner": "gunner", "loader": "sailor", "mate": "gunner", "powder": "novice", "shooter": "soldier", "arms": "soldier"}
+
+
+static func hand(i: int, armed: bool) -> String:
+	var h: String = HANDS[i % HANDS.size()]
+	return "sailor" if not armed and h in ["gunner", "soldier"] else h
+
+
+## Somebody of a region. who: man, woman, boy, girl. role: "" everyday; sailor or another of ABOARD, rich, or one of data().special.
 ## over: anything to be as given ({"hair": "crop", "fat": 0.8, ...}).
 static func look(region: String, who: String, role := "", rng: RandomNumberGenerator = null, over := {}) -> Dictionary:
 	if rng == null:
@@ -80,7 +93,8 @@ static func look(region: String, who: String, role := "", rng: RandomNumberGener
 	var R: Dictionary = D.regions.get(region, D.regions.iberia)
 	var P: Dictionary = R.people
 	var kind := "child" if who in ["boy", "girl"] else who
-	if role == "sailor" and who != "man": role = ""
+	var trade := role                                                       # (Stage 2.22)
+	if role in ABOARD: role = "sailor" if who == "man" else ""
 	var pick := func(a: Array): return a[rng.randi() % a.size()]
 	var L := {"kind": kind, "who": who, "region": region}
 	# height, weight and fitness, bell-shaped about what was usual: lean by our lights, few of them stout, those who haul
@@ -109,6 +123,8 @@ static func look(region: String, who: String, role := "", rng: RandomNumberGener
 	L.eye = Color(String(pick.call(D.eyes[P.eyes])))
 	L.old = old
 	var outfits: Array = D.special.get(role, []) if D.special.has(role) else R.get({"sailor": "sailor", "rich": "rich" if who == "man" else "rich_woman"}.get(role, who) if kind != "child" else who, R.man)
+	if role == "sailor" and trade != "sailor": outfits = (R.get("crew", {}) as Dictionary).get(trade, outfits)
+	L.trade = trade if role == "sailor" else ""
 	L.wear = make_up(pick.call(outfits), kind, rng)
 	L.merge(over, true)
 	if not L.has("body"): L["body"] = body(L.fat, L.fit, rng)

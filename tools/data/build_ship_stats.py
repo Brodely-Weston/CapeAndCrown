@@ -130,6 +130,9 @@ HULLS = {
     "wampo":           ("Wampo", "cargo", "barca", "square", 9.0, 1.0, 4, 4, 1, "tiller", "ships/wampo"),
     "piragua":         ("Piragua", "combat", "galley", "square", 14.0, 1.8, 8, 9, 1, "tiller", "ships/piragua"),
     "rowboat":         ("Rowboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/rowboat"),
+    # Stage 2.20: ships that come after 1502 (the list in GUIDE.md); see LATER below
+    "galleass":        ("Galleass", "combat", "galley", "lateen", 50.0, 9.2, 700, 20, 5, "tiller", "ships/galleass"),
+    "santisimaTrinidad": ("Santísima Trinidad", "combat", "galleon", "square", 61.4, 16.2, 2900, 0, 0, "wheel", "ships/santisimaTrinidad"),
     # an easter egg (hidden: in no shipyard and not in the handling test): the rowboat, rowed from inside a red tube
     "tubeboat":        ("Tubeboat", "adventure", "barca", "square", 5.0, 1.7, 1, 1, 0, "tiller", "ships/tubeboat"),
 }
@@ -151,6 +154,13 @@ OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4,
              "chem": {"cannons": 0}, "twincanoe": {"cannons": 0}, "igara": {"cannons": 0},
              "birchbark": {"cannons": 0}, "mishoon": {"cannons": 0}, "barkcanoe": {"cannons": 0}, "dalca": {"cannons": 0},
              "wampo": {"cannons": 0}}
+## Stage 2.20: ships of later than 1502. TEMPORARY, while they are tried: free (price 0), and to be had at Lisbon's yard only, whoever is king there; nobody else sails them, and
+## no yard builds them to order. When the story's clock runs, take a ship out of LATER, give her yards in the port tables, and she has the price her size gives her.
+LATER = {"galleass": 1535, "santisimaTrinidad": 1769}               # ship: the year she comes in
+OVERRIDES["galleass"] = {"cannons": 40, "bow_guns": 10}
+# Stage 2.24: 134 ports on four decks (the return of 19 October 1805), some 1,050 people at Trafalgar; so slow and unhandy, above all in light winds, that the fleet called her El Ponderoso.
+# (the size formulas are for ships of 1502: her speed and turning are set by hand, a little under the great ship's)
+OVERRIDES["santisimaTrinidad"] = {"cannons": 134, "crew_max": 1048, "crew_min": 260, "speed": 13.4, "turn": 0.42, "accel": 0.036, "sail_rate": 0.10}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
 # Stage 2.15: no more people than can sit down in them
 for _k, _n in {"barkcanoe": (4, 7), "masawa": (9, 14), "birchbark": (7, 12), "tomoko": (28, 38), "proa": (6, 11)}.items(): OVERRIDES.setdefault(_k, {}).update(crew_min=_n[0], crew_max=_n[1])
@@ -159,7 +169,7 @@ OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_
 SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatShip": "george", "cog": "stripes", "knarr": "stripes",
              "nef": "none", "barque": "none", "pinasse": "none", "carraque": "none", "hulk": "none", "buss": "none", "birlinn": "none",
              "fragata": "none", "galiot": "none", "rowboat": "none", "tubeboat": "none",
-             "galeaGrossa": "none", "bastarda": "none", "tarida": "none", "naveLatina": "none", "marciliana": "none",
+             "galeaGrossa": "none", "galleass": "none", "santisimaTrinidad": "none", "bastarda": "none", "tarida": "none", "naveLatina": "none", "marciliana": "none",
              "caramoussal": "none", "feluca": "none", "djerm": "none", "caique": "none",
              "sambuk": "none", "mtepe": "none", "parao": "none", "dhoni": "none", "lancaran": "none", "jong": "none", "wangkang": "none", "ghe": "none", "korakora": "none", "karakoa": "none", "balangay": "none",
              "fuchuan": "none", "shachuan": "none", "kenminsen": "none", "sekibune": "none", "kobaya": "none", "maengseon": "none", "jounseon": "none",
@@ -168,7 +178,7 @@ SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatS
              "balsa": "none", "tomol": "none", "tluu": "none", "acalli": "none", "canoa": "none", "piragua": "none", "chem": "none", "twincanoe": "none", "igara": "none", "birchbark": "none", "mishoon": "none", "barkcanoe": "none", "dalca": "none", "wampo": "none"}
 OAR_SPEED = {"bergantim": (13.0, 140), "barinel": (8.0, 150), "fusta": (13.0, 150), "galley": (14.0, 120), "balinger": (11.0, 150),
              "pinasse": (11.5, 150), "birlinn": (12.0, 160), "fragata": (12.0, 140), "galiot": (13.5, 150), "rowboat": (6.0, 600), "tubeboat": (6.0, 600),
-             "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "caique": (9.0, 300),
+             "galeaGrossa": (10.5, 120), "bastarda": (14.0, 120), "tarida": (9.0, 130), "feluca": (11.5, 150), "galleass": (8.5, 110), "caique": (9.0, 300),
              "parao": (13.5, 150), "lancaran": (12.5, 150), "ghe": (13.0, 150), "korakora": (14.0, 150), "karakoa": (13.5, 150),
              "sekibune": (13.5, 150), "kobaya": (14.5, 140), "maengseon": (10.0, 150),
              "koch": (6.5, 200), "ushkuy": (12.5, 170), "shnyaka": (10.0, 220), "skuta": (5.5, 240), "femboring": (9.5, 220),
@@ -180,7 +190,7 @@ NATION = {"crayer": "England", "balinger": "England", "bark": "England", "greatS
           "nef": "France", "barque": "France", "pinasse": "France", "carraque": "France",
           "cog": "Hanse", "hulk": "Hanse", "buss": "Netherlands", "knarr": "Norway", "birlinn": "Scotland",
           "fragata": "Aragon", "galiot": "Morocco", "rowboat": "any", "tubeboat": "any",
-          "galeaGrossa": "Venice", "bastarda": "Ottoman", "tarida": "Ottoman", "naveLatina": "Venice", "marciliana": "Venice",
+          "galeaGrossa": "Venice", "galleass": "Venice", "santisimaTrinidad": "Castile", "bastarda": "Ottoman", "tarida": "Ottoman", "naveLatina": "Venice", "marciliana": "Venice",
           "caramoussal": "Ottoman", "feluca": "Genoa", "djerm": "Mamluk", "caique": "Ottoman",
           "sambuk": "Arabia", "mtepe": "Swahili coast", "parao": "Malabar", "dhoni": "Maldives", "lancaran": "Malacca", "jong": "Java, Pegu and the Malay ports", "wangkang": "Siam and Dai Viet", "ghe": "Dai Viet and Champa",
           "korakora": "Ternate, Tidore and the Moluccas", "karakoa": "Cebu and the Visayas", "balangay": "the Philippines and Sulu",
@@ -210,7 +220,8 @@ DOC = ("Ship types (generated by tools/data/build_ship_stats.py — edit there).
        "hull_hp = durability, cargo = hold capacity in cargo units (one unit of goods, or of food or water = 100 rations; every hold takes 33 days' food and water for 60% of her crew in at most half its space), cannons = the most guns she can carry, in sets fitted to her cannon slots (guns.json), crew_min/crew_max include rowers; "
        "crew_min is never below 20 % of crew_max, the fewest hands that can sail her (see Ship.crew_effect). "
        "slots = places for ship components of each kind (see slots() in the script). "
-       "model = glb under assets/models/. steering = 'tiller' or 'whipstaff'.")
+       "later = she comes in that year only: for now free at Lisbon, for trying out. bow_guns = of her cannons, how many fire ahead (a galley without it has them all there). "
+       "model = glb under assets/models/. steering = 'tiller', 'whipstaff' or 'wheel'.")
 
 
 ## Provisions (Stage 1.21). Food and water are carried as cargo: one unit of either feeds one hand for
@@ -269,7 +280,7 @@ def hold(T, c, crew_max):
 ##   figurehead  one, on every ship (Stage 1.74)
 ##   special     special equipment: one on a large ship, LARGE tons or more (Stage 1.74)
 ## The barca (30 t) is the measure: one each of armor, sail and cannon. SLOTS_SET gives a ship other numbers by hand, e.g. {"nau": {"cannon": 4}}.
-SLOTS_SET = {}
+SLOTS_SET = {"santisimaTrinidad": {"cannon": 12}}          # (the heavier guns come twelve to a set at most: twelve sets for 134)
 LARGE = 150
 
 
@@ -294,6 +305,7 @@ ships = {"_doc": DOC}
 for i, h in HULLS.items():
     ships[i] = stats(i, h)
     ships[i].update(OVERRIDES.get(i, {}))
+    if i in LATER: ships[i].update(price=0, later=LATER[i])
     ships[i]["slots"] = slots(i, ships[i])
     ships[i]["cannons"] += ships[i]["cannons"] % 2            # (Stage 1.93: guns come in pairs, one for each side)
 out = os.path.join(ROOT, "godot", "data")

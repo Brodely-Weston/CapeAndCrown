@@ -1,6 +1,6 @@
 extends Node
 ## Player settings (autoload "Settings"), kept in user://settings.cfg and applied at start and whenever changed.
-## Audio: master, music, sound effects and ambience volumes (separate audio buses; every sound in the game plays
+## Audio: master, music, sound effects, sea (Stage 2.21) and ambience volumes (separate audio buses; every sound in the game plays
 ## on one of them). Display: window mode, vertical sync, frame-rate cap, 3D render scale and anti-aliasing.
 ## Quality: shadows, ambient occlusion, glow, view distance, vegetation and weather particles — with Low, Medium
 ## and High presets for less capable machines. Scenes read the scene-level values through the helpers below and
@@ -9,7 +9,7 @@ extends Node
 signal changed
 
 const PATH := "user://settings.cfg"
-const BUSES := ["Music", "World", "SFX", "Ambience"]      # (SFX and Ambience go through World: Loading hushes it, Stage 1.75)
+const BUSES := ["Music", "World", "SFX", "Ambience", "Sea"]      # (SFX, Ambience and Sea go through World: Loading hushes it, Stage 1.75)
 const FPS_CAPS := [0, 30, 60, 90, 120, 144, 165, 240]      # 0 = no cap
 const PRESETS := {
 	"low":    {"render_scale": 0.67, "msaa": 0, "shadows": "off", "ssao": false, "glow": false, "view": "near", "vegetation": 0.3, "weather_particles": 0.35},
@@ -24,7 +24,7 @@ const VIEW := {
 }
 
 var data := {
-	"master": 0.4, "music": 0.4, "sfx": 0.4, "ambience": 0.4,          # (Stage 1.90; were 0.8, 0.7, 0.8, 0.8)
+	"master": 0.4, "music": 0.4, "sfx": 0.4, "sea": 0.4, "ambience": 0.4,          # (Stage 1.90; were 0.8, 0.7, 0.8, 0.8)
 	"window": "windowed", "vsync": true, "fps_cap": 0,
 	"preset": "high", "render_scale": 1.0, "msaa": 2, "shadows": "high", "ssao": true, "glow": true,
 	"view": "normal", "vegetation": 1.0, "weather_particles": 1.0,
@@ -42,7 +42,7 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, b)
-			AudioServer.set_bus_send(i, "World" if b in ["SFX", "Ambience"] else "Master")
+			AudioServer.set_bus_send(i, "World" if b in ["SFX", "Ambience", "Sea"] else "Master")
 	load_settings()
 	apply()
 
@@ -55,7 +55,7 @@ func load_settings() -> void:
 	for k in data.keys():
 		data[k] = cf.get_value("settings", k, data[k])
 	if not cf.has_section_key("settings", "volumes"):          # (a file from before 1.90 has the old volumes in it, chosen or not: once more from the start)
-		for k in ["master", "music", "sfx", "ambience"]: data[k] = fresh[k]
+		for k in ["master", "music", "sfx", "sea", "ambience"]: data[k] = fresh[k]
 		save_settings()
 
 
@@ -91,6 +91,7 @@ func apply() -> void:
 	_bus_volume("Music", float(data.music))
 	_bus_volume("SFX", float(data.sfx))
 	_bus_volume("Ambience", float(data.ambience))
+	_bus_volume("Sea", float(data.sea))
 	# display (skipped where there is no real window: headless runs and tests)
 	if DisplayServer.get_name() != "headless":
 		match String(data.window):

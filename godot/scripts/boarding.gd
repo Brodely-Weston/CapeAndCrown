@@ -752,7 +752,7 @@ func _region_of(info: Dictionary) -> String:
 
 func _new_fighter(side: String, info: Dictionary, k: int, n: int) -> Dictionary:
 	var corsair: bool = info.corsair
-	var m := CharacterRig.spawn(Clothing.look(_region_of(info), "man", "sailor", _rng))
+	var m := CharacterRig.spawn(Clothing.look(_region_of(info), "man", ["soldier", "sailor", "sailor", "soldier", "gunner", "boatswain"][k % 6], _rng))
 	CharacterRig.shadows(m, true)
 	CharacterRig.randomize_face(m, _rng)
 	(info.model as Node3D).add_child(m.node)

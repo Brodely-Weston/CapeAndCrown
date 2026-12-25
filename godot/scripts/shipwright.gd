@@ -239,6 +239,7 @@ static func dress(model: Node3D, type: String, build: Dictionary) -> void:
 				mi.set_surface_override_material(i, made[src])
 	for r: Node in model.find_children("*", "", true, false):
 		if r is ShipRopes: r.colour(rope_colour(b))
+		elif r is OarBank: r.rebuilt()
 		elif r is ShipGuns: r.rebuilt(str(b) if not b.is_empty() else "")
 
 

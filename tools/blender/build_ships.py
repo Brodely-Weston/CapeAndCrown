@@ -1729,7 +1729,7 @@ def preview(path, sp):
         scn.render.filepath = path.replace('.png', tag + '.png'); bpy.ops.render.render(write_still=True)
 
 
-HD_SHIPS = ('barca', 'barinel', 'crayer', 'balinger', 'barque', 'pinasse', 'buss', 'caravelaRedonda', 'naveLatina', 'nau', 'bark', 'nef', 'hulk', 'cog', 'marciliana', 'caramoussal', 'galleon', 'greatShip', 'carraque', 'bergantim', 'fusta', 'fragata', 'feluca', 'caique', 'galiot', 'galley', 'bastarda', 'galeaGrossa', 'tarida',
+HD_SHIPS = ('santisimaTrinidad', 'galleass', 'barca', 'barinel', 'crayer', 'balinger', 'barque', 'pinasse', 'buss', 'caravelaRedonda', 'naveLatina', 'nau', 'bark', 'nef', 'hulk', 'cog', 'marciliana', 'caramoussal', 'galleon', 'greatShip', 'carraque', 'bergantim', 'fusta', 'fragata', 'feluca', 'caique', 'galiot', 'galley', 'bastarda', 'galeaGrossa', 'tarida',
             'knarr', 'birlinn', 'koch', 'lodya', 'ushkuy', 'shnyaka', 'skuta', 'femboring', 'itaomachip',
             'sambuk', 'mtepe', 'dhoni', 'parao', 'djerm', 'lancaran', 'jong', 'ghe', 'korakora', 'karakoa', 'balangay', 'wangkang', 'fuchuan', 'shachuan', 'maengseon', 'jounseon', 'kenminsen', 'sekibune', 'kobaya',
             'tongiaki', 'kaulua', 'proa', 'lakatoi', 'wakataua', 'masawa', 'balsa', 'tomoko', 'tomol', 'tluu', 'acalli', 'canoa', 'chem', 'twincanoe', 'igara', 'birchbark', 'mishoon', 'barkcanoe', 'dalca', 'wampo', 'piragua')            # Stage 1.94: these are built by build_ship_hd.py, from their lines here

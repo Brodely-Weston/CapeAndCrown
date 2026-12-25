@@ -361,7 +361,7 @@ def install(BP):
     m1 = BP.mesh; j0 = BP.make; B0 = BP.BUILDS
     def make(kind, name):      # clothes on a finer grid, for clean hems
         BP.mesh = (lambda f, lo, hi, h, tris: even(*m0(f, lo, hi, h * .55, int(tris * 1.9)), tris >= 800 and name in ('shirt', 'chemise', 'bodice', 'waistcoat', 'doublet', 'jerkin'))) if name in wear.ITEMS and name not in ('skirt', 'gown') else m1 if name != 'skirt' else (lambda f, lo, hi, h, tris: even(*m0(f, lo, hi, h * (.72 if tris > 1000 else .45), int(tris * 2.4)), tris < 1000))
-        TOPS.clear(); SKIRTS.clear(); BP.BUILDS = B0 if ':' in name or name == 'head' else [{k: 1.} for k in PARTS]; hairy[0] = name.startswith('hair'); armless[0] = name in wear.ITEMS and wear.ITEMS[name]['slot'] in ('legs', 'waist', 'feet') or name in ('bodice', 'waistcoat', 'jerkin'); r = j0(kind, name)
+        TOPS.clear(); SKIRTS.clear(); BP.BUILDS = B0 if ':' in name or name == 'head' else [{k: 1.} for k in PARTS]; hairy[0] = name.startswith('hair'); armless[0] = name in wear.ITEMS and wear.ITEMS[name]['slot'] in ('legs', 'waist', 'feet') or name in ('bodice', 'waistcoat', 'jerkin', 'sleeveless_jacket', 'brigandine', 'breastplate', 'quilted_coat'); r = j0(kind, name)
         if ':' not in name and name != 'head':
             P = r[1]; big = lambda p: len(p) <= 6 and len(p[1]) >= 90; first = P[0]
             if big(first): P[0] = first[:5] + (flowing(first[1], first[2], first[5]),)

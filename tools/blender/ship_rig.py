@@ -278,3 +278,36 @@ class Rig:
             if braces: s.rope(yo, (sx * (w / 2 + 0.15), 0, 0), root, braces[sx], 0.035, 0.02)
             if sheets: s.rope(so, clews[sx], sheet_parent or root, sheets[sx], 0.05, 0.022)
         return yo, so
+
+    # ------------------------------------------------------------------ sails of the eighteenth century (Stage 2.24)
+    def jib(s, name, tack, head, foot, hoist, tex, sheets):
+        """A headsail on a stay: Pivot_<name> at its tack, the stay is its "yard" (no spar), foot: how far aft its clew is. hoist: how much of the stay it uses."""
+        root = s.root; tack, head = Vector(tack), Vector(head); d = head - tack; ang = math.atan2(d.z, -d.y); Ly = d.length * hoist; piv = empty('Pivot_' + name, tuple(tack), root); empty('BraceLimit_' + name, (0.10, 0, 0), piv)
+        Rm = Matrix.Rotation(-ang, 3, 'X'); Ri = Rm.inverted(); Cw = Vector((0, -foot, foot * .16)); Tp, Pp, Cp = Vector((0, -.25, -.10)), Vector((0, -Ly, -.10)), Ri @ Cw
+        yd = MB(); yd.cyl((0, -.1, 0), (0, -Ly - .2, 0), .020, .020, s.ROPE, 5); yo = yd.build('Yard_' + name, s.M, piv); yo.rotation_euler = (-ang, 0, 0)
+        N = 18; size = Ly; sm = MB(); sm.w2 = []; idx = {}; ys = [Tp.y, Pp.y, Cp.y]; y0, sp = min(ys), max(max(ys) - min(ys), -Cp.z + .2)
+        for i in range(N + 1):
+            for j in range(N + 1 - i):
+                a, b = i / N, j / N; c = max(0.0, 1 - a - b); p = Tp * a + Pp * b + Cp * c; inner = 27 * a * b * c; p.x += inner * size * .045; idx[(i, j)] = sm.add_v(p); sm.w2.append((min(1.0, inner * 1.2), c ** .7 * (1 - c ** 6)))
+        UV = lambda p: ((p.y - y0) / sp, 1 + p.z / sp)
+        for i in range(N):
+            for j in range(N - i):
+                for tri in [[(i, j), (i + 1, j), (i, j + 1)]] + ([[(i + 1, j), (i + 1, j + 1), (i, j + 1)]] if j < N - i - 1 else []): k = [idx[q] for q in tri]; sm.face(k, [UV(sm.v[q]) for q in k], 0)
+        img, nimg = tex; so = sm.build('Sail_' + name, [material('Sail_' + name, img=img, normal=nimg, normal_strength=.5, rough=1)], piv, smooth=True); so.rotation_euler = (-ang, 0, 0); empty('Clew_' + name, tuple(Cp), so)
+        for q in sheets: s.rope(so, Cp, root, sheets[q], .05, .018)
+        return yo, so
+
+    def gaff(s, name, at, gf, bm, ho, tex, mast_r, top, sheets, vangs, ang=.60):
+        """A driver: hung from a gaff, spread below by a boom. Pivot_<name> is at the gaff's jaws (it furls up to the gaff); at: the boom's jaws; gf, bm: how long they are; ho: the luff."""
+        root = s.root; at = Vector(at); jaw = at + Vector((0, 0, ho)); piv = empty('Pivot_' + name, tuple(jaw), root); empty('BraceLimit_' + name, (.75, 0, 0), piv); pk = Vector((0, -gf * math.cos(ang), gf * math.sin(ang))); T, P, F, C = Vector((0, -.10, -.10)), pk * .97 + Vector((0, 0, -.10)), Vector((0, -.10, -ho + .25)), Vector((0, -bm * .95, -ho + .55))
+        yd = MB(); yd.cyl((0, .25, -.10), tuple(pk), .13, .07, s.SPAR, 10); yd.torus((0, .05 + mast_r, -.03), mast_r + .06, .03, s.ROPE, 14, 4); yd.cyl((0, .25, -ho), (0, -bm, -ho + .30), .15, .09, s.SPAR, 10); yd.torus((0, .05 + mast_r, -ho), mast_r + .06, .03, s.ROPE, 14, 4); yo = yd.build('Yard_' + name, s.M, piv)
+        NU, NV = 16, 14; sm = MB(); sm.w2 = []; idx = {}
+        for i in range(NU + 1):
+            for j in range(NV + 1):
+                u, v = i / NU, j / NV; a = T + (P - T) * u; b = F + (C - F) * u; p = a + (b - a) * v; bl = math.sin(math.pi * u) * math.sin(math.pi * v); p.x += .05 * ho * bl; idx[(i, j)] = sm.add_v(p); sm.w2.append((bl, .4 * bl))
+        for i in range(NU):
+            for j in range(NV): q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; sm.face([idx[a] for a in q], [(a[0] / NU, 1 - a[1] / NV) for a in q], 0)
+        img, nimg = tex; so = sm.build('Sail_' + name, [material('Sail_' + name, img=img, normal=nimg, normal_strength=.5, rough=1)], piv, smooth=True); empty('Clew_' + name, tuple(C), so)
+        s.rope(yo, tuple(pk * .62 + Vector((0, 0, .1))), root, tuple(Vector(top) - Vector((0, .2, .5))), .004, .026); s.rope(yo, tuple(pk * .95), root, tuple(Vector(top) - Vector((0, .2, .2))), .006, .020)
+        for q in sheets: s.rope(yo, (0, -bm * .86, -ho + .16), root, tuple(sheets[q]), .03, .022); s.rope(yo, tuple(pk), root, tuple(vangs[q]), .03, .018)
+        return yo, so

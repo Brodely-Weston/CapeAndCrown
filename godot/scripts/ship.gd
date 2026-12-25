@@ -62,6 +62,7 @@ var _flag_pole: Node3D
 var _flag_poles: Array = []
 var _ensign_pole: Node3D
 var whipstaff: Node3D
+var wheel: Node3D              # Stage 2.24: a steering wheel (ships of the 18th century)
 var _lines: Array = []        # {A, B (model space), r, group}: shrouds, stays, masts the cloth must clear
 var _shrouds := {}            # "Main_L" -> shroud mesh (lateen masts cast off the set on the sail's side)
 var _ropes: ShipRopes
@@ -257,6 +258,7 @@ func _bind_model(model: Node3D) -> void:
 		_rudder_basis = _rudder.basis
 	tiller = model.find_child("Tiller", true, false)
 	whipstaff = model.find_child("Whipstaff", true, false)
+	wheel = model.find_child("Wheel", true, false)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var nm := String(mi.name)
 		if nm.begins_with("Sail") or nm.begins_with("Flag") or nm.begins_with("Pennant") or nm.begins_with("Ensign") or nm.begins_with("Awning"):
@@ -621,6 +623,8 @@ func _update_rigging(delta: float) -> void:
 	if _rudder:
 		# blade swings to port for a port turn; the tiller (same stock) swings the other way
 		_rudder.basis = _rudder_basis * Basis(Vector3.UP, -rudder * RUDDER_MAX)
+	if wheel:
+		wheel.rotation.z = lerpf(wheel.rotation.z, rudder * 4.4, minf(1.0, delta * 4.0))      # (some three quarters of a turn to hard over)
 	if whipstaff:
 		# the whipstaff leans over to the side its tiller below is pushed
 		whipstaff.rotation.z = lerp_angle(whipstaff.rotation.z, rudder * 0.42, minf(1.0, delta * 6.0))

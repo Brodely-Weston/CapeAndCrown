@@ -17,7 +17,9 @@ func _run() -> void:
 	var DS = load("res://scripts/deck_space.gd")
 	var SH = load("res://scripts/ship.gd")
 	var CR = load("res://scripts/crew.gd")
+	var only := OS.get_cmdline_user_args()
 	for id: String in root.get_node("World").ships:
+		if not only.is_empty() and not id in only: continue
 		var m := (load(SH.model_path(id)) as PackedScene).instantiate() as Node3D
 		root.add_child(m)
 		if SG.has_mounts(m):
@@ -25,6 +27,7 @@ func _run() -> void:
 			await _ship(id, m, SG, GU, DS, CR)
 		m.queue_free()
 		await process_frame
+		DS._kept.clear(); load("res://scripts/toon_materials.gd")._cache.clear()          # (45 ships one after another: nothing of theirs is kept)
 	print("ALL OK" if bad == 0 else "%d BAD" % bad)
 	quit(1 if bad else 0)
 
@@ -106,6 +109,11 @@ func _ship(id: String, m: Node3D, SG, GU, DS, CR) -> void:
 		var mz: Vector3 = g.muzzle("starboard", 0, 0)
 		var mp: Vector3 = g.muzzle("port", 0, 0)
 		ok(mz.x > 1.6 and mp.x < -1.6 and mz.y > 1.0, "%s: muzzles overboard (%.2f and %.2f)" % [kind, mz.x, mp.x])
+		if GU.bow_guns(id) > 0:                                # (a galleass: some ahead, some on her sides)
+			var by := {}
+			for e: Dictionary in g._guns: by[e.side] = int(by.get(e.side, 0)) + 1
+			var B: Dictionary = GU.batteries(id, fit)
+			ok(int(by.get("B", 0)) == (int(B.bow[0].n) if B.has("bow") else 0) and by.P == B.port[0].n and by.S == by.P and int(by.get("B", 0)) + by.P * 2 == n and (not B.has("bow") or g.muzzle("bow", 0, 0).z < -float(root.get_node("World").ships[id].length) * 0.45), "%s: %s of %d as the batteries have them" % [kind, by, n])
 	SG.arm(m, {"cannon": [""]})
 	ok(g.count() == 0, "taken out again: gone")
 	if m.has_node("barca/Whole_1") or m.find_child("Whole_1", true, false):

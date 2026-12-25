@@ -3732,7 +3732,7 @@ func _pirate_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2) -> Array:
 		return [spot + tvel * 2.0, spd, NAN]
 	var bat: Dictionary = Combat.batteries(s.type)
 	var R := 55.0 + float(t.L) * 0.5 + float(s.L) * 0.5
-	if bat.has("bow"):
+	if bat.has("bow") and not bat.has("port"):
 		# a galley points her bow guns at the prey and holds off at gun range
 		if d0 > R + 40.0:
 			return [intercept, vmax, NAN]

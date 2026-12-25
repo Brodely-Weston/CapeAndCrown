@@ -24,7 +24,9 @@ func _run() -> void:
 	var lists := {}
 	for r in D.regions:
 		for k in D.regions[r]:
-			if k != "people": lists["%s/%s" % [r, k]] = D.regions[r][k]
+			if k == "crew":
+				for j in D.regions[r].crew: lists["%s/%s" % [r, j]] = D.regions[r].crew[j]
+			elif k != "people": lists["%s/%s" % [r, k]] = D.regions[r][k]
 	for k in D.special: lists["special/" + k] = D.special[k]
 	for where: String in lists:
 		var who := where.get_slice("/", 1)

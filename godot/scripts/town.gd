@@ -230,6 +230,7 @@ func _ship_model(type_id: String) -> Node3D:
 		var g := oar.find_child("OarGrip_*", false, false) as Node3D
 		var side := -1.0 if String(oar.name).begins_with("Oar_L") else 1.0
 		oar.rotation = Vector3(0.0, oar.rotation.y - side * PI * 0.5, (atan2(g.position.y, -g.position.x) if g else 0.3))
+	OarBank.gather(s)
 	var ropes := ShipRopes.new()
 	s.add_child(ropes)
 	ropes.setup(s, true)
@@ -237,6 +238,7 @@ func _ship_model(type_id: String) -> Node3D:
 
 
 ## The player's ship alongside the quay, and the other ships in port where the open world has them.
+var _moored := 0
 func _moor_ships() -> float:
 	var list: Array = town.plan.bp.moored
 	if ship == null:
@@ -247,7 +249,10 @@ func _moor_ships() -> float:
 		Shipwright.dress(ship, type_id, Game.ship_build)
 		ShipGuns.arm(ship, ShipFittings.of(-1))
 		ShipGuns.wear(ship, Game.ship_hp / maxf(1.0, float(st.hull_hp)) if Game.ship_hp > 0.0 else 1.0, 1.0)
-		var c: Vector2 = w.p + w.n * (1.5 + float(st.beam) * 0.5)
+		var half := float(st.beam) * 0.5                    # (Stage 2.20: a galley's outrigger stands out beyond her sides)
+		for oar: Node3D in ship.find_children("Oar_*", "", true, false):
+			if not oar.find_child("Paddle_*", false, false): half = maxf(half, absf(oar.position.x) + 0.35)
+		var c: Vector2 = w.p + w.n * (1.5 + half)
 		ship.position = Vector3(c.x, -0.3, c.y)
 		ship.rotation.y = atan2(-w.along.x, -w.along.y)
 		ships.append({"node": ship, "phase": 0.0, "y": -0.3})
@@ -257,10 +262,17 @@ func _moor_ships() -> float:
 		exit_zone.transform = Transform3D(Basis(Vector3(w.along.x, 0, w.along.y) * 5.0, Vector3.UP * 3.0, Vector3(-w.along.y, 0, w.along.x) * 2.4), Vector3(e.x, 1.6, e.y))
 		add_child(exit_zone)
 		return 0.1
-	var k := ships.size() - 1
+	var k := _moored
 	if k >= list.size(): return 1.0
+	_moored += 1
 	var m: Dictionary = list[k]
-	var s := Harbours.moored(m.type, m.nation, town.plan.loc(m.pos), m.heading, false)
+	var at: Vector2 = town.plan.loc(m.pos)
+	# (Stage 2.20) a very long ship of ours needs the berth next to hers as well: whoever lay there has shifted
+	var off: Vector2 = at - Vector2(ship.position.x, ship.position.z)
+	var way: Vector2 = town.ship_at.along
+	if absf(off.dot(way)) < (float(World.ships[Game.ship_type].length if World.ships.has(Game.ship_type) else 20.0) + float(World.ships[m.type].length)) * 0.5 + 2.0 and absf(off.dot(town.ship_at.n)) < 12.0:
+		return 0.99 * (k + 1) / list.size()
+	var s := Harbours.moored(m.type, m.nation, at, m.heading, false)
 	add_child(s)
 	ships.append({"node": s, "phase": randf() * TAU, "y": s.position.y})
 	return 0.99 * (k + 1) / list.size()

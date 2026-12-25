@@ -91,7 +91,134 @@ tools/            content generators (Blender model script, terrain builder)
 
   The plan covers the look only: a ship's type id, stats, crew places and guns stay, so a new model must bring the
   named nodes the game looks for (see `tools/README.md`).
-- The aim is every sailing-ship type up to the coming of steam (early 1800s), available as the story's clock allows.
+- The aim is every sailing-ship type up to the coming of steam (early 1800s), available as the story's clock allows. The list of those to come is at the end of this file.
 
 - **The first plan** had two stages: Stage 1, the sailing slice (patches 1.1 on), and
   **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.
+
+## Ships after 1502 (the list, December 2026)
+
+The 112 types from 1503 to the coming of steam, lightest first. Tons are a typical ship of the type, in the measure of `ships.json`; all sizes and dates are rough, those marked (?) most of all: look each up properly before she is built.
+
+- **Only build those that are asked for.** When one is finished, mark her done here.
+- **While they are being tried, every ship on this list is free and to be had at Lisbon's port only**, so that she can be sailed at once without debug commands: put her in `LATER` in `tools/data/build_ship_stats.py` (with the year she comes in). She is taken with all her guns, shot, a full crew and thirty days' stores, and hands them back when she is changed for another. No other yard, no merchant, no corsair has her until the story's clock runs.
+- **Shared hulls:** schooner, brigantine, brig and snow could share one or two hulls; so could the fluyt, hagboat and collier.
+- **Names:** the game has a small "Barque", "Bark", "Galiot" and "Fragata" already; the later barque, the Dutch galliot and the frigates need names nobody can mistake for theirs.
+- **The slave ship** perhaps only in the encyclopedia or as an enemy, not to be bought: to be decided.
+- Kayaks and umiaks are missing too, but they are older than 1502. The clippers and 120-gun ships of the 1840s–50s are the end; paddle steamers (from 1807) could close the story.
+- **What a big ship costs to draw** (measured in Stage 2.20) does not grow with her guns, oars or crew any more: guns of one kind, shut ports, oars, distant oarsmen and most of a fighting crew are each drawn together. A new ship keeps that up if her nodes have the names in `tools/README.md` (`GunMount_*`, `GunPort_*`, `OarMesh_*`, `Rower_*`). What still counts: kinds of gun aboard at once, whole people near the camera (`Muster.RIGS`, `Oarsmen.WHOLE`), triangles in the hull (the galleass has 104,000).
+
+| No. | Ship | From | In use | Tons | Built |
+|---|---|---|---|---|---|
+| 1 | Pilot gig | Cornwall | 1790s–1900s | 1 |  |
+| 2 | Whaleboat | Basques, Netherlands, Britain, America | 1600s–1900s | 2 |  |
+| 3 | Bateau | New France, British America | 1660s–1800s | 3 |  |
+| 4 | Vinta (?) | Sulu, Mindanao | 1600s–today | 3 |  |
+| 5 | Canot du maître (Montreal canoe) | New France | 1700s–1800s | 4 |  |
+| 6 | Shallop | Europe, colonial America | 1500s–1700s | 8 |  |
+| 7 | Peleleu | Hawaii | 1790s–early 1800s | 10 |  |
+| 8 | Pahi (?) | Tahiti, Tuamotus | 1600s–1800s | 12 |  |
+| 9 | Speronara | Malta, Sicily | 1600s–1800s | 12 |  |
+| 10 | Galway hooker | Ireland | 1700s–1900s | 12 |  |
+| 11 | Gun yawl (kanonjolle) | Sweden | 1770s–1800s | 15 |  |
+| 12 | Chaika | Zaporozhian Cossacks | 1500s–1600s | 15 |  |
+| 13 | Drua | Fiji | 1700s–1800s | 20 |  |
+| 14 | Kalia | Tonga, Samoa | late 1700s–1800s | 20 |  |
+| 15 | Trechandiri | Greece | 1600s–today | 20 |  |
+| 16 | Botter | Netherlands | 1700s–1900s | 20 |  |
+| 17 | Fast crab | Pearl River smugglers | 1820s–1840s | 25 |  |
+| 18 | Penjajap | Malay world | 1500s–1800s | 30 |  |
+| 19 | Shitik | Siberia, Okhotsk | 1600s–1700s | 30 |  |
+| 20 | Padewakang | Sulawesi | 1700s–1900s | 35 |  |
+| 21 | Saveiro | Brazil (Bahia) | 1600s–1900s | 35 |  |
+| 22 | Norfolk wherry | England | 1600s–1900s | 35 |  |
+| 23 | Garay | Sulu, Iranun raiders | 1700s–1800s | 40 |  |
+| 24 | Gun sloop (kanonslup) | Sweden, Denmark, Russia | 1770s–1850s | 40 |  |
+| 25 | Pinky | New England | 1700s–1800s | 40 |  |
+| 26 | Jahazi | Swahili coast | 1800s–today | 45 |  |
+| 27 | Sacoleva | Greece, Turkey | 1600s–1800s | 45 |  |
+| 28 | Boeier | Netherlands | 1500s–1800s | 50 |  |
+| 29 | Jekt | Norway | 1500s–1900s | 50 |  |
+| 30 | Yathra dhoni | Ceylon | 1800s–1930s | 50 |  |
+| 31 | Barca longa | Spain, France | 1600s–1700s | 50 |  |
+| 32 | Patache | Spain, Portugal | 1500s–1700s | 60 |  |
+| 33 | Chasse-marée | Brittany | 1700s–1800s | 60 |  |
+| 34 | Tartane | France, Italy, Spain | 1500s–1800s | 60 |  |
+| 35 | Scampavia | Russia (Baltic) | 1700s | 60 |  |
+| 36 | State yacht (jacht) | Netherlands, England | late 1500s–1700s | 60 |  |
+| 37 | Tjalk | Netherlands, north Germany | 1600s–1900s | 70 |  |
+| 38 | Gallivat | Maratha coast | 1600s–1700s | 70 |  |
+| 39 | Ketch | England, New England | 1600s–1800s | 70 |  |
+| 40 | Smack | North Sea | 1600s–1800s | 70 |  |
+| 41 | Chialoup | Dutch East Indies, Java | 1600s–1700s | 70 |  |
+| 42 | Bermuda sloop | Bermuda, Jamaica | 1600s–1800s | 80 |  |
+| 43 | Scout yacht (*Halve Maen* type) | Dutch East India Company | 1590s–1600s | 80 |  |
+| 44 | Pattamar | Malabar, Konkan | 1500s–1900s | 80 |  |
+| 45 | Lugger | England, France | 1700s–1800s | 80 |  |
+| 46 | Trabaccolo | Venice, Dalmatia | 1600s–1900s | 90 |  |
+| 47 | Schooner | New England, then worldwide | c. 1700–1900s | 90 |  |
+| 48 | Lanong | Iranun, Mindanao | 1700s–1800s | 100 |  |
+| 49 | Lorcha | Macau | 1500s–1800s | 100 |  |
+| 50 | Maransen | Ryukyu | 1700s–1800s | 100 |  |
+| 51 | Thames sailing barge | England | 1700s–1900s | 100 |  |
+| 52 | Bilander | Netherlands, England | 1600s–1700s | 100 |  |
+| 53 | Sumaca | Brazil, River Plate | 1600s–1800s | 100 |  |
+| 54 | Full-rigged pinnace | England, Netherlands | 1500s–1600s | 100 |  |
+| 55 | Naval cutter | Britain | 1740s–1830s | 120 |  |
+| 56 | Dutch galliot (galjoot) | Netherlands, Baltic | 1600s–1800s | 120 |  |
+| 57 | Brigantine (two-masted) | Europe, America | 1600s–1800s | 130 |  |
+| 58 | Kuff | Netherlands, north Germany | 1700s–1800s | 130 |  |
+| 59 | Panokseon | Korea | 1555–1800s | 140 |  |
+| 60 | Pojama | Sweden | 1760s–1800s | 140 |  |
+| 61 | Bezaisen (higaki, taru and kitamae ships) | Japan | 1600s–1800s | 150 |  |
+| 62 | Turtle ship | Korea | 1592–1800s | 150 |  |
+| 63 | Tong'an ship | Qing navy, Fujian pirates | 1700s–1800s | 150 |  |
+| 64 | Zabra and galizabra | Spain | 1500s–early 1600s | 150 |  |
+| 65 | Pinisi | Sulawesi | 1800s–today | 150 |  |
+| 66 | Settee | Spain, Italy, Levant | 1500s–1800s | 150 |  |
+| 67 | War caravel (caravela de armada) | Portugal | 1500s–1600s | 160 |  |
+| 68 | Mediterranean pink (pinco) | Genoa, Spain | 1600s–1800s | 170 |  |
+| 69 | Baltimore clipper | Chesapeake | 1780s–1820s | 180 |  |
+| 70 | Snow | Britain, Scandinavia | 1600s–1800s | 180 |  |
+| 71 | Guineaman (slave ship) | Britain, France, Portugal, others | 1600s–1800s | 180 |  |
+| 72 | Bomb ketch | France, Britain | 1680s–1820s | 200 |  |
+| 73 | Polacca | Mediterranean | 1600s–1800s | 200 |  |
+| 74 | Ghanjah | Oman, Gujarat | 1700s–1900s | 200 |  |
+| 75 | Brig | Europe, America | 1700s–1800s | 200 |  |
+| 76 | Dunkirk frigate | Spanish Netherlands | early 1600s | 200 |  |
+| 77 | Xebec | Barbary coast, Spain, France | 1600s–1800s | 220 |  |
+| 78 | Udema | Sweden | 1760s–1790s | 220 |  |
+| 79 | Grab (ghurab) | Maratha coast, Oman | 1600s–1800s | 250 |  |
+| 80 | Baghlah | Kuwait, Oman, Persia | 1700s–1900s | 250 |  |
+| 81 | Red-seal ship | Japan | 1590s–1635 | 270 |  |
+| 82 | Fluyt | Netherlands | 1595–1700s | 300 |  |
+| 83 | Corvette and ship-sloop | France, Britain | 1670s–1800s | 300 |  |
+| 84 | Whaleship | Netherlands, Britain, Nantucket | 1600s–1800s | 300 |  |
+| 85 | Dutch pinas | Netherlands | 1600s | 300 |  |
+| 86 | Atakebune | Japan | 1500s–1609 | 300 |  |
+| 87 | Red-head junk | Teochew coast, Siam trade | 1720s–1800s | 300 |  |
+| 88 | Collier (cat-bark, as Cook's *Endeavour*) | England | 1700s–1800s | 350 |  |
+| 89 | Three-masted barque | Europe, America | late 1700s–1900s | 350 |  |
+| 90 | Turuma | Sweden, Finland | 1760s–1800s | 350 |  |
+| 91 | Hagboat | Northern Europe | 1600s–1700s | 380 |  |
+| 92 | Race-built galleon | England | 1570s–early 1600s | 400 |  |
+| 93 | Great ghali (?) | Aceh | 1500s–1600s | 400 |  |
+| 94 | Atlantic packet | United States | 1818–1850s | 500 |  |
+| 95 | Date Maru type (Japanese-built galleon) | Sendai | 1613 | 500 |  |
+| 96 | Hemmema | Sweden, Russia | 1760s–1800s | 550 |  |
+| 97 | Sixth-rate frigate (20–28 guns) | Britain, France | 1690s–1810s | 550 |  |
+| 98 | Galleass and Ottoman mahone | Venice, Naples, Ottomans | 1500s–1700s | 700 | **done** (2.20: `galleass`) |
+| 99 | East Indiaman | England, France, Denmark, Sweden | 1600–1830s | 800 |  |
+| 100 | Retourschip | Dutch East India Company | 1600s–1700s | 900 |  |
+| 101 | Two-decker of 44–50 guns | Britain, Netherlands, Russia | 1650s–1800s | 900 |  |
+| 102 | Fifth-rate frigate (32–40 guns) | Britain, France, Spain | 1750s–1830s | 950 |  |
+| 103 | Manila galleon | Spanish Philippines | 1565–1815 | 1,000 |  |
+| 104 | Blackwall frigate | Britain | 1837–1870s | 1,000 |  |
+| 105 | Clipper | United States, Britain | 1840s–1870s | 1,100 |  |
+| 106 | Mughal great ship (*Ganj-i-Sawai* type) (?) | Surat | 1600s | 1,200 |  |
+| 107 | India nau, the giant carrack | Portugal | 1550s–1650s | 1,400 |  |
+| 108 | Early great ship of the line (*Sovereign of the Seas*, *Vasa*) | England, Sweden, France, Denmark | 1610s–1680s | 1,400 |  |
+| 109 | 44-gun heavy frigate (*Constitution*) | United States | 1797–1850s | 1,500 |  |
+| 110 | Third rate: the 64 and the 74 | France, Britain, Spain, others | 1740s–1830s | 1,700 |  |
+| 111 | Three-decker first rate (90–120 guns) | Britain, France, Spain, Russia | 1670s–1850s | 2,300 |  |
+| 112 | Four-decker (*Santísima Trinidad*) | Spain | rebuilt with four decks 1790s–1805 | 2,900 | **done** (2.24: `santisimaTrinidad`) |
