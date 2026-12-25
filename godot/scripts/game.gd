@@ -17,6 +17,7 @@ var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "
 var fittings: Dictionary = {}  # the flagship's components: slot kind -> [component id or "" per slot] (ShipFittings, Stage 1.73)
 var rig := 1.0                   # the flagship's rigging as a save had it (Ship.rig_state)
 var shot: Dictionary = {}        # balls for the guns, in the magazine: kind -> how many (data/guns.json, Stage 1.93)
+var old_guns: Dictionary = {}   # old guns bought out of founders' yards: port -> [month, [which of that month's]] (Guns.old_at, Stage 2.18)
 var components: Dictionary = {}  # components owned and not fitted, in the fleet's stores: component id -> how many
 var clothes: Dictionary = {}   # what the captain has on: slot -> garment (Clothing, Stage 1.83)
 var wardrobe: Array = []       # the clothes in his sea chest
@@ -103,9 +104,10 @@ func new_game() -> void:
 	crew_mix = {"novice": START_CREW}         # ...and a handful of lads he grew up with
 	crew_taken = {}
 	fittings = {}
+	old_guns = {}
 	components = {}
 	ShipFittings.stock_placeholders()
-	fittings = ShipFittings.shape(ship_type, {"cannon": ["gun:berco:4"]})          # Stage 1.93: four old swivels came with her
+	fittings = ShipFittings.shape(ship_type, {"cannon": ["gun:berco:worn:4"]})     # Stage 1.93: four old swivels came with her
 	shot = {"lead": 100}
 	Combat.new_game()
 	Combat.shot_kind = "lead"
@@ -247,7 +249,7 @@ func start_scenario(id: String) -> void:
 	ship_name = ""
 	yard = []
 	crew_mix = {"experienced": int(World.ships[t].crew_max)}
-	fittings = Guns.fit_out({"type": t, "uid": 1})                # (armed as the yard would send her out)
+	fittings = Guns.fit_out({"type": t, "uid": 1, "guns_new": true})                # (armed as the yard would send her out)
 	shot = {}
 	for g: Dictionary in Guns.sets(fittings):
 		for k: String in Guns.gun(g.kind).takes: shot[k] = 200

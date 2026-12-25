@@ -429,7 +429,7 @@ func _fire(me: Dictionary, battery: String, pieces: Array, target: Dictionary, b
 				var at := aboard.muzzle(battery, int(p.slot), k)
 				if at.is_finite(): muzzles[q] = at
 				q += 1
-			if int(p.n) > 0: aboard.kick(battery, int(p.slot))
+			if int(p.n) > 0: aboard.kick(battery, int(p.slot), float(player_reload.get("%s:%d" % [battery, p.slot], 9.0)) if by_player else float(((me.ref as Dictionary).get("reload", {}) as Dictionary).get("%s:%d" % [battery, p.slot], 9.0)))
 	fired.emit(muzzles, Vector3(dir.x, 0, dir.y), by_player)
 	log_counts.fired = int(log_counts.get("fired", 0)) + guns
 	var shooter_key = "player" if by_player else int((me.fleet as Dictionary).get("id", -1))

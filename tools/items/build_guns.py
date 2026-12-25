@@ -1,7 +1,9 @@
 """Stage 1.93: the pictures of guns and shot (godot/assets/items/gun_<id>.png, shot_<id>.png), modelled and lit as the other things (build_icons.py).
     python tools/items/build_guns.py [gun_saker ...]        (needs bpy, numpy, Pillow)
+Stage 2.18: and guns_<id>.png, a sheet of the same gun in every metal (rows, the poorest first) and every state (columns) of data/guns.json, under the textures of build_gun_metal.py; gun_<id>.png
+is the ordinary one of these.
 """
-import math, os, sys
+import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_icons as B
 from build_icons import ball, box, lathe, mat, tube
@@ -9,8 +11,24 @@ BRONZE, OLD, IRON, OAK, DARK = ('b07a35', '8f5f28'), ('8a6a3c', '5f7a5a'), ('4a4
 Y = (0, math.pi / 2, 0)                    # a barrel turned on z lies along x, its muzzle to the right
 
 
-def metal(c): return mat(c[0], .34, .12, 9, c[1], .75)
-def iron(): return mat(IRON[0], .62, .35, 8, IRON[1], .5)
+DATA = json.load(open(os.path.join(B.ROOT, 'godot/data/guns.json'), encoding='utf-8')); LOOK = ['bronze', 'iron', 'pristine']          # what bronze, and iron, is being drawn as, and how kept
+
+
+def skin(m, dark=1.0):
+    """A material under one of the game's sheets of metal."""
+    import bpy
+    s = LOOK[2]; i = list(DATA['states']).index(s); k = '%s_%s' % (m, s); M = bpy.data.materials.new(k); M.use_nodes = True; nt = M.node_tree; b = nt.nodes['Principled BSDF']; D = os.path.join(B.ROOT, 'godot/assets/textures/guns')
+    co = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.4, 1.4, 1.4); mp.inputs['Rotation'].default_value = (0, 0, 0); nt.links.new(co.outputs['UV'], mp.inputs['Vector'])
+    def tex(data):
+        from PIL import Image; w = Image.open(os.path.join(D, m + '.png')); q = w.height // 2; one = '/tmp/_metal_%s_%d.png' % (k, data); w.crop((i * q, data * q, i * q + q, data * q + q)).save(one)          # (her square of the sheet)
+        n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(one); n.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; nt.links.new(co.outputs['UV'], n.inputs['Vector']); return n
+    c = tex(False); x = nt.nodes.new('ShaderNodeHueSaturation'); x.inputs['Value'].default_value = dark; nt.links.new(c.outputs[0], x.inputs['Color']); nt.links.new(x.outputs[0], b.inputs['Base Color'])
+    n = tex(True); u = nt.nodes.new('ShaderNodeNormalMap'); u.inputs['Strength'].default_value = .5; nt.links.new(n.outputs[0], u.inputs['Color']); nt.links.new(u.outputs[0], b.inputs['Normal'])
+    b.inputs['Metallic'].default_value = (.70, .55, .25, .1)[i]; b.inputs['Roughness'].default_value = (.32, .5, .75, .9)[i]; return M
+
+
+def metal(c): return skin(LOOK[0], 1.0 if c is BRONZE else .8)
+def iron(): return skin(LOOK[1])
 def oak(): return mat(OAK[0], .75, .35, 4, OAK[1])
 
 
@@ -103,7 +121,21 @@ def shot_fire():
 
 
 THINGS = [f for n, f in list(globals().items()) if n.startswith(('gun_', 'shot_')) and callable(f)]
+CELL = 128
+
+
+def sheet(f):
+    """Every metal by every state."""
+    from PIL import Image
+    id = f.__name__[4:]; fam = DATA['guns'][id]['metal']; ms = sorted((m for m in DATA['metals'] if DATA['metals'][m]['family'] == fam), key=lambda m: DATA['metals'][m]['rank']); ss = list(DATA['states']); o = Image.new('RGBA', (CELL * len(ss), CELL * len(ms))); one = os.path.join(B.OUT, 'gun_%s.png' % id); plain = None
+    for y, m in enumerate(ms):
+        for x, s in enumerate(ss):
+            LOOK[:] = [m if fam == 'bronze' else 'bronze', m if fam == 'iron' else 'iron', s]; B.picture(f); im = Image.open(one).convert('RGBA'); o.paste(im.resize((CELL, CELL), Image.LANCZOS), (x * CELL, y * CELL))
+            if m == fam and s == 'pristine': plain = im.copy()
+    plain.save(one); o.quantize(256, method=Image.Quantize.FASTOCTREE).save(os.path.join(B.OUT, 'guns_%s.png' % id)); LOOK[:] = ['bronze', 'iron', 'pristine']
+
+
 if __name__ == '__main__':
     want = sys.argv[1:]
     for f in THINGS:
-        if not want or f.__name__ in want: B.picture(f); print(f.__name__, flush=True)
+        if not want or f.__name__ in want: (sheet if f.__name__.startswith('gun_') else B.picture)(f); print(f.__name__, flush=True)

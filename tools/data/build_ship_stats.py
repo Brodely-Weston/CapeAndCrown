@@ -152,6 +152,8 @@ OVERRIDES = {"rowboat": {"speed": 0.0, "crew_min": 1, "crew_max": 1, "cargo": 4,
              "birchbark": {"cannons": 0}, "mishoon": {"cannons": 0}, "barkcanoe": {"cannons": 0}, "dalca": {"cannons": 0},
              "wampo": {"cannons": 0}}
 TUBEBOAT_HIDDEN = False      # TEMPORARY (Stage 1.26c): offered in the port screen's Ships tab for testing; set True to hide it again
+# Stage 2.15: no more people than can sit down in them
+for _k, _n in {"barkcanoe": (4, 7), "masawa": (9, 14), "birchbark": (7, 12), "tomoko": (28, 38), "proa": (6, 11)}.items(): OVERRIDES.setdefault(_k, {}).update(crew_min=_n[0], crew_max=_n[1])
 OVERRIDES["tubeboat"] = dict(OVERRIDES["rowboat"], hidden=TUBEBOAT_HIDDEN, crew_hidden=True)
 ## What the sails carry (Godot shows the mark only under the ship's own colours; see scripts/npc_ships.gd).
 SAIL_MARK = {"crayer": "george", "balinger": "george", "bark": "george", "greatShip": "george", "cog": "stripes", "knarr": "stripes",

@@ -49,6 +49,7 @@ func _run() -> void:
 	G.new_game(); G.at_sea = false
 	C.where = "ashore"
 	C.live(1440.0)
+	C.ills.clear()                         # (he may have caught something: that is another matter)
 	C._process(0.0)
 	ok(near(C.health_cap(), 95.0) and near(C.stamina_cap(), 87.0), "a day ashore with nothing: health %.0f, stamina %.0f" % [C.health_cap(), C.stamina_cap()])
 	ok(C.max_health == 100.0 and C.max_stamina == 100.0 and C.health <= C.health_cap(), "his true most is as it was")

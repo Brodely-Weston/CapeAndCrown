@@ -56,7 +56,7 @@ func _run() -> void:
 	ok(not SF.fit(-1, "sail", 0, "tgun"), "a gun is not a sail")
 	ok(not SF.fit(-1, "sail", 0, "nonsense"), "nor is nonsense")
 	SF.unfit(-1, "cannon", 0)                              # (Stage 1.93: she comes with four swivels)
-	G.components.erase("gun:berco:4")
+	G.components.erase("gun:berco:worn:4")
 	ok(SF.fit(-1, "cannon", 0, "tgun") and SF.fit(-1, "cannon", 0, "tgun") and int(G.components.tgun) == 1, "a new gun puts the old one back in store")
 	ok(SF.unfit(-1, "cannon", 0) and not SF.unfit(-1, "cannon", 0) and int(G.components.tgun) == 2, "and out again, once")
 	SF.fit(-1, "sail", 0, "tsail")

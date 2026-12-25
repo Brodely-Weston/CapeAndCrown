@@ -368,7 +368,7 @@ class Canoe(Ship):
         for k in (.3, .55, .8): [hb.ring(at(k) + d * q * .035, r0 * (1 - .35 * k) + .010, .013, tuple(d), 10, 4, m=s.ROPE) for q in (-1, 0, 1)]
         rg.line((x, y, foot), top, r0 + .05, 'mast')
         for sd in (1, -1):
-            for ys in md['stays']: e = s.hold(ys, sd); a = top - d * .22; fw.tube([a, e], .020, 5, m=s.ROPE); fw.ring(e, .055, .014, (0, 1, .3), 9, 4, m=s.ROPE); rg.line(a, e, .045, 'stay')
+            for ys in md['stays']: e = s.hold(ys, sd); a = top - d * .22; a += V(e.x - a.x, e.y - a.y, 0).normalized() * (r0 * .8 + .02); fw.tube([a, e], .020, 5, m=s.ROPE); fw.ring(e, .055, .014, (0, 1, .3), 9, 4, m=s.ROPE); rg.line(a, e, .045, 'stay')
         if md.get('fore'): e = V(x, md['fore'], H.deck_y(md['fore']) + .1); fw.tube([top - d * .2, e], .020, 5, m=s.ROPE)
         if not hasattr(s, '_crab'): s._crab = junk_tex('sail_' + s.key, 0, 'pandanus', base=md.get('col'))
         ys = md.get('sheet', y - 1.5); yv = md.get('vang', ys - 1.0)

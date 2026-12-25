@@ -272,6 +272,7 @@ func load_steps() -> Array:
 
 var _hulls_wanted: Array = []
 func _preload_hulls(places: Array) -> float:
+	ShipGuns.ready_looks()
 	if _hulls_wanted.is_empty():
 		_hulls_wanted = hulls_near(places)
 	return npcs.preload_models(_hulls_wanted)

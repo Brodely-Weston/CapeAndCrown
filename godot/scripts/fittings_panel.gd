@@ -138,7 +138,7 @@ func _kind_row(kind: String, fitted: Array) -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.toggle_mode = true
 		b.button_pressed = kind == _kind and n == _slot
-		b.add_theme_font_size_override("font_size", 13)
+		b.add_theme_font_size_override("font_size", 13 if fitted[n] == "" or String(ShipFittings.component(fitted[n]).name).length() < 22 else 11)
 		b.text = String(ShipFittings.component(fitted[n]).name) if fitted[n] != "" else "empty"
 		var pic := Guns.component_icon(fitted[n])
 		if pic:
@@ -153,7 +153,9 @@ func _kind_row(kind: String, fitted: Array) -> void:
 
 static func _describe(id: String) -> String:
 	var c := ShipFittings.component(id)
-	if c.has("gun"): return "%s.  %s" % [Guns.figures(c.gun), c.blurb]
+	if c.has("gun"):
+		var does := Guns.make_effects(c.gun)
+		return "%s%s.  %s.  %s" % [Guns.make_text(c.gun), " (%s)" % does if does != "" else "", Guns.figures(c.gun), c.blurb]
 	var e := ShipFittings.effects_text(c.get("effects", {}))
 	return (e + ".  " if e != "" else "") + String(c.get("blurb", ""))
 

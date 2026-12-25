@@ -2,6 +2,8 @@ class_name Guns
 ## Stage 1.93: guns, and what they fire (data/guns.json). Guns are bought and fitted in sets of 2 to 16 of a kind, one set to a cannon slot; a set is a ship component like any
 ## other (ShipFittings), its id "gun:<kind>:<how many>". A ship has so many cannon slots, and may carry so many guns in them all together (data/ships.json: slots, cannons).
 ## A sailing ship has half of every set on either side; a galley has them all in the bow.
+## Stage 2.18: a gun may be cast (or forged) of better or poorer metal, and be more or less eaten by rust. Both are part of its kind, wherever a kind is asked for: "saker" is one of
+## ordinary bronze as it left the founder, "saker:royal", "saker:worn", "saker:royal:worn" others (key(), base(), metal(), state()), and gun() gives each its own figures.
 
 const FILE := "res://data/guns.json"
 const HOLD_BACK := 0.92                      # other people's gunners don't fire at the very end of their range
@@ -15,8 +17,81 @@ static func data() -> Dictionary:
 	return _data
 
 
+## Stage 2.18: `id` may name its metal and state too.
 static func gun(id: String) -> Dictionary:
-	return data().guns.get(id, {})
+	if not ":" in id: return data().guns.get(id, {})
+	if not _made.has(id): _made[id] = _make(id)
+	return _made[id]
+
+
+static var _made := {}
+
+## The figures of a gun of this metal in this state: the kind's own, changed by both. {} if there is no such gun.
+static func _make(id: String) -> Dictionary:
+	var g: Dictionary = data().guns.get(base(id), {})
+	var m: Dictionary = data().metals.get(metal(id), {})
+	if g.is_empty() or m.is_empty() or m.family != g.metal or key(base(id), metal(id), state(id)) != id: return {}
+	var s: Dictionary = data().states[state(id)]
+	var out := g.duplicate()
+	for k: String in m.effects: out[k] = float(g[k]) * (1.0 + float(m.effects[k])) * (1.0 + float(s.effects[k]))
+	out.accuracy = minf(float(out.accuracy), 0.97)
+	out.price = int(round(float(g.price) * float(m.price) * float(s.price) / 5.0)) * 5
+	var name: String = String(g.name).trim_prefix("Wrought-iron ") if m.adj != "" else String(g.name)
+	var words: Array = [s.adj[g.metal], m.adj, name.to_lower()].filter(func(w: String) -> bool: return w != "")
+	out.name = " ".join(words)
+	out.name = String(out.name).left(1).to_upper() + String(out.name).substr(1)
+	return out
+
+
+## The name such a gun goes by: what is ordinary is left out.
+static func key(kind: String, metal_ := "", state_ := "pristine") -> String:
+	return kind + (":" + metal_ if metal_ != "" and metal_ != plain(kind) else "") + (":" + state_ if state_ != "pristine" else "")
+
+
+static func base(id: String) -> String:
+	return id.get_slice(":", 0)
+
+
+## The ordinary metal of a kind of gun.
+static func plain(id: String) -> String:
+	return String(data().guns.get(base(id), {}).get("metal", "bronze"))
+
+
+static func metal(id: String) -> String:
+	for p in id.split(":").slice(1): if not data().states.has(p): return p
+	return plain(id)
+
+
+static func state(id: String) -> String:
+	for p in id.split(":").slice(1): if data().states.has(p): return p
+	return "pristine"
+
+
+## The metals a kind of gun can be made of, the poorest first.
+static func metals_of(kind: String) -> Array:
+	var out: Array = data().metals.keys().filter(func(m: String) -> bool: return data().metals[m].family == plain(kind))
+	out.sort_custom(func(a: String, b: String) -> bool: return int(data().metals[a].rank) < int(data().metals[b].rank))
+	return out
+
+
+static func state_name(id: String) -> String:
+	return data().states[state(id)].name[plain(id)]
+
+
+## "Royal bronze, corroded".
+static func make_text(id: String) -> String:
+	return "%s, %s" % [data().metals[metal(id)].name, state_name(id).to_lower()]
+
+
+## What its metal and its state do to it, in words: "+12% damage, −10% reload time" ("" for an ordinary gun as new).
+static func make_effects(id: String) -> String:
+	var g := gun(id)
+	var b := gun(base(id))
+	var out: Array = []
+	for k: Array in [["damage", "damage"], ["range", "range"], ["accuracy", "accuracy"], ["reload", "reload time"]]:
+		var d := roundi((float(g[k[0]]) / float(b[k[0]]) - 1.0) * 100.0)
+		if d != 0: out.append("%s%d%% %s" % ["+" if d > 0 else "−", absi(d), k[1]])
+	return ", ".join(out)
 
 
 static func shot(id: String) -> Dictionary:
@@ -31,10 +106,12 @@ static func set_id(kind: String, n: int) -> String:
 	return "gun:%s:%d" % [kind, n]
 
 
-## [kind, how many] of a component id; ["", 0] if it is no set of guns.
+## [kind (with its metal and state), how many] of a component id; ["", 0] if it is no set of guns.
 static func parts(id: String) -> Array:
 	var p := id.split(":")
-	return [p[1], int(p[2])] if p.size() == 3 and p[0] == "gun" and not gun(p[1]).is_empty() else ["", 0]
+	if p.size() < 3 or p[0] != "gun" or not p[-1].is_valid_int(): return ["", 0]
+	var k := ":".join(p.slice(1, -1))
+	return [k, int(p[-1])] if not gun(k).is_empty() else ["", 0]
 
 
 ## A set as a ship component (ShipFittings.component).
@@ -77,7 +154,22 @@ static func icon(id: String) -> Texture2D:
 ## The picture of any component there is one of: a set of guns.
 static func component_icon(id: String) -> Texture2D:
 	var p := parts(id)
-	return icon("gun_" + String(p[0])) if p[1] > 0 else null
+	return picture(p[0]) if p[1] > 0 else null
+
+
+## A gun's picture. Those of one kind are on a sheet (tools/items/build_guns.py): a row for each metal, a column for each state.
+static func picture(id: String) -> Texture2D:
+	if not ":" in id: return icon("gun_" + id)
+	if _icons.has(id): return _icons[id]
+	var sheet := icon("guns_" + base(id))
+	if sheet == null: return icon("gun_" + base(id))
+	var rows := metals_of(id)
+	var size := Vector2(sheet.get_width() / float(data().states.size()), sheet.get_height() / float(rows.size()))
+	var a := AtlasTexture.new()
+	a.atlas = sheet
+	a.region = Rect2(Vector2(data().states.keys().find(state(id)), rows.find(metal(id))) * size, size)
+	_icons[id] = a
+	return a
 
 
 # ------------------------------------------------------------------ what a ship carries
@@ -116,7 +208,40 @@ static func batteries(type: String, fittings: Dictionary) -> Dictionary:
 	return {"port": half, "starboard": half}
 
 
+## What sort of captain has this ship, for how good her guns are: "pirate", "patrol" or "trade".
+static func _keeper(s: Dictionary) -> String:
+	if s.get("escort", false): return "patrol"
+	for f: Dictionary in Merchants.fleets:
+		if (f.ships as Array).any(func(o: Dictionary) -> bool: return is_same(o, s)):
+			var r: String = f.get("role", "trade")
+			return "patrol" if r == "escort" else (r if data().quality.has(r) else "trade")
+	return "trade"
+
+
+static func _draw(rng: RandomNumberGenerator, odds: Array) -> int:
+	var x: float = rng.randf() * odds.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	for i in odds.size():
+		x -= float(odds[i])
+		if x < 0.0: return i
+	return odds.size() - 1
+
+
+## This kind of gun as somebody else's might be: its metal the best there is of it up to this rank.
+static func _as_kept(kind: String, rank: int, state_: String) -> String:
+	var m := plain(kind)
+	for k: String in metals_of(kind): if int(data().metals[k].rank) <= rank: m = k
+	return key(kind, m, state_)
+
+
+## "Corroded" and the like: how the guns in these slots have kept, if all alike ("" if not, or if they are as new).
+static func state_of(fittings: Dictionary) -> String:
+	var s := sets(fittings)
+	if s.is_empty() or state(s[0].kind) == "pristine": return ""
+	return state_name(s[0].kind) if s.all(func(p: Dictionary) -> bool: return state(p.kind) == state(s[0].kind)) else ""
+
+
 ## What one of the sea's other ships is armed with: made up when it is first asked, as her builders would have done it, and hers from then on (whoever takes her has them).
+## (Stage 2.18) All her guns are of one quality: s.guns_new = as the founder sends them out; else as people of her sort keep them (data/guns.json: quality).
 static func fit_out(s: Dictionary) -> Dictionary:
 	if s.has("fittings"): return s.fittings
 	var f := ShipFittings.shape(s.type, {})
@@ -130,8 +255,13 @@ static func fit_out(s: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(int(s.get("uid", 0)) * 7919 + 1502)
 	var from := rng.randi() % kinds.size()
+	var how := RandomNumberGenerator.new()
+	how.seed = hash(int(s.get("uid", 0)) * 104729 + 218)
+	var q: Dictionary = data().quality[_keeper(s)] if not s.get("guns_new", false) else {"metals": [0, 1], "states": [1]}
+	var rank := _draw(how, q.metals)
+	var kept: String = data().states.keys()[_draw(how, q.states)]
 	if is_galley(s.type) and float(st.tons) >= 150.0 and left > 4:                      # (a great galley's one great gun; and its fellow)
-		f.cannon[0] = set_id("courser", 2)
+		f.cannon[0] = set_id(_as_kept("courser", rank, kept), 2)
 		left -= 2
 	for i in slots:
 		if f.cannon[i] != "" or left <= 0: continue
@@ -139,7 +269,7 @@ static func fit_out(s: Dictionary) -> Dictionary:
 		var kind: String = kinds[(from + i) % kinds.size()]
 		var n := int(ceil(left / float(open) / 2.0)) * 2
 		n = clampi(n, 2, mini(left, int(gun(kind).sizes[1])))
-		f.cannon[i] = set_id(kind, n)
+		f.cannon[i] = set_id(_as_kept(kind, rank, kept), n)
 		left -= n
 	return f
 
@@ -153,10 +283,44 @@ static func founders_at(port: Dictionary) -> Array:
 ## The kinds of gun sold in a port, cheapest first.
 static func sold_at(port: Dictionary) -> Array:
 	var here := founders_at(port)
-	var tier: int = {"village": 1, "port": 2, "capital": 3}.get(String(port.get("kind", "port")), 1)
+	var tier := _tier(port)
 	var out: Array = data().guns.keys().filter(func(k: String) -> bool: return int(gun(k).tier) <= tier and (gun(k).makers as Array).any(func(m: String) -> bool: return m in here))
 	out.sort_custom(func(a: String, b: String) -> bool: return float(gun(a).price) < float(gun(b).price))
 	return out
+
+
+static func _tier(port: Dictionary) -> int:
+	return {"village": 1, "port": 2, "capital": 3}.get(String(port.get("kind", "port")), 1)
+
+
+## The metals a port's founders will cast (or forge) this kind of gun in.
+static func metals_at(port: Dictionary, kind: String) -> Array:
+	return metals_of(kind).filter(func(m: String) -> bool: return int(data().metals[m].tier) <= _tier(port))
+
+
+## Old guns lying in a founder's yard, taken out of ships: another lot every month. Set ids, some of them kinds he couldn't cast himself.
+static func old_at(port: Dictionary, month: int) -> Array:
+	var here := founders_at(port)
+	var kinds: Array = data().guns.keys().filter(func(k: String) -> bool: return int(gun(k).tier) <= _tier(port) + 1 and (gun(k).makers as Array).any(func(m: String) -> bool: return m in here))
+	if kinds.is_empty(): return []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s %d old guns" % [port.id, month])
+	var out: Array = []
+	for i in rng.randi_range(1, 1 + _tier(port)):
+		var k: String = kinds[rng.randi() % kinds.size()]
+		var n := clampi(2 * rng.randi_range(1, 4), int(gun(k).sizes[0]), int(gun(k).sizes[1]))
+		out.append(set_id(_as_kept(k, _draw(rng, data().quality.old.metals), data().states.keys()[_draw(rng, data().quality.old.states)]), n))
+	return out
+
+
+## This set scoured, bored out and made as new; and what the founder asks for it (more than it adds to what he would give for them).
+static func mended(id: String) -> String:
+	var p := parts(id)
+	return set_id(key(base(p[0]), metal(p[0])), p[1])
+
+
+static func mend_cost(id: String) -> int:
+	return int(ceil((price(mended(id)) - price(id)) * 0.6))
 
 
 ## The sizes a kind of gun is sold in.

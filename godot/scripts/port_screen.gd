@@ -683,8 +683,18 @@ func _refresh_founder() -> void:
 	else:
 		_label(_founder, 16, NAVY).text = "Shot"
 		for id: String in Guns.shot_at(_port): _shot_row(id)
-		_label(_founder, 16, NAVY).text = "Guns"
+		_label(_founder, 16, NAVY).text = "New guns"
 		for k: String in sold: _gun_row(k, room)
+		var old := old_guns()
+		if not old.is_empty():
+			_label(_founder, 16, NAVY).text = "Old guns in the yard"
+			for i in old.size():
+				if old[i] != "": _old_row(i, old[i])
+		var aboard: Array = ShipFittings.of(-1).cannon
+		if aboard.any(func(id: String) -> bool: return id != "" and Guns.state(Guns.parts(id)[0]) != "pristine"):
+			_label(_founder, 16, NAVY).text = "Aboard, and the worse for wear"
+			for i in aboard.size():
+				if aboard[i] != "" and Guns.state(Guns.parts(aboard[i])[0]) != "pristine": _mend_row(i, aboard[i])
 	var mine: Array = Game.components.keys().filter(func(id: String) -> bool: return Guns.parts(id)[1] > 0)
 	if not mine.is_empty():
 		_label(_founder, 16, NAVY).text = "In your stores"
@@ -696,6 +706,7 @@ func _refresh_founder() -> void:
 			var n := _label(row, 14, INK)
 			n.text = "%s   (%d set%s)" % [ShipFittings.component(id).name, int(Game.components[id]), "" if int(Game.components[id]) == 1 else "s"]
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if not sold.is_empty() and Guns.state(Guns.parts(id)[0]) != "pristine": _button(row, "Restore for %d" % Guns.mend_cost(id), func(): mend_guns(id), Game.gold < Guns.mend_cost(id))
 			if not sold.is_empty(): _button(row, "Sell for %d" % Guns.worth(id), func(): sell_guns(id))
 
 
@@ -737,31 +748,118 @@ func _shot_row(id: String) -> void:
 
 ## Remembered between one look and the next: how big a set he has chosen of each gun.
 var _sizes := {}
+var _metal_of := {}              # (Stage 2.18) and in which metal
 
 func _gun_row(k: String, room: int) -> void:
 	var g := Guns.gun(k)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	_founder.add_child(row)
-	_pic(row, Guns.icon("gun_" + k), Vector2(96, 72))
-	_words(row, String(g.name) + ("   (%s)" % g.native if g.native != "" else ""), [[Guns.figures(k), GREEN], ["Fires %s." % Guns.takes(k), GOLD], [g.blurb, INK]])
+	_pic(row, Guns.picture(k), Vector2(96, 72))
+	var pic := row.get_child(-1) as TextureRect
+	_words(row, String(g.name) + ("   (%s)" % g.native if g.native != "" else ""), [[Guns.figures(k), GREEN], ["Fires %s." % Guns.takes(k), GOLD], [g.blurb, INK], ["", NAVY]])
+	var words := row.get_child(-1).get_children()
 	var side := VBoxContainer.new()
 	row.add_child(side)
+	var cast := OptionButton.new()                       # what it is to be made of
+	cast.custom_minimum_size = Vector2(150, 0)
+	cast.add_theme_font_size_override("font_size", 13)
+	var metals := Guns.metals_at(_port, k)
+	for m: String in metals: cast.add_item(Guns.data().metals[m].name)
+	cast.select(maxi(0, metals.find(_metal_of.get(k, Guns.plain(k)))))
+	side.add_child(cast)
 	var pick := OptionButton.new()
-	pick.custom_minimum_size = Vector2(130, 0)
+	pick.custom_minimum_size = Vector2(150, 0)
 	pick.add_theme_font_size_override("font_size", 13)
 	var sizes := Guns.sizes(k)
 	for n: int in sizes: pick.add_item("%d guns%s" % [n, "" if n <= room or room == 0 else "  (too many)"])
 	pick.select(maxi(0, sizes.find(_sizes.get(k, sizes[0]))))
 	side.add_child(pick)
-	var b := _button(side, "", func(): buy_guns(k, sizes[pick.selected]))
+	var b := _button(side, "", func(): buy_guns(Guns.key(k, metals[cast.selected]), sizes[pick.selected]))
 	var show := func(_i := 0) -> void:
 		var n: int = sizes[pick.selected]
+		var made := Guns.key(k, metals[cast.selected])
 		_sizes[k] = n
-		b.text = "Buy for %d" % Guns.price(Guns.set_id(k, n))
-		b.disabled = Game.gold < Guns.price(Guns.set_id(k, n))
+		_metal_of[k] = metals[cast.selected]
+		b.text = "Buy for %d" % Guns.price(Guns.set_id(made, n))
+		b.disabled = Game.gold < Guns.price(Guns.set_id(made, n))
+		pic.texture = Guns.picture(made)
+		(words[1] as Label).text = Guns.figures(made)
+		var does := Guns.make_effects(made)
+		(words[4] as Label).text = "%s%s" % ["%s: %s.  " % [Guns.data().metals[metals[cast.selected]].name, does] if does != "" else "", Guns.data().metals[metals[cast.selected]].blurb]
 	pick.item_selected.connect(show)
+	cast.item_selected.connect(show)
 	show.call()
+
+
+## Stage 2.18: what lies in the founder's yard this month ("" where he has bought it already).
+func old_guns() -> Array:
+	var month := Game.day / 30
+	var out := Guns.old_at(_port, month)
+	var had: Array = Game.old_guns.get(String(_port.id), [-1, []])
+	if int(had[0]) == month:
+		for i in had[1]: if int(i) < out.size(): out[int(i)] = ""
+	return out if out.any(func(id: String) -> bool: return id != "") else []
+
+
+func _old_row(i: int, id: String) -> void:
+	var k: String = Guns.parts(id)[0]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_founder.add_child(row)
+	_pic(row, Guns.component_icon(id), Vector2(96, 72))
+	_words(row, ShipFittings.component(id).name, [[Guns.figures(k), GREEN], ["%s: %s.  Fires %s." % [Guns.make_text(k), Guns.make_effects(k), Guns.takes(k)], GOLD], [Guns.data().states[Guns.state(k)].blurb[Guns.plain(k)], INK]])
+	_button(row, "Buy for %d" % Guns.price(id), func(): buy_old(i), Game.gold < Guns.price(id)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+## A set aboard that could be made as new again.
+func _mend_row(slot: int, id: String) -> void:
+	var k: String = Guns.parts(id)[0]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_founder.add_child(row)
+	_pic(row, Guns.component_icon(id), Vector2(60, 40))
+	_words(row, ShipFittings.component(id).name, [["%s: %s." % [Guns.make_text(k), Guns.make_effects(k)], GOLD]])
+	_button(row, "Restore for %d" % Guns.mend_cost(id), func(): mend_guns(id, slot), Game.gold < Guns.mend_cost(id)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+## Paid for, and into the stores; straight into an empty slot of the ship he is in, if they go there.
+func _have(id: String, cost: int) -> void:
+	Game.gold -= cost
+	ShipFittings.store(id)
+	var at: int = (ShipFittings.of(-1).cannon as Array).find("")
+	if at >= 0: ShipFittings.fit(-1, "cannon", at, id)
+	Economy.player_money_changed.emit()
+	_refresh()
+
+
+func buy_old(i: int) -> bool:
+	var old := old_guns()
+	if i >= old.size() or old[i] == "" or Game.gold < Guns.price(old[i]): return false
+	var month := Game.day / 30
+	var had: Array = Game.old_guns.get(String(_port.id), [-1, []])
+	Game.old_guns[String(_port.id)] = [month, (had[1] if int(had[0]) == month else []) + [i]]
+	_have(old[i], Guns.price(old[i]))
+	return true
+
+
+## One set made as new: out of the stores (slot < 0), or in a slot of the ship he is in.
+func mend_guns(id: String, slot := -1) -> bool:
+	var cost := Guns.mend_cost(id)
+	var aboard: Array = ShipFittings.of(-1).cannon
+	if Guns.parts(id)[1] == 0 or cost <= 0 or Game.gold < cost or Guns.sold_at(_port).is_empty(): return false
+	if slot < 0:
+		if int(Game.components.get(id, 0)) < 1: return false
+		ShipFittings.store(id, -1)
+		ShipFittings.store(Guns.mended(id))
+	else:
+		if slot >= aboard.size() or aboard[slot] != id: return false
+		aboard[slot] = Guns.mended(id)
+		Fleet.changed.emit()
+	Game.gold -= cost
+	Economy.player_money_changed.emit()
+	_refresh()
+	return true
 
 
 static func _sentence(s: String) -> String:
@@ -781,13 +879,9 @@ func buy_shot(id: String, n: int) -> bool:
 ## Into the fleet's stores; and straight into an empty slot of the ship he is in, if they go there.
 func buy_guns(k: String, n: int) -> bool:
 	var id := Guns.set_id(k, n)
-	if Game.gold < Guns.price(id) or not k in Guns.sold_at(_port): return false
-	Game.gold -= Guns.price(id)
-	ShipFittings.store(id)
-	var at: int = (ShipFittings.of(-1).cannon as Array).find("")
-	if at >= 0: ShipFittings.fit(-1, "cannon", at, id)
-	Economy.player_money_changed.emit()
-	_refresh()
+	if Guns.gun(k).is_empty() or Game.gold < Guns.price(id) or not Guns.base(k) in Guns.sold_at(_port): return false
+	if Guns.state(k) != "pristine" or not Guns.metal(k) in Guns.metals_at(_port, k): return false
+	_have(id, Guns.price(id))
 	return true
 
 

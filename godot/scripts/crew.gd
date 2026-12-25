@@ -41,6 +41,10 @@ const WALK_SPEED := 0.85  # m/s along the deck between tasks
 var hands := 0             # how many are aboard, the captain with them (set_manning)
 var extra: Array = []     # Stage 2.14: of the sailors, those who have come up only for a fight (scripts/muster.gd)
 var muster: Muster
+var aloft: Aloft          # Stage 2.17: the lookout in her top, and the topmen
+var cheer_t := 0.0        # Stage 2.16: seconds they cheer yet, after a fight
+var duck_t := 0.0         # ... and keep their heads down
+var _hp := -1.0
 var manning := 1.0        # share of the ship's full complement aboard (see set_manning)
 const FULL_DECK := 5      # a ship showing this many people or fewer always shows them all
 
@@ -202,6 +206,14 @@ func setup(s: Object, o := {}) -> void:
 		m.b = m.station.b
 		m.node.position = Vector3(m.a.x, 0.0, m.a.y)
 		_body(m, BodySpace.R, 1.0)
+	if not solo:
+		aloft = Aloft.new()
+		aloft.name = "Aloft"
+		add_child(aloft)
+		aloft.setup(self)
+		if aloft.men.is_empty():
+			aloft.queue_free()
+			aloft = null
 	_settle(0.0)
 
 
@@ -221,6 +233,7 @@ func set_manning(frac: float) -> void:
 		keep_r = mini(roundi(rowers.size() * (1.0 if to_quarters and manning > 0.0 else manning)), keep)
 		keep_s = mini(keep - keep_r, own.size())
 		keep_r = mini(keep - keep_s, rowers.size())
+	for m: Dictionary in sailors: if m.has("kit"): (m.kit.root as Node3D).visible = manning > 0.0
 	for m: Dictionary in extra:
 		m.aboard = manning > 0.0 and float(m.come) <= 0.0
 		(m.node as Node3D).visible = m.aboard
@@ -250,6 +263,12 @@ var to_quarters := false
 func quarters(on: bool) -> void:
 	if on == to_quarters or _solo: return
 	to_quarters = on
+	if not on:                              # (a cheer first; then they go below)
+		cheer_t = 2.8 if muster and manning > 0.0 else 0.0
+		if cheer_t <= 0.0 and muster: muster.call_up(false)
+		set_manning(manning)
+		return
+	cheer_t = 0.0
 	if muster == null:
 		muster = Muster.new()
 		muster.name = "Muster"
@@ -257,8 +276,10 @@ func quarters(on: bool) -> void:
 		muster.whole = opts.is_empty()
 		muster.region = opts.get("region", "iberia")
 		add_child(muster)
-	muster.call_up(on)
 	set_manning(manning)
+	var guns := ShipGuns.on(get_parent())
+	if guns: guns.give_room(stations.filter(func(s: Dictionary) -> bool: return s.job in Muster.KEEP).map(func(s: Dictionary) -> Vector2: return s.a))
+	muster.call_up(true)
 
 
 ## Whole people for these places (Muster.places), coming up at the nearest of `doors`. Those already up move over.
@@ -268,6 +289,8 @@ func call_extra(spots: Array, doors: Array) -> void:
 		var s: Dictionary = spots[i]
 		var st := {"job": "arms", "a": s.at, "b": s.at, "face": s.yaw, "who": null}
 		if i < extra.size():
+			BattleStations.drop(extra[i])
+			extra[i].fight = s
 			var m: Dictionary = extra[i]
 			m.leaving = false
 			if (m.station.a as Vector2).distance_to(s.at) > 0.1:
@@ -275,13 +298,16 @@ func call_extra(spots: Array, doors: Array) -> void:
 				stations.append(st)
 				if not _walk_to(m, st): _take_station(m, st)
 			continue
+		doors.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(s.at) < b.distance_squared_to(s.at))
 		var from: Vector2 = doors[0]
 		for d: Vector2 in doors:
-			if d.distance_squared_to(s.at) < from.distance_squared_to(s.at): from = d
+			if not space.way(d, s.at, [], _benches + _helm).is_empty():
+				from = d
+				break
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 214 + i * 7 + int(opts.get("seed", 0))
 		var m := _spawn(Clothing.look(opts.get("region", "iberia"), "man", opts.get("sailor", "sailor"), rng))
-		m.merge({"offset": rng.randf() * 40.0, "wphase": 0.0, "dir": 1.0, "props": {}, "work_t": INF, "rank": 2.0 + i, "extra": true, "arms": i, "from": from, "come": 0.35 * i, "leaving": false}, true)
+		m.merge({"offset": rng.randf() * 40.0, "wphase": 0.0, "dir": 1.0, "props": {}, "work_t": INF, "rank": 2.0 + i, "extra": true, "arms": i, "from": from, "fight": s, "come": 0.35 * i, "leaving": false}, true)
 		CharacterRig.set_gait(m, "brisk", rng)
 		CharacterRig.randomize_face(m, rng)
 		stations.append(st)
@@ -290,7 +316,8 @@ func call_extra(spots: Array, doors: Array) -> void:
 		_body(m, BodySpace.R, 0.0)
 		Muster.stand_to(m, i + 1 if s.get("low", false) and i % 3 == 1 else i, 0.0)
 		m.arms = i + 1 if s.get("low", false) and i % 3 == 1 else i
-		m.weapon = Muster.give_arms(m, m.arms)
+		if s.job == "boatswain": m.arms = 0
+		m.weapon = Muster.give_arms(m, m.arms) if s.job in ["arms", "boatswain"] else null
 		m.aboard = false                       # (till it is his turn to come up)
 		(m.node as Node3D).visible = false
 		sailors.append(m)
@@ -299,11 +326,46 @@ func call_extra(spots: Array, doors: Array) -> void:
 
 func dismiss_extra() -> void:
 	for m: Dictionary in extra: m.leaving = true
+	for m: Dictionary in sailors:
+		if m.has("fight") and not m.has("extra"): _stand_down(m)
+
+
+## Stage 2.16: one of the sailors leaves what he does in quiet weather for his place in a fight ..
+func man_post(m: Dictionary, post: Dictionary) -> void:
+	if m.mode == "walk": m.station = m.next_station
+	m.quiet = m.station
+	m.fight = post
+	m.bw = 0.0
+	if post.job == "boatswain":
+		Muster.stand_to(m, 0, 0.0)
+		m.weapon = Muster.give_arms(m, 0)
+	var st := {"job": "arms", "a": post.at, "b": post.at, "face": post.yaw, "who": null}
+	stations.append(st)
+	if not _walk_to(m, st):
+		m.bp = post.at
+		_take_station(m, st)
+
+
+## .. and goes back to it.
+func _stand_down(m: Dictionary) -> void:
+	BattleStations.drop(m)
+	if m.get("weapon") != null: (m.weapon as Node).queue_free()
+	m.erase("weapon")
+	m.erase("fight")
+	m.erase("run")
+	m.bw = 1.0
+	var was: Dictionary = m.next_station if m.mode == "walk" else m.station
+	if not _walk_to(m, m.quiet):
+		m.bp = m.quiet.a
+		_take_station(m, m.quiet)
+	stations.erase(was)
+	m.erase("quiet")
 
 
 func _lose(m: Dictionary) -> void:
 	extra.erase(m)
 	sailors.erase(m)
+	BattleStations.drop(m)
 	stations.erase(m.station)
 	if m.has("next_station"): stations.erase(m.next_station)
 	(m.node as Node).queue_free()
@@ -313,20 +375,21 @@ func _lose(m: Dictionary) -> void:
 func _animate_extra(m: Dictionary, delta: float) -> void:
 	if m.mode == "walk":
 		if (m.path as Array).is_empty() or _follow_run(m, delta):
-			if m.leaving:
+			if m.get("leaving", false):
 				_lose(m)
 				return
 			m.bp = m.next_station.a
 			_take_station(m, m.next_station)
 		return
-	if m.leaving:
+	if m.get("leaving", false):
+		BattleStations.drop(m)
 		var st := {"job": "arms", "a": m.from, "b": m.from, "face": 0.0, "who": null}
 		stations.erase(m.station)
 		if _walk_to(m, st): stations.append(st)
 		else: _lose(m)
 		return
-	m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 4.0))
-	Muster.stand_to(m, int(m.arms), _t + float(m.offset))
+	if _near: BattleStations.act(self, m, delta)
+	if m.has("kit"): (m.kit.root as Node3D).visible = _near and manning > 0.0
 
 
 func _follow_run(m: Dictionary, delta: float) -> bool:
@@ -409,21 +472,33 @@ func _process(delta: float) -> void:
 			var post: Dictionary = m.station
 			m.bp = m.from
 			if not _walk_to(m, post): m.bp = post.a
+	if cheer_t > 0.0:
+		cheer_t -= delta
+		if cheer_t <= 0.0 and not to_quarters and muster: muster.call_up(false)
+	duck_t = maxf(0.0, duck_t - delta)
+	if to_quarters:
+		var guns := ShipGuns.on(get_parent())
+		if guns and guns.fired_t < 0.12: duck_t = maxf(duck_t, 0.8)
+		var hp = ship.get("hp")
+		if hp != null:
+			if _hp >= 0.0 and float(hp) < _hp - 0.8: duck_t = 1.2
+			_hp = float(hp)
 	_animate_captain(delta)
 	_gather()
+	if aloft: aloft.update(delta, _near)
 	if not parrot.is_empty():
 		_animate_parrot(delta)
 	CharacterRig.face_update(captain, delta, _t)
 	CharacterRig.cloth_update(captain)
 	for m: Dictionary in sailors.duplicate():
 		if not m.get("aboard", true): continue
-		if m.has("extra"): _animate_extra(m, delta)
+		if m.has("fight"): _animate_extra(m, delta)
 		else: _animate_sailor(m, delta)
 	_settle(delta)
 	for m in sailors:
 		if not m.get("aboard", true): continue
 		CharacterRig.cloth_update(m)
-		CharacterRig.face_update(m, delta, _t + float(m.offset), "stern" if m.job == "haul" else "")
+		CharacterRig.face_update(m, delta, _t + float(m.offset), "happy" if cheer_t > 0.0 and m.has("fight") else ("stern" if m.job == "haul" or m.has("fight") else ""), m.has("fight") and (cheer_t > 0.0 or BattleStations.shouting(m)))
 	if not rowers.is_empty():
 		_animate_rowers(delta)
 
@@ -962,6 +1037,7 @@ func _gather() -> void:
 	for m: Dictionary in rowers:
 		if m.get("aboard", true) and not m.get("ghost", false): _fixed.append(m)
 	_benches = _fixed.slice(0 if _solo else 1)
+	if aloft: _fixed.append_array(aloft.on_deck())
 	_bodies.append_array(_fixed)
 	# (Stage 1.83) from further off than that each is one simple figure; made one a frame as they draw away
 	for m: Dictionary in [captain] + rowers + sailors:

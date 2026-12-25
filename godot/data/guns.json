@@ -1,5 +1,5 @@
 {
- "_doc": "Stage 1.93: guns and what they fire (scripts/guns.gd). A gun: load (how it is loaded), lb (weight of its ball), takes (the shot it fires; the first is its own, used when it can't fire what is asked for), range (m, the furthest it reaches), damage (hull points for each ball that strikes), reload (s, with a full trained crew), accuracy (at close quarters), price (ducats for one gun), sizes (guns to a set, from-to, always even: one set to a cannon slot), makers (groups of regions: founders), tier (1 any founder, 2 not in a village, 3 a capital only). A shot: hull, rig, crew = its harm against that of the gun's own ball, burn (s), range and accuracy (times the gun's), price each. The guns are of 1502 or near it; ranges are the game's, not the gunner's.",
+ "_doc": "Stage 1.93: guns and what they fire (scripts/guns.gd). A gun: load (how it is loaded), lb (weight of its ball), takes (the shot it fires; the first is its own, used when it can't fire what is asked for), range (m, the furthest it reaches), damage (hull points for each ball that strikes), reload (s, with a full trained crew), accuracy (at close quarters), price (ducats for one gun), sizes (guns to a set, from-to, always even: one set to a cannon slot), makers (groups of regions: founders), tier (1 any founder, 2 not in a village, 3 a capital only). A shot: hull, rig, crew = its harm against that of the gun's own ball, burn (s), range and accuracy (times the gun's), price each. The guns are of 1502 or near it; ranges are the game's, not the gunner's. Stage 2.18: metal = what family a gun belongs to (bronze or iron); metals = what it may be cast or forged of, states = how well it has kept: effects are shares of the gun's own damage, range, accuracy and reload (a longer reload is worse), price times its price, tier as a gun's; rank 1 and 'pristine' are the figures under guns as they stand. The looks: assets/textures/guns (tools/items/build_gun_metal.py).",
  "founders": {
   "west": [
    "iberia",
@@ -185,7 +185,8 @@
     "med"
    ],
    "tier": 1,
-   "blurb": "A swivel on the rail, its powder ready measured in a chamber like a mug: knock one out, wedge in the next, and fire again."
+   "blurb": "A swivel on the rail, its powder ready measured in a chamber like a mug: knock one out, wedge in the next, and fire again.",
+   "metal": "bronze"
   },
   "serpentine": {
    "name": "Serpentine",
@@ -211,7 +212,8 @@
     "med"
    ],
    "tier": 1,
-   "blurb": "Long, thin and wrought of iron. It does little harm, but does it from further off than most."
+   "blurb": "Long, thin and wrought of iron. It does little harm, but does it from further off than most.",
+   "metal": "iron"
   },
   "falconet": {
    "name": "Falconet",
@@ -237,7 +239,8 @@
     "med"
    ],
    "tier": 1,
-   "blurb": "Two pounds of shot from a light bronze barrel. Every master who can pay for one wants a pair."
+   "blurb": "Two pounds of shot from a light bronze barrel. Every master who can pay for one wants a pair.",
+   "metal": "bronze"
   },
   "falcon": {
    "name": "Falcon",
@@ -264,7 +267,8 @@
     "med"
    ],
    "tier": 1,
-   "blurb": "The caravels' own gun, bronze, on a carriage on the upper deck."
+   "blurb": "The caravels' own gun, bronze, on a carriage on the upper deck.",
+   "metal": "bronze"
   },
   "bombard": {
    "name": "Wrought-iron bombard",
@@ -291,7 +295,8 @@
     "islam"
    ],
    "tier": 1,
-   "blurb": "Iron staves hooped like a cask, bedded in a baulk of oak. Short, slow and none too true, and terrible close to."
+   "blurb": "Iron staves hooped like a cask, bedded in a baulk of oak. Short, slow and none too true, and terrible close to.",
+   "metal": "iron"
   },
   "camelete": {
    "name": "Camelete",
@@ -316,7 +321,8 @@
     "west"
    ],
    "tier": 2,
-   "blurb": "A camelo's calf: a chambered bronze barrel throwing eight pounds of stone."
+   "blurb": "A camelo's calf: a chambered bronze barrel throwing eight pounds of stone.",
+   "metal": "bronze"
   },
   "camelo": {
    "name": "Camelo",
@@ -341,7 +347,8 @@
     "west"
    ],
    "tier": 3,
-   "blurb": "Bronze, short and wide in the mouth. The stone breaks up as it strikes and leaves a hole a boy could climb through."
+   "blurb": "Bronze, short and wide in the mouth. The stone breaks up as it strikes and leaves a hole a boy could climb through.",
+   "metal": "bronze"
   },
   "saker": {
    "name": "Saker",
@@ -368,7 +375,8 @@
     "med"
    ],
    "tier": 2,
-   "blurb": "Named for the hawk. Six pounds of iron, sent straight and far: newly come into fashion, and here to stay."
+   "blurb": "Named for the hawk. Six pounds of iron, sent straight and far: newly come into fashion, and here to stay.",
+   "metal": "bronze"
   },
   "demiculverin": {
    "name": "Demi-culverin",
@@ -395,7 +403,8 @@
     "med"
    ],
    "tier": 3,
-   "blurb": "Half a culverin's shot and most of its reach."
+   "blurb": "Half a culverin's shot and most of its reach.",
+   "metal": "bronze"
   },
   "culverin": {
    "name": "Culverin",
@@ -422,7 +431,8 @@
     "med"
    ],
    "tier": 3,
-   "blurb": "A great serpent of bronze, thirty times as long as it is wide. Few founders can cast one, and few ships can bear many."
+   "blurb": "A great serpent of bronze, thirty times as long as it is wide. Few founders can cast one, and few ships can bear many.",
+   "metal": "bronze"
   },
   "basilisk": {
    "name": "Basilisk",
@@ -449,7 +459,8 @@
     "islam"
    ],
    "tier": 3,
-   "blurb": "The longest gun there is, and the slowest to serve. What it looks at it generally kills."
+   "blurb": "The longest gun there is, and the slowest to serve. What it looks at it generally kills.",
+   "metal": "bronze"
   },
   "courser": {
    "name": "Great galley cannon",
@@ -475,7 +486,8 @@
     "islam"
    ],
    "tier": 3,
-   "blurb": "It lies along the middle of a galley and runs back between the benches when it is fired. One shot can settle a fight, if it hits."
+   "blurb": "It lies along the middle of a galley and runs back between the benches when it is fired. One shot can settle a fight, if it hits.",
+   "metal": "bronze"
   },
   "zarbzan": {
    "name": "Zarbzan",
@@ -502,7 +514,8 @@
     "india"
    ],
    "tier": 1,
-   "blurb": "A light bronze field-gun of the Turks and the Mamluks, taken to sea with its carriage."
+   "blurb": "A light bronze field-gun of the Turks and the Mamluks, taken to sea with its carriage.",
+   "metal": "bronze"
   },
   "cetbang": {
    "name": "Cetbang",
@@ -527,7 +540,8 @@
     "sea"
    ],
    "tier": 1,
-   "blurb": "Java's swivel, cast in bronze with a dragon at the breech and a pole to turn it by."
+   "blurb": "Java's swivel, cast in bronze with a dragon at the breech and a pole to turn it by.",
+   "metal": "bronze"
   },
   "lela": {
    "name": "Lela",
@@ -553,7 +567,8 @@
     "india"
    ],
    "tier": 2,
-   "blurb": "A slender bronze gun of the Malay coast, as much a rich man's ornament as a weapon."
+   "blurb": "A slender bronze gun of the Malay coast, as much a rich man's ornament as a weapon.",
+   "metal": "bronze"
   },
   "bowlmouth": {
    "name": "Bowl-mouth bombard",
@@ -578,7 +593,8 @@
     "china"
    ],
    "tier": 1,
-   "blurb": "A bronze barrel with a mouth like a rice bowl, to sit a stone in. The Emperor's ships have carried them since his great-grandfather's day."
+   "blurb": "A bronze barrel with a mouth like a rice bowl, to sit a stone in. The Emperor's ships have carried them since his great-grandfather's day.",
+   "metal": "bronze"
   },
   "general": {
    "name": "General gun",
@@ -603,7 +619,8 @@
     "china"
    ],
    "tier": 3,
-   "blurb": "Iron, banded with heavy rings, and given a rank in the army."
+   "blurb": "Iron, banded with heavy rings, and given a rank in the army.",
+   "metal": "iron"
   },
   "hwangja": {
    "name": "Hwangja gun",
@@ -628,7 +645,8 @@
     "korea"
    ],
    "tier": 1,
-   "blurb": "The Yellow gun, smallest of the four named for the opening words of the Thousand Characters."
+   "blurb": "The Yellow gun, smallest of the four named for the opening words of the Thousand Characters.",
+   "metal": "bronze"
   },
   "jija": {
    "name": "Jija gun",
@@ -653,7 +671,8 @@
     "korea"
    ],
    "tier": 2,
-   "blurb": "The Earth gun, second only to Heaven: it throws iron, or an arrow as long as a man."
+   "blurb": "The Earth gun, second only to Heaven: it throws iron, or an arrow as long as a man.",
+   "metal": "bronze"
   }
  },
  "shot": {
@@ -722,6 +741,292 @@
    "accuracy": 0.78,
    "price": 14,
    "blurb": "A ball wrapped in tow, pitch and saltpetre, and lit as it goes in. It sets her alight, if it doesn't go out on the way."
+  }
+ },
+ "metals": {
+  "leaded": {
+   "family": "bronze",
+   "rank": 0,
+   "name": "Leaded bronze",
+   "adj": "leaded",
+   "tier": 1,
+   "price": 0.7,
+   "effects": {
+    "damage": -0.05,
+    "range": -0.05,
+    "accuracy": -0.06,
+    "reload": 0.08
+   },
+   "blurb": "Copper stretched with lead and old kettles. It pours easily, and is soft: such guns are loaded light and let cool often."
+  },
+  "bronze": {
+   "family": "bronze",
+   "rank": 1,
+   "name": "Bronze",
+   "adj": "",
+   "tier": 1,
+   "price": 1.0,
+   "effects": {
+    "damage": 0,
+    "range": 0,
+    "accuracy": 0,
+    "reload": 0
+   },
+   "blurb": "The founder's ordinary metal: nine or ten parts of copper to one of tin."
+  },
+  "bell": {
+   "family": "bronze",
+   "rank": 2,
+   "name": "Bell metal",
+   "adj": "bell-metal",
+   "tier": 2,
+   "price": 1.35,
+   "effects": {
+    "damage": 0.1,
+    "range": 0.06,
+    "accuracy": 0,
+    "reload": 0.08
+   },
+   "blurb": "Church bells, broken up and poured again. Hard, and rich in tin: it bears a heavier charge, and has to be served with care, for it cracks."
+  },
+  "gunmetal": {
+   "family": "bronze",
+   "rank": 3,
+   "name": "Fine gunmetal",
+   "adj": "gunmetal",
+   "tier": 2,
+   "price": 1.6,
+   "effects": {
+    "damage": 0.05,
+    "range": 0.06,
+    "accuracy": 0.06,
+    "reload": -0.05
+   },
+   "blurb": "Hungarian copper and Cornish tin, weighed out to the pound and cast without a flaw. The bore is true."
+  },
+  "royal": {
+   "family": "bronze",
+   "rank": 4,
+   "name": "Royal bronze",
+   "adj": "royal",
+   "tier": 3,
+   "price": 2.8,
+   "effects": {
+    "damage": 0.12,
+    "range": 0.12,
+    "accuracy": 0.1,
+    "reload": -0.12
+   },
+   "blurb": "Cast for princes by the best master in the land, chased with leaves from end to end and gilt. It shoots as well as it looks."
+  },
+  "bog": {
+   "family": "iron",
+   "rank": 0,
+   "name": "Bog iron",
+   "adj": "bog-iron",
+   "tier": 1,
+   "price": 0.65,
+   "effects": {
+    "damage": -0.06,
+    "range": -0.05,
+    "accuracy": -0.06,
+    "reload": 0.08
+   },
+   "blurb": "Smelted from marsh ore and hammered out in haste, with the slag still in it."
+  },
+  "iron": {
+   "family": "iron",
+   "rank": 1,
+   "name": "Wrought iron",
+   "adj": "",
+   "tier": 1,
+   "price": 1.0,
+   "effects": {
+    "damage": 0,
+    "range": 0,
+    "accuracy": 0,
+    "reload": 0
+   },
+   "blurb": "The smith's ordinary iron, in staves and hoops."
+  },
+  "fine": {
+   "family": "iron",
+   "rank": 3,
+   "name": "Fine iron",
+   "adj": "fine-iron",
+   "tier": 2,
+   "price": 1.5,
+   "effects": {
+    "damage": 0.05,
+    "range": 0.06,
+    "accuracy": 0.05,
+    "reload": -0.05
+   },
+   "blurb": "Twice-forged from good ore, such as comes down from the hills of Biscay: close in the grain, and clean."
+  },
+  "steeled": {
+   "family": "iron",
+   "rank": 4,
+   "name": "Steeled iron",
+   "adj": "steeled",
+   "tier": 3,
+   "price": 2.6,
+   "effects": {
+    "damage": 0.14,
+    "range": 0.1,
+    "accuracy": 0.08,
+    "reload": -0.1
+   },
+   "blurb": "Iron and steel twisted together and welded, so that the barrel is watered like a Damascus blade. Few smiths will undertake one."
+  }
+ },
+ "states": {
+  "pristine": {
+   "name": {
+    "iron": "Pristine",
+    "bronze": "Pristine"
+   },
+   "adj": {
+    "iron": "",
+    "bronze": ""
+   },
+   "price": 1.0,
+   "effects": {
+    "damage": 0,
+    "range": 0,
+    "accuracy": 0,
+    "reload": 0
+   },
+   "blurb": {
+    "iron": "Bright and sound.",
+    "bronze": "Bright and sound."
+   }
+  },
+  "worn": {
+   "name": {
+    "iron": "Worn",
+    "bronze": "Worn"
+   },
+   "adj": {
+    "iron": "worn",
+    "bronze": "worn"
+   },
+   "price": 0.75,
+   "effects": {
+    "damage": -0.04,
+    "range": -0.04,
+    "accuracy": -0.05,
+    "reload": 0.05
+   },
+   "blurb": {
+    "iron": "Browned by salt air, and a little loose in the bore.",
+    "bronze": "Tarnished, and a little loose in the bore."
+   }
+  },
+  "rusty": {
+   "name": {
+    "iron": "Rusty",
+    "bronze": "Corroded"
+   },
+   "adj": {
+    "iron": "rusty",
+    "bronze": "corroded"
+   },
+   "price": 0.5,
+   "effects": {
+    "damage": -0.1,
+    "range": -0.1,
+    "accuracy": -0.12,
+    "reload": 0.15
+   },
+   "blurb": {
+    "iron": "Rust has got into the bore. She is loaded light, and carefully.",
+    "bronze": "Green with verdigris, inside and out. She is loaded light, and carefully."
+   }
+  },
+  "ruined": {
+   "name": {
+    "iron": "Rust-eaten",
+    "bronze": "Pitted"
+   },
+   "adj": {
+    "iron": "rust-eaten",
+    "bronze": "pitted"
+   },
+   "price": 0.25,
+   "effects": {
+    "damage": -0.2,
+    "range": -0.2,
+    "accuracy": -0.25,
+    "reload": 0.35
+   },
+   "blurb": {
+    "iron": "Eaten half through. Nobody stands nearer to her than he must.",
+    "bronze": "Honeycombed. Nobody stands nearer to her than he must."
+   }
+  }
+ },
+ "quality": {
+  "_doc": "how often other people's guns are of each metal (by rank, 0-4: the poorest to the best) and in each state (as in 'states'), by what they are",
+  "pirate": {
+   "metals": [
+    0.35,
+    0.5,
+    0.1,
+    0.05,
+    0
+   ],
+   "states": [
+    0.1,
+    0.35,
+    0.4,
+    0.15
+   ]
+  },
+  "trade": {
+   "metals": [
+    0.25,
+    0.6,
+    0.08,
+    0.07,
+    0
+   ],
+   "states": [
+    0.3,
+    0.45,
+    0.2,
+    0.05
+   ]
+  },
+  "patrol": {
+   "metals": [
+    0.05,
+    0.5,
+    0.1,
+    0.25,
+    0.1
+   ],
+   "states": [
+    0.6,
+    0.35,
+    0.05,
+    0
+   ]
+  },
+  "old": {
+   "metals": [
+    0.3,
+    0.45,
+    0.1,
+    0.12,
+    0.03
+   ],
+   "states": [
+    0,
+    0.35,
+    0.45,
+    0.2
+   ]
   }
  }
 }

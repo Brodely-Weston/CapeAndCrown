@@ -1,16 +1,21 @@
 class_name Muster
 extends Node3D
-## Stage 2.14: all hands on deck. While a ship is in action everybody aboard her is to be seen: the handful who work her in quiet weather stay
-## where they are (scripts/crew.gd), and the rest of her people come up from below, run to a place of their own and stand to: at the guns first,
-## then along the rails, then wherever there is deck left, and beside the oarsmen on a galley's benches. When it is over they go below again.
+## Stage 2.14: to quarters. While a ship is in action more of her people are on deck: the handful who work her in quiet weather go to their battle stations, and some of
+## those below (SHARE of them, never more than MOST; since Stage 2.16: at first it was all of them, and too many) come up, run to a place of their own and stand to: behind the
+## guns first, then along the rails, and beside the oarsmen on a galley's benches. When it is over they go below again.
 ##
-## The first few (RIGS on the player's own ship) are whole people, like the sailors, whom one may meet face to face; the others are plain figures,
-## each one mesh (CharacterRig.far_mesh), all of a kind drawn together. Nobody stands in anybody else, off the deck, or in the helmsman's way.
+## The sailors and the first few of these (RIGS on the player's own ship) are whole people, with work to do: scripts/battle_stations.gd. The others are plain figures, each one
+## mesh (CharacterRig.far_mesh), all of a kind drawn together, who move a little by themselves (shaders/crowd_many.gdshader). Nobody stands in anybody else, off the deck, or in
+## the helmsman's way, or where a gun runs back.
 
-const RIGS := 16                    # whole people at most, with the sailors and rowers no more than CROWD in all
-const CROWD := 36
+const SHARE := 0.4
+const MOST := 80
+const RIGS := 20                    # whole people who come up on the player's ship at most, with the sailors and rowers no more than CROWD in all, but FEW at least
+const CROWD := 38
+const FEW := 10
+const OTHERS := 4                   # .. and on anybody else's
 const RUN := 2.6                    # m/s
-const GAPS := [0.78, 0.68, 0.60, 0.54, 0.48]          # how far apart they stand: as far as the deck allows
+const GAPS := [0.95, 0.78, 0.68, 0.60, 0.54, 0.48]          # how far apart they stand: as far as the deck allows
 const KINDS := 9
 const SHADER := preload("res://shaders/crowd_many.gdshader")
 
@@ -27,6 +32,8 @@ var _lots: Array = []               # MultiMesh of each kind (standing, then sit
 var _want := -1
 var _still := false                 # everybody in his place: nothing to do
 var _rng := RandomNumberGenerator.new()
+var posts: Array = []               # the battle stations (BattleStations.posts) of the whole people
+var _posted := false
 
 
 ## To quarters, or below again.
@@ -34,21 +41,27 @@ func call_up(on: bool) -> void:
 	if on == called: return
 	called = on
 	_want = -1
+	_posted = false
 
 
 func _process(delta: float) -> void:
 	var n := 0
 	if called and crew.hands > 0:
-		n = int(crew.hands) - 1                       # (the captain is always there)
+		n = int(crew.hands) - 1 - (crew.aloft.count() if crew.aloft else 0)                       # (the captain is always there)
 		for m: Dictionary in crew.sailors + crew.rowers:
 			if m.get("aboard", true) and not m.has("extra") and not m.get("ghost", false): n -= 1
-		n = maxi(n, 0)
+		n = 0 if n <= 0 else clampi(ceili(n * SHARE), mini(n, 5), MOST)
 	visible = float(crew.manning) > 0.0            # (while boarders fight on deck, they are the crew: scripts/boarding.gd)
 	if n != _want:
 		# (what they look like, made up one kind a frame, the first time men of that region are wanted)
 		if not _figures.has(region): _figures[region] = []
 		if n > 0 and _figures[region].size() < KINDS * 2:
 			_bake(region, _figures[region].size() / 2)
+			return
+		if called and not _posted:
+			_posted = true
+			var own: Array = _own()
+			if own.size() + n > 0: posts = BattleStations.posts(crew, own.size() + _rigs(n, own.size()), whole)
 			return
 		if n > 0 and not _worked_out(crew, n): return
 		_muster(n)
@@ -59,7 +72,7 @@ func _muster(n: int) -> void:
 	var had := _want
 	_want = n
 	_still = false
-	if n == 0:
+	if not called or int(crew.hands) == 0:
 		for m: Dictionary in men: m.state = "down"
 		crew.dismiss_extra()
 		return
@@ -68,19 +81,19 @@ func _muster(n: int) -> void:
 			if not men.is_empty(): men.pop_back()
 			else: crew._lose(crew.extra.back())
 		return
-	var spots := places(crew, n)
-	var rigs := 0
-	if whole:
-		rigs = clampi(CROWD - int(crew.rowers.size() + crew.sailors.size() - crew.extra.size()), 0, RIGS)
-		# (those nearest the helm, where the captain sees them)
-		var stand := Vector2(crew._stand_home.x, crew._stand_home.z)
-		var near: Array = spots.filter(func(s: Dictionary) -> bool: return not s.sit)
-		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.at as Vector2).distance_squared_to(stand) < (b.at as Vector2).distance_squared_to(stand))
-		rigs = mini(rigs, near.size())
-		crew.call_extra(near.slice(0, rigs), doors())
-		var taken := {}
-		for s: Dictionary in near.slice(0, rigs): taken[s.at] = true
-		spots = spots.filter(func(s: Dictionary) -> bool: return not taken.has(s.at))
+	var own := _own()
+	var left: Array = posts.duplicate()
+	for p: Dictionary in posts.slice(0, own.size()):              # the sailors take the first of them, each the one who is nearest
+		own.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.bp as Vector2).distance_squared_to(p.at) < (b.bp as Vector2).distance_squared_to(p.at))
+		for m: Dictionary in own:
+			if crew.space.way(m.bp, p.at, [], crew._benches + crew._helm).is_empty(): continue
+			own.erase(m)
+			crew.man_post(m, p)
+			left.erase(p)
+			break
+	left = left.slice(0, n)
+	crew.call_extra(left, doors())
+	var spots := places(crew, n - left.size())
 	if _lots.is_empty(): _make_lots()
 	# those already up keep their places if there are enough of them; men lost are missing from the end of the line
 	while men.size() > spots.size(): men.pop_back()
@@ -99,8 +112,41 @@ func _muster(n: int) -> void:
 			if q.distance_squared_to(s.at) < from.distance_squared_to(s.at): from = q
 		var kind := _rng.randi() % KINDS
 		if s.get("low", false) and kind % 3 == 1: kind += 1            # (no room for a pike there)
-		men.append({"at": s.at, "yaw": s.yaw, "sit": s.sit, "kind": kind, "path": null, "p": from, "from": from, "u": _rng.randf() * 9.0, "face": 0.0, "state": "up", "out": false, "size": _rng.randf_range(0.94, 1.05), "wait": 0.0})
+		men.append({"at": s.at, "yaw": s.yaw, "sit": s.sit, "kind": kind, "path": null, "p": from, "from": from, "u": _rng.randf() * 9.0, "face": 0.0, "state": "up", "out": false, "gun": _by_gun(s), "size": _rng.randf_range(0.94, 1.05), "wait": 0.0})
 	_queue()
+
+
+## The sailors who have nothing to do with the ship herself in a fight: the men at the halyards and the lookout stay where they are.
+func _own() -> Array:
+	return crew.sailors.filter(func(m: Dictionary) -> bool: return m.get("aboard", true) and not m.has("extra") and not (m.next_station if m.get("mode", "") == "walk" else m.station).job in KEEP)
+
+
+const KEEP := ["haul", "lookout"]
+
+
+func _rigs(n: int, own: int) -> int:
+	return mini(n, clampi(CROWD - int(crew.rowers.size()) - own, FEW, RIGS) if whole else OTHERS)
+
+
+## Can those who come up get there?
+func can_reach(p: Vector2) -> bool:
+	return doors().any(func(d: Vector2) -> bool: return not crew.space.way(d, p, [], crew._benches + crew._helm).is_empty())
+
+
+func anywhere() -> Array:
+	var was: Array = posts
+	posts = []
+	var out: Array = _stand(crew, 0.7, ShipGuns.on(crew.get_parent()), [], false)
+	posts = was
+	return out
+
+
+## Along the rails, for BattleStations: where a man may stand at the ship's side, from bow to stern.
+func rail_places() -> Array:
+	var out: Array = anywhere().filter(func(s: Dictionary) -> bool: return float(s.rail) < 0.75 and not s.low)
+	var mid: float = crew.space.z0 + (crew.space.nz - 1) * crew.space.cell * 0.5
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(a.at.y - mid) + 3.0 * absf(sin(a.at.y * 2.1)) < absf(b.at.y - mid) + 3.0 * absf(sin(b.at.y * 2.1)))
+	return out
 
 
 ## They come up as fast as the companionways let them: all of them in a dozen seconds or so.
@@ -110,6 +156,26 @@ func _queue() -> void:
 		if m.out: continue
 		m.wait = k * clampf(12.0 / maxf(1.0, men.size()), 0.03, 0.5)
 		k += 1
+
+
+## The gun he stands behind, if he does: he lends a hand when she is heaved out.
+func _by_gun(s: Dictionary) -> Dictionary:
+	var guns := ShipGuns.on(crew.get_parent())
+	if guns == null or s.sit: return {}
+	for g: Dictionary in guns._guns:
+		if g.below or g.swivel: continue
+		var q: Vector3 = (g.rest as Transform3D).affine_inverse() * Vector3(s.at.x, (g.rest as Transform3D).origin.y, s.at.y)
+		if absf(q.x) < float(g.half) + 0.5 and q.z > 0.0 and q.z < float(g.back) + float(g.run) + 1.3:
+			s.yaw = BattleStations._yaw(-(g.rest as Transform3D).basis.z)
+			return g
+	return {}
+
+
+## What he does where he stands (crowd_many.gdshader): 1 heaving at a gun, 2 now and then shaking his sword, 3 ducking behind the rail.
+static func _act(m: Dictionary) -> int:
+	if m.sit: return 0
+	if not (m.gun as Dictionary).is_empty() and ShipGuns.heave(ShipGuns.drill(m.gun)) > 0.0: return 1
+	return [2, 0, 3][int(m.kind) % 3]
 
 
 ## Where they come up from below: three places down the middle of her deck.
@@ -127,7 +193,15 @@ func _move(delta: float) -> void:
 	if men.is_empty() and not _still:
 		for l: MultiMesh in _lots: l.visible_instance_count = 0
 		_still = true
-	if _still: return
+	if _still:
+		for m: Dictionary in men:                    # (only those by a gun have anything new to do)
+			if (m.gun as Dictionary).is_empty() or not m.has("lot"): continue
+			var a := _act(m)
+			if a == int(m.act): continue
+			m.act = a
+			var was: Color = (m.lot as MultiMesh).get_instance_custom_data(m.i)
+			(m.lot as MultiMesh).set_instance_custom_data(m.i, Color(was.r, -float(a), was.b, was.a))
+		return
 	_still = true
 	var used: Array = []
 	for l: MultiMesh in _lots: used.append(0)
@@ -182,7 +256,10 @@ func _move(delta: float) -> void:
 		lot.set_instance_transform(i, Transform3D(Basis(Vector3.UP, m.turn).scaled(Vector3.ONE * float(m.size)), Vector3(p.x, y, p.y)))
 		m.run = move_toward(float(m.get("run", 0.0)), 1.0 if going else 0.0, delta * 5.0)
 		if float(m.run) > 0.0 or absf(angle_difference(float(m.turn), face)) > 0.01: _still = false
-		lot.set_instance_custom_data(i, Color(float(m.u) * 3.4, m.run, _figures[region][kind].hip, float(m.size) * 900.0))
+		m.lot = lot
+		m.i = i
+		m.act = _act(m)
+		lot.set_instance_custom_data(i, Color(float(m.u) * 3.4, m.run if float(m.run) > 0.0 else -float(m.act), _figures[region][kind].hip, float(m.size) * 900.0))
 	for k in _lots.size(): (_lots[k] as MultiMesh).visible_instance_count = used[k]
 	if gone and not called: men.clear()
 
@@ -219,7 +296,7 @@ static func _worked_out(c: Node3D, n: int) -> bool:
 
 
 static func _key(c: Node3D, guns: ShipGuns) -> String:
-	return "%s %s %d %d" % [c.ship.get("type_id"), guns.layout() if guns else "", c.stations.filter(func(s: Dictionary) -> bool: return s.job != "arms").size(), c.rowers.size()]
+	return "%s %s %d %d %d" % [c.ship.get("type_id"), guns.layout() if guns else "", c.stations.filter(func(s: Dictionary) -> bool: return s.job != "arms").size(), c.rowers.size(), c.muster.posts.size() if c.muster else 0]
 
 
 ## Places for n men on this ship's deck, the best first: {at, yaw, sit}. Fewer if there is no more room.
@@ -249,6 +326,8 @@ static func _stand(c: Node3D, gap: float, guns: ShipGuns, seats: Array, anywhere
 	keep.append([Vector2(c._stand_home.x, c._stand_home.z), 0.75])
 	for m: Dictionary in c.rowers: keep.append([m.bp, 0.62])
 	for s: Dictionary in seats: keep.append([s.at, 0.46])
+	var taken: Array = c.muster.posts if c.muster else []
+	for p: Dictionary in taken: keep.append([p.at, 0.62])
 	for p: Vector2 in _lanes(c): keep.append([p, 0.56])
 	var by_gun: Array = []
 	if guns:
@@ -262,7 +341,7 @@ static func _stand(c: Node3D, gap: float, guns: ShipGuns, seats: Array, anywhere
 		while x <= (sp.nx - 1) * sp.cell * 0.5:
 			# (a little out of the straight; put back on the deck if that took him off it)
 			var p := Vector2(x + 0.10 * gap * sin(x * 12.9 + z * 7.3), z + 0.10 * gap * sin(x * 5.1 - z * 11.7))
-			if sp.at(p) >= (1 if anywhere else 2) and sp.over(p) < 2 and (anywhere or _room(sp, p)) and not keep.any(func(k: Array) -> bool: return (k[0] as Vector2).distance_to(p) < float(k[1])):
+			if sp.at(p) >= (1 if anywhere else 2) and not BattleStations._in_the_way(guns, taken, p) and sp.over(p) < 2 and (anywhere or _room(sp, p)) and not keep.any(func(k: Array) -> bool: return (k[0] as Vector2).distance_to(p) < float(k[1])):
 				var side := 1.0 if p.x > 0.0 else -1.0
 				var rail := 9.0                          # how far to where the deck ends, his side
 				for k in 12:
@@ -279,7 +358,7 @@ static func _stand(c: Node3D, gap: float, guns: ShipGuns, seats: Array, anywhere
 					if sp.at(p + ahead) == 0 or sp.at(p + ahead * 0.6 + ahead.orthogonal() * -0.45) == 0: continue
 					yaw += turn
 					break
-				out.append({"at": p, "low": sp.over(p) > 0, "yaw": yaw, "sit": false, "score": score})
+				out.append({"at": p, "rail": rail, "low": sp.over(p) > 0, "yaw": yaw, "sit": false, "score": score})
 			x += gap
 		z += gap * 0.866
 		row += 1
@@ -290,8 +369,9 @@ static func _stand(c: Node3D, gap: float, guns: ShipGuns, seats: Array, anywhere
 ## Where the sailors work, and the way there and back of those who go to and fro.
 static func _lanes(c: Node3D) -> Array:
 	var out: Array = []
+	if c.aloft: out.append_array(c.aloft.feet())
 	for s: Dictionary in c.stations:
-		if s.job == "arms": continue
+		if s.job == "arms" or (c.to_quarters and not s.job in KEEP): continue
 		var a: Vector2 = s.a
 		var b: Vector2 = s.b
 		var lane: Array = [a] + (c.space.way(a, b) if a.distance_to(b) > 0.3 else []) + [b]
@@ -315,6 +395,10 @@ static func _between(c: Node3D, there: Array, n: int) -> Array:
 	for h: Dictionary in c._helm: taken.append(h.bp)
 	taken.append(Vector2(c._stand_home.x, c._stand_home.z))
 	taken.append_array(_lanes(c))
+	if c.muster: for p: Dictionary in c.muster.posts: taken.append(p.at)
+	for m: Dictionary in c.sailors:                  # (those who found no post stay where they were)
+		if not m.has("fight"): taken.append((m.next_station if m.get("mode", "") == "walk" else m.station).a)
+		if not m.has("fight"): taken.append(m.bp)
 	var ahead := PI                                 # which way the others sit
 	if not c.rowers.is_empty(): ahead = c.rowers[0].node.rotation.y
 	elif c.get_parent().find_child("Paddle_*", true, false): ahead = 0.0
@@ -338,6 +422,7 @@ static func _seats(c: Node3D) -> Array:
 	var benches: Array = c.rowers.filter(func(m: Dictionary) -> bool: return not m.get("ghost", false)).map(func(m: Dictionary) -> Dictionary: return {"bp": m.bp, "side": m.side, "yaw": m.node.rotation.y})
 	var taken: Array = [] if c.rowers.is_empty() else benches.map(func(m: Dictionary) -> Vector2: return m.bp)
 	taken.append_array(_lanes(c))
+	if c.muster: for p: Dictionary in c.muster.posts: taken.append(p.at)
 	var ks := [-0.5, 0.5, -1.0, 1.0]
 	if benches.is_empty():                       # (other ships show nobody at the oars in quiet weather)
 		ks.push_front(0.0)
@@ -385,14 +470,14 @@ static func _bake(where: String, k: int) -> void:
 	var m := CharacterRig.spawn(Clothing.look(where, "man", "sailor", rng))
 	stand_to(m, k, 0.0)
 	var arm := give_arms(m, k)
-	_figures[where].append(_figure(m))
+	_figures[where].append(_figure(m, arm))
 	if arm: arm.visible = false
 	sit(m)
 	_figures[where].append(_figure(m))
 	(m.node as Node).free()
 
 
-static func _figure(m: Dictionary) -> Dictionary:
+static func _figure(m: Dictionary, arm: Node3D = null) -> Dictionary:
 	var far := CharacterRig.far_mesh(m)
 	var mesh := far.mesh as ArrayMesh
 	mesh.surface_set_material(0, _mat)
@@ -403,6 +488,22 @@ static func _figure(m: Dictionary) -> Dictionary:
 	for i in v.size(): v[i] *= s
 	var u: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 	for i in u.size(): u[i].y *= s
+	if arm:                                       # (what he holds goes with his right hand, upright: limb 5, and in the second pair where that hand is)
+		var joint := 0.0
+		for q in u: if int(q.x + 0.5) == 4: joint = q.y
+		var n := 0
+		for b: MeshInstance3D in arm.get_children(): n += (b.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var at: Vector3 = arm.position
+		var p: Node = arm.get_parent()
+		while p != m.node:
+			at = (p as Node3D).transform * at
+			p = p.get_parent()
+		var u2 := PackedVector2Array()
+		u2.resize(u.size())
+		for i in range(u.size() - n, u.size()):
+			u[i] = Vector2(5.0, joint)
+			u2[i] = Vector2(at.y, at.z) * s
+		arr[Mesh.ARRAY_TEX_UV2] = u2
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_TEX_UV] = u
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

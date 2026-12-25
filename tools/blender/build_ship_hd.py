@@ -1243,10 +1243,10 @@ class Ship:
         if lat: return s.lateen(md, rg, top, foot, y)
         nxt = min([m for m in s.sp['masts'] if m['kind'] == 'square' and m['t'] > t], key=lambda m: m['t'], default=None); st = (s.sprit(.42) if s.hd.get('bowsprit') else H.raw(1, H.top(1)) + V(0, .20, .30)) if nxt is None else V(0, H.y(nxt['t']) - nxt['r0'] - .02, H.deck(nxt['t']) + 1.75)          # (her stay: to the stem, or the foot of the mast ahead)
         if nxt: fw.ring((0, H.y(nxt['t']) + .05, H.deck(nxt['t']) + 1.75), nxt['r0'] + .02, .025, (0, 0, 1), 14, 6, m=s.ROPE)
-        legs = [st]
+        legs = [st]; sa = cap + V(0, R(h * .93) + .05, -.6)          # (Stage 2.15: the stay leaves the fore side of her mast, not its heart)
         if nxt is None and s.bow_: x = s.bow_['w'] + .10; y_ = H.plat[0] - .12; t_ = H.t_of(y_); legs = [V(q * max(H.edge(t_, H.S(t_)) - .04, .3), y_, H.S(t_) + .08) for q in (-1, 1)]; st = legs[1]          # (a gun platform fills her bow: her stay is a pair, led down before it on either side)
-        for l_ in legs[:-1]: fw.tube([cap - V(0, 0, .6), l_], .028, 7, m=s.ROPE); fw.ring(l_, .10, .026, (0, 1, .35), 12, 6, m=s.ROPE); rg.line(cap - V(0, 0, .6), l_, .06, 'stay')
-        fw.tube([cap - V(0, 0, .6), st], .034, 7, m=s.ROPE); fw.ring(st, .12, .03, (0, 1, .35), 12, 6, m=s.ROPE); fw.lathe([(0, -.15), (.075, -.09), (.09, 0), (.075, .09), (0, .15)], st + (cap - st).normalized() * .55, (cap - st), 8, m=s.DARK); rg.line(cap - V(0, 0, .6), st, .065, 'stay')
+        for l_ in legs[:-1]: fw.tube([sa, l_], .028, 7, m=s.ROPE); fw.ring(l_, .10, .026, (0, 1, .35), 12, 6, m=s.ROPE); rg.line(sa, l_, .06, 'stay')
+        fw.tube([sa, st], .034, 7, m=s.ROPE); fw.ring(st, .12, .03, (0, 1, .35), 12, 6, m=s.ROPE); fw.lathe([(0, -.15), (.075, -.09), (.09, 0), (.075, .09), (0, .15)], st + (cap - st).normalized() * .55, (cap - st), 8, m=s.DARK); rg.line(sa, st, .065, 'stay')
         # the pin rail at the mast's foot
         yr = y - .56; T = 'timber'; pins = not (s.hd.get('thwarts') or s.hd.get('nopins'))
         for q in (-.52, .52) if pins else (): hb.box((q, yr, foot + .34), (.09, .09, .72), T, seed=1); hb.lathe([(.035, 0), (.055, .03), (.045, .07), (0, .09)], (q, yr, foot + .70), seg=8, kind='timber')
@@ -1280,6 +1280,7 @@ class Ship:
         if not hasattr(s, '_junk'): s._junk = {}
         if n not in s._junk: s._junk[n] = junk_tex('sail_%s_%d' % (s.key, n), n, s.sp.get('sail_cloth', 'bamboo'))
         ys = md.get('sheet', y - ra - .2); ys = max(ys, H.raw(0, H.top(0)).y + .25); st = V(0, ys, H.deck_y(ys) + .16); hb.cyl(st - V(.62, 0, .02), st + V(.62, 0, -.02), .035, kind='light', seg=8); [hb.box(st + V(q * .60, 0, -.09), (.08, .10, .20), T, bev=.01) for q in (-1, 1)]          # (a horse on deck for the sheets)
+        rg.capr = R(h) + .15          # (Stage 2.15: halyard and lifts clear of the cheeks at her masthead)
         rg.junk(nm, p, top, r0, w, drop, lead, n, s._junk[n], st, md.get('swing', 1.2), pk, True); print('   %s: foot of the sail %.2f, drop %.2f of %.2f' % (nm, zy - drop, drop, md['drop']))
         fw.cyl(top + V(0, 0, .0), top + V(0, 0, 1.5), .028, seg=8, m=s.SPAR); fw.lathe([(0, 0), (.05, .02), (.055, .06), (0, .11)], top + V(0, 0, 1.48), seg=8, m=s.GOLD); return top + V(0, 0, .1), s.root, top + V(0, 0, 1.1)
 

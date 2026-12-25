@@ -60,6 +60,9 @@ def lathe(pts, m, at=(0, 0, 0), rot=(0, 0, 0), n=48):
     for r, z in pts: rings.append([bm.verts.new((max(r, 1e-4) * math.cos(i * math.tau / n), max(r, 1e-4) * math.sin(i * math.tau / n), z)) for i in range(n)])
     for a, b in zip(rings, rings[1:]):
         for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    uv = bm.loops.layers.uv.new('UVMap')                      # (once round, and by the length: for the metal of guns)
+    for k, f in enumerate(bm.faces):
+        for l, (i, j) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uv].uv = ((k % n + i) / n, pts[k // n + j][1])
     bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
     return obj(bm, m, at, rot)
 

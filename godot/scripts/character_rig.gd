@@ -680,6 +680,21 @@ static func set_far(m: Dictionary, on: bool) -> void:
 
 
 # ------------------------------------------------------------------ the skeleton
+## Stage 2.16: whatever posture he has just been given, he comes into it from the one before in a moment, not at once. Call after posing, before cloth_update.
+static func ease_in(m: Dictionary, delta: float, rate: float) -> void:
+	var was: Dictionary = m.get_or_add("pose_was", {})
+	var fresh: bool = was.is_empty() or float(m.get("pose_t", 0.0)) < Time.get_ticks_msec() - 400.0
+	m["pose_t"] = float(Time.get_ticks_msec())
+	var k := 1.0 - exp(-delta * rate)
+	for p: String in PARTS:
+		var n: Node3D = m.parts[p]
+		var q := n.quaternion.normalized()
+		if not fresh: n.quaternion = (was[p] as Quaternion).slerp(q, k)
+		was[p] = n.quaternion
+	if not fresh: m.parts.Hips.position = (was.hips as Vector3).lerp(m.parts.Hips.position, k)
+	was["hips"] = m.parts.Hips.position
+
+
 ## Hand the joints' posture on to the skeleton his clothes hang on. Call after posing, every frame.
 static func cloth_update(m: Dictionary) -> void:
 	var sk: Skeleton3D = m.sk
