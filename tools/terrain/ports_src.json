@@ -755,7 +755,7 @@
   "nation": "England",
   "lon": -0.12,
   "lat": 51.5,
-  "blurb": "King Henry VII's capital on the Thames. Placeholder town: broadcloth and wool for the Continent, a thirst for wine and spice.",
+  "blurb": "King Henry VII's capital on the Thames. Broadcloth and wool for the Continent, a thirst for wine and spice.",
   "sells": [
    "cloth",
    "beer"
@@ -795,7 +795,7 @@
   "nation": "England",
   "lon": -2.6,
   "lat": 51.46,
-  "blurb": "Placeholder: the West Country's great port on the Severn, trading cloth for Iberian wine and oil; its fishermen go far west.",
+  "blurb": "The West Country's great port on the Severn, trading cloth for Iberian wine and oil; its fishermen go far west.",
   "sells": [
    "cloth",
    "lead",
@@ -827,7 +827,7 @@
   "nation": "England",
   "lon": -4.14,
   "lat": 50.36,
-  "blurb": "Placeholder: a Devon harbour on the Sound, shipping Cornish and Devon tin.",
+  "blurb": "A Devon harbour on the Sound, shipping Cornish and Devon tin.",
   "sells": [
    "tin",
    "fish"
@@ -855,7 +855,7 @@
   "nation": "England",
   "lon": -1.4,
   "lat": 50.88,
-  "blurb": "Placeholder: the Solent port where the Italian galleys once came for English wool.",
+  "blurb": "The Solent port where the Italian galleys once came for English wool.",
   "sells": [
    "wool",
    "cloth"
@@ -885,7 +885,7 @@
   "nation": "England",
   "lon": -0.35,
   "lat": 53.72,
-  "blurb": "Placeholder: Kingston upon Hull on the Humber, England's door to the Baltic trade.",
+  "blurb": "Kingston upon Hull on the Humber, England's door to the Baltic trade.",
   "sells": [
    "lead",
    "wool",
@@ -914,7 +914,7 @@
   "nation": "England",
   "lon": 1.85,
   "lat": 50.96,
-  "blurb": "Placeholder: England's last foothold in France, seat of the Staple through which English wool must pass.",
+  "blurb": "England's last foothold in France, seat of the Staple through which English wool must pass.",
   "sells": [
    "wool",
    "leather"
@@ -942,7 +942,7 @@
   "nation": "England",
   "lon": -1.45,
   "lat": 55.0,
-  "blurb": "Placeholder: a small port on the Tyne.",
+  "blurb": "A small port on the Tyne.",
   "sells": [
    "coal",
    "wool"
@@ -967,7 +967,7 @@
   "nation": "England",
   "lon": 1.73,
   "lat": 52.6,
-  "blurb": "Placeholder: the herring town of the East Anglian coast.",
+  "blurb": "The herring town of the East Anglian coast.",
   "sells": [
    "fish",
    "wheat"
@@ -991,7 +991,7 @@
   "nation": "England",
   "lon": -5.07,
   "lat": 50.15,
-  "blurb": "Placeholder: a Cornish anchorage in the Fal estuary.",
+  "blurb": "A Cornish anchorage in the Fal estuary.",
   "sells": [
    "tin",
    "fish"
@@ -1015,7 +1015,7 @@
   "nation": "England",
   "lon": -5.03,
   "lat": 51.71,
-  "blurb": "Placeholder: Wales — the deep haven of Milford in Pembrokeshire, where Henry Tudor landed in 1485.",
+  "blurb": "Wales — the deep haven of Milford in Pembrokeshire, where Henry Tudor landed in 1485.",
   "sells": [
    "wool",
    "fish",
@@ -1043,7 +1043,7 @@
   "nation": "England",
   "lon": -3.83,
   "lat": 53.29,
-  "blurb": "Placeholder: Wales — a walled town under Edward I's castle on the north Welsh coast.",
+  "blurb": "Wales — a walled town under Edward I's castle on the north Welsh coast.",
   "sells": [
    "wool",
    "leather"
@@ -1068,7 +1068,7 @@
   "nation": "Scotland",
   "lon": -3.17,
   "lat": 55.96,
-  "blurb": "Placeholder: King James IV's capital, its harbour at Leith on the Firth of Forth.",
+  "blurb": "King James IV's capital, its harbour at Leith on the Firth of Forth.",
   "sells": [
    "coal",
    "wool"
@@ -1100,7 +1100,7 @@
   "nation": "Scotland",
   "lon": -2.08,
   "lat": 57.15,
-  "blurb": "Placeholder: a granite burgh between the Dee and the Don, salting salmon for the Low Countries.",
+  "blurb": "A granite burgh between the Dee and the Don, salting salmon for the Low Countries.",
   "sells": [
    "fish",
    "wool",
@@ -1128,7 +1128,7 @@
   "nation": "Scotland",
   "lon": -2.9,
   "lat": 56.43,
-  "blurb": "Placeholder: a burgh on the Firth of Tay.",
+  "blurb": "A burgh on the Firth of Tay.",
   "sells": [
    "fish",
    "wool"
@@ -1152,7 +1152,7 @@
   "nation": "Scotland",
   "lon": -4.64,
   "lat": 55.46,
-  "blurb": "Placeholder: a royal burgh on the Firth of Clyde.",
+  "blurb": "A royal burgh on the Firth of Clyde.",
   "sells": [
    "fish",
    "leather"
@@ -1176,7 +1176,7 @@
   "nation": "Scotland",
   "lon": -2.96,
   "lat": 58.98,
-  "blurb": "Placeholder: Orkney's town under St Magnus' cathedral, Scottish since 1468.",
+  "blurb": "Orkney's town under St Magnus' cathedral, Scottish since 1468.",
   "sells": [
    "fish",
    "wheat"
@@ -1201,7 +1201,7 @@
   "nation": "England",
   "lon": -6.2,
   "lat": 53.35,
-  "blurb": "Placeholder: the chief town of the English Lordship of Ireland, on the Liffey.",
+  "blurb": "The chief town of the English Lordship of Ireland, on the Liffey.",
   "sells": [
    "leather",
    "wool",
@@ -1230,7 +1230,7 @@
   "nation": "England",
   "lon": -7.05,
   "lat": 52.13,
-  "blurb": "Placeholder: an old Norse town of south-east Ireland.",
+  "blurb": "An old Norse town of south-east Ireland.",
   "sells": [
    "fish",
    "leather"
@@ -1254,7 +1254,7 @@
   "nation": "England",
   "lon": -9.05,
   "lat": 53.27,
-  "blurb": "Placeholder: the merchant tribes of Galway trade hides and fish for Spanish wine.",
+  "blurb": "The merchant tribes of Galway trade hides and fish for Spanish wine.",
   "sells": [
    "fish",
    "leather"
@@ -1281,7 +1281,7 @@
   "nation": "Netherlands",
   "lon": 4.4,
   "lat": 51.2,
-  "blurb": "Placeholder: the rising mart of the Habsburg Netherlands on the Scheldt; the Portuguese spice staple arrived in 1501.",
+  "blurb": "The rising mart of the Habsburg Netherlands on the Scheldt; the Portuguese spice staple arrived in 1501.",
   "sells": [
    "copper",
    "cloth"
@@ -1326,7 +1326,7 @@
   "nation": "Netherlands",
   "lon": 4.9,
   "lat": 52.38,
-  "blurb": "Placeholder: a Holland town on the IJ, grown on Baltic grain and herring.",
+  "blurb": "A Holland town on the IJ, grown on Baltic grain and herring.",
   "sells": [
    "wheat",
    "fish",
@@ -1357,7 +1357,7 @@
   "nation": "Netherlands",
   "lon": 3.6,
   "lat": 51.52,
-  "blurb": "Placeholder: Zeeland's market town on Walcheren, staple of the French wine trade.",
+  "blurb": "Zeeland's market town on Walcheren, staple of the French wine trade.",
   "sells": [
    "wine",
    "salt"
@@ -1384,7 +1384,7 @@
   "nation": "Netherlands",
   "lon": 5.29,
   "lat": 52.7,
-  "blurb": "Placeholder: a herring town on the Zuiderzee.",
+  "blurb": "A herring town on the Zuiderzee.",
   "sells": [
    "fish"
   ],
@@ -1408,7 +1408,7 @@
   "nation": "France",
   "lon": -2.0,
   "lat": 48.66,
-  "blurb": "Placeholder: a walled island port of Brittany, newly joined to the French crown.",
+  "blurb": "A walled island port of Brittany, newly joined to the French crown.",
   "sells": [
    "linen",
    "salt",
@@ -1436,7 +1436,7 @@
   "nation": "France",
   "lon": 1.08,
   "lat": 49.93,
-  "blurb": "Placeholder: a Norman port of bold seamen on the Channel.",
+  "blurb": "A Norman port of bold seamen on the Channel.",
   "sells": [
    "woad",
    "fish"
@@ -1464,7 +1464,7 @@
   "nation": "France",
   "lon": -4.55,
   "lat": 48.4,
-  "blurb": "Placeholder: a castle over a great roadstead at Brittany's western tip.",
+  "blurb": "A castle over a great roadstead at Brittany's western tip.",
   "sells": [
    "linen",
    "fish"
@@ -1489,7 +1489,7 @@
   "nation": "Hanse",
   "lon": 9.97,
   "lat": 53.5,
-  "blurb": "Placeholder: a free city of the Hanseatic League on the Elbe, brewing beer for half the North.",
+  "blurb": "A free city of the Hanseatic League on the Elbe, brewing beer for half the North.",
   "sells": [
    "furs",
    "wax",
@@ -1522,7 +1522,7 @@
   "nation": "Norway",
   "lon": 5.32,
   "lat": 60.39,
-  "blurb": "Placeholder: Norway's stockfish port under the crown of Denmark, where the Hanse keeps its Kontor on the Bryggen.",
+  "blurb": "Norway's stockfish port under the crown of Denmark, where the Hanse keeps its Kontor on the Bryggen.",
   "sells": [
    "stockfish",
    "furs",
@@ -1552,7 +1552,7 @@
   "nation": "Norway",
   "lon": 5.73,
   "lat": 58.97,
-  "blurb": "Placeholder: a cathedral town of south-western Norway.",
+  "blurb": "A cathedral town of south-western Norway.",
   "sells": [
    "timber",
    "fish",
@@ -1579,7 +1579,7 @@
   "nation": "Denmark",
   "lon": 8.62,
   "lat": 55.33,
-  "blurb": "Placeholder: Denmark's oldest town, on the Jutland marshes, sending oxen and hides south.",
+  "blurb": "Denmark's oldest town, on the Jutland marshes, sending oxen and hides south.",
   "sells": [
    "leather",
    "wheat"
@@ -1604,7 +1604,7 @@
   "nation": "Norway",
   "lon": -6.77,
   "lat": 62.01,
-  "blurb": "Placeholder: the Faroes' meeting place and harbour.",
+  "blurb": "The Faroes' meeting place and harbour.",
   "sells": [
    "stockfish",
    "wool"

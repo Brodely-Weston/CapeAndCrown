@@ -62,6 +62,19 @@ func _ready() -> void:
 		clocks.append([c, "%dx  (a day at sea: %s real min)%s" % [c, str(snappedf(24.0 / c, 0.1)).trim_suffix(".0"), "  — historical" if c == 8 else ""]])
 	_choice(gp, "Time at sea", "sea_clock", clocks)
 	UIKit.label(gp, "How fast days pass while the ship is under way. Ashore and in port, a day lasts 24 real minutes. Faster time at sea makes voyages longer in days: more food, water and wages.", 13, Color(0.45, 0.33, 0.12))
+	# Stage 2.19: the encyclopedia, a button like no other here
+	var book := UIKit.button(v, "Encyclopedia  —  the ships, places and peoples of 1502", func(): add_child(preload("res://scripts/ui/encyclopedia.gd").new()), 58.0)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = {"normal": UIKit.NAVY, "hover": UIKit.NAVY.lightened(0.15), "pressed": UIKit.NAVY.darkened(0.2), "focus": Color(0, 0, 0, 0)}[state]
+		sb.border_color = Color(0.86, 0.68, 0.28)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(8)
+		book.add_theme_stylebox_override(state, sb)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: book.add_theme_color_override(c, Color(0.98, 0.88, 0.58))
+	book.icon = preload("res://assets/encyclopedia/book.webp")
+	book.expand_icon = true
+	book.add_theme_constant_override("icon_max_width", 48)
 	UIKit.button(v, "Back", func(): closed.emit(); queue_free())
 	Settings.changed.connect(_refresh)
 

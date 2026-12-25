@@ -83,7 +83,7 @@ def tube(path, r, m, n=16, taper=None):
 def box(sx, sy, sz, m, at=(0, 0, 0), rot=(0, 0, 0), bev=0.04):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
     for v in bm.verts: v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz))
-    if bev: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=4, affect='EDGES')
+    if bev: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=4, profile=0.5, affect='EDGES')
     return obj(bm, m, at, rot)
 
 

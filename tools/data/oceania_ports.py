@@ -32,7 +32,7 @@ Australia (and New Guinea's interior and north coast, New Caledonia, Vanuatu and
 map: their peoples had no ports or seafaring trade a ship could call at.
 
 Flags: none of these peoples flew flags; each nation gets a stand-in banner drawn from its own material culture
-(tools/flags/build_flags.py, oceania()), marked as such in the README.
+(tools/flags/build_flags.py, oceania()), marked as such in the patch notes.
 """
 import json, os
 

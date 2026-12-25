@@ -1,0 +1,97 @@
+# Cape & Crown: guide
+
+The patch notes are in [README.md](README.md).
+
+## Play
+Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit** → press **F5**.
+
+A new game starts in the captain's own house in Lisbon, with a first errand that teaches the ropes: follow the gold mark to the tavern, then to your barca at the quay. Press **F** beside her to board (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
+
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · **P** belongings · click a ship or **T** to look at her · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+
+The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
+
+In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (at the quay) · **J** journal · **P** belongings · **O** clothes · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes. At sea, under way, days pass 8 times faster (a day in 3 real minutes; **Settings → Gameplay → Time at sea** sets 4x–12x), so an ocean crossing takes about the weeks it did in 1502.
+
+## Making a test build (export)
+Everything is set up in `godot/export_presets.cfg` (Windows and Linux, x86_64, each a single executable with the game
+data packed inside). Once, install the export templates: in the editor, **Editor → Manage Export Templates →
+Download and Install** (they must match the editor version, 4.8.stable).
+
+Then **Project → Export…**, choose **Windows Desktop** (or **Linux**) and **Export Project**. Untick **Export With
+Debug** for a release build. The file lands in `builds/windows/CapeAndCrown.exe` (`builds/` is not committed). Hand out
+that one file: no install, no other files needed. From the command line instead:
+
+    godot --headless --path godot --export-release "Windows Desktop" ../builds/windows/CapeAndCrown.exe
+
+Notes for test builds:
+- The version testers see (bottom right of the main menu, and in the .exe's file properties) is
+  `application/config/version` in `project.godot` and `application/file_version` / `product_version` in the
+  preset. Bump them together for each build you hand out.
+- The game's data (`godot/data/*.json`, `terrain.dat`, `terrain_s.dat`) is read straight from disk, so the presets include `*.json`
+  and `*.dat` explicitly; the headless test scripts (`godot/tests/`) are left out.
+- Saves and settings live in the player's own folder: `%APPDATA%\CapeAndCrown` on Windows,
+  `~/.local/share/CapeAndCrown` on Linux.
+- The exe isn't code-signed, so Windows SmartScreen will warn on first run ("More info → Run anyway").
+- On PCs without Vulkan/Direct3D 12 the game falls back to OpenGL by itself.
+
+## Branches
+- `main` — the last working build you have approved. Never broken.
+- `stage-*` — work in progress for each stage. Tested there, then merged into `main`.
+
+## Folder layout
+```
+godot/            Godot 4 project (open godot/project.godot)
+  assets/models/  caravel.glb, props.glb, crew.glb, ships/<type>.glb (generated — see tools/)
+  assets/towns/   walk_buildings.glb, walk_furniture.glb — hollow buildings and furniture for towns on foot (generated —
+                  see tools/); lisbon.glb and lisbon_town_*.png are the old hand-made Ribeira, no longer used
+  assets/textures terrain, ocean and foam textures (generated)
+  data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap
+  scenes/         main.tscn (at sea), ship.tscn, town.tscn (on foot in a town)
+  scripts/        GDScript (World + Game autoloads, ship, crew, camera, terrain, towns, ocean, wake, HUD, port screen,
+                  town, town_plan/town_walk/town_rooms (a town on foot made from the open world's), townsfolk, player,
+                  town camera/HUD/minimap, character rig)
+  shaders/        cel shading, outlines, terrain, ocean, wake, waving flags
+tools/            content generators (Blender model script, terrain builder)
+```
+
+## Design notes (decided, not built yet)
+
+- **Residents of walkable towns** (agreed December 2026; to be built *and tested* with the second walkable town). People are not saved: a town's are made again from its seed each time
+  (Lisbon 1502), about 2 ms each, and dropped on leaving; bodies and clothes are one shared 23 MB library. When people can die, save only what differs from the seed: town, who, what
+  (dead since a day, replaced by seed n, story marks). A replacement moves into the empty home, so no town empties. 423 ports of 20 come to some 0.3 MB if every one had a record of
+  seed and id, 9 MB with full looks. A change to how people are made reshuffles them: before a release freeze the maker, or save the looks of those the player has met. To measure with
+  the second town: memory after going to and fro between the two, time to make its people, the cost of a frame with both crowds seen, the size of the save.
+- **Time advances with the story.** The game stays set in 1502 while the world's regions are built; later the date
+  moves forward with story progress (not with days at sea), and ports, nations and borders are revisited then to
+  follow history (e.g. Portuguese Sofala 1505, Mozambique 1507, Hormuz 1507, Goa 1510, Malacca 1511; the Ottoman
+  conquest of Egypt 1517; the Hospitallers to Malta 1530).
+- **Ship types follow the date.** New designs appear as the story reaches their era (the galleass after 1571, the
+  xebec, the fluyt, frigates and ships of the line in the 1600s–1700s, ...). Designs that are superseded leave the
+  ordinary shipyards and grow rarer at sea, but stay buildable in a **player-owned shipyard**, so a player can keep
+  sailing the old ships they like.
+- **Each ship model is to be built by hand, later.** The hulls in the game now are prototypes, made by Blender
+  scripts (nearly all by `tools/blender/build_ships.py`, from a table of specs). They are to be replaced one at a time, as each is
+  needed, by a model built individually for that ship. Until that work is asked for, the ship models are left as they
+  are. **That work has begun** (Stage 1.94, `tools/blender/build_ship_hd.py`, which is the way for all of them). The order agreed, a chunk at a time; what is new in one serves the next. The old ships' files are all gone:
+  1. ~~barca~~, ~~barinel~~ (forecastle, second mast, lateen, sweeps)
+  2. ~~her relatives: crayer, balinger, barque, pinasse, buss~~
+  3. ~~caravels: lightCaravel, caravelaRedonda, naveLatina~~
+  4. ~~nau (tall castles, bowsprit, topsails and tops, lidded gun ports; guns drawn together, and more simply far off)~~
+  5. ~~the other round ships: bark, nef, hulk, cog, marciliana, caramoussal~~
+  6. 6.1: ~~galleon~~ (two gun decks, 40 guns); 6.2: ~~greatShip, carraque~~ (58 and 50 guns)
+  7. ~~small galleys: bergantim, fusta, fragata, feluca, caique~~ (benches, outrigger, spur, bow battery `GunMount_B_*`)
+  8. ~~large galleys: galley, galiot, bastarda, galeaGrossa, tarida~~
+  9. ~~the North: knarr, birlinn, koch, lodya, ushkuy, shnyaka, skuta, femboring, itaomachip~~ (lapped and sewn planking)
+  10. ~~Indian Ocean and Nile: sambuk, mtepe, dhoni, parao, djerm~~
+  11. ~~Southeast Asia: lancaran, jong, ghe, korakora, karakoa, balangay~~ (tanja sails, floats and paddlers)
+  12. 12.1: ~~China: wangkang, fuchuan, shachuan~~; 12.2: ~~Korea: maengseon, jounseon~~; 12.3: ~~Japan: kenminsen, sekibune, kobaya~~ (junk sails, flat bows, shield walls)
+  13. ~~Pacific canoes under sail and the balsa raft: tongiaki, kaulua, proa, lakatoi, wakataua, masawa, balsa~~
+  14. ~~canoes and boats: tomoko, tomol, tluu, acalli, canoa, chem, twincanoe, igara, birchbark, mishoon, barkcanoe, dalca, wampo, piragua, rowboat, tubeboat~~
+
+  The plan covers the look only: a ship's type id, stats, crew places and guns stay, so a new model must bring the
+  named nodes the game looks for (see `tools/README.md`).
+- The aim is every sailing-ship type up to the coming of steam (early 1800s), available as the story's clock allows.
+
+- **The first plan** had two stages: Stage 1, the sailing slice (patches 1.1 on), and
+  **Stage 2 — Core loop:** trading, provisions, fleet officers, combat, discoveries, world map.

@@ -265,7 +265,7 @@ const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 
 ## The day and month, e.g. "14 Mar" (the game begins on 1 March: World.START_DAY_OF_YEAR; no leap years). No year:
-## the game stays in 1502 until the story moves the date on (README, design notes); the seasons go round meanwhile.
+## the game stays in 1502 until the story moves the date on (GUIDE.md, design notes); the seasons go round meanwhile.
 func date_text() -> String:
 	var d := (World.START_DAY_OF_YEAR + day) % 365
 	var m := 0
