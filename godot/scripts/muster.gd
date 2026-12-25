@@ -44,22 +44,71 @@ var _posted := false
 func call_up(on: bool) -> void:
 	if on == called: return
 	called = on
-	_reach = PackedByteArray()
 	_want = -1
 	_posted = false
+	_sorted = false
+	_to_man = []
+	_left = []
+
+
+## How many of those below come up in a fight.
+func _number() -> int:
+	if crew.hands <= 0: return 0
+	var n: int = int(crew.hands) - 1 - (crew.aloft.count() if crew.aloft else 0)                       # (the captain is always there)
+	for m: Dictionary in crew.sailors + crew.rowers:
+		if m.get("aboard", true) and not m.has("extra") and not m.get("ghost", false): n -= 1
+	return 0 if n <= 0 else clampi(ceili(n * SHARE), mini(n, 5), MOST)
+
+
+# ---- Stage 2.25: made ready beforehand
+var _kept_posts: Array = []
+var _kept_for := ""
+
+## The posts for `own` sailors and those who come up to them: as worked out before, if nothing about her deck has changed since. True if they had to be worked out now.
+func _find_posts(own: int, n: int) -> bool:
+	var guns := ShipGuns.on(crew.get_parent())
+	var k := "%s|%s|%d|%d|%d" % [crew.ship.get("type_id"), guns.layout() if guns else "", own, _rigs(n, own), crew.rowers.size()]
+	var new_ := k != _kept_for
+	if new_:
+		_kept_for = k
+		_reach = PackedByteArray()
+		_kept_posts = BattleStations.posts(crew, own + _rigs(n, own), whole) if own + n > 0 else []
+	posts = _kept_posts.map(func(q: Dictionary) -> Dictionary: return q.duplicate())
+	return new_
+
+
+## In quiet weather, a step at a time (scripts/crew.gd: stand_by): what the men look like, where everybody goes, and the whole people who are to come up, dressed and waiting
+## below. All of it at the moment the drum beat to quarters stopped the game for a third of a second on the Santisima Trinidad. True when there is nothing left to do.
+func stand_by() -> bool:
+	if called or not crew.extra.is_empty(): return false
+	if not _figures.has(region): _figures[region] = []
+	if _figures[region].size() < KINDS * 2:
+		_bake(region, _figures[region].size() / 2)
+		return false
+	if _lots.is_empty():
+		_make_lots()
+		return false
+	var own := _own().size()
+	var n := _number()
+	if own + n <= 0: return true
+	if _any_for == "":
+		anywhere()
+		return false
+	if _find_posts(own, n): return false
+	if crew.aloft and _clear_for != _kept_for:
+		clear_places()
+		return false
+	if n <= 0: return true
+	if not _worked_out(crew, n): return false
+	return crew.dress_spare(posts.slice(own, own + _rigs(n, own)))
 
 
 func _process(delta: float) -> void:
-	var n := 0
-	if called and crew.hands > 0:
-		n = int(crew.hands) - 1 - (crew.aloft.count() if crew.aloft else 0)                       # (the captain is always there)
-		for m: Dictionary in crew.sailors + crew.rowers:
-			if m.get("aboard", true) and not m.has("extra") and not m.get("ghost", false): n -= 1
-		n = 0 if n <= 0 else clampi(ceili(n * SHARE), mini(n, 5), MOST)
+	var n := _number() if called else 0
 	visible = float(crew.manning) > 0.0            # (while boarders fight on deck, they are the crew: scripts/boarding.gd)
 	if not _coming.is_empty():                     # (Stage 2.20: whole people take a while to make: a few in every frame)
 		if n < _want or crew.extra.size() >= _coming.size(): _coming = []
-		else: crew.more_extra(_coming, doors(), A_FRAME)
+		else: crew.more_extra(_coming, doors(), A_FRAME if crew.spare.size() > 0 else 1)
 	if n != _want:
 		# (what they look like, made up one kind a frame, the first time men of that region are wanted)
 		if not _figures.has(region): _figures[region] = []
@@ -68,12 +117,37 @@ func _process(delta: float) -> void:
 			return
 		if called and not _posted:
 			_posted = true
-			var own: Array = _own()
-			if own.size() + n > 0: posts = BattleStations.posts(crew, own.size() + _rigs(n, own.size()), whole)
-			return
+			if _find_posts(_own().size(), n): return
 		if n > 0 and not _worked_out(crew, n): return
+		if called and not _sorted and not _send_own(): return
 		_muster(n)
 	_move(delta)
+
+
+var _sorted := false
+var _to_man: Array = []
+var _left: Array = []
+
+## The sailors take the first of the posts, each the one who is nearest: two posts in a frame (Stage 2.25). True when that is done.
+func _send_own() -> bool:
+	if _left.is_empty() and _to_man.is_empty():
+		_left = posts.duplicate()
+		_to_man = posts.slice(0, _own().size())
+	var own := _own().filter(func(m: Dictionary) -> bool: return not m.has("fight"))
+	for i in 2:
+		if _to_man.is_empty(): break
+		var p: Dictionary = _to_man.pop_front()
+		var fit: String = Clothing.AT_QUARTERS.get(p.job, "sailor")          # (Stage 2.22: the gunner to the gun, if he hasn't far to go)
+		var far := func(m: Dictionary) -> float: return (m.bp as Vector2).distance_to(p.at) + (0.0 if m.look.get("trade", "") == fit else 11.0)
+		own.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return far.call(a) < far.call(b))
+		for m: Dictionary in own:
+			if crew.space.way(m.bp, p.at, [], crew._benches + crew._helm).is_empty(): continue
+			own.erase(m)
+			crew.man_post(m, p)
+			_left = _left.filter(func(q: Dictionary) -> bool: return not is_same(q, p))
+			break
+	_sorted = _to_man.is_empty()
+	return _sorted
 
 
 func _muster(n: int) -> void:
@@ -90,20 +164,9 @@ func _muster(n: int) -> void:
 			if not men.is_empty(): men.pop_back()
 			else: crew._lose(crew.extra.back())
 		return
-	var own := _own()
-	var left: Array = posts.duplicate()
-	for p: Dictionary in posts.slice(0, own.size()):              # the sailors take the first of them, each the one who is nearest
-		var fit: String = Clothing.AT_QUARTERS.get(p.job, "sailor")          # (Stage 2.22: the gunner to the gun, if he hasn't far to go)
-		var far := func(m: Dictionary) -> float: return (m.bp as Vector2).distance_to(p.at) + (0.0 if m.look.get("trade", "") == fit else 11.0)
-		own.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return far.call(a) < far.call(b))
-		for m: Dictionary in own:
-			if crew.space.way(m.bp, p.at, [], crew._benches + crew._helm).is_empty(): continue
-			own.erase(m)
-			crew.man_post(m, p)
-			left.erase(p)
-			break
+	var left: Array = _left if _sorted else posts.slice(_own().size())
 	left = left.slice(0, n)
-	crew.call_extra(left, doors(), A_FRAME)
+	crew.call_extra(left, doors(), A_FRAME if crew.spare.size() > 0 else 1)
 	_coming = left if crew.extra.size() < left.size() else []
 	var spots := places(crew, n - left.size())
 	if _lots.is_empty(): _make_lots()
@@ -148,12 +211,32 @@ func can_reach(p: Vector2) -> bool:
 	return sp.at_cell(c) > 0 and _reach[c.y * sp.nx + c.x] == 1
 
 
+var _any: Array = []
+var _any_for := ""
+
+## (Stage 2.25: worked out once for as long as her guns stay as they are, not again for every man who asks.)
 func anywhere() -> Array:
-	var was: Array = posts
-	posts = []
-	var out: Array = _stand(crew, 0.7, ShipGuns.on(crew.get_parent()), [], false)
-	posts = was
-	return out
+	var guns := ShipGuns.on(crew.get_parent())
+	var k := "%s %d %d" % [guns.layout() if guns else "", crew.rowers.size(), crew.stations.filter(func(s: Dictionary) -> bool: return s.job != "arms").size()]
+	if k != _any_for:
+		_any_for = k
+		var was: Array = posts
+		posts = []
+		_any = _stand(crew, 0.7, guns, [], false)
+		posts = was
+	return _any.duplicate()
+
+
+var _clear: Array = []
+var _clear_for := ""
+
+## Those of them where he is in no gun crew's way (for the topmen: scripts/aloft.gd).
+func clear_places() -> Array:
+	if _clear_for != _kept_for:
+		_clear_for = _kept_for
+		var guns := ShipGuns.on(crew.get_parent())
+		_clear = anywhere().filter(func(s: Dictionary) -> bool: return not BattleStations._in_the_way(guns, posts, s.at))
+	return _clear
 
 
 ## Along the rails, for BattleStations: where a man may stand at the ship's side, from bow to stern.
@@ -393,7 +476,7 @@ static func _lanes(c: Node3D) -> Array:
 	var out: Array = []
 	if c.aloft: out.append_array(c.aloft.feet())
 	for s: Dictionary in c.stations:
-		if s.job == "arms" or (c.to_quarters and not s.job in KEEP): continue
+		if s.job == "arms" or ((c.to_quarters or c.planning) and not s.job in KEEP): continue
 		var a: Vector2 = s.a
 		var b: Vector2 = s.b
 		var lane: Array = [a] + (c.space.way(a, b) if a.distance_to(b) > 0.3 else []) + [b]

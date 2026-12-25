@@ -262,6 +262,26 @@ func _aim(on: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
 
 
+## Stage 2.25: whatever comes up in front of him while he holds Shift -- a corsair's challenge, the pause menu, any screen at all, whether the game stands still for it or not --
+## the mouse is his again at once. A node of its own, for this one stands still with the game.
+class MouseBack extends Node:
+	var view: Node
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		process_priority = 100
+	func _process(_d: float) -> void: view.mouse_back()
+
+
+func mouse_back() -> void:
+	if aiming and (get_tree().paused or not _may()): _aim(false)
+	elif not aiming and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if aiming: _aim(false)
+
+
 func _exit_tree() -> void:
 	if aiming and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

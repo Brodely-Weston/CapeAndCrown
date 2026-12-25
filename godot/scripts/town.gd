@@ -104,6 +104,29 @@ func load_steps() -> Array:
 	return s
 
 
+## Stage 2.25: (behind the loading screen) one look all round from where he will stand, by day's and by night's light, so that every wall, shop front and
+## lantern in the town has been drawn, with its texture and its shader, before he sees it.
+func warm_up() -> void:
+	if DisplayServer.get_name() == "headless" or get_viewport().disable_3d:
+		for i in 3: await get_tree().process_frame
+		return
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 95.0
+	cam.far = 2000.0
+	var from: Vector3 = player.global_position
+	var mid := Vector3(town.plan.market.x, from.y, town.plan.market.y)
+	cam.make_current()
+	for at: Vector3 in [Vector3(from.x, town.ground_y(Vector2(from.x, from.z)) + 26.0, from.z), mid + Vector3(0, 24.0, 0)]:
+		for k in 5:
+			cam.global_position = at
+			cam.global_rotation = Vector3(-0.35, TAU * k / 5.0, 0.0)
+			await get_tree().process_frame
+	cam_rig.cam.make_current()
+	cam.queue_free()
+	for i in 3: await get_tree().process_frame
+
+
 func _wake_folk() -> float:
 	if folk.people.is_empty():
 		var titles := {}
@@ -624,7 +647,7 @@ func _process(delta: float) -> void:
 	player.input_enabled = not hud.dialog_open() and not _asleep and not shop.visible and not shipyard.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
-	_room = town.room_at(p)
+	_room = town.room_of_player(p)
 	town.show_room(_room)
 	var inside: String = _room.b.key if not _room.is_empty() else ""
 	if inside != _inside:

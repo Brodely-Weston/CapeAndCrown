@@ -65,8 +65,7 @@ static func _free(out: Array, p: Vector2, gap: float) -> bool:
 ## Is this where a gun runs back, or its crew work?
 static func _in_the_way(guns: ShipGuns, taken: Array, p: Vector2) -> bool:
 	if guns == null: return false
-	for g: Dictionary in guns._guns:
-		if g.below: continue
+	for g: Dictionary in guns.on_deck:
 		var q: Vector3 = (g.rest as Transform3D).affine_inverse() * Vector3(p.x, (g.rest as Transform3D).origin.y, p.y)
 		var manned: bool = taken.any(func(o: Dictionary) -> bool: return o.has("gun") and is_same(o.gun, g))
 		if absf(q.x) < float(g.half) + (0.62 if manned else 0.30) and q.z > -0.3 and q.z < float(g.back) + float(g.run) + (0.75 if manned else 0.32): return true

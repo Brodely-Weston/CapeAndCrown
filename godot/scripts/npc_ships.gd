@@ -222,6 +222,7 @@ var min_draw := 0.0              # Stage 1.70: the prologue draws ships further 
 ## round a headland in the middle of a fight. Now the ship is drawn a few frames later, once her model is in; the
 ## models of hulls seen lately are kept (KEEP_MODELS seconds after the last of them went out of sight) so a type that
 ## comes and goes is not read again each time. The prologue loads at once (sync_load): its shots open on their ships.
+var try_gently := false                   # (tests)
 var sync_load := false
 const KEEP_MODELS := 180.0
 var _models := {}                # model path -> PackedScene
@@ -360,7 +361,7 @@ func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
 		var s: Dictionary = v.get("s", {})
 		if crew.manning > 0.0 and s.has("crew") and int(s.crew) != crew.hands: crew.set_manning(float(s.crew) / maxf(1.0, float(World.ships[v.type].crew_max)))
 		return
-	if dist > CREW_DIST:
+	if dist > CREW_DIST or v.get("manning", false):
 		return
 	var role: String = f.get("role", "trade")
 	var flagship: bool = not (f.ships as Array).is_empty() and int(f.ships[0].uid) == uid
@@ -380,7 +381,11 @@ func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
 	h.beam = float(v.beam)
 	crew = preload("res://scripts/crew.gd").new()
 	(v.model as Node3D).add_child(crew)
-	crew.setup(h, o)
+	if sync_load or DisplayServer.get_name() == "headless" and not try_gently: crew.setup(h, o)
+	else:
+		v.manning = true
+		await crew.setup(h, o, true)
+		v.manning = false
 	v.crew = crew
 	# as many hands on deck as she has aboard
 	var st: Dictionary = World.ships[v.type]

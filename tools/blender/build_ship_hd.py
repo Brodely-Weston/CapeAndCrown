@@ -1177,8 +1177,9 @@ class Ship(Later):
             # the closing piece: an iron socket for a swivel gun in the rail over it, straps inside to hold it
             p, na = H.at(t, H.S(t), -TH / 2 - .015, sd); mb.lathe([(.085, .062), (.085, .085), (.05, .094), (.032, .094), (.032, .070)], p, seg=12, m=s.IRON)
             for q in (-.62, .62): c, nn = H.at(H.t_of(y + q * hw), zs(t) + .155, -TH - .018, sd); mb.box(c, (.014, .05, .33), m=s.IRON, bev=.003, rot=(0, 0, 0))
-            m = mb.build('GunPort_%s_%d' % (tag, i), s.M, s.root); back = min(H.inner(H.t_of(y + q), H.main_deck(t) + .5) for q in ((-.40, 0, .40) if s.key in ('barca', 'barinel') else (-.50, 0, .50))) - s.hd.get('inset', .085); e = empty('GunMount_%s_%d' % (tag, i), (back * sd, y, H.main_deck(t)), s.root); e.rotation_euler = (0, 0, -math.pi / 2 * sd)                 # (square to the keel, and so far in that a carriage's corners clear the bulwark where it curves)
-            r = empty('Rail_%s_%d' % (tag, i), (0, abs(p.x) - back, H.S(t) + .09 - H.main_deck(t)), e)
+            m = mb.build('GunPort_%s_%d' % (tag, i), s.M, s.root); zg = H.S(t); yc = sum(H.at(e_, zg, o_, sd)[0].y for e_ in (a, b) for o_ in (0, -TH)) / 4; far = abs(yc - y) > .08; y = yc if far else y; near = (lambda q: H.t_at(q, H.main_deck(t) + .5)) if far else H.t_of          # (Stage 2.25: as lid())
+            back = min(H.inner(near(y + q), H.main_deck(t) + .5) for q in ((-.40, 0, .40) if s.key in ('barca', 'barinel') else (-.50, 0, .50))) - s.hd.get('inset', .085); e = empty('GunMount_%s_%d' % (tag, i), (back * sd, y, H.main_deck(t)), s.root); e.rotation_euler = (0, 0, -math.pi / 2 * sd)                 # (square to the keel, and so far in that a carriage's corners clear the bulwark where it curves)
+            r = empty('Rail_%s_%d' % (tag, i), ((y - p.y) * sd if far else 0, abs(p.x) - back, H.S(t) + .09 - H.main_deck(t)), e)
 
     def lid(s, k, sd, y, t, a, b, tag, i, zs, zt, zd):
         """A port in her side with a lid on hinges: GunPort_ is the lid shut, GunOpen_ the same raised, its red inside showing."""
@@ -1194,7 +1195,11 @@ class Ship(Later):
         for q in (-.55, .55): c = V(0, q * hw, 0); up.beam(p + c + nn * .034, p + c + nn * .034 + d * hh * .86, .055, .014, m=s.IRON, up=nn, bev=.003); up.cyl(p + c + V(0, -.05, 0), p + c + V(0, .05, 0), .022, m=s.IRON, seg=8)
         for q in (-1, 1): up.tube([p + V(-.03 * sd, q * hw * .8, .42), e - d * .06 + V(0, q * hw * .8, 0) + nn * .03], .011, 5, m=s.ROPE)
         up.build('GunOpen_%s_%d' % (tag, i), s.M, s.root)
-        back = min(H.inner(H.t_of(y + q), zd + .5) for q in (-.50, 0, .50)) - .085; o = empty('GunMount_%s_%d' % (tag, i), (back * sd, y, zd), s.root); o.rotation_euler = (0, 0, -math.pi / 2 * sd); empty('Rail_%s_%d' % (tag, i), (0, abs(H.at(t, z0, 0, sd)[0].x) - TH / 2 - .02 - back, z0 + .035 - zd), o); (empty('OnDeck_%s_%d' % (tag, i), (0, 0, 0), o) if s.what[k] in ('deck', 'qdeck') else None)
+        # (Stage 2.25: where her side rakes and curves in, at the bow of a tall ship, the port is not where its station is at the sheer: the gun stands behind the port as cut)
+        up_ = z0 - zd > .50; zd = z0 - .36 if up_ else zd          # (and where the ports climb with her sheer over a level deck, it stands on a stage, level with its port)
+        zg = zd + .72; yc = sum(H.at(e, zg, o_, sd)[0].y for e in (a, b) for o_ in (0, -TH)) / 4; far = abs(yc - y) > .03; y = yc if far else y; near = (lambda q: H.t_at(q, zg)) if far else H.t_of
+        back = min(H.inner(near(y + q), zd + .5) for q in (-.50, 0, .50)) - .085; o = empty('GunMount_%s_%d' % (tag, i), (back * sd, y, zd), s.root); o.rotation_euler = (0, 0, -math.pi / 2 * sd); empty('Rail_%s_%d' % (tag, i), (0, abs(H.at(t, z0, 0, sd)[0].x) - TH / 2 - .02 - back, z0 + .035 - zd), o); (empty('OnDeck_%s_%d' % (tag, i), (0, 0, 0), o) if s.what[k] in ('deck', 'qdeck') else None)
+        if up_: s.hull.box(((back - .95) * sd, y, zd - .04), (2.3, 1.0, .07), 'timber', bev=.008, seed=k)
 
     def wounds(s):
         H, rg = s.H, s.rng; n = s.NS; m = len(s.hd['upper']); lay = s.hd['strakes'] + s.hd['upper']

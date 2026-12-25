@@ -41,15 +41,35 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+## What of a building's outline is on the map: cut off at its edge (Stage 2.25: until then a house came up whole once its middle was on it).
+static func shown(poly: PackedVector2Array, t: Transform2D, size_: Vector2) -> Array:
+	if poly.is_empty(): return []
+	var q := t * poly
+	var box := Rect2(q[0], Vector2.ZERO)
+	for v in q: box = box.expand(v)
+	var view := Rect2(Vector2.ZERO, size_)
+	if not view.intersects(box): return []
+	if view.encloses(box): return [q]
+	var out: Array = []
+	for r: PackedVector2Array in Geometry2D.intersect_polygons(q, PackedVector2Array([Vector2.ZERO, Vector2(size_.x, 0), size_, Vector2(0, size_.y)])):
+		if r.size() >= 3 and _area(r) > 0.3 and not Geometry2D.triangulate_polygon(r).is_empty(): out.append(r)            # (not a sliver of a corner)
+	return out
+
+
+static func _area(q: PackedVector2Array) -> float:
+	var a := 0.0
+	for i in q.size(): a += q[i].cross(q[(i + 1) % q.size()])
+	return absf(a) * 0.5
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.62, 0.68, 0.48))
 	if _tex == null: return
 	var s := minf(size.x, size.y) * 0.5 / REACH
 	var t := Transform2D(0.0, Vector2(s, s), 0.0, size * 0.5 - player_pos * s)
 	draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), Rect2(player_pos - size * 0.5 / s - _rect.position, size / s))
-	var view := Rect2(Vector2.ZERO, size)
 	for p in _polys:
-		if not (p[0] as PackedVector2Array).is_empty() and view.grow(-6.0).has_point(t * (p[3] as Vector2)): draw_colored_polygon(t * (p[0] as PackedVector2Array), p[1])
+		for q: PackedVector2Array in shown(p[0], t, size): draw_colored_polygon(q, p[1])
 	var font := ThemeDB.fallback_font
 	for p in _polys:
 		if p[2] == "": continue

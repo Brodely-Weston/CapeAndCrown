@@ -308,6 +308,9 @@ func warm_up() -> void:
 	npcs.sync_load = true
 	for i in 3:
 		await get_tree().process_frame
+	for i in 80:                              # (Stage 2.25: her people ready for a fight)
+		if ship.crew == null or ship.crew.stand_by(1.0, true): break
+		if i % 4 == 3: await get_tree().process_frame
 	await _prewarm_fx()
 	if prologue:
 		await prologue.warm_up()
@@ -474,6 +477,17 @@ func _prewarm_fx() -> void:
 	var at := cam.global_position - cam.global_basis.z * 30.0
 	var holder := Node3D.new()
 	add_child(holder)
+	if ship.crew and ship.crew.muster:                          # (Stage 2.25: the men of a fight, once)
+		var x := 0.0
+		for lot: MultiMesh in ship.crew.muster._lots:
+			var one := MultiMeshInstance3D.new()
+			one.multimesh = lot.duplicate()
+			one.multimesh.instance_count = 1
+			one.multimesh.set_instance_color(0, Color.WHITE)
+			one.multimesh.set_instance_transform(0, Transform3D())
+			holder.add_child(one)
+			one.global_position = at + cam.global_basis.x * x
+			x += 0.8
 	ImpactFX.spawn(holder, at, 12.0)
 	ImpactFX.spawn(holder, at + cam.global_basis.x * 4.0, 12.0, true)
 	var made: Array = gunfx.rehearse(at, cam.global_basis.x)

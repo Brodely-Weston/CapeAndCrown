@@ -13,6 +13,12 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.25 — Playtest findings.** *Guns in their ports:* the guns always ran straight back and out again, but 17 a side on the *Santísima Trinidad*, all near the bow, had never stood behind the middle of their ports: her side rakes and curves in there, and
+  the port was up to 1.3 m further aft or forward than the gun, whose barrel came out through the planks. Now each stands where its port really is (`lid()` in `build_ship_hd.py`); the same for the galleass, whose ports under the poop also climbed away from
+  the deck the guns stood on. A gun that is loaded and run out is set back on the very place she was fitted in, and long guns below deck run back until the muzzle is inboard. *Lisbon stands there whole:* houses past 75 m were the open world's
+  simpler models and changed as you came near; now every one is itself from the first frame, however far off, and the town is looked at once all round behind the loading screen. The map cuts houses off at its edge instead of leaving them out. *In or out:* a building is entered when you have
+  come through the door into the room, not when you brush past an open door or the church's apse. *The mouse* comes back at once whenever anything opens or the game stands still at sea, Shift or no Shift. *To quarters without a stop:* what the men look like, where each goes, and
+  the whole people who come up are made ready in quiet weather, a little at a time; the longest frame at the start of a fight on the *Santísima Trinidad* went from 98 to about 15 ms on the test machine. Other ships' crews come aboard one man a frame. Test: `playtest3_test`.
 - **2.24 — The *Santísima Trinidad*.** No. 112 of the list in `GUIDE.md`: the four-decker as she was at Trafalgar in 1805. 61.4 by 16.2 m, 2,900 tons, 134 guns on four decks, 1,048 hands, dark red with white bands. Free at Lisbon only, like
   the galleass. New to the builder (`tools/blender/ship_later.py`): several gun decks one over another (`tiers`); a round bow with a beakhead, curved head rails and a crowned lion; a glazed stern with quarter galleries; topgallants, a gaff
   driver, headsails on a jib-boom; a double steering wheel that turns with the helm, the captain's hands on its rim; boats over the waist; hammocks along the rail. Her length, breadth, depth and the number of ports are from the Spanish return

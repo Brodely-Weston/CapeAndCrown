@@ -377,7 +377,9 @@ const SIM_STEP := 1.0 / 60.0
 
 
 func _process(delta: float) -> void:
-	if crew: crew.quarters(Combat.in_fight)          # (Stage 2.14: all hands on deck)
+	if crew:
+		crew.quarters(Combat.in_fight)          # (Stage 2.14: all hands on deck)
+		if not Combat.in_fight and crew.cheer_t <= 0.0: crew.stand_by(delta)          # (Stage 2.25: and got ready for it beforehand)
 	if has_node("Model"): ShipGuns.wear(get_node("Model"), hp / maxf(1.0, max_hp), rig_state)
 	delta = minf(delta, 0.25)
 	var n := maxi(1, ceili(delta / SIM_STEP - 0.001))

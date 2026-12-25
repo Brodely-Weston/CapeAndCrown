@@ -25,6 +25,7 @@ var whose = null
 var _model: Node3D
 var _mounts := {}                         # side letter -> [{at: Node3D, rail: Node3D, port: Node3D}]
 var _guns: Array = []                     # {mesh, lot: MultiMesh, i: its place in it, kind, side, slot, k, rest: Transform3D, swivel, kick}
+var on_deck: Array = []                   # those of them that are not under a deck, in anybody's way
 var _drawn: Array = []                    # the nodes that draw them
 var _shut: MeshInstance3D                 # her shut ports, all in one
 var _built := ""                          # what she is built of (Shipwright.dress), if not as her model is
@@ -200,7 +201,8 @@ func fit(fittings: Dictionary) -> void:
 				var on_rail: bool = G.swivel and m.rail != null
 				var below: bool = (m.open != null and m.at.find_child("OnDeck*", false, false) == null) or m.at.find_child("Below*", false, false) != null      # (under a deck, not in anybody's way)
 				_open(m, m.open != null or not on_rail)                   # (at a lidded port a swivel gun stands on the sill)
-				_guns.append({"mesh": G.mesh, "kind": s.kind, "side": side, "slot": int(s.slot), "k": k, "rest": _in_model(m.rail if on_rail else m.at), "swivel": on_rail, "below": below, "t": 0.0, "T": 0.0, "off": 0.0, "run": 0.0, "half": G.half, "back": G.back, "muzzle": G.muzzle, "breech": Guns.gun(s.kind).get("load", "") == "breech", "vent": 0.42 if on_rail else clampf(float(G.back) * 0.45, 0.35, 0.95)})
+				_guns.append({"mesh": G.mesh, "kind": s.kind, "side": side, "slot": int(s.slot), "k": k, "rest": _in_model(m.rail if on_rail else m.at), "now": _in_model(m.rail if on_rail else m.at), "swivel": on_rail, "below": below, "t": 0.0, "T": 0.0, "off": 0.0, "run": 0.0, "half": G.half, "back": G.back, "muzzle": G.muzzle, "breech": Guns.gun(s.kind).get("load", "") == "breech", "vent": 0.42 if on_rail else clampf(float(G.back) * 0.45, 0.35, 0.95)})
+	on_deck = _guns.filter(func(g: Dictionary) -> bool: return not g.below)
 	give_room([])
 	var kinds := {}
 	for g: Dictionary in _guns:
@@ -362,10 +364,19 @@ func _process(delta: float) -> void:
 			elif f > OUT_FROM:
 				var h := minf((f - OUT_FROM) / (OUT_TO - OUT_FROM), 1.0) * HEAVES
 				back = 1.0 - (floorf(h) + smoothstep(0.0, 0.7, h - floorf(h))) / HEAVES if h < HEAVES else 0.0
-		if f >= 1.0: g.T = 0.0
 		g.off = 0.0 if g.swivel else float(g.run) * back
-		(g.lot as MultiMesh).set_instance_transform(g.i, (g.rest as Transform3D) * (Transform3D(Basis(Vector3.RIGHT, 0.16 * back), Vector3.ZERO) if g.swivel else Transform3D(Basis(), Vector3(0.0, 0.0, g.off))))
+		if f >= 1.0:                                         # (Stage 2.25: loaded and run out: to the very place she was fitted in, whatever went before)
+			g.T = 0.0
+			g.off = 0.0
+			_put(g, g.rest)
+			continue
+		_put(g, (g.rest as Transform3D) * (Transform3D(Basis(Vector3.RIGHT, 0.16 * back), Vector3.ZERO) if g.swivel else Transform3D(Basis(), Vector3(0.0, 0.0, g.off))))
 	if not busy: set_process(false)
+
+
+static func _put(g: Dictionary, x: Transform3D) -> void:
+	g.now = x
+	(g.lot as MultiMesh).set_instance_transform(g.i, x)
 
 
 ## How far each gun can run back: until her muzzle is inboard, but not into a mast, a hatch, another gun, or anybody who has his work there (`lanes`: places on deck).
@@ -376,7 +387,7 @@ func give_room(lanes: Array) -> void:
 		if g.swivel: continue
 		var want := clampf(0.20 - float((g.muzzle as Vector3).z), RECOIL[0], RECOIL[1])
 		if g.below:
-			g.run = minf(want, 0.7)
+			g.run = clampf(absf((g.rest as Transform3D).origin.x) - float(g.back) - 0.15, 0.3, want)            # (Stage 2.25: under a deck too her muzzle comes inboard, if the ship is wide enough)
 			continue
 		var d := 0.0
 		while d < want:
@@ -392,8 +403,8 @@ func give_room(lanes: Array) -> void:
 
 ## Does anybody at this place on deck stand on a gun (other than `but`)?
 func on_a_gun(p: Vector2, but: Dictionary, more := 0.18) -> bool:
-	for g: Dictionary in _guns:
-		if g.below or is_same(g, but): continue
+	for g: Dictionary in on_deck:
+		if is_same(g, but): continue
 		var q: Vector3 = (g.rest as Transform3D).affine_inverse() * Vector3(p.x, (g.rest as Transform3D).origin.y, p.y)
 		if absf(q.x) < float(g.half) + more and q.z > -0.3 and q.z < (1.0 if g.swivel else float(g.back)) + more: return true
 	return false

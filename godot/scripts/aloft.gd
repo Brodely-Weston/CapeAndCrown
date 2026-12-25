@@ -321,17 +321,19 @@ func _topman(m: Dictionary, delta: float) -> void:
 				m.bp = w.foot
 
 
+var _aside_at := 0
 ## In a fight: out of the way of the guns and of everybody who has a post.
 func _step_aside(m: Dictionary) -> void:
 	if crew.muster == null or not crew.muster._posted or crew.muster._want < 0: return
+	if Engine.get_process_frames() < _aside_at: return             # (Stage 2.25: one of them at a time)
+	_aside_at = Engine.get_process_frames() + 3
 	m.aside = true
 	var taken: Array = crew.muster.posts.map(func(p: Dictionary) -> Vector2: return p.at) + crew.muster.men.map(func(o: Dictionary) -> Vector2: return o.at)
 	for o: Dictionary in men: if o.job == "topman" and not is_same(o, m): taken.append(o.get("spot", o.bp))
-	var guns := ShipGuns.on(crew.get_parent())
 	var best := Vector2.INF
-	for s: Dictionary in crew.muster.anywhere():
+	for s: Dictionary in crew.muster.clear_places():
 		if (s.at as Vector2).distance_to(m.bp) > (best.distance_to(m.bp) if best.is_finite() else 99.0): continue
-		if BattleStations._in_the_way(guns, crew.muster.posts, s.at) or taken.any(func(q: Vector2) -> bool: return q.distance_to(s.at) < 0.62): continue
+		if taken.any(func(q: Vector2) -> bool: return q.distance_to(s.at) < 0.62): continue
 		best = s.at
 	if not best.is_finite(): return
 	var path: Array = crew.space.way(m.bp, best, [], crew._benches + crew._helm)

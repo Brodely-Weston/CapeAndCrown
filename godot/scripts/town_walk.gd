@@ -4,11 +4,12 @@ extends Node3D
 ## The sea's quay, jetties, walls, trees and carts stand where they stand at sea; each house, church, shed and tower is
 ## replaced by its hollow twin (assets/towns/walk_buildings.glb) with a door, stairs and furnished rooms; the ground is
 ## laid again finely enough to walk on, and the country round it is the sea scene's own terrain.
-## Kept light: past FAR_AT a building is its sealed model from the open world; rooms are furnished only near the player
-## (NEAR_ROOMS) and cleared again (FAR_ROOMS); lights are few and near.
+## Rooms are furnished only near the player (NEAR_ROOMS) and cleared again (FAR_ROOMS); lights are few and near.
+## (Stage 2.25: every building stands there in full from the first moment, however far off. Until then those past 75 m were
+## the open world's sealed models, and changed into these as one came nearer; the whole town is only 340,000 triangles.)
 
 const EDGE_LAYER := 2            # the unseen fence round the walkable area: people meet it, cameras and feet don't
-const FAR_AT := 75.0
+const WHOLE_AT := 70.0           # past this a shut building is drawn as one mesh of the very same walls, roof and doors (_whole): nothing to be seen of it
 const NEAR_ROOMS := 20.0
 const FAR_ROOMS := 38.0
 const TILE := 40                 # ground samples per drawn tile
@@ -305,6 +306,7 @@ func _load_parts() -> void:
 		var roof := s.find_child(t + "_Roof", true, false) as MeshInstance3D
 		if roof: p.roof = _toon(roof)
 		p.door = _toon(s.find_child(t + "_Door", true, false))
+		p.whole = _whole(p, m)
 		_parts[t] = p
 	s.free()
 	s = load("res://assets/towns/walk_furniture.glb").instantiate()
@@ -312,6 +314,28 @@ func _load_parts() -> void:
 	s.free()
 	_parts_kept = _parts
 	_furn_kept = _furn
+
+
+## A building of this type with its doors shut, all in one: a surface for each material, instead of some for every storey, the roof and each leaf.
+static func _whole(p: Dictionary, m: Dictionary) -> ArrayMesh:
+	var by := {}                             # material and make-up -> SurfaceTool
+	var mats := {}
+	var add := func(mesh: Mesh, x: Transform3D) -> void:
+		for i in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(i)
+			var k := "%d %d" % [mat.get_instance_id() if mat else 0, mesh.surface_get_format(i) & 0xFF]
+			if not by.has(k):
+				by[k] = SurfaceTool.new()
+				mats[k] = mat
+			(by[k] as SurfaceTool).append_from(mesh, i, x)
+	for l: Mesh in p.levels: add.call(l, Transform3D())
+	if p.roof: add.call(p.roof, Transform3D())
+	for d in m.doors: add.call(p.door, Transform3D(Basis(Vector3.UP, 0.0 if d.dir > 0 else PI), Vector3(d.x, m.levels[0], TownPlan.wall_face(m) - (0.2 if m.has("porch") else 0.16))))
+	var out := ArrayMesh.new()
+	for k: String in by:
+		(by[k] as SurfaceTool).commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, mats[k])
+	return out
 
 
 ## A storey's faces without its stairs' treads (a slope is walked on instead).
@@ -378,11 +402,8 @@ func _step_buildings() -> float:
 		leaf.position = Vector3(d.x, m.levels[0], (b.front - float(m.get("porch", 0.0))) / at.basis.z.length() - (0.2 if m.has("porch") else 0.16))
 		leaf.rotation.y = 0.0 if d.dir > 0 else PI
 		b.leaves.append([leaf, float(d.dir)])
-	var far := _piece(self, Props.mesh(b.type), b.tint)
-	far.transform = at * Props.local_transform(b.type)
-	far.visibility_range_end = 0.0
-	far.visibility_range_begin = FAR_AT
-	b.far = far
+	b.whole = _piece(node, p.whole, b.tint)
+	b.whole.visible = false
 	# walls and floors, and a slope up to the doorstep
 	var f: PackedVector3Array = p.faces.duplicate()
 	var hw: float = m.door[1] * 0.5 + 0.25
@@ -425,7 +446,7 @@ func _piece(parent: Node3D, mesh: Mesh, tint: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.set_instance_shader_parameter("inst_tint", tint)
-	mi.visibility_range_end = FAR_AT
+	mi.lod_bias = 8.0                      # (their mouldings, frames and shutters stay on them too)
 	parent.add_child(mi)
 	return mi
 
@@ -547,7 +568,6 @@ func _lanterns_and_signs() -> void:
 			var lan := MeshInstance3D.new()
 			lan.mesh = _furn.lantern
 			lan.position = Vector3(-hw - 0.75, 0.25, z + 0.06)
-			lan.visibility_range_end = 60.0
 			b.node.add_child(lan)
 			_lamp(b.node, Vector3(-hw - 0.75, 2.3, z + 0.9), 9.0)
 
@@ -583,7 +603,6 @@ func _lamp_post(q: Vector2) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _post
 	mi.position = _v3(q, ground_y(q))
-	mi.visibility_range_end = 160.0
 	add_child(mi)
 	_stand_box(Transform3D(Basis(), mi.position), AABB(Vector3(-0.15, 0, -0.15), Vector3(0.3, 3.0, 0.3)))
 	_lamp(mi, Vector3(0, 3.0, 0), 14.0)
@@ -597,7 +616,9 @@ func sign_on(b: Dictionary, text: String, big: bool) -> void:
 	l.pixel_size = 0.0075 if big else 0.006
 	l.modulate = Color(1, 0.96, 0.85)
 	l.outline_modulate = Color(0.25, 0.14, 0.06)
-	l.visibility_range_end = 45.0 if big else 25.0
+	l.visibility_range_end = 140.0 if big else 80.0                 # (the lettering; its board hangs there always)
+	l.visibility_range_end_margin = 15.0
+	l.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	l.double_sided = false
 	var s: float = (b.at as Transform3D).basis.z.length()
 	l.position = Vector3(0, float(m.door[2]) + 0.42, b.front / s + 0.2)
@@ -611,7 +632,6 @@ func sign_on(b: Dictionary, text: String, big: bool) -> void:
 	mi.mesh = bm
 	mi.material_override = _board
 	mi.position = l.position - Vector3(0, 0, 0.08)
-	mi.visibility_range_end = l.visibility_range_end
 	b.node.add_child(mi)
 
 
@@ -845,7 +865,17 @@ func room_at(p: Vector3) -> Dictionary:
 		if l.y > float(b.meta.levels[k]) - 0.9: lv = k
 	var i: Array = b.meta.inners[lv] if b.meta.has("inners") else b.meta.inner
 	if l.x < i[0] or l.x > i[2] or -l.z < i[1] - 0.15 or -l.z > i[3] or l.y < -0.5 or l.y > float(b.meta.height) + 0.5: return {}
+	if b.meta.type == "church" and -l.z > 11.4 and Vector2(l.x, -l.z - 12.0).length() > 4.1: return {}       # (Stage 2.25: beside its round apse is out in the street)
 	return {"b": b, "level": lv}
+
+
+## Stage 2.25: the room the captain himself is in. He is in when he has come through the doorway into the room, and out again when he is
+## out of the door: not while he brushes past an open one outside.
+func room_of_player(p: Vector3) -> Dictionary:
+	var r := room_at(p)
+	if r.is_empty() or r.b.n == _in or r.level > 0: return r
+	var i: Array = r.b.meta.inners[0] if r.b.meta.has("inners") else r.b.meta.inner
+	return r if -(r.b.inv * p as Vector3).z > float(i[1]) + 0.28 else {}
 
 
 ## Under a palace's loggia or in the gallery over it: open to the square, so seen from there.
@@ -954,6 +984,14 @@ func at_door(p: Vector3, reach := 1.9) -> void:
 	if (b.sill as Vector2).distance_to(q) < reach + float(b.meta.door[1]) * 0.5 and absf(p.y - b.y) < 1.6: b.want = 1.2
 
 
+func _draw_whole(b: Dictionary, yes: bool) -> void:
+	if b.whole.visible == yes: return
+	b.whole.visible = yes
+	for n: MeshInstance3D in b.levels: n.visible = not yes
+	if b.roof: b.roof.visible = not yes
+	for l in b.leaves: l[0].visible = not yes
+
+
 func doors(delta: float, p: Vector3, indoors_light: float) -> void:
 	at_door(p, 2.0)
 	var q := Vector2(p.x, p.z)
@@ -964,6 +1002,7 @@ func doors(delta: float, p: Vector3, indoors_light: float) -> void:
 			b.open = move_toward(b.open, goal, delta * 2.6)
 			var a := smoothstep(0.0, 1.0, b.open) * 1.8
 			for l in b.leaves: l[0].rotation.y = a if l[1] > 0.0 else PI - a
+		_draw_whole(b, b.n != _in and b.open <= 0.0 and (b.c as Vector2).distance_to(q) > WHOLE_AT + (0.0 if b.whole.visible else 5.0))
 		if b.room:
 			var lit: bool = b.n == _in or (b.open > 0.05 and (b.c as Vector2).distance_to(q) < 16.0)
 			for k in b.room.lights.size():

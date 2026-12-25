@@ -264,6 +264,11 @@ func _sample(h: PackedFloat32Array, q: Vector2) -> float:
 	return lerpf(lerpf(h[a], h[a + 1], fx - i), lerpf(h[a + nx], h[a + nx + 1], fx - i), fz - j)
 
 
+## How far from its middle the wall with a building's door in it stands (its own measure).
+static func wall_face(m: Dictionary) -> float:
+	return (4.85 if m.has("round") else float(m.size[1]) * 0.5) - float(m.get("porch", 0.0))
+
+
 ## How far inland of the quay's front edge q lies, and how far along it is past the quay's ends: [u, past]
 func quay_at(q: Vector2) -> Array:
 	var best := INF

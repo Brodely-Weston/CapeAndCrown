@@ -110,8 +110,12 @@ func _read_stations(model: Node3D) -> Array:
 
 ## Man the ship. `s` is the player's Ship, or for NPC ships any object with type_id, tiller, whipstaff, beam,
 ## rowing and stamina. `o` picks the outfits (see `opts`); the player's ship takes the defaults.
-func setup(s: Object, o := {}) -> void:
+## gently (Stage 2.25): one man a frame, unseen until all of them are there; await it. (A strange ship's whole crew at once was felt as she came near.)
+func setup(s: Object, o := {}, gently := false) -> void:
 	ship = s
+	if gently:
+		visible = false
+		set_process(false)
 	opts = o
 	var model := get_parent() as Node3D
 	_read_deck_profile(model)
@@ -151,6 +155,7 @@ func setup(s: Object, o := {}) -> void:
 	for st: Dictionary in ([] if solo else _read_stations(model)):
 		if not st.has("a"):
 			continue
+		if gently: await get_tree().process_frame
 		var station := {"job": st.job, "a": st.a, "b": st.get("b", st.a), "face": st.get("face", 0.0), "who": null}
 		stations.append(station)
 		var m := _spawn(hand.call(Clothing.hand(sailors.size(), armed)))
@@ -169,6 +174,7 @@ func setup(s: Object, o := {}) -> void:
 	var seats: Array = model.find_children("Rower_*", "", true, false) if opts.get("rowers", true) else []
 	var alike := {}                                        # (Stage 2.20: the oarsmen of a big galley are dressed in so many ways: scripts/oarsmen.gd)
 	for seat: Node3D in seats:
+		if gently: await get_tree().process_frame
 		var tag := String(seat.name).substr(6)            # "L_3"
 		var oar := model.find_child("Oar_" + tag, true, false) as Node3D
 		if oar == null:
@@ -222,6 +228,7 @@ func setup(s: Object, o := {}) -> void:
 		m.b = m.station.b
 		m.node.position = Vector3(m.a.x, 0.0, m.a.y)
 		_body(m, BodySpace.R, 1.0)
+	if gently: await get_tree().process_frame
 	if not solo:
 		aloft = Aloft.new()
 		aloft.name = "Aloft"
@@ -231,6 +238,9 @@ func setup(s: Object, o := {}) -> void:
 			aloft.queue_free()
 			aloft = null
 	_settle(0.0)
+	if gently:
+		visible = true
+		set_process(true)
 
 
 ## Show as many of the people aboard as the ship's crew can fill: with half her complement, half the sailors and
@@ -285,16 +295,11 @@ func quarters(on: bool) -> void:
 		set_manning(manning)
 		return
 	cheer_t = 0.0
-	if muster == null:
-		muster = Muster.new()
-		muster.name = "Muster"
-		muster.crew = self
-		muster.whole = opts.is_empty()
-		muster.region = opts.get("region", "iberia")
-		add_child(muster)
+	stood_by = false
+	if muster == null: _make_muster()
 	set_manning(manning)
 	var guns := ShipGuns.on(get_parent())
-	if guns: guns.give_room(stations.filter(func(s: Dictionary) -> bool: return s.job in Muster.KEEP).map(func(s: Dictionary) -> Vector2: return s.a))
+	if guns: _give_room(guns)
 	muster.call_up(true)
 
 
@@ -334,10 +339,10 @@ func _call_one(i: int, s: Dictionary, st: Dictionary, doors: Array) -> void:
 			break
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 214 + i * 7 + int(opts.get("seed", 0))
-	var m := _spawn(Clothing.look(opts.get("region", "iberia"), "man", opts.get("sailor", "sailor" if s.job == "arms" and i % 3 == 2 else Clothing.AT_QUARTERS.get(s.job, "sailor")), rng))
+	var trade := _trade_of(i, s)
+	var k := spare.find_custom(func(q: Array) -> bool: return q[0] == trade)
+	var m: Dictionary = (spare.pop_at(k) as Array)[1] if k >= 0 else _dress_one(trade, rng)
 	m.merge({"offset": rng.randf() * 40.0, "wphase": 0.0, "dir": 1.0, "props": {}, "work_t": INF, "rank": 2.0 + i, "extra": true, "arms": i, "from": from, "fight": s, "come": 0.35 * i, "leaving": false}, true)
-	CharacterRig.set_gait(m, "brisk", rng)
-	CharacterRig.randomize_face(m, rng)
 	stations.append(st)
 	_take_station(m, st)
 	m.node.position = Vector3(from.x, space.height(from, deck_height(from.y)), from.y)
@@ -350,6 +355,75 @@ func _call_one(i: int, s: Dictionary, st: Dictionary, doors: Array) -> void:
 	(m.node as Node3D).visible = false
 	sailors.append(m)
 	extra.append(m)
+
+
+## What the i-th of them is, by his post.
+func _trade_of(i: int, s: Dictionary) -> String:
+	return opts.get("sailor", "sailor" if s.job == "arms" and i % 3 == 2 else Clothing.AT_QUARTERS.get(s.job, "sailor"))
+
+
+func _dress_one(trade: String, rng: RandomNumberGenerator) -> Dictionary:
+	var m := _spawn(Clothing.look(opts.get("region", "iberia"), "man", trade, rng))
+	CharacterRig.set_gait(m, "brisk", rng)
+	CharacterRig.randomize_face(m, rng)
+	(m.node as Node3D).visible = false
+	return m
+
+
+## Stage 2.25: those who will come up in a fight, dressed beforehand: [trade, man], below and out of sight.
+var spare: Array = []
+
+## One more of them for these posts. True when they are all there.
+func dress_spare(for_posts: Array) -> bool:
+	var have := {}
+	for q: Array in spare: have[q[0]] = int(have.get(q[0], 0)) + 1
+	for i in for_posts.size():
+		var trade := _trade_of(i, for_posts[i])
+		if int(have.get(trade, 0)) > 0:
+			have[trade] -= 1
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 214 + (i + spare.size() * 31) * 7
+		spare.append([trade, _dress_one(trade, rng)])
+		return false
+	return true
+
+
+var _by_t := 0.0
+var planning := false                     # the places are being worked out as they will be in a fight
+var stood_by := false                     # everything is ready for a fight
+## Called in every quiet frame (scripts/ship.gd), and over and over behind the loading screen (`now`): a little of what a fight will need is done.
+func stand_by(delta: float, now := false) -> bool:
+	if to_quarters or _solo or ship == null or manning <= 0.0: return true
+	_by_t -= delta
+	if _by_t > 0.0 and not now: return stood_by
+	_by_t = 1.5 if stood_by else 0.12
+	if muster == null: _make_muster()
+	var guns := ShipGuns.on(get_parent())
+	if guns and not stood_by: _give_room(guns)
+	planning = true
+	stood_by = muster.stand_by()
+	planning = false
+	return stood_by
+
+
+func _give_room(guns: ShipGuns) -> void:
+	var k := "%s %d" % [guns._sig, stations.size()]
+	if k == _room_for: return
+	_room_for = k
+	guns.give_room(stations.filter(func(s: Dictionary) -> bool: return s.job in Muster.KEEP).map(func(s: Dictionary) -> Vector2: return s.a))
+
+
+var _room_for := ""
+
+
+func _make_muster() -> void:
+	muster = Muster.new()
+	muster.name = "Muster"
+	muster.crew = self
+	muster.whole = opts.is_empty()
+	muster.region = opts.get("region", "iberia")
+	add_child(muster)
 
 
 func dismiss_extra() -> void:
