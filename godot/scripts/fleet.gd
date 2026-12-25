@@ -59,7 +59,7 @@ func add_ship(s: Dictionary, cargo := {}) -> void:
 		s.mix = {}
 	s.crew = CrewTypes.count(s.mix)
 	s.cargo = cargo.duplicate()
-	s.name = World.ships[s.type].name
+	s.name = s.given if s.get("given", "") != "" else World.ships[s.type].name
 	s.fittings = ShipFittings.shape(s.type, Guns.fit_out(s))          # (a prize brings her guns: Stage 1.93)
 	ships.append(s)
 	var f := escort()
@@ -94,13 +94,13 @@ func hold_used(s: Dictionary) -> float:
 func roster() -> Array:
 	var out: Array = []
 	var pl: Node3D = Merchants.player
-	var st: Dictionary = World.ships.get(Game.ship_type, World.ships.barca)
-	out.append({"name": st.name, "type": Game.ship_type, "crew": Game.crew_mix, "cargo": Game.cargo, "fittings": ShipFittings.of(-1), "cap": Economy.hold_capacity(),
+	var st: Dictionary = Shipwright.stats(Game.ship_type if World.ships.has(Game.ship_type) else "barca", Game.ship_build)
+	out.append({"name": Game.ship_name if Game.ship_name != "" else st.name, "type": Game.ship_type, "build": Game.ship_build, "crew": Game.crew_mix, "cargo": Game.cargo, "fittings": ShipFittings.of(-1), "cap": Economy.hold_capacity(),
 		"crew_max": int(st.crew_max), "crew_sail": int(ceil(float(st.crew_max) * Ship.CREW_TO_SAIL)),
 		"hp": float(pl.hp) if pl else maxf(Game.ship_hp, 0.0), "max_hp": float(st.hull_hp), "near": true, "flagship": true})
 	for s in ships:
 		var t: Dictionary = World.ships[s.type]
-		out.append({"name": s.name, "type": s.type, "crew": s.mix, "cargo": s.cargo, "fittings": s.fittings, "cap": capacity(s), "crew_max": int(t.crew_max),
+		out.append({"name": s.name, "type": s.type, "build": s.get("build", {}), "crew": s.mix, "cargo": s.cargo, "fittings": s.fittings, "cap": capacity(s), "crew_max": int(t.crew_max),
 			"crew_sail": int(ceil(float(t.crew_max) * Ship.CREW_TO_SAIL)), "hp": float(s.hp), "max_hp": float(s.max_hp),
 			"near": is_near(s), "flagship": false, "sinking": s.state == "sinking"})
 	return out
@@ -188,12 +188,14 @@ func take_command(i: int) -> bool:
 	if not is_near(s):
 		return false
 	var old_type: String = Game.ship_type
-	var old := {"type": old_type, "hp": float(pl.hp), "max_hp": float(pl.max_hp), "mix": Game.crew_mix.duplicate(),
+	var old := {"type": old_type, "build": Game.ship_build, "given": Game.ship_name, "hp": float(pl.hp), "max_hp": float(pl.max_hp), "mix": Game.crew_mix.duplicate(),
 		"cargo": Game.cargo.duplicate(), "fittings": ShipFittings.of(-1), "pos": Vector2(pl.position.x, pl.position.z), "heading": float(pl.heading)}
 	var new_pos: Vector2 = s.pos
 	var new_heading: float = s.heading
 	# the new flagship
 	Game.ship_type = s.type
+	Game.ship_build = s.get("build", {})
+	Game.ship_name = s.get("given", "")
 	Game.ship_hp = float(s.hp)
 	Game.crew_mix = (s.mix as Dictionary).duplicate()
 	Game.cargo = (s.cargo as Dictionary).duplicate()
@@ -208,6 +210,9 @@ func take_command(i: int) -> bool:
 		pl.speed = 0.0
 	# the old flagship takes her place in the fleet
 	var o: Dictionary = Merchants._new_ship(old.type)
+	o.build = old.build
+	o.given = old.given
+	Shipwright.fit_out(o)
 	o.hp = old.hp
 	o.max_hp = old.max_hp
 	o.pos = old.pos if not pl.docked else new_pos
@@ -322,7 +327,7 @@ func save_state() -> Array:
 	for s in ships:
 		if s.state == "sinking": continue
 		var p: Vector2 = s.pos
-		out.append({"type": s.type, "hp": float(s.hp), "mix": s.mix, "cargo": s.cargo, "fittings": s.fittings, "pos": [p.x, p.y], "heading": float(s.heading)})
+		out.append({"type": s.type, "build": s.get("build", {}), "given": s.get("given", ""), "hp": float(s.hp), "mix": s.mix, "cargo": s.cargo, "fittings": s.fittings, "pos": [p.x, p.y], "heading": float(s.heading)})
 	return out
 
 
@@ -332,6 +337,9 @@ func load_state(arr: Array) -> void:
 		if not World.ships.has(String(d.get("type", ""))):
 			continue
 		var s: Dictionary = Merchants._new_ship(String(d.type))
+		s.build = d.get("build", {})
+		s.given = String(d.get("given", ""))
+		Shipwright.fit_out(s)
 		s.hp = float(d.get("hp", s.max_hp))
 		var p: Array = d.get("pos", [0.0, 0.0])
 		s.pos = Vector2(float(p[0]), float(p[1]))

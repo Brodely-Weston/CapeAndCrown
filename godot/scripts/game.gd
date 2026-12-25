@@ -4,6 +4,9 @@ signal day_changed(day: int)
 ## Game-wide state that survives scene changes (sea <-> town), plus the loading overlay used between them.
 
 var ship_type := ""            # the player's current ship type ("" = default)
+var ship_build: Dictionary = {}  # what she is built of, where that isn't the ordinary: part -> material (Shipwright, Stage 2.12)
+var ship_name := ""            # the name he gave her ("" = none: she goes by her type)
+var yard: Array = []            # ships on order (Shipwright.order)
 var ship_hp := -1.0            # the player's hull durability, carried between scenes (-1 = undamaged)
 var crew_taken: Dictionary = {}  # "port:day" -> {crew type: hands signed on there that day} (stock already taken)
 var crew_mix: Dictionary = {}  # the player's crew by type (data/crew_types.json); empty = not set yet (a full complement)
@@ -94,6 +97,9 @@ func chart(ids: Array) -> int:
 func new_game() -> void:
 	ship_type = "barca"                       # Stage 1.28: an old barca bought with years of savings...
 	ship_hp = -1.0
+	ship_build = {}
+	ship_name = ""
+	yard = []
 	crew_mix = {"novice": START_CREW}         # ...and a handful of lads he grew up with
 	crew_taken = {}
 	fittings = {}
@@ -237,6 +243,9 @@ func start_scenario(id: String) -> void:
 	port_id = String(sc[2])
 	visited = {port_id: true}
 	ship_type = t
+	ship_build = {}
+	ship_name = ""
+	yard = []
 	crew_mix = {"experienced": int(World.ships[t].crew_max)}
 	fittings = Guns.fit_out({"type": t, "uid": 1})                # (armed as the yard would send her out)
 	shot = {}

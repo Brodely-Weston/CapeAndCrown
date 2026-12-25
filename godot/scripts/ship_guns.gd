@@ -23,6 +23,7 @@ var _mounts := {}                         # side letter -> [{at: Node3D, rail: N
 var _guns: Array = []                     # {mesh, lot: MultiMesh, i: its place in it, kind, side, slot, k, rest: Transform3D, swivel, kick}
 var _drawn: Array = []                    # the nodes that draw them
 var _shut: MeshInstance3D                 # her shut ports, all in one
+var _built := ""                          # what she is built of (Shipwright.dress), if not as her model is
 static var _shut_kept := {}               # model file + which are shut -> WeakRef of their mesh
 var _sig := ""
 
@@ -152,7 +153,7 @@ func _draw_together(kind: String, list: Array) -> void:
 ## stay where they are, seen by no camera (layers = 0), as the record of what is open.
 func _shut_ports() -> void:
 	var pieces: Array = []
-	var key := _model.scene_file_path
+	var key := _model.scene_file_path + _built
 	for side: String in _mounts:
 		for m: Dictionary in _mounts[side]:
 			for p: MeshInstance3D in [m.port, m.open]:
@@ -181,6 +182,13 @@ func _shut_ports() -> void:
 		for k in _shut_kept.keys(): if (_shut_kept[k] as WeakRef).get_ref() == null: _shut_kept.erase(k)
 		_shut_kept[key] = weakref(mesh)
 	_shut.mesh = mesh
+
+
+## Stage 2.12: her planks have been changed for another wood's: the shut ports with them.
+func rebuilt(built: String) -> void:
+	if built == _built: return
+	_built = built
+	_shut_ports()
 
 
 ## GunOpen_...: the port's lid, raised (only ports low in her side have one).

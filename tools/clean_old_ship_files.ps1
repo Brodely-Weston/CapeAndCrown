@@ -68,6 +68,29 @@ $ships = [ordered]@{
     'kenminsen' = @{ old = @('sail_mat'); new = @('sail_kenminsen') }      # Stage 2.09
     'sekibune' = @{ old = @('sail_mat'); new = @('sail_sekibune') }
     'kobaya' = @{ old = @('sail_mat'); new = @('sail_kobaya') }
+    'tongiaki' = @{ old = @('sail_main'); new = @('sail_tongiaki') }      # Stage 2.10
+    'kaulua' = @{ old = @('sail_main'); new = @('sail_kaulua', 'skin_kaulua_a', 'skin_kaulua_i') }
+    'proa' = @{ old = @('sail_main'); new = @('sail_proa') }
+    'lakatoi' = @{ old = @('sail_fore', 'sail_main'); new = @('sail_lakatoi', 'skin_lakatoi_a', 'skin_lakatoi_i') }
+    'wakataua' = @{ old = @('sail_main'); new = @('sail_wakataua', 'skin_wakataua_a', 'skin_wakataua_i') }
+    'masawa' = @{ old = @('sail_main'); new = @('sail_masawa', 'skin_masawa_a', 'skin_masawa_i') }
+    'balsa' = @{ old = @('sail_sq_11'); new = @('sail_balsa', 'skin_balsa_a') }
+    'tomoko' = @{ old = @(); new = @('skin_tomoko_a', 'skin_tomoko_i') }      # Stage 2.11
+    'tomol' = @{ old = @(); new = @() }
+    'tluu' = @{ old = @(); new = @('skin_tluu_a', 'skin_tluu_i') }
+    'acalli' = @{ old = @(); new = @('skin_acalli_a', 'skin_acalli_i') }
+    'canoa' = @{ old = @(); new = @('skin_canoa_a', 'skin_canoa_i') }
+    'chem' = @{ old = @(); new = @('skin_chem_a', 'skin_chem_i') }
+    'twincanoe' = @{ old = @(); new = @('skin_twincanoe_a', 'skin_twincanoe_i') }
+    'igara' = @{ old = @(); new = @('skin_igara_a', 'skin_igara_i') }
+    'birchbark' = @{ old = @(); new = @('skin_birchbark_a', 'skin_birchbark_i') }
+    'mishoon' = @{ old = @(); new = @('skin_mishoon_a', 'skin_mishoon_i') }
+    'barkcanoe' = @{ old = @(); new = @('skin_barkcanoe_a', 'skin_barkcanoe_i') }
+    'dalca' = @{ old = @(); new = @() }
+    'wampo' = @{ old = @(); new = @('skin_wampo_a', 'skin_wampo_i') }
+    'piragua' = @{ old = @(); new = @('skin_piragua_a', 'skin_piragua_i') }
+    'rowboat' = @{ old = @('rb_inner', 'rb_oak', 'rb_paint', 'rb_tar'); new = @() }
+    'tubeboat' = @{ old = @('rb_inner', 'rb_oak', 'rb_paint', 'rb_tar'); new = @() }
 }
 
 $repo = Split-Path -Parent $PSScriptRoot

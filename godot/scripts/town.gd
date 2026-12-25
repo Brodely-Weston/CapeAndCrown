@@ -11,7 +11,7 @@ const BUILDINGS := {
 	"Palace": {"sign": "Paço da Ribeira", "name": "Royal Palace (Paço da Ribeira)", "map": "Palace", "keeper": "Royal Chamberlain",
 		"line": "[worried] Mind the plaster, Captain, it is hardly dry. His Majesty King Manuel keeps his bed at the Alcáçova until the last masons are gone, but it is in this hall that he will hear of distant shores. Come back when you have discoveries to report."},
 	"Shipyard": {"sign": "Ribeira das Naus", "name": "Royal Shipyard", "map": "Shipyard", "keeper": "Master Shipwright",
-		"line": "[smile] Every nau bound for the Indies is laid down on these slips. Buying, repairing and refitting ships will be done here."},
+		"line": "[smile] Every nau bound for the Indies is laid down on these slips. Tell me what she is to do, Captain, and I will tell you what wood to build her of."},
 	"Guild": {"sign": "Casa da Índia", "name": "Trade House (Casa da Índia)", "map": "Trade", "keeper": "Factor of the Casa",
 		"line": "[stern] All the pepper of the Indies passes through this house. Trade contracts and commissions will be offered at this desk."},
 	"Market": {"sign": "Market", "name": "Market Square", "map": "Market", "keeper": "Market Trader",
@@ -65,6 +65,7 @@ var pause: CanvasLayer
 var journal: CanvasLayer       # Stage 1.86: errands in hand (J), and the tavern's request board (scripts/quest_panel.gd)
 var _board_at := Vector3.INF
 var inventory: CanvasLayer      # Stage 1.89: his belongings, P
+var shipyard: CanvasLayer       # Stage 2.12: ships built to order
 var shop: CanvasLayer           # ...and what somebody has to sell
 var _bed_at := Vector3.INF       # his own bed
 var _at_bed := false
@@ -169,6 +170,8 @@ func _begin() -> void:
 	add_child(inventory)
 	shop = preload("res://scripts/shop_panel.gd").new()
 	add_child(shop)
+	shipyard = preload("res://scripts/shipyard_panel.gd").new()      # Stage 2.12
+	add_child(shipyard)
 	journal.open_belongings.connect(func():
 		journal.close()
 		inventory.open())
@@ -238,9 +241,10 @@ func _moor_ships() -> float:
 	var list: Array = town.plan.bp.moored
 	if ship == null:
 		var type_id := Game.ship_type if Game.ship_type != "" else "barca"
-		var st: Dictionary = World.ships.get(type_id, World.ships.lightCaravel)
+		var st: Dictionary = Shipwright.stats(type_id if World.ships.has(type_id) else "lightCaravel", Game.ship_build)
 		var w: Dictionary = town.ship_at
 		ship = _ship_model(type_id)
+		Shipwright.dress(ship, type_id, Game.ship_build)
 		ShipGuns.arm(ship, ShipFittings.of(-1))
 		ShipGuns.wear(ship, Game.ship_hp / maxf(1.0, float(st.hull_hp)) if Game.ship_hp > 0.0 else 1.0, 1.0)
 		var c: Vector2 = w.p + w.n * (1.5 + float(st.beam) * 0.5)
@@ -294,7 +298,7 @@ func _apply_time(force := false) -> void:
 
 # ------------------------------------------------------------------ play
 func _unhandled_input(event: InputEvent) -> void:
-	if not ready_to_play or _asleep: return
+	if not ready_to_play or _asleep or shipyard.visible: return
 	if shop.visible or inventory.visible:
 		if event.is_action_pressed("cancel") or event.is_action_pressed("interact") or (inventory.visible and event.is_action_pressed("belongings")):
 			shop.close()
@@ -475,10 +479,16 @@ const MEAL := {"Tavern": 3, "Inn": 3}
 ## What the captain may say to somebody.
 func _talk_of(p: Dictionary) -> Array:
 	if _near_is_keeper and p.key == "Tavern": return _tavern_talk(p)
+	if _near_is_keeper and p.key == "Shipyard" and Shipwright.builds_at(Game.port_id): return [["I want a ship built." if Shipwright.ready_at(Game.port_id) == 0 else "I've come for my ship.", _yard], ["Good day to you.", _good_day]]
 	if _near_is_keeper and p.key == "Inn": return _lodging(p) + [["Good day to you.", _good_day]]
 	var s := shop_of(p)
 	if s != "": return [["Show me what you have.", _shop.bind(p, s)], ["Good day to you.", _good_day]]
 	return []
+
+
+func _yard() -> void:
+	_good_day()
+	shipyard.open(Game.port_id)
 
 
 func _shop(p: Dictionary, s: String) -> void:
@@ -599,7 +609,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	player.camera_yaw = cam_rig.yaw
 	Captain.where = "ashore"
-	player.input_enabled = not hud.dialog_open() and not _asleep and not shop.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
+	player.input_enabled = not hud.dialog_open() and not _asleep and not shop.visible and not shipyard.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_at(p)

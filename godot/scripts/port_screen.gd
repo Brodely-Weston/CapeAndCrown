@@ -13,6 +13,7 @@ signal ship_selected(type_id: String)
 signal go_ashore
 signal open_fleet
 signal open_fittings
+signal open_shipyard
 signal open_clothes
 signal open_journal
 signal open_belongings
@@ -33,6 +34,7 @@ var _tabs: TabContainer
 var _blurb: Label
 var _ashore: Button
 var _fleet_btn: Button
+var _order_btn: Button
 var _market: GridContainer
 var _prov: VBoxContainer
 var _crew_box: VBoxContainer
@@ -106,6 +108,11 @@ func _ready() -> void:
 	_yard = VBoxContainer.new()                       # Stage 1.90: the shipwright
 	_yard.add_theme_constant_override("separation", 4)
 	h.add_child(_yard)
+	_order_btn = Button.new()                          # Stage 2.12: ships built to order
+	_order_btn.custom_minimum_size = Vector2(0, 40)
+	_order_btn.add_theme_font_size_override("font_size", 17)
+	_order_btn.pressed.connect(func(): open_shipyard.emit())
+	h.add_child(_order_btn)
 	_fleet_btn = Button.new()
 	_fleet_btn.custom_minimum_size = Vector2(0, 40)
 	_fleet_btn.add_theme_font_size_override("font_size", 17)
@@ -324,7 +331,7 @@ func open(port: Dictionary, current_type: String) -> void:
 	var walkable: bool = Game.has_town(port.id)
 	_ashore.disabled = not walkable
 	_ashore.text = "Go Ashore" if walkable else "Go Ashore  (this town isn't built yet)"
-	_fleet_btn.text = "Your fleet  (%d other ship%s)  —  move crew and cargo" % [Fleet.ships.size(), "" if Fleet.ships.size() == 1 else "s"]
+	refresh_buttons()
 	_build_ship_rows(port)
 	_looking_at = ""
 	_look_at(current_type)
@@ -332,6 +339,14 @@ func open(port: Dictionary, current_type: String) -> void:
 	_quests._said = ""
 	_tabs.set_tab_title(5, {"tavern": "Tavern", "caravanserai": "Inn", "wineshop": "Wine shop", "meeting": "Meeting place"}[Quests._house(port.id)] + ("  •" if not Quests.business(port.id).is_empty() else ""))
 	_refresh()
+
+
+func refresh_buttons() -> void:
+	_fleet_btn.text = "Your fleet  (%d other ship%s)  —  move crew and cargo" % [Fleet.ships.size(), "" if Fleet.ships.size() == 1 else "s"]
+	_order_btn.visible = Shipwright.builds_at(_port.id)
+	var n := Shipwright.ready_at(_port.id)
+	var busy := Shipwright.orders(_port.id).size()
+	_order_btn.text = "The shipyard  —  " + ("your new ship is ready!" if n == 1 else "%d new ships are ready!" % n if n > 1 else "have a ship built to order" + ("   (%d on the slips)" % busy if busy > 0 else ""))
 
 
 func close() -> void:

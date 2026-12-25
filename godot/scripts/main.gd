@@ -40,6 +40,7 @@ var inspect: CanvasLayer        # ...what is known of a ship one has clicked on 
 var ambush: CanvasLayer         # Stage 1.87: the corsair who waits for him on his first errand (scripts/ambush.gd)
 var inventory: CanvasLayer      # Stage 1.89: the captain's belongings, P (scripts/inventory_panel.gd)
 var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/wardrobe_panel.gd)
+var shipyard: CanvasLayer        # Stage 2.12: ships built to order (scripts/shipyard_panel.gd)
 var battle: BattleView           # Stage 1.93: laying the guns, and the sign of a fight
 var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
@@ -170,6 +171,10 @@ func _ready() -> void:
 	port_screen.open_clothes.connect(func(): wardrobe.open())
 	port_screen.open_fleet.connect(func(): fleet_panel.open())
 	port_screen.open_fittings.connect(func(): fittings_panel.open())
+	shipyard = preload("res://scripts/shipyard_panel.gd").new()                # Stage 2.12
+	add_child(shipyard)
+	shipyard.delivered.connect(func(_s: Dictionary): port_screen.refresh_buttons())
+	port_screen.open_shipyard.connect(func(): shipyard.open(_current_port.id))
 	_parse_debug_args()
 	if _debug.has("port"):
 		Game.port_id = String(_debug.port)        # e.g. --port=london --docked: start at another port
@@ -349,6 +354,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			world_map.centre_on_ship()
 			get_viewport().set_input_as_handled()
 		return
+	if shipyard.visible: return
 	if event.is_action_pressed("map") and not port_screen.visible and cine_focus == null:
 		fleet_panel.close()
 		fittings_panel.close()
@@ -519,9 +525,7 @@ func _process(delta: float) -> void:
 	_update_sky(delta)
 	ocean.follow(cam.global_position, sun.global_transform.basis.z)
 	var hulls: Array = []
-	var own: Array = ship.hull_mask()
-	if not own.is_empty():
-		hulls.append(own)
+	hulls.append_array(ship.hull_masks())
 	hulls.append_array(npcs.hull_masks(cam.global_position, 8 - hulls.size()))
 	ocean.set_hulls(hulls)
 	_stream_t -= delta
@@ -793,7 +797,7 @@ func _rescue() -> void:
 		return          # F pressed again while the rescue is fading in
 	_rescuing = true
 	var p := _nearest_settlement()
-	Game.wreck = {"type": ship.type_id, "pos": Vector2(ship.position.x, ship.position.z), "heading": ship.heading, "port": p.id,
+	Game.wreck = {"type": ship.type_id, "build": Game.ship_build, "given": Game.ship_name, "pos": Vector2(ship.position.x, ship.position.z), "heading": ship.heading, "port": p.id,
 		"cargo": Game.cargo.duplicate(), "fittings": ShipFittings.of(-1)}      # her hold and her components go down with her (kept for salvage in a later stage)
 	hud.show_wreck(false)
 	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
@@ -801,6 +805,8 @@ func _rescue() -> void:
 		Game.ship_hp = -1.0
 		Game.crew_mix = {"novice": 1}        # the one place in a rowboat: the captain at the oars
 		Game.ship_type = "rowboat"
+		Game.ship_build = {}
+		Game.ship_name = ""
 		Game.fittings = {}
 		ship.configure("rowboat")
 		Game.cargo = {}
@@ -832,6 +838,8 @@ func lose_ship(text: String) -> void:
 		Game.ship_hp = -1.0
 		Game.crew_mix = {"novice": 1}        # the one place in a rowboat: the captain at the oars
 		Game.ship_type = "rowboat"
+		Game.ship_build = {}
+		Game.ship_name = ""
 		Game.fittings = {}
 		ship.configure("rowboat")
 		Game.cargo = {}
@@ -864,6 +872,7 @@ func _place_wreck() -> void:
 	Merchants.wrecks.append([pos, h, float(st.length), float(st.beam)])
 	var m := (load(Ship.model_path(Game.wreck.type)) as PackedScene).instantiate() as Node3D
 	ToonMaterials.apply(m)
+	Shipwright.dress(m, Game.wreck.type, Game.wreck.get("build", {}))
 	ShipGuns.wear(m, 0.0, 1.0)
 	_wreck_node = Node3D.new()
 	_wreck_node.name = "Wreck"

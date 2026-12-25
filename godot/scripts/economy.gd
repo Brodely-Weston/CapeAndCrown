@@ -297,8 +297,8 @@ func days_left(g: String, mix: Dictionary = Game.crew_mix) -> float:
 
 
 ## Units of food and water to buy here to have `days` of each aboard (whole units, at least 0).
-func provision_need(g: String, days: float, mix: Dictionary = Game.crew_mix) -> int:
-	return maxi(0, int(ceil(float(daily_rations(mix)[g]) * days - carried(g) - 0.001)))
+func provision_need(g: String, days: float, mix: Dictionary = Game.crew_mix, hold: Dictionary = Game.cargo) -> int:
+	return maxi(0, int(ceil(float(daily_rations(mix)[g]) * days - float(hold.get(g, 0.0)) - 0.001)))
 
 
 ## The crew eats and drinks at sea: `minutes` game minutes. Returns hands lost to hunger or thirst (the caller

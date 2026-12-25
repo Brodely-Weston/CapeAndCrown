@@ -33,11 +33,14 @@ furls with it, and the free edge cut deep; `ang` sets the yard's rake).
 
 ## `blender/build_ship_hd.py` — the detailed ships (Stage 1.94)
 `python tools/blender/build_ship_hd.py [--only barca]` -> `godot/assets/models/ships/<type>.glb`. Fifty-eight so far: `HD_SHIPS` in `build_ships.py`. Ships listed in its `HD` table are left out of `build_ships.py`
+
+`python tools/blender/build_canoes.py [--only tomol]` makes the canoes, double canoes, the balsa raft and the rowboats (twenty-three; `canoes_table.py` describes them). `build_rowboat.py`, which made the first rowboat, is kept only for reference.
 (`HD_SHIPS` there), but their lines, masts and crew complement still come from `SPECS`. **To rebuild another ship this way:** give it an entry in `HD` (gun mounts at least as many as
 its `cannons` in ships.json, the strakes from the waterline up, hatches, barrels, where ropes belay, crew places, wounds; `fore` and `oars` if she has them; `spec` for anything in `SPECS` that wants changing), add it to `HD_SHIPS`, and extend the builder for what
 these haven't got: a second deck, bowsprits, tops and topsails (`build_ships.py` has them), lidded gun ports low in the side, a galley's bow battery (mounts `GunMount_B_<n>`).
 Add her old textures to `clean_old_ship_files.ps1`. Then run, in order: `ships/build_decks.gd`, `godot --headless --path godot -s tests/ship_guns_test.gd` (it finds the ship by its mounts), `tests/ship_pictures.gd -- <type>`.
 Names the game reads besides those of the other ships: `GunMount_<P|S|B>_<n>` > `Rail_*`, `GunPort_<P|S|B>_<n>` (and, for a mount marked `'lid'`, `'low'`, `'deck'`, `'qdeck'` or `'qlid'` in `mounts`, its lid raised, `GunOpen_*`; one in the open waist has a child `OnDeck_*`; a galley's guns are all `GunMount_B_<n>`, set by `bow`, and those under her arrumbada have a child `Below_B_<n>`), `Ladder_<n>`, `Whole_<1|2>`, `Broken_<1|2>`.
+- `blender/build_materials.py`: the plank, sail and bottom textures for ships built to order (Stage 2.12) -> `godot/assets/textures/shipbuilding/`. A new material goes in `godot/data/materials.json` and there.
 - `clean_old_ship_files.bat` (runs the `.ps1` beside it): moves the textures rebuilt ships no longer use out of the project, by exact name, and only for ships whose new files are all there.
 - `blender/hd_mesh.py`: its mesh builder (`HB`), the timber "trim sheet" (`Trim`: 32 strips, one plank each; a palette per ship) and the sail painter.
 - `blender/build_ship_guns.py`: the nineteen guns -> `godot/assets/models/guns.glb`. Each has a plain `Far_<id>` for a distance. A new gun in guns.json needs a function here and one in `items/build_guns.py`.

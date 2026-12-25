@@ -27,6 +27,7 @@ class Rig:
         s.root, s.M = root, M
         s.ROPE, s.SPAR, s.DARK, s.IRON = ROPE, SPAR, DARK, IRON
         s.nrope = 0
+        s.capr = 0.0                       # (Stage 2.13) the mast's radius at its head: halyards leave its face, not its heart
         s.nline = 0
         s.lines = empty('StandingLines', (0, 0, 0), root)
 
@@ -121,10 +122,45 @@ class Rig:
             bm = MB(); bm.cyl(tuple(Tp + Vector((0.08, -0.2, 0.1))), tuple(Cp + Vector((0.08, 0, 0))), 0.07 + 0.002 * Ly, 0.05, s.SPAR, 8)
             bm.build('Boom_' + name, s.M, so)
         # running rigging
-        s.rope(yo, (0, 0.45, 0.25), root, Vector(top) - Vector((0, 0, 0.45)), 0.005, 0.03)        # halyard
+        s.rope(yo, (0, 0.45, 0.25), root, Vector(top) - Vector((-s.capr, 0, 0.45)), 0.005, 0.03)        # halyard
         s.rope(yo, (0, yf - 0.1, -0.05), root, tack, 0.02, 0.028)                                 # tack
         for v in vangs: s.rope(yo, (0.1, -ya + 0.5, 0.0), root, v, 0.03, 0.02)                    # vangs to the quarters
         for q in sheets: s.rope(so, Cp, root, q, 0.04, 0.02)                                      # sheets
+        return yo, so
+
+    # ------------------------------------------------------------------ the Oceanic lateen (Stage 2.10)
+    def crab(s, name, tack, top, ang, yard, bang, boom, mast_y, sheets, vangs, tex, bite=0.34, bow=0.06, brace_limit=0.5, off=0.3):
+        """The crab-claw sail as it was really set: two curved spars that meet at the tack, which rests in the bow; the upper is hoisted by a halyard to
+        the masthead. Pivot_<name> is at the tack, so the whole claw swings about it. ang, bang: how steeply the spars rise; bite: how deep the claw is cut."""
+        root = s.root; piv = empty('Pivot_' + name, tuple(tack), root); empty('SideOffset_' + name, (off, 0, 0), piv); empty('BraceLimit_' + name, (brace_limit, 0, 0), piv)
+        Rinv = Matrix.Rotation(ang, 3, 'X'); O = Vector((off, 0, 0)); loc = lambda p: Rinv @ (Vector(p) - Vector(tack) - O)
+        d = Rinv @ Vector((0, -math.cos(bang), math.sin(bang)))
+        Y = lambda f: Vector((0, -yard * f, bow * yard * math.sin(math.pi * min(1, f * .92)) ))
+        B = lambda f: d * boom * f + Vector((0, 0, -1)) * (bow * 1.1 * boom * math.sin(math.pi * min(1, f * .95)))
+        r = 0.045 + 0.0035 * yard
+        yd = MB(); n = 12
+        for i in range(n): yd.cyl(tuple(Y(i / n)), tuple(Y((i + 1) / n)), r * (1 - .5 * i / n), r * (1 - .5 * (i + 1) / n), s.SPAR, 8)
+        for i in range(1, 22): yd.torus(tuple(Y(i / 22)), r * (1.25 - .45 * i / 22), .010, s.ROPE, 8, 3, rot=(math.pi / 2, 0, 0))
+        yo = yd.build('Yard_' + name, s.M, piv); yo.location = O; yo.rotation_euler = (-ang, 0, 0)
+        NU, NS_ = 14, 18; sm = MB(); sm.w2 = []; idx = {}; size = (yard + boom) / 2
+        for i in range(NU + 1):
+            for j in range(NS_ + 1):
+                u, f = i / NU, j / NS_; e = .985 * f * (1 - bite * math.sin(math.pi * u) ** 1.2); p = Y(e) * (1 - u) + B(e) * u + Vector((0, 0, -.03 * (1 - 2 * u))); bl = math.sin(math.pi * u) * e * (1 - .35 * f)
+                p.x += .085 * size * bl; idx[(i, j)] = sm.add_v(p); sm.w2.append((min(1.0, bl * 1.1), .30 * math.sin(math.pi * u) * f))
+        for i in range(NU):
+            for j in range(NS_):
+                q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = [idx[a] for a in q]; uv = [(a[0] / NU, 1 - a[1] / NS_) for a in q]
+                if j == 0: k, uv = k[:3], uv[:3]
+                sm.face(k, uv, 0)
+        img, nimg = tex; so = sm.build('Sail_' + name, [material('Sail_' + name, img=img, normal=nimg, normal_strength=0.5, rough=1)], piv, smooth=True); so.location = O; so.rotation_euler = (-ang, 0, 0)
+        bm = MB()
+        for i in range(n): bm.cyl(tuple(B(i / n)), tuple(B((i + 1) / n)), r * .85 * (1 - .45 * i / n), r * .85 * (1 - .45 * (i + 1) / n), s.SPAR, 8)
+        bm.build('Boom_' + name, s.M, so); C = B(.97); empty('Clew_' + name, tuple(C), so)
+        f = (tack[1] - mast_y) / max(.1, math.cos(ang)) / yard
+        s.rope(yo, tuple(Y(f)), root, tuple(Vector(top) - Vector((0, 0, .12))), 0.004, 0.026)
+        s.rope(yo, tuple(Y(min(.9, f + .22))), root, tuple(Vector(top) - Vector((0, 0, .2))), 0.01, 0.014)
+        for v in vangs: s.rope(yo, tuple(Y(.80)), root, v, .03, .014)
+        for q in sheets: s.rope(so, tuple(B(.62)), root, q, .03, .017)
         return yo, so
 
     # ------------------------------------------------------------------ junk (Stage 1.46)
@@ -183,7 +219,7 @@ class Rig:
         bt.build('Battens_' + name, s.M, so)
         # running rigging: halyard to the masthead, a parrel round the mast, sheetlets from every other batten end
         if fine: yo.location = so.location = (side, 0, 0)
-        s.rope(yo, (off, 0.0, 0.3), root, Vector(top) - Vector((0, 0, 0.3)), 0.004, 0.03)
+        s.rope(yo, (off, 0.0, 0.3), root, Vector(top) - Vector((-s.capr, 0, 0.3)), 0.004, 0.03)
         if fine:                                           # sheetlets from the batten ends to two euphroes, and from each a sheet to the deck; topping lifts under the boom
             half = (len(ends) + 1) // 2; mid = Vector((off, C.y - .16 * w, 0))
             for q, part in enumerate((ends[:half], ends[half:])):
@@ -191,7 +227,7 @@ class Rig:
                 zc = sum(e.z for e in part) / len(part) - .16 * drop; e_ = Vector((off, min(e.y for e in part) - (.10 if q else .13) * w, zc)); u = MB(); u.lathe(tuple(e_), [(0.001, -.26), (.05, -.20), (.045, 0), (.05, .20), (0.001, .26)], s.DARK, 6); u.build('Euphroe%d_%s' % (q, name), s.M, so)
                 for i, e in enumerate(part): s.rope(so, e, so, e_ + Vector((0, 0, .18 - .36 * i / max(1, len(part) - 1))), .012, .011)
                 s.rope(so, e_ - Vector((0, 0, .24)), root, Vector(sheet_to) + Vector((.12 * (1 - 2 * q), 0, 0)), .03, .017)
-            for e in (F * .55 + C * .45, F * .12 + C * .88): s.rope(root, Vector(top) - Vector((0, 0, .45)), so, e + Vector((-.05, 0, -.06)), .006, .012)
+            for e in (F * .55 + C * .45, F * .12 + C * .88): s.rope(root, Vector(top) - Vector((-s.capr - .05, 0, .45)), so, e + Vector((-.05, 0, -.06)), .006, .012)
             return yo, so
         for k, e in enumerate(ends):
             if k % 2 == len(ends) % 2 or k == len(ends) - 1:
@@ -199,7 +235,7 @@ class Rig:
         return yo, so
 
     # ------------------------------------------------------------------ square
-    def square(s, name, pivot_pos, w, drop, course, mast_top, braces, sheets, tex, brace_limit=0.55, sheet_parent=None):
+    def square(s, name, pivot_pos, w, drop, course, mast_top, braces, sheets, tex, brace_limit=0.55, sheet_parent=None, tye=None):
         """A square sail hanging from its yard. Pivot_<name> sits at the yard's centre; the sail hangs along -Z
         (Godot furls it by scaling local Y toward the yard) and bellies forward (+Y).
         braces / sheets: {+1: world point, -1: world point} (sheets may be local to sheet_parent, e.g. the yard below)."""
@@ -236,8 +272,8 @@ class Rig:
             empty('Clew%s_%s' % (tag, name), tuple(p), so)
         # running rigging: lifts and tye to the masthead, braces aft to the rail, sheets from the clews
         if mast_top is not None:
-            for sx in (-1, 1): s.rope(yo, (sx * w * 0.48, 0, 0.12), root, Vector(mast_top) + Vector((sx * 0.15, -0.1, -0.3)), 0.004, 0.02)
-            s.rope(yo, (0, -0.12, 0.15), root, Vector(mast_top) - Vector((0, 0.05, 0.5)), 0.004, 0.03)
+            for sx in (-1, 1): s.rope(yo, (sx * w * 0.48, 0, 0.12), root, Vector(mast_top) + Vector((sx * max(0.15, s.capr), -0.1 if not s.capr else 0.0, -0.3)), 0.004, 0.02)
+            s.rope(yo, (0, -0.12, 0.15), root, tye or Vector(mast_top) - Vector((0, 0.05 - s.capr, 0.5)), 0.004, 0.03)
         for sx in (-1, 1):
             if braces: s.rope(yo, (sx * (w / 2 + 0.15), 0, 0), root, braces[sx], 0.035, 0.02)
             if sheets: s.rope(so, clews[sx], sheet_parent or root, sheets[sx], 0.05, 0.022)

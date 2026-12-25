@@ -18,6 +18,9 @@ uniform int cap_count = 0;
 // Stage 1.94: shot holes and rents. wear_map: how badly torn the sail must be (tear, 0..1) for the cloth to be gone at each point (white: never).
 uniform float tear = 0.0;
 uniform sampler2D wear_map : hint_default_white, filter_linear_mipmap, repeat_enable;
+// Stage 2.12: another sailcloth (scripts/shipwright.gd)
+uniform bool cloth = false;
+uniform sampler2D cloth_map : filter_linear_mipmap_anisotropic, repeat_enable;
 #define TW_TORN
 
 void vertex() {

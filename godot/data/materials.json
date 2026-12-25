@@ -1,0 +1,392 @@
+{
+ "_doc": "Stage 2.12: what a ship can be built of (scripts/shipwright.gd). Figures for the planking follow Uncharted Waters Online's hull panels, turned so that a sturdier wood is always a slower one. parts = the choices, in order; the first option of each is what every ordinary ship is built of. effects = shares of the ship's own figures: hull (durability), speed (under sail and oars), turn, accel, sail_rate (setting and furling), rig (damage to sails and rigging), ground (damage from running aground). goods = what goes into her, as a share of her price, in trade goods at their base price; fee = what the yard asks besides for finding, seasoning and working it, as a share of her price; days = building time. look = the texture laid over her own (tools/blender/build_materials.py), or a colour for cordage. layouts = how each hull's sheet of planks is laid out; a ship not in it (dugouts, bark canoes, rafts) can't be had in another wood. mat_sails = ships that sail under mats or battens, not cloth. yards = ports whose yard builds to order.",
+ "yards": [
+  "lisbon"
+ ],
+ "slips": 2,
+ "markup": 1.25,
+ "labour": 0.5,
+ "iron": 0.05,
+ "parts": {
+  "wood": {
+   "name": "Planking",
+   "icon": "timber",
+   "blurb": "What her hull is planked with. Hard, heavy wood stands more shot, and makes a slower ship.",
+   "options": {
+    "beech": {
+     "name": "Beech",
+     "blurb": "The yard's ordinary timber: sound, cheap and always to be had.",
+     "effects": {},
+     "goods": {
+      "timber": 0.2
+     },
+     "fee": 0.0,
+     "days": 1.0,
+     "look": ""
+    },
+    "cedar": {
+     "name": "Cedar",
+     "blurb": "Light, sweet-smelling wood from Madeira and the Atlas. She skims, and splinters.",
+     "effects": {
+      "hull": -0.06,
+      "speed": 0.04,
+      "turn": 0.05,
+      "accel": 0.05
+     },
+     "goods": {
+      "timber": 0.2
+     },
+     "fee": 0.08,
+     "days": 0.9,
+     "look": "cedar"
+    },
+    "redpine": {
+     "name": "Red pine",
+     "blurb": "Baltic fir, long and straight in the grain: quickly worked, a little soft.",
+     "effects": {
+      "hull": -0.03,
+      "speed": 0.02,
+      "turn": 0.02,
+      "accel": 0.03
+     },
+     "goods": {
+      "timber": 0.18
+     },
+     "fee": 0.0,
+     "days": 0.85,
+     "look": "redpine"
+    },
+    "elm": {
+     "name": "Elm",
+     "blurb": "Tough, twisted grain that will not split. Shipwrights like it under water.",
+     "effects": {
+      "hull": 0.05,
+      "speed": -0.02,
+      "turn": -0.02,
+      "accel": -0.02
+     },
+     "goods": {
+      "timber": 0.22
+     },
+     "fee": 0.06,
+     "days": 1.05,
+     "look": "elm"
+    },
+    "teak": {
+     "name": "Teak",
+     "blurb": "Brought home as dunnage in the India fleet: oily, lasting, strong for its weight -- and dear.",
+     "effects": {
+      "hull": 0.12,
+      "speed": -0.015,
+      "turn": -0.02,
+      "accel": -0.02
+     },
+     "goods": {
+      "timber": 0.22
+     },
+     "fee": 0.55,
+     "days": 1.2,
+     "look": "teak"
+    },
+    "oak": {
+     "name": "Oak",
+     "blurb": "Slow-grown oak of the Alentejo and Biscay, hard as iron and nearly as heavy. For ships that mean to fight.",
+     "effects": {
+      "hull": 0.22,
+      "speed": -0.05,
+      "turn": -0.07,
+      "accel": -0.07
+     },
+     "goods": {
+      "timber": 0.26
+     },
+     "fee": 0.18,
+     "days": 1.2,
+     "look": "oak"
+    }
+   }
+  },
+  "sail": {
+   "name": "Sailcloth",
+   "icon": "linen",
+   "blurb": "Fine cloth holds the wind better; stout cloth holds together.",
+   "options": {
+    "hemp": {
+     "name": "Hemp canvas",
+     "blurb": "What everyone sails under.",
+     "effects": {},
+     "goods": {
+      "hemp": 0.09
+     },
+     "fee": 0.0,
+     "days": 1.0,
+     "look": ""
+    },
+    "flax": {
+     "name": "Flax canvas",
+     "blurb": "Breton linen canvas, close-woven and light aloft.",
+     "effects": {
+      "speed": 0.02,
+      "accel": 0.05,
+      "rig": 0.1
+     },
+     "goods": {
+      "linen": 0.12
+     },
+     "fee": 0.02,
+     "days": 1.0,
+     "look": "flax"
+    },
+    "cotton": {
+     "name": "Cotton cloth",
+     "blurb": "The galleymen's cloth: white, soft and quick to fill, and it tears like a shirt.",
+     "effects": {
+      "speed": 0.04,
+      "accel": 0.08,
+      "sail_rate": 0.08,
+      "rig": 0.3
+     },
+     "goods": {
+      "calico": 0.16
+     },
+     "fee": 0.03,
+     "days": 1.0,
+     "look": "cotton"
+    },
+    "double": {
+     "name": "Double canvas",
+     "blurb": "Two thicknesses quilted together. Heavy work for the hands, and it takes a deal of shot to spoil it.",
+     "effects": {
+      "speed": -0.02,
+      "accel": -0.04,
+      "sail_rate": -0.1,
+      "rig": -0.35
+     },
+     "goods": {
+      "hemp": 0.17
+     },
+     "fee": 0.03,
+     "days": 1.05,
+     "look": "double"
+    }
+   }
+  },
+  "rope": {
+   "name": "Cordage",
+   "icon": "hemp",
+   "blurb": "Shrouds, stays, halyards and sheets.",
+   "options": {
+    "hemp": {
+     "name": "Tarred hemp",
+     "blurb": "The ropewalk's common laid rope.",
+     "effects": {},
+     "goods": {
+      "hemp": 0.04,
+      "tar": 0.01
+     },
+     "fee": 0.0,
+     "days": 1.0,
+     "look": ""
+    },
+    "riga": {
+     "name": "Riga hemp",
+     "blurb": "The long fibre of the Dvina, for lines that run free and never jam.",
+     "effects": {
+      "sail_rate": 0.08,
+      "turn": 0.02
+     },
+     "goods": {
+      "hemp": 0.07,
+      "tar": 0.01
+     },
+     "fee": 0.04,
+     "days": 1.0,
+     "look": [
+      0.62,
+      0.52,
+      0.34
+     ]
+    },
+    "coir": {
+     "name": "Coir",
+     "blurb": "Coconut-fibre rope of the Maldives. It stretches and gives where hemp would part, and it is a brute to haul.",
+     "effects": {
+      "sail_rate": -0.07,
+      "rig": -0.15
+     },
+     "goods": {
+      "coir": 0.04
+     },
+     "fee": 0.0,
+     "days": 1.0,
+     "look": [
+      0.6,
+      0.33,
+      0.15
+     ]
+    }
+   }
+  },
+  "bottom": {
+   "name": "Bottom",
+   "icon": "tar",
+   "blurb": "How she is finished below the waterline.",
+   "options": {
+    "pitch": {
+     "name": "Pitch and tallow",
+     "blurb": "Payed with pitch and greased with tallow: slippery, and all there is between her and a rock.",
+     "effects": {},
+     "goods": {
+      "tar": 0.03
+     },
+     "fee": 0.0,
+     "days": 1.0,
+     "look": ""
+    },
+    "boards": {
+     "name": "Sheathing boards",
+     "blurb": "A skin of thin boards nailed over hair and tar. What strikes her must go through it first.",
+     "effects": {
+      "hull": 0.03,
+      "speed": -0.015,
+      "ground": -0.2
+     },
+     "goods": {
+      "timber": 0.05,
+      "tar": 0.05
+     },
+     "fee": 0.03,
+     "days": 1.1,
+     "look": "boards"
+    },
+    "lead": {
+     "name": "Lead sheathing",
+     "blurb": "Sheets of lead nailed over the seams, as the new India ships are to have. No reef will open her easily.",
+     "effects": {
+      "hull": 0.06,
+      "speed": -0.03,
+      "turn": -0.02,
+      "ground": -0.4
+     },
+     "goods": {
+      "lead": 0.09,
+      "tar": 0.02
+     },
+     "fee": 0.05,
+     "days": 1.15,
+     "look": "lead"
+    }
+   }
+  }
+ },
+ "stats": {
+  "hull": [
+   "Hull durability",
+   1
+  ],
+  "speed": [
+   "Speed under sail",
+   1
+  ],
+  "turn": [
+   "Turning",
+   1
+  ],
+  "accel": [
+   "Gathering way",
+   1
+  ],
+  "sail_rate": [
+   "Setting and furling sail",
+   1
+  ],
+  "rig": [
+   "Damage to sails and rigging",
+   -1
+  ],
+  "ground": [
+   "Damage from running aground",
+   -1
+  ]
+ },
+ "layouts": {
+  "barca": 0,
+  "barinel": 0,
+  "crayer": 0,
+  "balinger": 1,
+  "barque": 1,
+  "pinasse": 1,
+  "buss": 0,
+  "lightCaravel": 0,
+  "caravelaRedonda": 1,
+  "naveLatina": 0,
+  "nau": 1,
+  "bark": 1,
+  "nef": 1,
+  "hulk": 0,
+  "cog": 1,
+  "marciliana": 1,
+  "caramoussal": 1,
+  "galleon": 2,
+  "greatShip": 2,
+  "carraque": 2,
+  "bergantim": 1,
+  "fusta": 1,
+  "fragata": 1,
+  "feluca": 1,
+  "caique": 1,
+  "galiot": 1,
+  "galley": 1,
+  "bastarda": 1,
+  "galeaGrossa": 1,
+  "tarida": 1,
+  "knarr": 0,
+  "birlinn": 1,
+  "koch": 0,
+  "lodya": 0,
+  "ushkuy": 1,
+  "shnyaka": 0,
+  "skuta": 0,
+  "femboring": 1,
+  "itaomachip": 1,
+  "sambuk": 1,
+  "mtepe": 1,
+  "dhoni": 1,
+  "parao": 1,
+  "djerm": 1,
+  "lancaran": 1,
+  "jong": 1,
+  "ghe": 1,
+  "korakora": 1,
+  "karakoa": 1,
+  "balangay": 1,
+  "wangkang": 1,
+  "fuchuan": 1,
+  "shachuan": 1,
+  "maengseon": 1,
+  "jounseon": 0,
+  "kenminsen": 1,
+  "sekibune": 1,
+  "kobaya": 1
+ },
+ "mat_sails": [
+  "mtepe",
+  "dhoni",
+  "parao",
+  "lancaran",
+  "jong",
+  "ghe",
+  "korakora",
+  "karakoa",
+  "balangay",
+  "wangkang",
+  "fuchuan",
+  "shachuan",
+  "maengseon",
+  "jounseon",
+  "kenminsen",
+  "sekibune",
+  "kobaya",
+  "itaomachip"
+ ]
+}

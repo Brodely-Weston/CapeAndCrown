@@ -265,8 +265,8 @@ def sail_tex(name, cross='christ', n=1024, cloths=11, base=(.90, .855, .755), re
 
 def junk_tex(name, battens, cloth='bamboo', n=1024, base=None):
     """A battened sail: mats of split bamboo (or rushes) sewn side by side in every panel between the battens, or cotton in upright cloths."""
-    base = np.array(base or {'bamboo': (.62, .46, .28), 'rush': (.74, .65, .45), 'cotton': (.85, .79, .67)}[cloth]); y, x = np.mgrid[0:n, 0:n] / n; rng = np.random.default_rng(12); f = noise2(n, n, 256, 256, 41, 3); c = noise2(n, n, 7, 7, 42, 3); a = np.ones((n, n, 3)) * base; h = np.ones((n, n)) * .5
-    P = battens + 1; row = np.minimum((y * P).astype(int), P - 1); v = y * P - row; w = {'bamboo': 7, 'rush': 6, 'cotton': 13}[cloth]; col = np.minimum((x * w).astype(int), w - 1); u = x * w - col
+    base = np.array(base or {'bamboo': (.62, .46, .28), 'rush': (.74, .65, .45), 'cotton': (.85, .79, .67), 'pandanus': (.72, .60, .39)}[cloth]); y, x = np.mgrid[0:n, 0:n] / n; rng = np.random.default_rng(12); f = noise2(n, n, 256, 256, 41, 3); c = noise2(n, n, 7, 7, 42, 3); a = np.ones((n, n, 3)) * base; h = np.ones((n, n)) * .5
+    P = battens + 1; row = np.minimum((y * P).astype(int), P - 1); v = y * P - row; w = {'bamboo': 7, 'rush': 6, 'cotton': 13, 'pandanus': 9}[cloth]; col = np.minimum((x * w).astype(int), w - 1); u = x * w - col
     if cloth == 'cotton': tone = 1 + rng.uniform(-.035, .035, (1, w))[0 * row, col]; tw = ((x * 200) % 1 < .5) * .02
     else:
         tone = 1 + rng.uniform(-.10, .09, (P, w))[row, col]; q = 46 if cloth == 'bamboo' else 34; i, j = np.floor(x * q * 2.2), np.floor(y * q * 2.2); tw = np.where((i + j) % 4 < 2, .06, -.05) + np.where((i + j) % 4 < 2, np.abs(((y * q * 2.2 * 4) % 1) - .5), np.abs(((x * q * 2.2 * 4) % 1) - .5)) * .10          # (the twill of the plaiting)
@@ -277,6 +277,24 @@ def junk_tex(name, battens, cloth='bamboo', n=1024, base=None):
         px, py = rng.uniform(.08, .85), rng.uniform(.08, .85); m = (x > px) & (x < px + rng.uniform(.04, .07)) & (y > py) & (y < py + rng.uniform(.03, .05)); a[m] *= rng.choice([.84, .90, 1.10])
     e = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)); a *= (1 - .30 * (1 - ss(.006, .013, e)))[..., None]
     return save_png(name, a), save_png(name + '_n', normal_from_height(h * .5, 2.0), colorspace='Non-Color')
+
+
+def skin_tex(name, kind, base, n=1024):
+    """What a boat hollowed from a trunk or folded from bark is made of; tiles both ways. x runs along her.  adze: wood worked with adze and fire;  bark: rough bark;  birch: the inner side of birch bark, turned outward;  char: wood burnt hollow."""
+    long = noise2(n, n, 6, 90, 51, 4); fine = noise2(n, n, 24, 380, 52, 2); cloud = noise2(n, n, 5, 5, 53, 3); w = noise2(n, n, 4, 8, 54, 3); y, x = np.mgrid[0:n, 0:n] / n; a = np.ones((n, n, 3)) * np.array(base); h = np.ones((n, n)) * .5
+    if kind in ('adze', 'char'):
+        g = 1 + .22 * (long - .5) + .10 * (fine - .5) + .14 * (cloud - .5); r = np.abs(((y * 7 + w * 1.3) % 1) - .5) * 2; g -= .12 * ss(.86, 1, r); cx = noise2(n, n, 22, 40, 55, 1); cut = ss(.42, .62, cx); g *= .95 + .08 * cut; h += .5 * cut - .4 * ss(.86, 1, r)          # (the scallops of the adze)
+        if kind == 'char': g *= .75 + .5 * ss(.35, .75, noise2(n, n, 9, 9, 56, 3))
+        a *= g[..., None]
+    elif kind == 'birch':
+        a *= (1 + .10 * (cloud - .5) + .08 * (fine - .5))[..., None]; a = a * (1 - .30 * ss(.62, .80, noise2(n, n, 6, 6, 57, 3))[..., None] * np.array([.35, .62, .9])); rng = np.random.default_rng(58)
+        for i in range(420):
+            cy, cx, l = rng.integers(n), rng.integers(n), rng.integers(12, 60); yy = np.arange(cy - l // 2, cy + l // 2) % n
+            for q in (0, 1): a[yy, (cx + q) % n] *= .55
+        h += .15 * fine
+    else:
+        f = np.abs(((x * 0 + y * 16 + w * 3.2) % 1) - .5) * 2; f2 = np.abs(((y * 37 + long * 3) % 1) - .5) * 2; g = 1 + .30 * (long - .5) + .20 * (cloud - .5) - .34 * ss(.70, 1, f) * ss(.3, .6, noise2(n, n, 14, 14, 59, 2)) - .12 * ss(.8, 1, f2); a *= g[..., None]; h -= .6 * ss(.70, 1, f); h += .3 * long
+    return save_png(name, a), save_png(name + '_n', normal_from_height(h * .6, 2.0), colorspace='Non-Color')
 
 
 def lateen_tex(name, corners, cross='christ', n=1024, cloths=17, base=(.90, .855, .755), red=(.60, .07, .08)):

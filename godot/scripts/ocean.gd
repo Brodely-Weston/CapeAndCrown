@@ -40,7 +40,7 @@ func follow(cam_pos: Vector3, sun_dir: Vector3) -> void:
 	m.set_shader_parameter("sun_dir", sun_dir)
 
 
-## The hulls the sea must not show through: [[Vector4, Vector2], ...] (Ship.hull_mask, NpcShips.hull_masks).
+## The hulls the sea must not show through: [[Vector4, Vector2], ...] (Ship.hull_masks, NpcShips.hull_masks).
 func set_hulls(hulls: Array) -> void:
 	var a := PackedVector4Array()
 	var b := PackedVector2Array()

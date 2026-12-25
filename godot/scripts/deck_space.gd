@@ -13,6 +13,7 @@ var cell := 0.2
 var nx := 0
 var nz := 0
 var grid := PackedByteArray()
+var roof := PackedByteArray()     # Stage 2.14: 0 open sky, 1 too low overhead for a pike, 2 too low to stand up straight
 var area := 0.0                   # clear deck, m2
 var ladders: Array = []           # [x, z, z, height, height]: up or down from one level to the next
 var _astar: AStarGrid2D
@@ -30,6 +31,7 @@ static func of(type_id: String, guns: ShipGuns = null) -> DeckSpace:
 				g = DeckSpace.new()
 				for p in ["x0", "z0", "cell", "nx", "nz", "ladders"]: g.set(p, plain.get(p))
 				g.grid = plain.grid.duplicate()
+				g.roof = plain.roof
 				for f: Array in guns.footprints():
 					for j in g.nz:
 						for i in g.nx:
@@ -60,10 +62,12 @@ func _from_rows(e: Dictionary) -> void:
 	nz = rows.size()
 	nx = String(rows[0]).length()
 	grid.resize(nx * nz)
+	roof.resize(nx * nz)
 	for j in nz:
 		var s: String = rows[j]
 		for i in nx:
-			grid[j * nx + i] = {"#": 2, "+": 1}.get(s[i], 0)
+			grid[j * nx + i] = {"#": 2, ":": 2, "=": 2, "+": 1}.get(s[i], 0)
+			roof[j * nx + i] = {":": 1, "=": 2}.get(s[i], 0)
 	_count()
 
 
@@ -123,6 +127,12 @@ func point(c: Vector2i) -> Vector2:
 
 func at_cell(c: Vector2i) -> int:
 	return grid[c.y * nx + c.x] if c.x >= 0 and c.y >= 0 and c.x < nx and c.y < nz else 0
+
+
+## What is over him there (see roof).
+func over(p: Vector2) -> int:
+	var c := cell_of(p)
+	return roof[c.y * nx + c.x] if c.x >= 0 and c.y >= 0 and c.x < nx and c.y < nz and not roof.is_empty() else 0
 
 
 func at(p: Vector2) -> int:

@@ -129,7 +129,7 @@ static func gunwale(type_id: String, model: Node3D) -> float:
 	return top
 
 
-## The plane of her rail amidships, for the ocean (see hull_mask): height at her centre, and its slope in x and z.
+## The plane of her rail amidships, for the ocean (see hull_masks): height at her centre, and its slope in x and z.
 static func rail_plane(node: Node3D, gun: float) -> Vector4:
 	var g0 := node.global_transform * Vector3(0.0, gun, 0.0)
 	var n := node.global_transform.basis.y.normalized()
@@ -145,7 +145,10 @@ static func model_path(id: String) -> String:
 ## Apply a ship type from data/ships.json, swapping in that hull's model (and its crew) when it changes.
 func configure(id: String) -> void:
 	type_id = id
-	stats = World.ships[id]
+	if Game.ship_type != id:                    # (another ship than the one he had, and nobody has said what she is built of)
+		Game.ship_build = {}
+		Game.ship_name = ""
+	stats = Shipwright.stats(id, Game.ship_build)
 	length = float(stats.length)
 	beam = float(stats.beam)
 	rig = stats.rig
@@ -183,6 +186,7 @@ func configure(id: String) -> void:
 	# Stage 1.24b: the new crew's handling (speed, sail setting, turning, reloads, whether she can sail at all) —
 	# without this a swapped-in ship kept the previous hull's crew factors
 	set_crew_mix(crew_mix)
+	Shipwright.dress(get_node("Model"), id, Game.ship_build)
 	show_guns()
 
 
@@ -227,6 +231,7 @@ func _bind_model(model: Node3D) -> void:
 		var off_node := piv.find_child("SideOffset_" + n, false, false) as Node3D
 		var mat := s.get_surface_override_material(0)
 		if mat:
+			s.set_meta("own_sail", true)
 			mat = mat.duplicate()          # each ship's sails fill on their own
 			s.set_surface_override_material(0, mat)
 			mat.set_shader_parameter("billow_axis", Vector3(0, 0, -1) if square else Vector3(1, 0, 0))
@@ -370,6 +375,7 @@ const SIM_STEP := 1.0 / 60.0
 
 
 func _process(delta: float) -> void:
+	if crew: crew.quarters(Combat.in_fight)          # (Stage 2.14: all hands on deck)
 	if has_node("Model"): ShipGuns.wear(get_node("Model"), hp / maxf(1.0, max_hp), rig_state)
 	delta = minf(delta, 0.25)
 	var n := maxi(1, ceili(delta / SIM_STEP - 0.001))
@@ -463,7 +469,7 @@ func _move(delta: float, w: Vector2) -> void:
 			# (Stage 1.70) at most LAND_DAMAGE_CAP of her hull at one blow: running up a beach at full speed stove in
 			# a small hull outright (a galley under oars strikes at 12-14 m/s: 100-160 points). She grounds, takes it
 			# hard, and backs off; it takes a second and a third such blow to sink her.
-			dmg = minf(dmg, max_hp * LAND_DAMAGE_CAP)
+			dmg = minf(dmg, max_hp * LAND_DAMAGE_CAP) * float(stats.get("ground", 1.0))
 			jolt(Vector3(fwd.x, 0, fwd.z) * signf(speed), impact)
 			struck.emit(bow, impact, dmg)
 			if impact > 6.0:
@@ -530,11 +536,32 @@ func _update_pose(delta: float) -> void:
 
 ## Where the ocean must not be drawn: inside her hull (scripts/ocean.gd). [centre x, z, forward x, z], [half length,
 ## half beam]. A ship going down lets the sea in.
-func hull_mask() -> Array:
+func hull_masks() -> Array:
 	if _sink > 0.0:
 		return []
-	var f := forward()
-	return [Vector4(position.x, position.z, f.x, f.z), Vector2(length * HULL_MASK.x, beam * HULL_MASK.y), rail_plane(self, _gun)]
+	return masks(type_id, $Model, self, forward(), length, beam, _gun)
+
+
+## Stage 2.10: a double canoe has two hulls, and an outrigger canoe one that is far narrower than she is: her model says where they are, by markers
+## Dry_<n>_<half length, cm>_<half beam, cm> at the height of the gunwale. Any other ship is one hull, as long and broad as her figures say.
+static var _dry := {}
+static func masks(type: String, model: Node3D, node: Node3D, f: Vector3, len_: float, beam_: float, gun: float) -> Array:
+	if not _dry.has(type):
+		var list: Array = []
+		for e: Node3D in model.find_children("Dry_*", "", true, false):
+			var p := String(e.name).split("_")
+			list.append([e.position, float(p[2]) / 100.0, float(p[3]) / 100.0])
+		_dry[type] = list
+	var d: Array = _dry[type]
+	if d.is_empty():
+		return [[Vector4(node.position.x, node.position.z, f.x, f.z), Vector2(len_ * HULL_MASK.x, beam_ * HULL_MASK.y), rail_plane(node, gun)]]
+	var out: Array = []
+	for h: Array in d:
+		var c := node.global_transform * (h[0] as Vector3)
+		var plane := rail_plane(node, (h[0] as Vector3).y)
+		plane.x = c.y
+		out.append([Vector4(c.x, c.z, f.x, f.z), Vector2(h[1], h[2]), plane])
+	return out
 
 
 func _update_rigging(delta: float) -> void:

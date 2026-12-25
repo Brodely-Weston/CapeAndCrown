@@ -19,7 +19,17 @@ void fragment() {
 	vec4 c = albedo;
 	if (use_texture) { c *= texture(albedo_texture, UV); }
 	if (use_vertex_color) { c *= COLOR; }
+#ifdef TW_BUILT
+	if (wood) { vec4 w = texture(wood_map, UV); c.rgb = mix(c.rgb, w.rgb, step(0.5, w.a)); }
+	if (bottom && fract(UV.y) < 0.0625) { c.rgb = texture(bottom_map, vec2(UV.x, fract(UV.y) * 16.0)).rgb; }
+#endif
 #ifdef TW_TORN
+	if (cloth) {
+		// another sailcloth: the canvas takes its colour and weave, anything painted or dyed on it (strong colour) is left alone
+		float hi = max(c.r, max(c.g, c.b));
+		float dyed = smoothstep(0.55, 0.75, (hi - min(c.r, min(c.g, c.b))) / max(hi, 0.001));
+		c.rgb *= mix(texture(cloth_map, UV * 5.0).rgb * 2.0, vec3(1.0), dyed);
+	}
 	if (tear > 0.0) {
 		float worn = texture(wear_map, UV).r;
 		float left = worn > 0.97 ? 1.0 : worn - tear * 0.95;

@@ -7,6 +7,7 @@ extends MeshInstance3D
 ## sags under gravity, is pushed downwind and sways in the wind. Drawn as camera-facing ribbons in one mesh.
 
 const SEG := 8
+const HEMP := Color(0.46, 0.37, 0.24)
 
 var _ropes: Array = []        # {a: Node3D, b: Node3D, rest: float, r: float, phase: float}
 var _imm := ImmediateMesh.new()
@@ -23,7 +24,7 @@ func setup(model: Node3D, still := false) -> void:
 	static_mode = still
 	mesh = _imm
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mat = ToonMaterials.make(Color(0.46, 0.37, 0.24))
+	_mat = ToonMaterials.make(HEMP)
 	material_override = _mat
 	var ends := {}
 	for n: Node3D in model.find_children("Rope_*", "", true, false):
@@ -46,6 +47,9 @@ func setup(model: Node3D, still := false) -> void:
 		_ropes.append({"a": e.A, "b": e.B, "rest": d * (1.0 + float(e.slack) * 0.2), "r": maxf(0.018, float(e.r)), "phase": rng.randf() * TAU})
 	if static_mode:
 		rebuild()
+
+
+func colour(c: Color) -> void: _mat.set_shader_parameter("albedo", c)
 
 
 func rope_count() -> int:

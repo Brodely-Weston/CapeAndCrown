@@ -493,7 +493,7 @@ func _land(sh: Dictionary) -> void:
 		var p := (s.pos as Vector2) + fwd * float(sh.local) * float(s.L)
 		if sh.by_player: s.our_shot = Time.get_ticks_msec()          # (whose doing it was, should she sink: Quests)
 		s.fired_on = Time.get_ticks_msec()
-		var torn := weight * float(S.rig) / (float(s.max_hp) * 0.55)
+		var torn := weight * float(S.rig) * float(s.get("tear", 1.0)) / (float(s.max_hp) * 0.55)
 		var men := _men(weight * float(S.crew) * 0.45)
 		if men > 0:
 			if not s.has("mix"): s.mix = CrewTypes.make_mix(int(s.get("crew", float(World.ships[s.type].crew_max) * 0.6)), "patrol", _rng)
@@ -512,7 +512,7 @@ func _land(sh: Dictionary) -> void:
 		var fwd3: Vector3 = shp.forward()
 		var p3: Vector3 = shp.position + fwd3 * float(sh.local) * float(shp.length)
 		_hurt_t = 0.0
-		var torn := weight * float(S.rig) / (float(shp.max_hp) * 0.55)
+		var torn := weight * float(S.rig) * float(shp.stats.get("tear", 1.0)) / (float(shp.max_hp) * 0.55)
 		shp.rig_state = maxf(RIG_LEAST, float(shp.rig_state) - torn)
 		if float(S.burn) > 0.0: _burn = minf(45.0, maxf(0.0, _burn) + float(S.burn))
 		var men := mini(_men(weight * float(S.crew) * 0.45), maxi(0, int(shp.crew_count) - 1))

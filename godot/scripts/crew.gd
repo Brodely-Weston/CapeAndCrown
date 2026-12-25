@@ -31,12 +31,16 @@ var _deck_z0 := 0.0
 var _deck_dz := 0.25
 var _grip: Node3D
 var _stand_home := Vector3.ZERO
+var _helm_room := -1.0
 var opts := {}            # NPC crews: {"captain": [root, prefix], "sailor": [root, prefix], "rowers": bool, "parrot": bool, "merchant": bool, "seed": int}
 var parrot: Dictionary = {}
 var stations: Array = []  # work stations {job, a, b, face, who (sailor or null)}
 const WORK_MIN := 25.0    # seconds a sailor keeps at one task before he may go to another
 const WORK_MAX := 70.0
 const WALK_SPEED := 0.85  # m/s along the deck between tasks
+var hands := 0             # how many are aboard, the captain with them (set_manning)
+var extra: Array = []     # Stage 2.14: of the sailors, those who have come up only for a fight (scripts/muster.gd)
+var muster: Muster
 var manning := 1.0        # share of the ship's full complement aboard (see set_manning)
 const FULL_DECK := 5      # a ship showing this many people or fewer always shows them all
 
@@ -112,6 +116,8 @@ func setup(s: Object, o := {}) -> void:
 	if stand:
 		pos = _model_pos(stand)
 	_stand_home = pos
+	var room := model.find_child("HelmRoom", true, false) as Node3D
+	_helm_room = room.position.x if room else -1.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1502 + hash(String(ship.get("type_id"))) % 1000 + int(opts.get("seed", 0))
 	# (Stage 1.83) who they are: opts.region (scripts/regions.gd), the captain's role and the hands' (Clothing.look)
@@ -177,7 +183,12 @@ func setup(s: Object, o := {}) -> void:
 		m["dip"] = clampf(atan2(tip_m.y - BLADE_DEPTH, horiz), 0.0, 0.45)
 		m["phase"] = rng.randf() * TAU
 		m["node"].position = _model_pos(seat)
-		m["node"].rotation.y = PI                          # rowers face aft
+		m["paddle"] = oar.find_child("Paddle_" + tag, true, false)      # (Stage 2.10) a canoe's people have paddles, and look where they are going
+		if m.paddle:
+			m["tip"] = (m.paddle as Node3D).position
+			m["hand"] = oar.position
+			m["to"] = Vector3(0, 1, 0)
+		m["node"].rotation.y = 0.0 if m.paddle else PI     # rowers face aft
 		CharacterRig.randomize_face(m, rng)
 		m["rank"] = rng.randf()
 		_body(m, 0.24, 0.0)
@@ -199,15 +210,21 @@ func setup(s: Object, o := {}) -> void:
 ## (FULL_DECK people or fewer) always shows everyone.
 func set_manning(frac: float) -> void:
 	manning = clampf(frac, 0.0, 1.0)
-	var total := 1 + sailors.size() + rowers.size()
-	var keep_s := sailors.size()
+	hands = roundi(manning * float(World.ships.get(String(ship.get("type_id")), {}).get("crew_max", 1)))
+	var own: Array = sailors.filter(func(m: Dictionary) -> bool: return not m.has("extra"))
+	var total := 1 + own.size() + rowers.size()
+	var keep_s := own.size()
 	var keep_r := rowers.size()
 	if total > FULL_DECK:
 		var keep := clampi(roundi(total * manning), 1, total) - 1
-		keep_r = mini(roundi(rowers.size() * manning), keep)
-		keep_s = mini(keep - keep_r, sailors.size())
+		if to_quarters and manning > 0.0: keep = clampi(hands - 1, 0, total - 1)          # (in a fight, everybody there is)
+		keep_r = mini(roundi(rowers.size() * (1.0 if to_quarters and manning > 0.0 else manning)), keep)
+		keep_s = mini(keep - keep_r, own.size())
 		keep_r = mini(keep - keep_s, rowers.size())
-	for group: Array in [[sailors, keep_s], [rowers, keep_r]]:
+	for m: Dictionary in extra:
+		m.aboard = manning > 0.0 and float(m.come) <= 0.0
+		(m.node as Node3D).visible = m.aboard
+	for group: Array in [[own, keep_s], [rowers, keep_r]]:
 		var list: Array = (group[0] as Array).duplicate()
 		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.rank) < float(b.rank))
 		for k in list.size():
@@ -226,6 +243,106 @@ func set_manning(frac: float) -> void:
 			if not m.aboard and m.has("station"):
 				for st: Dictionary in stations:
 					if is_same(st.who, m): st.who = null
+
+
+## Stage 2.14: a fight, or the end of one: all hands on deck, or below again.
+var to_quarters := false
+func quarters(on: bool) -> void:
+	if on == to_quarters or _solo: return
+	to_quarters = on
+	if muster == null:
+		muster = Muster.new()
+		muster.name = "Muster"
+		muster.crew = self
+		muster.whole = opts.is_empty()
+		muster.region = opts.get("region", "iberia")
+		add_child(muster)
+	muster.call_up(on)
+	set_manning(manning)
+
+
+## Whole people for these places (Muster.places), coming up at the nearest of `doors`. Those already up move over.
+func call_extra(spots: Array, doors: Array) -> void:
+	while extra.size() > spots.size(): _lose(extra.back())
+	for i in spots.size():
+		var s: Dictionary = spots[i]
+		var st := {"job": "arms", "a": s.at, "b": s.at, "face": s.yaw, "who": null}
+		if i < extra.size():
+			var m: Dictionary = extra[i]
+			m.leaving = false
+			if (m.station.a as Vector2).distance_to(s.at) > 0.1:
+				stations.erase(m.station)
+				stations.append(st)
+				if not _walk_to(m, st): _take_station(m, st)
+			continue
+		var from: Vector2 = doors[0]
+		for d: Vector2 in doors:
+			if d.distance_squared_to(s.at) < from.distance_squared_to(s.at): from = d
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 214 + i * 7 + int(opts.get("seed", 0))
+		var m := _spawn(Clothing.look(opts.get("region", "iberia"), "man", opts.get("sailor", "sailor"), rng))
+		m.merge({"offset": rng.randf() * 40.0, "wphase": 0.0, "dir": 1.0, "props": {}, "work_t": INF, "rank": 2.0 + i, "extra": true, "arms": i, "from": from, "come": 0.35 * i, "leaving": false}, true)
+		CharacterRig.set_gait(m, "brisk", rng)
+		CharacterRig.randomize_face(m, rng)
+		stations.append(st)
+		_take_station(m, st)
+		m.node.position = Vector3(from.x, space.height(from, deck_height(from.y)), from.y)
+		_body(m, BodySpace.R, 0.0)
+		Muster.stand_to(m, i + 1 if s.get("low", false) and i % 3 == 1 else i, 0.0)
+		m.arms = i + 1 if s.get("low", false) and i % 3 == 1 else i
+		m.weapon = Muster.give_arms(m, m.arms)
+		m.aboard = false                       # (till it is his turn to come up)
+		(m.node as Node3D).visible = false
+		sailors.append(m)
+		extra.append(m)
+
+
+func dismiss_extra() -> void:
+	for m: Dictionary in extra: m.leaving = true
+
+
+func _lose(m: Dictionary) -> void:
+	extra.erase(m)
+	sailors.erase(m)
+	stations.erase(m.station)
+	if m.has("next_station"): stations.erase(m.next_station)
+	(m.node as Node).queue_free()
+
+
+## Coming up, standing to, going below.
+func _animate_extra(m: Dictionary, delta: float) -> void:
+	if m.mode == "walk":
+		if (m.path as Array).is_empty() or _follow_run(m, delta):
+			if m.leaving:
+				_lose(m)
+				return
+			m.bp = m.next_station.a
+			_take_station(m, m.next_station)
+		return
+	if m.leaving:
+		var st := {"job": "arms", "a": m.from, "b": m.from, "face": 0.0, "who": null}
+		stations.erase(m.station)
+		if _walk_to(m, st): stations.append(st)
+		else: _lose(m)
+		return
+	m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 4.0))
+	Muster.stand_to(m, int(m.arms), _t + float(m.offset))
+
+
+func _follow_run(m: Dictionary, delta: float) -> bool:
+	# (he has been told where to go: he runs straight there, and nobody shoves him off his place)
+	var left := Muster.RUN * delta
+	while left > 0.0 and not (m.path as Array).is_empty():
+		var to: Vector2 = m.path[0]
+		var d := (m.bp as Vector2).distance_to(to)
+		if d > 0.001: m.node.rotation.y = lerp_angle(m.node.rotation.y, atan2(-(to.x - m.bp.x), -(to.y - m.bp.y)), minf(1.0, delta * 8.0))
+		var go := minf(d, left)
+		m.bp = (m.bp as Vector2).move_toward(to, go)
+		_stride(m, go, Muster.RUN)
+		left -= go
+		if d <= go + 0.0001: m.path.pop_front()
+	CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset), true)
+	return (m.path as Array).is_empty()
 
 
 func _spawn(look: Dictionary) -> Dictionary:
@@ -279,15 +396,29 @@ func _process(delta: float) -> void:
 	if ship == null:
 		return
 	_t += delta
+	for m: Dictionary in extra.duplicate():
+		if m.aboard: continue
+		if m.leaving:
+			_lose(m)
+			continue
+		if manning > 0.0: m.come = float(m.come) - delta
+		if float(m.come) <= 0.0:
+			m.aboard = manning > 0.0
+			(m.node as Node3D).visible = m.aboard
+			if not m.aboard: continue
+			var post: Dictionary = m.station
+			m.bp = m.from
+			if not _walk_to(m, post): m.bp = post.a
 	_animate_captain(delta)
 	_gather()
 	if not parrot.is_empty():
 		_animate_parrot(delta)
 	CharacterRig.face_update(captain, delta, _t)
 	CharacterRig.cloth_update(captain)
-	for m in sailors:
+	for m: Dictionary in sailors.duplicate():
 		if not m.get("aboard", true): continue
-		_animate_sailor(m, delta)
+		if m.has("extra"): _animate_extra(m, delta)
+		else: _animate_sailor(m, delta)
 	_settle(delta)
 	for m in sailors:
 		if not m.get("aboard", true): continue
@@ -329,6 +460,9 @@ func _animate_rowers(delta: float) -> void:
 		var sweep := 0.0
 		var lift: float = m.level                  # oars held level between spells at the oar
 		var lean := 0.0
+		if m.paddle:
+			_paddle(m, delta, rowing, c, s)
+			continue
 		if oars_in:
 			var stow := Vector3(0.0, rest.y - float(m.side) * PI * 0.5, float(m.level) - 0.05)
 			oar.rotation = oar.rotation.lerp(stow, minf(1.0, delta * 2.5))
@@ -361,6 +495,52 @@ func _animate_rowers(delta: float) -> void:
 			_aim_arm(m, "ArmR", g - across)
 		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if rowing else "")
+
+
+## Stage 2.10: a man (or a woman) with a paddle: the lower hand by the gunwale, the upper on the grip. The blade goes in ahead of him, comes aft past his hip,
+## and is lifted out and swung forward again; between spells it lies across his knees. All of them dig together.
+func _paddle(m: Dictionary, delta: float, rowing: bool, c: float, s: float) -> void:
+	var oar: Node3D = m.oar
+	oar.visible = m.get("aboard", true)
+	if not oar.visible or not (m.node as Node3D).visible: return
+	var side: float = m.side
+	var hand: Vector3 = m.hand
+	var to := Vector3(-side, 0.16, 0.10)                     # (the way the shaft points, from the lower hand to the grip)
+	var lean := 0.0
+	if rowing and not oars_in:
+		var deep := clampf(-c * 3.0, 0.0, 1.0)
+		hand += Vector3(side * 0.10 * (1.0 - deep), lerpf(0.10 + 0.20 * c, 0.0, deep), -s * 0.26)
+		to = Vector3(-side * lerpf(0.55, 0.20, deep), 1.0, s * 0.38)
+		lean = 0.10 + 0.16 * s
+	else:
+		hand += Vector3(-side * 0.16, 0.10, 0.02)
+	var k := minf(1.0, delta * 9.0)
+	oar.position = oar.position.lerp(hand, k)
+	m.to = (m.to as Vector3).lerp(to.normalized(), k)
+	var y := (m.to as Vector3).normalized()
+	var z := (Vector3.BACK - y * y.z).normalized()
+	oar.basis = Basis(y.cross(z), y, z)
+	CharacterRig.sit_pose(m, _t + float(m.phase))
+	var P: Dictionary = m.parts
+	P.Torso.rotation = Vector3(0.03 - lean, -side * 0.16 * s if rowing else 0.0, 0)
+	P.Head.rotation = Vector3(lean * 0.6, 0, 0)
+	_bend_arm(m, "R" if side > 0.0 else "L", _model_pos_of(oar, Vector3.ZERO))
+	_bend_arm(m, "L" if side > 0.0 else "R", _model_pos_of(oar, (m.grip as Node3D).position if m.grip else Vector3(0, 0.7, 0)))
+	CharacterRig.cloth_update(m)
+	CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if rowing else "")
+
+
+## A hand brought to a point in the model's space, the elbow bent as far as it needs to be, down and back.
+func _bend_arm(m: Dictionary, s: String, target: Vector3) -> void:
+	var arm: Node3D = m.parts["Arm" + s]
+	var d: Vector3 = (arm.get_parent() as Node3D).to_local((get_parent() as Node3D).to_global(target)) - arm.position
+	var a: float = (m.rest["Fore" + s] as Vector3).length()
+	var b: float = a * 1.12
+	var l := clampf(d.length(), 0.15, (a + b) * 0.995)
+	var bend := PI - acos(clampf((a * a + b * b - l * l) / (2.0 * a * b), -1.0, 1.0))
+	var back := acos(clampf((a * a + l * l - b * b) / (2.0 * a * l), -1.0, 1.0))
+	arm.basis = Basis(Quaternion(Vector3.DOWN, d.normalized())) * Basis(Vector3.RIGHT, -back)
+	(m.parts["Fore" + s] as Node3D).rotation = Vector3(bend, 0, 0)
 
 
 ## The far end of an oar's blade, in the oar's own space: the corner of its meshes furthest out from the loom.
@@ -489,6 +669,7 @@ func _animate_captain(delta: float) -> void:
 	var stand := grip_end + Vector3(0.5 * captain.side, 0.0, 0.18)
 	var half := clampf(ship.get("beam") * 0.25, 0.6, 1.25)
 	if _stand_home.x > 0.05 and _stand_home.x < 0.4: half = _stand_home.x + 0.05         # (Stage 2.02: a narrow stern under an awning: he keeps his head clear of its side)
+	if _helm_room >= 0.0: half = _helm_room                                             # (Stage 2.10: a canoe is no wider than this where he stands)
 	stand.x = clampf(stand.x, -half, half)
 	if space.at(Vector2(stand.x, stand.z)) == 0:
 		var on := space.nearest(Vector2(stand.x, stand.z), 1, 0.5)
@@ -582,6 +763,7 @@ func _show_prop(m: Dictionary) -> void:
 ## Done with this task for now: go and take up another one that nobody is doing (or carry on, now and then).
 func _change_task(m: Dictionary) -> void:
 	m.work_t = randf_range(WORK_MIN, WORK_MAX)
+	if to_quarters: return                    # (nobody wanders about in a fight)
 	if randf() < 0.25:
 		return
 	var free: Array = []

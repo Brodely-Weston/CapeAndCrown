@@ -100,7 +100,7 @@ func _run() -> void:
 			lo = lo.min(p)
 			hi = hi.max(p)
 		c += right * (lo.x + hi.x) * 0.5 + up * ((lo.y + hi.y) * 0.5)
-		var tall := maxf((hi.y - lo.y) * 1.06, (hi.x - lo.x) * 0.94 * BIG.y / BIG.x)
+		var tall := maxf((hi.y - lo.y) * 1.06, (hi.x - lo.x) * (1.06 if box.size.x < box.size.z * 0.35 else 0.94) * BIG.y / BIG.x)
 		cam.position = c + way * (tall * 0.5 / tan(deg_to_rad(6.5)))
 		for k in 3: await process_frame
 		v.render_target_update_mode = SubViewport.UPDATE_ONCE

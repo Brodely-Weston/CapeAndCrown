@@ -4,6 +4,7 @@ extends SceneTree
 ##   ... -- --show=nau,barca                                                  prints those decks as well
 ## A ray is dropped every 10 cm onto the hull and her fittings (not sails, rigging or oars). Where it lands on the deck
 ## (the model's DeckProfile, as scripts/crew.gd reads it), with BODY metres of the same all round, one may stand.
+## (Stage 2.14) "=" and ":" are "#" with something overhead, a roof, an awning or a beam: "=" too low to stand up straight under, ":" too low for a pike.
 ## Two kinds of cell: "#" clear deck to stand and walk on; "+" somewhere inside the hull that one can clamber over (a
 ## thwart, a gutter, a coaming) but not stop on. Everything else (".") is out of bounds: masts, boats, guns, the sea.
 ## Run it again whenever a ship's model changes.
@@ -127,6 +128,16 @@ func _run() -> void:
 			var cs := CollisionShape3D.new()
 			cs.shape = sh
 			body.add_child(cs)
+		var above := StaticBody3D.new()
+		above.collision_layer = 2
+		body.add_child(above)
+		for mi: MeshInstance3D in model.find_children("Awning*", "MeshInstance3D", true, false):
+			var sh := ConcavePolygonShape3D.new()
+			sh.backface_collision = true
+			sh.set_faces(mi.global_transform * mi.mesh.get_faces())
+			var cs := CollisionShape3D.new()
+			cs.shape = sh
+			above.add_child(cs)
 		await physics_frame
 		await physics_frame
 		var st: Dictionary = W.ships[id]
@@ -145,9 +156,9 @@ func _run() -> void:
 			if not crew._deck.is_empty() and (z < crew._deck_z0 or z > crew._deck_z0 + crew._deck_dz * (crew._deck.size() - 1)): continue
 			for i in nx:
 				var x := x0 + i * FINE
-				var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y + HEAD, z), Vector3(x, y - 0.3, z)))
+				var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y + HEAD, z), Vector3(x, y - 0.3, z), 1))
 				if hit and absf(hit.position.y - y) < 0.16: ok[j * nx + i] = 1
-				var low := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y + 1.0, z), Vector3(x, y - 0.6, z)))
+				var low := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y + 1.0, z), Vector3(x, y - 0.6, z), 1))
 				if low: solid[j * nx + i] = 2 if low.position.y < y + 0.55 else 1
 		# room for his body, sampled every CELL
 		var r := int(ceil(BODY / FINE))
@@ -159,6 +170,7 @@ func _run() -> void:
 		var rows: Array = []
 		var grid := {}
 		var over := {}
+		var roof := {}
 		var rim := int(ceil(RIM / FINE))
 		for j in range(-kz, kz + 1):
 			for i in range(-kx, kx + 1):
@@ -183,9 +195,12 @@ func _run() -> void:
 				var clear := true
 				for h: float in [0.8, 1.2]:
 					for d: Vector3 in [Vector3(BODY, 0, 0), Vector3(-BODY, 0, 0), Vector3(0, 0, BODY), Vector3(0, 0, -BODY)]:
-						if sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, h, 0), p + d + Vector3(0, h, 0))): clear = false
+						if sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, h, 0), p + d + Vector3(0, h, 0), 1)): clear = false
 				if not clear: continue
 				over[here] = true
+				for d: Vector3 in [Vector3.ZERO, Vector3(0.22, 0, 0), Vector3(-0.22, 0, 0), Vector3(0, 0, 0.22), Vector3(0, 0, -0.22)]:
+					var up := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + d + Vector3(0, 1.3, 0), p + d + Vector3(0, 2.35, 0)))
+					if up: roof[here] = "=" if up.position.y < p.y + 2.05 or roof.get(here, "") == "=" else ":"
 				if good: grid[here] = 0
 		# (Stage 1.96) where a level ends just between two rows, nobody may step off the edge of it: only the ladder joins them
 		if model.find_child("GunMount_*", true, false):
@@ -215,13 +230,13 @@ func _run() -> void:
 			if not over.has(c): grid.erase(c)
 		for j in range(-kz, kz + 1):
 			var s := ""
-			for i in range(-kx, kx + 1): s += "#" if grid.get(Vector2i(i, j), 0) > 0 else ("+" if over.has(Vector2i(i, j)) else ".")
+			for i in range(-kx, kx + 1): s += roof.get(Vector2i(i, j), "#") if grid.get(Vector2i(i, j), 0) > 0 else ("+" if over.has(Vector2i(i, j)) else ".")
 			rows.append(s)
 		out[id] = {"x0": snappedf(-kx * CELL, 0.01), "z0": snappedf(-kz * CELL, 0.01), "cell": CELL, "ladders": ladders, "rows": rows}
 		var area := 0
 		var more := 0
 		for s: String in rows:
-			area += s.count("#")
+			area += s.count("#") + s.count("=") + s.count(":")
 			more += s.count("+")
 		print("%-16s %5.1f +%5.1f m2 of deck" % [id, area * CELL * CELL, more * CELL * CELL], "  steps ", ladders.size(), "  left out ", _lost)
 		if id in show: for s: String in rows: print("   ", s)

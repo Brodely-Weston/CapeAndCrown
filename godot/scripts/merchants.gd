@@ -1409,7 +1409,7 @@ func _vmax(s: Dictionary, w: Vector2, heading: float) -> float:
 	var rel := angle_difference(w.x, heading)
 	var eff := maxf(0.32, Ship.sail_efficiency(st.rig, rel))
 	var hurt := clampf(float(s.hp) / float(s.max_hp), 0.5, 1.0)
-	return float(st.speed) * eff * w.y * 0.82 * hurt * float(s.get("rig", 1.0)) * float(s.get("laden", 1.0)) * float(manning(s).speed)
+	return float(st.speed) * float(s.get("quick", 1.0)) * eff * w.y * 0.82 * hurt * float(s.get("rig", 1.0)) * float(s.get("laden", 1.0)) * float(manning(s).speed)
 
 
 ## How well an NPC ship is manned (Ship.crew_effect of her crew over her full complement).

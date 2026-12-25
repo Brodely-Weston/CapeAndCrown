@@ -1017,6 +1017,25 @@ tools/            content generators (Blender model script, terrain builder)
     32-bit floats: the game's memory is about 100 MB *lower* than before for 65 % more detail, and sampling is as
     fast. With the finer shores some 220 ports' berths moved a little (most by under 50 m; Tocobaga's by 430 m, to
     deeper water in Tampa Bay); every port, harbour, route and scenario test passes.
+  - **2.14 — All hands on deck.** While a ship is in a fight, everybody aboard her is to be seen: the handful who work her in quiet weather keep their posts, the rest come up from below, run to a place of their own and stand to (at the guns first,
+    then along the rails, then wherever there is deck, and three to an oar on a galley's benches); when it is over they go below again. Men lost are missing from the deck. `scripts/muster.gd`, called by `Crew.quarters()`. The sixteen nearest the
+    helm on the player's ship are whole people; the others are figures of one mesh each, nine kinds to a region, drawn by the lot (`crowd_many.gdshader`), so the great ship's 330 cost hardly more to draw than her fifteen. Places are worked out from
+    `data/decks.json`, which now also knows what is overhead ("=" too low to stand under, ":" too low for a pike). Nobody was made smaller and no ship bigger: at 1:1 all but five of the 80 crewed types hold their full complement on deck. The
+    masawa, tomoko, birchbark, barkcanoe and proa are down for more people in `ships.json` than can sit in them. Test: `tests/all_hands_test.gd`.
+  - **2.13 — A pass over every ship.** All 81 looked at again, and every rope tried against every solid part by a ray: 136 cases of rigging through masts, tops, rails, roofs and cargo, now none but where a stay or halyard meets its own mast.
+    Shrouds are set between the gun ports, stays and lifts stop under the fighting tops, flags fly clear of awnings, hoops and posts stay under their cloth and thatch. Cabin and stern windows are real openings with a frame, bars and the dark
+    of the cabin behind, like the gun ports (which already were). In a narrow canoe two paddlers no longer sit in each other. In the generators: `clear()`, `spread()`, `light()`, `lift()` in `build_ship_hd.py`.
+  - **2.12 — Building a ship to order.** The master shipwright at Lisbon's yard builds any of 58 types to the captain's choice of timber (beech, cedar, red pine, elm, teak, oak), sails (hemp, flax, cotton, double canvas), cordage (tarred hemp,
+    Riga hemp, coir) and what goes on her bottom (pitch and tallow, sheathing boards, lead); beech, hemp and pitch are the ordinary ship as she always was. Sturdy timber gives hull and costs speed and turning, light timber the other way about.
+    Everything is in `data/materials.json`. She takes days or weeks to build, two at a time, for money and, if one likes, timber and cloth out of the hold; then she joins the fleet with a skeleton crew, no guns and a name of the captain's choosing.
+    Ships look like what they are made of: `Shipwright.dress()` swaps the plank texture for one of another wood in the shader (`toon_ship.gdshader`, `toon_sail.gdshader`), the same model for all. Canoes, rafts and rowboats are not built here.
+    `scripts/shipwright.gd`, `scripts/shipyard_panel.gd`, `tools/blender/build_materials.py`. Test: `tests/shipbuilding_test.gd`.
+  - **2.11 — Canoes and boats (stage 14; the last of the ship models).** The tomoko, tomol, tluu, acalli, canoa, chem, twincanoe, igara, birchbark, mishoon, barkcanoe, dalca, wampo and piragua, and the rowboat (and the tubeboat with
+    her), as detailed models. Dugouts, bark over ribs, planks sewn edge to edge, each with what its own people carved and painted and what they carried. **Canoes are paddled now, not rowed**: the crew sit facing forward, a paddle in both hands,
+    and dig together (`_paddle` in `scripts/crew.gd`; the model says so with a `Paddle_` marker on each `Oar_`).
+  - **2.10 — The Pacific under sail, and the balsa (stage 13).** The tongiaki, kaulua, proa, lakatoi, wakataua, masawa and balsa as detailed models, made by a builder of their own, `tools/blender/build_canoes.py` (its table: `canoes_table.py`).
+    Claw sails as they were really set: both spars meet at a tack in the bow and the whole claw swings about it (`Rig.crab`). Hulls and floats where they belong: a double canoe is centred on her platform. The sea is no longer cut away in one
+    broad oval round such craft: `Dry_` markers in the model say where each narrow hull is (`Ship.masks`). `HelmRoom` keeps the steersman inside a narrow stern.
   - **2.09 — Japan (stage 12, part 3).** The kenminsen, sekibune and kobaya as detailed ships: hulls of broad boards on a flat keel-plank (`box`), a long raking stem, sails of straw matting on masts held by stays alone (`bare`). New:
     cabins with latticed windows and boarded roofs (`houses`), and `shelves`, whatever stands out over her sides on beams: the kenminsen's walkways, the warships' wall of planks with loopholes (tate-ita) and the indigo and white curtain along it.
     Their oars are still pulled like the galleys', sitting; the real ones were sculled standing. That would need a rowing motion of its own.
@@ -1418,8 +1437,8 @@ tools/            content generators (Blender model script, terrain builder)
   10. ~~Indian Ocean and Nile: sambuk, mtepe, dhoni, parao, djerm~~
   11. ~~Southeast Asia: lancaran, jong, ghe, korakora, karakoa, balangay~~ (tanja sails, floats and paddlers)
   12. 12.1: ~~China: wangkang, fuchuan, shachuan~~; 12.2: ~~Korea: maengseon, jounseon~~; 12.3: ~~Japan: kenminsen, sekibune, kobaya~~ (junk sails, flat bows, shield walls)
-  13. Pacific canoes under sail and the balsa raft: tongiaki, kaulua, proa, lakatoi, wakataua, masawa, balsa
-  14. canoes and boats: tomoko, tomol, tluu, acalli, canoa, chem, twincanoe, igara, birchbark, mishoon, barkcanoe, dalca, wampo, piragua, rowboat, tubeboat
+  13. ~~Pacific canoes under sail and the balsa raft: tongiaki, kaulua, proa, lakatoi, wakataua, masawa, balsa~~
+  14. ~~canoes and boats: tomoko, tomol, tluu, acalli, canoa, chem, twincanoe, igara, birchbark, mishoon, barkcanoe, dalca, wampo, piragua, rowboat, tubeboat~~
 
   The plan covers the look only: a ship's type id, stats, crew places and guns stay, so a new model must bring the
   named nodes the game looks for (see `tools/README.md`).

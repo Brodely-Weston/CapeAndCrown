@@ -314,6 +314,7 @@ func _process(delta: float) -> void:
 				for s: Dictionary in f.ships:
 					if int(s.uid) == uid:
 						_ships[uid].s = s
+						Shipwright.dress(_ships[uid].model, s.type, s.get("build", {}))
 						ShipGuns.arm(_ships[uid].model, Guns.fit_out(s), uid)
 			seen[uid] = true
 			_pose_ship(_ships[uid], p, pose[1], pose[5], float(pose[2]), w, delta, cam)
@@ -350,7 +351,15 @@ func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
 		crew.queue_free()
 		v.crew = null
 		return
-	if crew or dist > CREW_DIST:
+	if crew:
+		# Stage 2.14: all hands on deck while she is in a fight, as many as are left of them
+		var fighting: bool = f.get("mode", "") in ["fight", "flee"] or not (f.get("foes", {}) as Dictionary).is_empty() or (f.get("role", "") == "escort" and Combat.in_fight)
+		if f.get("mode", "") == "hunt" and f.get("target") is String and f.target == "player" and Combat.in_fight: fighting = true
+		crew.quarters(fighting)
+		var s: Dictionary = v.get("s", {})
+		if crew.manning > 0.0 and s.has("crew") and int(s.crew) != crew.hands: crew.set_manning(float(s.crew) / maxf(1.0, float(World.ships[v.type].crew_max)))
+		return
+	if dist > CREW_DIST:
 		return
 	var role: String = f.get("role", "trade")
 	var flagship: bool = not (f.ships as Array).is_empty() and int(f.ships[0].uid) == uid
@@ -393,6 +402,7 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 		var square := n.begins_with("Sq")
 		var mat := sm.get_surface_override_material(0)
 		if mat:
+			sm.set_meta("own_sail", true)
 			mat = mat.duplicate()
 			sm.set_surface_override_material(0, mat)
 			mat.set_shader_parameter("billow_axis", Vector3(0, 0, -1) if square else Vector3(1, 0, 0))
@@ -422,6 +432,9 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 				mi.visible = false
 	# oars run in alongside, as at the quay
 	for oar: Node3D in model.find_children("Oar_*", "", true, false):
+		if oar.find_child("Paddle_*", false, false):        # (nobody sits in her at this distance: her paddles are put away)
+			oar.visible = false
+			continue
 		var g := oar.find_child("OarGrip_*", false, false) as Node3D
 		var sd := -1.0 if String(oar.name).begins_with("Oar_L") else 1.0
 		oar.rotation = Vector3(0.0, oar.rotation.y - sd * PI * 0.5, (atan2(g.position.y, -g.position.x) if g else 0.3))
@@ -438,7 +451,7 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 		"gun": Ship.gunwale(type_id, model)}
 
 
-## The hulls nearest the camera, for the ocean's hull mask (see Ship.hull_mask): up to `n` pairs.
+## The hulls nearest the camera, for the ocean's hull mask (see Ship.hull_masks): up to `n` pairs.
 func hull_masks(cam: Vector3, n: int) -> Array:
 	var near: Array = []
 	for s: Dictionary in _ships.values():
@@ -454,9 +467,9 @@ func hull_masks(cam: Vector3, n: int) -> Array:
 		var s: Dictionary = near[i][1]
 		var node: Node3D = s.node
 		var h: float = node.rotation.y
-		out.append([Vector4(node.position.x, node.position.z, -sin(h), -cos(h)), Vector2(float(s.length) * 0.47, float(s.beam) * 0.45),
-			Ship.rail_plane(node, float(s.gun))])
-	return out
+		out.append_array(Ship.masks(s.type, s.model, node, Vector3(-sin(h), 0.0, -cos(h)), float(s.length), float(s.beam), float(s.gun)))
+		if out.size() >= n: break
+	return out.slice(0, n)
 
 
 func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: float, w: Vector2, delta: float, cam: Vector3) -> void:
