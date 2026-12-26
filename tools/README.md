@@ -95,6 +95,16 @@ Paints `godot/assets/towns/ground/streets.webp` and `streets_n.webp`: five layer
 Add it to `godot/data/town_layouts.json`. Places are `[t, u]`: metres along the quay from its middle (+ to the left as seen from the town) and metres inland. Give `kit`, `zone` (what lies outside every drawn zone), `zones`, `squares`, `streets`, `sites` (the special
 buildings), `pieces`, `quay` and `meet`; the rest fills itself. `tests/town_zones_test.gd` tells what doesn't fit. A people with other houses needs its own kit.
 
+## `towns/cultures/`, `towns/build_layouts.py`, `towns/kits/` — street plans and buildings for the other ports (Stages 2.31 and 2.32)
+Not used by the game yet. They need Python with numpy, scipy, shapely, OpenCV and Pillow; no Blender.
+1. `cultures/*.py` says for each of 59 cultures which nations and ports are its own, how its towns are laid out, which districts they have and what they call them, and lists its buildings: size, kind, zone, role, and how many a village, a port and a capital have. **A new port or building starts here.**
+2. `godot --headless --path godot -s ../tools/towns/dump_ground.gd` notes down every port's ground, quay and walls (in `/tmp/ground/`). Again whenever the terrain or `towns.gd` changes.
+3. `python tools/towns/build_layouts.py [ports...]` lays the towns out (all of them: two minutes) into `godot/data/town_plans/<culture>.json`. Then `python tools/towns/check_plans.py --mend`: does anything stand in something else, in a street or in the water, can every door be reached on foot? `python tools/towns/draw_plans.py out.jpg 3 venice goa ...` draws them.
+4. `python tools/towns/kits/textures.py` paints the walls and roofs, `python tools/towns/kits/build_kits.py [cultures...]` builds the models (all: a minute and a half) into `godot/assets/towns/cultures/<culture>.glb` (under a node for each type: Residential, Commercial, ...) and notes their floors, doors and stairs in `godot/data/town_kits/<culture>.json`. **When a building's size changes, lay the towns out again.** `kits/preview.gd` takes pictures of them.
+5. `tests/town_plans_test.gd` checks that plans and kits fit each other.
+
+**A plan:** places are `[t, u]` as in `town_layouts.json` (metres along the quay, metres inland). `zones` `[type, corners, name]`, `squares` `[name, paving, t0, u0, t1, u1, options]`, `streets` `[name, paving, width, points]`, `buildings` `[model, t, u, facing, number of its zone, role, trade]` (facing in degrees: 0 the water, 90 +t, 180 inland), `pieces`, `quay`, `meet`, `walls`, `fences`, `canals`. The Iberian towns use Lisbon's kit.
+
 ## `blender/palace.py` — the Paço da Ribeira's outside (Stage 1.79)
 Not run by itself: `build_props.py` makes the open world's `Palace` prop from it and `build_walkable.py` the one you walk
 into, so a change to its walls needs both run again.

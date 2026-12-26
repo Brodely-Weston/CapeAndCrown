@@ -1,0 +1,878 @@
+"""Stage 2.31: a street plan for every port that cannot be walked in yet (all but Lisbon, whose plan is drawn by hand in data/town_layouts.json).
+    godot --headless --path godot -s ../tools/towns/dump_ground.gd -- /tmp/ground      what each town has to stand on
+    python tools/towns/build_layouts.py [ports...]                                       -> godot/data/town_plans/<culture>.json
+    python tools/towns/draw_plans.py OUT.jpg ports...                                    to look at them
+Each town grows the way its people's towns did (cultures/*.py: pattern): lanes spreading from the market and the quay over the ground as it lies, long
+plots side by side behind a wharf, a walled chequerboard with its yamen, wards round a temple square, a ring of great houses round the dance ground, a
+row along the beach. Everything is in the town's own measure, [t, u]: metres along the quay from its middle, metres inland. What a plan holds:
+  culture kit size zone  zones [[type, corners, name]]  squares streets sites pieces quay meet    as in data/town_layouts.json; and besides
+  buildings [[type, t, u, facing, district, use, trade]]   every building, facing in degrees: 0 the water, 90 along the quay (t rising), 180 inland
+  walls [[kind, line, closed]]  gates, towers (among the buildings)  fences [[kind, line]]  canals [[name, width, line]]  outline"""
+import sys, os, json, math, random, heapq, collections, re
+import numpy as np
+import cv2
+from scipy import ndimage as nd
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
+from shapely.geometry import Polygon, LineString, Point, MultiPoint, box
+from shapely.ops import unary_union, voronoi_diagram
+from shapely.prepared import prep
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import cultures
+ROOT = os.path.join(HERE, '..', '..', 'godot', 'data'); GROUND = os.environ.get('GROUND', '/tmp/ground'); OUT = os.path.join(ROOT, 'town_plans')
+G = 2.0                                                              # metres between points of the working grid
+SIZE = {'village': 0, 'port': 1, 'capital': 2}
+CUL = cultures.load(); DONE = json.load(open(os.path.join(ROOT, 'town_layouts.json')))
+_ib = json.load(open(os.path.join(ROOT, 'kits', 'iberia_models.json')))['buildings']
+MADE = {'Iberia_Church': ('Church', 23.0, 28.5), 'Iberia_Warehouse': ('Warehouse', 16, 10), 'Iberia_Warehouse_B': ('Warehouse', 16, 10)}
+for b in CUL['iberia']['B'].values():
+    if b['name'] in MADE: b['model'], b['w'], b['d'] = MADE[b['name']]
+    else: b['model'] = b['name'][7:]; b['w'], b['d'] = _ib[b['model']]['size']
+CANALS = {'venice': 3, 'ayutthaya': 3, 'amsterdam': 2, 'nan_madol': 9, 'leluh': 4}
+TRADES = {'commercial': ['mercer', 'potter', 'baker', 'cobbler', 'weaver', 'mercer'], 'industrial': ['smith', 'cooper', 'chandler', 'potter'], 'fishery': ['fisher', 'fisher', '', 'chandler'], 'residential': ['', '', '', '', 'weaver'], 'civic': ['']}
+CONT = {'ming', 'joseon', 'japan', 'ryukyu', 'vietnam'}              # (cities laid out by the compass and the rule)
+UNWALLED = {'venice'}                                                # (the lagoon was wall enough)
+FENCE = {'millet': 'reed', 'mud': 'mud'}
+
+
+def unit(deg): a = math.radians(deg); return math.sin(a), -math.cos(a)       # the way a building faces, in [t, u]
+def rect(t, u, w, d, deg):
+    f = unit(deg); s = (-f[1], f[0]); return [(t + s[0] * a * w / 2 + f[0] * b * d / 2, u + s[1] * a * w / 2 + f[1] * b * d / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+class Town:
+    def __init__(s, pid):
+        g = s.g = json.load(open(os.path.join(GROUND, pid + '.json'))); s.pid = pid; s.size = s.size0 = SIZE.get(g['kind'], 1); s.r = random.Random(pid + '/plan'); s.np = np.random.RandomState(abs(hash_(pid)) % 2 ** 31)
+        s.key = cultures.of_port(g); c = s.c = dict(CUL[s.key]); alt = c.get('alt', {})
+        for o in (c.get('by_nation', {}).get(g['nation']), c.get('by_port', {}).get(pid)):
+            if o:
+                o = dict(o)
+                if isinstance(o.get('districts'), str): s.tag = o['districts']; o['districts'] = alt[o['districts']]
+                c.update(o)
+        s.kind, s.o = c['pattern']; s.o = dict(s.o); s.wid = s.o.get('widths', (6.0, 4.6, 3.2)); s.log = []
+        s.B = {k: b for k, b in c['B'].items() if s.may(b)}
+        s.zw = {z: [(b, b['zones'][z]) for b in s.B.values() if b['zones'].get(z)] for z in cultures.ZONES.values()}
+        s.zw['civic'] = s.zw['civic'] + [(b, max(1, w // 3)) for b, w in s.zw['residential']]
+        for z in s.zw:
+            if not s.zw[z]: s.zw[z] = s.zw['residential']
+        s.squares = []; s.streets = []; s.canals = []; s.placed = []; s.hash = collections.defaultdict(list); s.fences = []; s.walls = []; s.pieces = []; s.quayp = []; s.meets = []; s.reserve = []; s.names_used = collections.Counter()
+        s.ground()
+
+    def may(s, b):
+        o = b['kw'].get('only')
+        return not o or any(x in (s.pid, s.g['nation'], getattr(s, 'tag', '')) for x in o.split(','))
+
+    # ------------------------------------------------------------------ the ground
+    def ground(s):
+        g = s.g; h = np.array(g['h'], float).reshape(g['nu'], g['nt']) / 100; s.t0, s.u0 = g['t0'], g['u0']; s.nt = int((g['nt'] - 1) * g['step'] / G); s.nu = int((g['nu'] - 1) * g['step'] / G)
+        U, T = np.meshgrid(np.arange(s.nu) * G / g['step'], np.arange(s.nt) * G / g['step'], indexing='ij'); s.h = nd.map_coordinates(h, [U, T], order=1); gy, gx = np.gradient(nd.gaussian_filter(s.h, 1.0), G); s.slope = np.hypot(gx, gy)
+        s.T = s.t0 + np.arange(s.nt) * G; s.U = s.u0 + np.arange(s.nu) * G; TT, UU = np.meshgrid(s.T, s.U); s.TT, s.UU = TT, UU
+        q = sorted(g['quay']); s.quay = q; s.qw = g['quay_w'] if q else 0.0; land = s.h > 1.0
+        if q:
+            qt = [p[0] for p in q]; qu = [p[1] for p in q]; front = np.interp(s.T, qt, qu); inr = (s.T >= qt[0]) & (s.T <= qt[-1]); land &= ~((UU < front[None] + s.qw + 1.0) & inr[None]); s.front = np.where(inr, front + s.qw + 1.0, np.nan)
+        else: s.front = np.full(s.nt, np.nan)
+        ok = land & (s.slope < (0.5 if s.size == 2 else 0.45)); ok = nd.binary_opening(ok, iterations=1)
+        prof = {'ring': (52, 72, 92), 'palisade': (52, 72, 92), 'scatter': (48, 70, 82), 'strand': (56, 84, 105), 'green': (50, 76, 100), 'compounds': (64, 92, 120), 'plaza': (56, 92, 118), 'ribbon': (56, 95, 140), 'temple': (56, 100, 150), 'alun': (56, 98, 140)}.get(s.kind, (54, 98, 150)); R = s.R = s.o.get('R', prof)[s.size]
+        if g.get('walls') and len(g['walls']) > 5:
+            w = g['walls']; e = [(p[0], p[1]) for p in w]; poly = Polygon(e + ([(e[-1][0], -40), (e[0][0], -40)])); poly = poly.buffer(0); poly = max(poly.geoms, key=lambda a: a.area) if poly.geom_type != 'Polygon' else poly; s.wallpoly = poly; m = s.raster(poly.buffer(-3.0)); s.stone = True
+        else:
+            s.stone = False; s.wallpoly = None; ang = np.arctan2(UU - 0.32 * R, TT); ph = s.np.rand(6) * 6.28; rr = R * (1 + 0.10 * np.sin(2 * ang + ph[0]) + 0.08 * np.sin(3 * ang + ph[1]) + 0.05 * np.sin(5 * ang + ph[2])); m = np.hypot(TT / 1.12, UU - 0.45 * R) < rr
+        near = np.hypot(TT, UU) < R * 2.1; tn = ok & m & near; lab, n = nd.label(tn)
+        if n == 0: tn = land & near & (np.hypot(TT, UU) < R); lab, n = nd.label(tn); s.log.append('no level ground')
+        area = np.bincount(lab.ravel()); area[0] = 0; d = np.full(n + 1, 1e9)
+        for i in range(1, n + 1):
+            if area[i] > 60: c = lab == i; d[i] = np.hypot(TT[c], UU[c] - 12).min() - math.sqrt(area[i]) * 1.2
+        s.town = lab == (int(np.argmin(d)) if d.min() < 1e9 else int(np.argmax(area)))
+        if not s.stone and s.town.sum() * G * G < 0.4 * R * R:                               # (cramped: let it run on along whatever there is)
+            m2 = ok & (np.hypot(TT, UU - 0.4 * R) < R * 1.5) & near; lab, n = nd.label(m2); c = collections.Counter(lab[s.town].tolist()); c.pop(0, None)
+            if c: s.town = lab == c.most_common(1)[0][0]
+        s.town = nd.binary_fill_holes(s.town) & ok | s.town; s.dist_in = nd.distance_transform_edt(np.pad(s.town, 1))[1:-1, 1:-1] * G; s.outline = s.polyof(s.town)
+        s.area = float(s.town.sum()) * G * G; full = 1.25 * R * R; s.room = max(0.32, min(1.0, math.sqrt(s.area / full)))
+        for k in range(2):
+            if s.size and s.area < (0, 7000 if R > 90 else 4200, 17000 if R > 120 else 8000)[s.size]: s.size -= 1
+        us = UU[s.town]; s.umin, s.umax = np.quantile(us, 0.02), np.quantile(us, 0.97); s.water()
+
+    def water(s):
+        """Shallow water before the town: where houses may stand on their piles."""
+        w = (s.h < 0.6) & (s.h > -4.0) & (np.hypot(s.TT, s.UU) < s.R * 2.1); s.shoal = nd.binary_opening(w, iterations=2)
+
+    def raster(s, poly):
+        im = np.zeros((s.nu, s.nt), np.uint8)
+        for p in (poly.geoms if poly.geom_type.startswith('Multi') else [poly]):
+            if p.is_empty: continue
+            cv2.fillPoly(im, [np.round(np.array([((x - s.t0) / G, (y - s.u0) / G) for x, y in p.exterior.coords])).astype(np.int32)], 1)
+        return im > 0
+
+    def polyof(s, m):
+        cs, _ = cv2.findContours(m.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(cs, key=cv2.contourArea)[:, 0, :]
+        p = Polygon([(s.t0 + x * G, s.u0 + y * G) for x, y in c]).buffer(1.0).simplify(1.4); return max(p.geoms, key=lambda a: a.area) if p.geom_type != 'Polygon' else p
+
+    def ij(s, t, u): return int(round((u - s.u0) / G)), int(round((t - s.t0) / G))
+    def inside(s, t, u, m=None):
+        i, j = s.ij(t, u); m = s.town if m is None else m; return 0 <= i < s.nu and 0 <= j < s.nt and bool(m[i, j])
+    def height(s, t, u): i, j = s.ij(t, u); return s.h[min(max(i, 0), s.nu - 1), min(max(j, 0), s.nt - 1)]
+    def shoreu(s, t):
+        """Where the town's ground begins at t."""
+        j = min(max(s.ij(t, 0)[1], 0), s.nt - 1); c = np.flatnonzero(s.town[:, j]); return s.U[c[0]] if len(c) else None
+
+    def spot(s, a, b):
+        """A place in town from the table's a (-1..1 along the shore) and b (0..1 inland)."""
+        u = s.umin + (s.umax - s.umin) * b; m = s.town & (np.abs(s.UU - u) < 14)
+        if not m.any(): m = s.town
+        ts = s.TT[m]; t = np.quantile(ts, 0.03 + 0.94 * (a + 1) / 2); c = np.argwhere(s.town); d = np.hypot(s.T[c[:, 1]] - t, s.U[c[:, 0]] - u) - np.minimum(s.dist_in[s.town], 12) * 0.8; k = c[int(np.argmin(d))]; return float(s.T[k[1]]), float(s.U[k[0]])
+
+    # ------------------------------------------------------------------ districts
+    def districts(s):
+        s.mir = s.r.choice((1, -1)) if s.pid not in ('constantinople', 'venice') else 1; ren = s.c.get('rename', {}); s.zones = []
+        for z, n, a, b, f in s.c['districts']:
+            if f > s.size: continue
+            j = s.r.uniform(-0.06, 0.06); t, u = s.spot(max(-1, min(1, a * s.mir + j)), min(1, max(0, b + s.r.uniform(-0.04, 0.04))))
+            if any(math.hypot(t - q[2], u - q[3]) < 7 for q in s.zones): continue
+            s.zones.append([z, ren.get(n, n), t, u])
+        pts = np.array([(q[2], q[3]) for q in s.zones]); wt = np.array([{'commercial': 6, 'civic': 4}.get(q[0], 0) for q in s.zones])
+        D = np.stack([np.hypot(s.TT - p[0], s.UU - p[1]) for p in pts]); s.zmap = np.argmin(D, 0); s.zones_poly = []
+        try: vd = voronoi_diagram(MultiPoint([tuple(p) for p in pts]), envelope=box(-600, -600, 900, 900)); cells = list(vd.geoms)
+        except Exception: cells = []
+        out = s.outline.buffer(8)
+        for q in s.zones:
+            c = [v for v in cells if v.contains(Point(q[2], q[3]))]; p = (c[0].intersection(out) if c else out); p = max(p.geoms, key=lambda a: a.area) if p.geom_type != 'Polygon' else p; s.zones_poly.append([q[0], [[round(x, 1), round(y, 1)] for x, y in p.simplify(0.8).exterior.coords[:-1]], q[1]])
+
+    def zone_at(s, t, u): i, j = s.ij(t, u); return int(s.zmap[min(max(i, 0), s.nu - 1), min(max(j, 0), s.nt - 1)])
+    def seeds(s, z): return [(q[2], q[3]) for q in s.zones if q[0] == z]
+
+    def name(s, k):
+        pool = s.c['names'].get(k) or s.c['names'].get('street') or ['Path']; i = s.names_used[k]; s.names_used[k] += 1
+        if i == 0 and k not in ('main',): s.r_order = getattr(s, 'r_order', {}); s.r_order[k] = s.r.sample(pool, len(pool))
+        p = getattr(s, 'r_order', {}).get(k, pool)
+        if i < len(p): return p[i]
+        if k == 'main': return s.name('street')
+        return p[i % len(p)] + ' ' + ('II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI')[min(9, i // len(p) - 1)]
+
+    # ------------------------------------------------------------------ what is taken
+    def near(s, poly):
+        a, b, c, d = poly.bounds; out = set()
+        for i in range(int(a // 24), int(c // 24) + 1):
+            for j in range(int(b // 24), int(d // 24) + 1): out.update(s.hash[(i, j)])
+        return out
+
+    def claim(s, poly, what):
+        k = len(s.reserve); s.reserve.append((poly, what)); a, b, c, d = poly.bounds
+        for i in range(int(a // 24), int(c // 24) + 1):
+            for j in range(int(b // 24), int(d // 24) + 1): s.hash[(i, j)].append(k)
+
+    def free(s, poly, gap=0.0, over=(), water=False, slope=3.4, edge=True):
+        p = poly.buffer(gap, join_style=2) if gap else poly
+        for k in s.near(p):                                                   # (`gap` is kept from other houses, not from the way they stand on)
+            q, what = s.reserve[k]
+            if what in over: continue
+            v = poly if what in ('street', 'square', 'canal') else p
+            if v.intersects(q) and v.intersection(q).area > 0.12: return False
+        m = s.shoal if water else s.town; hs = []
+        for t, u in list(poly.exterior.coords[:-1]) + [(poly.centroid.x, poly.centroid.y)] + [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(poly.exterior.coords, list(poly.exterior.coords)[1:])]:
+            if edge and not s.inside(t, u, m): return False
+            hs.append(s.height(t, u))
+        return water or max(hs) - min(hs) < slope
+
+    def put(s, b, t, u, face, use='', trade='', zone=None):
+        p = Polygon(rect(t, u, b['w'], b['d'], face)); s.claim(p, 'house'); f = unit(face); dw = Polygon(rect(t + f[0] * (b['d'] / 2 + 1.0), u + f[1] * (b['d'] / 2 + 1.0), 1.8, 2.0, face)); s.claim(dw, 'door')
+        s.placed.append([b['name'], round(t, 2), round(u, 2), round(face % 360, 1), s.zone_at(t, u) if zone is None else zone, use, trade]); return p
+
+    def door_ok(s, b, t, u, face):
+        f = unit(face); dw = Polygon(rect(t + f[0] * (b['d'] / 2 + 1.0), u + f[1] * (b['d'] / 2 + 1.0), 1.6, 1.8, face)); return not any(s.reserve[k][1] in ('house', 'canal', 'fence') and s.reserve[k][0].intersects(dw) for k in s.near(dw))
+
+    # ------------------------------------------------------------------ squares
+    def square(s, t, u, w, d, name, paving='earth', role='', **o):
+        """The clear, level place nearest to (t, u) with room for w by d; [t, u] of its middle, or None."""
+        for shrink in (1.0, 0.8, 0.62, 0.48):
+            W, D = w * shrink, d * shrink; m = s.town.copy()
+            for p, what in s.reserve: m &= ~s.raster(p.buffer(1.5))
+            kt, ku = max(1, int(round(W / G))), max(1, int(round(D / G))); e = nd.binary_erosion(m, np.ones((ku | 1, kt | 1))); c = np.argwhere(e)
+            if not len(c): continue
+            rise = nd.maximum_filter(s.h, (ku, kt)) - nd.minimum_filter(s.h, (ku, kt)); cost = np.hypot(s.T[c[:, 1]] - t, s.U[c[:, 0]] - u) + 5 * np.maximum(0, rise[c[:, 0], c[:, 1]] - 1.2); k = c[int(np.argmin(cost))]
+            if cost.min() > 70 and shrink > 0.5: continue
+            t, u = float(s.T[k[1]]), float(s.U[k[0]]); W, D = min(W, (kt | 1) * G), min(D, (ku | 1) * G); a = [round(t - W / 2, 1), round(u - D / 2, 1), round(t + W / 2, 1), round(u + D / 2, 1)]
+            if role: o['role'] = role
+            s.squares.append([name, paving] + a + [o]); s.claim(box(*a), 'square'); return t, u, W, D
+        s.log.append('no room for a square: ' + name); return None
+
+    # ------------------------------------------------------------------ ways
+    def graph(s):
+        """The town's ground as a net of steps, uphill dearer than along; what stands in the way is left out."""
+        m = nd.binary_erosion(s.town, iterations=1) if s.dist_in.max() > 14 else s.town; m = m | False
+        for p, what in s.reserve:
+            if what in ('house', 'canal'): m &= ~s.raster(p.buffer(2.6 if what == 'house' else 0.5))
+        s.way = m; idx = -np.ones(m.shape, int); c = np.argwhere(m); idx[m] = np.arange(len(c)); s.cells = c; s.idx = idx; w = s.o.get('wiggle', 0.5); n = nd.gaussian_filter(s.np.rand(*m.shape), 2.2); n = (n - n.min()) / (np.ptp(n) or 1); near = np.exp(-s.dist_in / 6.0); ex = (1 + w * 2.2 * n + near * 0.8)
+        I, J, V = [], [], []
+        for di, dj in ((0, 1), (1, 0), (1, 1), (1, -1), (1, 2), (2, 1), (1, -2), (2, -1)):
+            a = idx[max(0, 0):s.nu - di, max(0, -dj):s.nt - max(0, dj)]; b = idx[di:, max(0, dj):s.nt + min(0, dj)]; ha = s.h[0:s.nu - di, max(0, -dj):s.nt - max(0, dj)]; hb = s.h[di:, max(0, dj):s.nt + min(0, dj)]; ea = ex[0:s.nu - di, max(0, -dj):s.nt - max(0, dj)]; k = (a >= 0) & (b >= 0); l = math.hypot(di, dj) * G; gr = np.abs(ha - hb)[k] / l; I.append(a[k]); J.append(b[k]); V.append(l * (1 + (gr * 7) ** 2) * ea[k])
+        I, J, V = map(np.concatenate, (I, J, V)); s.net = csr_matrix((V, (I, J)), shape=(len(c), len(c)))
+
+    def cell(s, t, u):
+        d = np.hypot(s.T[s.cells[:, 1]] - t, s.U[s.cells[:, 0]] - u); return int(np.argmin(d))
+
+    def network(s, extra=None):
+        """The points of the net that streets, squares and the quay already reach."""
+        m = np.zeros((s.nu, s.nt), np.uint8)
+        for st in s.streets: cv2.polylines(m, [np.round(np.array([((x - s.t0) / G, (y - s.u0) / G) for x, y in st[3]])).astype(np.int32)], False, 1, 1)
+        for q in s.squares: a, b = s.ij(q[2], q[3]); c, d = s.ij(q[4], q[5]); m[a:c + 1, b:d + 1] = 1
+        for j in range(s.nt):
+            if s.front[j] == s.front[j]:
+                i = s.ij(0, s.front[j])[0]; m[max(0, i - 1):i + 2, j] = 1
+        if extra is not None: m |= extra.astype(np.uint8)
+        return (m > 0) & s.way
+
+    def path(s, k, src):
+        """The easiest way from what is already there (src) to point k of the net."""
+        idx = s.idx[src]; idx = idx[idx >= 0]
+        if not len(idx): return None
+        d, pre, _ = dijkstra(s.net, directed=False, indices=idx, min_only=True, return_predecessors=True)
+        if not np.isfinite(d[k]): return None
+        p = [k]
+        while pre[p[-1]] >= 0 and len(p) < 4000: p.append(int(pre[p[-1]]))
+        return p[::-1]
+
+    def smooth(s, p):
+        P = [(float(s.T[s.cells[k][1]]), float(s.U[s.cells[k][0]])) for k in p]
+        if len(P) < 2: return P
+        L = list(LineString(P).simplify(1.7).coords)
+        for _ in range(2):
+            if len(L) < 3: break
+            Q = [L[0]]
+            for a, b in zip(L, L[1:]): Q += [(a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75)]
+            L = Q[:1] + Q[2:-2] + [L[-1]] if len(Q) > 5 else L
+        l = LineString(L).simplify(0.35); q = l.buffer(1.6)
+        if any(s.reserve[k][1] == 'house' and s.reserve[k][0].intersects(q) for k in s.near(q)): l = LineString(P).simplify(0.3)     # (a corner cut through a house)
+        return [(round(float(x), 1), round(float(y), 1)) for x, y in l.coords]
+
+    def street(s, pts, kind, w, name=None):
+        l = LineString(pts)
+        for q in s.squares:                                                       # (it ends where it comes out on a square)
+            b = box(*q[2:6]).buffer(-0.6)
+            if l.intersects(b): r = l.difference(b); l = max(r.geoms, key=lambda a: a.length) if r.geom_type.startswith('Multi') and not r.is_empty else r
+            if l.is_empty: return False
+        if l.length < 5: return False
+        for f in (1.0, 0.8, 0.62, 0.5):                                             # (narrower where it must squeeze by)
+            q = l.buffer(w * f / 2 - 0.05, cap_style=2, join_style=2)
+            if not any(s.reserve[k][1] == 'house' and s.reserve[k][0].intersection(q).area > 0.6 for k in s.near(q)): break
+        w = round(max(2.0, w * f), 1)
+        pts = [[round(x, 1), round(y, 1)] for x, y in l.coords]; rise = max((abs(s.height(*a) - s.height(*b)) / max(1, math.dist(a, b)) for a, b in zip(pts, pts[1:]) if math.dist(a, b) > 3), default=0)
+        k = kind if kind != 'earthlane' else 'earth'
+        if rise > 0.24 and w <= 4.6 and k == 'lane': k = 'steps'
+        s.streets.append([name or s.name({'main': 'main', 'street': 'street'}.get(kind, 'lane')), k, w, pts]); s.claim(l.buffer(w / 2 - 0.05, cap_style=2, join_style=2), 'street'); return True
+
+    def kindof(s, k): return k if s.o.get('outer') != 'earth' or k == 'canal' else ('main' if k == 'main' and s.size == 2 and s.key in ('ming', 'siam', 'joseon', 'mexico', 'maya', 'coromandel', 'burma') else 'earth')
+
+    def link(s, t, u, kind, w):
+        """A street from what is there to (t, u)."""
+        p = s.path(s.cell(t, u), s.network()); return bool(p) and len(p) > 3 and s.street(s.smooth(p), s.kindof(kind), w, s.name(kind))
+
+    def grow(s, far, dead=0.0, most=140, kind='lane', w=None, least=0.0):
+        """Lanes, until nobody lives further than `far` from one."""
+        w = w or s.wid[2]
+        inner = s.way & (s.dist_in > 3.0); bad = np.zeros_like(s.way)
+        for n in range(most):
+            net = s.network(); d = nd.distance_transform_edt(~net) * G; d[~inner | bad] = 0; k = int(np.argmax(d + 0.02 * s.dist_in * (d > 0))); i, j = divmod(k, s.nt)
+            if d[i, j] < far: break
+            c = s.idx[i, j]; p = s.path(int(c), net)
+            if not p or len(p) < 3: bad |= np.hypot(s.TT - s.T[j], s.UU - s.U[i]) < 8; continue
+            pts = p
+            if s.r.random() > dead:
+                a = s.cells[p[0]]; r = max(14.0, d[i, j] * 1.1); far2 = net & (np.hypot(s.TT - s.T[a[1]], s.UU - s.U[a[0]]) > r); q = s.path(int(c), far2)
+                if q and len(q) > 2 and len(q) * G < 90 and len(set(q) & set(p)) < 4: pts = p + q[::-1][1:]
+            wide = w if n > 5 or s.size == 0 else s.wid[1]
+            if not s.street(s.smooth(pts), s.kindof('street' if wide > w else kind), wide, s.name('street' if wide > w else 'lane')): bad |= np.hypot(s.TT - s.T[j], s.UU - s.U[i]) < 5
+
+    # ------------------------------------------------------------------ buildings along the ways
+    def slots(s, step=3.0):
+        """Places along every street, round every square and behind the quay: (point on its edge, the way it runs, the way in, street)."""
+        out = []
+        for st in s.streets:
+            l = LineString(st[3]); n = max(1, int(l.length / step))
+            for k in range(n + 1):
+                a = l.interpolate(k * l.length / n); b = l.interpolate(min(l.length, k * l.length / n + 1.0)); c = l.interpolate(max(0, k * l.length / n - 1.0)); d = (b.x - c.x, b.y - c.y); L = math.hypot(*d) or 1; d = (d[0] / L, d[1] / L)
+                for sg in (1, -1): nn = (-d[1] * sg, d[0] * sg); out.append((a.x + nn[0] * st[2] / 2, a.y + nn[1] * st[2] / 2, d, nn, st[0]))
+        for q in s.squares:
+            a, b, c, d = q[2:6]
+            for (x0, y0, x1, y1, nn) in ((a, b, c, b, (0, -1)), (a, d, c, d, (0, 1)), (a, b, a, d, (-1, 0)), (c, b, c, d, (1, 0))):
+                L = math.hypot(x1 - x0, y1 - y0); n = max(1, int(L / step))
+                for k in range(n + 1): out.append((x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, (abs(nn[1]), abs(nn[0])), nn, q[0]))
+        for j in range(0, s.nt, 2):
+            if s.front[j] == s.front[j]: out.append((s.T[j], s.front[j], (1, 0), (0, 1), 'quay'))
+        return out
+
+    def targets(s, b):
+        z = b['at']; gz = {'worship': 'civic', 'harbour': 'quay', 'commercial': 'market', 'civic': 'civic', 'fishery': 'fishery', 'industrial': 'industrial', 'residential': 'residential', 'defence': 'edge'}
+        if not z: z = gz[b['group']]
+        if z == 'market': return [s.market]
+        if z == 'quay': return [(k * s.R * 0.45, s.umin) for k in (0.35 * s.mir, -0.4 * s.mir, 0.75 * s.mir, -0.8 * s.mir, 0.1)]
+        if z == 'edge':
+            c = np.argwhere(s.town & (s.dist_in < 14) & (s.UU > s.umin + 0.4 * (s.umax - s.umin))); c = c if len(c) else np.argwhere(s.town); k = [c[s.np.randint(len(c))] for _ in range(6)]; return [(s.T[q[1]], s.U[q[0]]) for q in k]
+        q = s.seeds(z)
+        if not q and z == 'industrial': q = [(s.R * 0.6 * s.mir, s.umin + 6)]
+        q = sorted(q, key=lambda a: math.hypot(a[0], a[1] - 30)) or [s.market]; return q
+
+    def facing(s, b, want):
+        """Which way sacred and public buildings look: churches with the altar to the east, mosques with their backs to Mecca, Chinese halls to the south."""
+        k = b['kind']; f = None
+        o, si = s.g['out'], s.g['side']; to = lambda wx, wz: math.degrees(math.atan2(wx * si[0] + wz * si[1], wx * o[0] + wz * o[1]))
+        if k in ('church', 'greek', 'rus_church', 'stave') or b['name'] == 'Iberia_Church': f = to(-1, 0); f = min((want + q for q in (0, 90, 180, 270)), key=lambda a: abs((a - f + 180) % 360 - 180)) if s.size else f
+        elif b['role'].startswith('Mosque'): m = MECCA; f = to(s.g['shore'][0] - m[0], s.g['shore'][1] - m[1])
+        elif k in ('cnhall', 'cncourt', 'drumtower') and s.key in CONT: f = to(0, 1); f = min((want + q for q in (0, 90, 180, 270)), key=lambda a: abs((a - f + 180) % 360 - 180))
+        elif k in ('shikhara', 'gopura', 'deul', 'kerala', 'kalan', 'candi'): f = to(1, 0); f = min((want + q for q in (0, 90, 180, 270)), key=lambda a: abs((a - f + 180) % 360 - 180)) if s.kind in ('temple', 'alun', 'grid') else f
+        return want if f is None else f
+
+    def big(s, b, tgt, use, court=9.0):
+        """A great building on ground of its own, with clear ground before it."""
+        w, d = b['w'], b['d']; m = s.town.copy()
+        for p, what in s.reserve: m &= ~s.raster(p.buffer(1.0))
+        edt = nd.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] * G; c = np.argwhere(edt >= min(w, d) / 2 + 1)
+        if not len(c): return False
+        cost = np.hypot(s.T[c[:, 1]] - tgt[0], s.U[c[:, 0]] - tgt[1]); o = np.argsort(cost); mt, mu = s.market
+        for sl in (3.0, 5.0, 8.0):
+            for k in o[:: max(1, len(o) // 900)]:
+                if cost[k] > s.R * 0.95: break
+                t, u = float(s.T[c[k][1]]), float(s.U[c[k][0]]); base = math.degrees(math.atan2(mt - t, -(mu - u))); snap = round(base / 90) * 90; f0 = s.facing(b, snap)
+                for f in ([f0] if b['role'].startswith('Mosque') else [f0, f0 + 90, f0 - 90, f0 + 180]):
+                    p = Polygon(rect(t, u, w + 1.6, d + 1.6, f)); v = unit(f); q = Polygon(rect(t + v[0] * (d + court) / 2, u + v[1] * (d + court) / 2, w * 0.8, court, f))
+                    if s.free(p, slope=sl) and s.free(q, over=('square', 'street', 'court'), slope=sl + 1, edge=False) and s.inside(t + v[0] * (d / 2 + court - 2), u + v[1] * (d / 2 + court - 2)): s.put(b, t, u, f, use); s.claim(q, 'court'); s.courts.append((t + v[0] * (d / 2 + 3), u + v[1] * (d / 2 + 3))); return True
+        return False
+
+    def site(s, b, tgt, use, slots, reach=None, setback=0.0):
+        """A building the game needs, on the frontage nearest to where it belongs."""
+        w, d = b['w'], b['d']; best = sorted(slots, key=lambda a: math.hypot(a[0] - tgt[0], a[1] - tgt[1]))
+        for a in best[:520]:
+            face = math.degrees(math.atan2(-a[3][0], a[3][1])); t, u = a[0] + a[3][0] * (d / 2 + 0.15 + setback), a[1] + a[3][1] * (d / 2 + 0.15 + setback); p = Polygon(rect(t, u, w, d, face))
+            if s.free(p, 0.35) and s.door_ok(b, t, u, face): s.put(b, t, u, face, use); return True
+        return False
+
+    def wanted(s, big):
+        out = []
+        for b in s.B.values():
+            n = b['n'][s.size]
+            if not n and b['role'] in ('Council', 'Tavern', 'Shipyard', 'Store') and b['n'][s.size0]: n = 1              # (what the game cannot do without)
+            if not b['role'] or not n or b['group'] == 'defence' and b['role'] in ('Gate', 'Tower'): continue
+            if (b['w'] * b['d'] >= 210) != big: continue
+            t = s.targets(b)
+            for k in range(n): out.append((k, b, t[k % len(t)]))
+        order = {'Church': 0, 'Cathedral': 0, 'Mosque': 0, 'Temple': 0, 'Great_Temple': 0, 'Basilica': 0, 'Council': 1, 'Palace': 1, 'Castle': 2, 'Guild': 3, 'Tavern': 3, 'Shipyard': 3, 'Store': 4}; out.sort(key=lambda a: (a[0], order.get(a[1]['role'], 5), -a[1]['w'] * a[1]['d'])); return out
+
+    def landmarks(s):
+        s.courts = []
+        for k, b, t in s.wanted(True):
+            if b['kind'] == 'shed' and b['at'] in ('industrial', 'fishery') or b['at'] == 'quay':
+                sd = s.seeds(b['at']) or [t]; t = min(sd, key=lambda a: a[1]) if b['at'] != 'quay' else t; t = (t[0], s.umin)
+            if not s.big(b, t, b['role'], 7.0 if b['group'] not in ('worship', 'civic') else 10.0): s.log.append('no room for ' + b['name'])
+
+    def services(s):
+        sl = s.slots()
+        for k, b, t in s.wanted(False):
+            if b['role'] in getattr(s, 'early', ()): continue
+            if b['role'] in ('Granary', 'Field_Watch', 'Rack', 'Bear_Cage', 'Mound'): s.later.append((b, t)); continue
+            if b['kind'] in ('platform', 'tomb', 'mill', 'watch', 'totem', 'kraal', 'mound', 'pillar_tomb', 'torii', 'inaw', 'rewe', 'dancering', 'paifang', 'trilithon', 'drums', 'pagoda', 'stupa') or b['at'] == 'edge' or not sl:
+                if s.big(b, t, b['role'], 3.0): continue
+            if not s.site(b, t, b['role'], sl) and not s.big(b, t, b['role'], 2.5): s.log.append('no room for ' + b['name'])
+
+    def pick(s, z, last='', wmax=99.0):
+        L = [(b, w) for b, w in s.zw[z] if b['w'] <= wmax and (b['name'] != last or len(s.zw[z]) < 3) and not b['kw'].get('water')]
+        if not L: return None
+        r = s.r.random() * sum(w for _, w in L)
+        for b, w in L:
+            r -= w
+            if r <= 0: return b
+        return L[-1][0]
+
+    def frontage(s, pts, hw, sg, det=None, back=0.0, run=(3, 7), zone=None, close=False):
+        """Fill one side of a way with buildings: wall to wall in rows, or each on its own with gaps det=(least, most)."""
+        l = LineString(pts); L = l.length; x = 0.6; left = 0; last = ''; miss = 0; n = 0
+        while x < L - 3.0:
+            zi = s.zone_at(*[c + o for c, o in zip(l.interpolate(min(L, x + 3)).coords[0], (0, 0))]) if zone is None else zone; z = s.zones[zi][0]
+            if left <= 0: left = s.r.randint(*run)
+            done = False
+            for tr in range(4):
+                b = s.pick(z, last, L - x + 1.2) if tr < 3 else min((q for q, _ in s.zw[z] if not q['kw'].get('water')), key=lambda q: q['w'], default=None)
+                if b is None: continue
+                w, d = b['w'], b['d']
+                if x + w > L + 1.0: continue
+                a, c = l.interpolate(x), l.interpolate(min(L, x + w)); m = ((a.x + c.x) / 2, (a.y + c.y) / 2); v = (c.x - a.x, c.y - a.y); q = math.hypot(*v) or 1; v = (v[0] / q, v[1] / q); nn = (-v[1] * sg, v[0] * sg); mid = l.interpolate(min(L, x + w / 2)); bow = max(0.0, (mid.x - m[0]) * nn[0] + (mid.y - m[1]) * nn[1])
+                off = hw + bow + back + (s.r.uniform(0, 0.8) if det else 0.0) + 0.02; t, u = m[0] + nn[0] * (off + d / 2), m[1] + nn[1] * (off + d / 2); face = math.degrees(math.atan2(-nn[0], nn[1])) + (s.r.uniform(-3, 3) if det and det[1] > 2 else 0); p = Polygon(rect(t, u, w, d, face)); zz = s.zone_at(t, u)
+                if s.free(p, max(0.0, (det[0] * 0.5 if det else 0.0))) and s.door_ok(b, t, u, face):
+                    tr_ = TRADES.get(s.zones[zz][0], ['']); s.put(b, t, u, face, '', s.r.choice(tr_) if s.o.get('outer') != 'earth' or s.key in ('ming', 'japan', 'joseon', 'malabar', 'bengal', 'burma', 'siam', 'java', 'malay', 'ryukyu', 'vietnam', 'coromandel', 'swahili') else ''); last = b['name']; x += w; left -= 1; done = True; n += 1
+                    if det: x += s.r.uniform(*det)
+                    elif left <= 0: x += 2.0
+                    break
+            if not done: x += 1.5
+        return n
+
+    def fill(s, det=None, run=(3, 7), only=None):
+        order = {'main': 0, 'street': 1, 'canal': 1, 'steps': 2, 'lane': 2, 'earth': 1, 'path': 3}
+        for q in s.squares:
+            if q[6].get('soft'): continue
+            a, b, c, d = q[2:6]
+            for p, sg in ((((a, b), (c, b)), -1), (((a, d), (c, d)), 1), (((a, b), (a, d)), 1), (((c, b), (c, d)), -1)): s.frontage(p, 0.3, sg, det, run=run)
+        fr = [(s.T[j], s.front[j]) for j in range(s.nt) if s.front[j] == s.front[j]]
+        if len(fr) > 2: s.frontage(LineString(fr).simplify(1.2).coords, 0.4, 1, det, run=run)
+        for st in sorted(s.streets, key=lambda q: (order.get(q[1], 2), -q[2])):
+            if st[1] == 'path': continue
+            for sg in (1, -1): s.frontage(st[3], st[2] / 2, sg, det, back=0.0 if order.get(st[1], 2) < 2 or not det else 0.4, run=run)
+
+    def strew(s, gap, zones=None, most=400, facing=None, far=0.0, tries=None, pickz=None):
+        """Houses standing free wherever there is room, each with `gap` round it."""
+        c = np.argwhere(s.town & (s.dist_in > 3)); n = 0; o = s.np.permutation(len(c))
+        for k in o[:tries or 2600]:
+            t, u = float(s.T[c[k][1]]) + s.r.uniform(-1, 1), float(s.U[c[k][0]]) + s.r.uniform(-1, 1); zi = s.zone_at(t, u); z = s.zones[zi][0]
+            if zones and z not in zones: continue
+            b = s.pick(pickz or z)
+            if b is None: continue
+            f = facing(t, u) if facing else s.r.uniform(0, 360)
+            if s.free(Polygon(rect(t, u, b['w'], b['d'], f)), gap / 2) and s.free(Polygon(rect(t, u, b['w'], b['d'], f)), 1.2, over=('street',) if False else ()): s.put(b, t, u, f); n += 1
+            if n >= most: break
+        return n
+
+    def lesser(s):
+        """Granaries, watch platforms and the like, among the houses."""
+        for b, tgt in s.later:
+            h = [q for q in s.placed if s.B[q[0]]['group'] in ('residential', 'civic')]; s.r.shuffle(h); ok = False
+            for q in sorted(h, key=lambda a: math.hypot(a[1] - tgt[0], a[2] - tgt[1]) + s.r.uniform(0, 30))[:40]:
+                for k in range(8):
+                    a = s.r.uniform(0, 6.28); r = (s.B[q[0]]['w'] + s.B[q[0]]['d']) / 4 + (b['w'] + b['d']) / 4 + s.r.uniform(1.5, 5); t, u = q[1] + r * math.cos(a), q[2] + r * math.sin(a); f = s.r.uniform(0, 360)
+                    if s.free(Polygon(rect(t, u, b['w'], b['d'], f)), 0.7): s.put(b, t, u, f, b['role']); ok = True; break
+                if ok: break
+            if not ok: s.log.append('no room for ' + b['name'])
+
+    # ------------------------------------------------------------------ how towns grow
+    def begin(s, mk=None, ck=None, paved=True):
+        S = s.size; pv = ('cobble', 'flag') if paved else ('earth', 'earth'); sq = s.c['names'].get('square', ['Square']); mk = mk or ((18, 14), (30, 22), (42, 30))[S]
+        w = s.wid[2]; cm = s.seeds('commercial') or [(0.0, s.umin + 10)]; m = min(cm, key=lambda a: math.hypot(a[0], a[1] - s.umin - 12)); m = (m[0] * 0.6, s.umin + mk[1] / 2 + 3 if s.size else m[1])
+        pick = lambda *k: next((n for n in sq for q in k if q in n.lower()), sq[0]); s.market = m; r = s.square(m[0], m[1], *mk, sq[0], pv[0] if S else 'earth', 'market')
+        if r: s.market = (r[0], r[1])
+        s.later = []; s.sq = sq
+
+    def links(s, seeds=True):
+        k = 0
+        far = sorted([(q[2], q[3], q[0]) for q in s.zones], key=lambda a: (a[2] != 'civic', -a[1]))
+        c = np.argwhere(s.way); back = c[np.argmax(s.U[c[:, 0]] - 0.25 * np.abs(s.T[c[:, 1]]))]; s.link(float(s.T[back[1]]), float(s.U[back[0]]), 'main', s.wid[0])
+        for p in s.courts: s.link(p[0], p[1], 'street', s.wid[1])
+        for t, u, z in far: s.link(t, u, 'street', s.wid[1])
+        if s.size:
+            for sg in (1, -1): q = c[np.argmax(sg * s.T[c[:, 1]] - 0.6 * np.abs(s.U[c[:, 0]] - s.umin - 0.45 * (s.umax - s.umin)))]; s.link(float(s.T[q[1]]), float(s.U[q[0]]), 'street', s.wid[1])
+
+    def squares2(s):
+        """The lesser squares, in the districts that have none."""
+        n = (0, 1, 4)[s.size]; done = 0
+        for z, nm, t, u in s.zones:
+            if done >= n or z in ('industrial', 'fishery'): continue
+            if any(math.hypot(t - (q[2] + q[4]) / 2, u - (q[3] + q[5]) / 2) < 45 for q in s.squares): continue
+            a = (24, 18) if z == 'commercial' else (18, 15)
+            if s.square(t, u, a[0], a[1], s.sq[(1 + done) % len(s.sq)], 'cobble' if s.o.get('outer') != 'earth' else 'earth', '' if z != 'residential' else 'play'): done += 1
+
+    def canals_(s):
+        n = CANALS.get(s.pid, 0)
+        if not n or s.kind in ('grid', 'strand'): return
+        mt, mu = s.market; T = s.TT[s.town]; a, b = np.quantile(T, 0.04), np.quantile(T, 0.96); ds = s.umax - s.umin; L = []
+        if s.pid == 'venice': L = [('Canal Grande', 13.0, [(a * 0.55, s.umin - 6), (a * 0.60, s.umin + ds * .30), (a * 0.18, s.umin + ds * .48), (b * 0.22, s.umin + ds * .42), (b * .48, s.umin + ds * .62), (b * .30, s.umax + 8)]), ('Rio di San Marco', 5.0, [(b * .62, s.umin - 6), (b * .58, s.umin + ds * .3), (b * .66, s.umin + ds * .6), (b * .60, s.umax + 8)]), ('Rio de Canaregio', 6.0, [(a * .95, s.umin + ds * .62), (a * .45, s.umin + ds * .68), (a * .10, s.umin + ds * .74), (b * .12, s.umin + ds * .82)])]
+        elif n: L = [('Canal' + (' ' + 'I' * (k + 1) if n > 1 else ''), 7.0, [(a + (b - a) * (k + 1) / (n + 1) + 4 * math.sin(k * 2), s.umin - 6), (a + (b - a) * (k + 1) / (n + 1) + 3, s.umin + ds * .5), (a + (b - a) * (k + 1) / (n + 1) - 2, s.umax + 6)]) for k in range(n)]
+        for nm, w, p in L:
+            if s.pid != 'venice':                                                 # (not through the market)
+                e = (34 if p[1][0] >= mt else -34) if abs(p[1][0] - mt) < 32 else 0; p = [(x + e, y) for x, y in p]
+            q = p
+            for _ in range(3): q = [q[0]] + [v for e, f in zip(q, q[1:]) for v in ((e[0] * .75 + f[0] * .25, e[1] * .75 + f[1] * .25), (e[0] * .25 + f[0] * .75, e[1] * .25 + f[1] * .75))] + [q[-1]]
+            l = LineString(q).simplify(0.4); s.canals.append([nm, w, [[round(x, 1), round(y, 1)] for x, y in l.coords]]); s.claim(l.buffer(w / 2, cap_style=2), 'canal')
+
+    def bridge(s):
+        """The banks of the canals tied together: what the ways make of a town cut in pieces."""
+        for nm, w, p in s.canals:
+            l = LineString(p); n = max(2, int(l.length / 48))
+            for k in range(1, n):
+                x = l.length * k / n; a, b = l.interpolate(x - 1), l.interpolate(x + 1); v = (b.x - a.x, b.y - a.y); q = math.hypot(*v); nn = (-v[1] / q, v[0] / q); m = l.interpolate(x); e = w / 2 + 7; pts = [(m.x - nn[0] * e, m.y - nn[1] * e), (m.x + nn[0] * e, m.y + nn[1] * e)]
+                if all(s.inside(*z) for z in pts) and not any(s.reserve[i][1] == 'house' and s.reserve[i][0].distance(LineString(pts)) < 2 for i in s.near(LineString(pts).buffer(3))): s.streets.append([{'venice': 'Ponte'}.get(s.pid, 'Bridge') + ' %d' % (len([1 for g in s.streets if g[1] == 'bridge']) + 1), 'bridge', 3.4, [[round(c, 1) for c in z] for z in pts]]); s.claim(LineString(pts).buffer(1.7, cap_style=2), 'street')
+
+    def organic(s):
+        s.begin(); s.canals_(); s.landmarks(); s.squares2(); s.graph(); s.bridge(); s.links(); s.grow(s.o.get('block', 19) * 0.92, s.o.get('dead', 0.12)); s.services(); s.fill(s.o.get('detached')); s.lesser()
+        if s.o.get('detached') and s.o['detached'][1] > 2.6: s.strew(3.0, most=(8, 25, 60)[s.size])
+
+    def comb(s):
+        """High street behind the waterfront, long plots between."""
+        s.begin(); s.canals_(); s.landmarks(); s.squares2(); s.graph(); s.bridge(); dep = (s.umax - s.umin); rows = [min(46, dep * 0.45)] + ([96] if dep > 125 else []) + ([146] if dep > 180 else [])
+        for k, du in enumerate(rows):
+            run = []
+            for j in range(0, s.nt):
+                u0 = s.front[j] if s.front[j] == s.front[j] else s.shoreu(s.T[j])
+                if u0 is None: continue
+                u = nd_mean(s, j) + du
+                if s.inside(s.T[j], u, s.way): run.append((s.T[j], u))
+                else:
+                    if len(run) * G > 24: s.ruled(run, 'main' if k == 0 else 'street')
+                    run = []
+            if len(run) * G > 24: s.ruled(run, 'main' if k == 0 else 'street')
+        t = -s.R * 1.2 + s.r.uniform(0, 12)
+        while t < s.R * 1.2:
+            u0 = s.shoreu(t)
+            if u0 is not None:
+                run = []
+                for u in np.arange(u0, u0 + rows[-1] + 2, G):
+                    if s.inside(t, u, s.way): run.append((t + 1.2 * math.sin(u / 17), u))
+                    elif len(run) > 7: break
+                    else: run = []
+                if len(run) * G > 18: s.ruled(run, 'lane')
+            t += s.o.get('block', 20) * 1.55 + s.r.uniform(-3, 4)
+        s.links(); s.grow(s.o.get('block', 20) * 0.92, 0.1); s.services(); s.fill(None); s.lesser()
+
+    def ruled(s, run, kind):
+        w = s.wid[{'main': 0, 'street': 1}.get(kind, 2)]; p = list(LineString(run).simplify(0.8).coords)
+        l = LineString(p)
+        for st in s.streets:
+            if LineString(st[3]).buffer(st[2] / 2 + w / 2 + 3).intersection(l).length > 0.45 * l.length: return False
+        return s.street(p, s.kindof(kind), w, s.name(kind))
+
+    def lines(s, bt, bu, t0, u0, wig=0.0, w=None, kind=None, turn=0.0):
+        """A chequerboard over the town, its corner at (t0, u0)."""
+        nT, nU = int(s.R * 1.6 / bt) + 1, int(s.R * 2.4 / bu) + 1; jt = {k: s.r.uniform(-wig, wig) * 5 for k in range(-nT, nT + 1)}; ju = {k: s.r.uniform(-wig, wig) * 5 for k in range(-nU, nU + 1)}
+        for ax, n in ((1, nU), (0, nT)):
+            for k in sorted(range(-n, n + 1), key=abs):
+                run = []; big = k == 0
+                for x in np.arange(-s.R * 1.7, s.R * 2.4, G):
+                    b = wig * 2.0 * math.sin(x / 23 + k); q = (x, u0 + k * bu + ju[k] + b) if ax else (t0 + k * bt + jt[k] + b, x)
+                    if s.inside(*q, s.way) and not any(s.reserve[i][1] in ('house', 'canal') and s.reserve[i][0].distance(Point(q)) < 2.2 for i in s.near(Point(q).buffer(2.4))): run.append(q)
+                    else:
+                        if len(run) * G > 16: s.ruled(run, kind or ('main' if big else ('street' if k % 2 == 0 else 'lane')))
+                        run = []
+                if len(run) * G > 16: s.ruled(run, kind or ('main' if big else ('street' if k % 2 == 0 else 'lane')))
+
+    def grid(s):
+        s.begin(paved=s.o.get('outer') != 'earth'); s.landmarks(); s.squares2(); s.graph(); bt, bu = s.o['block']; k = (0.8, 0.9, 1.0)[s.size]; n = CANALS.get(s.pid, 0)
+        q = next((p for p, w in s.reserve if w == 'square'), None); t0 = s.market[0] - (q.bounds[2] - q.bounds[0]) / 2 - 3 if q is not None else 0; u0 = s.market[1] + ((q.bounds[3] - q.bounds[1]) / 2 + s.wid[0] / 2 if q is not None else 10)
+        if n: s.lines(bt * k, bu * k, t0, u0, 0.2, kind='canal'); s.links(); s.services(); s.strew(3.5, most=70, facing=s.toward_sea); s.lesser(); return
+        s.lines(bt * k, bu * k, t0, u0, s.o.get('wiggle', 0.0)); s.links(); s.grow(max(bt, bu) * 0.52, 0.2); s.services(); s.fill(s.o.get('detached'), (4, 9)); s.lesser()
+        if s.o.get('detached') and s.o['detached'][1] > 2.6: s.strew(3.2, most=(6, 20, 50)[s.size])
+
+    def ringroads(s, t, u, w, d, n, step):
+        for k in range(1, n + 1):
+            a, b = w / 2 + k * step - step * 0.55, d / 2 + k * step - step * 0.55; c = [(t - a, u - b), (t + a, u - b), (t + a, u + b), (t - a, u + b), (t - a, u - b)]
+            for p, q in zip(c, c[1:]):
+                L = math.dist(p, q); run = []
+                for x in np.arange(0, L + .1, G):
+                    v = (p[0] + (q[0] - p[0]) * x / L, p[1] + (q[1] - p[1]) * x / L)
+                    if s.inside(*v, s.way): run.append(v)
+                    else:
+                        if len(run) * G > 14: s.ruled(run, 'main' if k == 1 else 'street')
+                        run = []
+                if len(run) * G > 14: s.ruled(run, 'main' if k == 1 else 'street')
+
+    def temple(s):
+        """Streets in rings round the great temple, for its car to be drawn round."""
+        s.begin(paved=False); s.landmarks(); s.squares2(); s.graph(); T = next((p for p in s.placed if s.B[p[0]]['role'] in ('Temple', 'Great_Temple')), None)
+        if T: b = s.B[T[0]]; f = round(T[3] / 90) % 2; s.ringroads(T[1], T[2], b['w'] if not f else b['d'], b['d'] if not f else b['w'], (1, 2, 3)[s.size], 26)
+        s.links(); s.grow(s.o['block'] * 0.95, 0.2); s.services(); s.fill(s.o.get('detached')); s.lesser()
+
+    def alun(s):
+        """The great green before the regent's house, mosque and market about it."""
+        s.begin(paved=False); S = s.size; a = (22, 38, 60)[S] * s.room; c = s.seeds('civic') or [s.market]; s.square(c[0][0], c[0][1], a, a, s.sq[0] if s.pid != 'kalapa' else 'Alun-alun', 'garden' if s.g['nation'] != 'Bali' else 'earth', 'terreiro'); s.squares[0][0] = s.sq[1]; s.landmarks(); s.graph(); q = s.squares[-1]; s.ringroads((q[2] + q[4]) / 2, (q[3] + q[5]) / 2, q[4] - q[2], q[5] - q[3], 1, 7); bt, bu = s.o['block']; s.lines(bt, bu, (q[2] + q[4]) / 2, q[5] + 4, 0.3); s.links(); s.grow(18, 0.2); s.services(); s.fill(s.o.get('detached')); s.lesser(); s.strew(3.2, most=(6, 20, 45)[S])
+
+    def plaza(s):
+        """Wards round a temple square; the houses on their platforms, each by itself."""
+        S = s.size; s.begin(((14, 12), (24, 20), (32, 26))[S], paved=False); c = [q for q in s.zones if q[0] == 'civic']; a = [q * s.room for q in ((26, 20), (42, 32), (56, 42))[S]]; c = c[0] if c else s.zones[0]; s.squares[0][0] = s.sq[1 if len(s.sq) > 1 else 0]; s.square(c[2], c[3], a[0], a[1], s.sq[0] if s.sq[0] != s.squares[0][0] else s.sq[-1], 'flag' if s.key in ('mexico', 'maya') else 'earth', 'terreiro'); s.landmarks(); s.graph()
+        if s.o.get('grid') and S: q = s.squares[-1]; s.lines(40, 34, q[2] - 4, q[5] + 4, 0.15)
+        s.links(); s.grow(s.o['block'] * 0.9, 0.35); s.services(); s.fill((s.o['gap'], s.o['gap'] + 4)); s.lesser(); s.strew(s.o['gap'] + 1.6, most=(10, 30, 60)[S])
+
+    def shorelines(s, du, m=None):
+        """Lines keeping du from the water's edge, along the town."""
+        land = s.h > 0.9
+        for j in range(s.nt):
+            if s.front[j] == s.front[j]: land[:, j] &= s.U > s.front[j] - 2
+        d = nd.distance_transform_edt(land) * G; big = nd.gaussian_filter(d, 1.5); cs, _ = cv2.findContours((big > du).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); out = []
+        for c in cs:
+            run = []
+            for x, y in [tuple(p[0]) for p in c] + [tuple(c[0][0])]:
+                if s.way[y, x] and s.dist_in[y, x] > 2.0 and s.U[y] < s.umin + 0.75 * (s.umax - s.umin) + du: run.append((s.T[x], s.U[y]))
+                else:
+                    if len(run) > 9: out.append(run)
+                    run = []
+            if len(run) > 9: out.append(run)
+        return [list(LineString(r).simplify(1.4).coords) for r in out]
+
+    def ribbon(s):
+        """Rows of houses along the shore, and out over the water where that is how they live."""
+        s.begin(paved=False); s.canals_(); s.landmarks(); s.squares2(); s.graph(); s.bridge(); b = s.o.get('block', 24); wet = s.pid in s.c.get('water', []); n = s.o['rows'] if s.size else min(2, s.o['rows'])
+        for k in range(n):
+            for l in s.shorelines(9 + k * b * 1.35): s.ruled(l, 'main' if k == 0 else 'street')
+        s.links(); s.grow(b * (0.95 if s.size else 1.2), 0.25); s.services(); s.fill(s.o['gap']); s.lesser(); s.strew(s.o['gap'][1] * 0.8, most=(8, 26, 60)[s.size])
+        if wet: s.piles()
+
+    def piles(s, facing=None):
+        """Houses over the water, along walks on piles."""
+        W = [b for b in s.B.values() if b['kw'].get('water')]
+        if not W: return
+        made = 0; land = s.h > 0.9; Lin = nd.distance_transform_edt(~land) * G; gy, gx = np.gradient(nd.gaussian_filter(Lin - nd.distance_transform_edt(land) * G, 4.0)); cs, _ = cv2.findContours(land.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); heads = []
+        for c in cs:
+            for x, y in c[:, 0, :]:
+                t, u = float(s.T[x]), float(s.U[y])
+                if 0 < x < s.nt - 1 and 0 < y < s.nu - 1 and np.hypot(t, u - 0.4 * s.R) < s.R * 1.35 and not any(math.hypot(t - q[0], u - q[1]) < s.qw + 9 for q in s.quay): heads.append((math.hypot(t - s.market[0], u - s.market[1]), t, u, float(gx[y, x]), float(gy[y, x])))
+        heads.sort(); used = []
+        for _, t0, u0, vx, vy in heads:
+            L = math.hypot(vx, vy)
+            if L < 1e-3 or any(math.dist((t0, u0), q) < 27 for q in used) or len(used) >= (4, 7, 12)[s.size]: continue
+            vx, vy = vx / L, vy / L; n = 0
+            while n < s.R * 0.62 and (lambda i, j: 0 <= i < s.nu and 0 <= j < s.nt and s.h[i, j] > -4.0 and (n < 8 or s.h[i, j] < 0.8))(*s.ij(t0 + vx * n, u0 + vy * n)): n += 2
+            l = LineString([(t0 - vx * 4, u0 - vy * 4), (t0 + vx * n, u0 + vy * n)])
+            if n < 24 or len(s.quay) > 1 and LineString(s.quay).distance(l) < s.qw + 3 or not s.free(l.buffer(1.3, cap_style=2), over=('square', 'street', 'court'), water=True, edge=False): continue
+            used.append((t0, u0)); s.streets.append([s.name('lane') + ' boardwalk', 'boardwalk', 2.4, [[round(a, 1), round(b, 1)] for a, b in l.coords]]); s.claim(l.buffer(1.2, cap_style=2), 'street'); y = 7.0; face = math.degrees(math.atan2(vy, vx))
+            while y < n - 6:
+                w = 0
+                for sg in (1, -1):
+                    b = s.r.choice(W); nx, ny = -vy * sg, vx * sg; tt, uu = t0 + vx * (y + b['w'] / 2) + nx * (1.4 + b['d'] / 2), u0 + vy * (y + b['w'] / 2) + ny * (1.4 + b['d'] / 2); f = math.degrees(math.atan2(-nx, ny)); w = max(w, b['w'])
+                    if s.free(Polygon(rect(tt, uu, b['w'], b['d'], f)), 0.5, water=True): s.put(b, tt, uu, f, zone=s.zone_at(tt, uu)); made += 1
+                y += w + s.r.uniform(1.6, 4)
+        if made: s.meets.append([0, s.umin, 4.0, 'quay'])
+        elif s.pid: s.log.append('no shallow water for houses on piles')
+
+    def seaward(s, t, u): return 0.0
+
+    def strand(s):
+        """The houses in a row (or two, three) behind the beach, looking out over it."""
+        s.begin((10, 9) if not s.size else (16, 12), paved=False); s.landmarks(); s.graph(); fr = s.o.get('front', 6); dp = 16 if s.key != 'nwcoast' else 27
+        for k in range(s.o['rows'] + (s.size > 1)):
+            for l in s.shorelines(fr + 3 + k * (dp + 8)):
+                if LineString(l).length < 14: continue
+                if s.ruled(l, 'main' if k == 0 else 'lane'):
+                    st = s.streets[-1]; ln = LineString(st[3]); m = ln.interpolate(ln.length / 2); m2 = ln.interpolate(ln.length / 2 + 1); v = (m2.x - m.x, m2.y - m.y); nn = (-v[1], v[0]); up = 1 if s.sea(m.x + nn[0] * 6, m.y + nn[1] * 6) > s.sea(m.x - nn[0] * 6, m.y - nn[1] * 6) else -1; s.rowside.append((st, up))
+        s.links(); s.services()
+        for st, up in s.rowside: s.frontage(st[3], st[2] / 2, up, s.o['gap'], back=1.5)
+        s.lesser(); s.strew(s.o['gap'][0] + 2.5, most=(9, 24, 44)[s.size], facing=s.toward_sea)
+        if s.pid in s.c.get('water', []): s.piles()
+
+    def sea(s, t, u):
+        if not hasattr(s, '_sea'): s._sea = nd.distance_transform_edt(s.h > 0.9) * G
+        i, j = s.ij(t, u); return s._sea[min(max(i, 0), s.nu - 1), min(max(j, 0), s.nt - 1)]
+
+    def toward_sea(s, t, u): v = (s.sea(t + 6, u) - s.sea(t - 6, u), s.sea(t, u + 6) - s.sea(t, u - 6)); return math.degrees(math.atan2(-v[0], v[1])) + s.r.uniform(-8, 8) if v != (0, 0) else 0.0
+
+    def around(s, c, half, off, gap, z='civic', full=1.0, rect_=False, b=None, start=None):
+        """Buildings all round a place, looking in at it."""
+        n = 0; a = s.r.uniform(0, 6.28) if start is None else start; end = a + 6.2832 * full
+        while a < end:
+            q = b or s.pick(z)
+            if q is None: return n
+            w, d = q['w'], q['d']; v = (math.cos(a), math.sin(a)); r = min(half[0] / max(1e-6, abs(v[0])), half[1] / max(1e-6, abs(v[1]))) if rect_ else 1.3 * half[0] * half[1] / math.hypot(half[1] * v[0], half[0] * v[1]); r += off + d / 2; t, u = c[0] + v[0] * r, c[1] + v[1] * r
+            if rect_: face = (90.0 if v[0] < 0 else 270.0) if abs(v[0]) * half[1] > abs(v[1]) * half[0] else (180.0 if v[1] < 0 else 0.0)
+            else: face = math.degrees(math.atan2(-v[0], v[1]))
+            if s.free(Polygon(rect(t, u, w, d, face)), gap / 2): s.put(q, t, u, face); n += 1; a += (w + gap) / r * (0.8 if rect_ else 1.0)
+            else: a += 0.10 * 20 / max(20, r)
+        return n
+
+    def core(s, w, d, name, role='terreiro', paving='earth'):
+        c = s.seeds('civic') or [(0, s.umin + 0.45 * (s.umax - s.umin))]; r = s.square(c[0][0], c[0][1], w, d, name, paving, role); return r or (s.market[0], s.market[1], 10, 10)
+
+    def green(s):
+        S = s.size; sq = s.c['names']['square']; s.begin((9, 8), paved=False); s.squares[0][0] = sq[1] if len(sq) > 1 else sq[0]; a = [q * s.room for q in ((26, 20), (38, 28), (50, 36))[S]]; c = s.core(a[0], a[1], sq[0], paving='garden'); s.landmarks(); s.graph(); s.links(); s.services(); g = s.o['gap']
+        s.around(c, (c[2] / 2, c[3] / 2), 2.5, g * 0.7, 'residential', rect_=True); s.around(c, (c[2] / 2 + 17, c[3] / 2 + 17), 4, g, 'residential', rect_=False); s.pale(s.o.get('pale')); s.lesser(); s.strew(g + 1, most=(12, 32, 60)[S], facing=lambda t, u: math.degrees(math.atan2(c[0] - t, -(c[1] - u))) + s.r.uniform(-20, 20))
+        if s.pid in s.c.get('water', []): s.piles()
+
+    def ring(s):
+        """Great houses round one open place."""
+        S = s.size; sq = s.c['names']['square']; s.begin((9, 8), paved=False); s.squares[0][0] = next((n for n in sq if 'Landing' in n or 'Watering' in n), sq[-1]); long = s.o.get('long'); a = [q * s.room for q in ((30, 24), (38, 32), (48, 40))[S]] if not s.o.get('kraal') else (24, 24); c = s.core(a[0], a[1], sq[0]); s.landmarks_ring(c); s.graph(); g = s.o.get('gap', 4)
+        s.around(c, (c[2] / 2, c[3] / 2), 2.0, g, 'residential', rect_=s.o.get('plaza') == 'rect')
+        if s.o.get('rings', 1) + (S > 1) > 1: s.around(c, (c[2] / 2 + 15, c[3] / 2 + 15), 3.5, g + 1, 'residential')
+        if S > 1 and not long: s.around(c, (c[2] / 2 + 31, c[3] / 2 + 31), 3.5, g + 2, 'residential')
+        s.graph(); s.links(); s.services(); s.pale(s.o.get('pale')); s.lesser(); s.strew(g + 2.5, zones=('residential', 'fishery', 'industrial', 'commercial'), most=(5, 14, 26)[S] if not long else (2, 5, 8)[S], facing=lambda t, u: math.degrees(math.atan2(c[0] - t, -(c[1] - u))))
+
+    def landmarks_ring(s, c):
+        """The chief's house and the temple at the ends of the open place, the rest as elsewhere."""
+        s.courts = []; hw, hd = c[2] / 2, c[3] / 2; ends = [(0, 1, 0.0), (1, 0, 270.0), (-1, 0, 90.0), (0, -1, 180.0)]
+        s.early = {'Council', 'Temple', 'Council_House'}
+        for k, b, t in s.wanted(True) + [q for q in s.wanted(False) if q[1]['role'] in s.early]:
+            ok = False
+            if b['role'] != 'Kraal' and b['group'] in ('civic', 'worship') and b['kind'] not in ('platform',) or b['kind'] == 'mound':
+                for vx, vy, f in ends:
+                    q = (c[0] + vx * (hw + b['d'] / 2 + 2.5), c[1] + vy * (hd + b['d'] / 2 + 2.5))
+                    if s.free(Polygon(rect(q[0], q[1], b['w'], b['d'], f)), 1.0): s.put(b, q[0], q[1], f, b['role']); ok = True; break
+            if not ok and b['role'] == 'Ball_Court' and hw * 2 > b['w'] + 2 and hd * 2 > b['d'] + 2: s.placed.append([b['name'], round(c[0], 1), round(c[1], 1), 0.0, s.zone_at(c[0], c[1]), b['role'], '']); s.claim(Polygon(rect(c[0], c[1], b['w'], b['d'], 0)), 'court'); ok = True
+            if not ok and b['role'] == 'Kraal': s.placed.append([b['name'], round(c[0], 1), round(c[1], 1), 0.0, s.zone_at(c[0], c[1]), b['role'], '']); s.claim(Polygon(rect(c[0], c[1], b['w'], b['d'], 0)), 'court'); ok = True
+            if not ok and not s.big(b, t if b['group'] not in ('harbour', 'fishery') else (t[0], s.umin), b['role'], 5.0): s.log.append('no room for ' + b['name'])
+
+    def palisade(s):
+        """Longhouses side by side within a round palisade."""
+        S = s.size; sq = s.c['names']['square']; s.begin((9, 8), paved=False); s.squares[0][0] = sq[-1] if 'Landing' in sq[-1] else 'Landing'; c = s.core(*((22, 18), (28, 22), (32, 26))[S], sq[0]); s.landmarks_ring(c); g = s.o['gap']
+        L = [b for b in s.zw['residential']]; a = s.r.choice((0.0, 90.0)); mt, mu = c[0], c[1]
+        for ring in range(2):
+            for uu in np.arange(-s.R, s.R, 11.0):
+                x = -s.R
+                while x < s.R:
+                    b = s.pick('residential') or L[0][0]; w, d = b['w'], b['d']; q = (mt + uu, mu + x + d / 2) if a == 0 else (mt + x + d / 2, mu + uu); f = a if a == 0 else 270.0
+                    if math.hypot(q[0] - mt, q[1] - mu) < s.R * 0.95 and s.free(Polygon(rect(q[0], q[1], w, d, f)), g / 2): s.put(b, q[0], q[1], f); x += d + g
+                    else: x += 3.0
+        s.graph(); s.links(); s.services(); s.pale(1); s.lesser()
+
+    def scatter(s):
+        S = s.size; sq = s.c['names']['square']; s.begin((9, 8), paved=False); s.squares[0][0] = next((n for n in sq if 'Landing' in n or 'landing' in n), sq[-1]); c = s.core(*((16, 14), (24, 18), (28, 22))[S], sq[0]); s.landmarks(); s.graph(); s.links(); s.services(); g = s.o['gap']; many = (12, 26, 34)[S] if not s.o.get('camp') else (6, 11, 15)[S]
+        f = (lambda t, u: s.toward_sea(t, u) + s.r.uniform(-25, 25)) if s.o.get('camp') else (lambda t, u: math.degrees(math.atan2(c[0] - t, -(c[1] - u))) + s.r.uniform(-30, 30))
+        s.strew(g, zones=('residential', 'civic'), most=many, facing=f, pickz='residential'); s.strew(g * 0.7, zones=('fishery', 'commercial', 'industrial'), most=many // 4 + 1, facing=s.toward_sea); s.lesser()
+
+    def compounds(s):
+        """Fenced yards, each a family's: huts round a court."""
+        S = s.size; s.begin((16, 13) if not S else (24, 18), paved=False); s.landmarks(); s.graph(); s.links(); s.services(); g = s.o['gap']; n = (6, 14, 26)[S]; c = np.argwhere(s.town & (s.dist_in > 9)); o = s.np.permutation(len(c)); made = 0
+        for k in o:
+            if made >= n: break
+            t, u = float(s.T[c[k][1]]), float(s.U[c[k][0]]); z = s.zones[s.zone_at(t, u)][0]
+            if z in ('fishery', 'commercial') and s.r.random() < 0.8: continue
+            if s.o.get('rect'): b = next((b for b in s.B.values() if b['name'].endswith('_Compound')), None); ok = b and s.free(Polygon(rect(t, u, b['w'], b['d'], 0)), g / 2); f = math.degrees(math.atan2(s.market[0] - t, -(s.market[1] - u))); f = round(f / 90) * 90; made += bool(ok and s.put(b, t, u, f)); continue
+            m = s.r.randint(*s.o['ring']); r = 3.6 + m * 1.35
+            if not s.free(Point(t, u).buffer(r + 3.2, 6), g / 2, slope=5.0): continue
+            gate = math.atan2(s.market[1] - u, s.market[0] - t); k2 = 0
+            for i in range(m):
+                a = gate + (i + 1) * 6.2832 / (m + 1); b = s.pick('residential'); q = (t + r * 0.78 * math.cos(a), u + r * 0.78 * math.sin(a))
+                if b and s.free(Polygon(rect(q[0], q[1], b['w'], b['d'], 0)), 0.3): s.put(b, q[0], q[1], math.degrees(math.atan2(t - q[0], -(u - q[1])))); k2 += 1
+            ring = [[round(t + (r + 3.0) * math.cos(gate + 0.22 + a), 1), round(u + (r + 3.0) * math.sin(gate + 0.22 + a), 1)] for a in np.linspace(0, 6.2832 - 0.44, 18)]; s.fences.append([FENCE.get(s.o.get('fence'), 'reed'), ring]); s.claim(LineString(ring).buffer(0.3), 'fence'); made += 1
+        s.lesser(); s.strew(3.0, zones=('fishery', 'commercial', 'industrial'), most=(5, 9, 14)[S], facing=s.toward_sea)
+        if s.o.get('rect'): s.strew(4.0, zones=('residential', 'civic'), most=(8, 14, 20)[S])
+
+    # ------------------------------------------------------------------ walls
+    def pale(s, yes):
+        """A palisade round the houses, with its gates."""
+        if not yes or s.g['kind'] == 'village' and s.r.random() < 0.4: return
+        gate = next((b for b in s.B.values() if b['role'] == 'Gate'), None)
+        if not gate: return
+        P = [Polygon(rect(p[1], p[2], s.B[p[0]]['w'], s.B[p[0]]['d'], p[3])) for p in s.placed if s.B[p[0]]['group'] in ('residential', 'civic', 'worship') and s.B[p[0]]['role'] not in ('Tomb', 'Field_Watch')]
+        if len(P) < 5: return
+        c = s.seeds('civic')[0]; P.sort(key=lambda p: p.centroid.distance(Point(c))); h = unary_union(P).convex_hull.buffer(3.5, 8).simplify(0.5)
+        line = h.exterior; keep = []; run = []
+        for x in np.arange(0, line.length, 1.0):
+            p = line.interpolate(x); q = Point(p.x, p.y).buffer(0.5); ok = s.inside(p.x, p.y, s.h > 0.9) and not any(s.reserve[k][1] in ('house', 'door') and s.reserve[k][0].intersects(q) for k in s.near(q))
+            if ok: run.append((p.x, p.y))
+            elif len(run) > 3: keep.append(run); run = []
+            else: run = []
+        if len(run) > 3: keep.append(run)
+        gates = []
+        for st in s.streets:
+            i = LineString(st[3]).intersection(line)
+            for p in (i.geoms if i.geom_type.startswith('Multi') else [i]):
+                if p.geom_type != 'Point' or any(math.dist((p.x, p.y), g) < 22 for g in gates): continue
+                a = line.project(p); q1, q2 = line.interpolate(max(0, a - 1)), line.interpolate(min(line.length, a + 1)); v = (q2.x - q1.x, q2.y - q1.y); n = (v[1], -v[0]); cc = h.centroid; n = n if n[0] * (p.x - cc.x) + n[1] * (p.y - cc.y) > 0 else (-n[0], -n[1]); f = math.degrees(math.atan2(n[0], -n[1])); po = Polygon(rect(p.x, p.y, gate['w'], gate['d'], f))
+                if s.free(po, 0.2, over=('street', 'square', 'court', 'door'), edge=False, slope=6): gates.append((p.x, p.y)); s.put(gate, p.x, p.y, f, 'Gate')
+        if not gates: return
+        kind = 'palisade'
+        for r in keep:
+            l = LineString(r)
+            for g in gates: l = l.difference(Point(g).buffer(gate['w'] / 2 - 0.2))
+            for p in (l.geoms if l.geom_type.startswith('Multi') else [l]):
+                if not p.is_empty and p.length > 2: s.claim(p.buffer(0.4), 'fence'); s.walls.append([kind, [[round(x, 1), round(y, 1)] for x, y in p.simplify(0.4).coords], False])
+
+    def stonewall(s):
+        """The town wall as the open world has it, its gates where the streets go out."""
+        if not s.stone or s.pid in UNWALLED: return
+        w = LineString([(p[0], p[1]) for p in s.g['walls']]).simplify(0.6); gate = next((b for b in s.B.values() if b['role'] == 'Gate'), None); tower = next((b for b in s.B.values() if b['role'] == 'Tower' and b['group'] == 'defence'), None)
+        kind = {'ming': 'brick', 'joseon': 'stone', 'maghreb': 'mud', 'arabia': 'mud', 'burma': 'brick', 'vietnam': 'brick', 'lowlands': 'brick', 'hanse': 'brick', 'bengal': 'brick', 'japan': 'earth', 'rus': 'log'}.get(s.key, 'stone'); gates = []
+        s.gatepts = []
+        ends = [(math.dist(e, c), e, st) for st in s.streets for e in (st[3][0], st[3][-1]) for c in [w.interpolate(w.project(Point(e))).coords[0]] if math.dist(e, c) < 17]
+        for d, e, st in sorted(ends, key=lambda a: (a[2][1] != 'main', a[2][2] < 4, a[0])):
+            p = w.interpolate(w.project(Point(e)))
+            if s.height(p.x, p.y) < 1.0 or any(math.dist((p.x, p.y), g) < 58 for g in gates) or len(gates) >= (2, 4, 6)[s.size]: continue
+            gates.append((p.x, p.y))
+        if not gates: p = w.interpolate(w.length / 2); gates.append((p.x, p.y))
+        cc = s.outline.centroid
+        def face(p): a = w.project(Point(p)); q1, q2 = w.interpolate(max(0, a - 2)), w.interpolate(min(w.length, a + 2)); n = (q2.y - q1.y, -(q2.x - q1.x)); n = n if n[0] * (p[0] - cc.x) + n[1] * (p[1] - cc.y) > 0 else (-n[0], -n[1]); return math.degrees(math.atan2(n[0], -n[1]))
+        if gate:
+            for g in gates: s.placed.append([gate['name'], round(g[0], 1), round(g[1], 1), round(face(g) % 360, 1), s.zone_at(*g), 'Gate', ''])
+        if tower:
+            n = max(2, int(w.length / 62))
+            for k in range(n + 1):
+                p = w.interpolate(w.length * k / n)
+                if all(math.dist((p.x, p.y), g) > 17 for g in gates) and min(s.height(p.x + a, p.y + b) for a in (-4, 4) for b in (-4, 4)) > 0.8: s.placed.append([tower['name'], round(p.x, 1), round(p.y, 1), round((face((p.x, p.y)) + 180) % 360, 1), s.zone_at(p.x, p.y), 'Tower', ''])
+        poly = lambda p: Polygon(rect(p[1], p[2], s.B[p[0]]['w'], s.B[p[0]]['d'], p[3])); need = [poly(p) for p in s.placed if p[5] and p[5] not in ('Gate', 'Tower')]
+        gone = [p for p in s.placed if p[5] in ('Gate', 'Tower') and any(q.distance(poly(p)) < 1.2 for q in need)]
+        if len(gone) and sum(p[5] == 'Gate' for p in s.placed) == sum(p[5] == 'Gate' for p in gone): gone = [p for p in gone if p[5] != 'Gate']
+        s.placed = [p for p in s.placed if p not in gone]; gates = [g for g in gates if not any(p[5] == 'Gate' and math.dist(g, (p[1], p[2])) < 1 for p in gone)]
+        keep = [Polygon(rect(p[1], p[2], s.B[p[0]]['w'] + 1, s.B[p[0]]['d'] + 1, p[3])) for p in s.placed if p[5] in ('Gate', 'Tower')]
+        s.placed = [p for p in s.placed if p[5] in ('Gate', 'Tower') or not any(q.intersects(Polygon(rect(p[1], p[2], s.B[p[0]]['w'], s.B[p[0]]['d'], p[3]))) for q in keep)]
+        l = w
+        for g in gates: l = l.difference(Point(g).buffer((gate['w'] if gate else 8) / 2 - 0.3))
+        for p in (l.geoms if l.geom_type.startswith('Multi') else [l]):
+            dry = [[round(x, 1), round(y, 1)] for x, y in p.segmentize(3.0).coords if s.height(x, y) > 0.4]; p = LineString(dry).simplify(0.4) if len(dry) > 1 else LineString()
+            if p.length > 2: s.walls.append([kind, [[round(x, 1), round(y, 1)] for x, y in p.coords], False])
+
+    # ------------------------------------------------------------------ what stands about, and where people meet
+    def dress(s):
+        old = s.key in ('iberia', 'venetia', 'italy', 'aegean', 'france', 'britain', 'scotland', 'lowlands', 'hanse', 'nordic', 'rus'); am = s.o.get('outer') == 'earth' and s.kind in ('ring', 'scatter', 'strand', 'green', 'palisade', 'plaza')
+        def pc(n, t, u, f=0, r=1.0):
+            p = Point(t, u).buffer(r, 4)
+            if s.free(p, 0, over=('square', 'court'), edge=False, slope=4) and s.height(t, u) > 0.6: s.pieces.append([n, round(t, 1), round(u, 1), 'nesw'[int(f) % 4] if False else {0: 's', 1: 'w', 2: 'n', 3: 'e'}[int(f) % 4]]); s.claim(p, 'piece'); return True
+        for q in s.squares:
+            a, b, c, d = q[2:6]; w, h = c - a, d - b; m = ((a + c) / 2, (b + d) / 2); role = q[6].get('role', '')
+            if role == 'market':
+                nx, ny = max(1, int((w - 5) / 5.2)), max(1, int((h - 5) / 6.0))
+                for i in range(nx):
+                    for j in range(ny):
+                        if s.r.random() < 0.72: pc('mat_goods' if am else 'stall', a + 3.6 + i * 5.2 + s.r.uniform(-.4, .4), b + 3.6 + j * 6.0, s.r.choice((0, 0, 2)), 1.6)
+                pc('well' if not am else 'fire', m[0] + 2.6, m[1] + 2.8, 0, 1.2); pc('goods', a + 1.8, b + 2.0, 0); pc('goods', c - 1.8, d - 2.0, 0)
+            elif role == 'terreiro':
+                for k in range(4 if not am else 2): pc('tree', a + 3 + (w - 6) * (k % 2), b + 3 + (h - 6) * (k // 2), 0, 1.3)
+                if am: pc('fire', m[0], m[1], 0, 1.4)
+            else:
+                pc('fountain' if s.size == 2 and not am else 'well', m[0], m[1], 0, 1.8); pc('tree', a + 2.6, b + 2.6, 0, 1.2); pc('tree', c - 2.6, d - 2.6, 0, 1.2); pc('bench', m[0] - 4.5, m[1], 3); pc('bench', m[0] + 4.5, m[1], 1)
+            s.meets.append([round(m[0], 1), round(m[1], 1), round(min(9.0, min(w, h) * 0.4), 1), 'square'])
+        for z in ('fishery', 'industrial'):
+            for t, u in s.seeds(z):
+                for k in range((4, 7, 10)[s.size]):
+                    a = t + s.r.uniform(-24, 24); b = s.shoreu(a)
+                    if b is not None: pc(s.r.choice(['net_rack', 'boat', 'fish_baskets', 'fish_rack'] if z == 'fishery' else ['timber', 'planks', 'pitch_pot', 'goods']), a, b + s.r.uniform(2, 14), s.r.randint(0, 3), 2.0)
+        houses = [p for p in s.placed if s.B[p[0]]['group'] in ('residential', 'fishery')]; s.r.shuffle(houses)
+        for p in houses[:(12, 30, 60)[s.size]]:
+            f = unit(p[3]); b = s.B[p[0]]; q = (p[1] - f[0] * (b['d'] / 2 + 3.4), p[2] - f[1] * (b['d'] / 2 + 3.4)); pc(s.r.choice(['garden', 'tree', 'pots', 'tree'] if not am else ['garden', 'tree', 'pots', 'fire', 'firewood']), q[0], q[1], 0, 1.8)
+        if s.quay:
+            t = s.quay[0][0] + 8
+            while t < s.quay[-1][0] - 8:
+                if s.r.random() < 0.6: s.quayp.append([s.r.choice(['goods', 'goods', 'barrels', 'crane', 'nets', 'timber'] if old else ['goods', 'goods', 'jars', 'nets', 'baskets']), round(t, 1)])
+                t += s.r.uniform(8, 16)
+            s.meets += [[round(k * (s.quay[-1][0] - s.quay[0][0]) / 2 * 0.6, 1), round(s.quay[len(s.quay) // 2][1] + 3, 1), 4.0, 'quay'] for k in (-1, 0, 1)]
+        for st in [q for q in s.streets if q[1] in ('main', 'street')][:(1, 4, 8)[s.size]]: l = LineString(st[3]); p = l.interpolate(l.length * 0.5); s.meets.append([round(p.x, 1), round(p.y, 1), 3.5, 'street'])
+
+    # ------------------------------------------------------------------ and what it comes to
+    def run(s):
+        s.rowside = []; s.districts(); getattr(s, s.kind)(); s.stonewall(); s.dress(); return s.plan()
+
+    def plan(s):
+        cult = s.c; ib = s.key == 'iberia'; nm = lambda n: CUL['iberia']['B'][n].get('model', n) if ib else n
+        deg = lambda f: {0: 's', 90: 'w', 180: 'n', 270: 'e'}.get(f, f)
+        used = collections.Counter(p[4] for p in s.placed)
+        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': s.streets, 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + p[1:] for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]}
+
+
+def nd_mean(s, j):
+    """The waterfront at t, evened out over some forty metres."""
+    k = [s.front[i] if s.front[i] == s.front[i] else s.shoreu(s.T[i]) for i in range(max(0, j - 10), min(s.nt, j + 11))]; k = [q for q in k if q is not None]; return float(np.mean(k)) if k else 0.0
+
+
+def hash_(t):
+    h = 2166136261
+    for c in t.encode(): h = (h ^ c) * 16777619 & 0xffffffff
+    return h
+
+
+_j = os.path.join(GROUND, 'jeddah.json'); MECCA = [a + b for a, b in zip(json.load(open(_j))['shore'], (60.0, 0.0))] if os.path.exists(_j) else [0, 0]
+
+
+def make(pid):
+    try: t = Town(pid); p = t.run(); return pid, p, t.log
+    except Exception as e:
+        import traceback; return pid, None, [traceback.format_exc()[-900:]]
+
+
+def save(f, d):
+    with open(f, 'w') as o: o.write('{\n' + ',\n'.join('%s:%s' % (json.dumps(q), json.dumps(w, separators=(',', ':'), ensure_ascii=False)) for q, w in d.items()) + '\n}\n')
+
+
+def main():
+    ports = json.load(open(os.path.join(ROOT, 'ports.json'))); ids = [p['id'] for p in ports if p['id'] not in DONE]; only = sys.argv[1:]; ids = [i for i in ids if not only or i in only]
+    from multiprocessing import Pool
+    with Pool(2) as pool: res = pool.map(make, ids, chunksize=2)
+    os.makedirs(OUT, exist_ok=True); by = collections.defaultdict(dict); bad = 0
+    for pid, p, log in res:
+        if p is None: print('FAILED', pid, log[0]); bad += 1; continue
+        by[p['culture']][pid] = p
+        if only or log: print(pid, p['culture'], p['size'], len(p['buildings']), 'buildings', len(p['streets']), 'streets', len(p['squares']), 'squares', len(p['zones']), 'districts', '|', '; '.join(log))
+    for k, v in by.items():
+        f = os.path.join(OUT, k + '.json'); d = json.load(open(f)) if os.path.exists(f) and only else {}; d.update(v); d = {q: d[q] for q in sorted(d)}
+        save(f, d)
+    print('plans', sum(len(v) for v in by.values()), 'failed', bad)
+
+
+if __name__ == '__main__': main()

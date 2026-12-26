@@ -1,0 +1,44 @@
+"""Stage 2.32: builds the culture kits: every building in tools/towns/cultures/, grouped by culture and by what it is for.
+    python tools/towns/kits/textures.py                  the pictures they share
+    python tools/towns/kits/build_kits.py [cultures...]
+-> godot/assets/towns/cultures/<culture>.glb          (its buildings under a node for each type: Residential, Commercial, Industrial, Fishery, Civic, Worship, Harbour, Defence)
+   godot/data/town_kits/<culture>.json                (what is in them: sizes, rooms, floors, doors, stairs, districts, trades)"""
+import os, sys, json, time, traceback
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
+import cultures, build, kinds
+from mesh import write_glb
+ROOT = os.path.join(HERE, '..', '..', '..', 'godot'); OUT = os.path.join(ROOT, 'assets', 'towns', 'cultures'); DATA = os.path.join(ROOT, 'data', 'town_kits')
+TYPES = ['residential', 'commercial', 'industrial', 'fishery', 'civic', 'worship', 'harbour', 'defence']
+FONT = {'ming': 'cn', 'japan': 'jp', 'joseon': 'kr'}
+
+
+def one(spec, rows=False):
+    b = build.Building(spec, rows); kinds.KINDS[spec['kind']](b); b.meta.setdefault('ridge', round(float(getattr(b, 'zr', b.meta['height'])), 2)); return b
+
+
+def kit(key):
+    c = cultures.load()[key]; t0 = time.time(); groups = {}; meta = {}; bad = []; rows = c['pattern'][0] in ('organic', 'comb', 'grid', 'temple') and not (c['pattern'][1].get('detached') or (0, 0))[1] > 1.5
+    for name, s in c['B'].items():
+        try: b = one(s, rows and bool(s['zones']) and s['w'] < 9.6 and s['kind'] == 'house' and set(s['zones']) & {'residential', 'commercial', 'fishery', 'industrial'} != set())
+        except Exception: bad.append((name, traceback.format_exc()[-600:])); continue
+        o = [x for x in b.objects() if not x[1].empty()]; groups.setdefault(s['group'], []).extend(o); m = b.meta; m['zones'] = s['zones']; m['role'] = s['role']; m['tris'] = sum(x[1].tris() for x in o); lo = [min(x[1].bounds()[0][i] for x in o) for i in range(3)]; hi = [max(x[1].bounds()[1][i] for x in o) for i in range(3)]; m['box'] = [round(float(v), 2) for v in lo + hi]
+        if s['kw'].get('only'): m['only'] = s['kw']['only'].split(',')
+        meta[name] = m
+    os.makedirs(OUT, exist_ok=True); f = os.path.join(OUT, key + '.glb'); write_glb(f, {g: groups[g] for g in TYPES if g in groups}); size = os.path.getsize(f)
+    os.makedirs(DATA, exist_ok=True); D = {'culture': key, 'title': c['title'], 'nations': c['nations'], 'ports': c['ports'], 'model': 'res://assets/towns/cultures/%s.glb' % key, 'types': {g: [n for n, m in meta.items() if m['group'] == g] for g in TYPES if g in groups}, 'districts': sorted({d[0] for d in c['districts']}), 'buildings': meta}
+    with open(os.path.join(DATA, key + '.json'), 'w') as f: f.write(json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('"buildings":{', '"buildings":{\n').replace('},"' + key.capitalize(), '},\n"' + key.capitalize()) + '\n')
+    return key, len(meta), sum(m['tris'] for m in meta.values()), size, bad, time.time() - t0
+
+
+def main():
+    keys = sys.argv[1:] or [k for k, c in cultures.load().items() if not c.get('made')]
+    from multiprocessing import Pool
+    T = [0, 0, 0]
+    with Pool(2) as p:
+        for k, n, t, s, bad, dt in p.imap_unordered(kit, keys, chunksize=1):
+            print('%-12s %3d buildings %7d triangles %6d kB  %.0f s' % (k, n, t, s // 1024, dt), flush=True); T = [T[0] + n, T[1] + t, T[2] + s]
+            for a, e in bad: print('   FAILED', a, e[-330:].replace('\n', ' | '))
+    print('all: %d buildings, %d triangles, %.1f MB' % (T[0], T[1], T[2] / 1e6))
+
+
+if __name__ == '__main__': main()
