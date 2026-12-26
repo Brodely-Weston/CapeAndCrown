@@ -106,7 +106,7 @@
 "swing_bed":{"file":"maldives","node":"swing_bed","kind":"free","for":["bed","sit"],"w":2.3,"d":1.0,"h":2.15,"min":[-1.15,-0.5,0.0],"solid":true,"tris":142,"boxes":[[-1.15,-0.5,1.15,0.5,2.15]],"seats":[[-0.42,-0.05,0.53,0],[0.42,-0.05,0.53,0],[0.0,0.0,0.53,0]],"lie":[0,0.53,90]},
 "coir_twisting":{"file":"maldives","node":"coir_twisting","kind":"free","for":["goods","quay"],"w":2.25,"d":1.32,"h":0.51,"min":[-1.13,-0.72,0.0],"solid":true,"tris":624,"boxes":[[-1.13,-0.72,1.12,0.6,0.51]]},
 "dried_tuna":{"file":"maldives","node":"dried_tuna","kind":"free","for":["fish_rack"],"w":2.2,"d":1.0,"h":0.78,"min":[-1.1,-0.5,0.0],"solid":true,"tris":104,"boxes":[[-1.1,-0.5,1.1,0.5,0.78]]},
-"coral_tomb":{"file":"maldives","node":"coral_tomb","kind":"free","for":["yard"],"w":0.8,"d":1.96,"h":1.05,"min":[-0.4,-1.0,0.0],"solid":true,"tris":42,"boxes":[[-0.4,-1.0,0.4,0.96,1.05]]},
+"coral_tomb":{"file":"maldives","node":"coral_tomb","kind":"free","for":["grave"],"w":0.8,"d":1.96,"h":1.05,"min":[-0.4,-1.0,0.0],"solid":true,"tris":42,"boxes":[[-0.4,-1.0,0.4,0.96,1.05]]},
 "lacquer_jars":{"file":"maldives","node":"lacquer_jars","kind":"wall","for":["store"],"w":0.62,"d":0.48,"h":0.47,"min":[-0.34,-0.48,0.0],"solid":true,"tris":377,"boxes":[[-0.34,-0.48,0.28,0.0,0.47]]},
 "breadfruit":{"file":"maldives","node":"breadfruit","kind":"free","for":["tree"],"w":3.49,"d":3.56,"h":4.79,"min":[-1.8,-1.69,-0.0],"solid":true,"tris":524,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},
 "coral_garden_wall":{"file":"maldives","node":"coral_garden_wall","kind":"free","for":["garden"],"w":2.97,"d":1.88,"h":0.52,"min":[-1.45,-0.94,0.0],"solid":false,"tris":404}}}

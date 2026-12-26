@@ -22,7 +22,7 @@ import cultures
 ROOT = os.path.join(HERE, '..', '..', 'godot', 'data'); GROUND = os.environ.get('GROUND', '/tmp/ground'); OUT = os.path.join(ROOT, 'town_plans')
 G = 2.0                                                              # metres between points of the working grid
 SIZE = {'village': 0, 'port': 1, 'capital': 2}
-CUL = cultures.load(); DONE = json.load(open(os.path.join(ROOT, 'town_layouts.json')))
+CUL = cultures.load(); DONE = {k for k, v in json.load(open(os.path.join(ROOT, 'town_layouts.json'))).items() if isinstance(v, dict) and 'plan' not in v}      # (drawn by hand: Lisbon)
 _ib = json.load(open(os.path.join(ROOT, 'kits', 'iberia_models.json')))['buildings']
 MADE = {'Iberia_Church': ('Church', 23.0, 28.5), 'Iberia_Warehouse': ('Warehouse', 16, 10), 'Iberia_Warehouse_B': ('Warehouse', 16, 10)}
 for b in CUL['iberia']['B'].values():
@@ -90,7 +90,21 @@ class Town:
         s.area = float(s.town.sum()) * G * G; full = 1.25 * R * R; s.room = max(0.32, min(1.0, math.sqrt(s.area / full)))
         for k in range(2):
             if s.size and s.area < (0, 7000 if R > 90 else 4200, 17000 if R > 120 else 8000)[s.size]: s.size -= 1
+        if s.c.get('walled') and not s.stone: s.own_wall()
         us = UU[s.town]; s.umin, s.umax = np.quantile(us, 0.02), np.quantile(us, 0.97); s.water()
+
+    def own_wall(s):
+        """A wall where history has one and the open world hadn't (by_port: walled=1): along the edge of town, but for its waterfront."""
+        s.town = nd.binary_opening(s.town, iterations=3) & s.town; lab, n = nd.label(s.town); a = np.bincount(lab.ravel()); a[0] = 0; s.town = lab == int(np.argmax(a))
+        out = s.polyof(s.town); out = out.buffer(9).buffer(-9).simplify(1.0); s.town = s.raster(out) & s.town; s.outline = out
+        ring = out.buffer(3.4, 6).simplify(1.2).exterior; n = int(ring.length / 2); P = [ring.interpolate(i * ring.length / n) for i in range(n)]
+        sea = [min(s.height(p.x + 5 * math.sin(k), p.y + 5 * math.cos(k)) for k in range(0, 6)) < 1.1 or p.y < 14 and abs(p.x) < (s.quay[-1][0] + 4 if s.quay else 0) for p in P]
+        k0 = max(range(n), key=lambda i: next((j for j in range(1, n) if not sea[(i - j) % n]), n) if sea[i] and not sea[(i + 1) % n] else -1); run = []                # (from where the longest stretch of water ends)
+        for j in range(1, n + 1):
+            i = (k0 + j) % n
+            if sea[i] and len(run) > 12: break
+            if not sea[i]: run.append([P[i].x, P[i].y])
+        s.g['walls'] = run; s.stone = True
 
     def water(s):
         """Shallow water before the town: where houses may stand on their piles."""
@@ -166,7 +180,7 @@ class Town:
             q, what = s.reserve[k]
             if what in over: continue
             v = poly if what in ('street', 'square', 'canal') else p
-            if v.intersects(q) and v.intersection(q).area > 0.12: return False
+            if v.intersects(q) and v.intersection(q).area > (0.008 if what == 'house' and s.c.get('open') else 0.12): return False       # (a town that is to be walked: not even a corner in the neighbour's)
         m = s.shoal if water else s.town; hs = []
         for t, u in list(poly.exterior.coords[:-1]) + [(poly.centroid.x, poly.centroid.y)] + [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(poly.exterior.coords, list(poly.exterior.coords)[1:])]:
             if edge and not s.inside(t, u, m): return False
@@ -323,6 +337,7 @@ class Town:
 
     def big(s, b, tgt, use, court=9.0):
         """A great building on ground of its own, with clear ground before it."""
+        if s.c.get('open') and b['name'] == 'Iberia_Church': b = dict(b, d=32.0)                    # (its apse stands out behind: found when Lagos was opened)
         w, d = b['w'], b['d']; m = s.town.copy()
         for p, what in s.reserve: m &= ~s.raster(p.buffer(1.0))
         edt = nd.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] * G; c = np.argwhere(edt >= min(w, d) / 2 + 1)

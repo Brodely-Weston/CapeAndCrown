@@ -6,7 +6,7 @@ extends Node3D
 
 const DOOR_NAMES := {"Captain": "Your house", "Chapel": "Convent Chapel of the Carmo", "Guard": "Guard tower", "Store": "Quay warehouse", "Timber": "Timber shed"}
 
-## Per building: sign text, short map label, keeper title and what they say for now.
+## Lisbon's (another town's: data/town_names.json, scripts/town_names.gd). Per building: sign text, short map label, keeper title and what they say for now.
 const BUILDINGS := {
 	"Palace": {"sign": "Paço da Ribeira", "name": "Royal Palace (Paço da Ribeira)", "map": "Palace", "keeper": "Royal Chamberlain",
 		"line": "[worried] Mind the plaster, Captain, it is hardly dry. His Majesty King Manuel keeps his bed at the Alcáçova until the last masons are gone, but it is in this hall that he will hear of distant shores. Come back when you have discoveries to report."},
@@ -67,10 +67,12 @@ var _frame := 0
 var _leaving := false
 var pause: CanvasLayer
 var journal: CanvasLayer       # Stage 1.86: errands in hand (J), and the tavern's request board (scripts/quest_panel.gd)
+var _port := {}                # the port this town is (Stage 2.34)
 var _board_at := Vector3.INF
 var inventory: CanvasLayer      # Stage 1.89: his belongings, P
 var shipyard: CanvasLayer       # Stage 2.12: ships built to order
 var shop: CanvasLayer           # ...and what somebody has to sell
+var _boards: Array[Vector3] = []
 var _bed_at := Vector3.INF       # his own bed
 var _at_bed := false
 var _asleep := false
@@ -86,7 +88,8 @@ func _ready() -> void:
 	_parse_debug_args()
 	_setup_input()
 	town = TownWalk.new()
-	town.pid = "lisbon"
+	town.pid = Game.port_id if TownLayout.has(Game.port_id) else "lisbon"
+	Game.port_id = town.pid
 	add_child(town)
 	folk = Townsfolk.new()
 	add_child(folk)
@@ -132,10 +135,16 @@ func warm_up() -> void:
 	for i in 3: await get_tree().process_frame
 
 
+## Stage 2.34: what there is to say of a house, in whatever town this is: {sign, name, map, keeper, line} ({}: nothing).
+func about(key: String, role: String) -> Dictionary:
+	if town.pid != "lisbon": return TownNames.of(town.pid, key, role)
+	return BUILDINGS.get(role, {"name": DOOR_NAMES[role], "sign": "Carmo" if role == "Chapel" else ""} if DOOR_NAMES.has(role) else {})
+
+
 func _wake_folk() -> float:
 	if folk.people.is_empty():
 		var titles := {}
-		for k in BUILDINGS: titles[k] = BUILDINGS[k].keeper
+		for k in BUILDINGS: titles[k] = about(k, k).keeper
 		folk.walk = town
 		town.prune()
 		folk.setup(town.folk_data, get_world_3d().navigation_map, titles)
@@ -145,7 +154,7 @@ func _wake_folk() -> float:
 func _begin() -> void:
 	_signs()
 	var labels := {}
-	for k in BUILDINGS: labels[k] = BUILDINGS[k].map
+	for k in BUILDINGS: labels[k] = about(k, k).map
 	labels["Captain"] = "Home"
 	hud.minimap.setup(town.plan, labels)
 	hud.minimap.ship_pos = Vector2(ship.position.x, ship.position.z)
@@ -155,7 +164,8 @@ func _begin() -> void:
 	cam_rig.reset_view(town.ship_at.face)
 	if _debug.has("walkfast"):
 		folk.speed_mul = float(_debug.walkfast)
-	var port := World.port_by_id(Game.port_id if Game.port_id != "" else "lisbon")
+	var port := World.port_by_id(town.pid)
+	_port = port
 	var port_pos := Vector2(port.dock[0], port.dock[1]) if port.has("dock") else Weather.focus
 	Weather.focus = port_pos
 	fx = WeatherFX.new()
@@ -169,7 +179,7 @@ func _begin() -> void:
 	add_child(shores)
 	if _debug.has("weather"):
 		Weather.force(int(_debug.weather))
-	hud.banner("Lisbon")
+	hud.banner(_port.name)
 	if _arrived_by == "start" and not _debug.has("hidehud"):
 		# a new game begins in the captain's own house in Lisbon (Stage 1.87)
 		_at_home()
@@ -214,7 +224,7 @@ func _begin() -> void:
 		if b.role == "Captain" and not b.fit.beds.is_empty(): _bed_at = b.at * (b.fit.beds[0].pos as Vector3)
 	Quests.told.connect(_told)
 	for b in town.plan.buildings:
-		if b.role == "Tavern" and b.fit.has("board"): _board_at = b.at * (b.fit.board.pos as Vector3)
+		if b.role == "Tavern" and b.fit.has("board"): _boards.append(b.at * (b.fit.board.pos as Vector3))
 	Quests.note("ashore", {"port": Game.port_id})
 	_make_mark()
 	pause = preload("res://scripts/ui/pause_menu.gd").new()
@@ -308,8 +318,9 @@ func _moor_ships() -> float:
 
 func _signs() -> void:
 	for b in town.plan.buildings:
-		if BUILDINGS.has(b.role): town.sign_on(b, BUILDINGS[b.role].sign, true)
-		elif b.role == "Chapel": town.sign_on(b, "Carmo", true)
+		if BUILDINGS.has(b.role) or b.role == "Chapel":
+			var text: String = about(b.key, b.role).sign
+			if text != "": town.sign_on(b, text, true)
 		elif b.trade != "": town.sign_on(b, TownSigns.TRADE[b.trade] if town.plan.layout else TownRooms.TRADE_NAME[b.trade], false)
 
 
@@ -422,7 +433,7 @@ func _interact() -> void:
 		Quests.note("talk", {"who": _near.key})
 		_scene(_near, Quests.scene_with(_near.key), "start")
 	elif not _near.is_empty():
-		var said: String = BUILDINGS[_near.key].line if _near_is_keeper else folk.line(_near, Game.minutes)
+		var said: String = about(_near.get("post", _near.key), _near.key).line if _near_is_keeper else folk.line(_near, Game.minutes)
 		_say(_near, said, _talk_of(_near))
 		Quests.note("talk", {"who": _near.key if _near_is_keeper else String(_near.title)})
 	elif _at_board:
@@ -431,7 +442,7 @@ func _interact() -> void:
 		hud.show_dialog("Your own bed", "Straw and wool, and it doesn't roll.", [[_night_text(), _sleep.bind(0, "")], ["Not yet.", _good_day]])
 	elif _at_exit and not _leaving:
 		_leaving = true
-		Game.port_id = "lisbon"
+		Game.port_id = town.pid
 		Game.arrival = "from_town"
 		Game.travel("res://scenes/main.tscn", "Returning to your ship…")
 
@@ -638,9 +649,9 @@ func _good_day() -> void:
 ## What a building is called as one goes in.
 func place_name(b: Dictionary) -> String:
 	if BUILDINGS.has(b.role):
-		var open: bool = folk.keeper_present(b.role) or b.role == "Shipyard"
-		return BUILDINGS[b.role].name if open else "%s  ·  closed for now" % BUILDINGS[b.role].name
-	if DOOR_NAMES.has(b.role): return DOOR_NAMES[b.role]
+		var open: bool = folk.keeper_present(b.role, b.key) or b.role == "Shipyard"
+		return about(b.key, b.role).name if open else "%s  ·  closed for now" % about(b.key, b.role).name
+	if DOOR_NAMES.has(b.role): return about(b.key, b.role).name
 	var home := folk.home_label(b.key)
 	return "%s  ·  %s" % [TownRooms.TRADE_NAME[b.trade], home] if b.trade != "" else home
 
@@ -695,6 +706,7 @@ func _process(delta: float) -> void:
 			_near_is_keeper = false
 	var el: Vector3 = exit_zone.global_transform.affine_inverse() * p
 	_at_exit = absf(el.x) <= 1.0 and absf(el.z) <= 1.0
+	for v: Vector3 in _boards: if v.distance_to(p) < _board_at.distance_to(p): _board_at = v
 	_at_board = p.distance_to(_board_at) < 1.5 and not _near_is_keeper
 	_at_bed = _near.is_empty() and p.distance_to(_bed_at) < 1.9
 	if _at_board and not _near.is_empty() and p.distance_to(_near.node.global_position) > 1.2: _near = {}      # (the board before somebody who only stands by)
@@ -710,7 +722,7 @@ func _process(delta: float) -> void:
 		hud.set_prompt("O  —  Change your clothes")
 	else:
 		hud.set_prompt("")
-	hud.set_place("Lisbon", "Kingdom of Portugal  ·  %s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
+	hud.set_place(_port.name, TownNames.realm(_port.nation) + "  ·  %s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	fx.indoors = inside != ""
 	shores.indoors = inside != ""
 	# Stage 1.82: the bustle of the harbour is heard at the harbour; and a full tavern in the tavern
@@ -734,6 +746,7 @@ func _parse_debug_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_debug[kv[0]] = kv[1] if kv.size() > 1 else ""
+	if _debug.has("port"): Game.port_id = _debug.port          # --port=lagos
 	if _debug.has("time"):
 		var hm: PackedStringArray = String(_debug.time).split(":")
 		Game.minutes = float(hm[0]) * 60.0 + (float(hm[1]) if hm.size() > 1 else 0.0)

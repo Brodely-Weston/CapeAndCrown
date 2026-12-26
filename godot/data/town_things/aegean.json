@@ -57,7 +57,7 @@
 "icon_screen":{"file":"europe","node":"icon_screen","kind":"wall","for":["altar"],"w":3.46,"d":0.71,"h":2.6,"min":[-1.73,-0.71,0.0],"solid":true,"tris":306,"boxes":[[-1.73,-0.71,1.73,0.0,2.4]]},
 "icon_stand":{"file":"europe","node":"icon_stand","kind":"free","for":["worship"],"w":0.82,"d":0.47,"h":1.15,"min":[-0.27,-0.24,0.0],"solid":true,"tris":291,"boxes":[[-0.27,-0.24,0.55,0.23,1.15]]},
 "icon_corner":{"file":"europe","node":"icon_corner","kind":"hang","for":["wall","worship"],"w":0.54,"d":0.19,"h":2.03,"min":[-0.27,-0.19,1.44],"solid":false,"tris":105},
-"grave":{"file":"europe","node":"grave","kind":"free","for":["yard"],"w":0.7,"d":1.8,"h":1.0,"min":[-0.35,-0.9,0.0],"solid":true,"tris":36,"boxes":[[-0.35,-0.9,0.35,0.9,1.0]]},
+"grave":{"file":"europe","node":"grave","kind":"free","for":["grave"],"w":0.7,"d":1.8,"h":1.0,"min":[-0.35,-0.9,0.0],"solid":true,"tris":36,"boxes":[[-0.35,-0.9,0.35,0.9,1.0]]},
 "stall_fruit":{"file":"europe","node":"stall_fruit","kind":"free","for":["stall"],"w":3.0,"d":1.91,"h":2.37,"min":[-1.5,-1.17,0.0],"solid":true,"tris":716,"boxes":[[-1.35,-0.88,1.35,-0.02,0.94],[-1.39,0.6,-1.27,0.72,2.0],[1.27,0.6,1.39,0.72,2.0]],"trader":[0,0.35]},
 "stall_bread":{"file":"europe","node":"stall_bread","kind":"free","for":["stall"],"w":3.0,"d":1.91,"h":2.37,"min":[-1.5,-1.17,0.0],"solid":true,"tris":568,"boxes":[[-1.35,-0.88,1.35,-0.02,0.94],[-1.39,0.6,-1.27,0.72,2.0],[1.27,0.6,1.39,0.72,2.0]],"trader":[0,0.35]},
 "stall_fish":{"file":"europe","node":"stall_fish","kind":"free","for":["stall"],"w":3.0,"d":1.91,"h":2.37,"min":[-1.5,-1.17,0.0],"solid":true,"tris":532,"boxes":[[-1.35,-0.88,1.35,-0.02,0.94],[-1.39,0.6,-1.27,0.72,2.0],[1.27,0.6,1.39,0.72,2.0]],"trader":[0,0.35]},

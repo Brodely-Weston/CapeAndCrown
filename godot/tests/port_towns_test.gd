@@ -1,7 +1,7 @@
 extends SceneTree
 ## Stage 2.29: how the towns stand as the open world shows them, all of them: no building in another nor in a wall, a lane or the water; clear
 ## ground between one and the next; nothing hanging over the ground, dug deep into it or built where it is too steep; no tree in a house; and
-## the towns that can be walked in (Lisbon) the same from the sea as ashore. Any names given after -- are the only ports looked at.
+## the towns that can be walked in (Lisbon, Lagos) the same from the sea as ashore. Any names given after -- are the only ports looked at.
 
 const WALLS := ["Wall", "Tower", "Tower_Square"]
 var bad := 0
@@ -118,11 +118,13 @@ func _run() -> void:
 	ok("and every one of those harbours can still be reached", moved == 0, str(moved))
 
 	# ---- the towns one walks in
-	if only.is_empty() or "lisbon" in only:
+	for pid: String in ["lisbon", "lagos"]:                     # (every town that data/town_layouts.json opens)
+		if not only.is_empty() and not pid in only: continue
 		var walk: Node = load("res://scripts/town_walk.gd").new()
+		walk.pid = pid
 		walk._step_plan()
 		var plan: RefCounted = walk.plan
-		var d: Dictionary = Sea.data("lisbon")
+		var d: Dictionary = Sea.data(pid)
 		var have := {}
 		for n: String in d.items:
 			for x: Transform3D in d.items[n][0]: have["%s %.1f %.1f %.1f" % [n, x.origin.x, x.origin.y, x.origin.z]] = true
@@ -130,7 +132,7 @@ func _run() -> void:
 		for b in plan.buildings:
 			var k := "%s %.1f %.1f %.1f" % [("Sea_" + b.type) if b.meta.has("kit") else b.type, b.xf.origin.x, b.y, b.xf.origin.z]
 			if not have.has(k): missing.append(k)
-		ok("Lisbon from the sea is the Lisbon one walks in (else run tools/towns/bake_sea_town.gd)", missing.is_empty() and d.count == plan.buildings.size(), "%d buildings; not the same: %s" % [plan.buildings.size(), missing.slice(0, 4)])
+		ok(pid + " from the sea is the town one walks in (else run tools/towns/bake_sea_town.gd)", missing.is_empty() and d.count == plan.buildings.size(), "%d buildings; not the same: %s" % [plan.buildings.size(), missing.slice(0, 4)])
 		Pr.add_kit(d.kit)
 		var none: Array = (d.items as Dictionary).keys().filter(func(n: String) -> bool: return Pr.mesh(n) == null)
 		ok("every model it is built of is there", none.is_empty(), str(none))

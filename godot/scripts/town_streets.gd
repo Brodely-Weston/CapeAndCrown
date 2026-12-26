@@ -220,8 +220,7 @@ func _settle(top: PackedFloat32Array, lid: PackedFloat32Array) -> void:
 			var k := j * nx + i
 			if plan.inside[k] != 0 or top[k] > 0.93 or tread_h[k] != -INF: continue
 			if plan.qu.size() and plan.qu[k] < plan.quay_w + 1.0: continue
-			var v := Vector2(plan.ox + i, plan.oz + j) - plan.shore
-			if v.length() < plan.reach(v) - 2.0: free.append(k)
+			if plan.within(Vector2(plan.ox + i, plan.oz + j)) > 2.0: free.append(k)
 	var h := plan.h
 	for round_ in 14:
 		for k in free:
@@ -340,8 +339,7 @@ func maps() -> void:
 	for j in range(0, nz, 4):
 		for i in range(0, nx, 4):
 			var q := Vector2(plan.ox + (i + 1.5) / PX, plan.oz + (j + 1.5) / PX)
-			var v := q - plan.shore
-			var in_ := plan.reach(v) - v.length()
+			var in_ := plan.within(q)
 			var al := int(255.0 * smoothstep(-9.0, -1.0, in_))
 			var gr := int(255.0 * clampf(float(GREEN[lay.zone_at(q)]) if in_ > -2.0 else 0.9, 0.0, 1.0))
 			for y in mini(4, nz - j):

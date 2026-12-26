@@ -403,10 +403,18 @@ func start_story(id: String) -> bool:
 
 
 # ------------------------------------------------------------------ getting on with them
+## Stage 2.34: what is done in a town counts only in the town it was to be done in: there is a tavern in Lagos too.
+const IN_TOWN := ["leave", "enter", "talk", "agree", "rest"]
+
+func _here(q: Dictionary) -> bool:
+	return String(step(q).get("port", q.get("port", ""))) in ["", Game.port_id]
+
+
 ## Something has happened: whatever quest is waiting for it gets a step on.
 func note(what: String, data := {}) -> void:
 	for q: Dictionary in active.duplicate():
 		var s := step(q)
+		if what in IN_TOWN and not _here(q): continue
 		if s.do == "all":
 			if what == "sell":
 				for g: Dictionary in s.goals:
@@ -462,7 +470,7 @@ func give_item(id: String) -> void:
 ## Whoever is waiting up for the captain: the keeper of this house stays at his counter, whatever the hour (townsfolk.gd).
 func awaited() -> String:
 	for q: Dictionary in active:
-		if q.get("keeper", "") != "": return q.keeper
+		if q.get("keeper", "") != "" and q.get("port", "") == Game.port_id: return q.keeper
 	return ""
 
 
@@ -470,14 +478,14 @@ func awaited() -> String:
 func scene_with(who: String) -> Dictionary:
 	for q: Dictionary in active:
 		var s := step(q)
-		if s.has("scene") and (s.get("match", {}) as Dictionary).get("who", "") == who: return q
+		if s.has("scene") and _here(q) and (s.get("match", {}) as Dictionary).get("who", "") == who: return q
 	return {}
 
 
 ## Where in the town he is wanted: a building's role, "Ship", or "".
 func town_place() -> String:
 	for q: Dictionary in active:
-		if step(q).get("place", "") != "": return step(q).place
+		if step(q).get("place", "") != "": return step(q).place if _here(q) else "Ship"          # (elsewhere: back aboard)
 	return ""
 
 

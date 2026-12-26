@@ -66,7 +66,7 @@
 "dog":{"file":"africa","node":"dog","kind":"free","for":["animal"],"w":0.39,"d":0.85,"h":0.68,"min":[-0.68,-0.34,-0.0],"solid":false,"tris":166},
 "hen_basket":{"file":"africa","node":"hen_basket","kind":"free","for":["yard"],"w":0.86,"d":0.86,"h":0.55,"min":[-0.43,-0.43,-0.0],"solid":true,"tris":594,"boxes":[[-0.43,-0.43,0.43,0.43,0.55]]},
 "log_hive":{"file":"africa","node":"log_hive","kind":"free","for":["yard"],"w":1.1,"d":0.8,"h":0.83,"min":[-0.55,-0.4,0.0],"solid":true,"tris":228,"boxes":[[-0.55,-0.4,0.55,0.4,0.83]]},
-"mat_fence":{"file":"africa","node":"mat_fence","kind":"free","for":["yard"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
+"mat_fence":{"file":"africa","node":"mat_fence","kind":"free","for":["fence"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
 "oil_palm":{"file":"africa","node":"oil_palm","kind":"free","for":["tree"],"w":3.5,"d":3.97,"h":5.6,"min":[-1.81,-1.98,0.0],"solid":true,"tris":366,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},
 "banana":{"file":"africa","node":"banana","kind":"free","for":["tree"],"w":3.36,"d":2.92,"h":1.93,"min":[-1.68,-1.46,0.0],"solid":true,"tris":362,"boxes":[[-0.3,-0.3,0.3,0.3,2.2]]},
 "shade_tree":{"file":"africa","node":"shade_tree","kind":"free","for":["tree","square"],"w":4.22,"d":4.31,"h":5.63,"min":[-2.18,-2.05,-0.0],"solid":true,"tris":284,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},

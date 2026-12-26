@@ -2,7 +2,7 @@ extends SceneTree
 ## Stages 2.31 and 2.32: the street plans kept for the other ports, and the kits of buildings they are made of.
 ##   every port but those walkable already has a plan; every building in it is in its culture's kit, at the size the plan gave it;
 ##   every kit loads, and each of its buildings has its floors, roof and door as the walkable town wants them;
-##   and none of it is in use yet: no town but Lisbon can be walked.
+##   and none of it is in use yet: no town but Lisbon and Lagos (Stage 2.34) can be walked.
 ## godot --headless -s tests/town_plans_test.gd [culture...]
 
 const PLANS := "res://data/town_plans/"
@@ -35,11 +35,17 @@ func _init() -> void:
 	iberia.merge(read("res://data/walkable.json").buildings)
 	kits["iberia"] = {"model": "", "types": {}, "buildings": iberia}
 	var walk := []
+	var opened: Dictionary = read("res://data/town_layouts.json")
 	for id in ports:
 		if layout.has(id): walk.append(id)
-		elif not plans.has(id): fail("no plan for " + id)
+		if layout.has(id) and not (opened[id] as Dictionary).has("plan"): continue          # (drawn by hand)
+		if not plans.has(id): fail("no plan for " + id)
 	for id in plans: if not ports.has(id): fail("a plan for no port: " + id)
-	if walk != ["lisbon"]: fail("walkable: %s" % [walk])
+	walk.sort()
+	if walk != ["lagos", "lisbon"]: fail("walkable: %s" % [walk])                          # (and no other, until it is asked for)
+	var scenes: Array = load("res://scripts/game.gd").TOWN_SCENES.keys()
+	scenes.sort()
+	if scenes != walk: fail("game.gd opens %s" % [scenes])
 
 	var used := {}
 	var houses := 0

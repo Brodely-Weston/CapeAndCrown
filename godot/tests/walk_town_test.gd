@@ -19,6 +19,9 @@ func ok(what: String, yes: bool, more := "") -> void:
 func _run() -> void:
 	await process_frame
 	var G: Node = root.get_node("Game")
+	var port := OS.get_environment("PORT") if OS.has_environment("PORT") else "lisbon"          # (Stage 2.34: PORT=lagos)
+	var lisbon := port == "lisbon"
+	G.port_id = port
 	G.arrival = "in_town"
 	G.minutes = 600.0
 	G.time_scale = 0.0
@@ -34,39 +37,7 @@ func _run() -> void:
 	var kinds_here: Dictionary = plan.meta().buildings
 	for i in 5: await physics_frame
 
-	# ---- the same town as the sea's
-	var T: Node3D = load("res://scripts/towns.gd").new()
-	root.add_child(T)
-	T.set_process(false)
-	T.build()
-	Props.record = []
-	T.ensure_town("lisbon")
-	var rec: Array = Props.record
-	Props.record = null
-	var sea: Array = []
-	var here: Array = []
-	for r in rec:
-		if not kinds_here.has(r[0]): continue
-		for x: Transform3D in r[1]: sea.append("%s %.1f %.1f" % [r[0], x.origin.x - plan.origin.x, x.origin.z - plan.origin.y])
-	var its_own := func(type: String) -> bool: return plan.layout == null or type in ["Palace", "Tower", "Tower_Square", "Castle_Keep"]          # (Stage 2.26: the houses are laid out by streets)
-	sea = sea.filter(func(e: String) -> bool: return its_own.call(e.get_slice(" ", 0)))
-	for b in plan.buildings: if its_own.call(b.type): here.append("%s %.1f %.1f" % [b.type, b.xf.origin.x, b.xf.origin.z])
-	sea.sort()
-	here.sort()
-	ok("walls, towers and palace stand where the open world has them", sea == here and here.size() >= (12 if plan.layout else 80), "%d here, %d at sea" % [here.size(), sea.size()])
-	T.queue_free()
-
-	# ---- the King's palace (Stage 1.79): one, by the Terreiro, its chamberlain in the great hall
-	var pal: Array = plan.buildings.filter(func(b): return b.type == "Palace")
-	ok("the palace stands by the square, in use", pal.size() == 1 and pal[0].role == "Palace" and pal[0].c.distance_to(plan.layout.squares[0].c if plan.layout else plan.loc(plan.g.terreiro[0])) < 40.0)
-	if pal.size() == 1:
-		var kp: Vector3 = s.town.folk_data.keepers.Palace.pos
-		var r: Dictionary = s.town.room_at(kp)
-		ok("its chamberlain receives upstairs", not r.is_empty() and r.b.key == "Palace" and r.level == 1, str(kp))
-		var under: Vector3 = pal[0].at * Vector3(0, 0.2, 5.0)
-		ok("its loggia is out of doors, its hall is not", s.town.room_at(under).is_empty() and s.town.in_loggia(pal[0], under) and not s.town.room_at(pal[0].at * Vector3(0, 0.2, 0)).is_empty())
-		for b in plan.buildings:
-			if b != pal[0] and b.c.distance_to(pal[0].c) < 14.0: ok("nothing stands in the palace", false, b.key)
+	if lisbon: _as_at_sea(s, plan, kinds_here, Props)
 
 	# ---- every room and place is reached
 	way = load("res://scripts/town_walk.gd").way
@@ -101,7 +72,7 @@ func _run() -> void:
 	ok("every bed, seat, shop and post is reached", missed.size() == 0, "%d places, %d missed %s" % [n, missed.size(), missed.slice(0, 30)])
 	var empty: Array = []
 	for b in plan.buildings: if b.fit.items.size() < 4 * b.meta.levels.size(): empty.append(b.key)
-	ok("the houses keep their standing places", n > 800, str(n))
+	ok("the houses keep their standing places", n > (800 if lisbon else plan.buildings.size() * 2), str(n))
 	ok("no building stands empty", empty.is_empty(), str(empty))
 
 	# ---- the captain's own legs: up to the top of one building of each kind
@@ -169,7 +140,7 @@ func _run() -> void:
 	var F = s.folk
 	var kids := 0
 	for p in F.people: if p.role == "child": kids += 1
-	ok("the town is peopled", F.people.size() >= 140, "%d people, %d of them children" % [F.people.size(), kids])
+	ok("the town is peopled", F.people.size() >= (140 if lisbon else 20), "%d people, %d of them children" % [F.people.size(), kids])
 	var titles := {}
 	for p in F.people: titles[p.title] = titles.get(p.title, 0) + 1
 	print("      ", titles)
@@ -217,3 +188,40 @@ func _walk(p: CharacterBody3D, map: RID, to: Vector3, straight := false) -> void
 	if p.global_position.distance_to(to) > 1.3: print("      stopped at %d of %s" % [i, path])
 	p.auto_move = Vector2.ZERO
 	for f in 10: await physics_frame
+
+
+## Lisbon only: its walls, towers and palace are the open world's.
+func _as_at_sea(s: Node, plan, kinds_here: Dictionary, Props) -> void:
+	# ---- the same town as the sea's
+	var T: Node3D = load("res://scripts/towns.gd").new()
+	root.add_child(T)
+	T.set_process(false)
+	T.build()
+	Props.record = []
+	T.ensure_town("lisbon")
+	var rec: Array = Props.record
+	Props.record = null
+	var sea: Array = []
+	var here: Array = []
+	for r in rec:
+		if not kinds_here.has(r[0]): continue
+		for x: Transform3D in r[1]: sea.append("%s %.1f %.1f" % [r[0], x.origin.x - plan.origin.x, x.origin.z - plan.origin.y])
+	var its_own := func(type: String) -> bool: return plan.layout == null or type in ["Palace", "Tower", "Tower_Square", "Castle_Keep"]          # (Stage 2.26: the houses are laid out by streets)
+	sea = sea.filter(func(e: String) -> bool: return its_own.call(e.get_slice(" ", 0)))
+	for b in plan.buildings: if its_own.call(b.type): here.append("%s %.1f %.1f" % [b.type, b.xf.origin.x, b.xf.origin.z])
+	sea.sort()
+	here.sort()
+	ok("walls, towers and palace stand where the open world has them", sea == here and here.size() >= (12 if plan.layout else 80), "%d here, %d at sea" % [here.size(), sea.size()])
+	T.queue_free()
+
+	# ---- the King's palace (Stage 1.79): one, by the Terreiro, its chamberlain in the great hall
+	var pal: Array = plan.buildings.filter(func(b): return b.type == "Palace")
+	ok("the palace stands by the square, in use", pal.size() == 1 and pal[0].role == "Palace" and pal[0].c.distance_to(plan.layout.squares[0].c if plan.layout else plan.loc(plan.g.terreiro[0])) < 40.0)
+	if pal.size() == 1:
+		var kp: Vector3 = s.town.folk_data.keepers.Palace.pos
+		var r: Dictionary = s.town.room_at(kp)
+		ok("its chamberlain receives upstairs", not r.is_empty() and r.b.key == "Palace" and r.level == 1, str(kp))
+		var under: Vector3 = pal[0].at * Vector3(0, 0.2, 5.0)
+		ok("its loggia is out of doors, its hall is not", s.town.room_at(under).is_empty() and s.town.in_loggia(pal[0], under) and not s.town.room_at(pal[0].at * Vector3(0, 0.2, 0)).is_empty())
+		for b in plan.buildings:
+			if b != pal[0] and b.c.distance_to(pal[0].c) < 14.0: ok("nothing stands in the palace", false, b.key)

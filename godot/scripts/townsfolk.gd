@@ -48,10 +48,24 @@ var trips := 0
 var speed_mul := 1.0            # testing: walk faster along with a sped-up clock
 
 
+## Everybody in a town is made from its seed: Lisbon's is the year.
+func seed_() -> int:
+	return 1502 if walk == null or walk.pid == "lisbon" else 1502 + absi(hash(walk.pid)) % 1000000
+
+
+## Stage 2.34: how many live here, and from where, as the town's entry in data/town_layouts.json has it ("folk").
+func _census(what: String, else_: Variant) -> Variant:
+	if walk == null or walk.plan.layout == null: return else_
+	if walk.plan.layout.finished():                       # (a town that says nothing of it: by how many houses it has)
+		var n: int = walk.plan.layout.spec.buildings.size()
+		else_ = {"adults": clampi(int(n * 0.7), 12, 190), "children": clampi(int(n * 0.14), 3, 36), "dock": clampi(int(n / 16.0), 2, 10)}.get(what, else_)
+	return walk.plan.layout.spec.get("folk", {}).get(what, else_)
+
+
 func setup(data: Dictionary, p_nav: RID, p_titles: Dictionary) -> void:
 	nav_map = p_nav
 	titles = p_titles
-	rng.seed = 1502
+	rng.seed = seed_()
 	homes = data.homes
 	places = data.places
 	keeper_places = data.keepers
@@ -95,6 +109,9 @@ func _assign() -> void:
 		if keeper_places.has(key):
 			var sex := "N" if key == "Palace" else ("W" if key in ["Market", "Inn"] else "M")
 			jobs.append({"role": "keeper", "key": key, "place": key + "_Keeper", "title": titles.get(key, "Keeper"), "sex": sex, "live": key})
+	for key: String in _more_keepers():                      # (Stage 2.34: a second tavern, a second inn)
+		var role: String = keeper_places[key].role
+		jobs.append({"role": "keeper", "key": role, "post": key, "place": key + "_Keeper", "title": titles.get(role, "Keeper"), "sex": "M" if role == "Inn" else "W", "live": key})
 	var place_names := places.keys()
 	place_names.sort()
 	var vendor := 0
@@ -104,7 +121,7 @@ func _assign() -> void:
 		match pl.key:
 			"Palace": jobs.append({"role": "post", "key": "Palace", "place": nm, "title": pl.get("title", "Palace Guard"), "sex": "N" if pl.get("title", "") in ["Gentleman of the Court", "Royal Cosmographer"] else "M"})
 			"Shipyard": jobs.append({"role": "post", "key": "Shipyard", "place": nm, "title": "Shipwright", "sex": "M"})
-			"Guild": jobs.append({"role": "post", "key": "Guild", "place": nm, "title": "Clerk of the Casa", "sex": "M"})
+			"Guild": jobs.append({"role": "post", "key": "Guild", "place": nm, "title": "Clerk of the Casa" if walk == null or walk.pid == "lisbon" else TownNames.clerk(walk.pid), "sex": "M"})
 			"Guard": jobs.append({"role": "post", "key": "Guard", "place": nm, "title": "Watchman", "sex": "M"})
 			"Store", "Timber": jobs.append({"role": "post", "key": pl.key, "place": nm, "title": "Warehouseman" if pl.key == "Store" else "Sawyer", "sex": "M"})
 			"Trade":
@@ -114,11 +131,11 @@ func _assign() -> void:
 				var w := vendor % 3 != 2
 				jobs.append({"role": "post", "key": "Market", "place": nm, "title": "Market Woman" if w else "Market Vendor", "sex": "W" if w else "M"})
 				vendor += 1
-	for i in 2: jobs.append({"role": "serve", "key": "Tavern", "title": "Serving Girl", "sex": "W"})
-	for i in 10:
+	for i in 2 * keeper_places.keys().filter(func(k: String) -> bool: return k.begins_with("Tavern")).size(): jobs.append({"role": "serve", "key": "Tavern", "title": "Serving Girl", "sex": "W"})
+	for i in int(_census("dock", 10)):
 		jobs.append({"role": "dock", "key": "Quay", "title": "Stevedore", "sex": "S"})
 	var city: bool = walk != null and walk.plan.layout != null
-	while jobs.size() < (ADULTS_CITY if city else ADULTS):
+	while jobs.size() < int(_census("adults", ADULTS_CITY if city else ADULTS)):
 		var w := rng.randf() < 0.62
 		jobs.append({"role": "shopper", "key": "", "sex": "W" if w else "M",
 			"title": (WOMEN_TITLES[rng.randi() % WOMEN_TITLES.size()] if w else TOWN_TITLES[rng.randi() % TOWN_TITLES.size()])})
@@ -135,7 +152,7 @@ func _assign() -> void:
 	# children in the beds left over
 	var children := 0
 	for k in keys:
-		if children >= (CHILDREN_CITY if city else CHILDREN): break
+		if children >= int(_census("children", CHILDREN_CITY if city else CHILDREN)): break
 		if (free[k] as Array).is_empty() or homes[k].role != "": continue
 		for c in (2 if (free[k] as Array).size() > 1 and rng.randf() < 0.4 else 1):
 			var girl := rng.randf() < 0.5
@@ -143,11 +160,23 @@ func _assign() -> void:
 			children += 1
 
 
+func _more_keepers() -> Array:
+	var l: Array = keeper_places.keys().filter(func(k: String) -> bool: return keeper_places[k].get("role", k) != k)
+	l.sort()
+	return l
+
+
 func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	# (Stage 1.83) Lisbon's own people, and a few of the many who came there: Genoese and Flemings, Moors, and Africans
 	var region := "iberia"
 	var roll := rng.randf()
 	if job.role in ["shopper", "dock"]: region = "guinea" if roll < 0.07 else ("maghreb" if roll < 0.11 else ("north" if roll < 0.16 else ("italy" if roll < 0.20 else "iberia")))
+	var from: Array = _census("from", [])                 # (Stage 2.34: [[people, share]...], the rest its own)
+	if not from.is_empty() and job.role in ["shopper", "dock"]:
+		region = _census("region", "iberia")
+		for e: Array in from:
+			roll -= float(e[1])
+			if roll < 0.0: region = e[0]; break
 	var who: String = {"W": "woman", "B": "boy", "G": "girl"}.get(job.sex, "man")
 	var dress: String = {"N": "noble", "S": "sailor"}.get(job.sex, "")
 	if job.title in ["Palace Guard", "Watchman"]: dress = "guard"
@@ -157,7 +186,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	elif job.role == "keeper" and job.key in ["Apothecary", "Chartmaker"]: dress = String(job.key).to_lower()
 	elif job.title == "Baker" and who == "man": dress = "baker"
 	var own := RandomNumberGenerator.new()                  # (his looks by themselves: how faces are made is not to change who goes where)
-	own.seed = 1502 * 7919 + people.size()
+	own.seed = seed_() * 7919 + people.size()
 	var m := CharacterRig.spawn(Clothing.look(region, who, dress, own))
 	add_child(m.node)
 	var looks := {"Palace Guard": "stern", "Clerk of the Casa": "cool"}
@@ -168,7 +197,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	var p := m
 	p.merge({
 		"id": people.size(), "name": "%s %s" % [first, job.get("surname", LAST[rng.randi() % LAST.size()])],
-		"title": job.title, "role": job.role, "key": job.key, "place": job.get("place", ""), "sex": job.sex,
+		"title": job.title, "role": job.role, "key": job.key, "post": job.get("post", job.key), "place": job.get("place", ""), "sex": job.sex,
 		"home": b.home, "bed": b.bed, "night": job.key in NIGHT_KEYS and job.role in ["keeper", "serve"],
 		"jitter": rng.randf_range(-25.0, 25.0), "tavern_goer": rng.randf() < 0.4 and job.sex in ["M", "S"] and job.role != "keeper",
 		"act": "", "target": {}, "path": PackedVector3Array(), "pi": 0, "arrived": true, "idle_t": 0.0,
@@ -247,6 +276,13 @@ func _activity(p: Dictionary, minutes: float) -> String:
 
 
 func _target_for(p: Dictionary, act: String) -> Dictionary:
+	var to := _place_for(p, act)
+	if not to.is_empty(): return to
+	to = _pick(homes[p.home].spots, p)                     # (nowhere to do it: he stays at home)
+	return to if not to.is_empty() else p.bed
+
+
+func _place_for(p: Dictionary, act: String) -> Dictionary:
 	var h: Dictionary = homes[p.home]
 	match act:
 		"sleep":
@@ -256,7 +292,7 @@ func _target_for(p: Dictionary, act: String) -> Dictionary:
 			return _pick(h.spots, p) if not h.spots.is_empty() else p.bed
 		"work":
 			match p.role:
-				"keeper": return keeper_places[p.key]
+				"keeper": return keeper_places[p.post]
 				"post": return places[p.place]
 				"dock":
 					if not p.crate or rng.randf() < 0.12:
@@ -302,6 +338,7 @@ func _target_for(p: Dictionary, act: String) -> Dictionary:
 
 ## One of these places that nobody else has, or is on his way to.
 func _pick(list: Array, p: Dictionary, must := true) -> Dictionary:
+	if list.is_empty(): return {}                          # (Stage 2.34: a village has no shop, or no square)
 	var k := rng.randi() % list.size()
 	for i in mini(list.size(), 14):
 		var v: Dictionary = list[(k + i * 7) % list.size()] if list.size() % 7 != 0 else list[(k + i) % list.size()]
@@ -864,9 +901,9 @@ func nearest(pos: Vector3, radius: float) -> Dictionary:
 	return best
 
 
-func keeper_present(key: String) -> bool:
+func keeper_present(key: String, post := "") -> bool:
 	for p in people:
-		if p.role == "keeper" and p.key == key:
+		if p.role == "keeper" and p.key == key and post in ["", p.post]:
 			return p.act == "work" and p.arrived
 	return false
 
@@ -1029,10 +1066,15 @@ func home_label(key: String) -> String:
 
 
 func line(p: Dictionary, minutes: float) -> String:
+	if walk != null and walk.pid != "lisbon":              # Stage 2.34: what is said only in this town
+		var what: String = p.title if p.act == "work" and p.role == "post" else ("play" if p.role == "child" and p.act == "play" else ("talk" if p.target.has("ring") and p.arrived and p.act in ["gather", "shop"] else ("shop" if p.act == "shop" and not (p.sex == "W" and int(p.id) % 2 == 0) else (p.role if p.act == "work" else ""))))
+		var own := TownNames.line(walk.pid, what, int(p.id)) if what != "" else ""
+		if own != "": return own
 	var h := minutes / 60.0
 	var work_place := {"Palace": "the palace", "Shipyard": "the shipyard", "Guild": "the Casa da Índia", "Market": "the market",
 		"Tavern": "the tavern", "Inn": "the inn", "Church": "the Sé", "Outfitter": "the outfitter's", "Bank": "the money changer's", "Apothecary": "the apothecary's", "Chartmaker": "the chartmaker's", "Quay": "the quay", "Guard": "the walls", "Store": "the warehouse", "Timber": "the timber shed", "Trade": "the workshop", "": "the market"}
 	var wp: String = work_place.get(p.key, "work")
+	if walk != null and walk.pid != "lisbon": wp = TownNames.work(walk.pid, p.key) if TownNames.work(walk.pid, p.key) != "" else {"Guild": "the customs house", "Church": "the church"}.get(p.key, wp)
 	if p.role == "child":
 		match p.act:
 			"play": return ["[surprised] Are you a real sea captain? Have you seen a sea serpent?", "[happy] Catch me if you can!",

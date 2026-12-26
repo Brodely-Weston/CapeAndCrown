@@ -18,6 +18,7 @@ const KITS := "res://data/kits/%s.json"
 
 static var _all := {}
 static var _kits := {}
+static var _plans := {}
 
 var spec: Dictionary
 var kit: Dictionary
@@ -66,8 +67,46 @@ func at(t: float, u: float) -> Vector2:
 	return shore + side * t - out * u
 
 
-## Which way "n", "s", "e", "w" is: inland, to the water, along the quay.
-func dir(d: String) -> Vector2:
+## Stage 2.34: a town's plan. Lisbon's is drawn in data/town_layouts.json itself; an entry with "plan" there takes the finished one that
+## tools/towns/build_layouts.py made (data/town_plans/<culture>.json), with whatever else the entry says put over it.
+static func spec_of(port: String) -> Dictionary:
+	if not has(port): return {}
+	var e: Dictionary = _all[port]
+	if not e.has("plan"): return e
+	if not _plans.has(port): _plans[port] = ((JSON.parse_string(FileAccess.get_file_as_string("res://data/town_plans/%s.json" % e.plan)) as Dictionary)[port] as Dictionary).merged(e, true)
+	return _plans[port]
+
+
+## Every building has its place in it already.
+func finished() -> bool:
+	return spec.has("buildings")
+
+
+var things: TownThings                  # Stage 2.34: what the culture has for its rooms and streets (null: Lisbon, which has its own)
+
+
+## A piece's measures, of the town kit or of the culture's things.
+func part(name: String) -> Dictionary:
+	return TownThings.info(name) if TownThings.is_thing(name) else kit.parts.pieces[name]
+
+
+## One of those that will do for a use: "stall", "tree", "goods"...
+func any(use: String) -> String:
+	var l: Array = (kit.get("uses", {}).get(use, []) as Array) + (things.all(use).filter(func(n: String) -> bool: return things.info_[n].kind == "free") if things else [])
+	return l[rng.randi() % l.size()] if not l.is_empty() else ""
+
+
+func is_stall(name: String) -> bool:
+	return "stall" in TownThings.info(name)["for"] if TownThings.is_thing(name) else name.begins_with("stall")
+
+
+func leans(name: String) -> bool:
+	return TownThings.info(name)["for"][0] in TownThings.LEANS if TownThings.is_thing(name) else name in TownWalk.LEAN
+
+
+## Which way "n", "s", "e", "w" is: inland, to the water, along the quay. (A finished plan has degrees too: 0 the water, 90 along the quay.)
+func dir(d: Variant) -> Vector2:
+	if not d is String: return out * cos(deg_to_rad(float(d))) + side * sin(deg_to_rad(float(d)))
 	return {"n": -out, "s": out, "e": -side, "w": side}[d]
 
 
@@ -79,8 +118,9 @@ func tu(q: Vector2) -> Vector2:
 func lay(plan_: TownPlan, port: String) -> void:
 	plan = plan_
 	pid = port
-	spec = _all[port]
+	spec = spec_of(port)
 	kit = kit_of(spec.kit)
+	if finished() and TownThings.has(spec.culture): things = TownThings.of(spec.culture)
 	shore = plan.shore
 	out = plan.out
 	side = plan.side
@@ -88,17 +128,26 @@ func lay(plan_: TownPlan, port: String) -> void:
 	_grid()
 	for s: Array in spec.squares:
 		var o: Dictionary = s[6]
-		var a := at(s[2], s[3])
+		var front: float = s[3]
+		if finished() and front < 16.0 and not plan.quay.is_empty():      # (Stage 2.34: a square by the water runs down to the quay)
+			for t: float in [float(s[2]), (float(s[2]) + float(s[4])) * 0.5, float(s[4])]:
+				var past: float = plan.quay_at(at(t, front))[0] - plan.quay_w - 2.5
+				if plan.quay_at(at(t, front))[1] < 1.0: front = minf(front, float(s[3]) - past)
+		var a := at(s[2], front)
 		var b := at(s[4], s[5])
 		squares.append({"name": s[0], "paving": s[1], "c": (a + b) * 0.5, "ax": side, "az": -out, "h": Vector2(absf(s[4] - s[2]), absf(s[5] - s[3])) * 0.5, "opt": o})
 	for s: Array in spec.streets:
 		var k: Dictionary = kit.streets[s[1]]
 		streets.append({"name": s[0], "kind": s[1], "w": float(s[2]), "pts": _dense((s[3] as Array).map(func(p: Array) -> Vector2: return at(p[0], p[1]))), "paving": k.paving, "gutter": k.gutter, "steps": k.get("steps", false), "order": k.order, "front": k.get("front", true), "lamps": k.lamps})
+	if finished(): _approaches()
 	for q in squares: _fill_rect(q.c, q.ax, q.az, q.h - Vector2(0.3, 0.3), 2)
 	for s in streets: _fill_line(s.pts, s.w * 0.5 - (0.05 if s.steps else 0.3), 2)            # (a little short: what fronts on it stands right at its edge)
 	for s in streets:                                                  # (no house's corner on the stairs)
 		if not s.steps: continue
 		for i in s.pts.size() - 1: _stands.append([(s.pts[i] + s.pts[i + 1]) * 0.5, (s.pts[i + 1] - s.pts[i]).normalized(), Vector2(s.pts[i].distance_to(s.pts[i + 1]) * 0.5, s.w * 0.5 - 0.02)])
+	if finished():
+		_lay_finished()
+		return
 	for s: Array in spec.sites: _site(s)
 	for p: Array in spec.pieces: _piece(p[0], at(p[1], p[2]), dir(p[3]), p[4] if p.size() > 4 else "", true)
 	for q in squares:
@@ -111,6 +160,81 @@ func lay(plan_: TownPlan, port: String) -> void:
 	_yards()
 	_overhead()
 	for m: Array in spec.meet: meets.append([at(m[0], m[1]), float(m[2]), m[3]])
+
+
+## Stage 2.34: a plan has its great buildings on ground of their own, and its gates in the wall, a few metres from the next street or square: the way
+## from that to their doors is paved too.
+func _approaches() -> void:
+	var from: Array = []                                           # [where, which way it looks, how wide]
+	var house: Array = []
+	for b: Array in spec.buildings:
+		var az := dir(b[3])
+		var p := _print(b[0], at(b[1], b[2]) + az * float(meta(b[0]).size[1]) * 0.5, az)
+		house.append([p[0], az, p[1]])
+		if b[5] != "": from.append([(p[0] as Vector2) + az * (p[1] as Vector2).y, az, 6.0 if b[5] == "Church" else (5.0 if b[5] in ["Council", "Guild", "Hospital", "Palace"] else 3.2)])
+	for g: Array in plan.gates: from.append([(g[0] as Vector2) - (g[1] as Vector2) * 1.2, -(g[1] as Vector2), 4.6])
+	for e: Array in from:
+		var q: Vector2 = (e[0] as Vector2) + (e[1] as Vector2) * 0.4
+		var best := Vector2.INF
+		var far := 26.0
+		for s in squares:
+			var d := q - (s.c as Vector2)
+			var near: Vector2 = (s.c as Vector2) + s.ax * clampf(d.dot(s.ax), -s.h.x + 1.0, s.h.x - 1.0) + s.az * clampf(d.dot(s.az), -s.h.y + 1.0, s.h.y - 1.0)
+			if near.distance_to(q) < far and (near.distance_to(q) < 2.0 or (near - q).normalized().dot(e[1]) > 0.35): far = near.distance_to(q); best = near
+		var there := 2.2                                               # so near is on it already
+		for s in streets:
+			if s.kind == "path" or s.get("way_in", false): continue
+			for i in s.pts.size() - 1:
+				var near := Geometry2D.get_closest_point_to_segment(q, s.pts[i], s.pts[i + 1])
+				if near.distance_to(q) < far and (near - q).normalized().dot(e[1]) > 0.35: far = near.distance_to(q); best = near; there = float(s.w) * 0.5 + 0.9
+		if best == Vector2.INF or far <= there: continue
+		var clear := true
+		for k in int(far) + 1:
+			var c := q.lerp(best, k / maxf(far, 1.0))
+			for h: Array in house:
+				var d := c - (h[0] as Vector2)
+				var ax := Vector2(h[1].y, -h[1].x)
+				if k > 0 and absf(d.dot(ax)) < h[2].x + 0.5 and absf(d.dot(h[1])) < h[2].y + 0.5: clear = false
+		if not clear: continue
+		var kind: Dictionary = kit.streets.lane
+		streets.append({"name": "", "kind": "lane", "w": e[2], "pts": PackedVector2Array([q, best]), "paving": kind.paving, "gutter": false, "steps": false, "order": 3, "front": false, "lamps": 0.0, "way_in": true})
+
+
+## Stage 2.34: a plan with every building in its place: they are stood there, and what the plan leaves open -- pots by the doors, goods in the street,
+## what is in the yards -- is chosen by the zone.
+func _lay_finished() -> void:
+	for b: Array in spec.buildings:
+		var az := dir(b[3])
+		var front := at(b[1], b[2]) + az * float(meta(b[0]).size[1]) * 0.5
+		var p := _print(b[0], front, az)
+		if _hits(p[0], Vector2(az.y, -az.x), p[1] - Vector2(0.35, 0.35)): log_.append("%s at %.1v stands in something" % [b[0], Vector2(b[1], b[2])])
+		var role: String = b[5]
+		if role == "Shipyard" and float(b[2]) > 70.0: role = "Timber"                       # (no ship was built that far from the water: it is where the wood is kept)
+		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, b[6], _nearest_street(front))
+	for p: Array in spec.pieces:
+		var name := any(p[0])
+		if name == "": log_.append("nothing for " + str(p[0])); continue
+		_piece(name, at(p[1], p[2]), dir(p[3]), "", true)
+	_by_the_doors()
+	_yards()
+	_overhead()
+	for m: Array in spec.meet: meets.append([at(m[0], m[1]), float(m[2]), m[3]])
+
+
+## What stands by the doors, in the street and in the yards of each zone of a finished town: by what it is for.
+const ABOUT := {
+	"residential": {"door": [["pots", 5], ["bench", 2], ["goods", 1]], "street": [["", 1]], "yard": [["garden", 4], ["tree", 3], ["animal", 3], ["yard", 3], ["firewood", 1]]},
+	"commercial": {"door": [["goods", 2], ["pots", 2]], "street": [["goods", 3], ["cart", 2], ["bench", 1]], "yard": [["goods", 3], ["tree", 2], ["yard", 1]]},
+	"industrial": {"door": [["goods", 2], ["firewood", 1]], "street": [["goods", 2], ["cart", 2]], "yard": [["timber", 2], ["planks", 2], ["goods", 2], ["firewood", 2], ["pitch_pot", 1]]},
+	"fishery": {"door": [["fish_baskets", 3], ["pots", 1]], "street": [["fish_baskets", 2], ["goods", 1]], "yard": [["net_rack", 3], ["fish_rack", 3], ["boat", 2], ["garden", 1]]},
+	"civic": {"door": [["pots", 1]], "street": [["bench", 2]], "yard": [["tree", 3], ["bench", 1], ["garden", 1]]}}
+
+
+## One of what a zone has at its doors, in its streets or yards ("" for nothing).
+func _about(zone: String, where: String) -> String:
+	if not finished(): return _pick(kit.zones[zone][where])
+	var use := _pick(ABOUT.get(zone, ABOUT.residential)[where])
+	return any(use) if use != "" else ""
 
 
 static func _dense(p: Array) -> PackedVector2Array:
@@ -339,7 +463,7 @@ func _narrowest(z: Dictionary) -> String:
 
 # ------------------------------------------------------------------ what stands about
 func _half(name: String) -> Array:
-	var p: Dictionary = kit.parts.pieces[name]
+	var p: Dictionary = part(name)
 	var x0: float = p.min[0]
 	var y0: float = p.min[1]
 	return [Vector2(float(p.size[0]), float(p.size[1])) * 0.5, Vector2(x0 + float(p.size[0]) * 0.5, -(y0 + float(p.size[1]) * 0.5))]
@@ -347,17 +471,17 @@ func _half(name: String) -> Array:
 
 ## Put a piece somewhere if there is room. by_hand: where the plan says, on a square too.
 func _piece(name: String, q: Vector2, az: Vector2, with := "", by_hand := false, over := 0) -> bool:
-	if not kit.parts.pieces.has(name): log_.append("no piece " + name); return false
+	if not TownThings.is_thing(name) and not kit.parts.pieces.has(name): log_.append("no piece " + name); return false
 	var hc := _half(name)
 	var ax := Vector2(az.y, -az.x)
 	var c: Vector2 = q + ax * hc[1].x + az * hc[1].y
 	var ok := _free(c, ax, az, hc[0] - Vector2.ONE * (0.25 if by_hand else 0.05), 2 if by_hand else over)
-	if ok and not by_hand and _hits(c, ax, hc[0] + Vector2.ONE * (0.2 if name in TownWalk.LEAN else -0.04)): ok = false
+	if ok and not by_hand and _hits(c, ax, hc[0] + Vector2.ONE * (0.2 if leans(name) else -0.04)): ok = false
 	if not ok:
 		if by_hand: log_.append("%s at %.1v: something is in the way" % [name, tu(q)])
 		return false
 	_fill_rect(c, ax, az, hc[0] + Vector2.ONE * (-0.1 if by_hand else 0.12), 4)
-	_stands.append([c, ax, hc[0] + Vector2.ONE * (0.25 if name in TownWalk.LEAN else -0.05)])
+	_stands.append([c, ax, hc[0] + Vector2.ONE * (0.25 if leans(name) else -0.05)])
 	pieces.append([name, q, az])
 	if with != "": pieces.append([with, q, az])
 	return true
@@ -376,10 +500,9 @@ func _pick(list: Array) -> String:
 ## Pots, barrels and benches by the doors; carts and goods at the edge of the wider streets.
 func _by_the_doors() -> void:
 	for b in sites:
-		var z: Dictionary = kit.zones[b.zone]
 		var hw: float = b.h.x
 		if b.role == "" and rng.randf() < 0.45 and float(meta(b.type).size[0]) > 6.5 and not String(b.type).begins_with("Shop"):
-			var name := _pick(z.door)
+			var name := _about(b.zone, "door")
 			if name != "":
 				var h: Vector2 = _half(name)[0]
 				var x := (1.45 + h.x) * (1.0 if rng.randf() < 0.5 else -1.0)
@@ -395,7 +518,7 @@ func _by_the_doors() -> void:
 				var sgn := 1.0 if rng.randf() < 0.5 else -1.0
 				var nrm := d.orthogonal() * sgn
 				var zone := zone_at(a + d * run + nrm * (s.w * 0.5 + 2.0))
-				var name := _pick(kit.zones[zone].street)
+				var name := _about(zone, "street")
 				if name != "":
 					var h: Vector2 = _half(name)[0]
 					var turn := d if h.y > h.x else -nrm                          # (long things lie along the street)
@@ -412,9 +535,9 @@ func _by_the_doors() -> void:
 func _yards() -> void:
 	for b in sites:
 		if b.role in ["Church", "Palace"]: continue
-		var z: Dictionary = kit.zones[b.zone]
 		for t in 5:
-			var name := _pick(z.yard)
+			var name := _about(b.zone, "yard")
+			if name == "": continue
 			var h: Vector2 = _half(name)[0]
 			var q: Vector2 = b.front - b.az * (b.h.y * 2.0 + h.y + rng.randf_range(0.5, 5.5)) + b.ax * rng.randf_range(-b.h.x, b.h.x)
 			if _piece(name, q, b.az * (1.0 if rng.randf() < 0.5 else -1.0)): break
@@ -424,8 +547,8 @@ func _yards() -> void:
 			if rng.randf() < 0.42: continue
 			var q := Vector2(_x0 + i * CELL, _z0 + j * CELL) + Vector2(rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8))
 			if occ(q) != 0: continue
-			var z: Dictionary = kit.zones[zone_at(q)]
-			_piece(_pick(z.yard), q, (side if rng.randf() < 0.5 else -out) * (1.0 if rng.randf() < 0.5 else -1.0))
+			var name := _about(zone_at(q), "yard")
+			if name != "": _piece(name, q, (side if rng.randf() < 0.5 else -out) * (1.0 if rng.randf() < 0.5 else -1.0))
 
 
 ## Washing lines across the lanes where people live: from an upper window to the one over the way.

@@ -1,0 +1,271 @@
+{
+ "_doc": "Stage 2.34. What the houses of a walkable town are called and what those who keep them say (scripts/town_names.gd). \"\": any town that has nothing of its own; a town by its port's id. By the building's key (\"Tavern2\") or else its use (\"Tavern\"). `lines`: what the townsfolk say, over those in scripts/townsfolk.gd: by their title, or by what they are doing. Lisbon's are in scripts/town.gd.",
+ "": {
+  "Palace": {
+   "sign": "Governor",
+   "name": "Governor's House",
+   "map": "Governor",
+   "keeper": "Steward",
+   "line": "[calm] His lordship receives when he receives, Captain. Leave your name, and what you want."
+  },
+  "Shipyard": {
+   "sign": "Shipyard",
+   "name": "Shipyard",
+   "map": "Shipyard",
+   "keeper": "Master Shipwright",
+   "line": "[smile] Wood, iron and patience, Captain. That's all a ship is, until the sea has her."
+  },
+  "Guild": {
+   "sign": "Customs House",
+   "name": "Customs House",
+   "map": "Customs",
+   "keeper": "Collector of Customs",
+   "line": "[stern] Everything that comes over that quay is written down in this book, Captain. Everything."
+  },
+  "Market": {
+   "sign": "Market",
+   "name": "Market Square",
+   "map": "Market",
+   "keeper": "Market Trader",
+   "line": "[happy] Have a look, Captain, have a look! It was all alive or growing yesterday. (Cargo is bought and sold from your ship.)"
+  },
+  "Tavern": {
+   "sign": "Tavern",
+   "name": "Tavern",
+   "map": "Tavern",
+   "keeper": "Tavern Keeper",
+   "line": "[smile] Sit anywhere that's dry. If there's work, it's on the board. If there's talk, it's here at the counter."
+  },
+  "Inn": {
+   "sign": "Inn",
+   "name": "Inn",
+   "map": "Inn",
+   "keeper": "Innkeeper",
+   "line": "[smile] A bed for the night, Captain? Or sit, and I'll bring you something hot."
+  },
+  "Church": {
+   "sign": "",
+   "name": "Church",
+   "map": "Church",
+   "keeper": "Priest",
+   "line": "[calm] Come in out of the sun, Captain. There's a candle for every ship that sails from here."
+  },
+  "Outfitter": {
+   "sign": "Outfitter",
+   "name": "Outfitter",
+   "map": "Shop",
+   "keeper": "Outfitter",
+   "line": "[smile] If you'd change your clothes, Captain, there's a glass and a screen at the back.  (O)"
+  },
+  "Bank": {
+   "sign": "Money Changer",
+   "name": "Money Changer",
+   "map": "Bank",
+   "keeper": "Money Changer",
+   "line": "[sly] Every coin has a face, Captain, and I know them all. Banking opens in a later stage."
+  },
+  "Apothecary": {
+   "sign": "Apothecary",
+   "name": "Apothecary",
+   "map": "Physic",
+   "keeper": "Apothecary",
+   "line": "[thoughtful] Linen, salve, something for the fever. Take them before you need them, Captain. After is dearer."
+  },
+  "Council": {
+   "sign": "Town Hall",
+   "name": "Town Hall",
+   "map": "Town Hall",
+   "keeper": "Alderman",
+   "line": "[thoughtful] The price of bread and whose pig that was: that is what a town is governed by, Captain."
+  },
+  "Hospital": {
+   "sign": "Hospital",
+   "name": "Hospital",
+   "map": "Hospital",
+   "keeper": "Infirmarian",
+   "line": "[calm] We take whoever is carried in, Captain. You're walking. Keep it so."
+  },
+  "Chartmaker": {
+   "sign": "Charts",
+   "name": "Chartmaker",
+   "map": "Charts",
+   "keeper": "Chartmaker",
+   "line": "[sly] Tell me where you have been, and I'll tell you what I charge for where you haven't."
+  },
+  "Chapel": {
+   "sign": "",
+   "name": "Chapel"
+  },
+  "Guard": {
+   "name": "Guard tower"
+  },
+  "Store": {
+   "name": "Warehouse"
+  },
+  "Timber": {
+   "name": "Timber shed"
+  }
+ },
+ "lagos": {
+  "Shipyard": {
+   "sign": "Estaleiro",
+   "name": "Shipyard (Estaleiro)",
+   "map": "Shipyard",
+   "keeper": "Master Shipwright",
+   "line": "[smile] Caravels, Captain, and fishing boats between them. Gil Eanes was a Lagos man, and it was a Lagos crew he took past Cape Bojador when nobody else would go. We've not stopped talking of it since."
+  },
+  "Guild": {
+   "sign": "Alfândega",
+   "name": "Customs House (Alfândega)",
+   "map": "Customs",
+   "keeper": "Judge of the Customs",
+   "line": "[thoughtful] The Guinea trade was ours before it was Lisbon's. The house for it stood in this town, until King João had it moved under his own window. Now it's salt in, tunny and figs out, and I count them both."
+  },
+  "Market": {
+   "sign": "Market",
+   "name": "Market Square (Praça)",
+   "map": "Market",
+   "keeper": "Market Trader",
+   "line": "[happy] Figs! Almonds! Sardines so fresh they're still arguing! Nobody goes hungry out of Lagos, Captain. (Cargo is bought and sold from your ship.)"
+  },
+  "Tavern": {
+   "sign": "A Velha Âncora",
+   "name": "Tavern — The Old Anchor",
+   "map": "Tavern",
+   "keeper": "Tavern Keeper",
+   "line": "[smile] From Lisbon, are you? You'll find it quieter here, and the wine's no worse. There's a board there with what wants doing, and I hear what the fishermen hear."
+  },
+  "Tavern2": {
+   "sign": "As Três Sardinhas",
+   "name": "Tavern — The Three Sardines",
+   "map": "Tavern",
+   "keeper": "Tavern Keeper",
+   "line": "[happy] They'll tell you the Old Anchor has the better wine. It has the better curtains. Sit, Captain."
+  },
+  "Inn": {
+   "sign": "Estalagem",
+   "name": "Inn (Estalagem)",
+   "map": "Inn",
+   "keeper": "Innkeeper",
+   "line": "[smile] A bed that keeps still, Captain, and a window on the bay. Or sit, and I'll bring you a dish of clams."
+  },
+  "Inn2": {
+   "sign": "Estalagem da Porta",
+   "name": "Inn by the Gate",
+   "map": "Inn",
+   "keeper": "Innkeeper",
+   "line": "[smile] I get the muleteers and the friars, Captain, not many of the sea. It's quiet after ten. The mules are quiet after eleven."
+  },
+  "Church": {
+   "sign": "Santa Maria",
+   "name": "Church of Santa Maria",
+   "map": "Sta Maria",
+   "keeper": "Prior of Santa Maria",
+   "line": "[calm] The Infante Dom Henrique lay in this church, Captain, before they carried him to Batalha among the kings. He would stand on that strand by the hour, they say, and look south. Light a candle, if you're going the same way."
+  },
+  "Outfitter": {
+   "sign": "Outfitter",
+   "name": "Outfitter",
+   "map": "Shop",
+   "keeper": "Outfitter",
+   "line": "[smile] Sea-coats, caps, a good belt. If you'd change your clothes, Captain, there's a glass and a screen at the back.  (O)"
+  },
+  "Bank": {
+   "sign": "Money Changer",
+   "name": "Money Changer",
+   "map": "Bank",
+   "keeper": "Money Changer",
+   "line": "[sly] Spanish silver, Moorish gold, and once a string of shells from Guinea that a man swore was money. Banking opens in a later stage."
+  },
+  "Apothecary": {
+   "sign": "Botica",
+   "name": "Apothecary (Botica)",
+   "map": "Physic",
+   "keeper": "Apothecary",
+   "line": "[thoughtful] Rosemary for the head, carob for the belly, and for what the sea does to a man, rest. The first two I can sell you."
+  },
+  "Council": {
+   "sign": "Casa da Câmara",
+   "name": "Town Hall (Casa da Câmara)",
+   "map": "Town Hall",
+   "keeper": "Alderman",
+   "line": "[thoughtful] The walls want mending, the wells want cleaning, and the tunny boats want everything. What is it the sea wants, Captain? Put it in writing."
+  },
+  "Hospital": {
+   "sign": "Misericórdia",
+   "name": "Hospital of the Misericórdia",
+   "map": "Hospital",
+   "keeper": "Infirmarian",
+   "line": "[calm] Queen Leonor's brotherhood in Lisbon showed us how it might be done. Fevers from Guinea on that side, everything else on this. You look well enough, Captain."
+  },
+  "Chartmaker": {
+   "sign": "Mestre de Cartas",
+   "name": "Chartmaker (Mestre de Cartas)",
+   "map": "Charts",
+   "keeper": "Chartmaker",
+   "line": "[sly] My grandfather drew the coast of Guinea a headland at a time, as they came home and told him. I have it all here. Not to look at. To buy."
+  },
+  "Chapel": {
+   "sign": "São Sebastião",
+   "name": "Chapel of São Sebastião"
+  },
+  "Chapel2": {
+   "sign": "São João",
+   "name": "Chapel of São João Baptista"
+  },
+  "Chapel3": {
+   "sign": "Corpo Santo",
+   "name": "Seamen's chapel of the Corpo Santo"
+  },
+  "Store": {
+   "name": "Salt-house (Casa do Sal)"
+  },
+  "Store2": {
+   "name": "Tunny store"
+  },
+  "Timber": {
+   "name": "Timber shed"
+  },
+  "Guard": {
+   "name": "Tower of the town wall"
+  },
+  "work": {
+   "Guild": "the customs house",
+   "Church": "Santa Maria",
+   "Store": "the salt-house"
+  },
+  "clerk": "Customs Clerk",
+  "lines": {
+   "play": [
+    "[surprised] Are you a real sea captain? Have you been to Guinea?",
+    "[happy] Catch me if you can!",
+    "[surprised] My grandfather rowed with Gil Eanes! Or he knew a man who did.",
+    "[happy] I'm going to have a caravel, with an eye painted on her."
+   ],
+   "talk": [
+    "[thoughtful] We were just saying, Captain: no rain since Saint Michael's, and the wells are down.",
+    "[sly] You'll settle it, Captain. Which is worse, a Moorish galley or a Lisbon tax collector?",
+    "[sad] They sold people on that strand, Captain, out of the first ships from Guinea. My grandmother saw it. She would never walk there after.",
+    "[sad] His brother went to Mina for gold. He sent home a parrot.",
+    "[worried] They've seen strange sails off Sagres again. Two, or three. It depends who you ask.",
+    "[happy] Don't mind us, Captain. The boats are in and there's nothing to do but talk."
+   ],
+   "shop": [
+    "[angry] Sardines caught this morning, and the price they ask! Nobody here can eat for less than a Lisbon man any more.",
+    "Salt's so dear that they're drying the fish on the roofs.",
+    "Figs, almonds, a bit of honey. That's all we have, Captain, and it's all anybody needs.",
+    "[happy] Good cloth, for once. A ship put in from Flanders on Tuesday."
+   ],
+   "dock": "[angry] Mind your back, Captain — salt fish for Seville, coming through!",
+   "serve": "[smile] Wine, Captain? It's from up the hill, and it's honest.",
+   "Shipwright": "Pine from Monchique, oak when we can get it. She'll be a caravel, if the money lasts.",
+   "Watchman": "I can see the whole bay from up there. If a Moor so much as sneezes off Sagres, I ring the bell.",
+   "Warehouseman": "Salt this side, fish that side, and never let them meet before their time.",
+   "Fisherman": "[calm] In May the tunny come through, and the whole town goes out to meet them. Till then it's sardines.",
+   "Customs Clerk": "[stern] So many quintals of figs, so many of almonds. I dream in quintals, Captain.",
+   "Weaver": "Linen for shirts and canvas for sails. The one pays, the other's always wanted yesterday.",
+   "Blacksmith": "[angry] Hooks, anchors, hinges, and the priest wants a new weathercock.",
+   "home_late": "[sad] Boa noite, Captain. The boats go out at three."
+  }
+ }
+}

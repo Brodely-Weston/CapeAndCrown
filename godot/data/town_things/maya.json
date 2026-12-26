@@ -57,7 +57,7 @@
 "herb_pots":{"file":"latin","node":"herb_pots","kind":"free","for":["pots"],"w":1.14,"d":0.46,"h":0.67,"min":[-0.61,-0.2,0.0],"solid":true,"tris":538,"boxes":[[-0.61,-0.2,0.53,0.26,0.67]]},
 "dog":{"file":"latin","node":"dog","kind":"free","for":["animal"],"w":0.39,"d":0.85,"h":0.68,"min":[-0.68,-0.34,-0.0],"solid":false,"tris":166},
 "turkeys":{"file":"latin","node":"turkeys","kind":"free","for":["animal","yard"],"w":1.61,"d":0.69,"h":0.83,"min":[-0.84,-0.05,0.0],"solid":false,"tris":300},
-"cane_fence":{"file":"latin","node":"cane_fence","kind":"free","for":["yard"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
+"cane_fence":{"file":"latin","node":"cane_fence","kind":"free","for":["fence"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
 "milpa":{"file":"latin","node":"milpa","kind":"free","for":["garden"],"w":3.27,"d":2.45,"h":1.78,"min":[-1.56,-1.22,0.02],"solid":false,"tris":808},
 "censer_figure":{"file":"maya","node":"censer_figure","kind":"free","for":["worship","altar"],"w":0.35,"d":0.43,"h":0.85,"min":[-0.17,-0.25,0.0],"solid":true,"tris":340,"boxes":[[-0.17,-0.25,0.18,0.18,0.85]]},
 "stela":{"file":"maya","node":"stela","kind":"free","for":["worship","square"],"w":1.1,"d":0.7,"h":2.3,"min":[-0.55,-0.35,0.0],"solid":true,"tris":24,"boxes":[[-0.55,-0.35,0.55,0.35,2.3]]},

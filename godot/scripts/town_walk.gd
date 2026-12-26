@@ -16,6 +16,17 @@ const TILE := 40                 # ground samples per drawn tile
 
 var pid := "lisbon"
 var plan := TownPlan.new()
+
+
+## Stage 2.34: the plan, its layout and its streets know one another, so they would never be let go: some 20 MB for every time one went ashore.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE or plan == null: return
+	if plan.streets:
+		plan.streets.plan = null
+		plan.streets.lay = null
+	if plan.layout: plan.layout.plan = null
+	plan.layout = null
+	plan.streets = null
 var world: Node3D                # world coordinates: what the open world's scripts build goes here
 var terrain: Node3D
 var folk_data := {}              # what Townsfolk.setup() needs
@@ -289,7 +300,7 @@ func _water() -> void:
 
 
 # ------------------------------------------------------------------ buildings
-static var _parts_kept := {}
+static var _parts_kept := {}                # town kit -> what its buildings are made of (Stage 2.34)
 static var _furn_kept := {}
 
 
@@ -300,8 +311,9 @@ static func _toon(src: MeshInstance3D) -> Mesh:
 
 
 func _load_parts() -> void:
-	if not _parts_kept.is_empty():
-		_parts = _parts_kept
+	var own: String = plan.layout.spec.kit if plan.layout else ""
+	if _parts_kept.has(own):
+		_parts = _parts_kept[own]
 		_furn = _furn_kept
 		return
 	var files := {}                          # (Stage 2.26: a culture's buildings are in its kit)
@@ -337,10 +349,14 @@ func _load_parts() -> void:
 		p.whole = _whole(p, m)
 		_parts[t] = p
 	for f in files.values(): f.free()
+	_parts_kept.clear()                      # (one town at a time)
+	_parts_kept[own] = _parts
+	if not _furn_kept.is_empty():
+		_furn = _furn_kept
+		return
 	var s: Node = load("res://assets/towns/walk_furniture.glb").instantiate()
 	for n: String in TownPlan.meta().furniture: _furn[n] = _toon(s.find_child(n, true, false))
 	s.free()
-	_parts_kept = _parts
 	_furn_kept = _furn
 
 
@@ -492,10 +508,10 @@ func _step_buildings() -> float:
 		ln.start_position = at * Vector3(lo if up else hi, m.levels[k], mid)
 		ln.end_position = at * Vector3(hi if up else lo, m.levels[k + 1], mid)
 		add_child(ln)
-	b.fit = TownRooms.furnish(b, hash(pid + b.key))
+	b.fit = TownRooms.furnish(b, hash(pid + b.key), plan.layout.things if plan.layout else null, plan.layout != null and plan.layout.spec.kit == "iberia")
 	b.room = null
 	for it in b.fit.items:
-		var fm: Dictionary = TownPlan.meta().furniture[it[0]]
+		var fm: Dictionary = TownPlan.furn(it[0])
 		if fm.solid: _faces.append_array(at * (Transform3D(Basis(Vector3.UP, it[2]), it[1]) * _box_faces(_box_of(fm, 1.0))))
 	_k += 1
 	_clock("buildings", t0)
@@ -515,7 +531,8 @@ func _piece(parent: Node3D, mesh: Mesh, tint: Color) -> MeshInstance3D:
 static func _box_of(fm: Dictionary, least := 0.0) -> AABB:
 	var d: float = fm.d
 	var h := clampf(float(fm.h), least, 2.0)
-	return AABB(Vector3(-float(fm.w) * 0.5, 0, 0.0 if fm.kind == "wall" else -d * 0.5), Vector3(fm.w, h, d))
+	var o: Vector2 = fm.get("off", Vector2.ZERO)                        # (Stage 2.34: a thing needn't stand in the middle of its own measure)
+	return AABB(Vector3(-float(fm.w) * 0.5 + o.x, 0, 0.0 if fm.kind == "wall" else -d * 0.5 + o.y), Vector3(fm.w, h, d))
 
 
 static func _box_faces(b: AABB) -> PackedVector3Array:
@@ -564,11 +581,14 @@ func _step_decor() -> float:
 
 
 # ---- Stage 2.26: what the town's kit has for its streets, squares, yards and gardens
-static var _kit_meshes := {}
+static var _kit_kept := {}                 # town kit -> its pieces
+var _kit_meshes := {}
 var pieces: Array = []                     # [[name, node]]
 const LEAN := ["hedge", "flowerbed", "kitchen_garden", "timber_stack", "plank_stack", "ropewalk", "net_rack", "handcart", "oxcart", "boat_upturned", "bench_stone", "fish_rack"]     # these lie as the ground does
 
 func kit_mesh(name: String) -> Mesh:
+	if _kit_meshes.is_empty(): _kit_meshes = _kit_kept.get_or_add(plan.layout.spec.kit, {})
+	if TownThings.is_thing(name): return TownThings.mesh(name)
 	if not _kit_meshes.has(name):
 		var s: Node = load(plan.layout.kit.models).instantiate()
 		for n: String in plan.layout.kit.parts.pieces:
@@ -583,7 +603,11 @@ func _step_pieces() -> float:
 	var t0 := Time.get_ticks_usec()
 	var lay := plan.layout
 	var all: Array = lay.pieces.duplicate()
-	for q: Array in lay.spec.get("quay", []):               # along the edge of the quay, their fronts to the water
+	for q_: Array in lay.spec.get("quay", []):               # along the edge of the quay, their fronts to the water
+		var q := q_
+		if lay.finished():                                   # (Stage 2.34: a finished plan has what it is for, not which)
+			q = [lay.any(q_[0]), q_[1]]
+			if q[0] == "": continue
 		var best := 1
 		while best < plan.quay.size() - 1 and (float(plan.quay[best][2]) - float(q[1])) * (float(plan.quay[0][2]) - float(q[1])) > 0.0: best += 1
 		var f := clampf(inverse_lerp(float(plan.quay[best - 1][2]), float(plan.quay[best][2]), float(q[1])), 0.0, 1.0)
@@ -591,7 +615,7 @@ func _step_pieces() -> float:
 		var n: Vector2 = plan.quay[best - 1][1]
 		var h: Array = lay._half(q[0])
 		var at_: Vector2 = edge - n * ((h[0] as Vector2).y + 0.9) - n * (h[1] as Vector2).y
-		if q[0] == "quay_crane": at_ = edge - n * 2.6
+		if q[0] == "quay_crane" or q_[0] == "crane": at_ = edge - n * 2.6
 		if plan.jetties.any(func(j: Array) -> bool: return (j[0][0] as Vector2).distance_to(at_) < 6.5): continue
 		all.append([q[0], at_, n])
 	for p: Array in all:
@@ -604,7 +628,7 @@ func _step_pieces() -> float:
 		var basis := Basis(Vector3(ax.x, 0, ax.y), Vector3.UP, Vector3(az.x, 0, az.y))
 		var on := ground_y(q)
 		if name == "laundry": on = ground_y(q)
-		elif name in LEAN:
+		elif lay.leans(name):
 			var e: Vector2 = ax * float(hc[0].x)
 			var f: Vector2 = az * float(hc[0].y)
 			var sx: float = (ground_y(c + e) - ground_y(c - e)) / maxf(0.1, 2.0 * hc[0].x)
@@ -619,7 +643,7 @@ func _step_pieces() -> float:
 		mi.name = name
 		mi.mesh = kit_mesh(name)
 		mi.transform = x
-		if maxf(hc[0].x, hc[0].y) < 1.1 and float(lay.kit.parts.pieces[name].size[2]) < 1.3:
+		if maxf(hc[0].x, hc[0].y) < 1.1 and float(lay.part(name).size[2]) < 1.3:
 			mi.visibility_range_end = 150.0
 			mi.visibility_range_end_margin = 15.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
@@ -632,11 +656,26 @@ func _step_pieces() -> float:
 		sh.visibility_range_end = 90.0
 		mi.add_child(sh)
 		pieces.append([name, mi])
-		for b: Array in lay.kit.parts.pieces[name].boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))))
+		for b: Array in lay.part(name).boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))))
 	_lanterns_and_signs()
+	_gates()
 	_tufts()
 	_clock("pieces", t0)
 	return 1.0
+
+
+## Stage 2.34: the doors of the town's gates, shut: they look into the street, and out over the road.
+func _gates() -> void:
+	for g: Array in plan.gates:
+		var q: Vector2 = g[0]
+		var o: Vector2 = g[1]
+		for e: float in [-1.0, 1.0]:
+			var mi := MeshInstance3D.new()
+			mi.name = "Gate"
+			mi.mesh = TownWalls.door()
+			var at := q + o * e * 1.14
+			mi.transform = Transform3D(Basis(Vector3.UP, atan2(o.x * e, o.y * e)), _v3(at, plan.height(at) - 0.12))
+			add_child(mi)
 
 
 ## Grass that stands up out of the grass, where nobody walks.
@@ -813,10 +852,33 @@ func _lamp_post(q: Vector2) -> void:
 	_stand_box(Transform3D(Basis(), mi.position), AABB(Vector3(-0.15, 0, -0.15), Vector3(0.3, 3.0, 0.3)))
 	_lamp(mi, Vector3(0, 3.0, 0), 14.0)
 
+var _brackets: Array = []              # [where, node]
+var _boards: Array = []                # where one stands to read it
+
+## Stage 2.34: in a narrow street no two brackets hang in each other's way, and none before the board of the house over the road.
+func _one_sign_at_a_time(b: Dictionary) -> void:
+	var close := func(u: Vector3, v: Vector3, far: float) -> bool: return Vector2(u.x - v.x, u.z - v.z).length() < far and absf(u.y - v.y) < 1.4
+	var bd := b.node.get_node_or_null("Sign") as Node3D
+	if bd:
+		for d: float in [0.6, 1.7]:
+			var at: Vector3 = b.node.transform * (bd.position + Vector3(0, 0, d))
+			_boards.append(at)
+			for e: Array in _brackets.duplicate():
+				if close.call(e[0], at, 1.1):
+					_brackets.erase(e)
+					e[1].free()
+	var br := b.node.get_node_or_null("Bracket") as Node3D
+	if br == null: return
+	var hung: Vector3 = b.node.transform * (br.position + Vector3(0, -0.5, 0.88))
+	if _brackets.any(func(e: Array) -> bool: return close.call(e[0], hung, 2.0)) or _boards.slice(0, _boards.size() - (2 if bd else 0)).any(func(v: Vector3) -> bool: return close.call(v, hung, 1.1)): br.free()
+	else: _brackets.append([hung, br])
+
+
 func sign_on(b: Dictionary, text: String, big: bool) -> void:
 	if plan.layout:
 		kit_mesh("sign_bracket")
 		TownSigns.hang(b, text, plan.layout.kit, _kit_meshes)
+		if plan.layout.finished(): _one_sign_at_a_time(b)
 		return
 	var m: Dictionary = b.meta
 	var l := Label3D.new()
@@ -871,15 +933,15 @@ func _step_places() -> float:
 		if is_home or (b.role in ["Palace", "Guild", "Tavern", "Outfitter", "Bank", "Apothecary", "Chartmaker"] and not fit.beds.is_empty()):
 			var down: Array = fit.seats.map(func(v): return _place(b, v)) if is_home else []
 			homes[b.key] = {"beds": fit.beds.map(func(v): return _place(b, v)), "spots": spots + down, "residents": [], "role": b.role, "trade": b.trade}
-		if not fit.keeper.is_empty(): keepers[b.role] = _place(b, fit.keeper)
+		if not fit.keeper.is_empty(): keepers[b.key] = _place(b, fit.keeper).merged({"role": b.role})
 		if b.role in ["Tavern", "Inn", "Church"]:
 			var k := 0
 			for v in fit.seats:
-				places["%s_Patron_%02d" % [b.role, k]] = _place(b, v).merged({"key": b.role, "taken": -1})
+				places["%s_Patron_%02d" % [b.role, k + (100 * String(b.key).trim_prefix(b.role).to_int() if b.key != b.role else 0)]] = _place(b, v).merged({"key": b.role, "taken": -1})
 				k += 1
 		if b.role == "Chapel":
 			for v in fit.seats: places["Church_Patron_%d" % (200 + places.size())] = _place(b, v).merged({"key": "Church", "taken": -1})
-		if b.role == "Tavern": serve = (fit.serve if not fit.serve.is_empty() else fit.spots).map(func(v): return _place(b, v))
+		if b.role == "Tavern": serve += (fit.serve if not fit.serve.is_empty() else fit.spots).map(func(v): return _place(b, v))
 		var k2 := 0
 		for v in fit.work:
 			var kind: String = b.role if b.role != "" else "Trade"
@@ -887,7 +949,7 @@ func _step_places() -> float:
 			k2 += 1
 	# the market: a trader behind each stall, customers before it
 	var stalls: Array = plan.decor.filter(func(d): return String(d[0]).begins_with("stall"))
-	if plan.layout: stalls = pieces.filter(func(d): return String(d[0]).begins_with("stall")).map(func(d): return [d[0], (d[1] as Node3D).transform])
+	if plan.layout: stalls = pieces.filter(func(d): return plan.layout.is_stall(d[0])).map(func(d): return [d[0], (d[1] as Node3D).transform])
 	stalls.sort_custom(func(a, b): return _flat(a[1].origin).distance_to(plan.market) < _flat(b[1].origin).distance_to(plan.market))
 	var k := 0
 	for s in stalls:
@@ -898,7 +960,7 @@ func _step_places() -> float:
 		var back := c - fz * 1.55
 		if free_at(back):
 			var v := {"pos": _v3(back, ground_y(back)), "yaw": atan2(-fz.x, -fz.y), "pose": "stand"}
-			if not keepers.has("Market"): keepers["Market"] = v.merged({"pose": "keeper"}, true)
+			if not keepers.has("Market"): keepers["Market"] = v.merged({"pose": "keeper", "role": "Market"}, true)
 			elif k < 12: places["Market_Work_%02d" % k] = v.merged({"key": "Market", "taken": -1})
 			k += 1
 		for e in [-0.8, 0.8]:
@@ -1178,12 +1240,12 @@ func _furnish(b: Dictionary) -> void:
 		fl.add_child(o)
 		lights.append(o)
 	for it in b.fit.items:
-		var fm: Dictionary = TownPlan.meta().furniture[it[0]]
+		var fm: Dictionary = TownPlan.furn(it[0])
 		var lv := 0
 		for k in floors.size():
 			if it[1].y > float(b.meta.levels[k]) - 0.5: lv = k
 		var mi := MeshInstance3D.new()
-		mi.mesh = _furn[it[0]]
+		mi.mesh = TownThings.mesh(it[0]) if TownThings.is_thing(it[0]) else _furn[it[0]]
 		mi.transform = Transform3D(Basis(Vector3.UP, it[2]), it[1])
 		mi.visibility_range_end = 45.0
 		floors[lv].add_child(mi)

@@ -36,7 +36,7 @@
 "torch_post":{"file":"latin","node":"torch_post","kind":"free","for":["lamp_post"],"w":0.2,"d":0.21,"h":1.84,"min":[-0.09,-0.1,0.0],"solid":true,"tris":80,"boxes":[[-0.09,-0.1,0.11,0.1,1.84]]},
 "herb_baskets":{"file":"latin","node":"herb_baskets","kind":"free","for":["pots"],"w":1.12,"d":0.43,"h":0.62,"min":[-0.59,-0.17,0.0],"solid":true,"tris":432,"boxes":[[-0.59,-0.17,0.53,0.26,0.62]]},
 "dog":{"file":"latin","node":"dog","kind":"free","for":["animal"],"w":0.39,"d":0.85,"h":0.68,"min":[-0.68,-0.34,-0.0],"solid":false,"tris":166},
-"cane_fence":{"file":"latin","node":"cane_fence","kind":"free","for":["yard"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
+"cane_fence":{"file":"latin","node":"cane_fence","kind":"free","for":["fence"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
 "wild_plants":{"file":"latin","node":"wild_plants","kind":"free","for":["garden"],"w":2.1,"d":1.29,"h":0.57,"min":[-1.05,-0.64,0.02],"solid":false,"tris":200},
 "bark_canoe":{"file":"patagonia","node":"bark_canoe","kind":"free","for":["boat"],"w":1.24,"d":4.63,"h":1.24,"min":[-0.62,-2.32,-0.14],"solid":true,"tris":517,"boxes":[[-0.62,-2.32,0.62,2.31,1.24]]},
 "harpoons":{"file":"patagonia","node":"harpoons","kind":"wall","for":["craft:fisher","arms"],"w":0.53,"d":0.24,"h":2.54,"min":[-0.26,-0.24,-0.0],"solid":true,"tris":84,"boxes":[[-0.26,-0.24,0.27,0.0,2.4]]},

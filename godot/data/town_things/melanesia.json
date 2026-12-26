@@ -54,7 +54,7 @@
 "fowls":{"file":"pacific","node":"fowls","kind":"free","for":["animal","yard"],"w":1.17,"d":0.94,"h":0.53,"min":[-0.6,-0.45,0.0],"solid":false,"tris":786},
 "pigs":{"file":"pacific","node":"pigs","kind":"free","for":["animal","yard"],"w":1.7,"d":1.13,"h":0.63,"min":[-0.76,-0.61,-0.0],"solid":false,"tris":332},
 "dog":{"file":"pacific","node":"dog","kind":"free","for":["animal"],"w":0.39,"d":0.85,"h":0.68,"min":[-0.68,-0.34,-0.0],"solid":false,"tris":166},
-"pig_fence":{"file":"pacific","node":"pig_fence","kind":"free","for":["yard"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
+"pig_fence":{"file":"pacific","node":"pig_fence","kind":"free","for":["fence"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
 "taro_beds":{"file":"pacific","node":"taro_beds","kind":"free","for":["garden"],"w":3.5,"d":2.48,"h":0.52,"min":[-1.75,-1.24,0.0],"solid":false,"tris":636},
 "yam_mounds":{"file":"pacific","node":"yam_mounds","kind":"free","for":["garden"],"w":2.88,"d":1.39,"h":1.7,"min":[-1.43,-0.69,0.0],"solid":false,"tris":1050},
 "gourd_vines":{"file":"pacific","node":"gourd_vines","kind":"free","for":["pots"],"w":1.19,"d":0.46,"h":0.67,"min":[-0.61,-0.21,0.0],"solid":true,"tris":462,"boxes":[[-0.61,-0.21,0.57,0.25,0.67]]},

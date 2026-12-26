@@ -3,7 +3,7 @@ extends SceneTree
 ##   every thing listed is in its file, at the size, and with the count of triangles, the list gives; it is one draw call, or a few where it also burns, shines or has leaves;
 ##   what stands against a wall has its back at the wall; what one sits or lies on is there; what one can walk into stands in the way;
 ##   every culture has what its street plans ask for, and enough to furnish its rooms;
-##   and none of it is in use yet: nothing the game runs names these files.
+##   and a build of the game has those of the towns that can be walked (Stage 2.34), and no others.
 ## godot --headless -s tests/town_things_test.gd
 
 const LISTS := "res://data/town_things/"
@@ -81,11 +81,16 @@ func _init() -> void:
 	var stale := 0
 	for f in meshes: for n in meshes[f]: if not seen.has(f + "/" + n): stale += 1
 	if stale: fail("%d models no list names" % stale)
-	for dir in ["res://scripts/", "res://scenes/", "res://autoload/", "res://shaders/"]:
-		for f in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
-			if not (f.ends_with(".gd") or f.ends_with(".tscn")): continue
-			var s := FileAccess.get_file_as_string(dir + f)
-			if "town_things" in s or "towns/things" in s: fail(dir + f + " uses the things already")
+	# a build of the game has the things of those towns that can be walked, and no others (tools/towns/export_filter.py)
+	var out := FileAccess.get_file_as_string("res://export_presets.cfg").get_slice("exclude_filter=\"", 1).get_slice("\"", 0).split(", ")
+	var layouts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/town_layouts.json"))
+	var used := {}
+	for p in layouts: if layouts[p] is Dictionary and layouts[p].has("plan"): used[layouts[p].plan] = true
+	for f in DirAccess.get_files_at(LISTS):
+		if not f.ends_with(".json"): continue
+		var c := f.get_basename()
+		if used.has(c) == out.has("data/town_things/" + f) or used.has(c) == out.has("data/town_plans/" + f): fail("export_presets.cfg: %s (run tools/towns/export_filter.py)" % c)
+		if used.has(c): for g in read_files(LISTS + f): if out.has("assets/towns/things/%s.glb" % g): fail("export_presets.cfg leaves out " + g)
 	print("%d cultures, %d things, at most %d triangles" % [cultures, seen.size(), most])
 	print("ALL OK" if bad == 0 else "%d FAILED" % bad)
 	quit(0 if bad == 0 else 1)
@@ -97,3 +102,7 @@ func _plans(d: Dictionary) -> Array:
 	var o := []
 	for k in d: if d[k] is Dictionary and (d[k] as Dictionary).has("culture"): o.append(d[k])
 	return o
+
+
+func read_files(path: String) -> Array:
+	return (JSON.parse_string(FileAccess.get_file_as_string(path)).files as Dictionary).keys()

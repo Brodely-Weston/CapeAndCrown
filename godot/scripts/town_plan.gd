@@ -38,6 +38,7 @@ var market_r := 0.0
 var shore := Vector2.ZERO
 var out := Vector2.ZERO
 var side := Vector2.ZERO
+var gates: Array = []            # Stage 2.34: of a finished town's own wall: [where, outward]
 var decor: Array = []            # [name, Transform3D]: everything small that stands about (stalls, wells, carts, trees)
 
 
@@ -50,6 +51,11 @@ static func meta() -> Dictionary:
 			var b: Dictionary = TownLayout.kit_of(kit).parts.buildings
 			for k: String in b: _meta.buildings[k] = (b[k] as Dictionary).merged({"kit": kit})
 	return _meta
+
+
+## The measures of a piece of furniture: of Lisbon's, or (Stage 2.34) of a culture's own things.
+static func furn(name: String) -> Dictionary:
+	return TownThings.info(name) if TownThings.is_thing(name) else meta().furniture[name]
 
 
 ## Stage 2.26: how this town's streets, squares and zones are laid out (null: as the open world has it).
@@ -79,7 +85,17 @@ func read(blueprint: Dictionary) -> void:
 	for j in g.jetties: jetties.append(_jetty(j))
 	var types: Dictionary = meta().buildings
 	var laid := TownLayout.has(pid)
+	var done: bool = laid and TownLayout.spec_of(pid).has("outline")
 	if laid: bp.items = (bp.items as Array).filter(func(it: Array) -> bool: return _stands(it[0]))
+	if done:                                     # (Stage 2.34: a finished plan has its own walls; of the open world's there is left what stands outside them)
+		var o := _spec_line(TownLayout.spec_of(pid).outline)
+		var far := func(x: Transform3D) -> bool:
+			var q := Vector2(x.origin.x, x.origin.z) - origin
+			if Geometry2D.is_point_in_polygon(q, o): return false
+			for i in o.size(): if q.distance_to(Geometry2D.get_closest_point_to_segment(q, o[i], o[(i + 1) % o.size()])) < 14.0: return false
+			return true
+		bp.items = (bp.items as Array).filter(func(it: Array) -> bool: return String(it[0]).begins_with("Windmill") and (it[1] as Array).all(far))
+		bp.items.append_array(TownWalls.items(self, TownLayout.spec_of(pid)))
 	for it in bp.items:
 		var name: String = it[0]
 		for k in (it[1] as Array).size():
@@ -166,11 +182,34 @@ func _jetty(j: Array) -> Array:
 	return [pts, dirs, float(j[3]) * 0.5, DECK + 0.18, float(j[5])]
 
 
+## A line of a finished plan ([t, u]) in the town's own metres.
+func _spec_line(l: Array) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	for p: Array in l: o.append(shore + side * float(p[0]) - out * float(p[1]))
+	return o
+
+
 ## The edge of town, as a distance from the shore point in each direction: the inner face of the town wall where there is
 ## one, else a little outside the last houses. (The water is bounded by the quay, not by this.)
 const RAYS := 120
 var _reach := PackedFloat32Array()
+var _edge := PackedVector2Array()          # Stage 2.34: the edge of a finished plan, as it is drawn (else empty: the distances below say where it is)
 func _trace_outline() -> void:
+	if TownLayout.has(pid) and TownLayout.spec_of(pid).has("outline"):
+		_edge = _spec_line(TownLayout.spec_of(pid).outline)
+		if not quay.is_empty():                # (and the quay before it)
+			if Geometry2D.is_polygon_clockwise(_edge): _edge.reverse()
+			for deep: float in [6.0, 11.0, 16.0, 22.0]:                      # (as far back as it takes to meet the edge of the town)
+				var strip := PackedVector2Array()
+				for q in quay: strip.append((q[0] as Vector2) + (q[1] as Vector2) * 4.0)
+				for i in range(quay.size() - 1, -1, -1): strip.append((quay[i][0] as Vector2) - (quay[i][1] as Vector2) * (quay_w + deep))
+				if Geometry2D.is_polygon_clockwise(strip): strip.reverse()
+				var m := Geometry2D.merge_polygons(_edge, strip).filter(func(q: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(q))
+				if m.size() != 1: continue
+				_edge = m[0]
+				break
+		outline = _edge
+		return
 	_reach.resize(RAYS)
 	_reach.fill(-1.0)
 	var walled := PackedByteArray()
@@ -201,7 +240,24 @@ func _trace_outline() -> void:
 	for b in RAYS: outline.append(shore + Vector2.from_angle(b * TAU / RAYS) * _reach[b])
 
 
+static func _area(q: PackedVector2Array) -> float:
+	var a := 0.0
+	for i in q.size(): a += q[i].cross(q[(i + 1) % q.size()])
+	return absf(a) * 0.5
+
+
+## How far inside the edge of town a place is (outside it: less than nothing).
+func within(q: Vector2) -> float:
+	if _edge.is_empty():
+		var v := q - shore
+		return reach(v) - v.length()
+	var d := INF
+	for i in _edge.size(): d = minf(d, q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q, _edge[i], _edge[(i + 1) % _edge.size()])))
+	return sqrt(d) * (1.0 if Geometry2D.is_point_in_polygon(q, _edge) else -1.0)
+
+
 func inside_outline(q: Vector2) -> bool:
+	if not _edge.is_empty(): return Geometry2D.is_point_in_polygon(q, _edge)
 	var v := q - shore
 	return v.length() < reach(v)
 
@@ -595,7 +651,9 @@ func assign(rng: RandomNumberGenerator) -> void:
 				bd = d
 				best = b
 		return best
+	var fixed: bool = layout != null and layout.finished()                    # (Stage 2.34: a finished plan has said who lives where, and what the town hasn't got)
 	var give := func(role: String, types: Array, near: Vector2) -> void:
+		if fixed: return
 		if buildings.any(func(b): return b.role == role): return             # (Stage 2.26: the street plan has given it a house)
 		var b: Dictionary = free.call(types, near)
 		if b.is_empty(): b = free.call(["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "House_Flat_B", "House_Tall", "Cottage_A", "Cottage_B"], near)
@@ -617,6 +675,7 @@ func assign(rng: RandomNumberGenerator) -> void:
 	give.call("Inn", ["House_D", "House_A", "House_C"], quay_mid + side * 85.0)
 	give.call("Outfitter", ["House_B", "House_A"], quay_mid + side * 30.0)
 	give.call("Bank", ["House_A", "House_C"], market)
+	if fixed: _name_doors()
 	var n := 0
 	var shed_n := 0
 	var tower_n := 0
@@ -634,8 +693,18 @@ func assign(rng: RandomNumberGenerator) -> void:
 					var near_quay: bool = quay_at(b.c)[0] < 70.0 if not quay.is_empty() else false
 					var t: Array = ["fisher", "cooper", "fisher", "chandler"] if near_quay and rng.randf() < 0.6 else ["weaver", "baker", "cobbler", "smith", "potter", "cooper", "weaver", "mercer"]
 					b.trade = t[rng.randi() % t.size()]
+	if fixed: return
 	_shops()
 	_captains_house()
+
+
+## Stage 2.34: a town may have two taverns, and three chapels: the first goes by its role, the next by "Tavern2"...
+func _name_doors() -> void:
+	var seen := {}
+	for b in buildings:
+		if b.role == "" or b.meta.type == "tower": continue
+		seen[b.role] = int(seen.get(b.role, 0)) + 1
+		b.key = b.role if seen[b.role] == 1 else "%s%d" % [b.role, seen[b.role]]
 
 
 ## Stage 1.89: two householders who have opened shop: an apothecary by the market, and a chartmaker by the Casa da Índia.

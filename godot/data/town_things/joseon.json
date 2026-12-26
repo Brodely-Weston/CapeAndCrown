@@ -83,7 +83,7 @@
 "dog":{"file":"east","node":"dog","kind":"free","for":["animal"],"w":0.39,"d":0.85,"h":0.68,"min":[-0.68,-0.34,-0.0],"solid":false,"tris":166},
 "cock_basket":{"file":"east","node":"cock_basket","kind":"free","for":["yard"],"w":0.86,"d":0.86,"h":0.55,"min":[-0.43,-0.43,-0.0],"solid":true,"tris":594,"boxes":[[-0.43,-0.43,0.43,0.43,0.55]]},
 "laundry":{"file":"east","node":"laundry","kind":"free","for":["yard"],"w":3.67,"d":0.07,"h":2.2,"min":[-1.83,-0.03,0.0],"solid":true,"tris":112,"boxes":[[-1.83,-0.03,1.83,0.04,2.2]]},
-"bamboo_fence":{"file":"east","node":"bamboo_fence","kind":"free","for":["yard"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
+"bamboo_fence":{"file":"east","node":"bamboo_fence","kind":"free","for":["fence"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
 "pine":{"file":"east","node":"pine","kind":"free","for":["tree"],"w":3.87,"d":2.25,"h":4.65,"min":[-1.91,-1.34,-0.01],"solid":true,"tris":302,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},
 "plum_blossom":{"file":"east","node":"plum_blossom","kind":"free","for":["tree"],"w":2.39,"d":2.43,"h":3.53,"min":[-1.23,-1.16,-0.01],"solid":true,"tris":284,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},
 "willow":{"file":"east","node":"willow","kind":"free","for":["tree","square"],"w":3.42,"d":3.44,"h":5.01,"min":[-1.69,-1.72,-0.01],"solid":true,"tris":192,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},

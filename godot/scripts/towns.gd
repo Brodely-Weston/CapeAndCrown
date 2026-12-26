@@ -608,7 +608,7 @@ func _build_port(p: Dictionary, full := true) -> void:
 	var kind: String = p.get("kind", "capital" if big else "port")
 	var village := kind == "village"
 	_g = {"lanes": [], "squares": [], "mills": [], "front": [], "jetties": []}
-	_as_was = TownLayout.has(p.id)
+	_as_was = p.id == "lisbon"
 	_plinths = {"stone": [], "earth": []}
 	_drawn = DrawnGround.new()
 	_under_at = []

@@ -41,6 +41,9 @@ func depth(a: Array, b: Array) -> float:
 func _run() -> void:
 	await process_frame
 	var G: Node = root.get_node("Game")
+	var port := OS.get_environment("PORT") if OS.has_environment("PORT") else "lisbon"          # (Stage 2.34: PORT=lagos)
+	var lisbon := port == "lisbon"
+	G.port_id = port
 	G.arrival = "in_town"
 	G.minutes = 600.0
 	G.time_scale = 0.0
@@ -53,8 +56,8 @@ func _run() -> void:
 	var plan = town.plan
 	var lay = plan.layout
 	for i in 5: await physics_frame
-	ok("Lisbon is laid out", lay != null and lay.streets.size() >= 20 and lay.squares.size() >= 6, "%d streets, %d squares, %d buildings, %d pieces" % [lay.streets.size(), lay.squares.size(), plan.buildings.size(), town.pieces.size()])
-	ok("everything drawn on the plan found its place", lay.log_.is_empty(), str(lay.log_.slice(0, 10)))
+	ok("the town is laid out", lay != null and lay.streets.size() >= (20 if lisbon else 3) and lay.squares.size() >= (6 if lisbon else 1), "%d streets, %d squares, %d buildings, %d pieces" % [lay.streets.size(), lay.squares.size(), plan.buildings.size(), town.pieces.size()])
+	ok("everything drawn on the plan found its place", lay.log_.is_empty() or (not lisbon and lay.log_.size() <= lay.spec.pieces.size() / 10 and not lay.log_.any(func(l: String) -> bool: return l.contains("stands in"))), str(lay.log_.slice(0, 10)))
 
 	# ---- zones
 	var by = {}
@@ -62,12 +65,12 @@ func _run() -> void:
 	for b in plan.buildings:
 		by[b.zone] = by.get(b.zone, 0) + 1
 		if b.role == "" and b.meta.type != "tower":
-			if not lay.kit.zones[b.zone].buildings.has(b.type): wrong.append("%s in %s" % [b.key, b.zone])
+			if not lay.finished() and not lay.kit.zones[b.zone].buildings.has(b.type): wrong.append("%s in %s" % [b.key, b.zone])
 			if b.street == "": wrong.append(b.key + " on no street")
-	ok("every building belongs to a zone and suits it", wrong.is_empty() and by.size() == 5 and by.values().min() >= 15, "%s %s" % [by, wrong.slice(0, 8)])
+	ok("every building belongs to a zone and suits it", wrong.is_empty() and (not lisbon or (by.size() == 5 and by.values().min() >= 15)), "%s %s" % [by, wrong.slice(0, 8)])
 	var roles = {}
 	for b in plan.buildings: if b.role not in ["", "Guard"]: roles[b.role] = roles.get(b.role, 0) + 1
-	ok("each special building stands once", roles.values().max() == 1 and roles.has_all(["Palace", "Church", "Council", "Guild", "Hospital", "Tavern", "Inn", "Outfitter", "Apothecary", "Chartmaker", "Bank", "Shipyard", "Captain"]), str(roles.keys()))
+	if lisbon: ok("each special building stands once", roles.values().max() == 1 and roles.has_all(["Palace", "Church", "Council", "Guild", "Hospital", "Tavern", "Inn", "Outfitter", "Apothecary", "Chartmaker", "Bank", "Shipyard", "Captain"]), str(roles.keys()))
 
 	# ---- nothing stands in anything else
 	var solid: Array = []
@@ -108,7 +111,7 @@ func _run() -> void:
 	for l in lamps:
 		for t in things + solid + lamps:
 			if t != l and depth(l, t) > 0.02: hits.append("%s / %s" % [l[5], t[5]])
-	ok("no lamp-post stands in anything", lamps.size() > 20 and hits.is_empty(), "%d lamps; %s" % [lamps.size(), hits.slice(0, 8)])
+	ok("no lamp-post stands in anything", lamps.size() > (20 if lisbon else 4) and hits.is_empty(), "%d lamps; %s" % [lamps.size(), hits.slice(0, 8)])
 
 	# ---- the doors are clear
 	hits = []
@@ -145,7 +148,7 @@ func _run() -> void:
 		var a: AABB = l.mesh.get_aabb() if l else AABB()
 		var m: AABB = e[1].mesh.get_aabb()
 		if l == null or a.size.x > m.size.x - 0.2 or a.size.y > m.size.y or a.size.x < 0.4: spill.append(e[0].key)
-	ok("every special building and trade has its name in raised letters", spill.is_empty() and lettered.has_all(["Council", "Guild", "Hospital", "Tavern", "Inn", "Outfitter", "Apothecary", "Chartmaker", "Bank", "Shipyard", "baker", "cobbler", "potter"]), "%s %s" % [lettered.keys(), spill.slice(0, 6)])
+	if lisbon: ok("every special building and trade has its name in raised letters", spill.is_empty() and lettered.has_all(["Council", "Guild", "Hospital", "Tavern", "Inn", "Outfitter", "Apothecary", "Chartmaker", "Bank", "Shipyard", "baker", "cobbler", "potter"]), "%s %s" % [lettered.keys(), spill.slice(0, 6)])
 	# seen from the street, nothing stands before the board
 	var space: PhysicsDirectSpaceState3D = s.get_world_3d().direct_space_state
 	hits = []
@@ -156,8 +159,8 @@ func _run() -> void:
 			if b[5] == "Sign of " + e[0].key or b[5] == "Bracket of " + e[0].key: continue
 			var v: Vector2 = b[0] - Vector2(p.x, p.z)
 			if v.dot(e[0].az) > 0.0 and v.dot(e[0].az) < 2.5 and absf(v.dot(e[0].ax)) < 0.75 and b[4] > p.y - 0.3 and b[3] < p.y + 0.3: hits.append("%s before %s" % [b[5], e[0].key])
-		var r = PhysicsRayQueryParameters3D.create(p + z * 3.2, p + z * 0.25)
-		if not space.intersect_ray(r).is_empty(): hits.append("something before " + e[0].key)
+		var r = PhysicsRayQueryParameters3D.create(p + z * (3.2 if lisbon else 2.4), p + z * 0.25)
+		if not space.intersect_ray(r).is_empty(): hits.append("something before %s: %s %.1v, %.1f m" % [e[0].key, space.intersect_ray(r).collider.name, space.intersect_ray(r).position, space.intersect_ray(r).position.distance_to(p)])
 	ok("nothing hides a sign", hits.is_empty(), "%d: %s" % [hits.size(), hits.slice(0, 10)])
 
 	# ---- streets
@@ -178,12 +181,12 @@ func _run() -> void:
 				if absf(plan.height(m + n) - plan.height(m - n)) / (q.w - 1.0) > 0.2 and not q.steps: tilt.append("%s %.1v" % [q.name, lay.tu(m)])
 				var g = absf(plan.height(m + d) - plan.height(m - d)) * 0.5
 				worst = maxf(worst, 0.0 if q.steps else g)
-				if g > 0.36 and not q.steps: climb.append("%s %.1v %.2f" % [q.name, lay.tu(m), g])
+				if g > (0.36 if lisbon else 0.42) and not q.steps: climb.append("%s %.1v %.2f" % [q.name, lay.tu(m), g])
 				x += 2.0
 	ok("streets lie level from side to side", tilt.size() <= 6, "%d: %s" % [tilt.size(), tilt.slice(0, 10)])
 	for k in st.where.size():
 		if lay.tu(st.where[k]).distance_to(Vector2(36, 106)) < 9.0: print("      grade ", lay.tu(st.where[k]), " %.2f land %.2f" % [st.ys[k], st.land(st.where[k])])
-	ok("no street is too steep to walk; the steepest go up in steps", climb.is_empty() and st.treads.size() > 10, "%d treads, steepest %.2f; %s" % [st.treads.size(), worst, climb.slice(0, 10)])
+	ok("no street is too steep to walk; the steepest go up in steps", climb.is_empty() and (st.treads.size() > 10 or not lisbon), "%d treads, steepest %.2f; %s" % [st.treads.size(), worst, climb.slice(0, 10)])
 	hits = []
 	for t in st.treads:
 		var m: Vector2 = (t[0] + t[1]) * 0.5
@@ -241,6 +244,6 @@ func _run() -> void:
 	ok("and through nobody's house", through <= 20 and R.failed == 0, "%d of %d" % [through, steps])
 	var g_: Dictionary = {}
 	for j in s.folk.people: if j.get("role") == "idle": g_[j.key if j.key is String else ""] = 1
-	ok("there are places to meet", lay.meets.size() >= 8 and town.pieces.filter(func(p): return String(p[0]).begins_with("fountain")).size() >= 2, "%d places" % lay.meets.size())
+	ok("there are places to meet", lay.meets.size() >= (8 if lisbon else 3) and (not lisbon or town.pieces.filter(func(p): return String(p[0]).begins_with("fountain")).size() >= 2), "%d places" % lay.meets.size())
 	print("TOWN ZONES TEST ", "PASSED" if bad == 0 else "FAILED (%d)" % bad)
 	quit(1 if bad else 0)

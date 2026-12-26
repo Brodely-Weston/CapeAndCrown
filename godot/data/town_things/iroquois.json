@@ -52,7 +52,7 @@
 "herb_baskets":{"file":"north","node":"herb_baskets","kind":"free","for":["pots"],"w":1.12,"d":0.43,"h":0.62,"min":[-0.59,-0.17,0.0],"solid":true,"tris":432,"boxes":[[-0.59,-0.17,0.53,0.26,0.62]]},
 "dog":{"file":"north","node":"dog","kind":"free","for":["animal"],"w":1.6,"d":0.99,"h":0.68,"min":[-0.68,-0.48,-0.0],"solid":false,"tris":388},
 "three_sisters":{"file":"north","node":"three_sisters","kind":"free","for":["garden"],"w":3.27,"d":2.45,"h":1.81,"min":[-1.56,-1.22,0.0],"solid":false,"tris":1132},
-"pole_fence":{"file":"north","node":"pole_fence","kind":"free","for":["yard"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
+"pole_fence":{"file":"north","node":"pole_fence","kind":"free","for":["fence"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
 "spruce":{"file":"north","node":"spruce","kind":"free","for":["tree"],"w":2.88,"d":2.83,"h":6.12,"min":[-1.48,-1.34,0.0],"solid":true,"tris":128,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},
 "birch":{"file":"north","node":"birch","kind":"free","for":["tree"],"w":1.63,"d":1.59,"h":5.51,"min":[-0.83,-0.84,0.0],"solid":true,"tris":87,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},
 "maple":{"file":"north","node":"maple","kind":"free","for":["tree","square"],"w":3.85,"d":3.93,"h":5.61,"min":[-1.99,-1.87,-0.0],"solid":true,"tris":284,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},

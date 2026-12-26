@@ -8,6 +8,7 @@ class_name SeaTown
 ## The land there is the town's own graded ground, so the terrain is lowered under it (terrain.gd: pits).
 
 const DIR := "res://data/sea_towns/%s.res"
+const LIKE := {"tree": "Sea_orange_tree", "stall": "Sea_stall_cloth", "boat": "Sea_boat_upturned", "timber": "Sea_timber_stack", "planks": "Sea_plank_stack", "garden": "Sea_kitchen_garden", "net_rack": "Sea_net_rack", "well": "Sea_wellhead"}
 const DEEP := 7.0                      # how far the terrain is lowered beneath (more than any street was dug into it)
 
 static var _kept := {}
@@ -54,6 +55,16 @@ static func note(town: TownWalk) -> Dictionary:
 			put.call(it[0], x, Color(1, 1, 1))
 	var pieces := 0
 	for p in town.pieces:
+		if TownThings.is_thing(p[0]):                    # (Stage 2.34: a culture's own, by the nearest the sea's kit has, made as big)
+			var t := TownThings.info(p[0])
+			var like: String = LIKE.get(t["for"][0], "")
+			if like == "" or Props.mesh(like) == null: continue
+			var was: AABB = Props.mesh(like).get_aabb()
+			var at: Transform3D = p[1].transform
+			at.basis = at.basis.scaled_local(Vector3(float(t.w) / was.size.x, float(t.h) / was.size.y, float(t.d) / was.size.z))
+			put.call(like, at, Color(1, 1, 1))
+			pieces += 1
+			continue
 		if Props.mesh("Sea_" + p[0]) == null: continue
 		put.call("Sea_" + p[0], p[1].transform, Color(1, 1, 1))
 		pieces += 1

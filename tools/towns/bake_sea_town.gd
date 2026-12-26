@@ -6,14 +6,14 @@ extends SceneTree
 ##   godot --headless --path godot -s ../tools/towns/bake_sea_town.gd [-- lisbon]      ->  godot/data/sea_towns/<port>.res
 
 
-
-
 func _initialize() -> void: _run.call_deferred()
 
 
 func _run() -> void:
 	await process_frame
 	var G: Node = root.get_node("Game")
+	var a := OS.get_cmdline_user_args()
+	G.port_id = a[0] if a.size() else "lisbon"
 	G.arrival = "in_town"
 	G.minutes = 600.0
 	G.time_scale = 0.0

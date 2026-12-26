@@ -289,7 +289,7 @@ func period() -> String:
 	if h < 20.5: return "Evening"
 	return "Night"
 
-const TOWN_SCENES := {"lisbon": "res://scenes/town.tscn"}
+const TOWN_SCENES := {"lisbon": "res://scenes/town.tscn", "lagos": "res://scenes/town.tscn"}          # (one scene for all: which town it is goes by port_id)
 
 
 func has_town(id: String) -> bool:

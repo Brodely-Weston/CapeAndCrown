@@ -48,7 +48,7 @@
 "torch_post":{"file":"latin","node":"torch_post","kind":"free","for":["lamp_post"],"w":0.2,"d":0.21,"h":1.84,"min":[-0.09,-0.1,0.0],"solid":true,"tris":80,"boxes":[[-0.09,-0.1,0.11,0.1,1.84]]},
 "herb_pots":{"file":"latin","node":"herb_pots","kind":"free","for":["pots"],"w":1.14,"d":0.46,"h":0.67,"min":[-0.61,-0.2,0.0],"solid":true,"tris":538,"boxes":[[-0.61,-0.2,0.53,0.26,0.67]]},
 "dog":{"file":"latin","node":"dog","kind":"free","for":["animal"],"w":0.39,"d":0.85,"h":0.68,"min":[-0.68,-0.34,-0.0],"solid":false,"tris":166},
-"cane_fence":{"file":"latin","node":"cane_fence","kind":"free","for":["yard"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
+"cane_fence":{"file":"latin","node":"cane_fence","kind":"free","for":["fence"],"w":2.05,"d":0.07,"h":1.06,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,1.06]]},
 "conuco":{"file":"latin","node":"conuco","kind":"free","for":["garden"],"w":3.31,"d":2.37,"h":1.14,"min":[-1.62,-1.19,0.0],"solid":false,"tris":900},
 "cauim_jars":{"file":"brazil","node":"cauim_jars","kind":"wall","for":["drink"],"w":1.82,"d":1.16,"h":0.95,"min":[-1.15,-1.16,0.0],"solid":true,"tris":376,"boxes":[[-1.15,-1.16,0.67,0.0,0.95]]},
 "manioc_press":{"file":"brazil","node":"manioc_press","kind":"free","for":["cook","yard"],"w":0.92,"d":0.96,"h":2.2,"min":[-0.4,-0.42,0.0],"solid":true,"tris":241,"boxes":[[-0.4,-0.42,0.52,0.54,2.2]]},

@@ -86,17 +86,26 @@ anything that stands about. `godot/data/kits/iberia.json`, written by hand, says
 The first makes `godot/assets/towns/sea_iberia.glb` out of `kit_iberia.glb`: each building shut up, without its rooms and small mouldings. Run it after `build_town_kit.py`. The second notes down where everything in a walkable town stands (`godot/data/sea_towns/<port>.res`); run it after changing `data/town_layouts.json`,
 the kit's zones or the terrain there. `tests/port_towns_test.gd` says when the two no longer agree.
 - **Models:** double-click `blender/build_sea_kit.bat`
-- **The plan:** `godot --headless --path godot -s ../tools/towns/bake_sea_town.gd`
+- **The plan:** `godot --headless --path godot -s ../tools/towns/bake_sea_town.gd -- lisbon` (or `lagos`; every town that is open has its own)
 
 ## `towns/build_ground.py` — paving for towns on foot (Stage 2.26)
 Paints `godot/assets/towns/ground/streets.webp` and `streets_n.webp`: five layers one under another (cobbles, slabs, flags, earth, grass), imported as texture arrays (keep their `.import` files). Run: `python tools/towns/build_ground.py`
 
-### Laying out another town
+### Opening a town that has a finished plan (Stage 2.34; Lagos was the first)
+For ports whose people have a town kit in `godot/data/kits/` (so far `iberia`: 27 Portuguese and Spanish ports). For the others see "still to do" in `GUIDE.md`.
+1. **Look at the plan.** `python tools/towns/draw_plans.py out.jpg 1 <port>`. Too large, a wall missing, wrong names? Put it right in `towns/cultures/<region>.py`, `by_port`: `open=1` (always, for a town to be walked in: no house may stand even with a corner in the next), `walled=1` (a wall round it, with gates), `pattern`, `districts`. Then `python tools/towns/build_layouts.py <port>`.
+2. **Try it.** `godot --headless --path godot -s ../tools/towns/try_towns.gd -- iberia <port>`: is everything reached on foot, does anything not fit?
+3. **Open it.** `godot/data/town_layouts.json`: `"<port>": {"plan": "iberia", "folk": {"adults", "children", "region", "from"}}`, and the port in `TOWN_SCENES` (`scripts/game.gd`).
+4. **Names and voices.** `godot/data/town_names.json`: signs, keepers, what is said. What a town hasn't got is taken from the entry `""`, so this can come later.
+5. **From the sea:** `bake_sea_town.gd -- <port>`. **For builds:** `python tools/towns/export_filter.py`.
+6. **Test:** `PORT=<port>` with `town_zones_test` (two minutes) and `walk_town_test --fixed-fps 30` (ten: every bed and seat reached, the captain up every stair, a whole day of its people); `port_towns_test`, `town_plans_test` (add the port to the list of those open).
+
+### Laying out another town by hand
 Add it to `godot/data/town_layouts.json`. Places are `[t, u]`: metres along the quay from its middle (+ to the left as seen from the town) and metres inland. Give `kit`, `zone` (what lies outside every drawn zone), `zones`, `squares`, `streets`, `sites` (the special
 buildings), `pieces`, `quay` and `meet`; the rest fills itself. `tests/town_zones_test.gd` tells what doesn't fit. A people with other houses needs its own kit.
 
 ## `towns/cultures/`, `towns/build_layouts.py`, `towns/kits/` — street plans and buildings for the other ports (Stages 2.31 and 2.32)
-Not used by the game yet. They need Python with numpy, scipy, shapely, OpenCV and Pillow; no Blender.
+Lagos is made from its plan (Stage 2.34); nothing else is used by the game yet. They need Python with numpy, scipy, shapely, OpenCV and Pillow; no Blender.
 1. `cultures/*.py` says for each of 59 cultures which nations and ports are its own, how its towns are laid out, which districts they have and what they call them, and lists its buildings: size, kind, zone, role, and how many a village, a port and a capital have. **A new port or building starts here.**
 2. `godot --headless --path godot -s ../tools/towns/dump_ground.gd` notes down every port's ground, quay and walls (in `/tmp/ground/`). Again whenever the terrain or `towns.gd` changes.
 3. `python tools/towns/build_layouts.py [ports...]` lays the towns out (all of them: two minutes) into `godot/data/town_plans/<culture>.json`. Then `python tools/towns/check_plans.py --mend`: does anything stand in something else, in a street or in the water, can every door be reached on foot? `python tools/towns/draw_plans.py out.jpg 3 venice goa ...` draws them.
@@ -106,7 +115,7 @@ Not used by the game yet. They need Python with numpy, scipy, shapely, OpenCV an
 **A plan:** places are `[t, u]` as in `town_layouts.json` (metres along the quay, metres inland). `zones` `[type, corners, name]`, `squares` `[name, paving, t0, u0, t1, u1, options]`, `streets` `[name, paving, width, points]`, `buildings` `[model, t, u, facing, number of its zone, role, trade]` (facing in degrees: 0 the water, 90 +t, 180 inland), `pieces`, `quay`, `meet`, `walls`, `fences`, `canals`. The Iberian towns use Lisbon's kit.
 
 ## `towns/things/` — furniture and street objects of every culture (Stage 2.33)
-Not used by the game yet. Python with numpy and Pillow; no Blender.
+The Iberian ones are used in Lagos (Stage 2.34: `scripts/town_things.gd`), the others not yet. Python with numpy and Pillow; no Blender.
 1. `catalog/<region>.py` lists the things: `A(cultures, name, how it is made, what it is for, measures...)`. **A new thing is a line here.** What is listed for several cultures is made once and shared. What it is for: indoors `sit table bed store shelf hearth cook water food light wall rug drink altar worship honour goods arms music play craft:<trade>`; outdoors the names the street plans use (`stall mat_goods tree pots garden well fountain bench fire firewood goods timber planks fish_baskets fish_rack net_rack boat pitch_pot`) and `cart lamp_post animal sign shrine yard quay banner square`. The main use comes first.
 2. `home.py`, `work.py`, `street.py` and `sacred.py` make them, from the shapes in `shape.py` (metres, front toward -y).
 3. `python atlas.py [regions...]` paints one sheet of 56 pictures and some plain colours for each of 8 regions (a minute). `python build_things.py [regions...]` builds the models (half a minute): `godot/assets/towns/things/<region>.glb` and `<culture>.glb`, each under `Inside` and `Outside`, and the lists `godot/data/town_things/<culture>.json`.

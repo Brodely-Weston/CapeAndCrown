@@ -67,7 +67,7 @@
 "quran_stand":{"file":"islam","node":"quran_stand","kind":"free","for":["worship"],"w":0.6,"d":0.34,"h":0.55,"min":[-0.3,-0.17,-0.01],"solid":true,"tris":28,"boxes":[[-0.3,-0.17,0.3,0.17,0.55]]},
 "incense":{"file":"islam","node":"incense","kind":"free","for":["worship"],"w":0.25,"d":0.26,"h":0.38,"min":[-0.12,-0.13,0.0],"solid":true,"tris":81,"boxes":[[-0.12,-0.13,0.13,0.13,0.38]]},
 "candle_stand":{"file":"islam","node":"candle_stand","kind":"free","for":["worship","light"],"w":0.38,"d":0.38,"h":1.49,"min":[-0.16,-0.19,-0.01],"solid":true,"tris":252,"boxes":[[-0.16,-0.19,0.22,0.19,1.49]]},
-"grave":{"file":"islam","node":"grave","kind":"free","for":["yard"],"w":0.8,"d":1.96,"h":1.05,"min":[-0.4,-1.0,0.0],"solid":true,"tris":42,"boxes":[[-0.4,-1.0,0.4,0.96,1.05]]},
+"grave":{"file":"islam","node":"grave","kind":"free","for":["grave"],"w":0.8,"d":1.96,"h":1.05,"min":[-0.4,-1.0,0.0],"solid":true,"tris":42,"boxes":[[-0.4,-1.0,0.4,0.96,1.05]]},
 "stall_spice":{"file":"islam","node":"stall_spice","kind":"free","for":["stall"],"w":3.0,"d":1.91,"h":2.37,"min":[-1.5,-1.17,0.0],"solid":true,"tris":588,"boxes":[[-1.35,-0.88,1.35,-0.02,0.94],[-1.39,0.6,-1.27,0.72,2.0],[1.27,0.6,1.39,0.72,2.0]],"trader":[0,0.35]},
 "stall_fruit":{"file":"islam","node":"stall_fruit","kind":"free","for":["stall"],"w":3.0,"d":1.91,"h":2.37,"min":[-1.5,-1.17,0.0],"solid":true,"tris":516,"boxes":[[-1.35,-0.88,1.35,-0.02,0.94],[-1.39,0.6,-1.27,0.72,2.0],[1.27,0.6,1.39,0.72,2.0]],"trader":[0,0.35]},
 "stall_cloth":{"file":"islam","node":"stall_cloth","kind":"free","for":["stall"],"w":3.0,"d":1.91,"h":2.37,"min":[-1.5,-1.17,0.0],"solid":true,"tris":492,"boxes":[[-1.35,-0.88,1.35,-0.02,0.94],[-1.39,0.6,-1.27,0.72,2.0],[1.27,0.6,1.39,0.72,2.0]],"trader":[0,0.35]},
@@ -126,5 +126,5 @@
 "tulip_bed":{"file":"ottoman","node":"tulip_bed","kind":"free","for":["garden"],"w":2.7,"d":1.68,"h":0.38,"min":[-1.35,-0.84,0.0],"solid":false,"tris":720},
 "helva_stall":{"file":"ottoman","node":"helva_stall","kind":"free","for":["stall"],"w":3.0,"d":1.91,"h":2.37,"min":[-1.5,-1.17,0.0],"solid":true,"tris":378,"boxes":[[-1.35,-0.88,1.35,-0.02,0.94],[-1.39,0.6,-1.27,0.72,2.0],[1.27,0.6,1.39,0.72,2.0]],"trader":[0,0.35]},
 "serai_carpet":{"file":"ottoman","node":"serai_carpet","kind":"rug","for":["rug","honour"],"w":3.4,"d":2.32,"h":0.02,"min":[-1.7,-1.16,0.0],"solid":false,"tris":50},
-"icon_corner_greek":{"file":"ottoman","node":"icon_corner_greek","kind":"free","for":["wall"],"w":0.32,"d":0.07,"h":2.03,"min":[-0.16,-0.07,1.47],"solid":true,"tris":88,"boxes":[[-0.16,-0.07,0.16,-0.01,2.03]]},
+"icon_corner_greek":{"file":"ottoman","node":"icon_corner_greek","kind":"hang","for":["wall"],"w":0.32,"d":0.07,"h":2.03,"min":[-0.16,-0.07,1.47],"solid":false,"tris":88},
 "recurved_bows":{"file":"ottoman","node":"recurved_bows","kind":"wall","for":["arms"],"w":1.67,"d":0.16,"h":1.67,"min":[-0.84,-0.16,0.0],"solid":true,"tris":272,"boxes":[[-0.84,-0.16,0.84,0.0,1.67]]}}}

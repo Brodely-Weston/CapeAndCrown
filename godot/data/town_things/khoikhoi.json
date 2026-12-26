@@ -35,4 +35,4 @@
 "thorn_tree":{"file":"khoikhoi","node":"thorn_tree","kind":"free","for":["tree"],"w":3.98,"d":3.92,"h":3.95,"min":[-1.93,-2.22,-0.01],"solid":true,"tris":288,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},
 "milkwood":{"file":"khoikhoi","node":"milkwood","kind":"free","for":["tree"],"w":2.75,"d":2.81,"h":3.15,"min":[-1.42,-1.33,-0.01],"solid":true,"tris":284,"boxes":[[-0.22,-0.22,0.22,0.22,2.2]]},
 "honour_cairn":{"file":"khoikhoi","node":"honour_cairn","kind":"free","for":["altar","shrine"],"w":1.6,"d":1.02,"h":1.2,"min":[-0.8,-0.6,0.0],"solid":true,"tris":72,"boxes":[[-0.8,-0.6,0.8,0.42,1.2]]},
-"thorn_fence":{"file":"khoikhoi","node":"thorn_fence","kind":"free","for":["yard"],"w":2.05,"d":0.07,"h":0.96,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,0.96]]}}}
+"thorn_fence":{"file":"khoikhoi","node":"thorn_fence","kind":"free","for":["fence"],"w":2.05,"d":0.07,"h":0.96,"min":[-1.03,-0.04,0.0],"solid":true,"tris":172,"boxes":[[-1.03,-0.04,1.03,0.04,0.96]]}}}

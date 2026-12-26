@@ -1,0 +1,39 @@
+class_name TownNames
+## Stage 2.34: what the houses of a walkable town are called, what stands over their doors, and what its people say (data/town_names.json). Each town may
+## have its own; what it hasn't got is taken from what would do for any. (Lisbon's own are in scripts/town.gd and scripts/townsfolk.gd.)
+
+static var _all := {}
+
+
+static func _data() -> Dictionary:
+	if _all.is_empty(): _all = JSON.parse_string(FileAccess.get_file_as_string("res://data/town_names.json"))
+	return _all
+
+
+## What there is to say of a house: {sign, name, map, keeper, line}. key: the house ("Tavern2"); role: what it is ("Tavern").
+static func of(port: String, key: String, role: String) -> Dictionary:
+	var d := _data()
+	var own: Dictionary = d.get(port, {})
+	return (d[""].get(role, {}) as Dictionary).merged(own.get(role, {}), true).merged(own.get(key, {}), true)
+
+
+## What somebody of this title says, or somebody who is doing this ("" if the town has nothing of its own for it). which: his number, to choose by.
+static func line(port: String, what: String, which := 0) -> String:
+	var l: Variant = _data().get(port, {}).get("lines", {}).get(what, "")
+	return l[posmod(which, (l as Array).size())] if l is Array else l
+
+
+## Where he works, as he would say it ("" if nothing particular).
+static func work(port: String, role: String) -> String:
+	return _data().get(port, {}).get("work", {}).get(role, "")
+
+
+static func clerk(port: String) -> String:
+	return _data().get(port, {}).get("clerk", "Clerk")
+
+
+const REALMS := {"Portugal": "Kingdom of Portugal", "Castile": "Crown of Castile", "Aragon": "Crown of Aragon", "France": "Kingdom of France", "England": "Kingdom of England", "Scotland": "Kingdom of Scotland", "Denmark": "Kingdom of Denmark",
+	"Norway": "Kingdom of Norway", "Sweden": "Kingdom of Sweden", "Venice": "Republic of Venice", "Genoa": "Republic of Genoa", "Florence": "Republic of Florence", "Ragusa": "Republic of Ragusa", "Hanse": "The Hanse", "Ottoman": "Ottoman Empire", "Mamluk": "Mamluk Sultanate"}
+
+static func realm(nation: String) -> String:
+	return REALMS.get(nation, nation)

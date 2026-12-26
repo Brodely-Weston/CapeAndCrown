@@ -25,13 +25,17 @@ var m: Dictionary                # the building's sizes (data/walkable.json)
 var out := {}
 var _taken: Array = []           # rectangles on this floor, building frame (x, z)
 var _wins: Array = []            # [wall, along] window centres
+var last_ := ""                  # the piece last put down
 var _y := 0.0
 var _x0 := 0.0; var _x1 := 0.0; var _z0 := 0.0; var _z1 := 0.0
 
 
-static func furnish(b: Dictionary, seed_: int) -> Dictionary:
+## `things_`: what the culture has of its own (Stage 2.34); `ours`: Lisbon's furniture will do as well (in the towns of Portugal and Spain).
+static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours := true) -> Dictionary:
 	var r := TownRooms.new()
 	r.rng.seed = seed_
+	r.things = things_
+	r.ours = ours
 	r.pieces = TownPlan.meta().furniture
 	r.m = b.meta
 	r.out = {"items": [], "beds": [], "spots": [], "seats": [], "serve": [], "work": [], "keeper": {}}
@@ -43,6 +47,52 @@ static func furnish(b: Dictionary, seed_: int) -> Dictionary:
 		"chapel": r._chapel()
 		_: r._house(b)
 	return r.out
+
+
+# ------------------------------------------------------------------ Stage 2.34: each people's own things
+var things: TownThings
+var ours := true
+static var _alike := {}          # culture and name -> what may stand in for it
+
+## What each piece the lists below ask for is for, so that another people's rooms can be furnished from the same lists with what it has.
+## [uses, nearest first; words its name must have (one of them), if any]
+const FOR := {
+	"table": [["table"]], "table_long": [["table"]], "table_side": [["table", "store"]], "bench": [["sit"], ["bench"]], "bench_wall": [["sit"]], "stool": [["sit"]], "chair": [["sit"]],
+	"bed": [["bed"]], "bed_red": [["bed"]], "bed_wool": [["bed"]], "bed_double": [["bed"]], "cradle": [["bed"], ["cradle"]], "chest": [["store"]], "cupboard": [["store"]],
+	"shelf_pots": [["shelf"]], "shelf_cloth": [["craft:mercer", "shelf"], ["cloth", "silk"]], "shelf_books": [["craft:clerk", "shelf"], ["book"]], "shelf_bread": [["craft:baker", "shelf"], ["bread"]], "shelf_chandler": [["craft:chandler", "shelf"], ["chandler"]],
+	"hearth": [["hearth"]], "barrel": [["store", "drink"]], "barrels": [["drink", "store"]], "casks": [["drink", "store"]], "crate": [["goods", "store"]], "crates": [["goods", "store"]], "sacks": [["food", "goods"]], "jars": [["store", "water"]], "talha": [["water", "store"]],
+	"basket_bread": [["food", "cook"]], "basket_fish": [["food", "cook"]], "basket_fruit": [["food", "cook"]], "basket_wool": [["craft:weaver"]], "washstand": [["water"]],
+	"loom": [["craft:weaver"], ["loom"]], "spinner": [["craft:weaver"]], "cooper": [["craft:cooper"]], "cobbler": [["craft:cobbler"]], "forge": [["craft:smith"]], "oven": [["craft:baker", "hearth"], ["oven", "tannur"]],
+	"counter_tavern": [["drink"], ["counter"]], "counter_scales": [["craft:mercer"], ["counter"]], "counter_charts": [["craft:mercer"], ["counter"]], "counter_goods": [["craft:mercer"], ["counter"]], "desk": [["craft:clerk", "honour"], ["desk", "scribe"]],
+	"arms": [["arms"]], "gun": [["arms"], ["gun"]], "rug": [["rug"]], "mat": [["rug"]], "crucifix": [["worship"]], "saint": [["worship"]], "herbs": [["wall"]], "hams": [["wall"]], "net": [["craft:fisher"]], "oars": [["craft:fisher"]], "hanging": [["wall", "honour"]], "lantern": [["light"]],
+	"candle_stand": [["light"]], "rope_coils": [["quay"]], "bales": [["goods"]], "plant": [["pots"]]}
+
+
+## The piece to use where the lists say `name`: one of the culture's own that serves the same purpose, stands the same way and takes no more room; Lisbon's
+## itself among them where it belongs; "" if this people has nothing of the kind.
+func _own(name: String) -> String:
+	if things == null or not FOR.has(name): return name if things == null or ours else ""
+	var key := things.culture + name
+	if not _alike.has(key):
+		var p: Dictionary = pieces[name]
+		var words: Array = FOR[name][1] if (FOR[name] as Array).size() > 1 else []
+		var l: Array = []
+		for use: String in FOR[name][0]:
+			for n: String in (things.by.get(use, []) as Array) + (things.also.get(use, []) as Array):
+				var t: Dictionary = things.info_[n]
+				if t.kind != p.kind or n in l: continue
+				if float(t.w) > float(p.w) * 1.5 + 0.25 or float(t.d) > float(p.d) * 1.5 + 0.25: continue
+				if not words.is_empty() and not words.any(func(w: String) -> bool: return w in n.get_slice(":", 2)): continue
+				l.append(n)
+			if not l.is_empty(): break
+		if ours: l.append(name)
+		_alike[key] = l
+	var l: Array = _alike[key]
+	return l[rng.randi() % l.size()] if not l.is_empty() else ""
+
+
+func piece(name: String) -> Dictionary:
+	return TownThings.info(name) if TownThings.is_thing(name) else pieces[name]
 
 
 func _open(level: int) -> void:
@@ -87,12 +137,16 @@ func _clear(r: Rect2) -> bool:
 
 
 func _put(name: String, x: float, z: float, yaw: float, dy := 0.0) -> void:
+	if TownThings.is_thing(name) and piece(name).kind != "wall":          # (the middle of it goes there, wherever it is measured from)
+		var o: Vector2 = piece(name).off
+		x -= o.x * cos(yaw) + o.y * sin(yaw)
+		z -= -o.x * sin(yaw) + o.y * cos(yaw)
 	out.items.append([name, Vector3(x, _y + dy, z), yaw])
 
 
 ## Walls: 0 the front, 1 the right (+x), 2 the back, 3 the left. A piece against wall w, `along` it: its place, turn and ground.
 func _on_wall(name: String, w: int, along: float) -> Array:
-	var p: Dictionary = pieces[name]
+	var p: Dictionary = piece(name)
 	var hw := float(p.w) * 0.5
 	var d := float(p.d)
 	match w:
@@ -103,8 +157,11 @@ func _on_wall(name: String, w: int, along: float) -> Array:
 
 
 ## Stand a piece against a wall somewhere it fits ([] if nowhere).
-func wall_piece(name: String, walls := [0, 1, 2, 3], tries := 26) -> Array:
-	var p: Dictionary = pieces[name]
+func wall_piece(asked: String, walls := [0, 1, 2, 3], tries := 26) -> Array:
+	var name := _own(asked)
+	if name == "": return []
+	last_ = name
+	var p: Dictionary = piece(name)
 	for t in tries:
 		var w: int = walls[rng.randi() % walls.size()]
 		var lo := (_x0 if w in [0, 2] else _z0) + float(p.w) * 0.5
@@ -127,8 +184,11 @@ func wall_piece(name: String, walls := [0, 1, 2, 3], tries := 26) -> Array:
 
 
 ## A piece out on the floor, `room` metres clear all round.
-func floor_piece(name: String, room := 0.4, tries := 30, turn := false) -> Array:
-	var p: Dictionary = pieces[name]
+func floor_piece(asked: String, room := 0.4, tries := 30, turn := false) -> Array:
+	var name := _own(asked)
+	if name == "": return []
+	last_ = name
+	var p: Dictionary = piece(name)
 	for t in tries:
 		var tr := turn and rng.randf() < 0.5
 		var w := float(p.d if tr else p.w)
@@ -151,8 +211,11 @@ func _mark(list: String, x: float, z: float, face: Vector2, pose := "idle") -> v
 
 
 ## A table with benches or stools about it, and who sits there. Returns whether it found room.
-func table_group(name := "table", seats := true) -> bool:
-	var p: Dictionary = pieces[name]
+func table_group(asked := "table", seats := true) -> bool:
+	var name := _own(asked)
+	var seat := _own("bench")
+	if name == "": return false
+	var p: Dictionary = piece(name)
 	for t in 40:
 		var tr := rng.randf() < 0.5
 		var w := float(p.w)
@@ -170,10 +233,11 @@ func table_group(name := "table", seats := true) -> bool:
 			var off := float(p.d) * 0.5 + 0.28
 			var q: Vector2 = Vector2(x + s * off, z) if tr else Vector2(x, z + s * off)
 			var face: Vector2 = (Vector2(x, z) - q).normalized()
-			_put("bench", q.x, q.y, PI / 2 if tr else 0.0)
+			if seat == "": continue
+			_put(seat, q.x, q.y, PI / 2 if tr else 0.0)
 			if seats:
 				var al := Vector2(-face.y, face.x)
-				for e in ([-0.38, 0.38] if name == "table_long" else [0.3 * s]): _mark("seats", q.x + al.x * e, q.y + al.y * e, face, "sit")
+				for e in ([-0.38, 0.38] if asked == "table_long" else [0.3 * s]): _mark("seats", q.x + al.x * e, q.y + al.y * e, face, "sit")
 		return true
 	return false
 
@@ -182,12 +246,15 @@ func bed(name: String) -> bool:
 	var at := wall_piece(name, [0, 1, 3, 0], 40)
 	if at.is_empty(): return false
 	var into := Vector2(sin(at[1]), cos(at[1]))
-	var foot: Vector2 = at[0] + into * 2.01
-	var clear: Vector2 = at[0] + into * (float(pieces[name].d) + 0.3)
+	var own := piece(last_)
+	var foot: Vector2 = at[0] + into * minf(2.01, float(own.d) - 0.05)
+	var clear: Vector2 = at[0] + into * (float(own.d) + 0.3)
+	var two: bool = float(own.w) > 1.35
+	var up: float = float(own.lie[1]) if own.has("lie") else (0.62 if name == "bed_double" else 0.58)
 	_take(clear.x - 0.45, clear.x + 0.45, clear.y - 0.45, clear.y + 0.45)
-	for e in ([-0.36, 0.36] if name == "bed_double" else [0.0]):
+	for e in ([-0.36, 0.36] if two else [0.0]):
 		var q: Vector2 = foot + Vector2(into.y, -into.x) * e
-		out.beds.append({"pos": Vector3(q.x, _y + (0.62 if name == "bed_double" else 0.58), q.y), "yaw": at[1], "pose": "sleep"})
+		out.beds.append({"pos": Vector3(q.x, _y + up, q.y), "yaw": at[1], "pose": "sleep"})
 	return true
 
 
@@ -214,8 +281,10 @@ func _some(list: Array, n: int) -> void:
 
 
 ## Small things (baskets, stools, a barrel) go by a wall rather than in the middle of the floor.
-func _corner(name: String) -> bool:
-	var p: Dictionary = pieces[name]
+func _corner(asked: String) -> bool:
+	var name := _own(asked)
+	if name == "": return false
+	var p: Dictionary = piece(name)
 	for t in 20:
 		var w := rng.randi() % 4
 		var hw := float(p.w) * 0.5
@@ -277,7 +346,7 @@ func _house(b: Dictionary) -> void:
 			if b.trade != "":
 				var list: Array = TRADE[b.trade]
 				var first := wall_piece(list[0], [1, 2, 3], 40) if pieces[list[0]].kind == "wall" else []
-				if not first.is_empty(): _stand_by(first, pieces[list[0]])
+				if not first.is_empty(): _stand_by(first, piece(last_))
 				if b.trade != "baker" and b.trade != "smith": wall_piece("hearth", [1, 3, 2], 40)
 				if top == 0: _beds(2, kids)
 				_some(list.slice(1), list.size() - 1)
@@ -324,14 +393,15 @@ func _rug(name: String) -> void:
 func _stand_by(at: Array, p: Dictionary) -> void:
 	var into := Vector2(sin(at[1]), cos(at[1]))
 	var q: Vector2 = at[0] + into * (float(p.d) + 0.35)
-	_take(q.x - 0.35, q.x + 0.35, q.y - 0.35, q.y + 0.35)
+	var r := 0.35 if things == null else 0.6                       # (room to get there, too)
+	_take(q.x - r, q.x + r, q.y - r, q.y + r)
 	_mark("work", q.x, q.y, -into, "work")
 
 
 func _work_at(name: String) -> void:
 	for it in out.items:
-		if it[0] == name:
-			_stand_by([Vector2(it[1].x, it[1].z), it[2]], pieces[name])
+		if it[0] == name or it[0] == last_ and things and name in ["desk"]:
+			_stand_by([Vector2(it[1].x, it[1].z), it[2]], piece(it[0]))
 			return
 
 
@@ -353,7 +423,7 @@ func _request_board() -> void:
 			for q in _wins:
 				if q[0] == w and absf(q[1] - along) < float(p.w) * 0.5 + 0.55: blocked = true
 		for it in out.items:
-			var o: Dictionary = pieces[it[0]]
+			var o: Dictionary = piece(it[0])
 			if o.kind == "hang" and absf(it[1].y - _y) < 0.5 and Vector2(it[1].x, it[1].z).distance_to(at[0]) < (float(p.w) + float(o.w)) * 0.5: blocked = true
 		if blocked: continue
 		var into := Vector2(sin(at[1]), cos(at[1]))
@@ -366,8 +436,10 @@ func _request_board() -> void:
 		return
 
 
-func _counter(name: String) -> void:
-	var p: Dictionary = pieces[name]
+func _counter(asked: String) -> void:
+	var name := _own(asked)
+	if name == "": name = asked
+	var p: Dictionary = piece(name)
 	var gap := 1.1
 	for t in 120:
 		var w: int = [1, 3, 2, 3, 1][rng.randi() % 5]
