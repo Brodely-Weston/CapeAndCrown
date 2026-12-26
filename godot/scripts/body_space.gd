@@ -8,6 +8,7 @@ extends RefCounted
 ## Both ask `ok` (Callable(from, to, body) -> bool) before anybody is put anywhere.
 
 const R := 0.27                   # a grown man: two pass shoulder to shoulder at a little over half a metre
+const TUCK := 0.035               # Stage 2.30: he draws himself in this much to pass one who stays put (as DeckSpace.way() reckons he does: see its `need`)
 const LOOK := 0.75                # how far ahead he watches
 const TURNS: Array[float] = [0.45, 0.9, 1.35, 1.8]
 const SHOVE := 1.1                # m/s: how fast one makes way for another
@@ -50,7 +51,7 @@ static func _free(m: Dictionary, p: Vector2, dir: Vector2, reach: float, near: A
 	for o: Dictionary in near:
 		var to: Vector2 = (o.bp as Vector2) - p
 		var t := to.dot(dir)
-		var need: float = float(m.br) + float(o.br)
+		var need: float = float(m.br) + float(o.br) - (TUCK if float(o.bw) <= 0.0 else 0.0)
 		var d := to.length()
 		if t <= 0.0: continue
 		if d < need and t < d * 0.2: continue
@@ -68,6 +69,7 @@ static func relax(list: Array, delta: float, ok: Callable) -> void:
 			var b: Dictionary = list[j]
 			var pb: Vector2 = b.bp
 			var need := float(a.br) + float(b.br) + maxf(a.get("bpush", 0.0), b.get("bpush", 0.0))
+			if float(a.bw) <= 0.0 or float(b.bw) <= 0.0: need = float(a.br) + float(b.br) - TUCK          # (who can't move can't be asked to)
 			if absf(pa.x - pb.x) >= need or absf(pa.y - pb.y) >= need: continue
 			var d := pa.distance_to(pb)
 			if d >= need: continue
@@ -80,7 +82,7 @@ static func relax(list: Array, delta: float, ok: Callable) -> void:
 			var away := (pa - pb) / d if d > 0.001 else Vector2.RIGHT.rotated(i * 2.4)
 			var move := minf(need - d, SHOVE * delta)
 			# (the room one asks for is for the other to give: he does not back off to make it himself)
-			var real := clampf(float(a.br) + float(b.br) - d, 0.0, move)
+			var real := clampf(minf(need, float(a.br) + float(b.br)) - d, 0.0, move)
 			var ma := move if b.get("bpush", 0.0) > 0.0 else real
 			var mb := move if a.get("bpush", 0.0) > 0.0 else real
 			var left := move - _took(mb * wb / (wa + wb), _nudge(b, -away, mb * wb / (wa + wb), ok))

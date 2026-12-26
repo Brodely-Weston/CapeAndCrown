@@ -26,7 +26,7 @@ func _initialize() -> void: _run.call_deferred()
 ## starboard side of the bulkhead (where tools/blender/build_ships.py puts it), or, where it is no more than a high
 ## step, in several places across the ship. The cells between are added to `over`; what can't be reached is taken out.
 ## Returns [[x, z of one end, z of the other, height of one end, height of the other], ...].
-func _join(over: Dictionary, crew: Node3D) -> Array:
+func _join(over: Dictionary, crew: Node3D, least := 12) -> Array:
 	var part := {}
 	var parts: Array = []
 	for c: Vector2i in over:
@@ -51,7 +51,7 @@ func _join(over: Dictionary, crew: Node3D) -> Array:
 		for g in range(2, 13):
 			var q := c + Vector2i(0, g)
 			if not over.has(q): continue
-			if part[q] != part[c] and parts[part[q]].size() >= 12 and parts[part[c]].size() >= 12:
+			if part[q] != part[c] and parts[part[q]].size() >= least and parts[part[c]].size() >= least:
 				var key := Vector2i(mini(part[q], part[c]), maxi(part[q], part[c]))
 				if not gaps.has(key): gaps[key] = []
 				gaps[key].append([c, q, g])
@@ -225,7 +225,13 @@ func _run() -> void:
 				k += 1
 			if part.size() < 4:
 				for q in part: grid[q] = -2
+		# (Stage 2.30) an outrigger canoe's booms lie right across her narrow hull and cut it into short lengths: where most of it would be lost for that, even the
+		# short ones count, and one steps over the boom
+		var all := over.duplicate()
 		var ladders := _join(over, crew)
+		if _lost > all.size() * 0.38:
+			over = all
+			ladders = _join(over, crew, 3)
 		for c: Vector2i in grid.keys():
 			if not over.has(c): grid.erase(c)
 		for j in range(-kz, kz + 1):

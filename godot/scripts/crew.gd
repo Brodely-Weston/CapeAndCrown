@@ -1126,7 +1126,11 @@ func _held_up(m: Dictionary) -> void:
 	if h > 1.2 and not m.get("rerouted", false):
 		m.rerouted = true
 		var w := _way(m, m.next_station.a, true)
-		if not w.is_empty(): m.path = w
+		if not w.is_empty():
+			m.path = w
+			# (Stage 2.30: squarely in front of the gap first: between two benches there is no going through aslant)
+			var square := space.point(space.cell_of(space.nearest(m.bp)))
+			if square.distance_to(m.bp) > 0.04: m.path.push_front(square)
 		m.held_at = Vector2.INF
 		m.held = 0.6
 		return
@@ -1260,16 +1264,18 @@ func _place_stations() -> void:
 			var best := p
 			var bd := 2.6
 			var c := space.cell_of(p)
-			for j in range(-12, 13):
-				for i in range(-12, 13):
-					var q := c + Vector2i(i, j)
-					var g := space.at_cell(q)
-					if g == 0: continue
-					var w := space.point(q)
-					var d := w.distance_to(p) + (0.3 if g == 1 else 0.0)
-					if d < bd and _clear(w, taken) and _can_get_to(w):
-						bd = d
-						best = w
+			for room: float in [0.04, -BodySpace.TUCK]:           # (Stage 2.30: in a canoe full of paddlers, closer to them if there is no other place)
+				for j in range(-12, 13):
+					for i in range(-12, 13):
+						var q := c + Vector2i(i, j)
+						var g := space.at_cell(q)
+						if g == 0: continue
+						var w := space.point(q)
+						var d := w.distance_to(p) + (0.3 if g == 1 else 0.0)
+						if d < bd and _clear(w, taken, room) and _can_get_to(w):
+							bd = d
+							best = w
+				if bd < 2.6: break
 			st[k] = best
 		taken.append(st.a)
 
@@ -1281,9 +1287,9 @@ func _can_get_to(p: Vector2) -> bool:
 var _helm_z := 0.0
 
 
-func _clear(p: Vector2, taken: Array) -> bool:
+func _clear(p: Vector2, taken: Array, room := 0.04) -> bool:
 	for q: Vector2 in taken:
-		if q.distance_to(p) < BodySpace.R * 2.0 + 0.04: return false
+		if q.distance_to(p) < BodySpace.R * 2.0 + room: return false
 	return true
 
 
