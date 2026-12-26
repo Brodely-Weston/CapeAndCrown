@@ -105,6 +105,15 @@ Not used by the game yet. They need Python with numpy, scipy, shapely, OpenCV an
 
 **A plan:** places are `[t, u]` as in `town_layouts.json` (metres along the quay, metres inland). `zones` `[type, corners, name]`, `squares` `[name, paving, t0, u0, t1, u1, options]`, `streets` `[name, paving, width, points]`, `buildings` `[model, t, u, facing, number of its zone, role, trade]` (facing in degrees: 0 the water, 90 +t, 180 inland), `pieces`, `quay`, `meet`, `walls`, `fences`, `canals`. The Iberian towns use Lisbon's kit.
 
+## `towns/things/` — furniture and street objects of every culture (Stage 2.33)
+Not used by the game yet. Python with numpy and Pillow; no Blender.
+1. `catalog/<region>.py` lists the things: `A(cultures, name, how it is made, what it is for, measures...)`. **A new thing is a line here.** What is listed for several cultures is made once and shared. What it is for: indoors `sit table bed store shelf hearth cook water food light wall rug drink altar worship honour goods arms music play craft:<trade>`; outdoors the names the street plans use (`stall mat_goods tree pots garden well fountain bench fire firewood goods timber planks fish_baskets fish_rack net_rack boat pitch_pot`) and `cart lamp_post animal sign shrine yard quay banner square`. The main use comes first.
+2. `home.py`, `work.py`, `street.py` and `sacred.py` make them, from the shapes in `shape.py` (metres, front toward -y).
+3. `python atlas.py [regions...]` paints one sheet of 56 pictures and some plain colours for each of 8 regions (a minute). `python build_things.py [regions...]` builds the models (half a minute): `godot/assets/towns/things/<region>.glb` and `<culture>.glb`, each under `Inside` and `Outside`, and the lists `godot/data/town_things/<culture>.json`.
+4. `python check_things.py`: has every culture what its streets and rooms ask for? `tests/town_things_test.gd` compares lists and models. `preview.gd` takes pictures (its first lines say how).
+
+**The list:** `file` and `node` say where a thing is; `kind` how it is placed, as in `walkable.json` (`free`, `wall`: its back is at z = 0, `hang`, `rug`, `lamp`); `w d h` and `min` its size; `boxes` what one bumps into (x0, y0, x1, y1, height); `seats` where one sits (x, y, height, facing); `lie` where one lies. A thing uses one material, its region's sheet; a few have a second one for what shines, burns or grows. No name may end in `_wheel`, `_col` and the like: Godot makes something else of it when it imports.
+
 ## `blender/palace.py` — the Paço da Ribeira's outside (Stage 1.79)
 Not run by itself: `build_props.py` makes the open world's `Palace` prop from it and `build_walkable.py` the one you walk
 into, so a change to its walls needs both run again.

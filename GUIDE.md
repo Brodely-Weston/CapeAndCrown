@@ -50,7 +50,8 @@ godot/            Godot 4 project (open godot/project.godot)
   assets/textures terrain, ocean and foam textures (generated)
   data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap; sea_towns/ — walkable towns noted down
                   for the open world (after changing such a town's plan run tools/towns/bake_sea_town.gd)
-                  town_plans/ — street plans for the other ports, town_kits/ — measures of their buildings (neither in use yet)
+                  town_plans/ — street plans for the other ports, town_kits/ — measures of their buildings, town_things/ — furniture and
+                  street objects of every culture (none of them in use yet)
   scenes/         main.tscn (at sea), ship.tscn, town.tscn (on foot in a town)
   scripts/        GDScript (World + Game autoloads, ship, crew, camera, terrain, towns, ocean, wake, HUD, port screen,
                   town, town_plan/town_walk/town_rooms (a town on foot), town_layout (zones and streets), town_streets (its ground), town_routes, town_signs, townsfolk, player,
@@ -62,9 +63,9 @@ tools/            content generators (Blender model script, terrain builder)
 
 ## Design notes (decided, not built yet)
 
-- **The other towns on foot: plans and buildings are ready, nothing uses them yet** (Stages 2.31 and 2.32). Street plans of 422 ports in `godot/data/town_plans/`, buildings of 58 cultures in `godot/assets/towns/cultures/` with their measures in `godot/data/town_kits/` (Portuguese and Spanish towns use Lisbon's kit). A town becomes walkable only by an entry in
-  `godot/data/town_layouts.json`. Before the first one does: teach `town_layout.gd` to read a finished plan (every house has its place in it, at any angle), and `town_walk.gd` the new kits; furnish the rooms; make what stands in the streets, the signs and the clothes of that culture; make its model for the open world (`bake_sea_town.gd`), so that both agree. And take
-  `assets/towns/cultures`, `data/town_plans` and `data/town_kits` out of `exclude_filter` in `export_presets.cfg` (both presets): they are left out of test builds for now, as 90 MB nobody would see.
+- **The other towns on foot: plans, buildings and the things to furnish them are ready, nothing uses them yet** (Stages 2.31 to 2.33). Street plans of 422 ports in `godot/data/town_plans/`, buildings of 58 cultures in `godot/assets/towns/cultures/` with their measures in `godot/data/town_kits/` (Portuguese and Spanish towns use Lisbon's kit). A town becomes walkable only by an entry in
+  `godot/data/town_layouts.json`. Before the first one does: teach `town_layout.gd` to read a finished plan (every house has its place in it, at any angle), and `town_walk.gd` the new kits; furnish the rooms and set out the streets from `godot/data/town_things/<culture>.json` (Stage 2.33: what each thing is for, how large, whether it goes to a wall, and where one sits; draw what repeats as one, as Lisbon's furniture is); make the clothes of that culture; make its model for the open world (`bake_sea_town.gd`), so that both agree. And take
+  `assets/towns/cultures`, `assets/towns/things`, `data/town_plans`, `data/town_kits` and `data/town_things` out of `exclude_filter` in `export_presets.cfg` (both presets): they are left out of test builds for now, as 110 MB nobody would see.
 - **Residents of walkable towns** (agreed December 2026; to be built *and tested* with the second walkable town). People are not saved: a town's are made again from its seed each time
   (Lisbon 1502), about 2 ms each, and dropped on leaving; bodies and clothes are one shared 23 MB library. When people can die, save only what differs from the seed: town, who, what
   (dead since a day, replaced by seed n, story marks). A replacement moves into the empty home, so no town empties. 423 ports of 20 come to some 0.3 MB if every one had a record of
