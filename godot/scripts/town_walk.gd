@@ -9,7 +9,7 @@ extends Node3D
 ## the open world's sealed models, and changed into these as one came nearer; the whole town is only 340,000 triangles.)
 
 const EDGE_LAYER := 2            # the unseen fence round the walkable area: people meet it, cameras and feet don't
-const WHOLE_AT := 70.0           # past this a shut building is drawn as one mesh of the very same walls, roof and doors (_whole): nothing to be seen of it
+const WHOLE_AT := 16.0           # past this a shut building is drawn as one mesh of the very same walls, roof and doors (_whole): nothing to be seen of it
 const NEAR_ROOMS := 20.0
 const FAR_ROOMS := 38.0
 const TILE := 40                 # ground samples per drawn tile
@@ -37,7 +37,7 @@ var _body: StaticBody3D
 
 func steps() -> Array:
 	return [["Drawing up the town…", 2.0, _step_plan], ["Raising the hills…", 3.0, _step_terrain], ["Laying the streets…", 2.0, _step_ground],
-		["Raising the houses…", 3.0, _step_buildings], ["Setting out the market…", 1.0, _step_decor], ["Furnishing the rooms…", 1.0, _step_places],
+		["Raising the houses…", 3.0, _step_buildings], ["Setting out the market…", 1.0, _step_decor], ["Setting out the market…", 1.0, _step_pieces], ["Furnishing the rooms…", 1.0, _step_places],
 		["Finding the way about…", 4.0, _step_nav]]
 
 
@@ -94,6 +94,7 @@ func _step_terrain() -> float:
 func _tree_ok(x: float, z: float) -> bool:
 	var q := Vector2(x, z) - plan.origin
 	if not plan.ground_rect().grow(-2.0).has_point(q): return true
+	if plan.layout and plan.inside_outline(q): return false                     # (inside the walls its trees are planted: Stage 2.26)
 	for d: Vector2 in [Vector2.ZERO, Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2)]:
 		if plan.building_at(q + d) >= 0: return false
 	var i := int((q.x - plan.ox) / plan.S)
@@ -120,6 +121,7 @@ func _step_ground() -> float:
 		shape.position = Vector3(plan.ox + (nx - 1) * 0.5, 0, plan.oz + (nz - 1) * 0.5)
 		_body.add_child(shape)
 		_decks()
+		_treads()
 		_fence()
 		_water()
 	var tx := int(ceil((nx - 1) / float(TILE)))
@@ -185,8 +187,26 @@ func _ground_mat() -> ShaderMaterial:
 		var o: ShaderMaterial = TownGround.material(plan.bp.ground[3]).duplicate()
 		o.set_shader_parameter("world_offset", plan.origin)
 		o.set_shader_parameter("sett_scale", 2.6)
+		if plan.streets:                         # Stage 2.26: a town of streets
+			_gmat.shader = preload("res://shaders/town_terrain.gdshader")
+			_gmat.set_shader_parameter("street_map_b", plan.streets.map_b)
+			_gmat.set_shader_parameter("map_rect", plan.streets.rect())
+			o = plan.streets.material()
 		_gmat.next_pass = o
 	return _gmat
+
+
+## Stage 2.26: the steps of the steep lanes.
+func _treads() -> void:
+	var st: Array = plan.streets.steps() if plan.streets else []
+	if st.is_empty(): return
+	var mi := MeshInstance3D.new()
+	mi.name = "Steps"
+	mi.mesh = st[0]
+	mi.material_override = plan.streets.material(2)
+	add_child(mi)
+	_add_faces(st[1])
+	_faces.append_array(st[1])
 
 
 ## What is walked on but isn't ground: the quay's deck and the jetties, with a short slope up onto each.
@@ -284,8 +304,12 @@ func _load_parts() -> void:
 		_parts = _parts_kept
 		_furn = _furn_kept
 		return
-	var s: Node = load("res://assets/towns/walk_buildings.glb").instantiate()
+	var files := {}                          # (Stage 2.26: a culture's buildings are in its kit)
 	for t: String in TownPlan.meta().buildings:
+		var kit: String = TownPlan.meta().buildings[t].get("kit", "")
+		if kit != "" and (plan.layout == null or plan.layout.spec.kit != kit): continue
+		if not files.has(kit): files[kit] = load(TownLayout.kit_of(kit).models if kit != "" else "res://assets/towns/walk_buildings.glb").instantiate()
+		var s: Node = files[kit]
 		var m: Dictionary = TownPlan.meta().buildings[t]
 		var p := {"levels": [], "roof": null, "door": null, "faces": PackedVector3Array()}
 		var f: PackedVector3Array = p.faces
@@ -306,10 +330,14 @@ func _load_parts() -> void:
 		var roof := s.find_child(t + "_Roof", true, false) as MeshInstance3D
 		if roof: p.roof = _toon(roof)
 		p.door = _toon(s.find_child(t + "_Door", true, false))
+		p.sides = []
+		for e: String in ["L", "R"]:
+			var sm := s.find_child("%s_Side%s" % [t, e], true, false) as MeshInstance3D
+			if sm: p.sides.append(_toon(sm))
 		p.whole = _whole(p, m)
 		_parts[t] = p
-	s.free()
-	s = load("res://assets/towns/walk_furniture.glb").instantiate()
+	for f in files.values(): f.free()
+	var s: Node = load("res://assets/towns/walk_furniture.glb").instantiate()
 	for n: String in TownPlan.meta().furniture: _furn[n] = _toon(s.find_child(n, true, false))
 	s.free()
 	_parts_kept = _parts
@@ -402,8 +430,31 @@ func _step_buildings() -> float:
 		leaf.position = Vector3(d.x, m.levels[0], (b.front - float(m.get("porch", 0.0))) / at.basis.z.length() - (0.2 if m.has("porch") else 0.16))
 		leaf.rotation.y = 0.0 if d.dir > 0 else PI
 		b.leaves.append([leaf, float(d.dir)])
+	b.sides = []
+	if not (p.sides as Array).is_empty() and plan.layout:           # (Stage 2.26: windows where no other house stands against it)
+		for e in 2:
+			var open := false
+			for y: float in [-0.36, 0.0, 0.36]:
+				open = open or plan.layout.occ(b.c + b.ax * (b.he.x + 0.6) * (-1.0 if e == 0 else 1.0) + b.az * b.he.y * 2.0 * y) != 1
+			if open: b.sides.append(_piece(node, p.sides[e], b.tint))
 	b.whole = _piece(node, p.whole, b.tint)
 	b.whole.visible = false
+	# Stage 2.26, for the sake of three hundred houses: its shadow is cast by one plain mesh of the same shape, not by every moulding apart; and what
+	# stands behind it isn't drawn at all
+	for n: MeshInstance3D in b.levels + b.sides + [b.whole] + ([b.roof] if b.roof else []): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not p.has("shade"): p.shade = shade_mesh(p.whole)
+	var sh := MeshInstance3D.new()
+	sh.mesh = p.shade
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	node.add_child(sh)
+	if m.type in ["house", "warehouse", "church"]:
+		var oc := OccluderInstance3D.new()
+		var bx := BoxOccluder3D.new()
+		bx.size = Vector3(float(m.size[0]) - 0.5, float(m.get("height", 3.0)) + 0.8, float(m.size[1]) - 0.7)
+		oc.occluder = bx
+		oc.position.y = bx.size.y * 0.5 - 1.0
+		node.add_child(oc)
+		b.occluder = oc
 	# walls and floors, and a slope up to the doorstep
 	var f: PackedVector3Array = p.faces.duplicate()
 	var hw: float = m.door[1] * 0.5 + 0.25
@@ -416,7 +467,16 @@ func _step_buildings() -> float:
 		z -= 0.1
 	_quad(f, Vector3(x0, -0.06, z + 1.0), Vector3(x1, -0.06, z + 1.0), Vector3(x1, m.levels[0], z + 0.16), Vector3(x0, m.levels[0], z + 0.16))
 	_quad(f, Vector3(x0, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z - 0.5), Vector3(x0, m.levels[0], z - 0.5))
-	_add_faces(at * f)
+	if at.basis.get_scale().is_equal_approx(Vector3.ONE):            # (Stage 2.26: one shape for all of a type)
+		if not p.has("shape"):
+			p.shape = ConcavePolygonShape3D.new()
+			(p.shape as ConcavePolygonShape3D).set_faces(p.faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = p.shape
+		cs.transform = at
+		_body.add_child(cs)
+		_add_faces(at * f.slice(p.faces.size()))
+	else: _add_faces(at * f)
 	f = f.slice(p.faces.size())
 	_faces.append_array(at * p.plan)
 	_faces.append_array(at * f)
@@ -498,9 +558,113 @@ func _step_decor() -> float:
 		else: world.add_child(Props.multimesh(name, lists[name], tints[name]))
 	for q: Vector2 in _trees:
 		if plan.walkable(q): _stand_box(Transform3D(Basis(), _v3(q, plan.height(q))), AABB(Vector3(-0.3, -0.5, -0.3), Vector3(0.6, 3.0, 0.6)))
-	_lanterns_and_signs()
+	if plan.layout == null: _lanterns_and_signs()
 	_clock("decor", t0)
 	return 1.0
+
+
+# ---- Stage 2.26: what the town's kit has for its streets, squares, yards and gardens
+static var _kit_meshes := {}
+var pieces: Array = []                     # [[name, node]]
+const LEAN := ["hedge", "flowerbed", "kitchen_garden", "timber_stack", "plank_stack", "ropewalk", "net_rack", "handcart", "oxcart", "boat_upturned", "bench_stone", "fish_rack"]     # these lie as the ground does
+
+func kit_mesh(name: String) -> Mesh:
+	if not _kit_meshes.has(name):
+		var s: Node = load(plan.layout.kit.models).instantiate()
+		for n: String in plan.layout.kit.parts.pieces:
+			var mi := s.find_child(n, true, false) as MeshInstance3D
+			if mi: _kit_meshes[n] = _toon(mi)
+		s.free()
+	return _kit_meshes[name]
+
+
+func _step_pieces() -> float:
+	if plan.layout == null: return 1.0
+	var t0 := Time.get_ticks_usec()
+	var lay := plan.layout
+	var all: Array = lay.pieces.duplicate()
+	for q: Array in lay.spec.get("quay", []):               # along the edge of the quay, their fronts to the water
+		var best := 1
+		while best < plan.quay.size() - 1 and (float(plan.quay[best][2]) - float(q[1])) * (float(plan.quay[0][2]) - float(q[1])) > 0.0: best += 1
+		var f := clampf(inverse_lerp(float(plan.quay[best - 1][2]), float(plan.quay[best][2]), float(q[1])), 0.0, 1.0)
+		var edge: Vector2 = (plan.quay[best - 1][0] as Vector2).lerp(plan.quay[best][0], f)
+		var n: Vector2 = plan.quay[best - 1][1]
+		var h: Array = lay._half(q[0])
+		var at_: Vector2 = edge - n * ((h[0] as Vector2).y + 0.9) - n * (h[1] as Vector2).y
+		if q[0] == "quay_crane": at_ = edge - n * 2.6
+		if plan.jetties.any(func(j: Array) -> bool: return (j[0][0] as Vector2).distance_to(at_) < 6.5): continue
+		all.append([q[0], at_, n])
+	for p: Array in all:
+		var name: String = p[0]
+		var q: Vector2 = p[1]
+		var az: Vector2 = p[2]
+		var ax := Vector2(az.y, -az.x)
+		var hc: Array = lay._half(name)
+		var c: Vector2 = q + ax * hc[1].x + az * hc[1].y
+		var basis := Basis(Vector3(ax.x, 0, ax.y), Vector3.UP, Vector3(az.x, 0, az.y))
+		var on := ground_y(q)
+		if name == "laundry": on = ground_y(q)
+		elif name in LEAN:
+			var e: Vector2 = ax * float(hc[0].x)
+			var f: Vector2 = az * float(hc[0].y)
+			var sx: float = (ground_y(c + e) - ground_y(c - e)) / maxf(0.1, 2.0 * hc[0].x)
+			var sz: float = (ground_y(c + f) - ground_y(c - f)) / maxf(0.1, 2.0 * hc[0].y)
+			if absf(sx) < 0.35 and absf(sz) < 0.35:
+				basis = Basis(Vector3(ax.x, sx, ax.y).normalized(), Vector3(-sx * ax.x - sz * az.x, 1.0, -sx * ax.y - sz * az.y).normalized(), Vector3(az.x, sz, az.y).normalized()).orthonormalized()
+			on = (ground_y(c + e) + ground_y(c - e) + ground_y(c + f) + ground_y(c - f)) * 0.25 - (sx * hc[1].x + sz * hc[1].y)
+		else:
+			for s: Vector2 in [Vector2(0.8, 0.8), Vector2(-0.8, 0.8), Vector2(0.8, -0.8), Vector2(-0.8, -0.8)]: on = minf(on, ground_y(c + ax * hc[0].x * s.x + az * hc[0].y * s.y) + 0.06)
+		var x := Transform3D(basis, _v3(q, on))
+		var mi := MeshInstance3D.new()
+		mi.name = name
+		mi.mesh = kit_mesh(name)
+		mi.transform = x
+		if maxf(hc[0].x, hc[0].y) < 1.1 and float(lay.kit.parts.pieces[name].size[2]) < 1.3:
+			mi.visibility_range_end = 150.0
+			mi.visibility_range_end_margin = 15.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		if not _kit_meshes.has(name + " shade"): _kit_meshes[name + " shade"] = shade_mesh(mi.mesh)
+		var sh := MeshInstance3D.new()
+		sh.mesh = _kit_meshes[name + " shade"]
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		sh.visibility_range_end = 90.0
+		mi.add_child(sh)
+		pieces.append([name, mi])
+		for b: Array in lay.kit.parts.pieces[name].boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))))
+	_lanterns_and_signs()
+	_tufts()
+	_clock("pieces", t0)
+	return 1.0
+
+
+## Grass that stands up out of the grass, where nobody walks.
+func _tufts() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(pid + " grass")
+	var by := {}                            # 40 m squares, so that those out of sight cost nothing
+	var st := plan.streets
+	for t in 9000:
+		var q := Vector2(rng.randf_range(plan.ox + 6, plan.ox + plan.nx - 6), rng.randf_range(plan.oz + 6, plan.oz + plan.nz - 6))
+		if not plan.inside_outline(q) or not free_at(q): continue
+		var k := (int((q.y - plan.oz) * TownStreets.PX) * plan.nx * TownStreets.PX + int((q.x - plan.ox) * TownStreets.PX)) * 4
+		if maxf(maxf(st.a_[k], st.a_[k + 1]), maxf(st.a_[k + 2], st.a_[k + 3])) > -0.6 or rng.randf() * 255.0 > float(st.b_[k]) + 40.0: continue
+		var c := Vector2i((q / 40.0).floor())
+		by.get_or_add(c, []).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.5)), _v3(q, plan.height(q) - 0.01)))
+	for c: Vector2i in by:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = kit_mesh("grass_tuft")
+		mm.instance_count = by[c].size()
+		for i in by[c].size(): mm.set_instance_transform(i, by[c][i])
+		var n := MultiMeshInstance3D.new()
+		n.multimesh = mm
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.visibility_range_end = 110.0
+		n.visibility_range_end_margin = 20.0
+		n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		add_child(n)
 
 
 func _solid_decor(name: String, x: Transform3D) -> void:
@@ -547,7 +711,7 @@ func ground_y(q: Vector2) -> float:
 	if not plan.quay.is_empty():
 		var qa := plan.quay_at(q)
 		if qa[0] < plan.quay_w and qa[1] < 0.5: return plan.DECK
-	return plan.height(q)
+	return plan.streets.surface(q) if plan.streets else plan.height(q)
 
 
 var signs := {}                  # key -> [text, big]
@@ -557,8 +721,9 @@ func _lanterns_and_signs() -> void:
 	for c in [[plan.market, plan.market_r]] + ([[plan.loc(plan.g.terreiro[0]), plan.g.terreiro[1]]] if plan.g.has("terreiro") else []):
 		for i in 7: at.append(c[0] + Vector2.from_angle(i * TAU / 7.0) * float(c[1]) * 0.85)
 	for i in range(3, plan.quay.size(), 6): at.append(plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (plan.quay_w - 1.0))
+	if plan.layout: at.append_array(_street_lamps())
 	for q: Vector2 in at:
-		if free_at(q): _lamp_post(q)
+		if free_at(q) and (plan.layout == null or _lamp_ok(q)): _lamp_post(q)
 	for b in plan.buildings:
 		var m: Dictionary = b.meta
 		var public: bool = b.role != "" and m.type != "tower"
@@ -570,6 +735,44 @@ func _lanterns_and_signs() -> void:
 			lan.position = Vector3(-hw - 0.75, 0.25, z + 0.06)
 			b.node.add_child(lan)
 			_lamp(b.node, Vector3(-hw - 0.75, 2.3, z + 0.9), 9.0)
+
+
+## Room for a post: nothing beside it, and no sign hanging over it.
+func _lamp_ok(q: Vector2) -> bool:
+	for d: Vector2 in [Vector2.ZERO, Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+		if plan.layout.occ(q + d) == 4: return false
+	if not free_at(q): return false
+	for b in plan.buildings:
+		if (b.c as Vector2).distance_to(q) > 16.0 or (b.role == "" and b.trade == ""): continue
+		var at := TownSigns.places(b, 2.0)
+		if float(at.x) > 100.0: continue
+		var v: Vector3 = b.at * Vector3(at.x, 0, float(at.out) + 0.6)
+		if Vector2(v.x, v.z).distance_to(q) < 1.5: return false
+	return true
+
+
+## Stage 2.26: along the paved streets, now on this side, now on that, by the wall between two doors.
+func _street_lamps() -> Array:
+	var out: Array = []
+	for s in plan.layout.streets:
+		if float(s.lamps) <= 0.0: continue
+		var run := 8.0
+		var sgn := 1.0
+		for i in s.pts.size() - 1:
+			var a: Vector2 = s.pts[i]
+			var d: Vector2 = (s.pts[i + 1] - a).normalized()
+			var L: float = a.distance_to(s.pts[i + 1])
+			while run < L - 3.0:
+				for e: float in [0.0, 1.5, -1.5, 3.0, -3.0]:
+					var q: Vector2 = a + d * (run + e) + d.orthogonal() * sgn * (s.w * 0.5 - 0.45)
+					if not _lamp_ok(q) or plan.buildings.any(func(b: Dictionary) -> bool: return (b.step as Vector2).distance_to(q) < 1.9 + (1.2 if String(b.type).begins_with("Shop") else 0.0)): continue
+					if out.any(func(o: Vector2) -> bool: return o.distance_to(q) < 9.0): continue
+					out.append(q)
+					break
+				sgn = -sgn
+				run += float(s.lamps)
+			run -= L
+	return out
 
 
 func _lamp(parent: Node3D, at: Vector3, reach: float) -> void:
@@ -587,6 +790,8 @@ func _lamp(parent: Node3D, at: Vector3, reach: float) -> void:
 
 var _post: ArrayMesh
 var glows: Array[ShaderMaterial] = []      # the lamp-posts' panes, lit at night
+var posts: Array = []                      # the lamp-posts
+
 func _lamp_post(q: Vector2) -> void:
 	if _post == null:
 		_post = ArrayMesh.new()
@@ -604,10 +809,15 @@ func _lamp_post(q: Vector2) -> void:
 	mi.mesh = _post
 	mi.position = _v3(q, ground_y(q))
 	add_child(mi)
+	posts.append(mi)
 	_stand_box(Transform3D(Basis(), mi.position), AABB(Vector3(-0.15, 0, -0.15), Vector3(0.3, 3.0, 0.3)))
 	_lamp(mi, Vector3(0, 3.0, 0), 14.0)
 
 func sign_on(b: Dictionary, text: String, big: bool) -> void:
+	if plan.layout:
+		kit_mesh("sign_bracket")
+		TownSigns.hang(b, text, plan.layout.kit, _kit_meshes)
+		return
 	var m: Dictionary = b.meta
 	var l := Label3D.new()
 	l.text = text
@@ -667,6 +877,8 @@ func _step_places() -> float:
 			for v in fit.seats:
 				places["%s_Patron_%02d" % [b.role, k]] = _place(b, v).merged({"key": b.role, "taken": -1})
 				k += 1
+		if b.role == "Chapel":
+			for v in fit.seats: places["Church_Patron_%d" % (200 + places.size())] = _place(b, v).merged({"key": "Church", "taken": -1})
 		if b.role == "Tavern": serve = (fit.serve if not fit.serve.is_empty() else fit.spots).map(func(v): return _place(b, v))
 		var k2 := 0
 		for v in fit.work:
@@ -675,6 +887,7 @@ func _step_places() -> float:
 			k2 += 1
 	# the market: a trader behind each stall, customers before it
 	var stalls: Array = plan.decor.filter(func(d): return String(d[0]).begins_with("stall"))
+	if plan.layout: stalls = pieces.filter(func(d): return String(d[0]).begins_with("stall")).map(func(d): return [d[0], (d[1] as Node3D).transform])
 	stalls.sort_custom(func(a, b): return _flat(a[1].origin).distance_to(plan.market) < _flat(b[1].origin).distance_to(plan.market))
 	var k := 0
 	for s in stalls:
@@ -692,7 +905,7 @@ func _step_places() -> float:
 			var q: Vector2 = c + fz * 1.75 + fx * float(e)
 			if free_at(q): shop.append({"pos": _v3(q, ground_y(q)), "yaw": atan2(fz.x, fz.y), "pose": "browse"})
 	# children at play in the squares, stevedores along the quay, people passing the time of day
-	for c in ([plan.market] + ([plan.loc(plan.g.terreiro[0])] if plan.g.has("terreiro") else [])):
+	for c in ([plan.market] + ([plan.loc(plan.g.terreiro[0])] if plan.g.has("terreiro") else []) + (plan.layout.squares.filter(func(s): return s.opt.get("role", "") == "play" or s.paving in ["garden", "cobble"] and s.opt.get("role", "") != "market").map(func(s): return s.c) if plan.layout else [])):
 		for i in 18:
 			var a := i * 2.4
 			var q: Vector2 = c + Vector2.from_angle(a) * (4.0 + i * 0.8)
@@ -719,6 +932,10 @@ func _step_places() -> float:
 ## the palace and the tavern, on the quay and at street corners; clear of doors, stalls and the captain's berth.
 func _gatherings(others: Array) -> Array:
 	var at: Array = []                      # [where, "square" | "quay" | "street"]
+	if plan.layout:                          # (Stage 2.26: round the fountains, in the squares and the garden, where streets cross)
+		for m: Array in plan.layout.meets:
+			for r: float in [float(m[1]), float(m[1]) * 0.55, float(m[1]) * 1.4]:
+				for i in 7: at.append([(m[0] as Vector2) + Vector2.from_angle(i * TAU / 7.0 + r) * r, m[2]])
 	for c in ([plan.market] + ([plan.loc(plan.g.terreiro[0])] if plan.g.has("terreiro") else [])):
 		for r: float in [8.0, 14.0, 20.0]:
 			for i in 6: at.append([c + Vector2.from_angle(i * TAU / 6.0 + r) * r, "square"])
@@ -726,14 +943,14 @@ func _gatherings(others: Array) -> Array:
 		if absf(plan.quay[i][2]) < 110.0: at.append([plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (plan.quay_w - 2.6), "quay"])
 	for b in plan.buildings:
 		if b.meta.type != "house" and not b.role in ["Church", "Palace"] and b.role == "": continue
-		if b.role == "" and int(b.n) % 4 != 0: continue
+		if b.role == "" and int(b.n) % (4 if plan.layout == null else 9) != 0: continue
 		var along := Vector2(b.az.y, -b.az.x)
 		for s: float in [3.6, -3.6]: at.append([b.step + b.az * 2.6 + along * s, "street"])
 	var out: Array = []
-	var count := {"square": 0, "quay": 0, "street": 0}
+	var count := {"square": 0, "quay": 0, "street": 0, "garden": 0}
 	for e in at:
 		var c: Vector2 = e[0]
-		if count[e[1]] >= {"square": 9, "quay": 5, "street": 14}[e[1]]: continue
+		if count[e[1]] >= {"square": 22 if plan.layout else 9, "quay": 5, "street": 18 if plan.layout else 14, "garden": 4}[e[1]]: continue
 		if out.any(func(g): return (g.c as Vector2).distance_to(c) < 7.0): continue
 		if others.any(func(v): return _flat(v.pos).distance_to(c) < 1.7 and absf(v.pos.y - ground_y(c)) < 2.0): continue
 		if plan.buildings.any(func(b): return (b.step as Vector2).distance_to(c) < 2.8): continue
@@ -830,8 +1047,16 @@ static func way(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
 	return _answer.path
 
 
+var routes: TownRoutes                    # Stage 2.26: by the streets (null in a town that has none laid out)
+
+## Somebody's way from one place to another. lane: which side of the street he keeps to (-1 .. 1).
+func route(map: RID, from: Vector3, to: Vector3, lane := 0.0) -> PackedVector3Array:
+	return routes.way(map, from, to, lane) if routes else way(map, from, to)
+
+
 ## Standing places that turned out to be shut in by furniture are left out.
 func prune() -> void:
+	if plan.layout and routes == null: routes = TownRoutes.new(self)
 	var map := get_world_3d().navigation_map
 	NavigationServer3D.map_force_update(map)
 	var from: Vector3 = ship_at.spawn
@@ -896,9 +1121,13 @@ func show_room(r: Dictionary) -> void:
 		if k < 0: continue
 		var b: Dictionary = plan.buildings[k]
 		var here: bool = k == n
-		if b.roof: b.roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if b.roof: b.roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for j in b.levels.size():
-			b.levels[j].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here and j > lv else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			b.levels[j].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here and j > lv else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for e: MeshInstance3D in b.get("sides", []): e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if b.has("signs"):                    # (Stage 2.26: a sign goes with the storey it is fixed to)
+			var cut: float = b.meta.levels[lv + 1] if lv + 1 < b.meta.levels.size() else float(b.meta.get("height", 99.0))
+			for c in b.node.get_children(): if c.name in ["Sign", "Bracket"]: c.visible = not here or c.position.y + 0.1 < cut
 		if b.room:
 			for j in b.room.floors.size(): b.room.floors[j].visible = not here or j <= lv
 	_in = n
@@ -938,9 +1167,9 @@ func _furnish(b: Dictionary) -> void:
 		floors.append(fl)
 		var o := OmniLight3D.new()
 		o.light_color = Color(1.0, 0.8, 0.56)
-		o.omni_range = 16.0 if b.meta.type in ["church", "warehouse"] else 8.5
+		o.omni_range = 16.0 if b.meta.type in ["church", "warehouse"] or b.meta.get("hall", false) else (12.0 if b.meta.type == "chapel" else 8.5)
 		o.omni_attenuation = 0.7
-		o.position = Vector3(0, float(b.meta.levels[k]) + (5.0 if b.meta.type == "church" else 2.4), 0)
+		o.position = Vector3(0, float(b.meta.levels[k]) + (5.0 if b.meta.type == "church" else (3.6 if b.meta.type == "chapel" else 2.4)), 0)
 		if b.meta.has("inners"):
 			var i: Array = b.meta.inners[k]
 			o.omni_range = 19.0
@@ -984,6 +1213,31 @@ func at_door(p: Vector3, reach := 1.9) -> void:
 	if (b.sill as Vector2).distance_to(q) < reach + float(b.meta.door[1]) * 0.5 and absf(p.y - b.y) < 1.6: b.want = 1.2
 
 
+## A mesh of the same shape in one piece, for shadows.
+static func shade_mesh(mesh: Mesh) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var ix := PackedInt32Array()
+	for i in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(i)
+		var o := v.size()
+		v.append_array(a[Mesh.ARRAY_VERTEX])
+		if a[Mesh.ARRAY_INDEX] == null: for k in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(): ix.append(o + k)
+		else: for k: int in a[Mesh.ARRAY_INDEX]: ix.append(o + k)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_INDEX] = ix
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if _plain == null:
+		_plain = StandardMaterial3D.new()
+		_plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+	out.surface_set_material(0, _plain)
+	return out
+
+static var _plain: StandardMaterial3D
+
+
 func _draw_whole(b: Dictionary, yes: bool) -> void:
 	if b.whole.visible == yes: return
 	b.whole.visible = yes
@@ -992,9 +1246,18 @@ func _draw_whole(b: Dictionary, yes: bool) -> void:
 	for l in b.leaves: l[0].visible = not yes
 
 
+## Is the camera in this house, or nearly? (Indoors it may stand in the next one: that mustn't hide everything from it.)
+func _eye_in(b: Dictionary, eye: Vector3) -> bool:
+	if eye.x == INF: return false
+	var v := Vector2(eye.x, eye.z) - (b.c as Vector2)
+	return absf(v.dot(b.ax)) < b.he.x + 2.5 and absf(v.dot(b.az)) < b.he.y + 2.5 and eye.y < b.y + float(b.meta.get("height", 6.0)) + 3.0
+
+
 func doors(delta: float, p: Vector3, indoors_light: float) -> void:
 	at_door(p, 2.0)
 	var q := Vector2(p.x, p.z)
+	var eye := Vector3(INF, INF, INF)
+	if is_inside_tree() and get_viewport().get_camera_3d(): eye = get_viewport().get_camera_3d().global_position
 	for b in plan.buildings:
 		b.want = maxf(0.0, b.want - delta)
 		var goal := 1.0 if b.want > 0.0 or b.get("stay_open", false) else 0.0
@@ -1002,6 +1265,7 @@ func doors(delta: float, p: Vector3, indoors_light: float) -> void:
 			b.open = move_toward(b.open, goal, delta * 2.6)
 			var a := smoothstep(0.0, 1.0, b.open) * 1.8
 			for l in b.leaves: l[0].rotation.y = a if l[1] > 0.0 else PI - a
+		if b.has("occluder"): b.occluder.visible = b.n != _in and b.open <= 0.0 and (_in < 0 or (b.c as Vector2).distance_to(plan.buildings[_in].c) > 16.0) and not _eye_in(b, eye)
 		_draw_whole(b, b.n != _in and b.open <= 0.0 and (b.c as Vector2).distance_to(q) > WHOLE_AT + (0.0 if b.whole.visible else 5.0))
 		if b.room:
 			var lit: bool = b.n == _in or (b.open > 0.05 and (b.c as Vector2).distance_to(q) < 16.0)

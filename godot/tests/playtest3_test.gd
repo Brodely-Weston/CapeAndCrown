@@ -120,14 +120,14 @@ func _town() -> void:
 		# along the front, past the open door, shoulder to the wall
 		var hw: float = b.meta.door[1] * 0.5
 		for dir: float in [1.0, -1.0]:
-			var at: Vector2 = b.sill + b.az * 0.45 - b.ax * dir * (hw + 1.2)
+			var at: Vector2 = b.sill + b.az * 0.75 - b.ax * dir * (hw + 1.2)
 			if b.meta.has("porch"): continue
 			P.global_position = Vector3(at.x, b.y + 0.25, at.y)
 			P.velocity = Vector3.ZERO
 			for f in 45:
 				P.camera_yaw = 0.0
 				t.cam_rig.yaw = 0.0
-				P.auto_move = (b.ax * dir - b.az * 0.12).normalized()
+				P.auto_move = (b.ax * dir - b.az * 0.25).normalized()
 				await physics_frame
 				if t._inside == b.key:
 					slipped.append("%s %.2v" % [b.key, b.inv * P.global_position])

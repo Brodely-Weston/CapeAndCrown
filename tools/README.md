@@ -77,6 +77,18 @@ outside changes in `build_props.py`, change it here too. A new piece of furnitur
 the lists in `town_rooms.gd`. Don't end a name in `_wheel`, `_col` or `_vehicle`: Godot's importer gives those a meaning.
 - **Windows:** double-click `blender/build_walkable.bat`
 
+## `blender/build_town_kit.py` — a culture's kit for towns on foot (Stage 2.26)
+Exports `godot/assets/towns/kit_iberia.glb` and `godot/data/kits/iberia_models.json` (sizes, solid boxes, sign boards). `row(...)` makes a house or shop that stands wall to wall with the next, `piece(...)`
+anything that stands about. `godot/data/kits/iberia.json`, written by hand, says which nations use the kit, what each zone builds and in what proportion, what stands in its streets and yards, the kinds of street, and who has which sign.
+- **Windows:** double-click `blender/build_town_kit.bat`
+
+## `towns/build_ground.py` — paving for towns on foot (Stage 2.26)
+Paints `godot/assets/towns/ground/streets.webp` and `streets_n.webp`: five layers one under another (cobbles, slabs, flags, earth, grass), imported as texture arrays (keep their `.import` files). Run: `python tools/towns/build_ground.py`
+
+### Laying out another town
+Add it to `godot/data/town_layouts.json`. Places are `[t, u]`: metres along the quay from its middle (+ to the left as seen from the town) and metres inland. Give `kit`, `zone` (what lies outside every drawn zone), `zones`, `squares`, `streets`, `sites` (the special
+buildings), `pieces`, `quay` and `meet`; the rest fills itself. `tests/town_zones_test.gd` tells what doesn't fit. A people with other houses needs its own kit.
+
 ## `blender/palace.py` — the Paço da Ribeira's outside (Stage 1.79)
 Not run by itself: `build_props.py` makes the open world's `Palace` prop from it and `build_walkable.py` the one you walk
 into, so a change to its walls needs both run again.

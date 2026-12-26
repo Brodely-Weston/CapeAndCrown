@@ -4,7 +4,7 @@ extends Node3D
 ## its roof (and any storey above you) is cut away while you're inside. The clock runs -- a day lasts 24 real minutes --
 ## with lanterns at night and townsfolk who follow their daily round.
 
-const DOOR_NAMES := {"Captain": "Your house", "Guard": "Guard tower", "Store": "Quay warehouse", "Timber": "Timber shed"}
+const DOOR_NAMES := {"Captain": "Your house", "Chapel": "Convent Chapel of the Carmo", "Guard": "Guard tower", "Store": "Quay warehouse", "Timber": "Timber shed"}
 
 ## Per building: sign text, short map label, keeper title and what they say for now.
 const BUILDINGS := {
@@ -28,6 +28,10 @@ const BUILDINGS := {
 		"line": "[sly] Cruzados, ducats, dobras — I'll hold your coin safely. Banking opens in a later stage."},
 	"Apothecary": {"sign": "Botica", "name": "Apothecary (Botica)", "map": "Physic", "keeper": "Apothecary",
 		"line": "[thoughtful] Wounds, fevers, fluxes and the melancholy. The first three I can sell you something for. A captain ought to carry linen and salve at the least: the surgeon is always ashore when he's wanted."},
+	"Council": {"sign": "Casa da Câmara", "name": "Town Hall (Casa da Câmara)", "map": "Town Hall", "keeper": "Alderman",
+		"line": "[thoughtful] The price of bread, the width of the streets, whose pig that was. That is what the town is governed by, Captain, not by charts. If you have a complaint, it is the third bench. If you have a gift, it is this desk."},
+	"Hospital": {"sign": "Hospital de Todos os Santos", "name": "All Saints' Hospital", "map": "Hospital", "keeper": "Infirmarian",
+		"line": "[calm] King João laid the first stone and King Manuel means to finish it: every sick man with a bed to himself, whoever he is. You look well enough. Keep it so, and bring your sailors home the same."},
 	"Chartmaker": {"sign": "Mestre de Cartas", "name": "Chartmaker (Mestre de Cartas)", "map": "Charts", "keeper": "Chartmaker",
 		"line": "[sly] Every pilot who comes home sits in that chair and tells me where he has been. I draw no coast that a Christian of my acquaintance hasn't seen: past Malabar, or the far side of Vera Cruz, you'll get sea monsters elsewhere, but not from me."},
 }
@@ -76,6 +80,7 @@ var wardrobe: CanvasLayer      # Stage 1.83: the captain's clothes, O; he can ch
 
 
 func _ready() -> void:
+	get_viewport().use_occlusion_culling = true          # (Stage 2.26: a street hides the next)
 	Merchants.player = null
 	Game.at_sea = false
 	_parse_debug_args()
@@ -304,7 +309,8 @@ func _moor_ships() -> float:
 func _signs() -> void:
 	for b in town.plan.buildings:
 		if BUILDINGS.has(b.role): town.sign_on(b, BUILDINGS[b.role].sign, true)
-		elif b.trade != "": town.sign_on(b, TownRooms.TRADE_NAME[b.trade], false)
+		elif b.role == "Chapel": town.sign_on(b, "Carmo", true)
+		elif b.trade != "": town.sign_on(b, TownSigns.TRADE[b.trade] if town.plan.layout else TownRooms.TRADE_NAME[b.trade], false)
 
 
 # ------------------------------------------------------------------ day and night

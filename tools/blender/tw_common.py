@@ -160,11 +160,13 @@ class MB:
         R = rot_matrix(rot); hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2
         P = [Vector(c) + (R @ Vector((x, y, z))) for x in (-hx, hx) for y in (-hy, hy) for z in (-hz, hz)]
         b = len(s.v); s.v += P
-        faces = [((0, 1, 3, 2), size[1], size[2]), ((4, 6, 7, 5), size[1], size[2]), ((0, 4, 5, 1), size[0], size[2]),
-                 ((2, 3, 7, 6), size[0], size[2]), ((0, 2, 6, 4), size[1], size[0]), ((1, 5, 7, 3), size[0], size[1])]
+        faces = [((0, 1, 3, 2), size[2], size[1]), ((4, 6, 7, 5), size[1], size[2]), ((0, 4, 5, 1), size[0], size[2]),
+                 ((2, 3, 7, 6), size[2], size[0]), ((0, 2, 6, 4), size[1], size[0]), ((1, 5, 7, 3), size[0], size[1])]
         for q, du, dv in faces:
             su, sv = (du / uv_scale, dv / uv_scale) if uv_scale else (1, 1)
-            s.face([b + i for i in q], [(0, 0), (su, 0), (su, sv), (0, sv)], m, False)
+            uv = [(0, 0), (su, 0), (su, sv), (0, sv)]
+            if uv_scale and q[1] - q[0] == 1: uv = [(b_, a_) for a_, b_ in uv]        # (these two begin upward: courses lie level on every side; Stage 2.26)
+            s.face([b + i for i in q], uv, m, False)
 
     def frame(s, d):
         d = d.normalized(); up = Vector((0, 0, 1)) if abs(d.z) < 0.95 else Vector((1, 0, 0))

@@ -22,6 +22,8 @@ const WOMEN_TITLES := ["Townswoman", "Laundress", "Seamstress", "Fishwife", "Bak
 const SPEED := 1.6
 const ADULTS := 130
 const CHILDREN := 30
+const ADULTS_CITY := 190          # Stage 2.26: in a town of streets, with a shop at every other door
+const CHILDREN_CITY := 36
 const FAR_FROM := 18.0           # metres past which a person is drawn as one simple mesh
 const DRAW_TO := 150.0          # metres past which nobody is drawn
 const NIGHT_KEYS := ["Tavern", "Inn"]          # these keepers (and the tavern maid) work late and sleep in the morning
@@ -89,7 +91,7 @@ func _assign() -> void:
 		_coming.append([job, {"home": key, "bed": free[key].pop_front()}])
 	# jobs, and who does them in Lisbon c. 1502 (sex: M man, W woman, S sailor-dressed man, N noble)
 	var jobs: Array = []
-	for key in ["Palace", "Shipyard", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank", "Apothecary", "Chartmaker"]:
+	for key in ["Palace", "Shipyard", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank", "Apothecary", "Chartmaker", "Council", "Hospital"]:
 		if keeper_places.has(key):
 			var sex := "N" if key == "Palace" else ("W" if key in ["Market", "Inn"] else "M")
 			jobs.append({"role": "keeper", "key": key, "place": key + "_Keeper", "title": titles.get(key, "Keeper"), "sex": sex, "live": key})
@@ -115,7 +117,8 @@ func _assign() -> void:
 	for i in 2: jobs.append({"role": "serve", "key": "Tavern", "title": "Serving Girl", "sex": "W"})
 	for i in 10:
 		jobs.append({"role": "dock", "key": "Quay", "title": "Stevedore", "sex": "S"})
-	while jobs.size() < ADULTS:
+	var city: bool = walk != null and walk.plan.layout != null
+	while jobs.size() < (ADULTS_CITY if city else ADULTS):
 		var w := rng.randf() < 0.62
 		jobs.append({"role": "shopper", "key": "", "sex": "W" if w else "M",
 			"title": (WOMEN_TITLES[rng.randi() % WOMEN_TITLES.size()] if w else TOWN_TITLES[rng.randi() % TOWN_TITLES.size()])})
@@ -132,7 +135,7 @@ func _assign() -> void:
 	# children in the beds left over
 	var children := 0
 	for k in keys:
-		if children >= CHILDREN: break
+		if children >= (CHILDREN_CITY if city else CHILDREN): break
 		if (free[k] as Array).is_empty() or homes[k].role != "": continue
 		for c in (2 if (free[k] as Array).size() > 1 and rng.randf() < 0.4 else 1):
 			var girl := rng.randf() < 0.5
@@ -149,7 +152,8 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	var dress: String = {"N": "noble", "S": "sailor"}.get(job.sex, "")
 	if job.title in ["Palace Guard", "Watchman"]: dress = "guard"
 	elif job.role == "keeper" and job.key == "Church": dress = "monk"
-	elif job.role == "keeper" and job.key in ["Guild", "Bank"]: dress = "rich"
+	elif job.role == "keeper" and job.key == "Hospital": dress = "monk"
+	elif job.role == "keeper" and job.key in ["Guild", "Bank", "Council"]: dress = "rich"
 	elif job.role == "keeper" and job.key in ["Apothecary", "Chartmaker"]: dress = String(job.key).to_lower()
 	elif job.title == "Baker" and who == "man": dress = "baker"
 	var own := RandomNumberGenerator.new()                  # (his looks by themselves: how faces are made is not to change who goes where)
@@ -173,7 +177,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"y": 0.0, "d": INF, "from": Vector2.INF, "stand": Vector2.ZERO, "held": 0.0, "held_d": INF, "replans": 0, "back": 0.0, "gave": false,
 		"beside": false, "strayed": false, "give_way": 0.0, "shoved": 0.0, "say_until": 0.0, "says": 0, "heed": 0.0, "pitch": rng.randf_range(0.9, 1.12), "turn": false,
 		"acc": 0.0, "skip": 1, "at": -1, "seen": true,
-		"speed": float(m.gait.pace),
+		"speed": float(m.gait.pace), "lane": own.randf(),
 	}, true)
 	p.goer = p.tavern_goer
 	if job.role == "dock":
@@ -258,12 +262,12 @@ func _target_for(p: Dictionary, act: String) -> Dictionary:
 					return _pick(dock_points, p)
 				"serve": return _pick(serve_points, p)
 		"gather":
-			var r := _join(p, ["square", "street", "quay"])
+			var r := _join(p, ["square", "street", "quay", "garden"])
 			return r if not r.is_empty() else _pick(shop_points, p)
 		"shop":
 			# between one stall and the next, a word with somebody
 			if rng.randf() < 0.45:
-				var r := _join(p, ["square", "street", "quay"])
+				var r := _join(p, ["square", "street", "quay", "garden"])
 				if not r.is_empty(): return r
 			return _pick(shop_points, p)
 		"play":
@@ -567,6 +571,8 @@ func _set_activity(p: Dictionary, act: String, instant: bool) -> void:
 		_go(p)
 
 
+var _routed := -1                 # the frame in which somebody last had his way looked up
+
 func _go(p: Dictionary) -> void:
 	var node: Node3D = p.node
 	node.rotation.x = 0.0
@@ -582,8 +588,13 @@ func _go(p: Dictionary) -> void:
 	var from := node.global_position
 	var to: Vector3 = p.target.pos
 	var path := PackedVector3Array()
+	if _routed == Engine.get_process_frames() and walk and walk.routes:       # (one way found a frame, so that a street setting out at once isn't felt)
+		p.wait = 0.02
+		p.path = PackedVector3Array()
+		return
+	_routed = Engine.get_process_frames()
 	if NavigationServer3D.map_get_iteration_id(nav_map) > 0:
-		path = TownWalk.way(nav_map, from, to)
+		path = walk.route(nav_map, from, to, float(p.lane)) if walk else TownWalk.way(nav_map, from, to)          # (Stage 2.26: by the streets)
 	if path.size() < 2:
 		p.tries += 1
 		if p.tries > 3:

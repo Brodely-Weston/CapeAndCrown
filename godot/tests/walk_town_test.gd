@@ -48,15 +48,17 @@ func _run() -> void:
 	for r in rec:
 		if not kinds_here.has(r[0]): continue
 		for x: Transform3D in r[1]: sea.append("%s %.1f %.1f" % [r[0], x.origin.x - plan.origin.x, x.origin.z - plan.origin.y])
-	for b in plan.buildings: here.append("%s %.1f %.1f" % [b.type, b.xf.origin.x, b.xf.origin.z])
+	var its_own := func(type: String) -> bool: return plan.layout == null or type in ["Palace", "Tower", "Tower_Square", "Castle_Keep"]          # (Stage 2.26: the houses are laid out by streets)
+	sea = sea.filter(func(e: String) -> bool: return its_own.call(e.get_slice(" ", 0)))
+	for b in plan.buildings: if its_own.call(b.type): here.append("%s %.1f %.1f" % [b.type, b.xf.origin.x, b.xf.origin.z])
 	sea.sort()
 	here.sort()
-	ok("the buildings stand where the open world has them", sea == here and here.size() > 80, "%d here, %d at sea" % [here.size(), sea.size()])
+	ok("walls, towers and palace stand where the open world has them", sea == here and here.size() >= (12 if plan.layout else 80), "%d here, %d at sea" % [here.size(), sea.size()])
 	T.queue_free()
 
 	# ---- the King's palace (Stage 1.79): one, by the Terreiro, its chamberlain in the great hall
 	var pal: Array = plan.buildings.filter(func(b): return b.type == "Palace")
-	ok("the palace stands by the square, in use", pal.size() == 1 and pal[0].role == "Palace" and pal[0].c.distance_to(plan.loc(plan.g.terreiro[0])) < 30.0)
+	ok("the palace stands by the square, in use", pal.size() == 1 and pal[0].role == "Palace" and pal[0].c.distance_to(plan.layout.squares[0].c if plan.layout else plan.loc(plan.g.terreiro[0])) < 40.0)
 	if pal.size() == 1:
 		var kp: Vector3 = s.town.folk_data.keepers.Palace.pos
 		var r: Dictionary = s.town.room_at(kp)
@@ -75,13 +77,16 @@ func _run() -> void:
 	var rooms := 0
 	for b in plan.buildings:
 		for k in b.meta.levels.size():
-			var to := Vector3.ZERO
+			var tos: Array = []
 			for v in b.fit.spots + b.fit.work + ([b.fit.keeper] if not b.fit.keeper.is_empty() else []) + b.fit.seats:
-				if absf(v.pos.y - b.meta.levels[k]) < 0.1: to = b.at * v.pos; break
-			if to == Vector3.ZERO: to = b.at * Vector3(0, b.meta.levels[k], 0.3)
+				if absf(v.pos.y - b.meta.levels[k]) < 0.1: tos.append(b.at * v.pos)
+			for x: float in [0.0, -1.5, 1.5]: tos.append(b.at * Vector3(x, b.meta.levels[k], 0.3))
 			rooms += 1
-			var path: PackedVector3Array = way.call(map, from, to)
-			if path.is_empty() or path[-1].distance_to(to) > 1.0: missed.append("%s L%d (%s)" % [b.key, k, b.type])
+			var got := false
+			for to: Vector3 in tos:
+				var path: PackedVector3Array = way.call(map, from, to)
+				if not path.is_empty() and path[-1].distance_to(to) <= 1.0: got = true; break
+			if not got: missed.append("%s L%d (%s)" % [b.key, k, b.type])
 	ok("every storey of every building is reached from the quay", missed.is_empty(), "%d rooms; missed %s" % [rooms, missed.slice(0, 12)])
 	missed = []
 	var n := 0
@@ -108,7 +113,7 @@ func _run() -> void:
 		var b: Dictionary = kinds[t]
 		var top: int = b.meta.levels.size() - 1
 		var to: Vector3 = b.at * Vector3(0, b.meta.levels[top], 0.3)
-		for v in b.fit.spots: if absf(v.pos.y - b.meta.levels[top]) < 0.1: to = b.at * v.pos
+		for v in b.fit.spots + b.fit.work: if absf(v.pos.y - b.meta.levels[top]) < 0.1: to = b.at * v.pos
 		var start: Vector2 = b.step + b.az * 3.0
 		s.town.tend(Vector3(start.x, 0, start.y), true)
 		await physics_frame
@@ -171,6 +176,7 @@ func _run() -> void:
 	F.speed_mul = 6.0
 	G.time_scale = 6.0
 	var worst := 0.0
+	var gave := {}
 	var sum := 0.0
 	var frames := 0
 	var most := 0

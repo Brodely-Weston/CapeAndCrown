@@ -40,6 +40,7 @@ static func furnish(b: Dictionary, seed_: int) -> Dictionary:
 		"warehouse": r._shed(b.role)
 		"tower": r._guard()
 		"palace": r._palace()
+		"chapel": r._chapel()
 		_: r._house(b)
 	return r.out
 
@@ -56,7 +57,7 @@ func _open(level: int) -> void:
 		for q in maxi(1, int(w / 3.3)):
 			var o := -w / 2.0 + w * (q + 0.5) / maxi(1, int(w / 3.3))
 			_wins.append([0, o]); _wins.append([2, o])
-		for q in maxi(1, int(d / 3.3)):
+		for q in (0 if m.get("party", false) else maxi(1, int(d / 3.3))):          # (none in a wall shared with the next house)
 			var o := -d / 2.0 + d * (q + 0.5) / maxi(1, int(d / 3.3))
 			_wins.append([1, -o]); _wins.append([3, -o])
 	if level == 0:
@@ -245,6 +246,13 @@ func _house(b: Dictionary) -> void:
 			_counter("counter_tavern"); wall_piece("casks"); wall_piece("hearth"); table_group("table_long"); table_group("table_long"); table_group("table"); _some(["barrels", "jars", "bench_wall", "barrel"], 3); wall_piece("hams"); wall_piece("lantern")
 			spots(3, "serve")
 			_request_board()
+		"Council":                                 # Stage 2.26: where the town's own business is done
+			_counter("desk"); floor_piece("table_long", 0.6); wall_piece("arms_royal", [2, 1, 3]); _some(["chair", "chair", "bench_wall", "bench_wall", "bench_wall", "shelf_books", "shelf_books", "ledger_stand", "chest", "chest", "candle_stand"], 11); wall_piece("tapestry"); wall_piece("tapestry")
+			spots(2, "work")
+		"Hospital":                                # .. the King's new hospital of All Saints: a bed to each sick man, which was a new thing
+			_counter("counter_scales"); for k in 7: bed(["bed", "bed_wool"][k % 2])
+			_some(["washstand", "washstand", "chest", "jars", "shelf_pots", "shelf_pots", "stool", "stool", "candle_stand"], 9); wall_piece("crucifix"); wall_piece("saint"); wall_piece("herbs"); wall_piece("herbs")
+			spots(2, "work")
 		"Captain":                                 # Stage 1.87: the captain's own: one man's bed, his charts, and what belongs to the sea
 			bed("bed_wool"); wall_piece("hearth", [1, 3, 2], 40); wall_piece("desk"); wall_piece("chest"); table_group("table", false)
 			wall_piece("shelf_books"); wall_piece("rope_coils"); wall_piece("washstand"); wall_piece("oars"); wall_piece("cupboard"); wall_piece("chair"); wall_piece("table_side")
@@ -295,7 +303,7 @@ func _house(b: Dictionary) -> void:
 			_beds(rng.randi_range(2, 3), rng.randf() < 0.3)
 			_some(["chest", "washstand", "cupboard", "chair", "chest", "table_side", "spinner"], rng.randi_range(2, 4) + maxi(0, more / 2))
 			wall_piece("crucifix" if rng.randf() < 0.6 else "saint")
-			if b.role in ["Palace", "Bank", "Guild"]: wall_piece("hanging"); wall_piece("shelf_books")
+			if b.role in ["Palace", "Bank", "Guild", "Council"]: wall_piece("hanging"); wall_piece("shelf_books")
 			if rng.randf() < 0.5: _rug("rug" if rng.randf() < 0.4 else "mat")
 		spots(1)
 
@@ -500,6 +508,17 @@ func _palace() -> void:
 	for n in ["shelf_books", "shelf_books", "desk", "chest", "shelf_books", "chair", "bench_wall", "shelf_chandler"]: wall_piece(n)
 	_corner("globe"); wall_piece("arms_royal", [1])
 	spots(1)
+
+
+func _chapel() -> void:
+	_open(0)
+	_put("altar", 0, _z0 + 0.7, 0.0); _put("chandelier", 0, 0.0, 0.0, 3.2)
+	for k in 4:
+		for s: float in [-1.0, 1.0]:
+			_put("pew", s * 1.75, -1.9 + k * 1.75, 0.0)
+			for e: float in [-0.7, 0.7]: _mark("seats", s * 1.75 + e, -1.85 + k * 1.75, Vector2(0, -1), "sit")
+	_put("candle_stand", -2.2, _z0 + 1.3, 0.0); _put("candle_stand", 2.2, _z0 + 1.3, 0.0); _put("saint", _x0 + 0.02, -1.4, PI / 2); _put("saint", _x1 - 0.02, -1.4, -PI / 2); _put("font", -2.6, _z1 - 0.9, 0.0)
+	_mark("spots", 0.0, _z0 + 2.2, Vector2(0, 1), "stand"); _mark("spots", 2.4, _z1 - 0.8, Vector2(0, -1), "stand")
 
 
 func _church() -> void:

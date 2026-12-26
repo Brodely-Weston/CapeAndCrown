@@ -25,7 +25,7 @@ func setup(plan: TownPlan, labels: Dictionary) -> void:
 			elif plan.h[k] > 0.6:
 				c = Color(0.80, 0.80, 0.62) if plan.mask[k] else Color(0.62, 0.68, 0.48)
 				var v := plan.cover[k]
-				if v.g > 0.5: c = c.lerp(Color(0.93, 0.89, 0.79), v.a)
+				if v.g > 0.5: c = c.lerp(Color(0.93, 0.89, 0.79) if v.r < 0.5 or plan.layout == null else Color(0.86, 0.83, 0.77), v.a)
 			img.set_pixel(i, j, c)
 	_tex = ImageTexture.create_from_image(img)
 	for b in plan.buildings:
@@ -33,8 +33,14 @@ func setup(plan: TownPlan, labels: Dictionary) -> void:
 		var ez: Vector2 = b.az * b.he.y
 		var c: Vector2 = b.c
 		_polys.append([PackedVector2Array([c - ex - ez, c + ex - ez, c + ex + ez, c - ex + ez]),
-			Color(0.78, 0.45, 0.30) if labels.has(b.role) else (Color(0.50, 0.46, 0.42) if b.meta.type == "tower" else Color(0.66, 0.60, 0.52)), labels.get(b.role, ""), c])
+			Color(0.78, 0.45, 0.30) if labels.has(b.role) else zone_colour(plan, b) if plan.layout and b.meta.type != "tower" else (Color(0.50, 0.46, 0.42) if b.meta.type == "tower" else Color(0.66, 0.60, 0.52)), labels.get(b.role, ""), c])
 	if labels.has("Market"): _polys.append([PackedVector2Array(), Color(), labels.Market, plan.market])
+
+
+## Stage 2.26: houses in the colour of their zone.
+static func zone_colour(plan: TownPlan, b: Dictionary) -> Color:
+	var c: Array = plan.layout.kit.zones[b.zone].colour
+	return Color(c[0], c[1], c[2])
 
 
 func _process(_delta: float) -> void:

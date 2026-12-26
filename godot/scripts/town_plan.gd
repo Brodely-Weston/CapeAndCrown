@@ -44,7 +44,17 @@ var decor: Array = []            # [name, Transform3D]: everything small that st
 static func meta() -> Dictionary:
 	if _meta.is_empty():
 		_meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/walkable.json"))
+		for f in DirAccess.get_files_at("res://data/kits"):                       # (Stage 2.26: and what the culture kits have)
+			if not f.ends_with("_models.json"): continue
+			var kit := f.trim_suffix("_models.json")
+			var b: Dictionary = TownLayout.kit_of(kit).parts.buildings
+			for k: String in b: _meta.buildings[k] = (b[k] as Dictionary).merged({"kit": kit})
 	return _meta
+
+
+## Stage 2.26: how this town's streets, squares and zones are laid out (null: as the open world has it).
+var layout: TownLayout
+var streets: TownStreets
 
 
 func loc(p: Vector2) -> Vector2:
@@ -68,6 +78,8 @@ func read(blueprint: Dictionary) -> void:
 		market_r = g.market[1]
 	for j in g.jetties: jetties.append(_jetty(j))
 	var types: Dictionary = meta().buildings
+	var laid := TownLayout.has(pid)
+	if laid: bp.items = (bp.items as Array).filter(func(it: Array) -> bool: return _stands(it[0]))
 	for it in bp.items:
 		var name: String = it[0]
 		for k in (it[1] as Array).size():
@@ -78,6 +90,31 @@ func read(blueprint: Dictionary) -> void:
 			else:
 				decor.append([name, x])
 	_trace_outline()
+	if laid: _lay_out()
+
+
+## What a town laid out by zones keeps of the open world's: its defences, its palace, the quay's cargo and the mills outside.
+static func _stands(name: String) -> bool:
+	return name in ["Wall", "Tower", "Tower_Square", "Palace", "Castle_Keep"] or name.begins_with("Windmill")
+
+
+func _lay_out() -> void:
+	layout = TownLayout.new()
+	layout.lay(self, pid)
+	for q in layout.squares:
+		if q.opt.get("role", "") == "market":
+			market = q.c
+			market_r = minf(q.h.x, q.h.y)
+		elif q.opt.get("role", "") == "terreiro": g["terreiro"] = [q.c + origin, minf(q.h.x, q.h.y)]
+	for s in layout.sites:
+		var x := Transform3D(Basis(Vector3.UP, atan2(s.az.x, s.az.y)), Vector3(s.at.x, 0.0, s.at.y))
+		_add_building(s.type, x, TINTS[hash("%.1v" % s.at) % TINTS.size()])
+		buildings[-1].merge({"zone": s.zone, "street": s.street, "trade": s.trade, "role": s.role, "key": s.role}, true)
+	for b in buildings: if not b.has("zone"): b["zone"] = "civic"
+
+
+## Limewash, mostly, and the ochres and pinks people put in it.
+const TINTS := [Color(1, 1, 1), Color(1, 1, 1), Color(1.0, 0.98, 0.93), Color(1.0, 0.95, 0.84), Color(0.99, 0.90, 0.74), Color(0.98, 0.88, 0.82), Color(0.93, 0.96, 0.98), Color(1, 1, 0.97)]
 
 
 func _add_building(name: String, x: Transform3D, tint: Color) -> void:
@@ -166,9 +203,14 @@ func _trace_outline() -> void:
 
 func inside_outline(q: Vector2) -> bool:
 	var v := q - shore
+	return v.length() < reach(v)
+
+
+## How far out from the shore point the town goes in this direction.
+func reach(v: Vector2) -> float:
 	var f := fposmod(v.angle() / TAU, 1.0) * RAYS
 	var b := int(f) % RAYS
-	return v.length() < lerpf(_reach[b], _reach[(b + 1) % RAYS], f - floorf(f))
+	return lerpf(_reach[b], _reach[(b + 1) % RAYS], f - floorf(f))
 
 
 # ------------------------------------------------------------------ the ground
@@ -334,6 +376,10 @@ func shape_ground() -> void:
 			var w := (1.0 - smoothstep(quay_w, quay_w + 11.0, u)) * (1.0 - smoothstep(0.0, 7.0, qpast[k]))
 			var deck := DECK - (0.05 if u > quay_w - 1.2 else 0.6)
 			h[k] = lerpf(h[k], deck, w)
+	if layout:                                 # (Stage 2.26: a town of streets has its own way of being levelled)
+		streets = TownStreets.new(self)
+		streets.shape()
+		return
 	# each building stands level with the ground before its door
 	for b in buildings:
 		var door: Vector2 = b.step + b.az * 1.0
@@ -440,6 +486,9 @@ func walkable(q: Vector2) -> bool:
 ## Worn earth, lanes and squares, as the open world's TownGround lays them, painted on the fine grid.
 func paint() -> void:
 	cover.resize(nx * nz)
+	if streets:
+		streets.maps()
+		return
 	var a: Array = bp.ground
 	var worn: Vector2 = loc(a[2][0])
 	var wr: float = a[2][1]
@@ -547,6 +596,7 @@ func assign(rng: RandomNumberGenerator) -> void:
 				best = b
 		return best
 	var give := func(role: String, types: Array, near: Vector2) -> void:
+		if buildings.any(func(b): return b.role == role): return             # (Stage 2.26: the street plan has given it a house)
 		var b: Dictionary = free.call(types, near)
 		if b.is_empty(): b = free.call(["House_A", "House_B", "House_C", "House_D", "House_Flat_A", "House_Flat_B", "House_Tall", "Cottage_A", "Cottage_B"], near)
 		if not b.is_empty():
@@ -555,7 +605,7 @@ func assign(rng: RandomNumberGenerator) -> void:
 	var sheds: Array = buildings.filter(func(b): return b.meta.type == "warehouse")
 	for b in buildings:
 		if b.meta.type == "church" and b.role == "": b.role = "Church"; b.key = "Church"; break
-	if not sheds.is_empty():
+	if not sheds.is_empty() and layout == null:
 		var s: Dictionary = sheds[sheds.size() / 2]
 		s.role = "Shipyard"
 		s.key = "Shipyard"
@@ -579,6 +629,7 @@ func assign(rng: RandomNumberGenerator) -> void:
 			_:
 				b.key = "Home%03d" % n
 				n += 1
+				if layout: continue                                   # (what is carried on in it goes by its zone)
 				if rng.randf() < 0.42:
 					var near_quay: bool = quay_at(b.c)[0] < 70.0 if not quay.is_empty() else false
 					var t: Array = ["fisher", "cooper", "fisher", "chandler"] if near_quay and rng.randf() < 0.6 else ["weaver", "baker", "cobbler", "smith", "potter", "cooper", "weaver", "mercer"]
@@ -593,6 +644,7 @@ func _shops() -> void:
 	for b in buildings:
 		if b.role == "Guild": near.Chartmaker = b.step
 	for role: String in near:
+		if buildings.any(func(b): return b.role == role): continue
 		var best := {}
 		var bd := INF
 		for b in buildings:

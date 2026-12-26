@@ -1,0 +1,41 @@
+{
+ "_doc": "Stage 2.26. A culture's town kit: what the zones of its towns are built of and strewn with (scripts/town_layout.gd). Any town of these nations with a plan in data/town_layouts.json uses it. zones: buildings (how often each), run (houses in a row before an alley is left), trades (what is carried on in each kind of shop), pieces (by the doors, along the street, in the yards behind: [piece, weight]). streets: how wide a strip is paved with what. Models: tools/blender/build_town_kit.py.",
+ "nations": ["Portugal", "Castile", "Aragon", "Granada", "Navarre"],
+ "models": "res://assets/towns/kit_iberia.glb",
+ "meta": "res://data/kits/iberia_models.json",
+ "font": "res://assets/fonts/Cardo-Bold.ttf",
+ "streets": {
+  "main":   {"paving": "slab",   "gutter": true,  "order": 0, "lamps": 22.0},
+  "street": {"paving": "cobble", "gutter": true,  "order": 1, "lamps": 26.0},
+  "lane":   {"paving": "cobble", "gutter": false, "order": 2, "lamps": 34.0},
+  "earth":  {"paving": "earth",  "gutter": false, "order": 2, "lamps": 0.0},
+  "steps":  {"paving": "cobble", "gutter": false, "order": 1, "lamps": 0.0, "steps": true},
+  "path":   {"paving": "earth",  "gutter": false, "order": 3, "lamps": 0.0, "front": false}
+ },
+ "zones": {
+  "residential": {"buildings": {"Row_A": 4, "Row_E": 3, "Row_D": 3, "Row_C": 2, "Row_B": 2, "Row_Low": 3}, "run": [3, 6], "colour": [0.66, 0.60, 0.52],
+   "trades": {"Row_A": ["weaver", "", "", ""], "Row_D": ["", "", "weaver"], "Row_E": ["", "", "", "cobbler"], "Row_Low": ["", "", "", "fisher"]},
+   "door": [["flower_pots", 5], ["bench_wood", 2], ["jars_group", 1], ["barrel_one", 1]], "street": [["", 1]],
+   "yard": [["kitchen_garden", 4], ["orange_tree", 3], ["chickens", 3], ["wellhead", 1], ["beehives", 1], ["haystack_small", 1]], "over": "laundry"},
+  "commercial": {"buildings": {"Shop_A": 3, "Shop_B": 3, "Shop_C": 3, "Shop_D": 2, "Shop_E": 1}, "run": [4, 7], "colour": [0.80, 0.55, 0.30],
+   "trades": {"Shop_A": ["baker"], "Shop_B": ["mercer", "weaver"], "Shop_C": ["cobbler", "mercer"], "Shop_D": ["potter"], "Shop_E": ["fisher"]},
+   "door": [["barrel_one", 2], ["sacks_group", 1], ["flower_pots", 1]], "street": [["handcart", 2], ["barrels_group", 2], ["crates_group", 2], ["bench_stone", 1], ["jars_group", 1]],
+   "yard": [["crates_group", 2], ["barrels_group", 2], ["orange_tree", 2], ["wellhead", 1]], "over": ""},
+  "industrial": {"buildings": {"Works_A": 3, "Works_B": 3, "Row_Low": 2, "Row_D": 1}, "run": [2, 3], "colour": [0.50, 0.50, 0.55],
+   "trades": {"Works_A": ["smith", "cooper"], "Works_B": ["cooper", "chandler", "potter"], "Row_Low": ["", "chandler"], "Row_D": [""]},
+   "door": [["barrel_one", 3], ["staves", 2], ["forge_yard", 0]], "street": [["oxcart", 2], ["barrels_group", 2], ["trough", 1], ["crates_group", 1]],
+   "yard": [["plank_stack", 3], ["barrels_pyramid", 2], ["timber_stack", 2], ["sawpit", 1], ["staves", 2], ["anchor_pile", 1]], "over": ""},
+  "fishery": {"buildings": {"Row_Low": 4, "Row_A": 2, "Row_E": 2, "Shop_E": 2}, "run": [3, 5], "colour": [0.45, 0.56, 0.64], "as": "industrial",
+   "trades": {"Row_Low": ["fisher", "fisher", "chandler"], "Row_A": ["fisher", ""], "Row_E": ["", "weaver"], "Shop_E": ["fisher"]},
+   "door": [["fish_baskets", 4], ["barrel_one", 2], ["flower_pots", 1]], "street": [["fish_baskets", 2], ["handcart", 1], ["barrels_group", 1]],
+   "yard": [["net_rack", 3], ["fish_rack", 3], ["boat_upturned", 2], ["kitchen_garden", 1]], "over": "laundry"},
+  "civic": {"buildings": {"Row_B": 3, "Row_D": 2, "Shop_B": 1}, "run": [5, 9], "colour": [0.72, 0.42, 0.30],
+   "trades": {"Shop_B": ["mercer"]},
+   "door": [["flower_pots", 1]], "street": [["bench_stone", 2]], "yard": [["orange_tree", 3], ["wellhead", 1], ["bench_stone", 1]], "over": ""}
+ },
+ "signs": {
+  "Palace": ["XL", "blue", "sphere"], "Guild": ["L", "blue", "sphere"], "Shipyard": ["XL", "green", "ship"], "Tavern": ["L", "red", "anchor"], "Inn": ["M", "green", "bed"], "Church": ["L", "blue", "cross"],
+  "Outfitter": ["M", "wood", "shears"], "Bank": ["L", "green", "scales"], "Apothecary": ["M", "green", "mortar"], "Chartmaker": ["L", "blue", "compass"], "Council": ["L", "red", "key"], "Hospital": ["XL", "blue", "cross"], "Chapel": ["M", "blue", "cross"],
+  "weaver": ["S", "red", "spool"], "baker": ["S", "wood", "loaf"], "cobbler": ["S", "wood", "boot"], "smith": ["S", "wood", "horseshoe"], "cooper": ["S", "wood", "barrel"], "potter": ["S", "red", "jug"], "fisher": ["S", "blue", "fish"], "chandler": ["S", "green", "rope"], "mercer": ["S", "green", "cloth"]
+ }
+}
