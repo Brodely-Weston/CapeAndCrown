@@ -39,9 +39,11 @@ class Buf:
 	var i := PackedInt32Array()
 	var o := Vector2.ZERO
 
+	var land := DrawnGround.new()              # (Stage 2.29: laid on the ground as it is drawn, or a hillside showed through it in patches)
+
 	func add(p: Vector2, col: Color, h: float) -> int:
 		var e := 2.5
-		n.append(Vector3(World.height_at(p.x - e, p.y) - World.height_at(p.x + e, p.y), 2.0 * e, World.height_at(p.x, p.y - e) - World.height_at(p.x, p.y + e)).normalized())
+		n.append(Vector3(land.at(Vector2(p.x - e, p.y)) - land.at(Vector2(p.x + e, p.y)), 2.0 * e, land.at(Vector2(p.x, p.y - e)) - land.at(Vector2(p.x, p.y + e))).normalized())
 		v.append(Vector3(p.x - o.x, h + LIFT, p.y - o.y))
 		c.append(col)
 		return v.size() - 1
@@ -106,7 +108,7 @@ static func _strip(g: Buf, pts: Array, width: float, paving: float) -> void:
 		var row: Array = []
 		for k in 4:
 			var q := p + nrm * float(offs[k])
-			var h := World.height_at(q.x, q.y)
+			var h := g.land.at(q)
 			row.append(g.add(q, Color(paving * (1.0 if k in [1, 2] else 0.6), 0.8, 0.0, float(alph[k]) * end_fade * (1.0 if h > 0.9 else 0.0)), h))
 		if not prev.is_empty():
 			_join(g, prev, row)
@@ -124,33 +126,36 @@ static func _disc(g: Buf, c: Vector2, r: float, paving: float) -> void:
 		for k in seg + 1:
 			var ang := TAU * k / seg
 			var q := c + Vector2(cos(ang), sin(ang)) * float(rings[ri])
-			var h := World.height_at(q.x, q.y)
+			var h := g.land.at(q)
 			row.append(g.add(q, Color(paving * (1.0 if ri < 3 else 0.5), 0.9, 0.0, float(alph[ri]) * (1.0 if h > 0.9 else 0.0)), h))
 		if not prev.is_empty():
 			_join(g, prev, row)
 		prev = row
 
 
-## The worn ground under the built-up area: a grid of 8 m cells whose cover fades out toward the edge.
+## The worn ground under the built-up area, its cover fading out toward the edge: on the drawn ground's own vertices and triangles
+## (Stage 2.29), so that it lies on it everywhere.
 static func _patch(g: Buf, c: Vector2, r: float) -> void:
-	var step := 8.0
-	var n := int(ceil(r * 2.0 / step))
+	var step: float = World.cell * 0.5
+	var i0 := floori((c.x - r - World.x0) / step)
+	var j0 := floori((c.y - r - World.z0) / step)
+	var n := int(ceil(r * 2.0 / step)) + 1
 	var prev: Array = []
 	for j in n + 1:
 		var row: Array = []
 		for i in n + 1:
-			var q := c + Vector2(-r + i * step, -r + j * step)
+			var q := Vector2(World.x0 + (i0 + i) * step, World.z0 + (j0 + j) * step)
+			if q.distance_to(c) >= r + step * 1.5:
+				row.append(-1)
+				continue
+			var h := g.land.vertex(i0 + i, j0 + j)
 			var a := clampf((1.0 - q.distance_to(c) / r) * 1.6, 0.0, 1.0) * 0.5
-			var h := World.height_at(q.x, q.y) if a > 0.0 else 0.0
-			if h <= 0.9: a = 0.0
-			row.append(g.add(q, Color(0.0, 0.25, 0.0, a), h) if a > 0.0 or _near_cover(q, c, r, step) else -1)
+			g.n.append(g.land.normal(i0 + i, j0 + j))
+			g.v.append(Vector3(q.x - g.o.x, h + LIFT * 0.6, q.y - g.o.y))
+			g.c.append(Color(0.0, 0.25, 0.0, a if h > 0.9 else 0.0))
+			row.append(g.v.size() - 1)
 		if not prev.is_empty():
 			for k in n:
 				if prev[k] < 0 or prev[k + 1] < 0 or row[k] < 0 or row[k + 1] < 0: continue
-				g.quad(prev[k], prev[k + 1], row[k + 1], row[k])
+				g.i.append_array([prev[k], prev[k + 1], row[k], prev[k + 1], row[k + 1], row[k]])
 		prev = row
-
-
-## Edge vertices just outside the patch still get a (transparent) vertex so the fade has somewhere to go.
-static func _near_cover(q: Vector2, c: Vector2, r: float, step: float) -> bool:
-	return q.distance_to(c) < r + step * 1.5

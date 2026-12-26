@@ -82,6 +82,12 @@ Exports `godot/assets/towns/kit_iberia.glb` and `godot/data/kits/iberia_models.j
 anything that stands about. `godot/data/kits/iberia.json`, written by hand, says which nations use the kit, what each zone builds and in what proportion, what stands in its streets and yards, the kinds of street, and who has which sign.
 - **Windows:** double-click `blender/build_town_kit.bat`
 
+## `blender/build_sea_kit.py` and `towns/bake_sea_town.gd` — walkable towns as the sea shows them (Stage 2.29)
+The first makes `godot/assets/towns/sea_iberia.glb` out of `kit_iberia.glb`: each building shut up, without its rooms and small mouldings. Run it after `build_town_kit.py`. The second notes down where everything in a walkable town stands (`godot/data/sea_towns/<port>.res`); run it after changing `data/town_layouts.json`,
+the kit's zones or the terrain there. `tests/port_towns_test.gd` says when the two no longer agree.
+- **Models:** double-click `blender/build_sea_kit.bat`
+- **The plan:** `godot --headless --path godot -s ../tools/towns/bake_sea_town.gd`
+
 ## `towns/build_ground.py` — paving for towns on foot (Stage 2.26)
 Paints `godot/assets/towns/ground/streets.webp` and `streets_n.webp`: five layers one under another (cobbles, slabs, flags, earth, grass), imported as texture arrays (keep their `.import` files). Run: `python tools/towns/build_ground.py`
 

@@ -57,6 +57,9 @@ func _ready() -> void:
 	_env = $WorldEnvironment.environment
 	_make_clouds()
 	var _tb := Time.get_ticks_msec()
+	towns.land = terrain
+	towns.ground_material = terrain._mat
+	terrain.tree_ok = towns.tree_ok
 	towns.build()
 	if OS.has_environment("TW_PROFILE"): print("PROFILE towns %d ms" % (Time.get_ticks_msec() - _tb))
 	hud.ship = ship

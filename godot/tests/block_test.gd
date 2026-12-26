@@ -12,6 +12,8 @@ class FakePlayer extends Node3D:
 	var stats := {"tons": 120.0}
 	var hp := 400.0
 	var wrecked := false
+	var held := false
+	var rig_state := 1.0
 	var docked := false
 	var type_id := "barca"
 	func apply_damage(a: float) -> void: hp -= a

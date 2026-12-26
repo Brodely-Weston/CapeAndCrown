@@ -19,6 +19,7 @@ var tris := 0                      # triangles in the terrain now (for the tests
 var NO_LOD := OS.has_environment("TW_NOLOD")    # (for comparisons: every chunk in full)
 var dig := Callable()              # Stage 1.78: (x, z) -> metres to lower the drawn ground there (a town on foot lays its own)
 var tree_ok := Callable()          # ... and (x, z) -> whether a tree may stand there
+var pits := {}                     # Stage 2.29: name -> [Rect2, metres]: ground a town lays for itself (scripts/sea_town.gd): the terrain is lowered beneath it
 var _mat: ShaderMaterial
 var _queue: Array = []
 
@@ -155,6 +156,46 @@ func shift(dx: float) -> void:
 	_lod = lods
 
 
+## Stage 2.29: lower the ground here (or, with [], put it back): the chunks there that are up are built again.
+func set_pit(name: String, pit: Array) -> void:
+	var r: Rect2 = pit[0] if not pit.is_empty() else (pits[name][0] if pits.has(name) else Rect2())
+	if pit.is_empty(): pits.erase(name)
+	else: pits[name] = pit
+	for key: Vector2i in _keys_in(r):
+		var state: int = _lod[key]
+		if _chunks[key]:
+			tris -= int(_chunks[key].get_meta("tris", 0))
+			_chunks[key].queue_free()
+		_chunks[key] = _build_chunk(key, state / 2, state % 2 == 1)
+		if _chunks[key]: tris += int(_chunks[key].get_meta("tris", 0))
+
+
+## ... or only see to the trees again (a town has gone up there).
+func replant(r: Rect2) -> void:
+	for key: Vector2i in _keys_in(r):
+		if _chunks[key] == null or int(_lod[key]) % 2 == 0: continue
+		for n in _chunks[key].get_children():
+			if n is MultiMeshInstance3D:
+				_chunks[key].remove_child(n)
+				n.free()
+		_scatter(_chunks[key], key.x * CHUNK, key.y * CHUNK)
+
+
+func _keys_in(r: Rect2) -> Array:
+	var size := CHUNK * World.cell
+	return _chunks.keys().filter(func(k: Vector2i) -> bool: return Rect2(World.x0 + k.x * size, World.z0 + k.y * size, size, size).intersects(r))
+
+
+## Lower the vertices over a pit; `step`: metres between them (the edge of the pit stays a step inside, so that no gap opens beside it).
+func _sink(hh: PackedFloat32Array, on: int, ox: float, oz: float, step: float) -> void:
+	for p: Array in pits.values():
+		var r: Rect2 = (p[0] as Rect2).grow(-step * 1.42 - 0.5)
+		if not r.intersects(Rect2(ox, oz, (on - 1) * step, (on - 1) * step)): continue
+		for j in range(maxi(0, ceili((r.position.y - oz) / step)), mini(on - 1, floori((r.end.y - oz) / step)) + 1):
+			for i in range(maxi(0, ceili((r.position.x - ox) / step)), mini(on - 1, floori((r.end.x - ox) / step)) + 1):
+				hh[j * on + i] -= float(p[1])
+
+
 ## Rebuild every chunk (after a quality setting that changes them).
 func rebuild(p: Vector3) -> void:
 	for key in _chunks.keys():
@@ -223,6 +264,7 @@ func _build_chunk(key: Vector2i, lod := 0, trees := true) -> Node3D:
 	if dig.is_valid():
 		for j in on:
 			for i in on: hh[j * on + i] -= dig.call(ox + i * step, oz + j * step)
+	if not pits.is_empty(): _sink(hh, on, ox, oz, step)
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var idx := PackedInt32Array()
@@ -272,6 +314,11 @@ func _build_coarse(key: Vector2i, src: PackedFloat32Array, sn: int, lod: int, tr
 			var hu := src[(sj - st) * sn + si]
 			var hd := src[(sj + st) * sn + si]
 			norms[j * on + i] = Vector3(hl - hr, 2.0 * step, hu - hd).normalized()
+	if not pits.is_empty():
+		var hh := PackedFloat32Array()
+		hh.resize(on * on)
+		_sink(hh, on, ox, oz, step)
+		for k in on * on: verts[k].y += hh[k]
 	for j in on - 1:
 		for i in on - 1:
 			var a := j * on + i

@@ -354,6 +354,7 @@ func _load(pid: String) -> void:
 	_cur_pid = pid
 	World.obstacle_tag = pid
 	_build_port(t.p, true)
+	_make_room(pid)
 	World.obstacle_tag = ""
 	_cur_pid = ""
 	_holder = null
@@ -408,6 +409,7 @@ func _unload(pid: String) -> void:
 	_view_ranged = _view_ranged.filter(mine)
 	h.queue_free()
 	t.node = null
+	_give_back(pid)
 	_drop_entries(pid)
 
 
@@ -606,6 +608,11 @@ func _build_port(p: Dictionary, full := true) -> void:
 	var kind: String = p.get("kind", "capital" if big else "port")
 	var village := kind == "village"
 	_g = {"lanes": [], "squares": [], "mills": [], "front": [], "jetties": []}
+	_as_was = TownLayout.has(p.id)
+	_plinths = {"stone": [], "earth": []}
+	_drawn = DrawnGround.new()
+	_under_at = []
+	var from_plan: bool = Props.record == null and SeaTown.has(p.id)       # (Stage 2.29: Lisbon is seen as it is walked)
 
 	# shoreline point between town and dock
 	var shore := town
@@ -679,7 +686,7 @@ func _build_port(p: Dictionary, full := true) -> void:
 	if has_pier:
 		var pc := pier_end - out * 4.0 + side * 1.2
 		cargo_xf.append(Transform3D(Basis().rotated(Vector3.UP, face + 0.3), Vector3(pc.x, 1.6, pc.y)))
-	if not cargo_xf.is_empty():
+	if not cargo_xf.is_empty() and not from_plan:
 		_put(Props.multimesh("Cargo", cargo_xf))
 
 	_g["shore"] = shore
@@ -688,6 +695,7 @@ func _build_port(p: Dictionary, full := true) -> void:
 	_g["quay"] = [quay_pts, float(qspec[2])]
 	# what ground is already taken (rotated footprints in 16 m buckets); `place` claims a small round site
 	_occ = Occ.new()
+	_occ.kind = "open"
 	_pier_a = shore - out * 4.0
 	_pier_b = pier_end
 	var place := func(pos: Vector2, rad: float) -> bool:
@@ -695,18 +703,28 @@ func _build_port(p: Dictionary, full := true) -> void:
 	for qp in quay_pts:
 		var nq: Vector2 = qp[1]
 		_occ.add((qp[0] as Vector2) - nq * float(qspec[2]) * 0.5, Vector2(-nq.y, nq.x), Vector2(3.2, float(qspec[2]) * 0.5 + 1.0))
+	if not _as_was:                                  # (Stage 2.29: an islet: one lane and a small square, or there is no room left for the houses)
+		var wet := 0
+		var mid := shore - out * 35.0
+		for k in 8:
+			if not _on_foot(shore - out * 8.0, mid + Vector2.from_angle(k * TAU / 8.0) * 75.0, 0.6): wet += 1
+		if wet >= 7: _g["islet"] = true
 	# the market square behind the quay is kept open (stalls go up on it later)
 	var mkind: String = p.get("kind", "port")
 	if not quay_pts.is_empty() or mkind != "village":
 		var mr := 22.0 if mkind == "capital" else (13.0 if mkind != "village" else 9.0)
 		var mc := shore - out * (float(qspec[2]) + mr + 2.0)
+		if _g.has("islet"):
+			mr = minf(mr, 6.5)
+			mc = shore - out * (float(qspec[2]) + mr + 2.0)
 		_g["market"] = [mc, mr]
 		_occ.add(mc, Vector2(1, 0), Vector2(mr, mr) * 0.82)
 	if p.id == "lisbon":
 		var tc := shore - out * (float(qspec[2]) + 30.0) + side * 45.0      # the Terreiro by the palace
 		_g["terreiro"] = [tc, 30.0]
 		_occ.add(tc, Vector2(1, 0), Vector2(26.0, 26.0))
-		_palace_site(tc, out, side)
+		_palace_site(tc, out, side, not from_plan)
+	_occ.kind = "bldg"
 	if not hb.is_empty():
 		_harbour_works(p, hb, shore, out, side, pier_end, quay_pts, rng, place, style)
 	if not full:
@@ -715,25 +733,32 @@ func _build_port(p: Dictionary, full := true) -> void:
 		p["ring"] = [b0.pos.x, b0.pos.y]
 		return
 
+	if from_plan:
+		_sails.append_array(SeaTown.raise(p.id, _holder, ground_material))
+		_grounds.append({"at": shore, "args": [SeaTown.data(p.id).lanes, [], [shore, 0.0], World.latitude(shore.y) > 46.5], "node": null, "pid": _cur_pid})
+		_berth_ring(p)
+		return
 	if p.nation == "Portugal" and p.id != "lisbon":
 		_portuguese_town(p, shore, out, side, face, rng, place, style, pier_end)
 	else:
 		# warehouses behind the quay
 		var wh_xf := []
-		for s: float in ([1.0] if village else [-1.0, 1.0]):
+		# (Stage 2.29: a people of the Pacific or the Americas has a storehouse only if it is of its own building, not one with a tiled roof)
+		for s: float in ([] if p.nation in PACIFIC and not style.has("warehouse") else ([1.0] if village else [-1.0, 1.0])):
 			var c := shore - out * 16.0 + side * s * 20.0
-			if _flat_ok(c, 9.0, 1.0, 20.0) and _fits(String(style.get("warehouse", "Warehouse")), c, face, 1.0, 1.0):
-				wh_xf.append(Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, World.height_at(c.x, c.y) - 0.3, c.y)))
+			var wn := String(style.get("warehouse", "Warehouse"))
+			if _flat_ok(c, 9.0, 1.0, 20.0) and _level(wn, c, face, 1.0, 3.0) and _fits(wn, c, face, 1.0, 1.0):
+				wh_xf.append(_stand(wn, c, face, 1.0, 0.3))
 		if not wh_xf.is_empty():
 			_put(Props.multimesh(String(style.get("warehouse", "Warehouse")), wh_xf, [], true))
 
 		# church (or minaret) a little inland
 		var landmark: String = style.get("landmark", "Minaret" if style.get("minaret", false) else "Church")
-		for t in (12 if landmark != "" else 0):
-			var c := shore - out * (55.0 + t * 8.0) + side * rng.randf_range(-20, 20)
-			if _flat_ok(c, 12.0) and _fits(landmark, c, face, 1.0, 2.0):
-				_put(Props.multimesh(landmark, [Transform3D(Basis().rotated(Vector3.UP, face), Vector3(c.x, World.height_at(c.x, c.y) - 0.4, c.y))]))
-				_church_square(landmark, c, face, out, 10.0 if not big else 13.0)
+		for t in ((12 if _as_was else 40) if landmark != "" else 0):
+			var c := shore - out * ((55.0 if not _g.has("islet") else 30.0) + (t % 12) * 8.0) + side * rng.randf_range(-20, 20) * (1.0 + t / 12)
+			if _flat_ok(c, 12.0) and _level(landmark, c, face, 1.0, 2.6 if t < 24 else 3.6) and _fits(landmark, c, face, 1.0, 2.0):
+				_put(Props.multimesh(landmark, [_stand(landmark, c, face, 1.0, 0.4)]))
+				if not _g.has("islet"): _church_square(landmark, c, face, out, 10.0 if not big else 13.0)
 				break
 
 		# fort towers flanking the harbour (the town wall itself is drawn round the town once the houses are up)
@@ -741,8 +766,8 @@ func _build_port(p: Dictionary, full := true) -> void:
 		for s: float in ([] if village or p.nation in PACIFIC else [-1.0, 1.0]):      # villages have no fort (nor the Pacific's towns)
 			for t in 10:
 				var c := shore + side * s * (70.0 + t * 6.0) - out * 9.0
-				if World.height_at(c.x, c.y) > 1.2 and _fits("Tower", c, 0.0, 1.0, 1.0):
-					tower_xf.append(Transform3D(Basis(), Vector3(c.x, World.height_at(c.x, c.y) - 0.5, c.y)))
+				if World.height_at(c.x, c.y) > 1.2 and (_as_was or _on_foot(shore - out * 9.0, c)) and _level("Tower", c, 0.0, 1.0, 3.4) and _fits("Tower", c, 0.0, 1.0, 1.0):
+					tower_xf.append(_stand("Tower", c, 0.0, 1.0, 0.5))
 					break
 		if not tower_xf.is_empty():
 			_put(Props.multimesh("Tower", tower_xf))
@@ -764,8 +789,8 @@ func _build_port(p: Dictionary, full := true) -> void:
 			if mills >= (3 if big else (1 if village else 2)):
 				break
 			var c := origin - out * rng.randf_range(radius * 0.8, radius * 1.6) + side * rng.randf_range(-radius, radius)
-			if World.height_at(c.x, c.y) > 14.0 and _flat_ok(c, 5.0, 10.0, 120.0) and place.call(c, 9.0):
-				var xf := Transform3D(Basis().rotated(Vector3.UP, face + rng.randf_range(-0.6, 0.6)), Vector3(c.x, World.height_at(c.x, c.y) - 0.4, c.y))
+			if World.height_at(c.x, c.y) > 14.0 and _flat_ok(c, 5.0, 10.0, 120.0) and _level("Windmill", c, face, 1.0, 2.4) and place.call(c, 9.0):
+				var xf := _stand("Windmill", c, face + rng.randf_range(-0.6, 0.6), 1.0, 0.4)
 				_put(Props.multimesh("Windmill", [xf]))
 				var sails := MeshInstance3D.new()
 				sails.mesh = Props.mesh("Windmill_Sails")
@@ -776,7 +801,11 @@ func _build_port(p: Dictionary, full := true) -> void:
 				mills += 1
 
 	_build_ground(p, shore, out, side, village, rng, quay_pts, float(qspec[2]))
+	_lay_plinths()
+	_berth_ring(p)
 
+
+func _berth_ring(p: Dictionary) -> void:
 	# berth ring (where to press F)
 	var berth: Dictionary = World.find_berth(p, 18.0, 5.0)
 	p["ring"] = [berth.pos.x, berth.pos.y]
@@ -900,7 +929,9 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 				var a: Vector2 = pts[i]
 				var b: Vector2 = pts[i + 1]
 				if a.distance_to(b) > 0.1:
-					_occ.add((a + b) * 0.5, b - a, Vector2(a.distance_to(b) * 0.5 + 0.5, 1.8))
+					_occ.kind = "lane"
+				_occ.add((a + b) * 0.5, b - a, Vector2(a.distance_to(b) * 0.5 + 0.5, 1.8))
+				_occ.kind = "bldg"
 	# provisional centre of the town: the middle of its lanes (landmarks are sited first, houses fill in after)
 	var centre := origin
 	var lane_n := 0
@@ -914,35 +945,35 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 	var town_r := spread * 0.6
 	var drop: float = L.get("drop", 2.4)
 	# landmarks
-	var site_near := func(c0: Vector2, r_search: float, r_site: float, highest: bool) -> Vector2:
+	var site_near := func(c0: Vector2, r_search: float, r_site: float, highest: bool, what := "", turn := 0.0) -> Vector2:
 		var best := Vector2.INF
 		var best_h := -INF
 		for k in 70:
 			var c := c0 + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * r_search
 			if (c - shore).dot(inland) < 12.0: continue
 			var y := _site(c, r_site, maxf(3.2, drop * 1.8))
-			if y == -INF: continue
+			if y == -INF or (what != "" and not _level(what, c, turn, 1.0, 4.0 if L.get("uphill", false) else 3.2)): continue
 			var sc := y if highest else -c.distance_to(c0)
 			if sc > best_h:
 				best_h = sc
 				best = c
 		return best
 	if L.has("top"):
-		var c := site_near.call(centre - out * spread * 0.3, spread * 0.9, 7.0, true) as Vector2
 		var rt := face + rng.randf_range(-0.3, 0.3)
+		var c := site_near.call(centre - out * spread * 0.3, spread * 0.9, 7.0, true, String(L.top), rt) as Vector2
 		if c != Vector2.INF and _fits(String(L.top), c, rt, 1.0, 1.0):
-			add.call(L.top, _xf(c, World.height_at(c.x, c.y) - 0.6, rt))
+			add.call(L.top, _stand(L.top, c, rt, 1.0, 0.6))
 	if L.get("church", false):
-		var c := site_near.call(centre, spread * 0.5, 9.0, false) as Vector2
 		var rc := face + rng.randf_range(-0.4, 0.4)
+		var c := site_near.call(centre, spread * 0.5, 9.0, false, "Church", rc) as Vector2
 		if c != Vector2.INF and _fits("Church", c, rc, 1.0, 1.5):
-			add.call("Church", _xf(c, World.height_at(c.x, c.y) - 0.5, rc))
+			add.call("Church", _stand("Church", c, rc, 1.0, 0.5))
 			_church_square("Church", c, rc, out, 9.0)
 	if L.get("chapel", false):
 		var c := site_near.call(centre - out * 20.0, spread * 0.7, 4.0, false) as Vector2
 		var rch := face + rng.randf_range(-0.6, 0.6)
 		if c != Vector2.INF and _fits("Chapel", c, rch, 1.0, 1.0):
-			add.call("Chapel", _xf(c, World.height_at(c.x, c.y) - 0.3, rch))
+			add.call("Chapel", _stand("Chapel", c, rch, 1.0, 0.3))
 	if L.get("headland_chapel", false):
 		# the highest ground close to the sea on either side: Nazaré's chapel on its cliff
 		var best := Vector2.INF
@@ -954,11 +985,11 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 				best_h = y
 				best = c
 		if best != Vector2.INF and _fits("Chapel", best, face + PI, 1.0, 1.0):
-			add.call("Chapel", _xf(best, best_h - 0.3, face + PI))
+			add.call("Chapel", _stand("Chapel", best, face + PI, 1.0, 0.3))
 	if L.get("keep", false):
-		var c := site_near.call(centre, town_r, 6.0, false) as Vector2
+		var c := site_near.call(centre, town_r, 6.0, false, "Castle_Keep", face) as Vector2
 		if c != Vector2.INF and _fits("Castle_Keep", c, face, 1.0, 1.0):
-			add.call("Castle_Keep", _xf(c, World.height_at(c.x, c.y) - 0.6, face))
+			add.call("Castle_Keep", _stand("Castle_Keep", c, face, 1.0, 0.6))
 	# houses along the lanes, fronts turned to the lane, set into the slope
 	var kinds: Array = L.kinds
 	var target: int = L.houses
@@ -983,8 +1014,8 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 					var y := _site(c, 4.2, drop)
 					var to_lane := q - c
 					var rot := atan2(to_lane.x, to_lane.y) + rng.randf_range(-0.06, 0.06)
-					if y == -INF or not _fits(name, c, rot, sc, 0.35): continue
-					add.call(name, _xf(c, y - 0.25, rot, sc), style.tints[rng.randi() % style.tints.size()])
+					if y == -INF or not _level(name, c, rot, sc, drop) or not _fits(name, c, rot, sc, GAP): continue
+					add.call(name, _stand(name, c, rot, sc), style.tints[rng.randi() % style.tints.size()])
 					placed.append(c)
 					pt_houses.append([c, rot, name, sc])
 	# fill in: where the lanes ran out of good ground, houses gather in small clusters around the ones placed
@@ -1004,8 +1035,8 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 		var rot := atan2(look.x, look.y) + (PI if rng.randf() < 0.2 else 0.0) + rng.randf_range(-0.25, 0.25)
 		var name: String = kinds[rng.randi() % kinds.size()]
 		var sc := rng.randf_range(0.92, 1.06)
-		if y == -INF or not _fits(name, c, rot, sc, 0.45): continue
-		add.call(name, _xf(c, y - 0.25, rot, sc), style.tints[rng.randi() % style.tints.size()])
+		if y == -INF or not _level(name, c, rot, sc, drop) or not _fits(name, c, rot, sc, GAP): continue
+		add.call(name, _stand(name, c, rot, sc), style.tints[rng.randi() % style.tints.size()])
 		placed.append(c)
 		pt_houses.append([c, rot, name, sc])
 	if not placed.is_empty():
@@ -1058,25 +1089,26 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 			continue                     # a lone stretch of wall: leave it out
 		var rot := 0.0 if tower_here else atan2(-tan.y, tan.x)
 		var nm := tower_name if tower_here else "Wall"
-		if not _fits_wall(nm, c, rot):
+		if not _level(nm, c, rot, 1.0, WALL_DROP) or not _fits_wall(nm, c, rot):
 			ok[i] = false
 			continue
 		if tower_here:
-			add.call(tower_name, _xf(c, h - 0.6, rot))
+			add.call(tower_name, _stand(tower_name, c, rot, 1.0, 0.6))
 		else:
-			add.call("Wall", _xf(c, h - 1.2, rot))
+			add.call("Wall", _stand("Wall", c, rot, 1.0, 1.2))
 	# harbour fort, warehouses, windmills
 	if L.get("harbour_fort", false):
 		for sgn: float in [1.0, -1.0]:
 			var c := shore + side * sgn * (spread * 0.8) - out * 4.0
-			if World.height_at(c.x, c.y) > 1.0 and _fits("Tower_Square" if p.id == "funchal" else "Tower", c, face, 1.0, 0.8):
-				add.call("Tower_Square" if p.id == "funchal" else "Tower", _xf(c, World.height_at(c.x, c.y) - 0.5, face))
+			var tn := "Tower_Square" if p.id == "funchal" else "Tower"
+			if World.height_at(c.x, c.y) > 1.0 and _level(tn, c, face, 1.0, 3.4) and _fits(tn, c, face, 1.0, 0.8):
+				add.call(tn, _stand(tn, c, face, 1.0, 0.5))
 				break
 	for k in int(L.get("warehouses", 0)):
 		var c := shore - out * 15.0 + side * (k * 2 - 1) * rng.randf_range(18.0, 26.0)
 		var y := _site(c, 8.0, 2.5, 1.0, 20.0)
-		if y != -INF and _fits("Warehouse", c, face, 1.0, 1.0):
-			add.call("Warehouse", _xf(c, y - 0.3, face))
+		if y != -INF and _level("Warehouse", c, face, 1.0, 3.0) and _fits("Warehouse", c, face, 1.0, 1.0):
+			add.call("Warehouse", _stand("Warehouse", c, face, 1.0, 0.3))
 	# windmills on the highest open ground behind the town (low rises will do on flat coasts)
 	var mill_sites: Array = []
 	for t in 160:
@@ -1089,8 +1121,8 @@ func _portuguese_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2
 	for ms in mill_sites:
 		if mills >= int(L.get("mills", 0)): break
 		var c: Vector2 = ms[1]
-		if not place.call(c, 14.0): continue
-		var xf := _xf(c, World.height_at(c.x, c.y) - 0.4, face + rng.randf_range(-0.6, 0.6))
+		if not _level("Windmill", c, face, 1.0, 2.4) or not place.call(c, 14.0): continue
+		var xf := _stand("Windmill", c, face + rng.randf_range(-0.6, 0.6), 1.0, 0.4)
 		_put(Props.multimesh("Windmill", [xf]))
 		var sails := MeshInstance3D.new()
 		sails.mesh = Props.mesh("Windmill_Sails")
@@ -1184,18 +1216,20 @@ func _lane_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, radi
 	var lanes: Array = []
 	# the waterfront street: the contour some way inland of the shoreline
 	var front: Array = []
-	for run in Harbours.shore_runs(shore, side, -radius, radius, 9.0, 20.0):
+	for run in Harbours.shore_runs(shore, side, -radius, radius, 9.0, 20.0 if _as_was else 25.0):
 		var pts: Array = []
 		for e in run: pts.append(e[0])
-		lanes.append(pts)
-		front.append_array(pts)
+		for part in _round_buildings(pts, 3.2):
+			lanes.append(part)
+			front.append_array(part)
 	if front.is_empty():
 		for t in range(-int(radius / 9.0), int(radius / 9.0) + 1):
 			front.append(shore + side * t * 9.0 - out * 20.0)
-		lanes.append(front.duplicate())
+		lanes.append_array(_round_buildings(front, 3.2))
+	if _g.has("islet"): lanes.clear()                  # (an islet hasn't the room for a street along the water as well)
 	_g.front = lanes.duplicate()
 	# lanes winding inland from the waterfront, some branching off to the side
-	var n_lanes := 3 + int(radius / 30.0)
+	var n_lanes := 3 + int(radius / 30.0) if not _g.has("islet") else 1
 	var trunks: Array = []
 	for k in n_lanes:
 		var start: Vector2 = front[clampi(int((float(k) + rng.randf_range(0.2, 0.8)) / n_lanes * front.size()), 0, front.size() - 1)]
@@ -1206,7 +1240,7 @@ func _lane_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, radi
 			trunks.append(pts)
 			_g.lanes.append([pts, 4.4, "main"])
 	for pts0 in trunks:
-		for b in rng.randi_range(1, 2):
+		for b in (rng.randi_range(1, 2) if not _g.has("islet") else 0):
 			var at_i := rng.randi_range(1, maxi(1, (pts0 as Array).size() - 2))
 			var q0: Vector2 = pts0[at_i]
 			var d0: Vector2 = ((pts0[mini(at_i + 1, pts0.size() - 1)] as Vector2) - (pts0[at_i - 1] as Vector2)).normalized()
@@ -1252,18 +1286,18 @@ func _lane_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, radi
 				var to_lane := q - c
 				var rot := atan2(to_lane.x, to_lane.y) + rng.randf_range(-0.04, 0.04)
 				_dbg["cand"] = _dbg.get("cand", 0) + 1
-				if not _buildable(c, 5.0):
+				if not _buildable(c, 5.0) or not _level(name, c, rot, sc, _steepest(name)):
 					_dbg["flat"] = _dbg.get("flat", 0) + 1
 					sdist += 4.0
 					continue
-				if not _fits(name, c, rot, sc, 0.3):
+				if not _fits(name, c, rot, sc, 0.3 if _as_was else GAP):
 					_dbg["fit"] = _dbg.get("fit", 0) + 1
 					_dbg["hit_" + _occ.last_kind] = _dbg.get("hit_" + _occ.last_kind, 0) + 1
 					sdist += 3.0
 					continue
 				_add_house(groups, tints, style, rng, c, rot, name, sc)
 				placed.append([c, rot, name, sc])
-				sdist += width + (rng.randf_range(0.7, 1.5) if rng.randf() < 0.7 else rng.randf_range(3.0, 6.0))
+				sdist += width + (rng.randf_range(0.7, 1.5) + (0.0 if _as_was else 0.5) if rng.randf() < 0.7 else rng.randf_range(3.0, 6.0))
 	# a few more in the backs, turned like their neighbours
 	var extra := int(placed.size() * 0.3)
 	for t in extra * 6:
@@ -1271,16 +1305,19 @@ func _lane_town(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, radi
 		var nb: Array = placed[rng.randi() % placed.size()]
 		var c := (nb[0] as Vector2) + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * rng.randf_range(13.0, 18.0)
 		if c.distance_to(shore) > radius or (c - shore).dot(inland) < 24.0: continue
+		if not _as_was and not _on_foot(nb[0], c): continue
 		var name: String = style.houses[rng.randi() % style.houses.size()]
 		var sc := rng.randf_range(0.92, 1.06)
 		var rot := float(nb[1]) + (PI * 0.5 if rng.randf() < 0.3 else 0.0) + rng.randf_range(-0.08, 0.08)
-		if not _buildable(c, 5.0) or not _fits(name, c, rot, sc, 0.5): continue
+		if not _buildable(c, 5.0) or not _level(name, c, rot, sc, _steepest(name)) or not _fits(name, c, rot, sc, GAP): continue
 		_add_house(groups, tints, style, rng, c, rot, name, sc)
 		placed.append([c, rot, name, sc])
 		extra -= 1
+	if not _as_was: _fill_out(p, shore, inland, radius, rng, style, groups, tints, placed, lanes)
 	if _g.has("palace"): _clear_palace(groups, tints, placed)
 	for name in groups:
 		_put(Props.multimesh(name, groups[name], tints[name]))
+	if not _as_was: _road_out(lanes, shore, radius, rng)
 	if OS.get_cmdline_user_args().has("--townlog"): print("LANES %s lanes=%d houses=%d %s" % [p.id, lanes.size(), placed.size(), _dbg])
 	_dbg = {}
 	return placed
@@ -1317,21 +1354,83 @@ func _walk(start: Vector2, dir: Vector2, shore: Vector2, reach: float, rng: Rand
 			var q := prev + d2 * 10.0
 			var h := World.height_at(q.x, q.y)
 			if h < 1.2 or h > 70.0: continue
+			if not _as_was and (_in_building(q, 2.4) or _in_building((q + prev) * 0.5, 2.4)): continue       # (a lane doesn't run through a church)
 			var sc := -absf(h - World.height_at(prev.x, prev.y)) * 0.6 - absf(turn) * 0.4 + rng.randf()
 			if sc > best_s:
 				best_s = sc
 				best = q
+		if best == Vector2.INF and not _as_was:                    # round what stands in the way
+			for turn: float in [-0.7, 0.7, -1.1, 1.1]:
+				var q := prev + dir.rotated(turn) * 10.0
+				var h := World.height_at(q.x, q.y)
+				if h > 1.2 and h < 70.0 and not _in_building(q, 2.4) and not _in_building((q + prev) * 0.5, 2.4):
+					best = q
+					break
 		if best == Vector2.INF or best.distance_to(shore) > reach: break
 		dir = (best - prev).normalized()
 		pts.append(best)
 	return pts
 
 
+## The stretches of a line that keep clear of the buildings standing already.
+func _round_buildings(pts: Array, half: float, what := "bldg") -> Array:
+	if _as_was: return [pts]
+	var out: Array = []
+	var run: Array = []
+	for i in pts.size():
+		var q: Vector2 = pts[i]
+		var bad := _in_building(q, half, what) or (not run.is_empty() and _in_building((q + (run[-1] as Vector2)) * 0.5, half, what))
+		if bad:
+			if run.size() > 1: out.append(run)
+			run = [] if _in_building(q, half, what) else [q]
+		else: run.append(q)
+	if run.size() > 1: out.append(run)
+	return out
+
+
+func _in_building(q: Vector2, half: float, what := "bldg") -> bool:
+	return _occ.hits(q, Vector2(1, 0), Vector2(half, half), "bldg") or (what == "solid" and _occ.hits(q, Vector2(1, 0), Vector2(half, half), "wall"))
+
+
+# ---- Stage 2.29: the country round a town makes room for it
+var land: Node3D                 # the sea's terrain (main.gd): it is lowered under a town with ground of its own, and no tree stands in a town
+
+
+## May one of the country's trees stand here? Not in a house, a lane or a square of any town that is up.
+func tree_ok(x: float, z: float) -> bool:
+	var q := Vector2(x, z)
+	for pid: String in _taken:
+		var t: Array = _taken[pid]
+		if q.distance_squared_to(t[0]) > t[1]: continue
+		if t[2] == null:
+			if SeaTown.inside(pid, q): return false
+		elif (t[2] as Occ).hits(q, Vector2(1, 0), Vector2(2.6, 2.6)): return false
+	return true
+
+
+var _taken := {}                 # town -> [middle, reach squared, what stands where (null: SeaTown knows)]
+
+
+func _make_room(pid: String) -> void:
+	var own := SeaTown.has(pid)
+	var at: Vector2 = _g.shore
+	_taken[pid] = [at, 420.0 * 420.0, null if own else _occ]
+	if land == null: return
+	if own: land.set_pit(pid, SeaTown.pit(pid))
+	else: land.replant(Rect2(at, Vector2.ZERO).grow(300.0))
+
+
+func _give_back(pid: String) -> void:
+	_taken.erase(pid)
+	if land != null and SeaTown.has(pid): land.set_pit(pid, [])
+
+
 func _add_house(groups: Dictionary, tints: Dictionary, style: Dictionary, rng: RandomNumberGenerator, c: Vector2, rot: float, name: String, sc: float) -> void:
 	if not groups.has(name):
 		groups[name] = []
 		tints[name] = []
-	groups[name].append(Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3(sc, rng.randf_range(0.95, 1.08), sc)), Vector3(c.x, World.height_at(c.x, c.y) - 0.35, c.y)))
+	var x := _stand(name, c, rot, sc, 0.35)
+	groups[name].append(Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3(sc, rng.randf_range(0.95, 1.08), sc)), x.origin))
 	tints[name].append((style.tints[rng.randi() % style.tints.size()] as Color).srgb_to_linear())
 
 
@@ -1392,9 +1491,10 @@ func _harbour_works(p: Dictionary, hb: Dictionary, shore: Vector2, out: Vector2,
 			if e.is_empty(): continue
 			var nr: Vector2 = e[1]
 			var c: Vector2 = (e[0] as Vector2) - nr * 20.0
-			if _flat_ok(c, 8.0, 0.8, 24.0) and _fits(String(style.get("warehouse", "Warehouse")), c, atan2(nr.x, nr.y), 1.0, 1.0):
-				xfs.append(Transform3D(Basis().rotated(Vector3.UP, atan2(nr.x, nr.y)), Vector3(c.x, World.height_at(c.x, c.y) - 0.3, c.y)))
-		if not xfs.is_empty():
+			var wn := String(style.get("warehouse", "Warehouse"))
+			if _flat_ok(c, 8.0, 0.8, 24.0) and _level(wn, c, atan2(nr.x, nr.y), 1.0, 3.0) and _fits(wn, c, atan2(nr.x, nr.y), 1.0, 1.0):
+				xfs.append(_stand(wn, c, atan2(nr.x, nr.y), 1.0, 0.3))
+		if not xfs.is_empty() and (Props.record != null or not SeaTown.has(p.id)):
 			_put(Props.multimesh(String(style.get("warehouse", "Warehouse")), xfs, [], true))
 	if hb.has("keep"):
 		var k: Array = hb.keep
@@ -1468,7 +1568,7 @@ func _build_ground(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, v
 		if (f as Array).size() > 1:
 			lanes.append([f, 6.0 if kind == "capital" else 4.8, pave_main])
 	for ln in _g.lanes:
-		lanes.append([ln[0], ln[1], pave_main if ln[2] == "main" else (0.6 if paved and kind == "capital" else 0.0)])
+		lanes.append([ln[0], ln[1], pave_main if ln[2] == "main" else (0.6 if paved and kind == "capital" and ln[2] != "road" else 0.0)])
 	var squares: Array = []
 	# the market square behind the quay, at the heart of the waterfront
 	if _g.has("market"):
@@ -1483,7 +1583,7 @@ func _build_ground(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, v
 	var longest: Array = []
 	for ln in lanes:
 		if (ln[0] as Array).size() > longest.size(): longest = ln[0]
-	if longest.size() > 2:
+	if longest.size() > 2 and not _g.has("road"):
 		var a: Vector2 = longest[-1]
 		var d: Vector2 = (a - (longest[-2] as Vector2)).normalized()
 		var road := _walk(a, d, shore, radius + rng.randf_range(160.0, 280.0), rng, 34)
@@ -1505,7 +1605,7 @@ func _build_ground(p: Dictionary, shore: Vector2, out: Vector2, side: Vector2, v
 				var q := best.lerp(m, float(k) / n)
 				q += Vector2(-(m - best).y, (m - best).x).normalized() * sin(float(k) / n * PI) * bd * 0.08
 				pts.append(q)
-			lanes.append([pts, 2.2, 0.0])
+			for part in _round_buildings(pts, 1.4, "solid"): lanes.append([part, 2.2, 0.0])
 	var north := World.latitude(shore.y) > 46.5
 	# built when the camera first comes near (a few hundred ms for all 53 towns at once otherwise)
 	_grounds.append({"at": shore, "args": [lanes, squares, [shore - out * radius * 0.45, radius * (0.75 if village else 0.95)], north], "node": null, "pid": _cur_pid})
@@ -1532,11 +1632,12 @@ class Occ:
 			if not cells.has(k): cells[k] = []
 			cells[k].append(b)
 
-	func hits(c: Vector2, ax: Vector2, he: Vector2) -> bool:
+	func hits(c: Vector2, ax: Vector2, he: Vector2, only := "") -> bool:
 		ax = ax.normalized()
 		var ay := Vector2(-ax.y, ax.x)
 		for k in _keys(c, he.length()):
 			for b in cells.get(k, []):
+				if only != "" and b[3] != only: continue
 				var bx: Vector2 = b[1]
 				var by := Vector2(-bx.y, bx.x)
 				var bh: Vector2 = b[2]
@@ -1563,6 +1664,145 @@ static func _box(name: String, pos: Vector2, rot: float, sc: float, margin: floa
 	return [pos + ax * lc.x + az * lc.y, ax, fp.size * 0.5 * sc + Vector2(margin, margin)]
 
 
+# ---- Stage 2.29: how buildings stand on sloping ground
+const GAP := 0.6                 # clear ground kept round a house (so more than a metre from wall to wall)
+const WALL_DROP := 5.0           # a town wall goes down a slope this far in one length, no further
+const DEEP_SET := 1.2            # how far a building is let into the slope behind it, at most
+const FLOATS := ["House_Plank", "House_Dome", "House_Cone", "House_Hale", "House_Fale"]
+
+var _as_was := false             # a town laid out by hand (Lisbon): the walls and towers its plan was drawn between stay where they are
+var _plinths := {}
+var _drawn := DrawnGround.new()
+## What the terrain is drawn with, for the ground under a town that has its own (main.gd sets it).
+var ground_material: Material
+
+
+## The lowest and highest ground under a prop's walls, and at its front.
+func _under(name: String, pos: Vector2, rot: float, sc: float) -> Vector3:
+	var same := [name, pos, rot, sc]                     # (asked again as soon as it is found level enough)
+	if same == _under_at: return _under_was
+	_under_at = same
+	var b := _box(name, pos, rot, sc, 0.0)
+	var ax: Vector2 = (b[1] as Vector2) * (b[2] as Vector2).x
+	var az: Vector2 = Vector2(-(b[1] as Vector2).y, (b[1] as Vector2).x) * b[2].y
+	var lo := INF
+	var hi := -INF
+	for u: float in [-1.0, 0.0, 1.0]:
+		for v: float in [-1.0, 0.0, 1.0]:
+			var q: Vector2 = b[0] + ax * u + az * v
+			var h := _drawn.at(q)
+			var h2 := World.height_at(q.x, q.y)            # (as it is drawn from further off)
+			lo = minf(lo, minf(h, h2))
+			hi = maxf(hi, maxf(h, h2))
+	_under_was = Vector3(lo, hi, _drawn.at(b[0] + az))
+	return _under_was
+
+
+var _under_at: Array = []
+var _under_was := Vector3.ZERO
+
+
+## May this stand here: does the ground fall no more than `most` metres from one of its walls to another?
+func _level(name: String, pos: Vector2, rot: float, sc: float, most: float) -> bool:
+	if _as_was: return true
+	var g := _under(name, pos, rot, sc)
+	return g.y - g.x <= most and g.x > 0.4          # (and none of it in the water)
+
+
+## ... for a house: less where it has no deep footing of its own.
+func _steepest(name: String) -> float:
+	for f: String in FLOATS:
+		if name.begins_with(f): return 1.9
+	return 2.4
+
+
+## Where it stands: its door level with the ground before it, or let into the slope as far as DEEP_SET; its footing reaches the ground on
+## the low side, and where the model has none deep enough a plinth is built up under it (_lay_plinths). `sunk`: how deep it had stood.
+func _stand(name: String, pos: Vector2, rot: float, sc := 1.0, sunk := 0.2) -> Transform3D:
+	if _as_was: return _xf(pos, World.height_at(pos.x, pos.y) - sunk, rot, sc)
+	var g := _under(name, pos, rot, sc)
+	var y := clampf(g.z - 0.12, g.y - DEEP_SET, g.y - 0.05)
+	if name == "Wall": y = minf((g.x + g.y) * 0.5 - 0.9, g.x + 2.8)
+	elif name.begins_with("Tower"): y = minf((g.x + g.y) * 0.5 - 0.4, g.x + 2.8)
+	var foot := y + Props.bottom(name) * sc
+	if foot > g.x - 0.12:
+		var b := _box(name, pos, rot, sc, 0.45)
+		var stone := y - g.x > 0.7
+		_plinths["stone" if stone else "earth"].append(Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3(b[2].x * 2.0, y - g.x + 0.5, b[2].y * 2.0)), Vector3(b[0].x, y + 0.04, b[0].y)))
+	return _xf(pos, y, rot, sc)
+
+
+## The platforms houses without a footing were built on: a low bank of beaten earth, or on a slope a terrace of dry stone.
+func _lay_plinths() -> void:
+	for k: String in _plinths:
+		if not _plinths[k].is_empty():
+			var n := Decor.multimesh("plinth_" + k, _plinths[k])
+			n.set_meta("detail", false)
+			_put(n)
+
+
+## Where the lanes' first choice of ground was too steep for most of it, the town fills up on what level ground there is within its reach,
+## the nearest to the harbour first; and only then on steeper, terraced.
+const LEAST := {"capital": 84, "port": 42, "village": 11}
+func _fill_out(p: Dictionary, shore: Vector2, inland: Vector2, radius: float, rng: RandomNumberGenerator, style: Dictionary, groups: Dictionary, tints: Dictionary, placed: Array, lanes: Array) -> void:
+	var least := mini(int(LEAST.get(p.get("kind", "port"), 30)), int(radius * 0.52))
+	if placed.size() >= least: return
+	var sites: Array = []
+	var side := Vector2(-inland.y, inland.x)
+	var u := 14.0
+	while u < radius * 1.2:
+		var t := -radius * 1.2
+		while t <= radius * 1.2:
+			var c := shore + inland * (u + rng.randf_range(-2, 2)) + side * (t + rng.randf_range(-2, 2))
+			t += 9.0 if not _g.has("islet") else 5.0
+			if c.distance_to(shore) < radius * 1.3 and _site(c, 5.0, 3.4, 0.9, 60.0) != -INF and _on_foot(shore + inland * 12.0, c): sites.append([c.distance_to(shore) + rng.randf() * 25.0 + World.height_at(c.x, c.y) * 1.5, c])
+		u += 9.0
+	sites.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for steeper: float in [0.0, 0.9]:
+		for st in sites:
+			if placed.size() >= least: return
+			var c: Vector2 = st[1]
+			var look := -inland
+			var bd := 40.0
+			for ln in lanes:                          # facing the nearest lane, or else the water
+				for q: Vector2 in ln:
+					if q.distance_to(c) < bd:
+						bd = q.distance_to(c)
+						look = q - c
+			var rot := atan2(look.x, look.y) + rng.randf_range(-0.12, 0.12)
+			var name: String = style.houses[rng.randi() % style.houses.size()]
+			var sc := rng.randf_range(0.92, 1.0)
+			if not _level(name, c, rot, sc, _steepest(name) + steeper) or not _fits(name, c, rot, sc, GAP + (0.4 if not _g.has("islet") else 0.0)): continue
+			_add_house(groups, tints, style, rng, c, rot, name, sc)
+			placed.append([c, rot, name, sc])
+
+
+## Dry ground all the way? (Not across a creek, nor on the next island.)
+func _on_foot(a: Vector2, b: Vector2, least := 0.3) -> bool:
+	var n := maxi(1, int(a.distance_to(b) / 8.0))
+	for k in range(1, n + 1):
+		var q := a.lerp(b, float(k) / n)
+		if World.height_at(q.x, q.y) < least: return false
+	return true
+
+
+## A road out into the country from the end of the longest lane (known before the wall is built, which leaves a gate for it).
+func _road_out(lanes: Array, shore: Vector2, radius: float, rng: RandomNumberGenerator) -> void:
+	_g["road"] = true
+	var longest: Array = []
+	for ln in lanes:
+		if (ln as Array).size() > longest.size() and not (ln in _g.front): longest = ln
+	if longest.size() < 3: return
+	var a: Vector2 = longest[-1]
+	var road := _walk(a, (a - (longest[-2] as Vector2)).normalized(), shore, radius + rng.randf_range(160.0, 280.0), rng, 34)
+	if road.size() < 3: return
+	_g.lanes.append([road, 3.0, "road"])
+	_occ.kind = "lane"
+	for i in road.size() - 1:
+		_occ.add((road[i] + road[i + 1]) * 0.5, road[i + 1] - road[i], Vector2((road[i] as Vector2).distance_to(road[i + 1]) * 0.5 + 0.5, 1.6))
+	_occ.kind = "bldg"
+
+
 ## Claim the ground for a prop if it's free (not on another building, the pier, a lane or a square).
 func _fits(name: String, pos: Vector2, rot: float, sc := 1.0, margin := 0.4) -> bool:
 	var b := _box(name, pos, rot, sc, margin)
@@ -1573,7 +1813,11 @@ func _fits(name: String, pos: Vector2, rot: float, sc := 1.0, margin := 0.4) -> 
 func _fits_wall(name: String, pos: Vector2, rot: float, sc := 1.0) -> bool:
 	var b := _box(name, pos, rot, sc, 0.0)
 	var he: Vector2 = b[2]
-	return _claim(b[0], b[1], Vector2(maxf(0.5, he.x - 1.2), he.y))
+	if not _as_was and _occ.hits(b[0], b[1], he + Vector2(0.4, 0.8), "bldg"): return false      # (against a house, its full length counts)
+	_occ.kind = "wall"
+	var yes := _claim(b[0], b[1], Vector2(maxf(0.5, he.x - 1.2), he.y))
+	_occ.kind = "bldg"
+	return yes
 
 
 func _claim(c: Vector2, ax: Vector2, he: Vector2) -> bool:
@@ -1586,7 +1830,7 @@ func _claim(c: Vector2, ax: Vector2, he: Vector2) -> bool:
 
 
 ## Stage 1.79: the Paço da Ribeira, on the west side of the Terreiro: its loggia faces the square and its tower the river.
-func _palace_site(square: Vector2, out: Vector2, side: Vector2) -> void:
+func _palace_site(square: Vector2, out: Vector2, side: Vector2, build_ := true) -> void:
 	var c := square + side * 20.5 + out * 11.0
 	var rot := atan2(-side.x, -side.y)
 	# it stands level: its floor a little under the highest ground beneath it, its footing bare toward the water
@@ -1599,7 +1843,7 @@ func _palace_site(square: Vector2, out: Vector2, side: Vector2) -> void:
 			top = maxf(top, World.height_at(q.x, q.y))
 	var y := lerpf(World.height_at(c.x, c.y), top, 0.5)
 	_g["palace"] = _box("Palace", c, rot, 1.0, 1.2)
-	_put(Props.multimesh("Palace", [Transform3D(Basis().rotated(Vector3.UP, rot), Vector3(c.x, y, c.y))]))
+	if build_: _put(Props.multimesh("Palace", [Transform3D(Basis().rotated(Vector3.UP, rot), Vector3(c.x, y, c.y))]))
 
 
 ## Houses laid out where the palace stands give way to it (taken away afterwards, so the rest of the town stays as it was).
@@ -1625,7 +1869,9 @@ func _church_square(landmark: String, c: Vector2, face: float, out: Vector2, r: 
 	var front := fp.position.y + fp.size.y
 	var sq := c + Vector2(sin(face), cos(face)) * (front + r * 0.85)
 	_g.squares.append([sq, r, "church"])
+	_occ.kind = "open"
 	_occ.add(sq, Vector2(1, 0), Vector2(r, r) * 0.75)
+	_occ.kind = "bldg"
 
 
 # ------------------------------------------------------------------ town walls (Stage 1.31)
@@ -1689,7 +1935,7 @@ func _town_wall(shore: Vector2, out: Vector2, houses: Array, rng: RandomNumberGe
 		if good:
 			var w0 := c - tan * 7.0
 			var w1 := c + tan * 7.0
-			for ln in _g.lanes:
+			for ln in _g.lanes + ([] if _as_was else _g.front.map(func(f: Array) -> Array: return [f])):
 				var lp: Array = ln[0]
 				for j in lp.size() - 1:
 					if Geometry2D.segment_intersects_segment(w0, w1, lp[j], lp[j + 1]) != null:
@@ -1708,12 +1954,12 @@ func _town_wall(shore: Vector2, out: Vector2, houses: Array, rng: RandomNumberGe
 		var h := World.height_at(c.x, c.y)
 		var tower_here: bool = i % 5 == 0 or (i > 0 and not ok[i - 1][0]) or (i < ok.size() - 1 and not ok[i + 1][0])
 		if tower_here:
-			if _fits_wall("Tower_Square", c, atan2(-tan.y, tan.x), 0.9):
-				towers.append(_xf(c, h - 0.6, atan2(-tan.y, tan.x), 0.9))
+			if _level("Tower_Square", c, atan2(-tan.y, tan.x), 0.9, WALL_DROP) and _fits_wall("Tower_Square", c, atan2(-tan.y, tan.x), 0.9):
+				towers.append(_stand("Tower_Square", c, atan2(-tan.y, tan.x), 0.9, 0.6))
 				continue
 		var rot := atan2(-tan.y, tan.x)
-		if _fits_wall("Wall", c, rot):
-			walls.append(_xf(c, h - 1.2, rot))
+		if _level("Wall", c, rot, 1.0, WALL_DROP) and _fits_wall("Wall", c, rot):
+			walls.append(_stand("Wall", c, rot, 1.0, 1.2))
 	if not walls.is_empty(): _put(Props.multimesh("Wall", walls))
 	if not towers.is_empty(): _put(Props.multimesh("Tower_Square", towers))
 

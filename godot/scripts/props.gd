@@ -45,6 +45,38 @@ static func _load() -> void:
 	scene.free()
 
 
+## Stage 2.29: a culture's town kit as it is seen from the sea (assets/towns/sea_<kit>.glb), among the props as "Sea_<name>". Its
+## materials are the props' own wherever these have one of that name.
+static var _kits := {}
+
+
+static func add_kit(kit: String) -> void:
+	if _kits.has(kit): return
+	if _meshes.is_empty(): _load()
+	_kits[kit] = true
+	var own := {}                    # material name -> [as imported, as drawn]
+	for n: String in _src:
+		for i in _src[n].size():
+			var m: Material = _src[n][i]
+			if m and not own.has(m.resource_name): own[m.resource_name] = [m, (_meshes[n] as Mesh).surface_get_material(i)]
+	var scene: Node = load("res://assets/towns/sea_%s.glb" % kit).instantiate()
+	for mi: MeshInstance3D in scene.find_children("Sea_*", "MeshInstance3D", true, false):
+		var m: ArrayMesh = mi.mesh.duplicate()
+		var src: Array = []
+		for i in m.get_surface_count():
+			var s := m.surface_get_material(i)
+			if not own.has(s.resource_name): own[s.resource_name] = [s, ToonMaterials.convert_material(s)]
+			src.append(own[s.resource_name][0])
+			m.surface_set_material(i, own[s.resource_name][1])
+		var n := String(mi.name)
+		_meshes[n] = m
+		_src[n] = src
+		_names[m] = n
+		_offsets[n] = mi.transform
+		_boxes[n] = mi.transform * mi.mesh.get_aabb()
+	scene.free()
+
+
 static func mesh(name: String) -> Mesh:
 	if _meshes.is_empty():
 		_load()
@@ -78,6 +110,13 @@ static func footprint(name: String) -> Rect2:
 		_load()
 	var b: AABB = _boxes.get(name, AABB(Vector3(-3, 0, -3), Vector3(6, 6, 6)))
 	return Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
+
+
+## How far below its own floor a prop's walls or footing go (0 or less).
+static func bottom(name: String) -> float:
+	if _meshes.is_empty():
+		_load()
+	return (_boxes[name] as AABB).position.y if _boxes.has(name) else 0.0
 
 
 ## Build a MultiMeshInstance3D for a list of transforms (optional per-instance colours).

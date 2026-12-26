@@ -174,6 +174,12 @@ static func convert_material(src: Material) -> Material:
 	return m
 
 
+## Stage 2.29: a colour as it must be written into a mesh to be drawn as that colour. The Compatibility renderer takes the colours in a mesh
+## for sRGB, Forward+ (the game's own) for linear light.
+static func in_mesh(c: Color) -> Color:
+	return c if RenderingServer.get_current_rendering_method() == "gl_compatibility" else c.srgb_to_linear()
+
+
 ## A plain toon material (for procedural meshes).
 static func make(color: Color, vertex_colors := false, with_outline := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()

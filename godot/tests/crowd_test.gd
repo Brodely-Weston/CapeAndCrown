@@ -56,7 +56,14 @@ func _run() -> void:
 	var groups := {}
 	for p in F.people:
 		if p.arrived and p.target.has("ring"): groups[p.target.ring] = groups.get(p.target.ring, 0) + 1
-	ok("people stand about talking", groups.values().filter(func(n: int) -> bool: return n >= 2).size() >= 4 and F.spoken > 30, "%s in %d places; %d phrases, %d heard" % [groups.values(), F.rings.size(), F.spoken, F.aloud])
+	# (Stage 2.29: the captain goes where they are: nobody speaks who is out of his sight)
+	var most := -1
+	for g: int in groups: if most < 0 or groups[g] > groups[most]: most = g
+	if most >= 0:
+		var at: Vector2 = F.rings[most].c
+		P.global_position = Vector3(at.x + 4.0, F.rings[most].spots[0].pos.y + 0.15, at.y)
+	for i in 30 * 50: await process_frame
+	ok("people stand about talking", groups.values().filter(func(n: int) -> bool: return n >= 2).size() >= 4 and F.spoken > 8, "%s in %d places; %d phrases, %d heard" % [groups.values(), F.rings.size(), F.spoken, F.aloud])
 	ok("the harbour's bustle stays at the harbour", s.shores.wanted().get("harbour", 0.0) < 0.1, str(s.shores.wanted()))
 	var who: Dictionary = F.nearest(P.global_position, 30.0)
 	P.global_position = who.node.global_position + Vector3(0.9, 0.1, 0.0)

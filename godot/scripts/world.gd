@@ -91,6 +91,84 @@ func _load_lists() -> void:
 	ships = JSON.parse_string(FileAccess.get_file_as_string("res://data/ships.json"))
 	ships.erase("_doc")
 	ship_classes = JSON.parse_string(FileAccess.get_file_as_string("res://data/ship_classes.json"))
+	_lay_shelves()
+	update_height_window(Vector2(x0 + tw * cell * 0.5, z0 + th * cell * 0.5), true)
+
+
+# ------------------------------------------------------------------ level ground for the towns (Stage 2.29)
+## The world is drawn small, and its islands steep: at some sixty ports -- the Aegean, Hawaii, the Moluccas, the Antilles -- the height map
+## has a mountainside where the town was, though every one of these towns stood on a strip of level ground by the shore with the heights
+## behind it (that is why it was there). Where most of a town's ground is too steep to build on, it is eased down to such a strip, rising
+## gently inland, and the hill takes up again behind. The waterline shifts by a few metres at most, and nothing at sea does. Towns that did climb a hill are
+## left to climb it.
+const HILL_TOWNS := ["lisbon", "porto"]
+const SHELF := {"capital": 150.0, "port": 105.0, "village": 62.0}
+const SHELF_RISE := 0.085              # metres up for each metre inland
+var shelves := {}                      # port -> [middle, radius]
+
+
+func _lay_shelves() -> void:
+	shelves.clear()
+	for p in ports:
+		if p.id == "lisbon": continue          # (its ground is graded street by street: scripts/sea_town.gd)
+		var town := Vector2(p.town[0], p.town[1])
+		var out := (Vector2(p.dock[0], p.dock[1]) - town).normalized()
+		var shore := town
+		for k in 200:
+			var q := town + out * k * 2.0
+			if height_at(q.x, q.y) < 0.3:
+				shore = q
+				break
+		var r: float = SHELF.get(p.get("kind", "capital" if p.big else "port"), 105.0)
+		var c := shore - out * r * 0.45
+		var land := 0
+		var steep := 0
+		for j in range(-6, 7):
+			for i in range(-6, 7):
+				var q := c + Vector2(i, j) * r / 6.0
+				if q.distance_to(c) > r or coast_distance(q.x, q.y) > -8.0: continue
+				land += 1
+				var g := Vector2(height_at(q.x + 7, q.y) - height_at(q.x - 7, q.y), height_at(q.x, q.y + 7) - height_at(q.x, q.y - 7)) / 14.0
+				if g.length() > 0.2: steep += 1
+		if land > 0 and not p.id in HILL_TOWNS and float(steep) / land > 0.35:
+			_ease(c, r)
+			shelves[p.id] = [c, r]
+		if _steep_strand(shore, 130.0): _ease(shore, 0.0, 130.0, town)
+
+
+## Does the land rise from the water's edge higher than a quay stands?
+func _steep_strand(c: Vector2, r: float) -> bool:
+	for j in range(-8, 9):
+		for i in range(-8, 9):
+			var q := c + Vector2(i, j) * r / 8.0
+			var d := -coast_distance(q.x, q.y)
+			if d > 1.0 and d < 11.0 and height_at(q.x, q.y) > 1.75: return true
+	return false
+
+
+## Level ground of radius r round c; or with `strand` only the water's edge that far along: no higher there than a quay's deck, which a
+## steep shore would otherwise stand up through.
+func _ease(c: Vector2, r: float, strand := 0.0, dry := Vector2.INF) -> void:
+	var far := r * 2.0 + strand
+	for iz in range(floori((c.y - far - z0) / cell), ceili((c.y + far - z0) / cell) + 1):
+		for ix in range(floori((c.x - far - x0) / cell), ceili((c.x + far - x0) / cell) + 1):
+			var d := Vector2(x0 + ix * cell, z0 + iz * cell).distance_to(c)
+			if d >= far or iz < 0 or iz >= th: continue
+			var jx := posmod(ix, _wrap_cells) if _wrap_cells > 0 else clampi(ix, 0, tw - 1)
+			var t := _tidx[(iz >> 6) * _tiles_w + (jx >> 6)]
+			if t < 0: continue
+			var k := (((t << 12) + ((iz & 63) << 6) + (jx & 63)) * 2) * 2
+			var h := _fine.decode_half(k)
+			if h < 0.35: continue
+			var inland := maxf(0.0, _fine.decode_half(k + 2))
+			if strand > 0.0:
+				# (the town's own spot, where it lies right on the water, stays as dry as the deck allows)
+				var by_town := Vector2(x0 + ix * cell, z0 + iz * cell).distance_to(dry) < cell * 1.5
+				if inland < 18.0: _fine.encode_half(k, minf(h, 1.5 if by_town else clampf(0.4 + inland * 0.13, 0.4, 1.5)))
+				continue
+			if h < 2.0: continue
+			var level := maxf(2.4, 1.6 + SHELF_RISE * inland * (1.0 + 0.25 * sin(ix * 0.9 + iz * 0.5) * cos(iz * 0.7 - ix * 0.3)))
+			if h > level: _fine.encode_half(k, lerpf(level, h, smoothstep(r, far, d)))
 
 
 func _process(delta: float) -> void:

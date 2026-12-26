@@ -237,6 +237,9 @@ func _activity(p: Dictionary, minutes: float) -> String:
 		if t < 840.0: return "home"
 		if t < 1050.0: return "shop"
 	elif t < work_end:
+		# (Stage 2.29: who has a stall or a workshop leaves it now and then for a word with the neighbours: in a town of trades there were
+		# hardly any others about to stand and talk)
+		if p.role == "post" and p.key in ["Trade", "Market"] and t > 510.0 and (int(t / 25.0) + int(p.id)) % 5 == 0: return "gather"
 		return "work"
 	if p.tavern_goer and t < 1290.0: return "tavern"
 	if p.role != "keeper" and int(p.id) % 5 < 2 and t < 1215.0: return "gather"      # out for the air till dusk

@@ -44,6 +44,9 @@ func _initialize() -> void:
 			fails.append(id)
 		var th: float = W.height_at(float(p.town[0]), float(p.town[1]))
 		var dh: float = W.height_at(float(p.dock[0]), float(p.dock[1]))
+		# (Stage 2.29: a quay's ground may lie a little inland of the town's mark on the map)
+		var back: Vector2 = (Vector2(p.town[0], p.town[1]) - Vector2(p.dock[0], p.dock[1])).normalized() * 14.0
+		th = maxf(th, W.height_at(float(p.town[0]) + back.x, float(p.town[1]) + back.y))
 		if th < 0.5 or dh > -2.0:
 			bad.append("%s (town %.1f m, berth %.1f m)" % [id, th, dh])
 	print("ROUTES to %d new ports: %d unreachable %s, missing %s  (%d ms)" % [NEW.size(), fails.size(), fails, missing, Time.get_ticks_msec() - t0])

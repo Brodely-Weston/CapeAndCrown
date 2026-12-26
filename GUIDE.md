@@ -45,9 +45,10 @@ godot/            Godot 4 project (open godot/project.godot)
   assets/models/  caravel.glb, props.glb, crew.glb, ships/<type>.glb (generated — see tools/)
   assets/towns/   walk_buildings.glb, walk_furniture.glb — hollow buildings and furniture for towns on foot (generated —
                   see tools/); lisbon.glb and lisbon_town_*.png are the old hand-made Ribeira, no longer used
-                  kit_iberia.glb — houses and street furniture for the towns of a culture; ground/ — paving
+                  kit_iberia.glb — houses and street furniture for the towns of a culture, sea_iberia.glb the same as seen from the sea; ground/ — paving
   assets/textures terrain, ocean and foam textures (generated)
-  data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap
+  data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap; sea_towns/ — walkable towns noted down
+                  for the open world (after changing such a town's plan run tools/towns/bake_sea_town.gd)
   scenes/         main.tscn (at sea), ship.tscn, town.tscn (on foot in a town)
   scripts/        GDScript (World + Game autoloads, ship, crew, camera, terrain, towns, ocean, wake, HUD, port screen,
                   town, town_plan/town_walk/town_rooms (a town on foot), town_layout (zones and streets), town_streets (its ground), town_routes, town_signs, townsfolk, player,

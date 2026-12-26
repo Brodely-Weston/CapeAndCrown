@@ -72,6 +72,10 @@ static func _build(name: String) -> ArrayMesh:
 			var c := WHITEWASH if name == "wall_white" else STONE
 			b.box(Vector3(4.2, 1.2, 0.5), Vector3(0, 0.5, 0), c)
 			b.box(Vector3(4.2, 0.12, 0.62), Vector3(0, 1.12, 0), c.darkened(0.12) if name == "wall_white" else c.darkened(0.2))
+		"plinth_stone", "plinth_earth":           # (Stage 2.29: a metre each way, its top at 0: Towns._lay_plinths stretches it)
+			var c := ToonMaterials.in_mesh(Color(0.56, 0.53, 0.47) if name == "plinth_stone" else Color(0.50, 0.42, 0.30))
+			b.box(Vector3(1.0, 1.0, 1.0), Vector3(0, -0.5, 0), c)
+			if name == "plinth_stone": b.box(Vector3(1.03, 0.10, 1.03), Vector3(0, -0.055, 0), c.lightened(0.12))
 		"well":
 			b.cyl(1.0, 0.9, Vector3(0, 0.35, 0), STONE, 12)
 			b.cyl(0.78, 0.05, Vector3(0, 0.81, 0), Color(0.15, 0.17, 0.2), 12)

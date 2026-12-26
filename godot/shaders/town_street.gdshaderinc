@@ -13,6 +13,7 @@ uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
 uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);     // x, z of the maps' corner, and what they cover
 uniform float turn = 0.0;                              // the courses run along the quay
 uniform int only = -1;                                 // one paving and nothing else: 0 cobbles .. (steps)
+uniform bool packed_map = false;                      // the first map in bytes, 0 .. 1 for -4 .. 4 metres (the town as seen from the sea: scripts/sea_town.gd)
 uniform float brightness = 0.80;
 uniform float relief = 0.85;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -76,6 +77,8 @@ void fragment() {
 		float inside = b.b * 8.0 - 4.0;
 		if (inside > 0.13) discard;
 		vec4 d = texture(street_map_a, uv);
+		float metres = packed_map ? 8.0 : 1.0;
+		if (packed_map) d = d * 8.0 - 4.0;
 		near_wall = smoothstep(-0.9, 0.0, inside);
 		// open ground: grass where it is let alone, bare earth where feet, hens and carts go
 		Layer earth = pick(3.0, p, 4.2, 0.4);
@@ -115,6 +118,7 @@ void fragment() {
 		vec4 gz = texture(street_map_a, uv + vec2(0.0, px.y)) - texture(street_map_a, uv - vec2(0.0, px.y));
 		float k = max(d.r, max(d.g, d.b));
 		bool by_r = d.r >= k, by_g = !by_r && d.g >= k;
+		gx *= metres; gz *= metres;
 		vec2 grad = by_r ? vec2(gx.r, gz.r) : (by_g ? vec2(gx.g, gz.g) : vec2(gx.b, gz.b));
 		float strip = smoothstep(-0.02, 0.02, k) * (1.0 - smoothstep(0.24, 0.27, k));
 		float next = by_r ? max(d.g, d.b) : (by_g ? max(d.r, d.b) : max(d.r, d.g));

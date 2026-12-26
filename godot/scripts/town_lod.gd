@@ -9,7 +9,8 @@ const PROXY_DIST := 1000.0      # buildings drawn in full nearer than this, as b
 const DETAIL_DIST := 600.0      # small things not drawn beyond this
 const FADE := 80.0
 const BUILDINGS := ["House", "Cottage", "Church", "Chapel", "Minaret", "Tower", "Wall", "Warehouse", "Castle", "Pagoda",
-	"Marae", "Pyramid", "Windmill", "Longhouse", "Palace"]
+	"Marae", "Pyramid", "Windmill", "Longhouse", "Palace",
+	"Sea_Row", "Sea_Shop", "Sea_Works", "Sea_Hall", "Sea_Chapel"]      # (Stage 2.29: a walkable town's own buildings, SeaTown)
 const DETAILS := ["Cargo", "Boat_Beach", "Windmill_Sails", "Totem_Pole"]
 const ROOFS := ["RoofTile", "RoofTileGreen", "RoofTileDark", "Thatch", "Slate", "RoofGrey", "Shingle", "Turf"]
 ## surfaces left out of the blocks: the small dark bits (doors, shutters, ironwork, trim, windows)
@@ -21,7 +22,7 @@ static var _mat: ShaderMaterial
 
 
 static func is_building(name: String) -> bool:
-	if name == "" or name == "Windmill_Sails":
+	if name == "" or name == "Windmill_Sails" or "_Side" in name:
 		return false
 	for b: String in BUILDINGS:
 		if name.begins_with(b): return true
@@ -29,7 +30,7 @@ static func is_building(name: String) -> bool:
 
 
 static func is_detail(name: String) -> bool:
-	return name in DETAILS
+	return name in DETAILS or (name.begins_with("Sea_") and ("_Side" in name or not is_building(name)))
 
 
 ## Give a freshly built town (its holder node, not yet in the tree) its far version and its detail ranges.
@@ -39,6 +40,7 @@ static func dress(holder: Node3D, centre: Vector3) -> Array:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var full_tris := 0
+	var linear := RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	for n in holder.get_children():
 		if n is MultiMeshInstance3D:
 			var mmi := n as MultiMeshInstance3D
@@ -53,9 +55,10 @@ static func dress(holder: Node3D, centre: Vector3) -> Array:
 					var xf := mmi.transform * mm.get_instance_transform(k)
 					xf.origin -= centre
 					var tint := mm.get_instance_color(k) if mm.use_colors else Color(1, 1, 1)
+					var shade := tint.linear_to_srgb()
 					for pt: Array in parts:
 						var c: Color = pt[1]
-						if pt[2]: c = Color(c.r * tint.r, c.g * tint.g, c.b * tint.b)
+						if pt[2]: c = Color(c.r * tint.r, c.g * tint.g, c.b * tint.b) if linear else Color(c.r * shade.r, c.g * shade.g, c.b * shade.b)
 						if pt[3]: _gable(verts, norms, cols, xf, pt[0], c)
 						else: _box(verts, norms, cols, xf, pt[0], c)
 				for i in mm.mesh.get_surface_count():
@@ -139,7 +142,11 @@ static func _parts_of(name: String) -> Array:
 			c = (m as BaseMaterial3D).albedo_color
 			var t: Texture2D = (m as BaseMaterial3D).albedo_texture
 			if t: c *= _avg(t)
-		out.append([bb, Color(c.r, c.g, c.b).srgb_to_linear(), mname.begins_with("Plaster"), mname in ROOFS, mname])
+		var col := ToonMaterials.in_mesh(Color(c.r, c.g, c.b))
+		if mname in ROOFS:                    # (Stage 2.29: a church's spire has a roof of its own, or one great wedge covered nave and tower)
+			for r: AABB in _apart(vs, mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX]):
+				if r.size.x * r.size.z > 1.5: out.append([r, col, false, true, mname])
+		else: out.append([bb, col, mname.begins_with("Plaster"), false, mname])
 	# beams and frames ("Wood") would box in plastered or stone walls: kept only where there are no other walls
 	var walls := false
 	for pt: Array in out:
@@ -161,10 +168,69 @@ static func _parts_of(name: String) -> Array:
 				bb.size.y = eaves + 0.3 - bb.position.y
 				pt[0] = bb
 			kept.append(pt)
+		# ... and under a roof that stands higher than the rest (a tower's), its own walls
+		var wall: Array = []
+		for pt: Array in kept:
+			if not pt[3] and (wall.is_empty() or (pt[0] as AABB).get_volume() > (wall[0] as AABB).get_volume()): wall = pt
+		if not wall.is_empty():
+			for pt: Array in kept.duplicate():
+				var r: AABB = pt[0]
+				if pt[3] and r.position.y > eaves + 2.5:
+					var g := r.grow(-minf(0.4, minf(r.size.x, r.size.z) * 0.2))
+					kept.append([AABB(Vector3(g.position.x, 0, g.position.z), Vector3(g.size.x, r.position.y + 0.3, g.size.z)), wall[1], wall[2], false, wall[4]])
 		out = kept
 	if name == "Palace":                    # its tower stands above the eaves of the rest
-		out.append([AABB(Vector3(-15.5, 0, -6.7), Vector3(10.6, 15.2, 13.4)), Color(0.80, 0.78, 0.72).srgb_to_linear(), false, false, "Stone"])
+		out.append([AABB(Vector3(-15.5, 0, -6.7), Vector3(10.6, 15.2, 13.4)), ToonMaterials.in_mesh(Color(0.80, 0.78, 0.72)), false, false, "Stone"])
 	_parts[name] = out
+	return out
+
+
+## The separate roofs of one surface: its triangles joined where they share a corner, and those joined that lie over one another.
+static func _apart(vs: PackedVector3Array, ix: PackedInt32Array) -> Array:
+	var at := {}                              # corner -> which group
+	var boxes: Array = []
+	var into: Array = []
+	var top := func(k: int) -> int:
+		while into[k] != k: k = into[k]
+		return k
+	for t in range(0, ix.size() if ix.size() else vs.size(), 3):
+		var g := -1
+		var box := AABB()
+		for e in 3:
+			var p: Vector3 = vs[ix[t + e]] if ix.size() else vs[t + e]
+			box = AABB(p, Vector3.ZERO) if e == 0 else box.expand(p)
+			var k := Vector3i((p * 50.0).round())
+			if at.has(k):
+				var o: int = top.call(at[k])
+				if g < 0: g = o
+				elif o != g:
+					into[o] = g
+					boxes[g] = (boxes[g] as AABB).merge(boxes[o])
+			at[k] = g
+		if g < 0:
+			g = boxes.size()
+			boxes.append(box)
+			into.append(g)
+		else: boxes[g] = (boxes[g] as AABB).merge(box)
+		for e in 3: at[Vector3i(((vs[ix[t + e]] if ix.size() else vs[t + e]) * 50.0).round())] = g
+	var out: Array = []
+	for k in boxes.size(): if into[k] == k: out.append(boxes[k])
+	var again := true
+	while again:
+		again = false
+		for i in out.size():
+			for j in range(i + 1, out.size()):
+				var a: AABB = out[i]
+				var b: AABB = out[j]
+				var w := minf(a.end.x, b.end.x) - maxf(a.position.x, b.position.x)
+				var d := minf(a.end.z, b.end.z) - maxf(a.position.z, b.position.z)
+				var least := minf(a.size.x * a.size.z, b.size.x * b.size.z)
+				if w > -0.05 and d > -0.05 and (least < 1.5 or w * d > least * 0.4) and (a.position.y < b.end.y + 0.5 and b.position.y < a.end.y + 0.5):
+					out[i] = a.merge(b)
+					out.remove_at(j)
+					again = true
+					break
+			if again: break
 	return out
 
 
@@ -194,8 +260,17 @@ static func _avg(t: Texture2D) -> Color:
 	var c := Color(1, 1, 1)
 	if img:
 		if img.is_compressed(): img.decompress()
-		img.resize(1, 1, Image.INTERPOLATE_BILINEAR)
-		c = img.get_pixel(0, 0)
+		# (Stage 2.29: of the whole of it; brought down to one pixel at a stroke it had been only the few in the middle, a joint between stones)
+		img.convert(Image.FORMAT_RGB8)
+		img.resize(256, 256, Image.INTERPOLATE_NEAREST)
+		img.generate_mipmaps()
+		img.resize(4, 4, Image.INTERPOLATE_TRILINEAR)
+		var sum := Vector3.ZERO
+		for y in 4:
+			for x in 4:
+				var q := img.get_pixel(x, y)
+				sum += Vector3(q.r, q.g, q.b) / 16.0
+		c = Color(sum.x, sum.y, sum.z)
 	_tex[t] = c
 	return c
 
