@@ -1020,6 +1020,32 @@ func _walk_to(m: Dictionary, st: Dictionary) -> bool:
 	return true
 
 
+## Stage 2.28: the drum beats while he is on his way to the halyards or the masthead, which are manned in a fight as at any time (Muster.KEEP): he runs
+## like all the others, round those who have taken their places by now. (He strolled on, and through the plain hands of scripts/muster.gd, whom he did not
+## see, for as long as half a minute.) Only where they stand so close that there is no way round does he push through. True when he is there.
+var pushed := 0                   # (for the tests)
+
+func _hurry(m: Dictionary, delta: float) -> bool:
+	if (m.path as Array).is_empty(): m.path = [m.next_station.a]
+	if not _near or float(m.get("push_t", 0.0)) > 0.0:
+		m.push_t = float(m.get("push_t", 0.0)) - delta
+		return _follow_run(m, delta)
+	var them: Array = muster.standing() if muster else []
+	_follow(m, m.path, Muster.RUN, delta, them)
+	CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset), true)
+	if float(m.held) > 0.25 and not (m.path as Array).is_empty():
+		m.held_at = Vector2.INF
+		m.held = 0.0
+		var w: Array = space.way(m.bp, m.next_station.a, them + _bodies.filter(func(o: Dictionary) -> bool: return not is_same(o, m)), _benches + _helm) if not m.get("rerouted", false) else []
+		m.rerouted = true
+		if not w.is_empty(): m.path = w
+		else:
+			m.push_t = 0.4
+			pushed += 1
+			m.rerouted = false
+	return (m.path as Array).is_empty()
+
+
 ## Walk along his path at a steady pace; returns true on arrival.
 func _walk_path(m: Dictionary, delta: float) -> bool:
 	if (m.path as Array).is_empty(): m.path = [m.next_station.a]
@@ -1063,8 +1089,8 @@ func _way(m: Dictionary, to: Vector2, round_them := false) -> Array:
 
 
 ## One frame's walking along `path` (the points he passes are taken off it). Returns the distance covered.
-func _follow(m: Dictionary, path: Array, speed: float, delta: float) -> float:
-	var others: Array = _bodies if _near else []
+func _follow(m: Dictionary, path: Array, speed: float, delta: float, more: Array = []) -> float:
+	var others: Array = _bodies + more if _near else []
 	var from: Vector2 = m.bp
 	var step := speed * delta
 	var goal: Vector2 = path[0]
@@ -1284,6 +1310,9 @@ func _pace(m: Dictionary, delta: float, speed: float) -> float:
 
 func _animate_sailor(m: Dictionary, delta: float) -> void:
 	if m.get("mode", "work") == "walk":
+		if to_quarters:
+			if _hurry(m, delta): _take_station(m, m.next_station)
+			return
 		if _walk_path(m, delta):
 			_take_station(m, m.next_station)
 		elif float(m.held) > 1.2:

@@ -13,6 +13,9 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.28 — No strolling at quarters.** The crew test that failed now and then was right, and saw too little. If the drum beat to quarters while a sailor was on his way to the halyards or the masthead (manned in a fight as at any time) he strolled on there, for up to half a minute, and walked through the plain hands who had taken their places meanwhile, whom he
+  did not see; on a big galley he might never arrive. Now he runs like the others and goes round them, and pushes between them only where they stand too close for that. And the great galley's lookout, whose place is between her bow guns, leaves it to their gunners and takes a post himself. `all_hands_test` now beats the drum at the worst moment, watches the whole time instead of
+  one instant, and does the same every time (SEED=n for another run).
 - **2.27 — The sea, lighter and truer.** *What it costs:* the ocean is drawn in 64 tiles, those behind the camera not at all (some 70,000 triangles instead of 205,000), its height and slope come from one working-out of the waves instead of three, and a pixel looks up only what it needs. Wakes and ropes are shaped on the graphics card
   (a wake took 1.9 ms of the processor every frame, 41 ropes 0.3 ms). A ship's wind, sea and rigging are worked out once a frame, not once for every sixtieth of a second in it, so a slow computer no longer has more to do than a fast one; sails are told of shrouds and yards only when these move; ships far off look at the sea every few frames; the sky is drawn
   again only when it has changed; storm cells beyond the horizon are left alone; the chart no longer writes out a table of 170 colours for every fleet on it, every frame. For a nau at 30 frames a second: 5.7 ms of the processor before, 1.5 now. *What is better:* every wave train has its own length, so the seas come in sets with lulls between;

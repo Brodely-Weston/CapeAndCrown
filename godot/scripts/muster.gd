@@ -193,10 +193,22 @@ func _muster(n: int) -> void:
 
 ## The sailors who have nothing to do with the ship herself in a fight: the men at the halyards and the lookout stay where they are.
 func _own() -> Array:
-	return crew.sailors.filter(func(m: Dictionary) -> bool: return m.get("aboard", true) and not m.has("extra") and not (m.next_station if m.get("mode", "") == "walk" else m.station).job in KEEP)
+	return crew.sailors.filter(func(m: Dictionary) -> bool: return m.get("aboard", true) and not m.has("extra") and not keeps(crew, m.next_station if m.get("mode", "") == "walk" else m.station))
 
 
 const KEEP := ["haul", "lookout"]
+
+## Does whoever has this task keep to it in a fight? (Stage 2.28: not a lookout where a gun is worked: the great galley's stood between the gunners of
+## her bow guns, who squeezed him out. He takes a place like the others.)
+static func keeps(c: Node3D, st: Dictionary) -> bool:
+	if not st.job in KEEP: return false
+	if st.job != "lookout": return true
+	var guns := ShipGuns.on(c.get_parent())
+	if guns == null: return true
+	for g: Dictionary in guns.on_deck:
+		var q: Vector3 = (g.rest as Transform3D).affine_inverse() * Vector3(st.a.x, (g.rest as Transform3D).origin.y, st.a.y)
+		if absf(q.x) < float(g.half) + 0.62 and q.z > -0.3 and q.z < float(g.back) + float(g.run) + 0.75: return false
+	return true
 
 
 func _rigs(n: int, own: int) -> int:
@@ -274,6 +286,18 @@ static func _act(m: Dictionary) -> int:
 	if m.sit: return 0
 	if not (m.gun as Dictionary).is_empty() and ShipGuns.heave(ShipGuns.drill(m.gun)) > 0.0: return 1
 	return [2, 0, 3][int(m.kind) % 3]
+
+
+## Those of them who are in their places, as bodies (scripts/body_space.gd), for whoever has to pass between them (Crew._hurry).
+func standing() -> Array:
+	var out: Array = []
+	for m: Dictionary in men:
+		if not m.out or m.state != "up" or not m.path is Array or not (m.path as Array).is_empty(): continue
+		m.bp = m.p
+		m.br = 0.2
+		m.bw = 0.0
+		out.append(m)
+	return out
 
 
 ## Where they come up from below: three places down the middle of her deck.
@@ -476,7 +500,7 @@ static func _lanes(c: Node3D) -> Array:
 	var out: Array = []
 	if c.aloft: out.append_array(c.aloft.feet())
 	for s: Dictionary in c.stations:
-		if s.job == "arms" or ((c.to_quarters or c.planning) and not s.job in KEEP): continue
+		if s.job == "arms" or ((c.to_quarters or c.planning) and not keeps(c, s)): continue
 		var a: Vector2 = s.a
 		var b: Vector2 = s.b
 		var lane: Array = [a] + (c.space.way(a, b) if a.distance_to(b) > 0.3 else []) + [b]

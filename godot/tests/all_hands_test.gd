@@ -32,6 +32,7 @@ func _run() -> void:
 	var MU = load("res://scripts/muster.gd")
 	var ids: Array = Array(OS.get_cmdline_user_args())
 	if ids.is_empty(): ids = W.ships.keys()
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 228)          # (Stage 2.28: the same every time; SEED=n for another)
 	print("%-18s %5s %5s %5s %5s %5s %5s %5s %6s %6s" % ["ship", "aboard", "quiet", "seen", "plain", "aloft", "guns", "gap", "ms", "secs"])
 	for id: String in ids:
 		for mine: bool in [true, false]:
@@ -62,6 +63,10 @@ func _run() -> void:
 					if crew.aloft.men.any(func(m): return m.job == "topman") and not done.has(a) and not (a == "work" and done.has("yard")): why += " nobody ever: " + a
 			if jump > 0.30: why += " aloft: jumps %.2f (%s)" % [jump, jumper]
 			jump = 0.0
+			_relieve(crew, MU)
+			through = 0
+			passed = 0
+			crew.pushed = 0
 			crew.quarters(true)
 			var worst := 0
 			var secs := 0.0
@@ -71,8 +76,11 @@ func _run() -> void:
 				worst = maxi(worst, Time.get_ticks_usec() - t1)
 				_step(crew, guns, 0.05, false)
 				secs += 0.05
-				if secs > 2.0 and crew.muster._still and crew.sailors.all(func(m): return not m.has("fight") or (m.get("aboard", true) and m.mode == "work")): break
+				_pass(crew)
+				if secs > 2.0 and crew.muster._still and crew.sailors.all(func(m): return not m.has("fight") or (m.get("aboard", true) and m.mode == "work")) and crew.sailors.all(func(m): return m.mode == "work"): break
 			if secs >= 90.0: why += " still running"
+			if OS.has_environment("SEED"): print("   between the others for %d steps, in somebody for %d; pushed through %d times" % [passed, through, crew.pushed])
+			if through > 12: why += " through the others for %.1f s" % (through * 0.05)
 			var seen := _seen(crew)
 			var near := _nearest(crew)
 			var served := {}
@@ -141,6 +149,31 @@ func _step(crew: Node3D, guns, dt: float, muster := true) -> void:
 				jump = d
 				jumper = "%s %s" % [m.get("act", m.get("fight", {}).get("job", m.job)), m.get("mode", "")]
 		_was[k] = [p, m.node.visible]
+
+
+## Stage 2.28: the worst time for the drum to beat: those at the halyards and at the masthead are just being relieved by whoever is furthest off.
+func _relieve(crew: Node3D, MU) -> void:
+	for m in crew.sailors.duplicate():
+		if m.mode != "work" or not m.station.job in MU.KEEP: continue
+		var o = null
+		for q in crew.sailors: if q.mode == "work" and not q.station.job in MU.KEEP and (o == null or q.bp.distance_to(m.bp) > o.bp.distance_to(m.bp)): o = q
+		if o == null: continue
+		var a = m.station
+		var b = o.station
+		if crew._walk_to(o, a): crew._walk_to(m, b)
+
+
+var passed := 0                 # steps in which one of them was among those who stand in their places already ..
+var through := 0                # .. and in which he was in one of them
+
+func _pass(crew: Node3D) -> void:
+	if crew.muster == null: return
+	for m in crew.sailors:
+		if m.mode != "walk" or m.has("fight") or not m.get("aboard", true): continue
+		var near := 9.0
+		for o in crew.muster.men: if o.out and o.path is Array and o.path.is_empty(): near = minf(near, m.bp.distance_to(o.p))
+		if near < 1.2: passed += 1
+		if near < 0.30: through += 1
 
 
 func _seen(crew: Node3D) -> int:
