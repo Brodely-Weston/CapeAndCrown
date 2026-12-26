@@ -320,9 +320,18 @@ func message(text: String) -> void:
 	tw.tween_callback(p.queue_free)
 
 
-func _process(_delta: float) -> void:
-	if ship == null:
+var _figures_t := 0.0
+
+func _process(delta: float) -> void:
+	if ship == null or not visible:
 		return
+	# Stage 2.27: the needles move with the picture; the figures and the chart a dozen times a second (on the chart she takes a second to cross one point)
+	_compass.queue_redraw()
+	_helm.queue_redraw()
+	_figures_t -= delta
+	if _figures_t > 0.0: return
+	_figures_t = 0.08
+	_minimap.queue_redraw()
 	var b := World.bearing_deg(ship.heading)
 	_lbl_heading.text = "%03d° %s" % [int(round(b)) % 360, World.compass_name(b)]
 	_lbl_speed.text = "%.1f kn" % (maxf(0.0, ship.speed) * 0.5)
@@ -344,7 +353,7 @@ func _process(_delta: float) -> void:
 	elif frac <= Ship.CREW_WELL:
 		state = "Manned"
 		col = INK
-	_stores_t -= 1
+	_stores_t -= 5
 	if _stores_t <= 0:
 		_stores_t = 15
 		var df := Economy.days_left("food", ship.crew_mix)
@@ -354,7 +363,7 @@ func _process(_delta: float) -> void:
 		_lbl_stores.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if low < 3.0 else (Color(1.0, 0.75, 0.35) if low < 7.0 else INK))
 		_lbl_purse.text = "%d ducats · hold %d/%d%s" % [Game.gold, int(ceil(Economy.hold_used() - 0.001)), Economy.hold_capacity(), ("\nwages %s %d" % ["overdue" if Game.unpaid > 0.0 else "due", int(ceil(Game.arrears))]) if Game.arrears > 0.0 else ""]
 	_lbl_crew_state.text = state
-	_lbl_crew_state.add_theme_color_override("font_color", col)
+	if _lbl_crew_state.get_theme_color("font_color") != col: _lbl_crew_state.add_theme_color_override("font_color", col)
 	var bat := Combat.player_batteries()
 	for side in _guns:
 		var battery: String = "bow" if bat.has("bow") and not bat.has("port") else side
@@ -392,9 +401,6 @@ func _process(_delta: float) -> void:
 	var lon := ship.position.x / World.DEG - 20.0
 	var lat := 36.0 - ship.position.z / World.DEG
 	_lbl_pos.text = "%.2f°%s  %.2f°%s" % [absf(lat), "N" if lat >= 0 else "S", absf(lon), "W" if lon < 0 else "E"]
-	_compass.queue_redraw()
-	_minimap.queue_redraw()
-	_helm.queue_redraw()
 
 
 # ---------------------------------------------------------------- drawing
@@ -404,6 +410,62 @@ func _build_map_texture() -> void:
 	if _chart == null:
 		_chart = load("res://assets/textures/world_map.png")
 	_map_tex = _chart
+
+
+## Each nation's mark on the chart. (Stage 2.27: once and for all; it was written out anew for every fleet in sight, every frame.)
+static var FLEET_COLOURS := {"Portugal": Color(1, 1, 1), "Castile": Color(1.0, 0.75, 0.3), "Aragon": Color(1.0, 0.9, 0.3),
+	"England": Color(0.95, 0.6, 0.6), "Scotland": Color(0.6, 0.75, 1.0), "Netherlands": Color(1.0, 0.65, 0.35),
+	"France": Color(0.55, 0.65, 1.0), "Hanse": Color(0.9, 0.9, 0.75), "Denmark": Color(1.0, 0.55, 0.55),
+	"Venice": Color(1.0, 0.82, 0.35), "Genoa": Color(0.95, 0.95, 0.95), "Florence": Color(1.0, 0.7, 0.7), "Papal States": Color(1.0, 0.95, 0.6),
+	"Ragusa": Color(0.85, 0.85, 1.0), "Ottoman": Color(0.5, 0.85, 0.55), "Hospitallers": Color(1.0, 0.6, 0.5), "Mamluk": Color(0.95, 0.85, 0.4),
+	"Hafsid": Color(0.75, 0.9, 0.75), "Kilwa": Color(0.95, 0.5, 0.75), "Mombasa": Color(0.85, 0.4, 0.4), "Malindi": Color(0.5, 0.9, 0.9),
+	"Swahili": Color(0.9, 0.75, 0.95), "Mogadishu": Color(0.55, 0.75, 1.0), "Adal": Color(0.45, 0.8, 0.45), "Tahirid": Color(0.9, 0.55, 0.3),
+	"Ethiopia": Color(1.0, 0.95, 0.4),
+	"Hormuz": Color(1.0, 0.55, 0.55), "Kathiri": Color(0.7, 0.95, 0.7), "Mahra": Color(0.8, 0.8, 0.65), "Samma": Color(0.55, 0.9, 0.6),
+	"Gujarat": Color(1.0, 0.8, 0.35), "Ahmadnagar": Color(0.45, 0.75, 0.5), "Bijapur": Color(0.85, 0.95, 0.4), "Vijayanagara": Color(1.0, 0.65, 0.25),
+	"Kolathiri": Color(1.0, 0.6, 0.45), "Calicut": Color(1.0, 0.45, 0.6), "Cochin": Color(0.55, 0.7, 1.0), "Venad": Color(1.0, 0.85, 0.5),
+	"Kotte": Color(0.95, 0.7, 0.4), "Jaffna": Color(0.8, 0.65, 0.9), "Maldives": Color(1.0, 0.75, 0.75), "Bengal": Color(0.4, 0.85, 0.85),
+	"Malacca": Color(1.0, 0.55, 0.3),
+	"Mushasha": Color(0.5, 0.85, 0.55), "Jabrid": Color(0.9, 0.6, 0.45), "Gajapati": Color(1.0, 0.7, 0.3), "Arakan": Color(0.9, 0.85, 0.55),
+	"Pegu": Color(1.0, 0.8, 0.35), "Ayutthaya": Color(1.0, 0.45, 0.45), "Aceh": Color(0.45, 0.8, 0.55), "Pedir": Color(1.0, 0.55, 0.4),
+	"Pasai": Color(0.75, 1.0, 0.75), "Aru": Color(0.75, 0.75, 0.85), "Barus": Color(0.6, 0.85, 0.5),
+	"Patani": Color(0.5, 0.9, 0.7), "Cambodia": Color(0.7, 0.6, 1.0), "Champa": Color(1.0, 0.65, 0.35), "DaiViet": Color(0.95, 0.9, 0.4),
+	"Demak": Color(0.45, 0.85, 0.5), "Tuban": Color(0.55, 0.65, 1.0), "Gresik": Color(0.75, 0.95, 0.8), "Majapahit": Color(0.9, 0.4, 0.35),
+	"Sunda": Color(0.85, 0.8, 0.3), "Palembang": Color(0.95, 0.5, 0.45), "Bali": Color(0.9, 0.9, 0.9), "Brunei": Color(1.0, 0.85, 0.3),
+	"Sulu": Color(0.5, 0.6, 1.0), "Cebu": Color(1.0, 0.5, 0.4), "Butuan": Color(0.85, 0.65, 0.4), "Ternate": Color(1.0, 0.8, 0.45),
+	"Tidore": Color(0.55, 0.9, 0.55), "Banda": Color(0.8, 0.55, 0.35), "Hitu": Color(0.6, 0.75, 1.0),
+	"Ming": Color(1.0, 0.85, 0.25), "Joseon": Color(0.5, 0.65, 1.0), "Ashikaga": Color(0.95, 0.95, 0.95), "Hosokawa": Color(0.8, 0.8, 0.85),
+	"Ouchi": Color(0.95, 0.6, 0.6), "Shimazu": Color(0.75, 0.9, 0.75), "So": Color(0.7, 0.85, 1.0), "Matsura": Color(0.6, 0.9, 0.9),
+	"Hojo": Color(0.9, 0.75, 0.55), "Ryukyu": Color(1.0, 0.7, 0.3),
+	"Muscovy": Color(0.95, 0.4, 0.3), "Poland": Color(1.0, 0.75, 0.75), "Lithuania": Color(0.85, 0.7, 0.3), "Teutonic Order": Color(0.8, 0.8, 0.8),
+	"Livonia": Color(0.6, 0.6, 0.65), "Pomerania": Color(0.95, 0.6, 0.5), "Hungary": Color(0.6, 0.85, 0.55), "Crimea": Color(0.5, 0.75, 1.0),
+	"Sweden": Color(0.55, 0.7, 1.0), "Norway": Color(1.0, 0.75, 0.45),
+	"Tonga": Color(0.85, 0.6, 0.4), "Fiji": Color(0.95, 0.45, 0.4), "Samoa": Color(0.8, 0.65, 0.45), "Society Islands": Color(1.0, 0.85, 0.3),
+	"Hawaii": Color(1.0, 0.5, 0.3), "Maui": Color(1.0, 0.8, 0.3), "Oahu": Color(0.95, 0.7, 0.35), "Maori": Color(0.8, 0.35, 0.3),
+	"Pohnpei": Color(0.75, 0.75, 0.7), "Kosrae": Color(0.5, 0.8, 0.6), "Chamorro": Color(0.45, 0.75, 0.95), "Motu": Color(0.95, 0.55, 0.5),
+	"Kiriwina": Color(0.95, 0.45, 0.35), "Dobu": Color(0.7, 0.3, 0.3), "New Georgia": Color(0.6, 0.6, 0.6), "Malaita": Color(0.95, 0.7, 0.4),
+	"Efate": Color(0.5, 0.8, 0.5), "Kanak": Color(0.85, 0.65, 0.3), "Ainu": Color(0.55, 0.6, 0.95), "Kakizaki": Color(0.9, 0.9, 0.9),
+	"Rarotonga": Color(0.9, 0.7, 0.4), "Marquesas": Color(0.6, 0.6, 0.6), "Tuamotu": Color(0.5, 0.85, 0.9), "Mangareva": Color(0.85, 0.85, 0.6),
+	"Rapa Nui": Color(0.75, 0.55, 0.4), "Haida": Color(0.9, 0.35, 0.3), "Makah": Color(0.55, 0.7, 0.8), "Chumash": Color(0.85, 0.75, 0.5),
+	"Zapotec": Color(0.95, 0.4, 0.55), "Aztec": Color(0.35, 0.8, 0.6), "Cueva": Color(1.0, 0.85, 0.3), "Manteno": Color(0.95, 0.5, 0.35),
+	"Inca": Color(1.0, 0.75, 0.2),
+	"Xaragua": Color(0.95, 0.6, 0.4), "Higuey": Color(0.85, 0.5, 0.3), "Boriken": Color(0.95, 0.8, 0.45), "Cuba": Color(0.6, 0.85, 0.5),
+	"Jamaica": Color(0.5, 0.8, 0.75), "Lucayans": Color(0.6, 0.8, 1.0), "Kalinago": Color(0.9, 0.3, 0.3),
+	"Ecab": Color(0.4, 0.8, 0.85), "Cozumel": Color(0.75, 0.9, 0.95), "Chetumal": Color(0.85, 0.65, 0.35), "Champoton": Color(0.95, 0.7, 0.3),
+	"Campeche": Color(0.95, 0.45, 0.4), "Chontal": Color(0.45, 0.85, 0.5), "Coatzacualco": Color(1.0, 0.85, 0.35), "Totonac": Color(1.0, 0.55, 0.5),
+	"Huastec": Color(0.8, 0.8, 0.8), "Calusa": Color(0.5, 0.7, 0.95), "Tocobaga": Color(0.9, 0.85, 0.7), "Pech": Color(0.9, 0.4, 0.55),
+	"Veragua": Color(1.0, 0.8, 0.2),
+	"Potiguara": Color(0.95, 0.4, 0.3), "Caete": Color(0.95, 0.85, 0.4), "Tupinamba": Color(1.0, 0.35, 0.35), "Tupiniquim": Color(0.85, 0.85, 0.85),
+	"Carijo": Color(0.5, 0.85, 0.45), "Arua": Color(0.9, 0.6, 0.5), "Guaiqueri": Color(0.6, 0.8, 1.0), "Cumanagoto": Color(1.0, 0.6, 0.25),
+	"Iere": Color(0.45, 0.9, 0.6), "Caquetio": Color(1.0, 0.8, 0.3), "Anu": Color(0.6, 0.85, 0.95), "Tairona": Color(0.95, 0.75, 0.2),
+	"Kalamari": Color(0.9, 0.7, 0.45),
+	"Beothuk": Color(0.9, 0.45, 0.35), "Mikmaq": Color(1.0, 0.5, 0.45), "Innu": Color(0.95, 0.7, 0.6), "Stadacona": Color(0.75, 0.55, 0.85),
+	"Hochelaga": Color(0.55, 0.8, 0.5), "Wabanaki": Color(1.0, 0.8, 0.35), "Wampanoag": Color(0.8, 0.6, 0.9), "Lenape": Color(0.5, 0.85, 0.6),
+	"Chesapeake": Color(0.85, 0.6, 0.4), "Roanoke": Color(0.85, 0.75, 0.6), "Guale": Color(0.85, 0.85, 0.85), "Timucua": Color(1.0, 0.45, 0.4),
+	"Tequesta": Color(0.6, 0.75, 1.0),
+	"Charrua": Color(0.85, 0.75, 0.5), "Guarani": Color(0.9, 0.6, 0.3), "Querandi": Color(0.6, 0.85, 0.5), "Tehuelche": Color(0.95, 0.5, 0.4),
+	"Selknam": Color(1.0, 0.45, 0.45), "Yaghan": Color(0.75, 0.75, 0.8), "Kawesqar": Color(0.5, 0.85, 0.8), "Chono": Color(0.6, 0.75, 0.85),
+	"Huilliche": Color(0.65, 0.75, 1.0), "Mapuche": Color(0.5, 0.65, 1.0), "Chango": Color(0.9, 0.8, 0.55)}
 
 
 func _draw_minimap() -> void:
@@ -427,59 +489,7 @@ func _draw_minimap() -> void:
 		var flp: Vector2 = Merchants.lead_pos(fl)
 		var fq: Vector2 = to_px.call(flp.x, flp.y)
 		if Rect2(Vector2.ZERO, s).has_point(fq):
-			var col: Color = {"Portugal": Color(1, 1, 1), "Castile": Color(1.0, 0.75, 0.3), "Aragon": Color(1.0, 0.9, 0.3),
-				"England": Color(0.95, 0.6, 0.6), "Scotland": Color(0.6, 0.75, 1.0), "Netherlands": Color(1.0, 0.65, 0.35),
-				"France": Color(0.55, 0.65, 1.0), "Hanse": Color(0.9, 0.9, 0.75), "Denmark": Color(1.0, 0.55, 0.55),
-				"Venice": Color(1.0, 0.82, 0.35), "Genoa": Color(0.95, 0.95, 0.95), "Florence": Color(1.0, 0.7, 0.7), "Papal States": Color(1.0, 0.95, 0.6),
-				"Ragusa": Color(0.85, 0.85, 1.0), "Ottoman": Color(0.5, 0.85, 0.55), "Hospitallers": Color(1.0, 0.6, 0.5), "Mamluk": Color(0.95, 0.85, 0.4),
-				"Hafsid": Color(0.75, 0.9, 0.75), "Kilwa": Color(0.95, 0.5, 0.75), "Mombasa": Color(0.85, 0.4, 0.4), "Malindi": Color(0.5, 0.9, 0.9),
-				"Swahili": Color(0.9, 0.75, 0.95), "Mogadishu": Color(0.55, 0.75, 1.0), "Adal": Color(0.45, 0.8, 0.45), "Tahirid": Color(0.9, 0.55, 0.3),
-				"Ethiopia": Color(1.0, 0.95, 0.4),
-				"Hormuz": Color(1.0, 0.55, 0.55), "Kathiri": Color(0.7, 0.95, 0.7), "Mahra": Color(0.8, 0.8, 0.65), "Samma": Color(0.55, 0.9, 0.6),
-				"Gujarat": Color(1.0, 0.8, 0.35), "Ahmadnagar": Color(0.45, 0.75, 0.5), "Bijapur": Color(0.85, 0.95, 0.4), "Vijayanagara": Color(1.0, 0.65, 0.25),
-				"Kolathiri": Color(1.0, 0.6, 0.45), "Calicut": Color(1.0, 0.45, 0.6), "Cochin": Color(0.55, 0.7, 1.0), "Venad": Color(1.0, 0.85, 0.5),
-				"Kotte": Color(0.95, 0.7, 0.4), "Jaffna": Color(0.8, 0.65, 0.9), "Maldives": Color(1.0, 0.75, 0.75), "Bengal": Color(0.4, 0.85, 0.85),
-				"Malacca": Color(1.0, 0.55, 0.3),
-				"Mushasha": Color(0.5, 0.85, 0.55), "Jabrid": Color(0.9, 0.6, 0.45), "Gajapati": Color(1.0, 0.7, 0.3), "Arakan": Color(0.9, 0.85, 0.55),
-				"Pegu": Color(1.0, 0.8, 0.35), "Ayutthaya": Color(1.0, 0.45, 0.45), "Aceh": Color(0.45, 0.8, 0.55), "Pedir": Color(1.0, 0.55, 0.4),
-				"Pasai": Color(0.75, 1.0, 0.75), "Aru": Color(0.75, 0.75, 0.85), "Barus": Color(0.6, 0.85, 0.5),
-				"Patani": Color(0.5, 0.9, 0.7), "Cambodia": Color(0.7, 0.6, 1.0), "Champa": Color(1.0, 0.65, 0.35), "DaiViet": Color(0.95, 0.9, 0.4),
-				"Demak": Color(0.45, 0.85, 0.5), "Tuban": Color(0.55, 0.65, 1.0), "Gresik": Color(0.75, 0.95, 0.8), "Majapahit": Color(0.9, 0.4, 0.35),
-				"Sunda": Color(0.85, 0.8, 0.3), "Palembang": Color(0.95, 0.5, 0.45), "Bali": Color(0.9, 0.9, 0.9), "Brunei": Color(1.0, 0.85, 0.3),
-				"Sulu": Color(0.5, 0.6, 1.0), "Cebu": Color(1.0, 0.5, 0.4), "Butuan": Color(0.85, 0.65, 0.4), "Ternate": Color(1.0, 0.8, 0.45),
-				"Tidore": Color(0.55, 0.9, 0.55), "Banda": Color(0.8, 0.55, 0.35), "Hitu": Color(0.6, 0.75, 1.0),
-				"Ming": Color(1.0, 0.85, 0.25), "Joseon": Color(0.5, 0.65, 1.0), "Ashikaga": Color(0.95, 0.95, 0.95), "Hosokawa": Color(0.8, 0.8, 0.85),
-				"Ouchi": Color(0.95, 0.6, 0.6), "Shimazu": Color(0.75, 0.9, 0.75), "So": Color(0.7, 0.85, 1.0), "Matsura": Color(0.6, 0.9, 0.9),
-				"Hojo": Color(0.9, 0.75, 0.55), "Ryukyu": Color(1.0, 0.7, 0.3),
-				"Muscovy": Color(0.95, 0.4, 0.3), "Poland": Color(1.0, 0.75, 0.75), "Lithuania": Color(0.85, 0.7, 0.3), "Teutonic Order": Color(0.8, 0.8, 0.8),
-				"Livonia": Color(0.6, 0.6, 0.65), "Pomerania": Color(0.95, 0.6, 0.5), "Hungary": Color(0.6, 0.85, 0.55), "Crimea": Color(0.5, 0.75, 1.0),
-				"Sweden": Color(0.55, 0.7, 1.0), "Norway": Color(1.0, 0.75, 0.45),
-				"Tonga": Color(0.85, 0.6, 0.4), "Fiji": Color(0.95, 0.45, 0.4), "Samoa": Color(0.8, 0.65, 0.45), "Society Islands": Color(1.0, 0.85, 0.3),
-				"Hawaii": Color(1.0, 0.5, 0.3), "Maui": Color(1.0, 0.8, 0.3), "Oahu": Color(0.95, 0.7, 0.35), "Maori": Color(0.8, 0.35, 0.3),
-				"Pohnpei": Color(0.75, 0.75, 0.7), "Kosrae": Color(0.5, 0.8, 0.6), "Chamorro": Color(0.45, 0.75, 0.95), "Motu": Color(0.95, 0.55, 0.5),
-				"Kiriwina": Color(0.95, 0.45, 0.35), "Dobu": Color(0.7, 0.3, 0.3), "New Georgia": Color(0.6, 0.6, 0.6), "Malaita": Color(0.95, 0.7, 0.4),
-				"Efate": Color(0.5, 0.8, 0.5), "Kanak": Color(0.85, 0.65, 0.3), "Ainu": Color(0.55, 0.6, 0.95), "Kakizaki": Color(0.9, 0.9, 0.9),
-				"Rarotonga": Color(0.9, 0.7, 0.4), "Marquesas": Color(0.6, 0.6, 0.6), "Tuamotu": Color(0.5, 0.85, 0.9), "Mangareva": Color(0.85, 0.85, 0.6),
-				"Rapa Nui": Color(0.75, 0.55, 0.4), "Haida": Color(0.9, 0.35, 0.3), "Makah": Color(0.55, 0.7, 0.8), "Chumash": Color(0.85, 0.75, 0.5),
-				"Zapotec": Color(0.95, 0.4, 0.55), "Aztec": Color(0.35, 0.8, 0.6), "Cueva": Color(1.0, 0.85, 0.3), "Manteno": Color(0.95, 0.5, 0.35),
-				"Inca": Color(1.0, 0.75, 0.2),
-				"Xaragua": Color(0.95, 0.6, 0.4), "Higuey": Color(0.85, 0.5, 0.3), "Boriken": Color(0.95, 0.8, 0.45), "Cuba": Color(0.6, 0.85, 0.5),
-				"Jamaica": Color(0.5, 0.8, 0.75), "Lucayans": Color(0.6, 0.8, 1.0), "Kalinago": Color(0.9, 0.3, 0.3),
-				"Ecab": Color(0.4, 0.8, 0.85), "Cozumel": Color(0.75, 0.9, 0.95), "Chetumal": Color(0.85, 0.65, 0.35), "Champoton": Color(0.95, 0.7, 0.3),
-				"Campeche": Color(0.95, 0.45, 0.4), "Chontal": Color(0.45, 0.85, 0.5), "Coatzacualco": Color(1.0, 0.85, 0.35), "Totonac": Color(1.0, 0.55, 0.5),
-				"Huastec": Color(0.8, 0.8, 0.8), "Calusa": Color(0.5, 0.7, 0.95), "Tocobaga": Color(0.9, 0.85, 0.7), "Pech": Color(0.9, 0.4, 0.55),
-				"Veragua": Color(1.0, 0.8, 0.2),
-				"Potiguara": Color(0.95, 0.4, 0.3), "Caete": Color(0.95, 0.85, 0.4), "Tupinamba": Color(1.0, 0.35, 0.35), "Tupiniquim": Color(0.85, 0.85, 0.85),
-				"Carijo": Color(0.5, 0.85, 0.45), "Arua": Color(0.9, 0.6, 0.5), "Guaiqueri": Color(0.6, 0.8, 1.0), "Cumanagoto": Color(1.0, 0.6, 0.25),
-				"Iere": Color(0.45, 0.9, 0.6), "Caquetio": Color(1.0, 0.8, 0.3), "Anu": Color(0.6, 0.85, 0.95), "Tairona": Color(0.95, 0.75, 0.2),
-				"Kalamari": Color(0.9, 0.7, 0.45),
-				"Beothuk": Color(0.9, 0.45, 0.35), "Mikmaq": Color(1.0, 0.5, 0.45), "Innu": Color(0.95, 0.7, 0.6), "Stadacona": Color(0.75, 0.55, 0.85),
-				"Hochelaga": Color(0.55, 0.8, 0.5), "Wabanaki": Color(1.0, 0.8, 0.35), "Wampanoag": Color(0.8, 0.6, 0.9), "Lenape": Color(0.5, 0.85, 0.6),
-				"Chesapeake": Color(0.85, 0.6, 0.4), "Roanoke": Color(0.85, 0.75, 0.6), "Guale": Color(0.85, 0.85, 0.85), "Timucua": Color(1.0, 0.45, 0.4),
-				"Tequesta": Color(0.6, 0.75, 1.0),
-				"Charrua": Color(0.85, 0.75, 0.5), "Guarani": Color(0.9, 0.6, 0.3), "Querandi": Color(0.6, 0.85, 0.5), "Tehuelche": Color(0.95, 0.5, 0.4),
-				"Selknam": Color(1.0, 0.45, 0.45), "Yaghan": Color(0.75, 0.75, 0.8), "Kawesqar": Color(0.5, 0.85, 0.8), "Chono": Color(0.6, 0.75, 0.85),
-				"Huilliche": Color(0.65, 0.75, 1.0), "Mapuche": Color(0.5, 0.65, 1.0), "Chango": Color(0.9, 0.8, 0.55)}.get(fl.nation, Color(1.0, 0.45, 0.4))
+			var col: Color = FLEET_COLOURS.get(fl.nation, Color(1.0, 0.45, 0.4))
 			var flh := Merchants.lead_heading(fl)
 			# (Stage 1.90: each kind of ship has a mark of her own, as big as she is: scripts/ship_icon.gd)
 			var lead: String = fl.ships[0].type

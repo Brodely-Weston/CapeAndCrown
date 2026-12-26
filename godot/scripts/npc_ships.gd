@@ -5,6 +5,7 @@ extends Node3D
 
 var DRAW_DIST := 2600.0       # from the view-distance setting (Settings.view("ships"))
 const ROPE_DIST := 350.0
+const WAKE_DIST := 900.0         # ships under way leave a wake this near
 const CREW_DIST := 220.0         # crews are put aboard ships this close to the camera (and taken off beyond +60 m)
 
 
@@ -208,6 +209,7 @@ func _ready() -> void:
 func forget(uid: int) -> void:
 	if _ships.has(uid):
 		(_ships[uid].node as Node3D).queue_free()
+		if _ships[uid].get("wake"): (_ships[uid].wake as Node3D).queue_free()
 		_ships.erase(uid)
 
 
@@ -324,9 +326,7 @@ func _process(delta: float) -> void:
 			var her: Dictionary = _ships[uid].get("s", {})
 			if her.has("max_hp"): ShipGuns.wear(_ships[uid].model, float(her.hp) / maxf(1.0, float(her.max_hp)), float(her.get("rig", 1.0)))
 	for uid in _ships.keys():
-		if not seen.has(uid):
-			(_ships[uid].node as Node3D).queue_free()
-			_ships.erase(uid)
+		if not seen.has(uid): forget(uid)
 	_evict_t -= delta
 	if _evict_t <= 0.0:
 		_evict_t = 10.0
@@ -484,14 +484,19 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	var node: Node3D = s.node
 	var L: float = s.length
 	var B: float = s.beam
-	var t := World.time                   # (the same sea everyone sees: no phase of her own, or the water clips her)
 	var fwd := Vector2(-sin(heading), -cos(heading))
 	var lft := Vector2(-cos(heading), sin(heading))
-	var hf := World.wave_height(p.x + fwd.x * L * 0.4, p.y + fwd.y * L * 0.4, t)
-	var hb := World.wave_height(p.x - fwd.x * L * 0.4, p.y - fwd.y * L * 0.4, t)
-	var hl := World.wave_height(p.x + lft.x * B, p.y + lft.y * B, t)
-	var hr := World.wave_height(p.x - lft.x * B, p.y - lft.y * B, t)
-	var wh := World.wave_height(p.x, p.y, t)
+	# Stage 2.27: the sea under a ship far off is looked up every few frames (she sways on by her springs meanwhile)
+	var away := Vector2(p.x - cam.x, p.y - cam.z).length()
+	var every := 1 if away < 500.0 else (2 if away < 1200.0 else 4)
+	s.tick = int(s.get("tick", randi() % 4)) + 1
+	if not s.has("sea") or int(s.tick) % every == 0: s.sea = World.hull_heights(p.x, p.y, fwd.x, fwd.y, L * 0.4, B)
+	var sea: PackedFloat32Array = s.sea
+	var wh := sea[0]
+	var hf := sea[1]
+	var hb := sea[2]
+	var hl := sea[3]
+	var hr := sea[4]
 	# a ship that is going down settles by the stern and heels over before she goes
 	var settle := sink * sink
 	s.sink = sink
@@ -531,7 +536,7 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	for sl in s.sails:
 		var sm: MeshInstance3D = sl.sail
 		var piv: Node3D = sl.pivot
-		sm.scale = Vector3(1.0, s.reef, 1.0)
+		if absf(sm.scale.y - float(s.reef)) > 0.0005: sm.scale = Vector3(1.0, s.reef, 1.0)
 		var target := 1.0
 		if sl.square:
 			target = 1.0 - smoothstep(1.85, 2.55, ar) * 1.7
@@ -543,13 +548,24 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 			target *= 0.3
 		sl.fill = move_toward(float(sl.fill), target, delta * 0.9)
 		if sl.mat:
-			(sl.mat as ShaderMaterial).set_shader_parameter("fill", sl.fill)
-			(sl.mat as ShaderMaterial).set_shader_parameter("wind", clampf(w.y, 0.3, 2.0) * float(s.reef))
+			Ship._tell(sl, "fill", sl.fill)
+			Ship._tell(sl, "wind", clampf(w.y, 0.3, 2.0) * float(s.reef))
 		if not sl.square and float(sl.offset) > 0.0:
 			sl.side = move_toward(float(sl.side), signf(sl.fill) if absf(sl.fill) > 0.08 else float(sl.side), delta * 1.4)
 			sm.position.x = float(sl.offset) * float(sl.side)
 			if sl.yard:
 				(sl.yard as Node3D).position.x = float(sl.offset) * float(sl.side)
+	# her wake (Stage 2.27)
+	var foam: Wake = s.get("wake")
+	if foam or (away < WAKE_DIST and sailing and settle <= 0.0):
+		if foam == null:
+			foam = Wake.new()
+			add_child(foam)
+			s.wake = foam
+		var gone := p.distance_to(s.get("last_p", p))
+		s.way = lerpf(float(s.get("way", 0.0)), gone / maxf(delta, 0.001) if delta > 0.0 and gone < 30.0 else 0.0, minf(1.0, delta * 2.0))
+		foam.trail(p, Vector3(fwd.x, 0.0, fwd.y), float(s.way) if away < WAKE_DIST + 100.0 and sailing and settle <= 0.0 else 0.0, L, B, delta)
+	s.last_p = p
 	var ropes: ShipRopes = s.ropes
 	ropes.visible = node.global_position.distance_to(cam) < ROPE_DIST
 	ropes.set_process(ropes.visible)

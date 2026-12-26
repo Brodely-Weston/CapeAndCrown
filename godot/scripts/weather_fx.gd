@@ -155,6 +155,10 @@ func _update_cells(cam: Vector3) -> void:
 		if not _cells.has(c.id):
 			_cells[c.id] = _make_cell(c)
 		var v: Dictionary = _cells[c.id]
+		# (Stage 2.27: one beyond the horizon needs nothing done to it)
+		var far: bool = ((c.pos as Vector2) - origin).distance_to(Vector2(cam.x, cam.z)) - float(c.radius) * 1.2 > camera.far
+		(v.root as Node3D).visible = not far
+		if far: continue
 		var e := Weather.envelope(c)
 		var s := Weather.strength(c)
 		var p: Vector2 = (c.pos as Vector2) - origin

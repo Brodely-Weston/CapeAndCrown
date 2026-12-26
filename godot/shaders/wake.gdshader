@@ -1,6 +1,17 @@
-// Foam wake ribbon behind a moving ship. Vertex colour alpha fades with age; UV.x runs across the ribbon.
+// Foam wake ribbon behind a moving ship (scripts/wake.gd). UV.x runs across the ribbon, UV.y along it (metres / 10).
+// Stage 2.27: the ribbon is laid on the waves here, by the same formula as the sea itself, and widens and fades by its age; it used to be worked out
+// anew every frame by the processor, a wave height for each of its corners.
+// VERTEX.xz = the middle of the ribbon, metres from the node; NORMAL.xz = to its right; UV2 = when it was made, how broad; COLOR.a = how strong;
+// COLOR.r = 1 on the first row, which stays at the ship's stern.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
+
+#include "res://shaders/waves.gdshaderinc"
+
+uniform float now = 0.0;
+uniform float lifetime = 7.0;
+instance uniform vec2 from_origin = vec2(0.0);      // the node, metres from the origin of the waves
+instance uniform vec4 head = vec4(0.0);             // the stern: x, z from the node; metres / 10 along; strength
 
 // Stage 1.70: drawn a little toward the eye (PULL metres along the line of sight), so the sea's own surface cannot
 // cover it. The ocean is drawn as a mesh of straight-sided triangles a few metres across, and between its vertices
@@ -9,7 +20,15 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_ve
 const float PULL = 0.45;
 
 void vertex() {
+	bool first = COLOR.r > 0.5;
+	float age = first ? 0.0 : now - UV2.x;
+	vec2 p = first ? head.xy : VERTEX.xz;
+	p += NORMAL.xz * (UV2.y + age * 1.4) * (UV.x * 2.0 - 1.0);
+	COLOR.a = (first ? head.w : COLOR.a) * clamp(1.0 - age / lifetime, 0.0, 1.0);
+	if (first) { UV.y = head.z; }
+	VERTEX = vec3(p.x, waves(p + from_origin, 1.0).x + 0.1, p.y);
 	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	NORMAL = vec3(0.0, 1.0, 0.0);
 	float d = length(VERTEX);
 	VERTEX -= VERTEX / max(d, 0.001) * min(PULL, d * 0.5);
 }

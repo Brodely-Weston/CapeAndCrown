@@ -65,12 +65,20 @@ static func apply(sun: DirectionalLight3D, env: Environment, minutes: float, glo
 		top = top.lerp(Color(0.75, 0.8, 0.95), flash * 0.7)
 		hor = hor.lerp(Color(0.85, 0.88, 0.98), flash * 0.7)
 	if sky_update:
+		# (Stage 2.27: only when it has changed enough to see: every change has the whole sky drawn again, and the light it gives worked out from it)
 		var sm := env.sky.sky_material as ProceduralSkyMaterial
-		sm.sky_top_color = top
-		sm.sky_horizon_color = hor
-		sm.ground_horizon_color = hor
-		sm.ground_bottom_color = top.darkened(0.3)
-		sm.sun_angle_max = lerpf(30.0, 0.0, cover)
+		var was := sm.sky_top_color - top
+		var was2 := sm.sky_horizon_color - hor
+		if maxf(maxf(maxf(absf(was.r), absf(was.g)), absf(was.b)), maxf(maxf(absf(was2.r), absf(was2.g)), absf(was2.b))) > 0.003 \
+				or absf(sm.sun_angle_max - lerpf(30.0, 0.0, cover)) > 0.3: _paint(sm, top, hor, lerpf(30.0, 0.0, cover))
 	env.fog_light_color = hor
 	RenderingServer.global_shader_parameter_set("daylight", day * lerpf(1.0, 0.6, cover))
 	return {"day": day, "dusk": dusk, "horizon": hor, "top": top, "sun_dir": sun.global_transform.basis.z}
+
+
+static func _paint(sm: ProceduralSkyMaterial, top: Color, hor: Color, sun_angle: float) -> void:
+	sm.sky_top_color = top
+	sm.sky_horizon_color = hor
+	sm.ground_horizon_color = hor
+	sm.ground_bottom_color = top.darkened(0.3)
+	sm.sun_angle_max = sun_angle

@@ -5,12 +5,17 @@ extends MeshInstance3D
 ## round or sails that furl, so ropes always stay made fast. A rope slackens when its ends come closer than its
 ## working length (the lee brace and sheet hang in a curve, the weather ones pull straight), and slack rope
 ## sags under gravity, is pushed downwind and sways in the wind. Drawn as camera-facing ribbons in one mesh.
+## Stage 2.27: the ribbons are shaped by shaders/rope.gdshader; only where the ends are made fast is worked out here, and only when a yard, a sail or
+## whatever else carries them has moved (every rope of every ship near by was built anew each frame).
 
 const SEG := 8
 const HEMP := Color(0.46, 0.37, 0.24)
 
 var _ropes: Array = []        # {a: Node3D, b: Node3D, rest: float, r: float, phase: float}
-var _imm := ImmediateMesh.new()
+var _img: Image               # the ends, for the shader
+var _tex: ImageTexture
+var _movers: Array = []       # the nodes between the ropes' ends and the ship that may move
+var _stood: Array = []        # where they stood when the ends were last worked out
 var _mat: ShaderMaterial
 var _model: Node3D
 var _t := 0.0
@@ -22,9 +27,10 @@ var static_mode := false      # moored ships in town: no sway, refreshed every f
 func setup(model: Node3D, still := false) -> void:
 	_model = model
 	static_mode = still
-	mesh = _imm
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mat = ToonMaterials.make(HEMP)
+	_mat = ShaderMaterial.new()
+	_mat.shader = preload("res://shaders/rope.gdshader")
+	_mat.set_shader_parameter("albedo", HEMP)
 	material_override = _mat
 	var ends := {}
 	for n: Node3D in model.find_children("Rope_*", "", true, false):
@@ -45,8 +51,44 @@ func setup(model: Node3D, still := false) -> void:
 		var d := (e.A as Node3D).global_position.distance_to((e.B as Node3D).global_position)
 		# the marker's slack (‰ of length) is scaled down: a few tenths of a percent already hangs a visible curve
 		_ropes.append({"a": e.A, "b": e.B, "rest": d * (1.0 + float(e.slack) * 0.2), "r": maxf(0.018, float(e.r)), "phase": rng.randf() * TAU})
-	if static_mode:
-		rebuild()
+	if _ropes.is_empty(): return
+	var known := {}
+	for rp in _ropes:
+		for e: Node3D in [rp.a, rp.b]:
+			var n: Node = e
+			while n is Node3D and n != model:
+				if not known.has(n):
+					known[n] = true
+					_movers.append(n)
+					_stood.append(Transform3D())
+				n = n.get_parent()
+	_img = Image.create_empty(_ropes.size(), 3, false, Image.FORMAT_RGBAF)
+	for i in _ropes.size(): _img.set_pixel(i, 2, Color(float(_ropes[i].phase), 0, 0, 0))
+	_mat.set_shader_parameter("swaying", 0.0 if static_mode else 1.0)
+	mesh = _ribbons(_ropes.size())
+	rebuild()
+
+
+static var _shared := {}      # number of ropes -> the ribbons, which are the same for every ship with so many
+
+static func _ribbons(n: int) -> ArrayMesh:
+	if _shared.has(n): return _shared[n]
+	var v := PackedVector3Array()
+	var ix := PackedInt32Array()
+	for i in n:
+		for k in SEG + 1:
+			var at := v.size()
+			v.append(Vector3(i, float(k) / SEG, -1.0))
+			v.append(Vector3(i, float(k) / SEG, 1.0))
+			if k < SEG: ix.append_array([at, at + 3, at + 1, at, at + 2, at + 3])          # (clockwise as seen from the camera: Godot's front face)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_shared[n] = m
+	return m
 
 
 func colour(c: Color) -> void: _mat.set_shader_parameter("albedo", c)
@@ -61,55 +103,36 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_frame += 1
-	if static_mode and _frame % 8 != 0:
-		return                 # moored ships: ropes hang still; only re-face them to the camera now and then
-	rebuild()
+	if not static_mode or _frame % 8 == 0:
+		for i in _movers.size():
+			if not (_movers[i] as Node3D).transform.is_equal_approx(_stood[i]):
+				rebuild()
+				break
+	# which way is down, and downwind, in the ship's own space
+	var inv := global_basis.inverse()
+	_mat.set_shader_parameter("down", inv * Vector3.DOWN)
+	if static_mode: return
+	_mat.set_shader_parameter("wind_l", inv * wind_dir)
+	_mat.set_shader_parameter("rope_t", _t)
 
 
+## Where the ends are now.
 func rebuild() -> void:
-	_imm.clear_surfaces()
 	if _ropes.is_empty():
 		return
-	var cam := get_viewport().get_camera_3d()
+	for i in _movers.size(): _stood[i] = (_movers[i] as Node3D).transform
 	var inv := global_transform.affine_inverse()
-	var basis_inv := global_basis.inverse()
-	var down := basis_inv * Vector3.DOWN
-	var wind_l := basis_inv * wind_dir
-	var cam_l := inv * (cam.global_position if cam else global_position + Vector3(0, 50, 0))
-	var gust := 0.6 + 0.4 * sin(_t * 0.7)
-	var swaying := 0.0 if static_mode else 1.0
-	_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pts := PackedVector3Array()
-	pts.resize(SEG + 1)
-	for rp in _ropes:
+	var box := AABB()
+	for i in _ropes.size():
+		var rp: Dictionary = _ropes[i]
 		var a: Vector3 = inv * (rp.a as Node3D).global_position
 		var b: Vector3 = inv * (rp.b as Node3D).global_position
-		var d := a.distance_to(b)
-		var rest: float = rp.rest
-		# slack: the sag of a rope of length `rest` hanging between ends `d` apart (parabola: rest ≈ d + 8 s² / 3 d)
-		var sag := sqrt(maxf(0.0, 3.0 * d * (rest - d) / 8.0))
-		sag = minf(sag, rest * 0.3) + d * 0.004
-		var ph: float = rp.phase
-		var sway := (sin(_t * 1.6 + ph) * 0.18 + sin(_t * 2.9 + ph * 1.7) * 0.07) * swaying
-		var off := down * sag + wind_l * sag * 0.45 * gust + wind_l.cross(down).normalized() * sag * sway
-		var c := (a + b) * 0.5 + off * 2.0
-		for k in SEG + 1:
-			var u := float(k) / SEG
-			pts[k] = a * (1.0 - u) * (1.0 - u) + c * 2.0 * (1.0 - u) * u + b * u * u
-		var w: float = rp.r * 1.1
-		for k in SEG:
-			var p0 := pts[k]
-			var p1 := pts[k + 1]
-			var along := p1 - p0
-			var to_cam := cam_l - (p0 + p1) * 0.5
-			var side := along.cross(to_cam).normalized() * w
-			var nrm := to_cam.normalized()
-			_imm.surface_set_normal(nrm)
-			# clockwise as seen from the camera (Godot's front face)
-			_imm.surface_add_vertex(p0 - side)
-			_imm.surface_add_vertex(p1 + side)
-			_imm.surface_add_vertex(p0 + side)
-			_imm.surface_add_vertex(p0 - side)
-			_imm.surface_add_vertex(p1 - side)
-			_imm.surface_add_vertex(p1 + side)
-	_imm.surface_end()
+		_img.set_pixel(i, 0, Color(a.x, a.y, a.z, rp.rest))
+		_img.set_pixel(i, 1, Color(b.x, b.y, b.z, rp.r))
+		if i == 0: box = AABB(a, Vector3.ZERO)
+		box = box.expand(a).expand(b)
+	if _tex == null:
+		_tex = ImageTexture.create_from_image(_img)
+		_mat.set_shader_parameter("ends", _tex)
+	else: _tex.update(_img)
+	custom_aabb = box.grow(3.0)

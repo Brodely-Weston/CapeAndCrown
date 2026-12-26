@@ -506,6 +506,8 @@ func _prune_caches() -> void:
 	TownLod.prune()
 
 
+var _port_t := 0.0
+
 func _process(delta: float) -> void:
 	_prune_t += delta
 	if _prune_t > 60.0:
@@ -552,8 +554,11 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 1.8)
 	cam.h_offset = randf_range(-1.0, 1.0) * _shake * _shake * 1.2
 	cam.v_offset = randf_range(-1.0, 1.0) * _shake * _shake * 0.8
-	_near_port = {}
-	if not ship.docked and not ship.wrecked:
+	_port_t -= delta                          # (Stage 2.27: some hundreds of them: looked through five times a second)
+	if ship.docked or ship.wrecked: _near_port = {}
+	elif _port_t <= 0.0:
+		_port_t = 0.2
+		_near_port = {}
 		for p in World.ports:
 			if Vector2(p.ring[0], p.ring[1]).distance_to(Vector2(ship.position.x, ship.position.z)) < 70.0:
 				_near_port = p
@@ -997,7 +1002,6 @@ func _wrap_player() -> void:
 	_cloud_at = Vector2i(1 << 30, 0)
 	World.update_height_window(Vector2(rig.cam.global_position.x, rig.cam.global_position.z), true)
 	ocean.follow(rig.cam.global_position, sun.global_transform.basis.z)
-	(ocean.material_override as ShaderMaterial).set_shader_parameter("terrain_rect", World.height_window_rect)
 
 
 var _cloud_mesh: SphereMesh

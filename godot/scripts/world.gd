@@ -9,11 +9,9 @@ const DEG := 1500.0  # world units per degree of longitude/latitude (tools/terra
 # the trains are blended to suit (cos^2 weights over six directions always sum to 1.5). The wind sea follows the
 # wind where the player is (sea_wind). Each train is a second-order Stokes wave: sharper crests, flatter troughs.
 # Everything here MUST match wave_fn() in shaders/ocean.gdshader.
-const WAVE_DIRS := 6
-const LONG_K := TAU / 105.0            # swell: 105 m crest to crest ...
-const LONG_W := 0.765                  # ... travelling at deep-water speed (omega = sqrt(g k))
-const SHORT_K := TAU / 44.0            # wind sea: 44 m
-const SHORT_W := 1.18
+# Stage 2.27: every train has a length of its own, so the seas come in sets (they were all 105 m and all 44 m). MUST match shaders/waves.gdshaderinc
+const LONG_L: Array[float] = [105.0, 91.0, 120.0, 98.0, 113.0, 127.0]          # swell: metres crest to crest ...
+const SHORT_L: Array[float] = [44.0, 38.0, 50.0, 41.0, 47.0, 53.0]             # ... and wind sea; each at deep-water speed (omega = sqrt(g k))
 const SHORE_K := TAU / 36.0
 const SHORE_W := 1.15
 
@@ -27,7 +25,6 @@ var sea_x0 := 0.0
 var sea_z0 := 0.0
 var sea_texture: ImageTexture          # RGBA float: swell direction x, z, exposure (for the ocean shader)
 var _sea: Array = []                    # five PackedFloat32Arrays: swell x, swell z, exposure, current x, current z
-var _wave_dir: Array = []               # the six wave-train directions
 # Terrain (Stage 1.34, data format 2 -- tools/terrain/build_terrain.py): a 15 m grid stored only in 64 x 64 tiles along
 # the coasts, and a 60 m grid over the whole map that stands in everywhere else (the open sea and the far inland).
 # Two channels per cell: height and signed coast distance (positive inland).
@@ -298,10 +295,6 @@ func _load_sea() -> void:
 	_sea_wrap = int(round(wrap_w / sea_cell)) if wrap_w > 0.0 else 0
 	var img := Image.create_from_data(sea_w, sea_h, false, Image.FORMAT_RGBAH, read_parts(meta.get("tex_files", ["sea_tex.dat"])))
 	sea_texture = ImageTexture.create_from_image(img)
-	_wave_dir.clear()
-	for i in WAVE_DIRS:
-		var a := TAU * i / WAVE_DIRS
-		_wave_dir.append(Vector2(cos(a), sin(a)))
 
 
 ## The sea map's rectangle for the shader: origin, size.
@@ -450,36 +443,147 @@ static func hull_points(pos: Vector2, heading: float, length: float, beam: float
 
 
 func hull_blocked(pos: Vector2, heading: float, length: float, beam: float) -> bool:
-	for p in hull_points(pos, heading, length, beam):
-		if is_blocked(p.x, p.y):
-			return true
+	# (the points of hull_points(), without making a list of them: this is asked for every ship under way, every frame)
+	var fx := -sin(heading) * length
+	var fz := -cos(heading) * length
+	var rx := -fz / length * beam * 0.5
+	var rz := fx / length * beam * 0.5
+	for k: float in [0.5, -0.5, 0.25, -0.25, 0.0]:
+		if is_blocked(pos.x + fx * k, pos.y + fz * k): return true
+	for k: float in [0.3, -0.3, 0.0]:
+		if is_blocked(pos.x + fx * k + rx, pos.y + fz * k + rz) or is_blocked(pos.x + fx * k - rx, pos.y + fz * k - rz): return true
 	return false
 
 
 ## Wave height: swell and wind sea offshore (sized by the sea map and the storm), breaking waves toward the coast.
-## Matches ocean.gdshader.
+## Matches shaders/waves.gdshaderinc.
 func wave_height(x: float, z: float, t: float = -1.0) -> float:
-	if t < 0.0:
-		t = time
 	var d := coast_distance(x, z)
-	var sea := Vector2(_sea_sample(0, x, z, 0.92), _sea_sample(1, x, z, 0.4))
-	sea = sea.normalized() if sea.length() > 0.01 else Vector2(0.92, 0.4)
-	var amps := wave_amplitudes(x, z)
+	_trains_at(x, z, d, time if t < 0.0 else t)
+	return _wave(x, z) + (_shore_wave(x, z, d) if d < 380.0 else 0.0)
+
+
+## Stage 2.27: the sea under a whole hull at once: amidships, at bow and stern (`a` metres ahead and astern) and to port and starboard (`b` metres). What
+## waves run here is looked up once for the five.
+func hull_heights(x: float, z: float, fx: float, fz: float, a: float, b: float) -> PackedFloat32Array:
+	var d := coast_distance(x, z)
+	_trains_at(x, z, d, time)
+	var out := PackedFloat32Array()
+	out.resize(5)
+	out[0] = _wave(x, z)
+	out[1] = _wave(x + fx * a, z + fz * a)
+	out[2] = _wave(x - fx * a, z - fz * a)
+	out[3] = _wave(x + fz * b, z - fx * b)                 # (port: Ship.left())
+	out[4] = _wave(x - fz * b, z + fx * b)
+	if d < 380.0 + a:
+		for i in 5:
+			var px: float = x + [0.0, fx * a, -fx * a, fz * b, -fz * b][i]
+			var pz: float = z + [0.0, fz * a, -fz * a, -fx * b, fx * b][i]
+			var e := coast_distance(px, pz)
+			if e < 380.0: out[i] += _shore_wave(px, pz, e)
+	return out
+
+
+var _tr := PackedFloat64Array()          # the trains running at the place last asked for: k x, k z, phase, amplitude, share of the second harmonic
+var _tr_n := 0
+var _tr_t := -1.0                         # the time _ph is for
+var _ph := PackedFloat64Array()           # their phases at x = z = 0: swell, wind sea
+var _kx := PackedFloat64Array()
+var _kz := PackedFloat64Array()
+var _om := PackedFloat64Array()
+var _short := PackedFloat64Array()        # the wind sea's share of each direction, for _short_w
+var _short_w := Vector2(INF, INF)
+
+
+func _phases(t: float) -> void:
+	if _kx.is_empty():
+		_tr.resize(60)
+		for a: PackedFloat64Array in [_kx, _kz, _om, _ph]: a.resize(12)
+		_short.resize(6)
+		for i in 12:
+			var k: float = TAU / (LONG_L[i] if i < 6 else SHORT_L[i - 6])
+			_kx[i] = k * cos(TAU * (i % 6) / 6.0)
+			_kz[i] = k * sin(TAU * (i % 6) / 6.0)
+			_om[i] = sqrt(9.81 * k)
+	if t != _tr_t:
+		_tr_t = t
+		for i in 12: _ph[i] = fposmod((i * 1.7 if i < 6 else (i - 6) * 2.9) - _om[i] * t, TAU)
+	if _short_w != sea_wind:
+		_short_w = sea_wind
+		for i in 6:
+			var w := maxf(0.0, cos(TAU * i / 6.0) * sea_wind.x + sin(TAU * i / 6.0) * sea_wind.y)
+			_short[i] = w * w / 1.5
+
+
+func _trains_at(x: float, z: float, d: float, t: float) -> void:
+	_phases(t)
+	var sx := _sea_sample(0, x, z, 0.92)
+	var sz := _sea_sample(1, x, z, 0.4)
+	var l := sqrt(sx * sx + sz * sz)
+	if l > 0.01:
+		sx /= l
+		sz /= l
+	else:
+		sx = 0.917
+		sz = 0.399
+	var e := _sea_sample(2, x, z, 1.0)
+	var al := e * (0.42 + 2.0 * storm) * smoothstep(0.0, 60.0, d)
+	var as_ := (0.10 + 1.25 * storm) * clampf(e * 1.4, 0.25, 1.0) * smoothstep(0.0, 40.0, d)
+	var n := 0
+	for i in 6:
+		var k: float = TAU / LONG_L[i]
+		var w: float = (_kx[i] * sx + _kz[i] * sz) / k
+		if w > 0.02:
+			_tr[n] = _kx[i]
+			_tr[n + 1] = _kz[i]
+			_tr[n + 2] = _ph[i]
+			_tr[n + 3] = w * w / 1.5 * al
+			_tr[n + 4] = 0.5 * k * al
+			n += 5
+		if _short[i] > 0.0005:
+			_tr[n] = _kx[i + 6]
+			_tr[n + 1] = _kz[i + 6]
+			_tr[n + 2] = _ph[i + 6]
+			_tr[n + 3] = _short[i] * as_
+			_tr[n + 4] = 0.5 * (TAU / SHORT_L[i]) * as_
+			n += 5
+	_tr_n = n
+
+
+func _wave(x: float, z: float) -> float:
 	var h := 0.0
-	for i in WAVE_DIRS:
-		var dir: Vector2 = _wave_dir[i]
-		var wl := maxf(0.0, dir.dot(sea))
-		var ws := maxf(0.0, dir.dot(sea_wind))
-		var ph := dir.x * x + dir.y * z
-		if wl > 0.0:
-			var f := LONG_K * ph - LONG_W * t + i * 1.7
-			h += wl * wl / 1.5 * amps.x * (cos(f) + 0.5 * LONG_K * amps.x * cos(2.0 * f))
-		if ws > 0.0:
-			var g := SHORT_K * ph - SHORT_W * t + i * 2.9
-			h += ws * ws / 1.5 * amps.y * (cos(g) + 0.5 * SHORT_K * amps.y * cos(2.0 * g))
-	var amp := 0.6 * (1.0 + storm) * smoothstep(380.0, 140.0, d) * smoothstep(6.0, 45.0, d) * (0.65 + 0.35 * sin(x * 0.011 + z * 0.007))
-	h += amp * sin(d * SHORE_K + t * SHORE_W)
+	var i := 0
+	while i < _tr_n:
+		var c := cos(_tr[i] * x + _tr[i + 1] * z + _tr[i + 2])
+		h += _tr[i + 3] * (c + _tr[i + 4] * (2.0 * c * c - 1.0))
+		i += 5
 	return h
+
+
+func _shore_wave(x: float, z: float, d: float) -> float:
+	return 0.6 * (1.0 + storm) * smoothstep(380.0, 140.0, d) * smoothstep(6.0, 45.0, d) * (0.65 + 0.35 * sin(x * 0.011 + z * 0.007)) * sin(d * SHORE_K + _tr_t * SHORE_W)
+
+
+## Stage 2.27: hand a material that uses shaders/waves.gdshaderinc the sea as it is now, seen from an origin near the camera.
+func set_waves(m: ShaderMaterial, ox: float, oz: float) -> void:
+	_phases(time)
+	var tr := PackedVector4Array()
+	tr.resize(6)
+	for i in 6:
+		tr[i] = Vector4(fposmod(_kx[i] * ox + _kz[i] * oz + _ph[i], TAU), fposmod(_kx[i + 6] * ox + _kz[i + 6] * oz + _ph[i + 6], TAU), _short[i], 0.0)
+	m.set_shader_parameter("trains", tr)
+	m.set_shader_parameter("storm", storm)
+	m.set_shader_parameter("shore_phase", Vector2(fposmod(time * SHORE_W, TAU), fposmod(ox * 0.011 + oz * 0.007, TAU)))
+	m.set_shader_parameter("terrain_rect", Vector4(ox - height_window_rect.x, oz - height_window_rect.y, height_window_rect.z, height_window_rect.w))
+	m.set_shader_parameter("sea_rect", Vector4(ox - sea_x0, oz - sea_z0, sea_w * sea_cell, sea_h * sea_cell))
+
+
+## What of it never changes.
+func set_wave_maps(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("height_map", height_texture)
+	m.set_shader_parameter("sea_map", sea_texture)
+	m.set_shader_parameter("sea_period", wrap_w)
+	m.set_shader_parameter("sea_size", Vector2(sea_w, sea_h))
 
 
 ## Wind at a position: x = direction the wind blows TOWARD (ship-heading convention), y = strength.
