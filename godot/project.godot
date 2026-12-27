@@ -57,10 +57,9 @@ export/convert_text_resources_to_binary=false
 
 [rendering]
 
-limits/global_shader_variables/buffer_size=131072
-
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 anti_aliasing/quality/msaa_3d=2
+limits/global_shader_variables/buffer_size=131072
 
 [shader_globals]
 

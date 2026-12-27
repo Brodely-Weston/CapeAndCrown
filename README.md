@@ -13,6 +13,9 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.40 — Putting in anywhere along the quay.** Every port can be docked at from anywhere along its whole water front: its quays and pier, or in a village the strand where the boats lie. It is enough for some part of the ship's hull to come within 75 m, so a long ship need not get her middle over a small spot. The ring on the water
+  has become a dashed line round the whole of it, and she is moored at the piece of quay she came to (kept in saves), not moved to the middle of the harbour (`World.port_alongside`, `quay_distance`, `find_berth`; `towns.gd _water_front`). Nowhere that would do before has been lost. Test: `quay_docking_test`, all 423 ports.
+  The failing check in `inventory_test` was the test's fault: it allowed for three townspeople between two occupations at any moment, but Lisbon has 255 now, who look at the clock in turn. It now asks whether anyone is more than three minutes behind.
 - **2.39 — Captains, a name to lose, pirates' lairs, and life in the sea.** *Captains* (`data/captains.json` from `tools/data/build_captains.py`, `scripts/captains.gd`, Harbour → Captains): 208 of them with a name and a story, one or two for each of the 192 nations, found in their home ports, and others made up as
   they are met. Each has 1 to 5 stars for sailing, trading and fighting. He takes one of your ships that has no captain, or (the named ones) joins with his own, which leaves with him. Ships without a captain sail 6 % slower and shoot worse. In port a captain can be *sent off by himself*, to trade
   with money you give him or to hunt corsairs off a haunt, for 10, 20 or 40 days at sea: his ship is then a fleet among the others in `merchants.gd`, in outline far off and in full near by, at the ports' real prices and with real risks. He keeps 12 % of the profit, and afterwards waits in the port agreed on.

@@ -7,7 +7,7 @@ Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit**
 
 A new game starts in the captain's own house in Lisbon, with a first errand that teaches the ropes: follow the gold mark to the tavern, then to your barca at the quay. Press **F** beside her to board (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
 
-At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **V** through the captain's eyes · **K** officers · **E** leave the helm / back to it · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · **P** belongings · click a ship or **T** to look at her · **U** your record · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **V** through the captain's eyes · **K** officers · **E** leave the helm / back to it · **F** dock at a port, anywhere inside the dashed line round its quay · **I** ship components · **O** the captain's clothes · **J** journal · **P** belongings · click a ship or **T** to look at her · **U** your record · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
 

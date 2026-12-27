@@ -232,7 +232,9 @@ func _run() -> void:
 	t.hud.choose(0)
 	for i in 300: await process_frame
 	ok(C.tired < 30.0 and G.total_minutes() - m0 > 470.0 and not t._asleep, "slept %d hours" % int((G.total_minutes() - m0) / 60.0))
-	var odd: Array = t.folk.people.filter(func(p): return p.act != t.folk._activity(p, G.minutes) and p.arrived)
-	ok(odd.size() < 4, "the town has gone on without him %s" % [odd.map(func(p): return [p.name, p.title, p.act, t.folk._activity(p, G.minutes)])])
+	# (Stage 2.40: they look at the clock in turn, three a frame, which with 255 people takes a minute and a half of the day, and at the end of work several are due at any moment; and who
+	# has a load on his shoulder sets it down first. Behind is who should have been about something else three minutes ago already.)
+	var odd: Array = t.folk.people.filter(func(p): return p.arrived and p.load.is_empty() and p.haul == "" and p.act != t.folk._activity(p, G.minutes) and p.act != t.folk._activity(p, G.minutes - 3.0))
+	ok(odd.size() == 0, "the town has gone on without him %s" % [odd.map(func(p): return [p.name, p.title, p.act, t.folk._activity(p, G.minutes)])])
 	print("INVENTORY ", "ALL OK" if bad == 0 else "PROBLEMS %d" % bad)
 	quit()

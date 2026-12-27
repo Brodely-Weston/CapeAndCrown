@@ -816,7 +816,72 @@ func port_by_id(id: String) -> Dictionary:
 
 ## Find a clear berth for a hull of the given size: beside the pier where there is one, else just off the quay.
 ## Returns {pos, heading}.
-func find_berth(port: Dictionary, length: float, beam: float) -> Dictionary:
+# ------------------------------------------------------------------ Stage 2.40: coming alongside
+## A port can be put in at from anywhere along its water front, not from one spot off it: port.front is the edge of its quays and pier as runs of points (towns.gd _water_front),
+## and she is near enough when some part of her hull is within DOCK_REACH of it (or, as before, she lies by the berth, port.ring).
+const DOCK_REACH := 75.0
+
+## How far the nearest part of a hull is from a port's water front (0 length: a point).
+func quay_distance(port: Dictionary, pos: Vector2, heading := 0.0, length := 0.0) -> float:
+	var best := INF
+	var f := Vector2(-sin(heading), -cos(heading)) * length * 0.5
+	for run: PackedVector2Array in port.get("front", []):
+		for i in run.size():
+			var a := run[i]
+			if a.distance_squared_to(pos) > 250000.0: continue
+			var b := run[i + 1] if i + 1 < run.size() else a
+			if length <= 0.0: best = minf(best, Geometry2D.get_closest_point_to_segment(pos, a, b).distance_to(pos))
+			else:
+				var c := Geometry2D.get_closest_points_between_segments(a, b, pos - f, pos + f)
+				best = minf(best, c[0].distance_to(c[1]))
+	return best
+
+
+## The port she can put in at from where she lies, or {}.
+func port_alongside(pos: Vector2, heading := 0.0, length := 0.0) -> Dictionary:
+	var found := {}
+	var bd := INF
+	for p: Dictionary in ports:
+		if not p.has("ring"): continue
+		var r := Vector2(p.ring[0], p.ring[1]).distance_to(pos)
+		if r > 700.0: continue
+		var d := quay_distance(p, pos, heading, length)
+		if d > DOCK_REACH and r >= 70.0: continue
+		d = minf(d, r)
+		if d < bd:
+			bd = d
+			found = p
+	return found
+
+
+## Room at the quay by where she is: bow to seaward, as near as may be to the piece of it that is nearest to her. {} if there is none.
+func _berth_by(port: Dictionary, length: float, beam: float, near: Vector2) -> Dictionary:
+	var spots: Array = []                                 # [how far from her, the edge, its way out]
+	for run: PackedVector2Array in port.get("quay", []):
+		for i in run.size() - 1:
+			var ab := run[i + 1] - run[i]
+			if ab.length_squared() < 0.01: continue
+			var n := Vector2(ab.y, -ab.x).normalized()
+			var m := (run[i] + run[i + 1]) * 0.5
+			if coast_distance(m.x + n.x * 8.0, m.y + n.y * 8.0) < coast_distance(m.x - n.x * 8.0, m.y - n.y * 8.0): n = -n
+			spots.append([m.distance_squared_to(near), m, n])
+	spots.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	if not spots.is_empty() and not port.get("no_pier", false) and Vector2(port.pier_end[0], port.pier_end[1]).distance_squared_to(near) < float(spots[0][0]): return {}          # (she came to the pier)
+	for k in mini(14, spots.size()):
+		var n: Vector2 = spots[k][2]
+		var h := atan2(-n.x, -n.y)
+		for off in 9:
+			var q: Vector2 = (spots[k][1] as Vector2) + n * (length * 0.5 + 5.0 + off * 3.0)
+			if not hull_blocked(q, h, length + 2.0, beam + 1.0): return {"pos": q, "heading": h}
+	return {}
+
+
+## near (Stage 2.40): where she has come alongside; she is moored at the piece of quay there, not at the middle of the harbour, if there is room for her.
+func find_berth(port: Dictionary, length: float, beam: float, near := Vector2.INF) -> Dictionary:
+	if near != Vector2.INF:
+		if berth_hook.is_valid(): berth_hook.call(port.id)
+		var b := _berth_by(port, length, beam, near)
+		if not b.is_empty(): return b
 	if berth_hook.is_valid():
 		berth_hook.call(port.id)
 	var out := Vector2(port.out[0], port.out[1])

@@ -767,10 +767,11 @@ func jolt(push: Vector3, impact: float) -> void:
 
 
 ## Berth at a port (beside the pier, or off the quay), bow to seaward, sails furled.
-func dock_at_port(port: Dictionary) -> void:
+## near (Stage 2.40): the part of the quay she came to.
+func dock_at_port(port: Dictionary, near := Vector2.INF) -> void:
 	rig_state = 1.0                         # (new canvas and cordage are found on any quay)
 	Combat._burn = 0.0
-	var b: Dictionary = World.find_berth(port, length, beam)
+	var b: Dictionary = World.find_berth(port, length, beam, near)
 	heading = b.heading
 	position = Vector3(b.pos.x, World.wave_height(b.pos.x, b.pos.y) * 0.8 - 0.3, b.pos.y)
 	rotation = Vector3(0, heading, 0)

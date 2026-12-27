@@ -49,7 +49,7 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"version": VERSION, "saved_at": Time.get_unix_time_from_system(), "label": label, "play_time": Game.play_time,
 		"scene": scene_state.get("scene", "sea"), "state": scene_state,
 		"game": {"ship_type": Game.ship_type, "ship_build": Game.ship_build, "ship_name": Game.ship_name, "yard": Game.yard, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
-			"wreck": wreck, "port_id": Game.port_id, "visited": Game.visited.keys(), "charted": Game.charted.keys(), "minutes": Game.minutes, "day": Game.day,
+			"wreck": wreck, "port_id": Game.port_id, "berth": Game.berth, "visited": Game.visited.keys(), "charted": Game.charted.keys(), "minutes": Game.minutes, "day": Game.day,
 			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears, "unpaid": Game.unpaid, "unpaid_since": Game.unpaid_since, "promised": Game.promised,
 			"fittings": ShipFittings.of(-1), "components": Game.components, "old_guns": Game.old_guns, "officers": Game.officers, "destination": Game.destination, "shot": Game.shot, "shot_kind": Combat.shot_kind, "rig": Merchants.player.rig_state if is_instance_valid(Merchants.player) else 1.0, "clothes": Clothing.save_state()},
 		"economy": Economy.save_state(),
@@ -79,6 +79,7 @@ static func load_slot(slot: int) -> bool:
 	Game.crew_mix = _ints(g.get("crew_mix", {}))
 	Game.crew_taken = g.get("crew_taken", {})
 	Game.port_id = String(g.get("port_id", "lisbon"))
+	Game.berth = g.get("berth", [])
 	Game.visited = {}
 	for id in g.get("visited", ["lisbon", Game.port_id]): Game.visit(String(id))
 	Game.charted = {}

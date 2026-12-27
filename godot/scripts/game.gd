@@ -14,6 +14,7 @@ var crew_mix: Dictionary = {}  # the player's crew by type (data/crew_types.json
 var officers: Dictionary = {}  # his officers: berth -> who has it (Officers, Stage 2.38)
 var destination := ""          # the port whoever has the helm is to make for ("" = none: scripts/helmsman.gd)
 var wreck: Dictionary = {}     # the player's foundered ship, left where she sank: {type, pos, heading, port}
+var berth: Array = []          # Stage 2.40: [port, x, z]: where along that port's quay the ship was moored last
 var port_id := "lisbon"        # the port the player is in or last visited
 const START_CREW := 6
 var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "in_town", "from_town" = back aboard after going ashore
@@ -119,6 +120,7 @@ func new_game() -> void:
 	Clothing.new_game()
 	wreck = {}
 	port_id = "lisbon"
+	berth = []
 	visited = {"lisbon": true}
 	charted = {}
 	arrival = "start"

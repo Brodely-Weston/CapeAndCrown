@@ -1,7 +1,7 @@
 extends Node3D
 ## Builds each port town: a quay along the shore (a wooden pier only where one belongs),
 ## warehouses, a street grid of houses (style by region), a church or minaret, fort towers with wall
-## stretches, windmills on the hills, cargo on the quays and a glowing ring at the berth.
+## stretches, windmills on the hills, cargo on the quays, and a glowing line on the water within which one may put in (Stage 2.40).
 ## Port data gains computed fields: out, pier_end, berth_side, no_pier (used by World.find_berth).
 
 const STYLE := {
@@ -689,6 +689,7 @@ func _build_port(p: Dictionary, full := true) -> void:
 	if not cargo_xf.is_empty() and not from_plan:
 		_put(Props.multimesh("Cargo", cargo_xf))
 
+	_water_front(p, runs, shore, pier_end if has_pier else shore, side)
 	_g["shore"] = shore
 	_g["out"] = out
 	_g["side"] = side
@@ -805,23 +806,78 @@ func _build_port(p: Dictionary, full := true) -> void:
 	_berth_ring(p)
 
 
+## Stage 2.40: what a ship can come alongside of (World.port_alongside): p.quay, the runs of the quay's edge -- or, where there is none, as much of the strand as the boats use --
+## and p.front, those and the pier.
+const STRAND := {"capital": 60.0, "port": 45.0, "village": 35.0}
+func _water_front(p: Dictionary, runs: Array, shore: Vector2, pier_end: Vector2, side: Vector2) -> void:
+	var quay: Array = []
+	if runs.is_empty():
+		var r: float = STRAND.get(p.get("kind", "capital" if p.big else "port"), 40.0)
+		runs = Harbours.shore_runs(shore, side, -r, r, 5.0)
+	for run: Array in runs:
+		var line := PackedVector2Array()
+		for i in run.size(): if i % 2 == 0 or i == run.size() - 1: line.append(run[i][0])
+		if line.size() >= 2: quay.append(line)
+	p["quay"] = quay
+	var front := quay.duplicate()
+	if pier_end.distance_to(shore) > 1.0 or front.is_empty(): front.append(PackedVector2Array([shore, pier_end]))
+	p["front"] = front
+
+
+## Where the reach of the water front ends out on the water: a line of dashes to come within. [[place, along], ...]
+static func dock_line(p: Dictionary) -> Array:
+	var D := World.DOCK_REACH
+	var out: Array = []
+	var put := func(q: Vector2, along: Vector2) -> void:
+		if World.height_at(q.x, q.y) > -0.8 or World.quay_distance(p, q) < D - 1.0: return
+		for o: Array in out: if (o[0] as Vector2).distance_squared_to(q) < 42.0: return
+		out.append([q, along])
+	for run: PackedVector2Array in p.front:
+		for i in run.size() - 1:
+			var ab := run[i + 1] - run[i]
+			if ab.length() < 0.1: continue
+			var t := ab.normalized()
+			var n := Vector2(-t.y, t.x)
+			for s: float in [1.0, -1.0]:
+				var k := 0.0
+				while k < ab.length():
+					put.call(run[i] + t * k + n * s * D, t)
+					k += 9.0
+		for a in 52:                                       # round the ends and the bends
+			var u := Vector2.from_angle(a * TAU / 52.0)
+			put.call(run[0] + u * D, Vector2(-u.y, u.x))
+			put.call(run[run.size() - 1] + u * D, Vector2(-u.y, u.x))
+		for i in range(1, run.size() - 1):
+			var a0 := (run[i] - run[i - 1]).angle()
+			var turn := wrapf((run[i + 1] - run[i]).angle() - a0, -PI, PI)
+			if absf(turn) < 0.12: continue
+			for j in range(1, int(absf(turn) / 0.12) + 1):
+				var u := Vector2.from_angle(a0 + turn * j * 0.12 / absf(turn) - signf(turn) * PI / 2.0)
+				put.call(run[i] + u * D, Vector2(-u.y, u.x))
+	return out
+
+
 func _berth_ring(p: Dictionary) -> void:
 	# berth ring (where to press F)
 	var berth: Dictionary = World.find_berth(p, 18.0, 5.0)
 	p["ring"] = [berth.pos.x, berth.pos.y]
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 24.0
-	tm.outer_radius = 26.5
-	tm.rings = 48
-	tm.ring_segments = 6
-	ring.mesh = tm
+	var ring := MultiMeshInstance3D.new()          # (Stage 2.40: along the whole water front; it was a ring about the one berth)
+	var dash := BoxMesh.new()
+	dash.size = Vector3(1.6, 0.1, 5.2)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = dash
+	var line := dock_line(p)
+	mm.instance_count = line.size()
+	for i in line.size():
+		var q: Vector2 = line[i][0] - Vector2(berth.pos.x, berth.pos.y)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, atan2(line[i][1].x, line[i][1].y)), Vector3(q.x, 0.0, q.y)))
+	ring.multimesh = mm
 	var rm := StandardMaterial3D.new()
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rm.albedo_color = Color(1.0, 0.88, 0.45, 0.55)
 	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ring.material_override = rm
-	ring.scale = Vector3(1, 0.05, 1)
 	ring.position = Vector3(berth.pos.x, 1.2, berth.pos.y)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_put(ring)

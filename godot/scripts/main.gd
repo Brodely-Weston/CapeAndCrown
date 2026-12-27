@@ -232,7 +232,7 @@ func _ready() -> void:
 		ship.configure(_debug.ship)
 	elif Game.ship_type != "":
 		ship.configure(Game.ship_type)
-	ship.dock_at_port(lisbon)
+	ship.dock_at_port(lisbon, _lay_at(lisbon))
 	if _debug.has("pos"):
 		var v: PackedStringArray = String(_debug.pos).split(",")
 		ship.position = Vector3(float(v[0]), 0, float(v[1]))
@@ -705,11 +705,7 @@ func _process(delta: float) -> void:
 	if ship.docked or ship.wrecked: _near_port = {}
 	elif _port_t <= 0.0:
 		_port_t = 0.2
-		_near_port = {}
-		for p in World.ports:
-			if Vector2(p.ring[0], p.ring[1]).distance_to(Vector2(ship.position.x, ship.position.z)) < 70.0:
-				_near_port = p
-				break
+		_near_port = World.port_alongside(Vector2(ship.position.x, ship.position.z), ship.heading, ship.length)          # (Stage 2.40: anywhere along the quay)
 	_tend_helm(delta)
 	var afoot: String = ship.crew.walk.prompt() if off_helm() else ""
 	hud.set_prompt(afoot if afoot != "" else (("F  —  Dock at %s" % _near_port.name) if not _near_port.is_empty() else boarding.prompt()))
@@ -738,7 +734,8 @@ func _enter_port(p: Dictionary) -> void:
 		hud.message("%s is shut to you: %s will have nothing to do with you.  (Your record: U)" % [p.name, TownNames.the_realm(p.nation)])
 		return
 	_current_port = p
-	ship.dock_at_port(p)
+	ship.dock_at_port(p, Vector2(ship.position.x, ship.position.z))
+	Game.berth = [p.id, ship.position.x, ship.position.z]
 	if Game.arrears > 0.0:                # payday (Stage 1.90)
 		Economy.pay_wages()
 		if Game.arrears > 0.0:
@@ -778,6 +775,11 @@ func _on_go_ashore() -> void:
 	Game.travel(Game.TOWN_SCENES[_current_port.id], "Going ashore in %s…" % _current_port.name)
 
 
+## Stage 2.40: where along this port's quay she was moored last (INF: nowhere yet, the usual berth).
+func _lay_at(p: Dictionary) -> Vector2:
+	return Vector2(float(Game.berth[1]), float(Game.berth[2])) if Game.berth.size() == 3 and Game.berth[0] == p.get("id", "") else Vector2.INF
+
+
 func _on_ship_selected(id: String) -> void:
 	if id != ship.type_id:
 		if ship.stats.has("later"): _hand_back()
@@ -786,7 +788,7 @@ func _on_ship_selected(id: String) -> void:
 	Game.ship_type = id
 	Game.ship_hp = ship.hp
 	if ship.stats.has("later"): _fit_out_for_trial(id)
-	ship.dock_at_port(_current_port)
+	ship.dock_at_port(_current_port, _lay_at(_current_port))
 	_make_lantern()
 	hud.message("Now commanding: %s (%s)" % [ship.stats.name, World.ship_class_name(id)])
 
@@ -897,7 +899,7 @@ func _restore(st: Dictionary) -> void:
 	if not p.is_empty():
 		_current_port = p
 	if bool(st.get("docked", false)):
-		ship.dock_at_port(_current_port)
+		ship.dock_at_port(_current_port, _lay_at(_current_port))
 		port_screen.open(_current_port, ship.type_id)
 	else:
 		ship.docked = false
