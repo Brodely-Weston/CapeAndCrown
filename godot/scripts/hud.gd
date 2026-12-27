@@ -233,7 +233,7 @@ func _ready() -> void:
 	_help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_help.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var hl := Label.new()
-	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller, whipstaff or wheel); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nShift (hold)         Lay the guns on the side you look over (a galley's bow guns): how far each set can be trained, range, and the odds of a hit\n   + left button     Fire          + wheel or 1-6     Change the shot\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nP                    Your belongings: food, physic, charts and letters\nT / click a ship     What is known of her: who she is, where bound, how strong\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nOn the small chart the marks are ships, the bigger the greater: a broad hull (carracks, cogs), an arrowhead\n(lateen sail), a long one with oars (galleys), a box (junks), a drop (boats). Red rim: corsairs. Blue rim: patrols.\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
+	hl.text = "CAPTAIN'S HANDBOOK\n\nA / D  or  ← / →     Put the helm over (tiller, whipstaff or wheel); it eases back when released\nW / S  or  ↑ / ↓     Raise / lower sail (the crew sets it gradually)\nR                    Oars out / in (galleys only)\nShift (hold)         Lay the guns on the side you look over (a galley's bow guns): how far each set can be trained, range, and the odds of a hit\n   + left button     Fire          + wheel or 1-6     Change the shot\nF                    Enter port (inside the gold ring)\nB                    Board an enemy ship alongside (both slow, bow or side to bow or side)\nG                    Your fleet: move crew and cargo between ships\nK                    Your officers: who has each berth (signed on in port), and the port to make for\nE                    Leave the helm to an officer and walk about the ship (WASD, Shift hurries); again: back to the helm\n   + F at the shrouds   Climb to the crow's nest, if she has one, and down again\nI                     Ship components: what is fitted in her slots\nO                    The captain's clothes (he changes in port or at an outfitter's)\nJ                    Your journal: errands in hand\nP                    Your belongings: food, physic, charts and letters\nT / click a ship     What is known of her: who she is, where bound, how strong\nM                    World map (drag to move, wheel to zoom)\nMouse drag           Orbit camera\nMouse wheel          Zoom\nC                    Reset camera\nV                    Captain's eyes (first person; drag to look around, wheel out to leave)\nH                    Close this panel\n\nOn the small chart the marks are ships, the bigger the greater: a broad hull (carracks, cogs), an arrowhead\n(lateen sail), a long one with oars (galleys), a box (junks), a drop (boats). Red rim: corsairs. Blue rim: patrols.\n\nYour speed depends on the angle to the wind.\nLateen sails are fastest on a beam reach;\nnever point straight into the wind (in irons)."
 	hl.add_theme_font_size_override("font_size", 16)
 	hl.add_theme_color_override("font_color", INK)
 	_help.add_child(hl)
@@ -284,6 +284,24 @@ func fade_through(text: String, mid: Callable) -> void:
 	t.tween_interval(1.6)
 	t.tween_property(bg, "modulate:a", 0.0, 0.8)
 	t.tween_callback(bg.queue_free)
+
+
+## Stage 2.38: who has the helm while the captain is away from it, and where she is bound.
+var _at_helm: Label
+func set_helm(text: String) -> void:
+	if _at_helm == null:
+		if text == "": return
+		_at_helm = Label.new()
+		_at_helm.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		_at_helm.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_at_helm.position.y = 14.0
+		_at_helm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_at_helm.add_theme_font_size_override("font_size", 17)
+		_at_helm.add_theme_color_override("font_color", INK)
+		_at_helm.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+		_at_helm.add_theme_constant_override("outline_size", 6)
+		_prompt.get_parent().add_child(_at_helm)
+	if _at_helm.text != text: _at_helm.text = text
 
 
 func set_prompt(text: String) -> void:
@@ -505,6 +523,12 @@ func _draw_minimap() -> void:
 				ShipIcon.draw(_minimap, fq, flh, lead, col, Color(0.2, 0.45, 1.0), 1.7)
 			else:
 				ShipIcon.draw(_minimap, fq, flh, lead, col, Color(0.08, 0.1, 0.14, 0.9))
+	# where she is bound (Stage 2.38)
+	var bound := World.port_by_id(Game.destination) if Game.destination != "" else {}
+	if not bound.is_empty():
+		var bq: Vector2 = to_px.call(ship.position.x + World.wrap_dx(float(bound.dock[0]) - ship.position.x), bound.dock[1])
+		var edge := bq.clamp(Vector2(9, 9), s - Vector2(9, 9))                  # (off the map: which way it lies, at its edge)
+		_minimap.draw_arc(edge, 8.0 if edge == bq else 4.0, 0.0, TAU, 20, Color(0.35, 1.0, 0.75), 2.5)
 	# where our errands lead
 	for e: Dictionary in Quests.places():
 		var eq: Vector2 = to_px.call(ship.position.x + World.wrap_dx(e.pos.x - ship.position.x), e.pos.y)

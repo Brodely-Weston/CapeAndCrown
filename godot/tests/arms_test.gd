@@ -63,6 +63,7 @@ static func depth(m: Dictionary) -> Array:
 			n = n.get_parent()
 		at.append(t)
 		x.append(t * PE.bind_pose(h, CR.PARTS[i]).affine_inverse())
+	for i in PE.FINE.size(): x.append(x[PE.FINE_PARENT[i]])           # (Stage 2.38: hands and toes go with what they hang from)
 	var arm := [[], []]
 	var body: Array = []
 	for s in m.meshes:
@@ -85,8 +86,8 @@ static func depth(m: Dictionary) -> Array:
 				var b := B[i * 4 + k]
 				if W[i * 4 + k] > 0.0:
 					q += x[b] * v[i] * W[i * 4 + k]
-					if b in [3, 5]: w[0] += W[i * 4 + k]
-					elif b in [4, 6]: w[1] += W[i * 4 + k]
+					if b in [3, 5] or (b >= 13 and b < 27 and b % 2 == 1): w[0] += W[i * 4 + k]
+					elif b in [4, 6] or (b >= 13 and b < 27): w[1] += W[i * 4 + k]
 			if w[0] > 0.97: arm[0].append(q)
 			elif w[1] > 0.97: arm[1].append(q)
 			elif w[0] + w[1] < 0.05: body.append([q, s])

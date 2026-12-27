@@ -7,11 +7,13 @@ Open Godot → **Import** → choose `godot/project.godot` → **Import & Edit**
 
 A new game starts in the captain's own house in Lisbon, with a first errand that teaches the ropes: follow the gold mark to the tavern, then to your barca at the quay. Press **F** beside her to board (other hulls can be chosen from the port screen while docked). Back at the berth, press **F** to dock, then **Go Ashore**.
 
-At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · **P** belongings · click a ship or **T** to look at her · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
+At sea: **A/D** put the helm over (eases back amidships when released) · **W/S** raise/lower sail · **R** oars (bergantim, barinel, fusta, galley) · **V** through the captain's eyes · **K** officers · **E** leave the helm / back to it · **F** dock at a port · **I** ship components · **O** the captain's clothes · **J** journal · **P** belongings · click a ship or **T** to look at her · mouse drag to orbit, wheel to zoom · **C** reset camera · **H** help.
 
 The game opens on the start menu: **Continue** (newest save), **New Game**, **Load Game**, **Settings**, **Quit**. In game, **Esc** opens the pause menu (resume, save, load, settings, main menu, quit); **F5** quick-saves to slot 1, **F9** loads the newest save.
 
-In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (at the quay) · **J** journal · **P** belongings · **O** clothes · mouse drag to look, wheel to zoom · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes. At sea, under way, days pass 8 times faster (a day in 3 real minutes; **Settings → Gameplay → Time at sea** sets 4x–12x), so an ocean crossing takes about the weeks it did in 1502.
+*Officers and the helm (Stage 2.38):* sign on a first mate, a pilot or a quartermaster in port (**Harbour → Officers**, or **K**), pick a port to make for there or by clicking it on the World Map (**M**), and press **E** at sea: he takes the helm and sails there while you walk the deck (**WASD**, **Shift** hurries, **V** first person, **F** at the shrouds climbs to the crow's nest). **E** again walks the captain back to the helm; a fight calls him back at once. Off the port the ship heaves to and **F** docks.
+
+In town: **WASD** walk · **Shift** run · **F** talk to anyone nearby / board your ship (at the quay) · **J** journal · **P** belongings · **O** clothes · mouse drag to look, wheel to zoom · **V** (or the wheel all the way in) through his own eyes, the mouse turning his head · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes. At sea, under way, days pass 8 times faster (a day in 3 real minutes; **Settings → Gameplay → Time at sea** sets 4x–12x), so an ocean crossing takes about the weeks it did in 1502.
 
 ## Making a test build (export)
 Everything is set up in `godot/export_presets.cfg` (Windows and Linux, x86_64, each a single executable with the game

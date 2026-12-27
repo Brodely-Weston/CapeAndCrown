@@ -51,7 +51,7 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"game": {"ship_type": Game.ship_type, "ship_build": Game.ship_build, "ship_name": Game.ship_name, "yard": Game.yard, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
 			"wreck": wreck, "port_id": Game.port_id, "visited": Game.visited.keys(), "charted": Game.charted.keys(), "minutes": Game.minutes, "day": Game.day,
 			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears, "unpaid": Game.unpaid, "unpaid_since": Game.unpaid_since, "promised": Game.promised,
-			"fittings": ShipFittings.of(-1), "components": Game.components, "old_guns": Game.old_guns, "shot": Game.shot, "shot_kind": Combat.shot_kind, "rig": Merchants.player.rig_state if is_instance_valid(Merchants.player) else 1.0, "clothes": Clothing.save_state()},
+			"fittings": ShipFittings.of(-1), "components": Game.components, "old_guns": Game.old_guns, "officers": Game.officers, "destination": Game.destination, "shot": Game.shot, "shot_kind": Combat.shot_kind, "rig": Merchants.player.rig_state if is_instance_valid(Merchants.player) else 1.0, "clothes": Clothing.save_state()},
 		"economy": Economy.save_state(),
 		"fleet": Fleet.save_state(),
 		"inventory": Inventory.save_state(), "captain": Captain.save_state(),
@@ -99,6 +99,13 @@ static func load_slot(slot: int) -> bool:
 		Game.gold = keep_gold
 	Game.components = _ints(g.get("components", {}))
 	Game.old_guns = g.get("old_guns", {})
+	Game.officers = {}
+	for r: String in g.get("officers", {}):                 # (Stage 2.38)
+		if not Officers.data().roles.has(r): continue
+		var o: Dictionary = g.officers[r]
+		for k: String in ["skill", "wage", "fee", "seed"]: o[k] = int(o.get(k, 1))
+		Game.officers[r] = o
+	Game.destination = String(g.get("destination", ""))
 	Game.fittings = g.get("fittings", {})
 	Combat.new_game()
 	Game.shot = _ints(g.get("shot", {}))

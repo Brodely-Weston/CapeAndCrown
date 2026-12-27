@@ -662,6 +662,7 @@ static func give_arms(m: Dictionary, k: int) -> Node3D:
 	var root := Node3D.new()
 	(m.parts.ForeR as Node3D).add_child(root)
 	root.position = Vector3(0, -float(m.fore) * 0.88, 0.0)
+	(m.get_or_add("grips", {}).get_or_add("R", []) as Array).append(root)
 	var steel := _toon(Color(0.74, 0.77, 0.80))
 	var wood := _toon(Color(0.36, 0.23, 0.13))
 	var add := func(size: Vector3, at: Vector3, mat: Material) -> void:

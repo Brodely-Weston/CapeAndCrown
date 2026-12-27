@@ -6,6 +6,10 @@ class_name People
 const DIR := "res://data/people/%s.bin"
 const BONES := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR", "FootL", "FootR"]
 const PARENT := [-1, 0, 1, 1, 1, 3, 4, 0, 0, 7, 8, 9, 10]
+## Stage 2.38: beyond the wrists and the balls of the feet. The hand, two joints of the forefinger, two of the other three together, two of the thumb; the toes.
+## They have no nodes of their own (CharacterRig.cloth_update turns the bones): right after the thirteen, left and right by turns.
+const FINE := ["HandL", "HandR", "IdxL", "IdxR", "Idx2L", "Idx2R", "FngL", "FngR", "Fng2L", "Fng2R", "ThbL", "ThbR", "Thb2L", "Thb2R", "ToeL", "ToeR"]
+const FINE_PARENT := [5, 6, 13, 14, 15, 16, 13, 14, 19, 20, 13, 14, 23, 24, 11, 12]
 ## The parts of a body, each a blend shape of the skin and of every garment that lies on it, in amounts from about -0.6 to 1 (Clothing.body); a head has
 ## "thin", "stout", "jaw", "nose", "long" and its expressions (tools/people/faces.py: EXPR). Which a mesh has: its entry's "mix".
 const PARTS := ["shoulders", "chest", "belly", "hips", "arms", "legs", "neck"]
@@ -65,12 +69,15 @@ static func bind_pose(h: Dictionary, bone: String) -> Transform3D:
 		"Leg": return Transform3D(Basis(), at.call("LegR") * flip)
 		"Shin": return Transform3D(Basis(), at.call("ShinR") * flip)
 		"Foot": return Transform3D(Basis(), at.call("Foot") * flip)
+		"Toe": return Transform3D(Basis(), at.call("ToeR") * flip)
+		"Hand", "Idx", "Idx2", "Fng", "Fng2", "Thb", "Thb2": return Transform3D(bind_pose(h, "Fore" + ("L" if side < 0.0 else "R")).basis, at.call(bone.trim_suffix("L").trim_suffix("R") + "R") * flip)
 	return Transform3D(Basis(), at.call(bone))
 
 
 static func _bind(h: Dictionary) -> Skin:
 	var s := Skin.new()
 	for i in BONES.size(): s.add_bind(i, bind_pose(h, BONES[i]).affine_inverse())
+	for i in FINE.size(): s.add_bind(BONES.size() + i, bind_pose(h, FINE[i]).affine_inverse())
 	return s
 
 

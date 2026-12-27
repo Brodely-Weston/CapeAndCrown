@@ -14,17 +14,38 @@ from wear import *
 from faces import EXPR, features, hollow, inside, soften, surface
 import style
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'data', 'people')
-BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR', 'FootL', 'FootR']
+BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR', 'FootL', 'FootR',
+         'HandL', 'HandR', 'IdxL', 'IdxR', 'Idx2L', 'Idx2R', 'FngL', 'FngR', 'Fng2L', 'Fng2R', 'ThbL', 'ThbR', 'Thb2L', 'Thb2R', 'ToeL', 'ToeR']      # (Stage 2.38: from the wrists and ankles on)
 SLOTS = ['skin', 'shirt', 'legs', 'feet', 'body', 'waist', 'over', 'neck', 'head', 'hair', 'beard']
 BUILDS = [dict(fat=-1.), dict(fat=1.), dict(fit=1.)]; FACES = [dict(jaw=1.), dict(nose=1.), dict(long=1.)]
 
+def hand_frame(b):
+    """The right hand as shapes.hands() has it: the wrist, along the fingers, toward the thumb, out of its back; and its measure."""
+    d = unit(b.W - b.E); f = A([0, 1., 0]); f = unit(f - d * (f @ d)); return b.W, d, f, np.cross(d, f), b.g * (.93 if b.kind == 'woman' else 1.03)
+def hand_joints(b):
+    w, d, f, n, g = hand_frame(b); X = lambda a, c, e=0.: w + (d * a + f * c + n * e) * g
+    return dict(IdxR=X(.080, .025), Idx2R=X(.114, .026), FngR=X(.080, -.012), Fng2R=X(.113, -.010), ThbR=X(.030, .028), Thb2R=X(.060, .047, -.008), ToeR=b.An + A([0, .078 * b.g, -.045 * b.g]))
+def hand_weights(b, V, W):
+    w, d, f, n, g = hand_frame(b)
+    for i, sd in ((0, -1), (1, 1)):
+        k = V[:, 0] * sd > 0; q = (V[k] * [sd, 1, 1] - w) / g; a, c, e = q @ d, q @ f, q @ n
+        hand = step(-.022, .012, a); one = step(.066, .092, a); two = step(.103, .125, a); idx = (c > .0165) & (a > .06)
+        # the thumb: what lies nearer its own line than the palm's
+        t0, t1, t2 = A([.022, .022]), A([.058, .046]), A([.088, .050]); p = np.stack([a, c], 1)
+        far = lambda u, v: (lambda s: np.linalg.norm(p - u - s[:, None] * (v - u), axis=1))(np.clip(((p - u) @ (v - u)) / ((v - u) @ (v - u)), 0, 1))
+        th = step(.026, .042, c) * (a < .100); th = np.where(np.minimum(far(t0, t1), far(t1, t2)) < .013, np.maximum(th, step(.022, .034, c)), th) * (np.minimum(far(t0, t1), far(t1, t2)) < .020); tip = step(.052, .068, a)
+        th = np.where(idx & (np.minimum(far(t0, t1), far(t1, t2)) > far(A([.078, .024]), A([.144, .026]))), 0, th); R = np.zeros((k.sum(), len(BONES)))
+        R[:, 5 + i] = 1 - hand; R[:, 23 + i] = hand * th * (1 - tip); R[:, 25 + i] = hand * th * tip; r = hand * (1 - th); R[:, 13 + i] = r * (1 - one)
+        for m, x in ((idx, 15), (~idx, 19)): R[m, x + i] = (r * one * (1 - two))[m]; R[m, x + 2 + i] = (r * one * two)[m]
+        W[k] = R
+    return W
 def weights(b, V, how):
     W = np.zeros((len(V), len(BONES))); x, y, z = V.T; g = b.g
     if how == 'head': W[:, 2] = step(b.sh + .035 * g, b.chin + .02, z); W[:, 1] = 1 - W[:, 2]; return W
     if how == 'hat': W[:, 2] = 1; return W
     a, on = b.arm(V); L = x < 0; free = how == 'soft'
     arm = step(-.050 * g, .035 * g, on) * step(-.075 * g, -.01 * g, a + .055 * g) * (0 if free else 1); fore = step(-.040 * g, .040 * g, a - b.up) * (0 if free else 1)
-    if how == 'hand': arm[:] = 1; fore[:] = 1
+    if how == 'hand': return hand_weights(b, V, W)
     trunk = step(b.waist - .06 * g, b.waist + .05 * g, z); thigh = 1 - step(b.hip - .10 * g, b.hip + .045 * g, z); wide = {'close': .014, 'skirt': .075, 'soft': .16}.get(how, .014) * g
     r = step(-wide, wide, x); shin = (1 - step(b.knee - .045 * g, b.knee + .045 * g, z)) * (1 if how == 'close' else .85); q = thigh * (.30 if free else 1)
     if how == 'skirt': q = q * (1 - .35 * step(.02, -.16 * g, y))                                                        # the back of a skirt follows less
@@ -33,8 +54,15 @@ def weights(b, V, how):
     if how == 'close':                                                                                                  # below the ankle: the foot (what hangs loose there stays with the shin)
         foot = 1 - step(b.An[2] - .022 * g, b.An[2] + .026 * g, z)
         for i in (0, 1): W[:, 11 + i] = W[:, 9 + i] * foot; W[:, 9 + i] *= 1 - foot
+        toe = step(b.An[1] + .058 * g, b.An[1] + .098 * g, y)                                                          # and before its ball: the toes
+        for i in (0, 1): W[:, 27 + i] = W[:, 11 + i] * toe; W[:, 11 + i] *= 1 - toe
     for i, m in ((0, L), (1, ~L)): W[m, 3 + i] = (arm * (1 - fore))[m]; W[m, 5 + i] = (arm * fore)[m]
     return W
+def near_bone(W):
+    """From afar there are the first thirteen only: a hand is its forearm, toes the foot."""
+    w = W[:, :13].copy()
+    for i in (0, 1): w[:, 5 + i] += W[:, 13 + i:27:2].sum(1); w[:, 11 + i] += W[:, 27 + i]
+    return np.argmax(w, 1)
 def pack4(W):
     I = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, I, 1); w = np.round(w / w.sum(1, keepdims=True) * 64) / 64; w[:, 0] += 1 - w.sum(1); I = np.where(w > 0, I, 0); return I.astype('<i4'), w.astype('<f4')
 def coords(b, V):
@@ -95,12 +123,12 @@ def job(a):
         if name == 'head':
             x = p[7]; src, f, uv = face_uv(b, v, f) if x.get('uv') is None else (np.arange(len(v)), f, x['uv']); uv2 = np.stack([sh[src], x['zone'][src]], 1); v, n, I, w = v[src], n[src], I[src], w[src]; ms = [m[src] for m in ms]
         else: uv2 = coords(b, v)
-        V.append(v); F.append(f + o); N.append(n); LF += [lighter(v, f, .22 if name == 'head' else .30) + o] if name == 'head' or name.startswith('hair') or (name == 'skin' and len(f) > 2000) else []; UV.append(uv); UV2.append(uv2); BI.append(I); BW.append(w); o += len(v)
+        V.append(v); F.append(f + o); N.append(n); LF += [lighter(v, f, .22 if name == 'head' else .30) + o] if name == 'head' or name.startswith('hair') or name == 'skin' else []; UV.append(uv); UV2.append(uv2); BI.append(I); BW.append(w); o += len(v)
         for d, m in zip(D, ms): d.append(m - v)
         # the same seen from some way off: a fifth of the faces, and no buttons
         if len(f) >= 60 or 32 <= row < 44:
             if name.startswith('hair') or name == 'head': continue
-            gv, gf = (v, f) if len(f) < 60 else simplify(v, f, max(int(len(f) * .10), 24)); fV.append(gv); fF.append(gf + fo); fN.append(normals(gv, face_out(gv, gf, normals(gv, gf)))); fC.append(np.full(len(gv), row)); fI.append((lambda q: np.where((h == 'skirt') & (q >= 7), 0, q))(np.argmax(weights(b, gv, h), 1))); fo += len(gv)
+            gv, gf = (v, f) if len(f) < 60 else simplify(v, f, max(int(len(f) * .10), 24)); fV.append(gv); fF.append(gf + fo); fN.append(normals(gv, face_out(gv, gf, normals(gv, gf)))); fC.append(np.full(len(gv), row)); fI.append((lambda q: np.where((h == 'skirt') & (q >= 7), 0, q))(near_bone(weights(b, gv, h)))); fo += len(gv)
     if name == 'head':                                                # from afar an eye is a dark spot, a brow a stroke (in the colour of the hair)
         E = b.eye; gv, gf, gn = mesh(b.headneck, b.hc - .17 * b.hs, b.hc + .15 * b.hs, .0080 * b.hs, 200); fV, fF, fN, fC, fI = [gv], [gf], [gn], [np.zeros(len(gv))], [np.full(len(gv), 2)]; fo = len(gv)
         for sd in SIDES:
@@ -132,7 +160,7 @@ def main():
         p = os.path.join(OUT, kind + '.bin')
         if only and os.path.exists(p):                                   # (the rest as it was)
             r = open(p, 'rb').read(); n = int.from_bytes(r[:4], 'little'); h = json.loads(r[4:4 + n]); D = {**{k: (e, r[4 + n + e['at']:4 + n + e['at'] + e['size']]) for k, e in h['meshes'].items()}, **D}
-        b = Body(kind); J = {k: [round(float(q), 5) for q in gd(A([v]))[0]] for k, v in dict(Hips=[0, 0, b.waist], Torso=[0, 0, b.waist], Head=[0, -.010, b.sh + .045 * b.g], ArmR=b.S, ForeR=b.E, HandR=b.W, LegR=b.Hp, ShinR=b.Kn, Foot=b.An, HeadC=b.hc).items()}; at = 0
+        b = Body(kind); J = {k: [round(float(q), 5) for q in gd(A([v]))[0]] for k, v in dict(Hips=[0, 0, b.waist], Torso=[0, 0, b.waist], Head=[0, -.010, b.sh + .045 * b.g], ArmR=b.S, ForeR=b.E, HandR=b.W, **hand_joints(b), LegR=b.Hp, ShinR=b.Kn, Foot=b.An, HeadC=b.hc).items()}; at = 0
         for e, z in D.values(): e.update(at=at, size=len(z)); at += len(z)
         h = json.dumps(dict(kind=kind, height=b.H, g=b.g, neck=(b.sh + .025 * b.g) / b.H, neck_y=b.sh + .028 * b.g, parts=style.PARTS, joints=J, meshes={k: e for k, (e, z) in D.items()})).encode(); open(p, 'wb').write(len(h).to_bytes(4, 'little') + h + b''.join(z for e, z in D.values())); print(kind, len(D), 'meshes', os.path.getsize(p) // 1024, 'kB')
 

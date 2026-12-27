@@ -162,6 +162,7 @@ func _begin() -> void:
 	player.global_position = town.ship_at.spawn + Vector3(0, 0.1, 0)
 	player.face(town.ship_at.face)
 	cam_rig.target = player
+	if cam_rig.first_person: cam_rig._apply_view()
 	cam_rig.reset_view(town.ship_at.face)
 	if _debug.has("walkfast"):
 		folk.speed_mul = float(_debug.walkfast)
@@ -244,7 +245,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "cancel": [KEY_ESCAPE]
+		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -392,6 +393,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_help()
 	elif event.is_action_pressed("camera_reset"):
 		cam_rig.reset_view(player.facing())
+	elif event.is_action_pressed("first_person"):
+		cam_rig.set_first_person(not cam_rig.first_person)
 	elif event.is_action_pressed("cancel") and hud.dialog_open():
 		hud.hide_dialog()
 	elif event.is_action_pressed("cancel"):
@@ -676,7 +679,8 @@ func _process(delta: float) -> void:
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_of_player(p)
-	town.show_room(_room)
+	cam_rig.busy = not player.input_enabled
+	town.show_room(_room, cam_rig.first_person)
 	var inside: String = _room.b.key if not _room.is_empty() else ""
 	if inside != _inside:
 		if _inside != "" and not _was.is_empty(): Quests.note("leave", {"place": _was.b.role})
@@ -698,7 +702,7 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("cutaway_center", p + Vector3(0, 1.45, 0))
 	RenderingServer.global_shader_parameter_set("greenery_player", Vector4(p.x, p.y, p.z, 1.0))
 	RenderingServer.global_shader_parameter_set("cutaway_camera", cam_pos)
-	RenderingServer.global_shader_parameter_set("cutaway_radius", 2.4 if inside != "" else 0.0)
+	RenderingServer.global_shader_parameter_set("cutaway_radius", 2.4 if inside != "" and not cam_rig.first_person else 0.0)
 	# townsfolk, someone to talk to, the way back to the ship
 	_show_mark(inside)
 	folk.update(delta, Game.minutes, p, _room.b.n if inside != "" else -1, _level)

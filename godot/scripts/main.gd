@@ -43,6 +43,8 @@ var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/
 var shipyard: CanvasLayer        # Stage 2.12: ships built to order (scripts/shipyard_panel.gd)
 var battle: BattleView           # Stage 1.93: laying the guns, and the sign of a fight
 var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
+var officers: CanvasLayer       # Stage 2.38: his officers, K (scripts/officers_panel.gd)
+var helmsman: Helmsman          # ... and whoever has the helm while the captain is about the ship
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
 
 
@@ -131,6 +133,19 @@ func _ready() -> void:
 	fittings_panel = preload("res://scripts/fittings_panel.gd").new()
 	fittings_panel.ship = ship
 	add_child(fittings_panel)
+	helmsman = Helmsman.new()                                       # Stage 2.38
+	helmsman.ship = ship
+	helmsman.told.connect(hud.message)
+	add_child(helmsman)
+	world_map.helmsman = helmsman
+	officers = preload("res://scripts/officers_panel.gd").new()
+	officers.ship = ship
+	officers.helmsman = helmsman
+	officers.port = func() -> Dictionary: return _current_port if ship.docked else {}
+	add_child(officers)
+	port_screen.open_officers.connect(func(): officers.open())
+	officers.visibility_changed.connect(func(): if not officers.visible and port_screen.visible: port_screen.refresh_buttons())
+	MouseLook.on(self, func() -> bool: return rig.first_person and off_helm() and not battle.aiming and not world_map.visible and cine_focus == null)
 	wardrobe = preload("res://scripts/wardrobe_panel.gd").new()
 	wardrobe.place = func() -> String: return "port" if ship.docked or port_screen.visible else ""
 	add_child(wardrobe)
@@ -341,7 +356,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "inspect": [KEY_T], "oars": [KEY_R], "aim": [KEY_SHIFT], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "inspect": [KEY_T], "oars": [KEY_R], "officers": [KEY_K], "helm": [KEY_E], "aim": [KEY_SHIFT], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -370,6 +385,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		journal.close()
 		inventory.close()
 		world_map.open()
+		get_viewport().set_input_as_handled()
+		return
+	if officers.visible:                                             # (Stage 2.38)
+		if event.is_action_pressed("pause") or event.is_action_pressed("officers"):
+			officers.close()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("officers") and cine_focus == null and not ship.wrecked and not boarding.active and not shipyard.visible:
+		fleet_panel.close()
+		fittings_panel.close()
+		wardrobe.close()
+		journal.close()
+		inventory.close()
+		officers.open()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") and fittings_panel.visible:
@@ -434,6 +463,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		inventory.toggle()
 	if port_screen.visible or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible:
 		return
+	if off_helm() and not ship.wrecked and not boarding.active:
+		if not inspect.input(event): _on_foot(event)
+		return
+	if event.is_action_pressed("helm") and not ship.docked and not ship.wrecked and not boarding.active and cine_focus == null:
+		leave_helm()
+		return
 	if battle.input(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -466,6 +501,77 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.message("This ship has no oars.")
 		elif ship.undermanned:
 			hud.message("Too few hands to man the oars: %d aboard, at least %d needed." % [ship.crew_count, ship.crew_to_sail()])
+
+
+# ------------------------------------------------------------------ away from the helm (Stage 2.38)
+## Is the captain about the ship, with somebody else (or nobody) at the helm?
+func off_helm() -> bool:
+	return ship.crew != null and ship.crew.walk != null and ship.crew.walk.on
+
+
+## E: the captain leaves the helm to the best helmsman among his officers. With none aboard he can do so only while she lies with her sails furled.
+func leave_helm() -> void:
+	if ship.crew == null or ship.crew.walk == null:
+		hud.message("There is nowhere to walk to in this boat, and nobody else to row her.")
+		return
+	if Combat.in_fight:
+		hud.message("Not now: she is in a fight.")
+		return
+	var o := helmsman.who()
+	if o.is_empty() and (ship.sail > 0 or ship.rowing or ship.sail_set > 0.05):
+		hud.message("Nobody aboard can take the helm. Sign on a mate, a pilot or a quartermaster in port (K), or furl the sails (S) and let her lie.")
+		return
+	helmsman.take()
+	ship.crew.walk.leave()
+	rig.board(true)
+	if o.is_empty(): hud.message("She lies to, with nobody at the helm.  WASD walk  ·  Shift hurry  ·  V his own eyes  ·  E back to the helm")
+	else: hud.message("“I have her, Captain%s.”  (%s)      WASD walk  ·  Shift hurry  ·  V his own eyes  ·  E back to the helm" % [", for " + String(World.port_by_id(Game.destination).name) if Game.destination != "" else "", o.name])
+
+
+## Back at the helm, at once or on his own feet.
+func take_helm(at_once := false) -> void:
+	if not off_helm(): return
+	if not at_once:
+		ship.crew.walk.call_back()
+		return
+	ship.crew.walk.stop()
+	_at_helm_again()
+
+
+func _at_helm_again() -> void:
+	helmsman.give_back()
+	rig.board(false)
+
+
+func _on_foot(event: InputEvent) -> void:
+	if event.is_action_pressed("helm"): take_helm()
+	elif event.is_action_pressed("interact"):
+		var walk: DeckWalk = ship.crew.walk
+		if walk.mode == "top" or not walk.shrouds().is_empty():
+			var said := walk.act()
+			if said != "": hud.message(said)
+		elif not _near_port.is_empty(): _enter_port(_near_port)
+
+
+## Each frame while he is off the helm: where he is told to go, and the officer's hand on her; and back at once when she needs him.
+func _tend_helm(delta: float) -> void:
+	helmsman.watch(delta)
+	if not off_helm():
+		if helmsman.on: _at_helm_again()                       # (he has walked back to it)
+		return
+	var walk: DeckWalk = ship.crew.walk
+	if ship.docked or ship.wrecked or boarding.active or port_screen.visible or cine_focus != null:
+		take_helm(true)
+		return
+	if Combat.in_fight and helmsman.on:
+		take_helm(true)
+		hud.message("“Captain to the helm!”  She is in a fight.")
+		return
+	var busy: bool = UIKit.modal_open(get_tree()) or world_map.visible
+	walk.input = Vector2.ZERO if busy else Input.get_vector("turn_left", "turn_right", "sail_up", "sail_down")
+	walk.run = Input.is_action_pressed("aim")
+	walk.yaw = rig.look_yaw()
+	helmsman.steer(delta)
 
 
 ## Stage 1.70: the effects drawn once, out of sight behind the loading card, as the sea scene opens. The first crash,
@@ -530,8 +636,8 @@ func _process(delta: float) -> void:
 		world_map.close()
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
-	elif not _debug.has("steer"):
-		ship.turn_input = 0.0 if port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
+	elif not _debug.has("steer") and not helmsman.on:
+		ship.turn_input = 0.0 if officers.visible or port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
@@ -566,7 +672,10 @@ func _process(delta: float) -> void:
 			if Vector2(p.ring[0], p.ring[1]).distance_to(Vector2(ship.position.x, ship.position.z)) < 70.0:
 				_near_port = p
 				break
-	hud.set_prompt(("F  —  Dock at %s" % _near_port.name) if not _near_port.is_empty() else boarding.prompt())
+	_tend_helm(delta)
+	var afoot: String = ship.crew.walk.prompt() if off_helm() else ""
+	hud.set_prompt(afoot if afoot != "" else (("F  —  Dock at %s" % _near_port.name) if not _near_port.is_empty() else boarding.prompt()))
+	hud.set_helm(helmsman.status() if helmsman.on else "")
 	hud.set_weather("%s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	# Stage 1.59: the sea clock runs while she is under way (docked, the port's slower day)
 	Game.at_sea = not ship.docked and not ship.wrecked
@@ -575,6 +684,7 @@ func _process(delta: float) -> void:
 		var lost := Economy.consume(delta * Game.rate(), ship.crew_mix)
 		if lost > 0:
 			ship.set_crew_mix(CrewTypes.trim(ship.crew_mix, lost))
+		Officers.mend(ship, delta * Game.rate() / 1440.0)                 # (Stage 2.38)
 	_debug_tick()
 
 
@@ -1000,6 +1110,7 @@ func _wrap_player() -> void:
 		cine_focus = cine_focus + Vector3(dx, 0, 0)
 	terrain.shift(dx)
 	Merchants.shift_player_side(dx)
+	helmsman.shift(dx)
 	$Wake._pts.clear()
 	for key: Vector2i in _cloud_tiles.keys():
 		if _cloud_tiles[key] != null: _cloud_tiles[key].queue_free()

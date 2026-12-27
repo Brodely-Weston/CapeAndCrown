@@ -1280,15 +1280,25 @@ func in_loggia(b: Dictionary, p: Vector3) -> bool:
 
 var _in := -1
 var _in_level := -1
-## Cut the roof and the storeys above away from the building the player is in.
-func show_room(r: Dictionary) -> void:
+var _uncut := false
+## Cut the roof and the storeys above away from the building the player is in. whole (Stage 2.38): he looks about in there with his own eyes, so all of it stays, ceilings and all.
+func show_room(r: Dictionary, whole := false) -> void:
 	var n: int = r.b.n if not r.is_empty() else -1
 	var lv: int = r.level if not r.is_empty() else -1
-	if n == _in and lv == _in_level: return
+	if n == _in and lv == _in_level and whole == _uncut: return
+	_uncut = whole
 	for k in [_in, n]:
 		if k < 0: continue
 		var b: Dictionary = plan.buildings[k]
 		var here: bool = k == n
+		if whole and here:
+			var all: Array = [b.roof] if b.roof else []
+			for e: MeshInstance3D in all + b.levels + b.get("sides", []): e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			for c in b.node.get_children():
+				if c.name in ["Sign", "Bracket"]: c.visible = true
+			if b.room:
+				for f: Node3D in b.room.floors: f.visible = true
+			continue
 		if b.roof: b.roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for j in b.levels.size():
 			b.levels[j].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if here and j > lv else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

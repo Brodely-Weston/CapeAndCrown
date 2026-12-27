@@ -425,7 +425,9 @@ static func _powder(c: Node3D, m: Dictionary, post: Dictionary, t: float, delta:
 		m.run = path
 	keg.visible = m.get("full", false)
 	c._follow_run(m, delta)
-	if keg.visible: CharacterRig.arms(m, Vector3(0.5, 0, 0.35), Vector3(0.5, 0, -0.35), 1.25, 1.25)
+	if keg.visible:
+		CharacterRig.arms(m, Vector3(0.5, 0, 0.35), Vector3(0.5, 0, -0.35), 1.25, 1.25)
+		CharacterRig.hand(m, "LR", "cup")
 	if (m.path as Array).is_empty(): m.wait = randf_range(1.0, 2.2)
 
 

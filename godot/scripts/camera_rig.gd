@@ -36,12 +36,32 @@ func snap() -> void:
 
 
 func set_first_person(on: bool) -> void:
+	var y := look_yaw()
 	first_person = on
-	cam.near = FP_NEAR if on else TP_NEAR
+	cam.near = FP_NEAR if on else (0.12 if on_foot else TP_NEAR)
 	if target.crew:
 		target.crew.hide_pov(on)
-	fp_yaw = 0.0
+	fp_yaw = y if on_foot else 0.0
+	if on_foot and not on: yaw = y
 	fp_pitch = -0.05
+
+
+## Stage 2.38: the captain has left the helm (or come back to it): the camera goes with him.
+var on_foot := false
+var foot_dist := 6.0
+func board(on: bool) -> void:
+	if on == on_foot: return
+	on_foot = on
+	_cur_dist = foot_dist if on else maxf(8.0, minf(dist, 30.0))
+	if on:
+		pitch = 0.28
+		yaw = 0.0
+	if not first_person: cam.near = 0.12 if on else TP_NEAR
+
+
+## Which way he looks, or is looked at, against the ship's head: "forward" for his feet.
+func look_yaw() -> float:
+	return fp_yaw if first_person else wrapf(yaw + angle_difference(target.heading, _follow), -PI, PI)
 
 
 func reset_view() -> void:
@@ -49,7 +69,8 @@ func reset_view() -> void:
 	fp_pitch = -0.05
 	yaw = 0.0
 	pitch = 0.3
-	dist = 70.0
+	if on_foot: foot_dist = 6.0
+	else: dist = 70.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -57,7 +78,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if UIKit.modal_open(get_tree()):
 		return          # a menu or the port screen is up: its scrolling and dragging aren't for the camera
 	if first_person:
-		if event is InputEventMouseMotion and (event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)):
+		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:          # (on his feet: MouseLook)
+			fp_yaw = wrapf(fp_yaw - event.relative.x * 0.0026, -PI, PI)
+			fp_pitch = clampf(fp_pitch - event.relative.y * 0.0026, -1.4, 1.4)
+		elif event is InputEventMouseMotion and (event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)):
 			fp_yaw = wrapf(fp_yaw - event.relative.x * 0.004, -PI, PI)
 			fp_pitch = clampf(fp_pitch - event.relative.y * 0.004, -1.3, 1.3)
 		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -67,6 +91,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		yaw -= event.relative.x * 0.005
 		pitch = clampf(pitch + event.relative.y * 0.004, 0.04, 1.35)
 	elif event is InputEventMouseButton and event.pressed:
+		if on_foot:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				if foot_dist <= 1.9: set_first_person(true)
+				else: foot_dist = maxf(1.8, foot_dist * 0.9)
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: foot_dist = minf(60.0, foot_dist * 1.1)
+			return
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			if dist <= 8.0:
 				set_first_person(true)            # zooming all the way in puts you in his eyes
@@ -85,6 +115,19 @@ func _process(delta: float) -> void:
 		var sr: Vector3 = target.rotation
 		cam.global_basis = Basis.from_euler(Vector3(sr.x * 0.55 + fp_pitch, target.heading + fp_yaw, sr.z * 0.55))
 		_follow = target.heading
+		return
+	if on_foot and target.crew:
+		_follow = target.heading
+		var b := _follow + yaw
+		var on := target.crew.captain.node as Node3D
+		var head: Vector3 = on.global_position + Vector3(0, 1.45, 0)
+		_cur_dist = lerpf(_cur_dist, foot_dist, minf(1.0, delta * 5.0))
+		var where := head + Vector3(sin(b) * cos(pitch), sin(pitch), cos(b) * cos(pitch)) * _cur_dist
+		where.y = maxf(where.y, 1.2)
+		var abeam := absf((where - target.global_position).dot(target.left())) - target.beam * 0.42       # (seen from outboard: over her rail, not through it)
+		if abeam > 0.0 and not target.crew.walk.aloft(): where.y = maxf(where.y, on.global_position.y + 1.6 + 1.1 * smoothstep(0.0, 1.0, abeam))
+		cam.global_position = where
+		cam.look_at(head, Vector3.UP)
 		return
 	_follow = lerp_angle(_follow, target.heading, minf(1.0, delta * 1.5))
 	var a := _follow + yaw

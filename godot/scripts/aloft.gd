@@ -172,20 +172,26 @@ func _lookout(m: Dictionary, delta: float) -> void:
 			CharacterRig.sit_pose(m, t)
 			m.parts.Head.rotation = Vector3(0.05, 0.9 * sin(t * 0.31), 0)
 			CharacterRig.arms(m, Vector3(-0.15, 0, 0.35), Vector3(-0.15, 0, -0.35), 0.25, 0.25)
+			CharacterRig.hand(m, "LR", "top")
 		_:
 			node.position = node.position.move_toward(stand.call(float(m.ang), ro), delta * 1.1)
 			node.rotation = Vector3(0, lerp_angle(node.rotation.y, out + (0.0 if m.act == "lean" else 0.35 * sin(t * 0.4)), minf(1.0, delta * 4.0)), 0)
 			var scan := sin(t * 0.5) * 0.7
 			if m.act == "look":        # shading his eyes
 				CharacterRig.stand_pose(m, t, Vector3(0.5, 0, 0.15), Vector3(1.5, 0, -0.45), 0.6, 1.9, Vector3(-0.05, scan * 0.3, 0), Vector3(-0.1, scan * 0.6, 0))
+				CharacterRig.hand(m, "L", "top")
+				CharacterRig.hand(m, "R", "brow")
 			elif m.act == "lean":      # both hands on the rim
 				CharacterRig.stand_pose(m, t, Vector3(0.7, 0, 0.2), Vector3(0.7, 0, -0.2), 0.3, 0.3, Vector3(-0.32, 0, 0), Vector3(0.18, scan * 0.8, 0), 0.02)
+				CharacterRig.hand(m, "LR", "top")
 				var rim: Vector3 = stand.call(float(m.ang), float(top.r) * 1.08, 0.68)
 				var x: Vector3 = node.basis.x.normalized() * 0.24
 				crew._bend_arm(m, "L", rim - x)
 				crew._bend_arm(m, "R", rim + x)
 			else:                      # a sail!
 				CharacterRig.stand_pose(m, t, Vector3(0.6, 0, 0.15), Vector3(1.55 + 0.05 * sin(t * 6.0), 0, -0.05), 0.7, 0.08, Vector3(-0.08, 0.12, 0), Vector3(0.0, 0.5 * sin(t * 1.3), 0))
+				CharacterRig.hand(m, "L", "top")
+				CharacterRig.hand(m, "R", "point")
 
 
 # ------------------------------------------------------------------ on the canvas (Stage 2.36)
@@ -232,7 +238,7 @@ func _cling(m: Dictionary, w: Dictionary, s: float, f: Array, u: float) -> void:
 		if not on.is_empty() and (on[0] as Vector3).distance_to(to) < 0.6: to = on[0]
 		to += (f[2] as Vector3) * (0.02 + 0.09 * sin(PI * swing))
 		if e < 1.0: to = _on(w, s + h + 0.8, -0.17 if j % 2 == 0 else 0.17).lerp(to, e)
-		if j < 2: crew._bend_arm(m, "LR"[j], to)
+		if j < 2: crew._bend_arm(m, "LR"[j], to, "rung")
 		else: CharacterRig._reach(m, j - 2, inv * (to + (f[2] as Vector3) * 0.10), 0.35, 0.16)
 
 
@@ -506,7 +512,7 @@ func _climb(m: Dictionary, w: Dictionary, s: float, _time: float) -> void:
 		var swing := smoothstep(0.45, 1.0, k)
 		var at := s + (swing - k) * RUNG + (1.52 if j < 2 else 0.24)
 		var p := _on(w, at, (-0.17 if j % 2 == 0 else 0.17) * (1.0 if j < 2 else 0.75)) + _basis(w).z * (0.03 + 0.09 * sin(PI * swing))
-		if j < 2: crew._bend_arm(m, "LR"[j], p)
+		if j < 2: crew._bend_arm(m, "LR"[j], p, "rung")
 		else: CharacterRig._reach(m, j - 2, inv * (p + _basis(w).z * 0.10), 0.15, 0.10)
 
 

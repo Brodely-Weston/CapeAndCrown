@@ -15,6 +15,8 @@ const SEA := Color(0.16, 0.42, 0.66)
 const HUD := preload("res://scripts/hud.gd")
 
 var ship: Node3D                 # the player's ship (main.gd)
+var helmsman: Node                # Stage 2.38: a port clicked on is where he is to make for (scripts/helmsman.gd)
+var _down := Vector2.INF
 var _panel: Control              # the framed map
 var _map: Control                # where the chart is drawn (clips)
 var _title: Label
@@ -183,6 +185,9 @@ func _on_map_input(ev: InputEvent) -> void:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE:
 			_drag = mb.pressed
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.pressed: _down = mb.position
+				elif _down.distance_to(mb.position) < 5.0: _click(mb.position)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom(1.0 / ZOOM_STEP, mb.position)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -202,6 +207,47 @@ func _on_map_input(ev: InputEvent) -> void:
 		_center += (ev as InputEventPanGesture).delta * _scale * 8.0
 		_clamp()
 		_map.queue_redraw()
+
+
+## The known port under the pointer, or {}.
+func port_at(q: Vector2) -> Dictionary:
+	var best := {}
+	var bd := 14.0
+	for off: float in _copies():
+		for p in World.ports:
+			if not Game.knows(p.id): continue
+			var d := to_screen(Vector2(float(p.dock[0]) + off, float(p.dock[1]))).distance_to(q)
+			if d < bd:
+				bd = d
+				best = p
+	return best
+
+
+## A port clicked on is made the destination; the same one again, and it isn't.
+func _click(q: Vector2) -> void:
+	var p := port_at(q)
+	if p.is_empty() or helmsman == null: return
+	helmsman.set_destination("" if Game.destination == p.id else String(p.id))
+	_map.queue_redraw()
+
+
+## The way she is to go, and a ring round the port at the end of it.
+func _draw_destination(area: Rect2) -> void:
+	var p := World.port_by_id(Game.destination)
+	if p.is_empty(): return
+	var gold := Color(0.35, 1.0, 0.75)
+	var way: PackedVector2Array = helmsman.path if helmsman else PackedVector2Array()
+	for off: float in _copies():
+		if way.size() > 1 and ship:
+			var line := PackedVector2Array([to_screen(Vector2(ship.position.x + off, ship.position.z))])
+			for i in range(helmsman.at, way.size()): line.append(to_screen(way[i] + Vector2(off, 0.0)))
+			if line.size() > 1:
+				_map.draw_polyline(line, Color(0.05, 0.08, 0.14, 0.7), 4.0)
+				_map.draw_polyline(line, gold, 2.0)
+		var q := to_screen(Vector2(float(p.dock[0]) + off, float(p.dock[1])))
+		if not area.grow(20.0).has_point(q): continue
+		_map.draw_arc(q, 13.0, 0.0, TAU, 24, Color(0.05, 0.08, 0.14), 4.5)
+		_map.draw_arc(q, 13.0, 0.0, TAU, 24, gold, 2.5)
 
 
 func _process(_delta: float) -> void:
@@ -275,6 +321,7 @@ func _draw_map() -> void:
 			if area.has_point(wq):
 				_map.draw_line(wq + Vector2(-6, -6), wq + Vector2(6, 6), Color(0.9, 0.2, 0.15), 3.0)
 				_map.draw_line(wq + Vector2(-6, 6), wq + Vector2(6, -6), Color(0.9, 0.2, 0.15), 3.0)
+	_draw_destination(area)
 	# our ship
 	if ship and is_instance_valid(ship):
 		var h: float = ship.heading
@@ -296,7 +343,9 @@ func _draw_map() -> void:
 		var w := to_world(_mouse)
 		var lon := wrapf(w.x / World.DEG - 20.0, -180.0, 180.0)
 		var lat := 36.0 - w.y / World.DEG
-		where = "%.2f°%s  %.2f°%s   ·   " % [absf(lat), "N" if lat >= 0 else "S", absf(lon), "W" if lon < 0 else "E"]
+		var under := port_at(_mouse)
+		if not under.is_empty() and helmsman: where = "%s: click to %s   ·   " % [under.name, "make for it no longer" if Game.destination == under.id else "make for it"]
+		else: where = "%.2f°%s  %.2f°%s   ·   " % [absf(lat), "N" if lat >= 0 else "S", absf(lon), "W" if lon < 0 else "E"]
 	var deg := _scale * 100.0 / World.DEG
 	var at_min := _scale <= min_scale() * 1.001
 	var at_max := _scale >= max_scale() * 0.999

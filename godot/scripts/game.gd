@@ -1,6 +1,7 @@
 extends Node
 
 signal day_changed(day: int)
+signal officers_changed        # somebody has been signed on, or paid off (Officers, Stage 2.38)
 ## Game-wide state that survives scene changes (sea <-> town), plus the loading overlay used between them.
 
 var ship_type := ""            # the player's current ship type ("" = default)
@@ -10,6 +11,8 @@ var yard: Array = []            # ships on order (Shipwright.order)
 var ship_hp := -1.0            # the player's hull durability, carried between scenes (-1 = undamaged)
 var crew_taken: Dictionary = {}  # "port:day" -> {crew type: hands signed on there that day} (stock already taken)
 var crew_mix: Dictionary = {}  # the player's crew by type (data/crew_types.json); empty = not set yet (a full complement)
+var officers: Dictionary = {}  # his officers: berth -> who has it (Officers, Stage 2.38)
+var destination := ""          # the port whoever has the helm is to make for ("" = none: scripts/helmsman.gd)
 var wreck: Dictionary = {}     # the player's foundered ship, left where she sank: {type, pos, heading, port}
 var port_id := "lisbon"        # the port the player is in or last visited
 const START_CREW := 6
@@ -103,6 +106,8 @@ func new_game() -> void:
 	yard = []
 	crew_mix = {"novice": START_CREW}         # ...and a handful of lads he grew up with
 	crew_taken = {}
+	officers = {}
+	destination = ""
 	fittings = {}
 	old_guns = {}
 	components = {}
@@ -249,6 +254,8 @@ func start_scenario(id: String) -> void:
 	ship_name = ""
 	yard = []
 	crew_mix = {"experienced": int(World.ships[t].crew_max)}
+	officers = {}
+	destination = ""
 	fittings = Guns.fit_out({"type": t, "uid": 1, "guns_new": true})                # (armed as the yard would send her out)
 	shot = {}
 	for g: Dictionary in Guns.sets(fittings):

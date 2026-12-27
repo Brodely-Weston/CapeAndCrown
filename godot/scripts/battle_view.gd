@@ -144,6 +144,7 @@ func _make_fan() -> void:
 
 ## Whether he may lay his guns now.
 func _may() -> bool:
+	if main.off_helm(): return false                  # (Stage 2.38: he is about the ship, and Shift is for his legs)
 	var ship: Node3D = main.ship
 	return main.cine_focus == null and not ship.docked and not ship.wrecked and not main.boarding.active and not get_tree().paused and not main.world_map.visible and not UIKit.modal_open(get_tree())
 
@@ -274,7 +275,7 @@ class MouseBack extends Node:
 
 func mouse_back() -> void:
 	if aiming and (get_tree().paused or not _may()): _aim(false)
-	elif not aiming and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif not aiming and not main.off_helm() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _notification(what: int) -> void:

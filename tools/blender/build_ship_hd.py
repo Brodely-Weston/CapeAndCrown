@@ -580,7 +580,7 @@ class Ship(Later):
         if s.sill <= j < s.NS:
             for k, (sd, y) in enumerate(s.hd['mounts']):
                 if sd == side and s.what[k] in ('', 'lid', 'deck'): out.append((round(H.t_of(y - s.hd['port']), 6), round(H.t_of(y + s.hd['port']), 6), 'port', k))
-        for tier in [w for w, (j0, _) in s.tiers.items() if j0 <= j < j0 + 3]:
+        for tier in [w for w, (j0, _) in getattr(s, 'tiers', {}).items() if j0 <= j < j0 + 3]:
             for k, (sd, y) in enumerate(s.hd['mounts']):
                 if sd == side and s.what[k] == tier: out.append((round(H.t_of(y - s.hd['port']), 6), round(H.t_of(y + s.hd['port']), 6), 'port', k))
         if s.NS <= j < s.NS + 3:

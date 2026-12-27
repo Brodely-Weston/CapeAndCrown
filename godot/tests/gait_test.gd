@@ -21,7 +21,8 @@ func soles(m: Dictionary) -> Array:
 		var r: Array = (m.meshes[s].mesh as ArrayMesh).surface_get_arrays(0)
 		var v: PackedVector3Array = r[0]; var B: PackedInt32Array = r[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = r[Mesh.ARRAY_WEIGHTS]
 		for i in v.size():
-			if v[i].y < 0.03 and B[i * 4] in [11, 12] and W[i * 4] > 0.99: list[B[i * 4] - 11].append(P.bind_pose(h, P.BONES[B[i * 4]]).affine_inverse() * v[i])
+			var foot := -1 if W[i * 4] <= 0.99 else (B[i * 4] - 11 if B[i * 4] in [11, 12] else (B[i * 4] - 27 if B[i * 4] in [27, 28] else -1))      # (Stage 2.38: the toes, as if they didn't bend)
+			if v[i].y < 0.03 and foot >= 0: list[foot].append(P.bind_pose(h, P.BONES[11 + foot]).affine_inverse() * v[i])
 		_pick[m.sk] = list
 	var out := [INF, INF]
 	for f in 2:

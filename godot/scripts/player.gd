@@ -40,6 +40,23 @@ func redress() -> void:
 	rig.look.wear = Game.clothes.duplicate(true)
 	CharacterRig._dress(rig)
 	CharacterRig.shadows(rig, true)
+	if not _seen: set_seen(false)
+
+
+## Stage 2.38: through his own eyes he is not seen, but his shadow is.
+var _seen := true
+func set_seen(on: bool) -> void:
+	_seen = on
+	if on: CharacterRig.shadows(rig, true)
+	else:
+		for g: GeometryInstance3D in rig.node.find_children("*", "GeometryInstance3D", true, false): g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+
+## Where his eyes are over his feet, with the little rise and fall of his step.
+func eye() -> Vector3:
+	var go := clampf(_speed / WALK, 0.0, 1.0)
+	var side := Vector3.RIGHT.rotated(Vector3.UP, camera_yaw) * cos(_phase) * 0.012 * go
+	return Vector3(0, 1.56 * float(rig.scale) - 0.022 * go * absf(cos(_phase)), 0) + side
 
 
 func _physics_process(delta: float) -> void:
@@ -65,7 +82,8 @@ func _physics_process(delta: float) -> void:
 	# face the way we walk, animate legs by distance covered
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_speed = flat.length()
-	if _speed > 0.2:
+	if not _seen: rig.node.rotation.y = lerp_angle(rig.node.rotation.y, camera_yaw, minf(1.0, delta * 14.0))
+	elif _speed > 0.2:
 		rig.node.rotation.y = lerp_angle(rig.node.rotation.y, atan2(-flat.x, -flat.z), minf(1.0, delta * 10.0))
 	_phase += CharacterRig.steps(rig, _speed * delta, _speed)
 	CharacterRig.on_slope(rig, global_position, delta)

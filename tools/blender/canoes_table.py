@@ -97,6 +97,6 @@ CANOES = {
         paddles=dict(y=pairs(-4.35, 1.10, 9), blade='point', kind='oak', mark='paint'), steer=(1, -5.7), spears=[(.0, -3.6, 2.0, 4)], spearz=.03, gourds=[(0, .55, .14), (0, -1.65, .13)], hampers=[(0, 1.65, .20, 'fruit')], crew=[('lookout', .0, 5.05, 0), ('idle', .0, .0, 0)]),
     'rowboat': dict(  # a ship's boat of 1500: lapped oak, a blue strake under the rail, one pair of oars
         spec=dict(L=5.0, B=1.70, D=.24, zg=.60, floor=.15, rise=(.10, .30), kend=(-.02, .10), full=(3.0, 2.2), box=.52, ends=(.62, 0), rake=.03, rake2=.012, curl=2.4), palette=dict(paint=(.13, .27, .45), oak=(.58, .42, .26), tar=(.17, .13, .10), light=(.66, .50, .32)), th=.028, strakes='ttooop', inner='o', under='t', lap=.016, rim='rail', rimkind='timber', boards=True, ribs=.36, capskin='o', feats=[('stem', 1, .12, .040, 'timber', .06)], wounds=[(1, 1, 3, 4, -1.5, -.95), (2, -1, 3, 4, .75, 1.3)],
-        wet=.30, row=(.42, -.05), sweep=False, tiller_small=True, benches=[-1.05, -.05, 1.15], cask=(0, 1.55), coils=[(.10, 1.72)], grapnel=(-.12, .62), crew=[]),
+        wet=.30, row=(-.50, -.05), sweep=False, tiller_small=True, benches=[-1.05, -.05, 1.15], cask=(0, 1.55), coils=[(.10, 1.72)], grapnel=(-.12, .62), crew=[]),
 }
 CANOES['tubeboat'] = dict(CANOES['rowboat'], tube=True)

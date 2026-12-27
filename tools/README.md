@@ -335,7 +335,7 @@ the shape of the body itself, so once written it fits men, women and children, t
 - *What seamen wear* (Stage 2.22): `CREW` in `build_clothing.py`, one `crew(sailor, novice, boatswain, gunner, soldier, carpenter, pilot, rower)` for each region; leave out what a people had not.
 - *A new outfit or people:* a line in `build_clothing.py`, such as `'pelote wool dark leather brass'` (garment, then a palette for each zone;
   `?0.3` at the end: worn by three in ten). Run it.
-- *Bones:* thirteen (`BONES` in build_people.py, people.gd and character_rig.gd, in the same order); what is tight below the ankle goes with the foot, what hangs loose there with the shin.
+- *Bones:* thirteen that are posed as nodes (`BONES` in build_people.py, people.gd and character_rig.gd, in the same order) and, from Stage 2.38, sixteen more for hands, fingers, thumbs and toes (`People.FINE`; `hand_joints`, `hand_weights`), which only the near meshes use and `CharacterRig._fine` turns; what is tight below the ankle goes with the foot, what hangs loose there with the shin.
 - *Mouths:* the head is cut finer about the mouth (`style.finer`) before the opening is made in it.
 - *See it:* `godot --path godot -s tests/people_sheet.gd -- out.png iberia:woman japan:man:rich item:man:0.8:0.3:shirt,hose,cloak`
   (`--face`, `--far`, `--pose=walk|sit|kneel|crouch`). Then run `tests/people_test.gd`.

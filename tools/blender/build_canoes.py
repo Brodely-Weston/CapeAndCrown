@@ -413,7 +413,7 @@ class Canoe(Ship):
             for c, l, b in got: empty('Dry_%d_%d_%d' % (k, 100 * l, 100 * b), (xo, c, H.S(.5)), s.root); k += 1
 
     def rowlocks(s):
-        """The rowboat's one pair of oars: the captain sits in the middle and pulls both (the game works the starboard one unseen)."""
+        """The rowboat's one pair of oars, their pins a little aft of him: the captain sits in the middle, facing aft, and pulls both."""
         H, pr = s.H, s.props; y, ys = s.hd['row']; t = H.t_of(y); zt = H.S(t) + .14; f = H.main_deck(t)
         for sd, tag in ((1, 'R'), (-1, 'L')):
             xt = H.raw(t, H.S(t)).x - .02; pr.box((sd * xt, y, H.S(t) + .035), (.08, .32, .05), T, bev=.012, seed=1); [pr.cyl((sd * xt, y + q * .065, H.S(t) + .04), (sd * xt, y + q * .065, H.S(t) + .22), .014, .011, m=s.IRON, seg=6) for q in (-1, 1)]

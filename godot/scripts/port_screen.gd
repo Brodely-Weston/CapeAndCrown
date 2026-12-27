@@ -14,6 +14,7 @@ signal go_ashore
 signal open_fleet
 signal open_fittings
 signal open_shipyard
+signal open_officers
 signal open_clothes
 signal open_journal
 signal open_belongings
@@ -124,6 +125,12 @@ func _ready() -> void:
 	fit.add_theme_font_size_override("font_size", 17)
 	fit.pressed.connect(func(): open_fittings.emit())
 	h.add_child(fit)
+	var off := Button.new()                          # Stage 2.38
+	off.text = "Officers  —  sign on a mate, a pilot, a lookout; set a destination"
+	off.custom_minimum_size = Vector2(0, 40)
+	off.add_theme_font_size_override("font_size", 17)
+	off.pressed.connect(func(): open_officers.emit())
+	h.add_child(off)
 	var dress := Button.new()
 	dress.text = "The captain's clothes  —  change from his sea chest"
 	dress.custom_minimum_size = Vector2(0, 40)
@@ -378,7 +385,7 @@ func _refresh() -> void:
 	_show_errand()
 	var cap := Economy.hold_capacity()
 	_purse.text = "%s ducats\nHold %d / %d   ·   wages %d a day%s" % [_thousands(Game.gold), int(ceil(Economy.hold_used() - 0.001)), cap,
-		Economy.daily_wages(ship.crew_mix) + Fleet.daily_wages(), ("\n%s %d" % ["wages overdue:" if Game.unpaid > 0.0 else "wages due when you next dock:", int(ceil(Game.arrears))]) if Game.arrears > 0.0 else ""]
+		Economy.daily_wages(ship.crew_mix) + Officers.wages() + Fleet.daily_wages(), ("\n%s %d" % ["wages overdue:" if Game.unpaid > 0.0 else "wages due when you next dock:", int(ceil(Game.arrears))]) if Game.arrears > 0.0 else ""]
 	match _tabs.current_tab:
 		0: _refresh_yard()
 		1: _refresh_market()

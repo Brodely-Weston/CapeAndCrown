@@ -569,6 +569,7 @@ func _land(sh: Dictionary) -> void:
 		shp.rig_state = maxf(RIG_LEAST, float(shp.rig_state) - torn)
 		if float(S.burn) > 0.0: _burn = minf(45.0, maxf(0.0, _burn) + float(S.burn))
 		var men := mini(_men(weight * float(S.crew) * 0.45), maxi(0, int(shp.crew_count) - 1))
+		if men > 0: men = mini(Officers.lost(men), maxi(0, int(shp.crew_count) - 1))            # (Stage 2.38: some of them the surgeon saves)
 		if men > 0: shp.set_crew_mix(CrewTypes.trim(shp.crew_mix, men))
 		landed.emit(Vector3(p3.x, 1.2, p3.z), true, true, dmg)
 		struck.emit(Vector3(p3.x, 1.2, p3.z), dmg, men, torn, true, false)

@@ -287,7 +287,8 @@ func _set_cargo(g: String, v: float) -> void:
 ## Food and water the crew eats in a day (cargo units).
 func daily_rations(mix: Dictionary = Game.crew_mix) -> Dictionary:
 	var f := CrewTypes.mix_factors(mix)
-	return {"food": float(f.food) / RATIONS, "water": float(f.water) / RATIONS}
+	var by := Officers.factor("rations") if mix == Game.crew_mix else 1.0          # (Stage 2.38: the quartermaster has the keys)
+	return {"food": float(f.food) / RATIONS * by, "water": float(f.water) / RATIONS * by}
 
 
 ## Days the provisions aboard last at the present crew (INF with no crew).
@@ -345,7 +346,7 @@ func daily_wages(mix: Dictionary = Game.crew_mix) -> int:
 
 
 func _on_new_day(_day: int) -> void:
-	var due := daily_wages() + Fleet.daily_wages()       # the flagship's hands and every other ship's (Stage 1.31)
+	var due := daily_wages() + Officers.wages() + Fleet.daily_wages()       # the flagship's hands and every other ship's (Stage 1.31)
 	if due <= 0:
 		return
 	Game.arrears += due

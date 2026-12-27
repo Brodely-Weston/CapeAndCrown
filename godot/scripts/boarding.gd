@@ -610,6 +610,17 @@ func _apply() -> void:
 	var npc_mix: Dictionary = sim.d_mix if player_boards else sim.a_mix
 	var our_lost: int = sim.a_lost if player_boards else sim.d_lost
 	var their_lost: int = sim.d_lost if player_boards else sim.a_lost
+	if our_lost > 0 and Officers.effect("spare") != 0.0:                 # (Stage 2.38: the surgeon's part: some of them get up again; under a bad one, fewer than would have)
+		var back := our_lost - Officers.lost(our_lost)
+		if back < 0: player_mix = CrewTypes.trim(player_mix, mini(-back, maxi(0, CrewTypes.count(player_mix) - 1)))
+		else:
+			player_mix = player_mix.duplicate()
+			for t: String in Game.crew_mix:
+				var n := mini(back, int(Game.crew_mix[t]) - int(player_mix.get(t, 0)))
+				if n > 0:
+					player_mix[t] = int(player_mix.get(t, 0)) + n
+					back -= n
+		our_lost = Officers.lost(our_lost)
 	ship.set_crew_mix(player_mix)
 	if our_lost > 0 and randf() < clampf(0.2 + our_lost * 0.03, 0.0, 0.6): Captain.hurt(randf_range(8.0, 22.0), 0.65, "A blade found you in the press.")      # Stage 1.89
 	s.mix = npc_mix

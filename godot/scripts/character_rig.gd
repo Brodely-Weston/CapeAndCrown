@@ -50,6 +50,16 @@ static func spawn(look: Dictionary) -> Dictionary:
 		sk.add_bone(PARTS[i])
 		if People.PARENT[i] >= 0: sk.set_bone_parent(i, People.PARENT[i])
 		sk.set_bone_rest(i, Transform3D(Basis(), rest[PARTS[i]]))
+	var fine_rest: Array[Transform3D] = []
+	for i in People.FINE.size():                          # (Stage 2.38: hands and toes)
+		sk.add_bone(People.FINE[i])
+		var up: int = People.FINE_PARENT[i]
+		sk.set_bone_parent(PARTS.size() + i, up)
+		var over: String = PARTS[up] if up < PARTS.size() else People.FINE[up - PARTS.size()]
+		var r := People.bind_pose(People.kind(k).head, over).affine_inverse() * People.bind_pose(People.kind(k).head, People.FINE[i])
+		fine_rest.append(r)
+		sk.set_bone_rest(PARTS.size() + i, r)
+		sk.set_bone_pose(PARTS.size() + i, r)
 	node.add_child(sk)
 	var scale: float = float(look.tall) / float(People.kind(k).head.height)
 	node.scale = Vector3.ONE * scale
@@ -76,7 +86,8 @@ static func spawn(look: Dictionary) -> Dictionary:
 		"hip_z": J.LegR.y, "thigh": (J.ShinR - J.LegR).length(), "fore": (J.HandR - J.ForeR).length() + 0.105 * float(People.kind(k).head.g),
 		"g": float(People.kind(k).head.g), "hipx": J.LegR.x, "foot": Vector3(J.Foot.y, 0.050 * float(People.kind(k).head.g), 0.125 * float(People.kind(k).head.g)),
 		"gait": {}, "cycle": 1.4, "going": 1.4, "clear": 0.28, "stride": 1.0, "mat": skin, "line": line, "face": face, "meshes": {},
-		"blink_t": randf_range(0.5, 4.0), "blink_a": 1.0}
+		"blink_t": randf_range(0.5, 4.0), "blink_a": 1.0,
+		"hands": EASY.duplicate(), "hands_now": PackedFloat32Array(), "fine_rest": fine_rest, "toe": Vector2.ZERO}
 	_put(m, "skin", "skin")
 	_put(m, "face", "head").material_override = face
 	if String(look.get("beard", "")) != "": _put(m, "beard", "beard:" + look.beard)
@@ -274,8 +285,90 @@ static func pose(m: Dictionary, arm_l: Vector3, arm_r: Vector3, leg_l := 0.0, le
 		P.FootR.rotation = Vector3(-0.35, 0, 0)
 
 
+# ------------------------------------------------------------------ hands (Stage 2.38)
+## What a hand is doing: [how far the fingers are closed 0 .. 1 (a fist), the forefinger, the thumb over them, turned about the forearm (radians: + palm down, when the arm
+## is held out before him), the wrist bent toward the palm (radians), and toward the thumb]; first his left, then his right. Every posture that sets the arms lets the hands
+## go easy again; whoever holds something says so after that. They get there by themselves in a moment (cloth_update).
+const EASY := [0.22, 0.14, 0.15, 0.0, 0.06, 0.0, 0.22, 0.14, 0.15, 0.0, 0.06, 0.0]
+const HANDS := {
+	"easy": [0.22, 0.14, 0.15, 0.0, 0.06, 0.0], "flat": [0.03, 0.02, 0.0, 0.0, 0.0, 0.0], "fist": [0.92, 0.92, 0.85, 0.0, 0.0, 0.0],
+	"grip": [0.74, 0.70, 0.75, 0.0, 0.0, 0.16],                    # round a handle
+	"rope": [0.80, 0.78, 0.70, 0.55, 0.0, 0.0],                    # hauling
+	"oar": [0.72, 0.72, 0.60, 1.45, 0.10, 0.0],                    # over the loom, from above
+	"rung": [0.66, 0.64, 0.45, 1.25, -0.10, 0.0],                  # a ratline, a rail
+	"under": [0.32, 0.30, 0.05, -0.9, 0.0, 0.0],                   # carrying from below, palm up
+	"side": [0.16, 0.12, 0.0, 0.0, -0.12, 0.0],                    # against the side of a box
+	"top": [0.12, 0.10, 0.10, 1.4, -0.35, 0.0],                    # laid on a table, a rail, a sill
+	"point": [0.90, 0.0, 0.70, 0.7, 0.0, 0.0], "pinch": [0.42, 0.52, 0.75, 0.5, 0.10, 0.0], "cup": [0.38, 0.34, 0.35, 0.0, 0.0, 0.0],
+	"brow": [0.08, 0.05, 0.10, 1.5, 0.25, 0.0], "hip": [0.30, 0.28, 0.10, 1.1, 0.35, 0.0], "wave": [0.05, 0.03, 0.0, -0.4, -0.15, 0.0],
+}
+
+
+## His hand (s: "L" or "R", or "LR" for both) does this.
+static func hand(m: Dictionary, s: String, what: String, turn := INF) -> void:
+	var h: Array = HANDS[what]
+	var to: Array = m.hands
+	for c in s:
+		var o := 0 if c == "L" else 6
+		for i in 6: to[o + i] = h[i]
+		if turn != INF: to[o + 3] = turn
+
+
+## The bones of the hands and toes, from what was asked of them. Nothing is done for hands that are where they should be.
+static func _fine(m: Dictionary) -> void:
+	var sk: Skeleton3D = m.sk
+	var now: PackedFloat32Array = m.hands_now
+	var to: Array = m.hands
+	var P: Dictionary = m.parts
+	var N := PARTS.size()
+	var rest: Array = m.fine_rest
+	var fresh := now.is_empty()
+	if fresh: now.resize(12)
+	for e in 2:
+		var o := e * 6
+		var moved := fresh
+		for i in 6:
+			var d := float(to[o + i]) - now[o + i]
+			if absf(d) > 0.012:
+				now[o + i] += d if fresh else d * 0.22
+				moved = true
+		if not moved and absf(now[o + 3]) < 0.02: continue
+		var s := -1.0 if e == 0 else 1.0                      # (which way the palm is: a right hand's to the left)
+		var twist := -s * now[o + 3]
+		if absf(now[o + 3]) >= 0.02:                          # half of the turn is made by the forearm
+			var f: Transform3D = (P[PARTS[5 + e]] as Node3D).transform
+			sk.set_bone_pose_rotation(5 + e, (f.basis * Basis(Vector3.UP, -twist * 0.5)).get_rotation_quaternion())
+		if not moved: continue
+		sk.set_bone_pose_rotation(N + e, Quaternion(Vector3.UP, -twist * 0.5) * Quaternion(Vector3.BACK, -s * now[o + 4]) * Quaternion(Vector3.RIGHT, now[o + 5]))
+		var a := now[o]
+		var b := now[o + 1]
+		var t := now[o + 2]
+		sk.set_bone_pose_rotation(N + 2 + e, Quaternion(Vector3.BACK, -s * b * 1.35) * Quaternion(Vector3.RIGHT, 0.05 * (1.0 - b)))
+		sk.set_bone_pose_rotation(N + 4 + e, Quaternion(Vector3.BACK, -s * b * 1.75))
+		sk.set_bone_pose_rotation(N + 6 + e, Quaternion(Vector3.BACK, -s * a * 1.40) * Quaternion(Vector3.RIGHT, -0.04 * (1.0 - a)))
+		sk.set_bone_pose_rotation(N + 8 + e, Quaternion(Vector3.BACK, -s * a * 1.80))
+		sk.set_bone_pose_rotation(N + 10 + e, Quaternion(Vector3.UP, s * t * 0.75) * Quaternion(Vector3.BACK, -s * t * 0.75))
+		sk.set_bone_pose_rotation(N + 12 + e, Quaternion(Vector3.BACK, -s * t * 0.85))
+	m.hands_now = now
+	# the toes stay on the ground when the heel has left it
+	var was: Vector2 = m.toe
+	var toe := Vector2.ZERO
+	for e in 2:
+		var s: String = "LR"[e]
+		var sole := (P["Hips"] as Node3D).rotation.x + (P["Leg" + s] as Node3D).rotation.x + (P["Shin" + s] as Node3D).rotation.x + (P["Foot" + s] as Node3D).rotation.x
+		toe[e] = clampf(-wrapf(sole, -PI, PI) - 0.10, 0.0, 0.85)
+		if absf(toe[e] - was[e]) > 0.02: sk.set_bone_pose_rotation(N + 14 + e, Quaternion(Vector3.RIGHT, toe[e]))
+		else: toe[e] = was[e]
+	m.toe = toe
+
+
 static func arms(m: Dictionary, arm_l: Vector3, arm_r: Vector3, elbow_l := 0.15, elbow_r := 0.15) -> void:
 	var P: Dictionary = m.parts
+	for i in 12: m.hands[i] = EASY[i]
+	if m.has("grips"):                                        # (a tool or a weapon in it, and it is closed)
+		for s: String in m.grips:
+			for it: Variant in m.grips[s]:
+				if is_instance_valid(it) and (it as Node3D).visible: hand(m, s, "grip")
 	P.ArmL.rotation = _hold(m, arm_l, -1.0, elbow_l)
 	P.ArmR.rotation = _hold(m, arm_r, 1.0, elbow_r)
 	P.ForeL.rotation = Vector3(elbow_l, 0, 0)
@@ -552,6 +645,7 @@ static func attach(m: Dictionary, prop: String, part: String, offset: Vector3, r
 	inst.free()
 	p.owner = null
 	m.parts[part].add_child(p)
+	if part.begins_with("Fore") or part.begins_with("Arm"): (m.get_or_add("grips", {}).get_or_add(part.right(1), []) as Array).append(p)
 	ToonMaterials.apply(p)
 	p.position = offset
 	p.rotation = rot
@@ -699,3 +793,4 @@ static func ease_in(m: Dictionary, delta: float, rate: float) -> void:
 static func cloth_update(m: Dictionary) -> void:
 	var sk: Skeleton3D = m.sk
 	for i in PARTS.size(): sk.set_bone_pose(i, (m.parts[PARTS[i]] as Node3D).transform)
+	_fine(m)

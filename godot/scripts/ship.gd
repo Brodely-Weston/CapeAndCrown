@@ -100,6 +100,7 @@ func _ready() -> void:
 	# and this runs before the sea scene reads them -- the default here was turning every ship back into a barca
 	configure(Game.ship_type if World.ships.has(Game.ship_type) else type_id)
 	Fleet.changed.connect(show_guns)
+	Game.officers_changed.connect(func(): set_crew_mix(crew_mix))
 
 
 static var _gunwales := {}
@@ -307,10 +308,10 @@ func set_crew_mix(mix: Dictionary) -> void:
 	crew_count = CrewTypes.count(m)
 	Game.crew_mix = m.duplicate()
 	var e := CrewTypes.effect(m, float(stats.crew_max))
-	crew_speed = e.speed
-	crew_reload = e.reload
-	crew_sail = e.sail
-	crew_turn = e.turn
+	crew_speed = e.speed * Officers.factor("speed")          # (Stage 2.38: and what her officers make of them)
+	crew_reload = e.reload * Officers.factor("reload")
+	crew_sail = e.sail * Officers.factor("sail")
+	crew_turn = e.turn * Officers.factor("turn")
 	undermanned = not e.can_sail
 	if undermanned:
 		sail = 0
