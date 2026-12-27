@@ -8,8 +8,13 @@ const BONES := ["Hips", "Torso", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL
 const PARENT := [-1, 0, 1, 1, 1, 3, 4, 0, 0, 7, 8, 9, 10]
 ## Stage 2.38: beyond the wrists and the balls of the feet. The hand, two joints of the forefinger, two of the other three together, two of the thumb; the toes.
 ## They have no nodes of their own (CharacterRig.cloth_update turns the bones): right after the thirteen, left and right by turns.
-const FINE := ["HandL", "HandR", "IdxL", "IdxR", "Idx2L", "Idx2R", "FngL", "FngR", "Fng2L", "Fng2R", "ThbL", "ThbR", "Thb2L", "Thb2R", "ToeL", "ToeR"]
-const FINE_PARENT := [5, 6, 13, 14, 15, 16, 13, 14, 19, 20, 13, 14, 23, 24, 11, 12]
+const FINE := ["HandL", "HandR", "IdxL", "IdxR", "Idx2L", "Idx2R", "FngL", "FngR", "Fng2L", "Fng2R", "ThbL", "ThbR", "Thb2L", "Thb2R", "ToeL", "ToeR",
+	"ShlL", "ShlR", "ElbL", "ElbR", "ThiL", "ThiR", "KneL", "KneR",                       # Stage 2.43: half way round each of the great joints, so that cloth and skin bend in two steps;
+	"CapL", "CapR", "SkFL", "SkFR", "SkBL", "SkBR", "LoFL", "LoFR", "LoBL", "LoBR"]       # and what hangs free: the sides of a cloak, a skirt before and behind, above and below the knee
+const HALF := 16                 # where in FINE the first of those is, of the cloak's and of the skirt's
+const CAPE := 24
+const SKIRT := 26
+const FINE_PARENT := [5, 6, 13, 14, 15, 16, 13, 14, 19, 20, 13, 14, 23, 24, 11, 12, 1, 1, 3, 4, 0, 0, 7, 8, 1, 1, 0, 0, 0, 0, 39, 40, 41, 42]
 ## The parts of a body, each a blend shape of the skin and of every garment that lies on it, in amounts from about -0.6 to 1 (Clothing.body); a head has
 ## "thin", "stout", "jaw", "nose", "long" and its expressions (tools/people/faces.py: EXPR). Which a mesh has: its entry's "mix".
 const PARTS := ["shoulders", "chest", "belly", "hips", "arms", "legs", "neck"]
@@ -70,6 +75,10 @@ static func bind_pose(h: Dictionary, bone: String) -> Transform3D:
 		"Shin": return Transform3D(Basis(), at.call("ShinR") * flip)
 		"Foot": return Transform3D(Basis(), at.call("Foot") * flip)
 		"Toe": return Transform3D(Basis(), at.call("ToeR") * flip)
+		"Shl", "Cap": return Transform3D(Basis(), at.call("ArmR") * flip)
+		"Elb": return Transform3D(bind_pose(h, "Arm" + ("L" if side < 0.0 else "R")).basis, at.call("ForeR") * flip)
+		"Thi", "SkF", "SkB": return Transform3D(Basis(), at.call("LegR") * flip)
+		"Kne", "LoF", "LoB": return Transform3D(Basis(), at.call("ShinR") * flip)
 		"Hand", "Idx", "Idx2", "Fng", "Fng2", "Thb", "Thb2": return Transform3D(bind_pose(h, "Fore" + ("L" if side < 0.0 else "R")).basis, at.call(bone.trim_suffix("L").trim_suffix("R") + "R") * flip)
 	return Transform3D(Basis(), at.call(bone))
 

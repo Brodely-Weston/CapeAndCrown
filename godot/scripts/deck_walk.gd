@@ -183,6 +183,24 @@ func _on_deck(m: Dictionary, delta: float) -> void:
 				return
 			want = ((_path[0] as Vector2) - p).normalized()
 			quick = RUN
+			m.bp = p                                                      # (Stage 2.43: and if something keeps him from it)
+			if Unstuck.busy(m):
+				var s: Dictionary = Unstuck.step(m, delta, crew._bodies, crew._on_deck)
+				p = m.bp
+				n.position = _deck(p)
+				n.rotation = Vector3(0, lerp_angle(n.rotation.y, atan2(-(s.face as Vector2).x, -(s.face as Vector2).y), minf(1.0, delta * 6.0)), 0)
+				_phase += CharacterRig.steps(m, s.went, absf(s.went) / maxf(delta, 0.001))
+				CharacterRig.walk_pose(m, _phase, 0.75 if absf(s.went) > 0.0 else 0.0, _t)
+				if s.done: _path = []
+				_speed = 0.0
+				return
+			if Unstuck.watch(m, delta) and not Unstuck.begin(m, _path[0]):
+				var to: Vector2 = Unstuck.landing(m, _path, crew._bodies, func(q: Vector2) -> bool: return crew.space.at(q) > 0)
+				Unstuck.reset(m)
+				_path = []
+				if to != Vector2.INF:
+					n.position = _deck(to)
+					return
 	else: want = input.limit_length(1.0).rotated(-yaw)
 	_speed = lerpf(_speed, quick * want.length(), minf(1.0, delta * 9.0))
 	if want.length() < 0.05 and _speed < 0.05: _speed = 0.0

@@ -28,7 +28,8 @@ def top(b, d, zlo, sleeve, neck=.010, dip=.03, folds=0., puff=0., k=.045, v=0., 
             here = (np.sign(P[:, 0]) == sd) & (on > .02 * g); 
             if puff: x = np.minimum(rcone(P, mir(b.S + b.arm_dir * .04 * g, sd), mir(b.S + b.arm_dir * Ls * .62, sd), (.048 + puff * .6) * g, (.047 + puff) * g), rcone(P, mir(b.S + b.arm_dir * Ls * .6, sd), mir(b.S + b.arm_dir * Ls * .98, sd), (.047 + puff) * g, .034 * g)); D = np.where(here, smin(D, x, .02), D)
             if drop:
-                dn = unit(A([-.12, 0, -1.])); m = lambda t, w: mir(b.S + b.arm_dir * Ls * t + dn * drop * g * w, sd); q = lambda x: x * A([1, 1, 1])
+                dn = unit(A([.345, 0, -1.]))      # (as it hangs from an arm held so far out)
+                m = lambda t, w: mir(b.S + b.arm_dir * Ls * t + dn * drop * g * w, sd); q = lambda x: x * A([1, 1, 1])
                 sl = rcone(P * A([1, .72, 1]), m(.42, .05) * A([1, .72, 1]), m(.97, .42) * A([1, .72, 1]), wide * .8 * g, (wide * .6 + drop * .42) * g); sl = smax(smax(sl, (d * 1.15 + .012) * g - b.sdf(P, .03, False), .005), a - Ls, .005); hung = sl if hung is None else np.minimum(hung, sl)      # (clear of the trunk)
         D = D + wrinkle(b, P, folds); D = np.where(on > 0, D, smax(D, zlo - P[:, 2], .006))
         fr = np.clip((P[:, 1] + .02 * g) / (.08 * g), 0, 1); r = np.hypot(P[:, 0], (P[:, 1] + .012) * (1 - .25 * fr)); D = smax(D, -np.maximum(r - (b.neck_r / g + .008 + .010 * b.fp + neck) * g, b.sh - .015 * g - dip * g * fr ** 1.3 - P[:, 2]), .005)

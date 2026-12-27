@@ -15,7 +15,10 @@ from faces import EXPR, features, hollow, inside, soften, surface
 import style
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'data', 'people')
 BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR', 'FootL', 'FootR',
-         'HandL', 'HandR', 'IdxL', 'IdxR', 'Idx2L', 'Idx2R', 'FngL', 'FngR', 'Fng2L', 'Fng2R', 'ThbL', 'ThbR', 'Thb2L', 'Thb2R', 'ToeL', 'ToeR']      # (Stage 2.38: from the wrists and ankles on)
+         'HandL', 'HandR', 'IdxL', 'IdxR', 'Idx2L', 'Idx2R', 'FngL', 'FngR', 'Fng2L', 'Fng2R', 'ThbL', 'ThbR', 'Thb2L', 'Thb2R', 'ToeL', 'ToeR',
+         'ShlL', 'ShlR', 'ElbL', 'ElbR', 'ThiL', 'ThiR', 'KneL', 'KneR',                      # Stage 2.43: half way round each of the great joints,
+         'CapL', 'CapR', 'SkFL', 'SkFR', 'SkBL', 'SkBR', 'LoFL', 'LoFR', 'LoBL', 'LoBR']      # and what hangs free: a cloak's sides, a skirt before and behind, above and below the knee
+HALF = dict(arm=29, fore=31, leg=33, shin=35); CAP, SKF, SKB, LOF, LOB = 37, 39, 41, 43, 45      # (Stage 2.38: from the wrists and ankles on)
 SLOTS = ['skin', 'shirt', 'legs', 'feet', 'body', 'waist', 'over', 'neck', 'head', 'hair', 'beard']
 BUILDS = [dict(fat=-1.), dict(fat=1.), dict(fit=1.)]; FACES = [dict(jaw=1.), dict(nose=1.), dict(long=1.)]
 
@@ -39,6 +42,14 @@ def hand_weights(b, V, W):
         for m, x in ((idx, 15), (~idx, 19)): R[m, x + i] = (r * one * (1 - two))[m]; R[m, x + 2 + i] = (r * one * two)[m]
         W[k] = R
     return W
+def halves(t):
+    """From one bone to the next by way of the one half way between: how much of each."""
+    return np.clip(1 - 2 * t, 0, 1), 1 - np.abs(2 * t - 1), np.clip(2 * t - 1, 0, 1)
+def hanging(b, V, W, share, soft=False):
+    """What hangs from the waist (`share` of each point), or a cloak from the shoulders: moved by bones of its own, before and behind, right and left, above and below the knee."""
+    x, y, z = V.T; g = b.g; low = 1 - step(b.knee - .04 * g, b.knee + .13 * g, z); u = (np.arctan2(x, y + .012) / (np.pi / 2) + 2.5) % 4      # (round him: the middle of each quarter on a whole number, from behind on his left)
+    for k, up in enumerate((SKB, SKF, SKF + 1, SKB + 1)):
+        d = np.abs((u - k - 1 + 2) % 4 - 2); s = step(0, 1, np.clip(1 - d, 0, 1)); W[:, up] = share * s * (1 - low); W[:, up + 4] = share * s * low
 def weights(b, V, how):
     W = np.zeros((len(V), len(BONES))); x, y, z = V.T; g = b.g
     if how == 'head': W[:, 2] = step(b.sh + .035 * g, b.chin + .02, z); W[:, 1] = 1 - W[:, 2]; return W
@@ -46,22 +57,31 @@ def weights(b, V, how):
     a, on = b.arm(V); L = x < 0; free = how == 'soft'
     arm = step(-.050 * g, .035 * g, on) * step(-.075 * g, -.01 * g, a + .055 * g) * (0 if free else 1); fore = step(-.040 * g, .040 * g, a - b.up) * (0 if free else 1)
     if how == 'hand': return hand_weights(b, V, W)
+    if free:                                                                                                            # a cloak: its yoke on the shoulders, its sides with the arms, the rest falls
+        side = step(.055 * g, .13 * g, np.abs(x)) * step(b.S[2] + .055 * g, b.S[2] - .08 * g, z) * step(-.16 * g, -.05 * g, y); fall = 1 - step(b.hip - .05 * g, b.waist + .02 * g, z); fall = fall * .85
+        less = side * (.75 - .45 * (1 - step(b.knee, b.waist, z))); hanging(b, V, W, fall * (1 - less)); W[:, 1] = (1 - fall) * (1 - side)
+        for i, m in ((0, L), (1, ~L)): W[m, CAP + i] = side[m] * (1 - fall[m]) + less[m] * fall[m]
+        return W
     trunk = step(b.waist - .06 * g, b.waist + .05 * g, z); thigh = 1 - step(b.hip - .10 * g, b.hip + .045 * g, z); wide = {'close': .014, 'skirt': .075, 'soft': .16}.get(how, .014) * g
     r = step(-wide, wide, x); shin = (1 - step(b.knee - .045 * g, b.knee + .045 * g, z)) * (1 if how == 'close' else .85); q = thigh * (.30 if free else 1)
-    if how == 'skirt': q = q * (1 - .35 * step(.02, -.16 * g, y))                                                        # the back of a skirt follows less
-    body = 1 - arm; W[:, 1] = body * trunk; W[:, 0] = body * (1 - trunk) * (1 - q)
-    for i, s in ((0, 1 - r), (1, r)): W[:, 7 + i] = body * (1 - trunk) * q * s * (1 - shin); W[:, 9 + i] = body * (1 - trunk) * q * s * shin
+    n_, h_, y_ = halves(arm); body = n_; W[:, 1] = body * trunk
+    if how == 'skirt':
+        q = 1 - step(b.hip - .03 * g, b.waist - .03 * g, z); W[:, 0] = body * (1 - trunk) * (1 - q); hanging(b, V, W, body * (1 - trunk) * q)
+    else:
+        a0, a1, a2 = halves(q); k0, k1, k2 = halves(shin); W[:, 0] = body * (1 - trunk) * a0
+        for i, s in ((0, 1 - r), (1, r)): c = body * (1 - trunk) * s; W[:, 33 + i] = c * a1; W[:, 7 + i] = c * a2 * k0; W[:, 35 + i] = c * a2 * k1; W[:, 9 + i] = c * a2 * k2
     if how == 'close':                                                                                                  # below the ankle: the foot (what hangs loose there stays with the shin)
         foot = 1 - step(b.An[2] - .022 * g, b.An[2] + .026 * g, z)
         for i in (0, 1): W[:, 11 + i] = W[:, 9 + i] * foot; W[:, 9 + i] *= 1 - foot
         toe = step(b.An[1] + .058 * g, b.An[1] + .098 * g, y)                                                          # and before its ball: the toes
         for i in (0, 1): W[:, 27 + i] = W[:, 11 + i] * toe; W[:, 11 + i] *= 1 - toe
-    for i, m in ((0, L), (1, ~L)): W[m, 3 + i] = (arm * (1 - fore))[m]; W[m, 5 + i] = (arm * fore)[m]
+    for i, m in ((0, L), (1, ~L)): W[m, 29 + i] = h_[m]; e0, e1, e2 = halves(fore[m]); W[m, 3 + i] = y_[m] * e0; W[m, 31 + i] = y_[m] * e1; W[m, 5 + i] = y_[m] * e2
     return W
 def near_bone(W):
     """From afar there are the first thirteen only: a hand is its forearm, toes the foot."""
     w = W[:, :13].copy()
-    for i in (0, 1): w[:, 5 + i] += W[:, 13 + i:27:2].sum(1); w[:, 11 + i] += W[:, 27 + i]
+    for i in (0, 1): w[:, 5 + i] += W[:, 13 + i:27:2].sum(1) + W[:, 31 + i] * .5; w[:, 11 + i] += W[:, 27 + i]; w[:, 3 + i] += W[:, 29 + i] * .6 + W[:, 31 + i] * .5; w[:, 7 + i] += W[:, 33 + i] * .5 + W[:, 35 + i] * .5; w[:, 9 + i] += W[:, 35 + i] * .5
+    w[:, 0] += W[:, 39:].sum(1) + W[:, 33:35].sum(1) * .5; w[:, 1] += W[:, 37:39].sum(1) + W[:, 29:31].sum(1) * .4
     return np.argmax(w, 1)
 def pack4(W):
     I = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, I, 1); w = np.round(w / w.sum(1, keepdims=True) * 64) / 64; w[:, 0] += 1 - w.sum(1); I = np.where(w > 0, I, 0); return I.astype('<i4'), w.astype('<f4')
@@ -100,7 +120,9 @@ def make(kind, name):
         it = ITEMS[name]; row = SLOTS.index(it['slot']) * 4; parts = it['fn'](b); bs = [Body(kind, **m) for m in morph]; others = [it['fn'](o) for o in bs]; trunk = it['slot'] not in ('head', 'neck', 'feet'); how = 'hat' if it['slot'] == 'head' and name != 'veil' else ('head' if name == 'veil' else 'soft' if it['soft'] else 'skirt' if it['slot'] in ('legs', 'body', 'over', 'waist') and name not in ('hose', 'breeches', 'trousers', 'sirwal', 'dhoti', 'slops', 'calf_trousers', 'jerkin', 'waistcoat', 'bodice', 'short_jacket', 'breeches_stockings') else 'close')
         for i, p in enumerate(parts):
             if p[0] == 's':
-                lo, hi = p[5] or box; V, F, N = mesh(p[2], lo, hi, p[3], p[4]); P.append((row + p[1], V, F, N, shut_in(p[2], V, N, .75), [project(o[i][2], swell(b, q, V) if trunk else V, 8) for q, o in zip(bs, others)]))
+                lo, hi = p[5] or box; V, F, N = mesh(p[2], lo, hi, p[3], p[4])
+                if it['slot'] == 'legs' and how == 'close': c = V[F]; V, F, N = compact(V, F[~((c[:, :, 0].min(1) <= 0) & (c[:, :, 0].max(1) > 0) & (c[:, :, 2].max(1) < b.hip - .15 * b.g))], N)      # (no cloth from one leg to the other)
+                P.append((row + p[1], V, F, N, shut_in(p[2], V, N, .75), [project(o[i][2], swell(b, q, V) if trunk else V, 8) for q, o in zip(bs, others)]))
             else: V, F, N = p[2]; P.append((row + p[1], V, F, N, np.ones(len(V)), [o[i][2][0] for o in others]))
     return b, P, how, len(morph)
 
@@ -143,7 +165,7 @@ def job(a):
     fV, fF, fN, fC, fI = map(np.concatenate, (fV, fF, fN, fC, fI)); raw += r3(gd(fV), 1e3) + r3(gd(fN), 64) + np.stack([fC, fI], 1).astype('<f4').tobytes() + fF[:, ::-1].astype('<i4').tobytes()
     e = dict(nv=len(V), nf=len(F), nl=sum(map(len, LF)), nm=len(kept), mix=[MIX(name)[i] for i in kept], fv=len(fV), ff=len(fF), raw=len(raw))
     if name in ITEMS:
-        it = ITEMS[name]; c = it['covers'](b); n = lambda z: 9 if z >= 9 else round(z / b.H, 4); e.update(slot=it['slot'], label=it['label'], hat=it['hat'] or '', covers=[round(c.get('arm', 0), 3), n(c.get('lo', 9)), n(c.get('hi', 0)), round(c.get('gap', 0), 3)])
+        it = ITEMS[name]; c = it['covers'](b); n = lambda z: 9 if z >= 9 else round(z / b.H, 4); e.update(slot=it['slot'], label=it['label'], hat=it['hat'] or '', hang=(how if how in ('soft', 'skirt') and it['slot'] not in ('head', 'neck') and any(p[1][:, 2].min() < b.hip for p in P) else ''), covers=[round(c.get('arm', 0), 3), n(c.get('lo', 9)), n(c.get('hi', 0)), round(c.get('gap', 0), 3)])
     return kind, name, e, zlib.compress(raw, 9), time.time() - t
 
 def MIX(name):

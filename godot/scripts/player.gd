@@ -90,6 +90,7 @@ func _physics_process(delta: float) -> void:
 	var amount := clampf(_speed / WALK, 0.0, 1.0)
 	CharacterRig.walk_pose(rig, _phase, amount, _t, _speed > WALK + 0.5)
 	CharacterRig.face_update(rig, delta, _t)
+	Limbs.hold(rig, get_world_3d().direct_space_state, (rig.node as Node3D).global_transform)          # (Stage 2.43)
 	CharacterRig.cloth_update(rig)
 
 

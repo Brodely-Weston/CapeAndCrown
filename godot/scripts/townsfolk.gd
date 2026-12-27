@@ -629,6 +629,24 @@ func _walk_round(p: Dictionary, others: Array, left: float, delta: float) -> Vec
 	var goal := Vector2(nxt.x, nxt.z)
 	var last: bool = p.pi == p.path.size() - 1
 	var from: Vector2 = p.bp
+	# Stage 2.43: three seconds in one place: a step back, one aside, and a new way (Unstuck)
+	if Unstuck.busy(p):
+		var s: Dictionary = Unstuck.step(p, delta * speed_mul, others, func(a: Vector2, b: Vector2, _q: Dictionary) -> bool: return _roomy(b, p.y))
+		node.rotation.y = lerp_angle(node.rotation.y, atan2(-(s.face as Vector2).x, -(s.face as Vector2).y), minf(1.0, delta * 6.0))
+		p.phase += CharacterRig.steps(p, s.went, absf(s.went) / maxf(delta, 0.001))
+		p.strayed = true
+		if s.done: _go.call_deferred(p)
+		return Vector3(p.bp.x, pos.y, p.bp.y)
+	if Unstuck.watch(p, delta * speed_mul) and not Unstuck.begin(p, goal):
+		var way: Array = Array(p.path).slice(int(p.pi), mini(p.path.size(), int(p.pi) + 4)).map(func(v: Vector3) -> Vector2: return Vector2(v.x, v.z))
+		var to: Vector2 = Unstuck.landing(p, way, others, func(q: Vector2) -> bool: return _roomy(q, nxt.y))
+		Unstuck.reset(p)
+		if to != Vector2.INF:
+			teleports += 1
+			p.bp = to
+			p.strayed = false
+			_go.call_deferred(p)
+			return Vector3(to.x, nxt.y, to.y)
 	p.thin = maxf(0.0, float(p.get("thin", 0.0)) - delta)
 	if float(p.thin) > 0.0: others = others.filter(func(o: Dictionary) -> bool: return int(o.id) < 0)
 	if float(p.back) > 0.0:
@@ -894,6 +912,7 @@ func update(delta: float, minutes: float, player_pos: Vector3, room := -1, level
 		if act != q.act and q.load.is_empty() and q.haul == "":          # (what a man has on his shoulder he sets down first)
 			_set_activity(q, act, false)
 	drawn = 0
+	_arms_left = 10
 	_gather(player_pos)
 	for p in people:
 		p.acc += delta
@@ -911,6 +930,7 @@ func update(delta: float, minutes: float, player_pos: Vector3, room := -1, level
 
 
 var _n := 0
+var _arms_left := 0             # Stage 2.43: how many more this frame have their arms held against what is about them
 var drawn := 0                  # how many are drawn now (tests)
 
 
@@ -1173,6 +1193,12 @@ func _show(p: Dictionary, key: String, t: float, talking: bool, delta: float) ->
 	else: p.erase("limbs")
 	TownPoses.put_away(p)
 	_face(p, t, talking, delta)
+	# Stage 2.43: his arms stop at walls, tables and other people (Limbs); not those that hold something up, nor in bed
+	if float(p.d) < 10.0 and _arms_left > 0 and p.load.is_empty() and key != "sleep" and p.has("bp"):
+		_arms_left -= 1
+		var beside: Array = []
+		for o: Dictionary in _around(p): if (o.bp as Vector2).distance_squared_to(p.bp) < 1.0: beside.append(Vector3(o.bp.x, p.node.global_position.y, o.bp.y))
+		Limbs.hold(p, get_world_3d().direct_space_state, (p.node as Node3D).global_transform, beside)
 	CharacterRig.cloth_update(p)
 
 

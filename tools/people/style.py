@@ -24,7 +24,7 @@ class Body2(Body):
              'child': dict(H=1.26, head=.226, sh=1.004, shx=.090, chest=.918, waist=.795, hip=.668, hipx=.052, knee=.362, g=.70)}[kind])
         q = s.sl; s.fp = max(fat, q['belly'], 0); m_ = .7 if kind == 'child' else 1; s.shx += m_ * (.015 * q['shoulders'] + .005 * q['arms']); s.hipx += m_ * (.007 * q['hips'] + .005 * q['legs'])
         g = s.g; s.chin = s.H - s.head; s.hc = A([0, .010, s.chin + s.head * .515]); s.hs = s.head / .238
-        a = np.radians(17); s.arm_dir = A([np.sin(a), 0, -np.cos(a)]); q = s.sh / 1.405; s.up, s.lo = .278 * q, .246 * q
+        a = np.radians(44); s.arm_dir = A([np.sin(a), 0, -np.cos(a)]); q = s.sh / 1.405; s.up, s.lo = .278 * q, .246 * q
         s.S = A([s.shx, -.010, s.sh - .080 * g]); s.E = s.S + s.arm_dir * s.up; s.W = s.E + unit(s.arm_dir + A([0, .10, 0])) * s.lo; s.L = np.linalg.norm(s.W - s.S)
         s.Hp = A([s.hipx, 0, s.hip]); s.Kn = A([s.hipx * .98, .012, s.knee]); s.An = A([s.hipx * .98, -.016, .075 * g + .008]); s.neck_r = {'man': .0445, 'woman': .0345, 'child': .0285}[kind] * (1 + .10 * (s.sl['neck'] + fat))
         s.eye = {'man': dict(x=.0350, z=-.0215, w=.0182, up=.0108, lo=.0080, tilt=.05, lash=.0030, wing=.0030, brow=.0030, gap=.0100, deep=.0040),
@@ -71,7 +71,7 @@ class Body2(Body):
         d = smin(d, ell(q, (0, .0785, -.0840), (.0190, .0125, .0150)), .020)                                                           # the mouth stands forward a little,
         return smin(d, ell(q, (0, .0742, -.1050), (.0185 if man else .0150, .0142, .0142)), .016) * s.hs                                               # and the chin
     def arm(s, P):
-        x = np.abs(P[:, 0]); Q = np.stack([x, P[:, 1], P[:, 2]], 1); return (Q - s.S) @ s.arm_dir, x - (s.S[0] - .034 * s.g + np.maximum(0, s.S[2] - P[:, 2]) * .235)
+        x = np.abs(P[:, 0]); Q = np.stack([x, P[:, 1], P[:, 2]], 1); return (Q - s.S) @ s.arm_dir, x - (s.S[0] - .034 * s.g + np.maximum(0, s.S[2] - P[:, 2]) * .46)      # (Stage 2.43: the arms well out, 44 degrees, where they had hung at 17: a sleeve and the side of a coat are two pieces of cloth, and were one)
     def neck(s, P): return smin(loft(P, s.T), s.neck0(P), .022)
     def neck0(s, P): return rcone(P, (0, -.021, s.sh + .02), (0, .013, s.chin + .054), s.neck_r * 1.06, s.neck_r * .98)
     def headneck(s, P): return smin(s.head_sdf(P), np.maximum(s.neck(P) - .0007, s.sh + .028 * s.g - P[:, 2]), .034)
@@ -389,10 +389,10 @@ def install(BP):
             tp = [q for q in TOPS if q[0] is b]; sk = [q[1] for q in SKIRTS if q[0] is b]
             if tp and any(q[3] for q in tp):
                 e = (tp[0][2] * .6 + .004) * g; x_ = b.sdf(V, .03, False) - (.016 * step(.075 * g, .055 * g, np.abs(V[:, 2] - b.waist)) if max(q[3] for q in tp) < .1 else 0)      # (but a girdle is not)
-                t = t * (np.abs(V[:, 0]) > .75 * rx); on = on * (1 - t) + t * (-.050 + .085 * (x_ - e) / .006) * g      # a wide sleeve is whatever hangs clear of the trunk
+                t = t * (np.abs(V[:, 0]) > .75 * rx) * step(-.045 * g, .010 * g, b.arm(V)[1]) * (V[:, 2] > b.hip - .35 * g); on = on * (1 - t) + t * (-.050 + .085 * (x_ - e) / .006) * g      # a wide sleeve is whatever hangs clear of the trunk
             if tp and sk:                                      # beside a skirt: what is nearer the sleeve moves with the arm, what is nearer the skirt does not
                 low = V[:, 2] < b.waist - .02; Vl = V[low]
-                if len(Vl): near = np.min([q[1](Vl) for q in tp], 0) < np.min([q(Vl) for q in sk], 0); on = on.copy(); on[low] = np.where(near & (V[low, 2] > b.hip - .35 * g), .05 * g, -.06 * g)
+                if len(Vl): near = np.min([q[1](Vl) for q in tp], 0) < np.min([q(Vl) for q in sk], 0); on = on.copy(); on[low] = np.where(near & (V[low, 2] > b.hip - .35 * g) & (b.arm(Vl)[1] > -.01 * g), .05 * g, -.06 * g)
         b.arm = lambda _: (a, on)
         try: return fn()
         finally: del b.arm
@@ -401,7 +401,7 @@ def install(BP):
         W = with_arm(b, V, lambda: w0(b, V, how), True)
         if how == 'close':                                    # below the crotch each leg is moved by its own bones alone, up to its innermost edge
             u = step(b.hip - .07 * b.g, b.hip - .14 * b.g, V[:, 2]); R = V[:, 0] > 0
-            for l, r in ((7, 8), (9, 10), (11, 12)): W[R, r] += (W[:, l] * u)[R]; W[R, l] *= (1 - u)[R]; W[~R, l] += (W[:, r] * u)[~R]; W[~R, r] *= (1 - u)[~R]
+            for l, r in ((7, 8), (9, 10), (11, 12), (33, 34), (35, 36)): W[R, r] += (W[:, l] * u)[R]; W[R, l] *= (1 - u)[R]; W[~R, l] += (W[:, r] * u)[~R]; W[~R, r] *= (1 - u)[~R]
         return W
     BP.weights = weights
     def coords(b, V): return with_arm(b, V, lambda: co(b, V), False) if not hairy[0] else np.stack([(V[:, 2] - b.hc[2]) / b.hs + .5, np.arctan2(V[:, 0], V[:, 1] - b.hc[1] + .02) / (2 * np.pi) + .5], 1)      # (hair: where on the head it lies, however the head is turned)

@@ -5,12 +5,21 @@
 // so that no shirt pokes through the coat over it.
 uniform vec4 cover[9];
 
+// Stage 2.43: so far inside a sleeve or an armpit that nobody can see it.
+bool buried(vec2 at) {
+	float sleeve = max(cover[4].x, cover[6].x > 5.0 ? 0.0 : cover[6].x);
+	return sleeve > 0.3 && ((at.x > 1.9 && at.x - 2.0 < sleeve - 0.14) || (at.x > 0.62 && at.x < 0.80 && at.y > 0.085 && at.y < 0.99));
+}
+
 vec3 under_clothes(vec3 v, vec3 n, vec2 uv, vec2 at) {
 	int layer = int(uv.y + 0.5) / 4;
 	if (layer > 7) { return v; }
 	float in_ = 0.0;
 	for (int i = layer + 1; i < 8; i++) {
 		vec4 c = cover[i];
+		bool cloak = c.x > 5.0;          // Stage 2.43: a cloak (character_rig.gd: _dress) hides the arms only while they hang: under it a sleeve is drawn in but little, and a bare arm not at all
+		if (cloak) { c.x -= 10.0; }
+		if (cloak && at.x > 1.9) { if (layer > 0 && at.x - 2.0 < c.x) { in_ = max(in_, 0.006); } continue; }
 		bool hid = at.x > 1.9 ? at.x - 2.0 < c.x : (at.x > c.y && at.x < c.z);
 		if (hid && at.y >= c.w) { in_ = i == 6 && at.x > 1.9 && layer > 0 ? 0.030 : in_ > 0.0 && layer == 0 && at.x < 1.0 ? 0.040 : max(in_, layer == 2 && i == 3 ? 0.022 : layer == 2 && i == 4 && at.x > 0.50 ? 0.046 : layer == 2 || (layer == 1 && i == 2) ? 0.030 : (layer == 0 ? 0.016 : layer == 3 ? 0.003 : 0.020)); }
 	}

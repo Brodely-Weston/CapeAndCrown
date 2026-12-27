@@ -515,7 +515,7 @@ func _follow_run(m: Dictionary, delta: float) -> bool:
 		_stride(m, go, Muster.RUN)
 		left -= go
 		if d <= go + 0.0001: m.path.pop_front()
-	CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset), true)
+	CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), _t + float(m.offset), true)
 	return (m.path as Array).is_empty()
 
 
@@ -607,6 +607,7 @@ func _process(delta: float) -> void:
 		if hp != null:
 			if _hp >= 0.0 and float(hp) < _hp - 0.8: duck_t = 1.2
 			_hp = float(hp)
+	_solid_things()
 	_animate_captain(delta)
 	if ship == null: return
 	_gather()
@@ -614,9 +615,11 @@ func _process(delta: float) -> void:
 	if not parrot.is_empty():
 		_animate_parrot(delta)
 	CharacterRig.face_update(captain, delta, _t)
+	_hold_arms(captain, "" if walk and walk.on else _held_helm())
 	CharacterRig.cloth_update(captain)
 	if not mate.is_empty():
 		CharacterRig.face_update(mate, delta, _t + 7.0)
+		_hold_arms(mate, _held_helm() if walk and walk.on else "")
 		CharacterRig.cloth_update(mate)
 	for m: Dictionary in sailors.duplicate():
 		if not m.get("aboard", true): continue
@@ -625,6 +628,7 @@ func _process(delta: float) -> void:
 	_settle(delta)
 	for m in sailors:
 		if not m.get("aboard", true): continue
+		_hold_arms(m)
 		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, _t + float(m.offset), "happy" if cheer_t > 0.0 and m.has("fight") else ("stern" if m.job == "haul" or m.has("fight") else ""), m.has("fight") and (cheer_t > 0.0 or BattleStations.shouting(m)))
 	if not rowers.is_empty():
@@ -875,6 +879,48 @@ func _aim_arm(m: Dictionary, part: String, target_model: Vector3) -> void:
 	arm.basis = Basis(Quaternion(Vector3.DOWN, local_target.normalized()))
 
 
+## Stage 2.43: her solid parts, for arms to stop at (Limbs). Only our own ship has them.
+var _things: PhysicsDirectSpaceState3D
+var _to_ship := Transform3D()
+var _eye := Vector3.ZERO
+
+func _solid_things() -> void:
+	_things = null
+	if not opts.is_empty() or _solo or not is_inside_tree() or not (get_parent() is Node3D): return
+	if limbs == null:
+		var lo := INF
+		var hi := -INF
+		for y: float in [deck_height(_stand_home.z), deck_height(0.0), deck_height(-float(ship.get("beam")))]:
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+		limbs = Limbs.new()
+		limbs.setup(get_parent(), String(ship.get("type_id")), lo - 0.3, hi + 2.3)
+	limbs.guns(ShipGuns.on(get_parent()))
+	_things = limbs.state()
+	_to_ship = (get_parent() as Node3D).global_transform.affine_inverse()
+	var cam := get_viewport().get_camera_3d()
+	_eye = to_local(cam.global_position) if cam else Vector3.ZERO
+
+
+func _held_helm() -> String: return "LR" if captain.get("at_helm", true) else ""
+
+
+func _hold_arms(m: Dictionary, free := "") -> void:
+	if _things == null or limbs.left <= 0 or m.get("is_far", false): return
+	var n: Node3D = m.node
+	if n.position.distance_squared_to(_eye) > Limbs.REACH * Limbs.REACH: return
+	limbs.left -= 1
+	var beside: Array = []
+	for o: Dictionary in _bodies:
+		if not is_same(o, m) and o.has("node") and (o.node as Node3D).position.distance_squared_to(n.position) < 1.0: beside.append(transform * (o.node as Node3D).position)
+	Limbs.hold(m, _things, transform * n.transform, beside, free)
+
+
+func _exit_tree() -> void:
+	if limbs: limbs.free_all()
+	limbs = null
+
+
 ## The captain at the helm; or wherever his feet have taken him, with somebody else at it (Stage 2.38).
 func _animate_captain(delta: float) -> void:
 	if walk and walk.on: walk.update(delta)
@@ -890,15 +936,7 @@ func _animate_mate(delta: float) -> void:
 	if walk.on:
 		_at_helm(mate, delta)
 		return
-	var p := Vector2(n.position.x, n.position.z)
-	var to: Vector2 = mate.post
-	var go := minf(p.distance_to(to), 1.0 * delta)
-	if p.distance_to(to) > 0.05:
-		p = p.move_toward(to, go)
-		n.position = Vector3(p.x, space.height(p, deck_height(p.y)), p.y)
-		n.rotation.y = lerp_angle(n.rotation.y, atan2(-(to.x - p.x), -(to.y - p.y)), minf(1.0, delta * 7.0)) if p.distance_to(to) > 0.05 else n.rotation.y
-		_stride(mate, go, 1.0)
-		CharacterRig.walk_pose(mate, float(mate.wphase), 1.0, _t)
+	if _go_to_post(mate, mate.post, 0.06, 1.0, delta): pass
 	else:
 		n.rotation.y = lerp_angle(n.rotation.y, 0.25 * sin(_t * 0.11), minf(1.0, delta * 2.0))
 		TownPoses.act(mate, "behind", _t)
@@ -953,12 +991,11 @@ func _at_helm(m: Dictionary, delta: float) -> void:
 	var node: Node3D = m.node
 	var off_post := Vector2(_stand_home.x - node.position.x, _stand_home.z - node.position.z)
 	if off_post.length() > (0.35 if whip or wheel_ else 1.7):                    # (Stage 2.38: he is coming to it from elsewhere on the deck)
-		var on := Vector2(node.position.x, node.position.z) + off_post.normalized() * minf(off_post.length(), 1.3 * delta)
-		node.position = Vector3(on.x, lerpf(node.position.y, space.height(on, deck_height(on.y)), minf(1.0, delta * 12.0)), on.y)
-		node.rotation = Vector3(0, lerp_angle(node.rotation.y, atan2(-off_post.x, -off_post.y), minf(1.0, delta * 7.0)), 0)
-		m.walk = float(m.get("walk", 0.0)) + CharacterRig.steps(m, 1.3 * delta, 1.3)
-		CharacterRig.walk_pose(m, float(m.walk), 1.0, _t)
+		if not m.has("wphase"): m.wphase = 0.0
+		m.at_helm = false
+		_go_to_post(m, Vector2(_stand_home.x, _stand_home.z), 0.05, 1.3, delta)
 		return
+	m.at_helm = true
 	if whip:
 		# whipstaff: stand behind the lever and work it from side to side with both hands
 		var top := _model_pos(whip) + (model.global_basis.orthonormalized().inverse() * whip.global_basis.orthonormalized()) * Vector3(0, 1.3, 0)
@@ -966,8 +1003,8 @@ func _at_helm(m: Dictionary, delta: float) -> void:
 		node.position = node.position.lerp(stand_w, minf(1.0, delta * 3.0))
 		node.rotation.y = lerp_angle(node.rotation.y, 0.0, minf(1.0, delta * 3.0))
 		CharacterRig.pose(m, Vector3.ZERO, Vector3.ZERO, 0.05, -0.05, Vector3(-0.1 + breathe, 0, 0), Vector3(-0.05, look * 0.6, 0), 0.0, 0.0, 0.0, 0.0, 0.0)
-		_aim_arm(m, "ArmL", top + Vector3(-0.07, 0.05, 0))
-		_aim_arm(m, "ArmR", top + Vector3(0.07, -0.08, 0))
+		_bend_arm(m, "L", top + Vector3(-0.05, 0.07, 0.03))
+		_bend_arm(m, "R", top + Vector3(0.05, -0.08, 0.03))
 		return
 	var wheel: Node3D = ship.get("wheel")
 	if wheel:
@@ -989,11 +1026,11 @@ func _at_helm(m: Dictionary, delta: float) -> void:
 	if _grip:
 		end_local = _grip.position
 	var grip_end := model.to_local(tiller.to_global(end_local))
-	var grip_mid := model.to_local(tiller.to_global(end_local + Vector3(0.0, 0.03, 0.35)))
+	var grip_mid := model.to_local(tiller.to_global(end_local + Vector3(0.0, 0.03, 0.24)))
 	# stand on the inboard side of the tiller so the helmsman stays on deck when it is hard over
 	var side := -1.0 if grip_end.x > 0.15 else 1.0
 	m["side"] = lerpf(m.get("side", side), side, minf(1.0, delta * 2.0))
-	var stand := grip_end + Vector3(0.5 * m.side, 0.0, 0.18)
+	var stand := grip_end + Vector3(0.47 * m.side, 0.0, 0.26)
 	var half := clampf(ship.get("beam") * 0.25, 0.6, 1.25)
 	if _stand_home.x > 0.05 and _stand_home.x < 0.4: half = _stand_home.x + 0.05         # (Stage 2.02: a narrow stern under an awning: he keeps his head clear of its side)
 	if _helm_room >= 0.0: half = _helm_room                                             # (Stage 2.10: a canoe is no wider than this where he stands)
@@ -1020,15 +1057,16 @@ func _at_helm(m: Dictionary, delta: float) -> void:
 		node.position.z += d.y
 		moved = go
 	node.position.y = lerpf(node.position.y, stand.y, minf(1.0, delta * 8.0))
-	node.rotation.y = lerp_angle(node.rotation.y, 0.18, minf(1.0, delta * 3.0))
+	# Stage 2.43: turned half toward it, both hands before him, and his eyes ahead (he had stood square to the bow, one arm behind his back)
+	node.rotation.y = lerp_angle(node.rotation.y, 0.80 * float(m.side), minf(1.0, delta * 3.0))
 	m["walk"] = float(m.get("walk", 0.0)) + CharacterRig.steps(m, moved, 0.45)
 	m["stride_amt"] = lerpf(float(m.get("stride_amt", 0.0)), 1.0 if moving else 0.0, minf(1.0, delta * 6.0))
 	CharacterRig.walk_pose(m, float(m.walk) if float(m.stride_amt) > 0.02 else 0.0, float(m.stride_amt), _t)
-	m.parts.Torso.rotation += Vector3(0.08, -0.15, 0)
-	m.parts.Head.rotation = Vector3(-0.05, look, 0)
+	m.parts.Torso.rotation += Vector3(-0.10, -0.12 * float(m.side), 0)
+	m.parts.Head.rotation = Vector3(-0.02, -0.55 * float(m.side) + look * 0.7, 0)
 	CharacterRig.arms(m, Vector3.ZERO, Vector3.ZERO, 0.0, 0.0)
-	_aim_arm(m, "ArmL", grip_end)
-	_aim_arm(m, "ArmR", grip_mid)
+	_bend_arm(m, "R" if float(m.side) > 0.0 else "L", grip_end)
+	_bend_arm(m, "L" if float(m.side) > 0.0 else "R", grip_mid)
 
 
 ## The parrot bobs, cocks its head this way and that in sudden jerks, and now and then flaps to keep its balance.
@@ -1145,7 +1183,7 @@ func _hurry(m: Dictionary, delta: float) -> bool:
 		return _follow_run(m, delta)
 	var them: Array = muster.standing() if muster else []
 	_follow(m, m.path, Muster.RUN, delta, them)
-	CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset), true)
+	CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), _t + float(m.offset), true)
 	if float(m.held) > 0.25 and not (m.path as Array).is_empty():
 		m.held_at = Vector2.INF
 		m.held = 0.0
@@ -1163,7 +1201,7 @@ func _hurry(m: Dictionary, delta: float) -> bool:
 func _walk_path(m: Dictionary, delta: float) -> bool:
 	if (m.path as Array).is_empty(): m.path = [m.next_station.a]
 	_follow(m, m.path, WALK_SPEED, delta)
-	CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset))
+	CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), _t + float(m.offset))
 	return (m.path as Array).is_empty()
 
 
@@ -1173,6 +1211,7 @@ func _walk_path(m: Dictionary, delta: float) -> bool:
 
 const NEAR := 70.0                # metres from the camera within which the crew mind each other
 var space: DeckSpace
+var limbs: Limbs                  # Stage 2.43: what the arms of our own crew may not go through
 var _bodies: Array = []           # everyone aboard and in sight
 var _fixed: Array = []            # of those, the ones who do not move: helmsman, rowers
 var _near := true
@@ -1205,6 +1244,7 @@ func _way(m: Dictionary, to: Vector2, round_them := false) -> Array:
 func _follow(m: Dictionary, path: Array, speed: float, delta: float, more: Array = []) -> float:
 	var others: Array = _bodies + more if _near else []
 	var from: Vector2 = m.bp
+	if Unstuck.busy(m): return _get_free(m, path, delta, others)
 	var step := speed * delta
 	var goal: Vector2 = path[0]
 	m.goal = goal
@@ -1229,7 +1269,76 @@ func _follow(m: Dictionary, path: Array, speed: float, delta: float, more: Array
 	else:
 		m.held = float(m.get("held", 0.0)) + delta
 	m.bpush = 0.12 if float(m.held) > 0.5 else 0.0
+	m.gait_amt = move_toward(float(m.get("gait_amt", 1.0)), 1.0 if went > 0.15 * step else 0.0, delta * 4.0)          # (Stage 2.43: who doesn't get on stands; he doesn't hang in mid-stride)
+	if Unstuck.watch(m, delta) and not path.is_empty() and not Unstuck.begin(m, path[0]): _put_down(m, path, others)
 	return went
+
+
+## Stage 2.43: he has walked against something for three seconds: a step back, one aside, and a new way from there (Unstuck).
+func _get_free(m: Dictionary, path: Array, delta: float, others: Array) -> float:
+	var s: Dictionary = Unstuck.step(m, delta, others, _on_deck)
+	var f: Vector2 = s.face
+	m.node.rotation.y = lerp_angle(m.node.rotation.y, atan2(-f.x, -f.y), minf(1.0, delta * 6.0))
+	_stride(m, s.went, absf(s.went) / maxf(delta, 0.001))
+	m.gait_amt = move_toward(float(m.get("gait_amt", 1.0)), 0.75 if absf(s.went) > 0.0 else 0.0, delta * 4.0)
+	m.bpush = 0.0
+	if s.done and not path.is_empty():
+		var to: Vector2 = path[-1]
+		var w: Array = space.way(m.bp, to, others.filter(func(o: Dictionary) -> bool: return not is_same(o, m) and float(o.bw) > 0.0), _benches + _helm)
+		if w.is_empty(): w = space.way(space.nearest(m.bp), to, [], _benches + _helm)
+		if not w.is_empty():
+			path.clear()
+			path.append_array(w)
+		m.held = 0.0
+		m.held_at = Vector2.INF
+	return absf(s.went)
+
+
+## ... and that twice for nothing: he is put down where he was going.
+func _put_down(m: Dictionary, path: Array, others: Array) -> void:
+	var q: Vector2 = Unstuck.landing(m, path, others, func(at: Vector2) -> bool: return space.at(at) > 0)
+	if q != Vector2.INF:
+		m.bp = q
+		m.was = q
+		m.node.position = Vector3(q.x, space.height(q, deck_height(q.y)), q.y)
+		path.clear()
+	Unstuck.reset(m)
+	m.held = 0.0
+	m.held_at = Vector2.INF
+
+
+## Stage 2.43: to the helm, or back to his place beside it, by way of the deck: the captain and the mate had gone straight there, through the guns and whatever else stood between.
+## True while he is on his way.
+func _go_to_post(m: Dictionary, to: Vector2, near: float, speed: float, delta: float) -> bool:
+	m.bp = Vector2(m.node.position.x, m.node.position.z)
+	if not m.has("br"): _body(m, BodySpace.R, 0.0)
+	var path: Array = m.get("post_path", [])
+	if (m.bp as Vector2).distance_to(to) <= near or space == null:
+		m.post_path = []
+		Unstuck.reset(m)
+		return false
+	if path.is_empty() or (m.get("post_to", Vector2.INF) as Vector2).distance_to(to) > 0.5:
+		path = space.way(space.nearest(m.bp), space.nearest(to), [], [])
+		if path.is_empty() or (path[-1] as Vector2).distance_to(to) > 0.05: path.append(to)
+		m.post_path = path
+		m.post_to = to
+		m.held = 0.0
+		m.held_at = Vector2.INF
+	var last: bool = path.size() == 1 and (m.bp as Vector2).distance_to(to) < 0.8          # (the last step, to a place that is the helm's own)
+	if last:
+		var on: Vector2 = (m.bp as Vector2).move_toward(to, speed * delta)
+		m.post_wait = float(m.get("post_wait", 0.0)) + delta if _bodies.any(func(o: Dictionary) -> bool: return not is_same(o, m) and (o.bp as Vector2).distance_to(on) < BodySpace.R * 1.8 and (o.bp as Vector2).distance_to(on) < (o.bp as Vector2).distance_to(m.bp)) else 0.0
+		if float(m.post_wait) > 0.0 and float(m.post_wait) < 2.5: on = m.bp          # (whoever is still standing there is given time to go)
+		var d: Vector2 = on - (m.bp as Vector2)
+		if d.length() > 0.0001: m.node.rotation = Vector3(0, lerp_angle(m.node.rotation.y, atan2(-d.x, -d.y), minf(1.0, delta * 7.0)), 0)
+		_stride(m, d.length(), speed)
+		m.bp = on
+		m.gait_amt = move_toward(float(m.get("gait_amt", 1.0)), 1.0 if d.length() > 0.0001 else 0.0, delta * 5.0)
+	else: _follow(m, path, speed, delta)
+	var p: Vector2 = m.bp
+	m.node.position = Vector3(p.x, lerpf(m.node.position.y, space.height(p, deck_height(p.y)), minf(1.0, delta * 12.0)), p.y)
+	CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), _t)
+	return true
 
 
 ## He has been held up a while: try a way round; if someone stands in the only way, change places with him in the work
@@ -1291,7 +1400,7 @@ func _back_to_post(m: Dictionary, delta: float) -> bool:
 	if float(m.give_way) > 0.0:
 		if float(m.get("shoved", 0.0)) > 0.15 * delta:
 			_stride(m, float(m.shoved), float(m.shoved) / maxf(delta, 0.001))
-			CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset))
+			CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), _t + float(m.offset))
 			return true
 		return false
 	for o: Dictionary in _bodies:
@@ -1303,7 +1412,7 @@ func _back_to_post(m: Dictionary, delta: float) -> bool:
 	if space.along(m.bp, home) == 0 and d > 0.6: path = _way(m, home)
 	if path.is_empty(): return false
 	_follow(m, path, WALK_SPEED * 0.8, delta)
-	CharacterRig.walk_pose(m, float(m.wphase), 1.0, _t + float(m.offset))
+	CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), _t + float(m.offset))
 	return true
 
 
@@ -1418,6 +1527,7 @@ func _pace(m: Dictionary, delta: float, speed: float) -> float:
 	var a: Vector2 = m.a
 	var b: Vector2 = m.b
 	if a.distance_to(b) < 0.3:
+		m.gait_amt = 0.0
 		return float(m.wphase)       # a station without a second end: work on the spot
 	if (m.get("leg", []) as Array).is_empty() or float(m.get("held", 0.0)) > 1.5:
 		# at the end, or someone is in the way and stays there: back the other way
@@ -1425,7 +1535,9 @@ func _pace(m: Dictionary, delta: float, speed: float) -> float:
 		m.leg = _way(m, b if float(m.dir) > 0.0 else a)
 		m.held = 0.0
 		m.held_at = Vector2.INF
-		if (m.leg as Array).is_empty(): return float(m.wphase)
+		if (m.leg as Array).is_empty():                    # (no way there: he stands to his work; he had walked on the spot)
+			m.gait_amt = move_toward(float(m.get("gait_amt", 1.0)), 0.0, delta * 3.0)
+			return float(m.wphase)
 	_follow(m, m.leg, speed, delta)
 	return float(m.wphase)
 
@@ -1456,7 +1568,7 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 		"swab":
 			var ph: float = _pace(m, delta, 0.3)
 			var sweep: float = sin(t * 1.5) * 0.35        # an unhurried sweep, about once every four seconds
-			CharacterRig.walk_pose(m, ph, 1.0, t)
+			CharacterRig.walk_pose(m, ph, float(m.get("gait_amt", 1.0)), t)
 			m.parts.Torso.rotation = Vector3(-0.25, sweep, 0)
 			m.parts.Head.rotation = Vector3(-0.2, -sweep * 0.5, 0)
 			CharacterRig.arms(m, Vector3(0.45, 0, 0.35), Vector3(0.3, 0, 0.1), 0.6 + sweep * 0.4, 0.9 - sweep * 0.4)
@@ -1465,7 +1577,7 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 			var ph: float = _pace(m, delta, 0.75)
 			var loaded: bool = m.dir > 0.0
 			if m.crate: (m.crate as Node3D).visible = loaded
-			CharacterRig.walk_pose(m, ph, 1.0, t)
+			CharacterRig.walk_pose(m, ph, float(m.get("gait_amt", 1.0)), t)
 			if loaded:
 				CharacterRig.arms(m, Vector3(0.4, 0, 0.45), Vector3(0.4, 0, -0.45), 1.2, 1.2)
 				CharacterRig.hand(m, "LR", "under")

@@ -25,6 +25,7 @@ void vertex() {
 	if (face) { w = mix(-0.001, w, smoothstep(neck_y + 0.004, neck_y + 0.012, VERTEX.y)); }
 	vec3 v = under_clothes(VERTEX, NORMAL, UV, UV2);
 	tucked = !face && row < 4 && ((UV2.x > 1.99 && UV2.x < 2.6) || (UV2.x > 0.36 && UV2.x < 0.95) || (UV2.x > 0.95 && UV2.x < 1.99)) && distance(v, VERTEX) > 0.002 ? 1.0 : 0.0;
+	if (!face && row / 4 == 1 && buried(UV2)) { tucked = 1.0; }
 	VERTEX = v + NORMAL * w;
 	if (face && UV2.y > 0.99) { VERTEX = vec3(0.0); }
 }

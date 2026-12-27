@@ -87,7 +87,10 @@ static func spawn(look: Dictionary) -> Dictionary:
 		"g": float(People.kind(k).head.g), "hipx": J.LegR.x, "foot": Vector3(J.Foot.y, 0.050 * float(People.kind(k).head.g), 0.125 * float(People.kind(k).head.g)),
 		"gait": {}, "cycle": 1.4, "going": 1.4, "clear": 0.28, "stride": 1.0, "mat": skin, "line": line, "face": face, "meshes": {},
 		"blink_t": randf_range(0.5, 4.0), "blink_a": 1.0,
-		"hands": EASY.duplicate(), "hands_now": PackedFloat32Array(), "fine_rest": fine_rest, "toe": Vector2.ZERO}
+		"hands": EASY.duplicate(), "hands_now": PackedFloat32Array(), "fine_rest": fine_rest, "toe": Vector2.ZERO,
+		"bind_arm": [People.bind_pose(H, "ArmL").basis * Vector3.DOWN, People.bind_pose(H, "ArmR").basis * Vector3.DOWN],
+		"bind_fore": [(People.bind_pose(H, "ArmL").basis.inverse() * People.bind_pose(H, "ForeL").basis).get_rotation_quaternion().inverse(), (People.bind_pose(H, "ArmR").basis.inverse() * People.bind_pose(H, "ForeR").basis).get_rotation_quaternion().inverse()],
+		"hang": 0, "sway": PackedFloat32Array(), "sway_t": 0}
 	_put(m, "skin", "skin")
 	_put(m, "face", "head").material_override = face
 	if String(look.get("beard", "")) != "": _put(m, "beard", "beard:" + look.beard)
@@ -134,6 +137,7 @@ static func _dress(m: Dictionary) -> void:
 	var stride: float = 1.0
 	var hat := ""
 	var more := 0.0
+	m.hang = 0
 	for s in L.wear:
 		var g: Dictionary = L.wear[s]
 		if not People.has(L.kind, g.id): continue
@@ -141,10 +145,19 @@ static func _dress(m: Dictionary) -> void:
 		_put(m, s, g.id)
 		for i in mini(4, g.col.size()): pal[LAYERS[s] * 4 + i] = g.col[i]
 		cover[LAYERS[s]] = Vector4(e.covers[0], e.covers[1], e.covers[2], e.covers[3])
+		match String(e.get("hang", "")):
+			"skirt": m.hang = int(m.hang) | 1
+			"soft":
+				m.hang = int(m.hang) | (3 if float(e.covers[3]) > 0.0 else 5)
+				if s == "over": cover[LAYERS[s]].x += 10.0          # (shaders/person.gdshaderinc: a sleeve under a cloak comes out of it)
 		more = maxf(more, float(CLEAR.get(g.id, 0.0)))
 		stride = minf(stride, NARROW.get(g.id, 1.0))
 		if s == "head": hat = e.hat
 	m.clear = clear + more
+	# Stage 2.43: how far out from the middle of him his clothes come, for his own arms to stay clear of (Limbs.own)
+	var thick := 0.012 + (0.012 if m.meshes.has("body") else 0.0) + (0.016 if m.meshes.has("over") and not L.wear.over.id in CLOAKS else 0.0)
+	var j: Vector3 = m.rest.ArmR
+	m.girth = Vector4(j.x - 0.020 + thick + 0.018 * B.chest, 0.092 * float(m.g) + thick + 0.024 * B.chest, j.x - 0.026 + thick + 0.022 * maxf(B.belly, B.hips), 0.094 * float(m.g) + thick + 0.045 * maxf(B.belly, 0.0))
 	var sole := People.sole(L.kind, L.wear.feet.id if m.meshes.has("feet") else "skin")
 	m.foot = Vector3(float(m.rest.Foot) - sole.x, sole.y, sole.z)
 	m.stride = stride
@@ -791,6 +804,96 @@ static func ease_in(m: Dictionary, delta: float, rate: float) -> void:
 
 ## Hand the joints' posture on to the skeleton his clothes hang on. Call after posing, every frame.
 static func cloth_update(m: Dictionary) -> void:
+	Limbs.own(m)
 	var sk: Skeleton3D = m.sk
 	for i in PARTS.size(): sk.set_bone_pose(i, (m.parts[PARTS[i]] as Node3D).transform)
 	_fine(m)
+	_halves(m)
+	if int(m.hang) != 0: _hanging(m)
+
+
+# ------------------------------------------------------------------ cloth (Stage 2.43)
+## The bones between the bones: half way from the trunk to the arm, from arm to forearm, hip to thigh, thigh to shin. What lies at a joint goes with these, and is neither
+## pulled out flat nor folded in on itself, however far the limb is turned.
+static func _halves(m: Dictionary) -> void:
+	var sk: Skeleton3D = m.sk
+	var P: Dictionary = m.parts
+	var N := PARTS.size() + People.HALF
+	for e in 2:
+		var s: String = "LR"[e]
+		var side := -1.0 if e == 0 else 1.0
+		var d0: Vector3 = m.bind_arm[e]
+		var d1: Vector3 = -(P["Arm" + s] as Node3D).basis.y
+		var mid := d0 + d1
+		mid += Vector3(side * 0.5, 0.0, -0.8) * maxf(0.0, 1.0 - mid.length()) * 0.8          # (round by the front and the outside, when the arm is all the way over)
+		sk.set_bone_pose_rotation(N + e, Quaternion(d0, mid.normalized()))
+		sk.set_bone_pose_rotation(N + 2 + e, Quaternion.IDENTITY.slerp((P["Fore" + s] as Node3D).quaternion.normalized() * (m.bind_fore[e] as Quaternion), 0.5))
+		sk.set_bone_pose_rotation(N + 4 + e, Quaternion.IDENTITY.slerp((P["Leg" + s] as Node3D).quaternion.normalized(), 0.5))
+		sk.set_bone_pose_rotation(N + 6 + e, Quaternion.IDENTITY.slerp((P["Shin" + s] as Node3D).quaternion.normalized(), 0.5))
+
+
+const STIFF := 95.0             # how quickly hanging cloth comes to where it hangs,
+const DAMP := 11.0              # and how soon it is still there
+
+## What hangs free: a skirt, the tails of a coat, a cloak. It falls straight down, whichever way he bends; a leg pushes it out before or behind; and it comes after, and swings a little past.
+## In four panels, right and left, before and behind, each with a joint at the knee. A cloak's sides go back out of the way of an arm that is lifted, or ride up on it if it is closed in front.
+static func _hanging(m: Dictionary) -> void:
+	var sk: Skeleton3D = m.sk
+	var P: Dictionary = m.parts
+	var N := PARTS.size() + People.SKIRT
+	var hips: Basis = (P.Hips as Node3D).basis
+	var a := [0.0, 0.0]                                    # how far forward each thigh is, and each shin, from straight down along his own trunk
+	var b := [0.0, 0.0]
+	var out := [0.0, 0.0]
+	for e in 2:
+		var s: String = "LR"[e]
+		var leg: Basis = (P["Leg" + s] as Node3D).basis
+		var d := -leg.y
+		a[e] = atan2(-d.z, maxf(-d.y, 0.02))
+		out[e] = atan2(d.x, maxf(Vector2(d.y, d.z).length(), 0.2))
+		var q := -(leg * (P["Shin" + s] as Node3D).basis).y
+		b[e] = atan2(-q.z, -q.y)
+	var fall := atan2(-hips.y.z, hips.y.y) if hips.y.y > 0.3 else 0.0          # (straight down, as his hips see it)
+	var now: PackedFloat32Array = m.sway
+	var fresh := now.is_empty()
+	if fresh: now.resize(16)
+	var ms := Time.get_ticks_msec()
+	var dt := clampf((ms - int(m.sway_t)) * 0.001, 0.0, 0.05)
+	if ms - int(m.sway_t) > 400: fresh = true
+	m.sway_t = ms
+	for e in 2:
+		var own: float = a[e]
+		var other: float = a[1 - e]
+		var front := maxf(maxf(fall, own), other * 0.6)
+		var back := minf(minf(fall, own), other * 0.6)
+		back += 0.42 * maxf(0.0, own - 0.3) + 0.16 * maxf(0.0, other - 0.3)          # (a knee drawn up takes the back of it along some of the way: cloth goes round him in one piece)
+		if minf(own, other) > 0.7: back = minf(own, other) * 0.86          # (seated: it lies under his thighs)
+		var low_f := maxf(fall, float(b[e])) if front < 0.5 else maxf(fall, minf(float(b[e]), 0.3))
+		var low_b := minf(minf(fall, float(b[e])), float(b[1 - e]) * 0.45)
+		if low_b < -1.5: low_b = -1.5
+		var want := [front, back, low_f - front, low_b - back]
+		for k in 4:
+			var i := e + k * 2
+			var x: float = now[i]
+			var v: float = now[8 + i]
+			if fresh:
+				x = want[k]
+				v = 0.0
+			else:
+				v += ((float(want[k]) - x) * STIFF - v * DAMP) * dt
+				x += v * dt
+				# a leg is not waited for
+				if k == 0 and x < own - 0.03: x = own - 0.03
+				elif k == 1 and x > maxf(own, back) + 0.03: x = maxf(own, back) + 0.03
+			now[i] = x
+			now[8 + i] = v
+			sk.set_bone_pose_rotation(N + i, Quaternion(Vector3.RIGHT, x) if k > 1 else Quaternion(Vector3.BACK, float(out[e])) * Quaternion(Vector3.RIGHT, x))
+	m.sway = now
+	if int(m.hang) < 2: return
+	var C := PARTS.size() + People.CAPE
+	for e in 2:
+		var side := -1.0 if e == 0 else 1.0
+		var d1: Vector3 = -(P["Arm" + "LR"[e]] as Node3D).basis.y
+		var up := acos(clampf(-d1.y, -1.0, 1.0))
+		if int(m.hang) & 4: sk.set_bone_pose_rotation(C + e, Quaternion.IDENTITY.slerp(Quaternion(Vector3.DOWN, (Vector3.DOWN + d1 + Vector3(side * 0.6, 0.0, 0.0)).normalized()), 0.75 * smoothstep(0.35, 1.4, up)))
+		else: sk.set_bone_pose_rotation(C + e, Quaternion(Vector3.UP, -side * 0.62 * smoothstep(0.35, 1.3, up)) * Quaternion(Vector3.BACK, side * 0.18 * smoothstep(0.35, 1.3, up)))

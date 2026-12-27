@@ -16,6 +16,7 @@ var bad := 0
 var pair := ""
 var jump := 0.0
 var jumper := ""
+var put_down := 0
 var done := {}
 
 
@@ -126,6 +127,7 @@ func _run() -> void:
 			print("%-18s %5d %5d %5d %5d %5d %5d %5.2f %6.1f %6.1f %s" % [id if mine else "  (another's)", int(st.crew_max), quiet, seen, crew.muster.men.size(), crew.aloft.count() if crew.aloft else 0, served.size(), near, worst / 1000.0, secs, why])
 			if why != "": bad += 1
 			model.free()
+	print("caught %d times, put down %d" % [Unstuck.caught, put_down])
 	print("ALL HANDS: ", "ALL OK" if bad == 0 else "%d BAD" % bad)
 	quit(0 if bad == 0 else 1)
 
@@ -135,7 +137,9 @@ var _was := {}
 func _step(crew: Node3D, guns, dt: float, muster := true) -> void:
 	if muster and crew.muster: crew.muster._process(dt)
 	if guns: guns._process(dt)
+	var put: int = Unstuck.jumped
 	crew._process(dt)
+	put_down += Unstuck.jumped - put
 	for m in crew.sailors + (crew.aloft.men if crew.aloft else []):
 		var p: Vector3 = m.node.position
 		if m.get("aboard", true) and not p.is_finite():
@@ -145,6 +149,9 @@ func _step(crew: Node3D, guns, dt: float, muster := true) -> void:
 		if _was.has(k) and m.node.visible and _was[k][1]:
 			var d: float = p.distance_to(_was[k][0])
 			if m.get("act", "walk") == "walk": d = Vector2(p.x, p.z).distance_to(Vector2(_was[k][0].x, _was[k][0].z))          # (they step from one deck to the next)
+			if d > 0.3 and Unstuck.jumped > put:
+				_was[k] = [p, m.node.visible]
+				continue          # (Stage 2.43: somebody who could not get past after two attempts is put down where he was going)
 			if d > jump:
 				jump = d
 				jumper = "%s %s" % [m.get("act", m.get("fight", {}).get("job", m.job)), m.get("mode", "")]
