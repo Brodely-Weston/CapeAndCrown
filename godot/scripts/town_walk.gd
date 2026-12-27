@@ -684,8 +684,7 @@ func _step_pieces() -> float:
 		mi.transform = x
 		if maxf(hc[0].x, hc[0].y) < 1.1 and float(lay.part(name).size[2]) < 1.3:
 			mi.visibility_range_end = 150.0
-			mi.visibility_range_end_margin = 15.0
-			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			mi.visibility_range_end_margin = 15.0          # (Stage 2.41: no fading: half transparent, it showed the black shell of its outline)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		if not _kit_meshes.has(name + " shade"): _kit_meshes[name + " shade"] = shade_mesh(mi.mesh)
@@ -1045,11 +1044,11 @@ func berths() -> Array:
 
 ## Stage 2.36: what there is about the town to do something at: [kind, posture, where before it (x, z in the piece's own space), which way he faces, ...].
 const USES := {
-	"wellhead": ["well", "draw", [[0.0, 1.42, 0.0], [1.52, 0.0, PI / 2]]], "fountain_small": ["well", "draw", [[0.0, 1.72, 0.0], [1.72, 0.0, PI / 2], [-1.72, 0.0, -PI / 2]]],
-	"fountain_big": ["well", "draw", [[0.9, 3.42, 0.0], [-0.9, 3.42, 0.0], [3.42, 0.9, PI / 2], [-3.42, -0.9, -PI / 2]]], "fountain_wall": ["well", "draw", [[-1.4, 1.95, 0.0], [1.4, 1.95, 0.0]]],
+	"wellhead": ["well", "draw", [[0.0, 1.42, 0.0], [1.52, 0.0, PI / 2]]], "fountain_small": ["well", "dip", [[0.0, 1.72, 0.0], [1.72, 0.0, PI / 2], [-1.72, 0.0, -PI / 2]]],
+	"fountain_big": ["well", "dip", [[0.9, 3.42, 0.0], [-0.9, 3.42, 0.0], [3.42, 0.9, PI / 2], [-3.42, -0.9, -PI / 2]]], "fountain_wall": ["well", "dip", [[-1.4, 1.95, 0.0], [1.4, 1.95, 0.0]]],
 	"lavadouro": ["wash", "scrub", [[-1.4, 1.62, 0.0], [0.2, 1.62, 0.0], [1.3, 1.62, 0.0], [-0.6, -1.62, PI], [1.2, -1.62, PI]]],
 	"net_rack": ["net", "mend", [[-1.2, 0.56, 0.0], [0.9, 0.56, 0.0]]], "boat_upturned": ["timber", "mallet", [[1.42, 0.6, PI / 2], [-1.42, -0.8, -PI / 2]]],
-	"plank_stack": ["timber", "saw", [[0.6, 1.22, 0.0]]], "timber_stack": ["timber", "mallet", [[0.8, 1.78, 0.0]]], "ropewalk": ["rope", "weave", [[1.2, 1.2, 0.0], [-1.4, -1.2, PI]]],
+	"plank_stack": ["timber", "saw", [[0.6, 1.22, 0.0]]], "timber_stack": ["timber", "mallet", [[0.8, 1.78, 0.0]]], "ropewalk": ["rope", "twist", [[1.2, 1.2, 0.0], [-1.4, -1.2, PI]]],
 	"staves": ["staves", "mallet", [[0.0, 1.35, 0.0]]],
 	"bench_stone": ["bench", "sit", [[-0.45, 0.02, PI], [0.45, 0.02, PI]]], "bench_wood": ["bench", "sit", [[-0.42, 0.02, PI], [0.42, 0.02, PI]]]}
 

@@ -16,10 +16,12 @@ var _pick: OptionButton
 var _ids: Array = []
 var _box: VBoxContainer
 var _foot: Label
+var _faces := Sitters.new()               # Stage 2.41
 
 
 func _ready() -> void:
 	add_to_group("modal_ui")
+	add_child(_faces)
 	layer = 8
 	visible = false
 	UIKit.dim(self, 0.45)
@@ -131,11 +133,13 @@ func _berth(role: String) -> void:
 		n.tooltip_text = i.blurb
 		n.mouse_filter = Control.MOUSE_FILTER_PASS
 		return
+	_faces.picture(row, o)
 	_man(row, o, role)
 	UIKit.label(row, "%d a day" % int(o.wage), 14, INK).custom_minimum_size.x = 70
 	var b := UIKit.button(row, "Pay off", func(): Officers.dismiss(role), 30.0)
 	b.add_theme_font_size_override("font_size", 14)
 	b.custom_minimum_size.x = 90
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = (port.call() as Dictionary).is_empty()
 	if not Officers.has_berth(role, Game.ship_type): UIKit.label(_box, "        This ship has no such berth: he does nothing aboard her but draw his pay.", 13, RED)
 
@@ -146,12 +150,14 @@ func _offer(m: Dictionary) -> void:
 	a.custom_minimum_size.x = 170
 	a.tooltip_text = Officers.info(m.role).blurb
 	a.mouse_filter = Control.MOUSE_FILTER_PASS
+	_faces.picture(row, m)
 	_man(row, m, m.role)
 	UIKit.label(row, "%d a day" % int(m.wage), 14, INK).custom_minimum_size.x = 70
 	var berth := Officers.has_berth(m.role, Game.ship_type)
 	var b := UIKit.button(row, "%d ducats" % int(m.fee) if berth else "no berth", func(): Officers.hire(m), 30.0)
 	b.add_theme_font_size_override("font_size", 14)
 	b.custom_minimum_size.x = 90
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = Game.gold < int(m.fee) or not berth
 	b.tooltip_text = ("Sign him on" + (", in place of %s" % Officers.aboard(m.role).name if Game.officers.has(m.role) else "")) if berth else "This ship has no such berth."
 

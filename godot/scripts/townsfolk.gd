@@ -787,6 +787,7 @@ func _set_activity(p: Dictionary, act: String, instant: bool) -> void:
 		places[p.seat].taken = -1
 		p.seat = ""
 	p.act = act
+	if p.haul == "lift" and not p.berth.is_empty() and not p.berth.load.is_empty(): _lay(p.berth.load, p.berth)          # (Stage 2.41: not left in the air)
 	p.haul = ""
 	if not p.load.is_empty() and (instant or act != "work"):          # (set down where there is room for it)
 		var room := berths.filter(func(b: Dictionary) -> bool: return b.load.is_empty() and int(b.want) in [-1, int(p.id)])
@@ -930,6 +931,7 @@ func _see(p: Dictionary, player_pos: Vector3, room: int, level: int) -> void:
 	if seen != p.seen:
 		p.seen = seen
 		node.visible = seen
+		if not p.load.is_empty(): (p.load.node as Node3D).visible = seen
 	if p.has("fars"):
 		var as_: MeshInstance3D = p.fars[0 if p.load.is_empty() else 1]
 		if not is_same(as_, p.far):
@@ -947,7 +949,7 @@ func _see(p: Dictionary, player_pos: Vector3, room: int, level: int) -> void:
 
 func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 	var node: Node3D = p.node
-	if p.talk_t > 0.0:
+	if p.talk_t > 0.0 and p.haul == "":                         # (Stage 2.41: with a load half up he finishes that first: it had hung in the air while he talked)
 		p.talk_t -= delta
 		var d := player_pos - node.global_position
 		if p.target.pose != "sleep" and p.target.pose != "sit":
@@ -1069,12 +1071,16 @@ func _bear(p: Dictionary, t: float) -> void:
 
 
 const TRADE_DOES := {"weaver": ["weave"], "baker": ["knead"], "cobbler": ["sew", "mallet"], "smith": ["hammer"], "cooper": ["mallet", "low"], "potter": ["throw_pot"],
-	"fisher": ["mend"], "chandler": ["throw_pot", "wares"], "mercer": ["wares", "sew"]}
+	"fisher": ["mend"], "chandler": ["wares"], "mercer": ["wares", "sew"]}
+
+## Stage 2.41: what goes through their hands ("wares": the rest, a parcel), and what a cobbler sews at
+const GOODS := {"baker": "loaf", "cobbler": "shoe", "potter": "pot"}
 
 ## What he does now that he is there, for the next while.
 func _choose(p: Dictionary) -> String:
 	var some := func(a: Array) -> String: return a[rng.randi() % a.size()]
 	var pose_: String = p.target.pose
+	p.goods = GOODS.get(places.get(p.place, {}).get("trade", ""), "parcel")
 	if p.target.has("craft"): return pose_
 	if p.act == "play": return some.call(["toss", "hop", "crouch", "crouch", "", "toss"] if p.sex == "B" else ["toss", "hop", "", "clasp", "crouch"])
 	if p.role == "dock" and p.act == "work" and not p.target.has("ring"): return some.call(["brow", "hips", ""])
@@ -1135,7 +1141,9 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 			elif p.talk_t > 0.0 and what != "guard": what = "speak" if talking else ("clasp" if p.role in ["keeper", "post"] else "hips" if int(p.id) % 3 == 0 else "")
 			elif talking and p.target.has("ring"): what = "speak"
 			key = what
-			if what == "crouch": CharacterRig.crouch_pose(p, t)
+			if what == "crouch":
+				CharacterRig.crouch_pose(p, t)
+				TownPoses.before(p, "marbles", Vector3(0.05, 0.0, -0.42))
 			else: TownPoses.act(p, what, t, maxf(0.0, sin(t * 3.0)) * 0.5 if talking else 0.0)
 			if not p.load.is_empty(): _laden_show(p)
 			elif what in ["pick", "", "speak", "clasp", "think", "hips"]:

@@ -372,6 +372,8 @@ func _load(pid: String) -> void:
 			gi.visibility_range_end = d
 	if pid in _film:
 		TownLod.hold_full(h, true)
+	var eye := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if eye: TownLod.swap(h, eye.global_position)
 	t.node = h
 	t.building = false
 	build_ms[pid] = (Time.get_ticks_usec() - t0) / 1000.0
@@ -460,6 +462,7 @@ func _process(delta: float) -> void:
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		if cam:
 			_stream(Vector2(cam.global_position.x, cam.global_position.z))
+			for pid in _towns: if _towns[pid].node != null: TownLod.swap(_towns[pid].node, cam.global_position)
 	_moored_t -= delta
 	if _moored_t <= 0.0:
 		_moored_t = 0.5

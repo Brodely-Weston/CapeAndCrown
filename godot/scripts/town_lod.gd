@@ -8,6 +8,7 @@ class_name TownLod
 const PROXY_DIST := 1000.0      # buildings drawn in full nearer than this, as blocks beyond
 const DETAIL_DIST := 600.0      # small things not drawn beyond this
 const FADE := 80.0
+const SWAP := 40.0              # Stage 2.41: and changed over this much farther out than in, so as not to waver
 const BUILDINGS := ["House", "Cottage", "Church", "Chapel", "Minaret", "Tower", "Wall", "Warehouse", "Castle", "Pagoda",
 	"Marae", "Pyramid", "Windmill", "Longhouse", "Palace",
 	"Sea_Row", "Sea_Shop", "Sea_Works", "Sea_Hall", "Sea_Chapel"]      # (Stage 2.29: a walkable town's own buildings, SeaTown)
@@ -40,6 +41,7 @@ static func dress(holder: Node3D, centre: Vector3) -> Array:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var full_tris := 0
+	var near: Array = []
 	var linear := RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	for n in holder.get_children():
 		if n is MultiMeshInstance3D:
@@ -49,7 +51,7 @@ static func dress(holder: Node3D, centre: Vector3) -> Array:
 			if is_detail(name) or (name == "" and n.get_meta("detail", true)):
 				_range(mmi, 0.0, DETAIL_DIST)
 			elif is_building(name):
-				_range(mmi, 0.0, PROXY_DIST)
+				near.append(mmi)
 				var parts := _parts_of(name)
 				for k in mm.instance_count:
 					var xf := mmi.transform * mm.get_instance_transform(k)
@@ -80,22 +82,38 @@ static func dress(holder: Node3D, centre: Vector3) -> Array:
 	mi.material_override = _material()
 	mi.position = centre
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_begin = PROXY_DIST
-	mi.visibility_range_begin_margin = FADE
-	# (Stage 1.71) fades in as the houses fade out, rather than appearing whole under them
-	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	holder.add_child(mi)
+	holder.set_meta("lod", [near, mi, centre])
+	holder.set_meta("lod_near", true)
+	mi.visible = false
 	return [full_tris, verts.size() / 3]
 
 
 ## Stage 1.71: hold a town at full detail however far off it is seen (the prologue's sweeps, which cross the distance
 ## where it would change), or give it its ranges back.
 static func hold_full(holder: Node3D, on: bool) -> void:
+	holder.set_meta("lod_held", on)
+	if on: _show(holder, true)
 	for n in holder.get_children():
-		if n.name == "FarTown":
-			(n as Node3D).visible = not on
-		elif n.has_meta("lod_end"):
+		if n.has_meta("lod_end"):
 			(n as GeometryInstance3D).visibility_range_end = 5000.0 if on else float(n.get_meta("lod_end"))
+
+
+## Stage 2.41: the houses or the blocks, all of a town at once and never both. (They had faded into one another by the engine's ranges: a house half transparent showed its own black
+## outline shell and its inside through its walls, and where the two stood in the same place they fought for the pixels.) Asked four times a second (towns.gd).
+static func swap(holder: Node3D, from: Vector3) -> void:
+	if not holder.has_meta("lod") or holder.get_meta("lod_held", false): return
+	var d := from.distance_to(holder.get_meta("lod")[2])
+	var now: bool = holder.get_meta("lod_near")
+	if d > PROXY_DIST + (SWAP if now else 0.0) == now: _show(holder, not now)
+
+
+static func _show(holder: Node3D, near: bool) -> void:
+	if not holder.has_meta("lod"): return
+	var l: Array = holder.get_meta("lod")
+	holder.set_meta("lod_near", near)
+	for n: Node3D in l[0]: n.visible = near
+	(l[1] as Node3D).visible = not near
 
 
 static func _range(gi: GeometryInstance3D, begin: float, end: float) -> void:
@@ -103,7 +121,7 @@ static func _range(gi: GeometryInstance3D, begin: float, end: float) -> void:
 	gi.visibility_range_end = end
 	gi.set_meta("lod_end", end)
 	gi.visibility_range_end_margin = FADE
-	gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED          # (Stage 2.41: see swap)
 
 
 static func _material() -> ShaderMaterial:

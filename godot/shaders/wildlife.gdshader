@@ -46,15 +46,19 @@ void vertex() {
 	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(v, 1.0);
 	vec3 C = CAMERA_POSITION_WORLD;
 	if (kind != 2 && under > -0.4 && C.y > level + 0.6) {
+		// Stage 2.41: just beneath the place where the look enters the water, and still in its right order: what is farther off a little farther. (All of it had been
+		// put on that one plane, where near side and far side, back and belly, fought for every pixel.)
 		float t = clamp((level + 0.4 - C.y) / min(-0.05, W.y - C.y), 0.0, 1.0);
-		vec4 p = PROJECTION_MATRIX * VIEW_MATRIX * vec4(mix(C, W, t), 1.0);
+		vec4 p = PROJECTION_MATRIX * VIEW_MATRIX * vec4(mix(C, W, t + (1.0 - t) * 0.06), 1.0);
 		clip.z = p.z / p.w * clip.w;
 	}
 	POSITION = clip;
 }
 
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(1.8));
+	// (Stage 2.41: kept within bounds -- smoothed edges are sampled a little outside a triangle, where a dark colour can come out below nothing, and a power of that is no
+	// number at all, which the glow then spreads -- and no whiter than a whitewashed wall, or a white bird glows)
+	vec3 c = pow(clamp(COLOR.rgb, 0.0, 1.0), vec3(2.0)) * 0.72;
 	float d = max(0.0, under);
 	ALBEDO = mix(c, water * 0.7, kind == 2 ? 0.0 : 1.0 - exp(-d * 0.9));
 	ALPHA = kind == 2 ? 1.0 : clamp(exp(-max(0.0, d - 0.1) * murk), 0.0, 1.0);

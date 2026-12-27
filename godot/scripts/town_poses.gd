@@ -38,6 +38,13 @@ static func hold(p: Dictionary, name: String, part: String, at: Vector3, turn :=
 	return it
 
 
+## Stage 2.41: something before him, where his hands are about it (in his own space, whichever way he bends).
+static func before(p: Dictionary, name: String, at: Vector3, turn := Vector3.ZERO) -> Node3D:
+	var it := hold(p, name, "Torso", Vector3.ZERO)
+	it.global_transform = (p.node as Node3D).global_transform * Transform3D(Basis.from_euler(turn), at)
+	return it
+
+
 ## The same, held level however the arm is.
 static func level(p: Dictionary, name: String, part: String, at: Vector3, drop := 0.0, turn := Vector3.ZERO) -> Node3D:
 	var it := hold(p, name, part, at)
@@ -61,9 +68,9 @@ static func put_away(p: Dictionary) -> void:
 ## Stage 2.38: what the fingers do in each of these: his left hand, his right, and how far each is turned (CharacterRig.HANDS).
 const FINGERS := {
 	"hammer": ["top", "grip"], "mallet": ["top", "grip"], "low": ["top", "grip"], "saw": ["top", "grip"], "knead": ["fist", "fist", 1.4, 1.4], "throw_pot": ["cup", "cup"],
-	"weave": ["pinch", "pinch"], "sew": ["pinch", "pinch"], "mend": ["pinch", "pinch"], "write": ["top", "pinch"], "lean": ["top", "top"], "wipe": ["grip", "cup"], "wares": ["cup", "cup", 0.9, 0.9],
+	"weave": ["pinch", "pinch"], "twist": ["rope", "rope"], "sew": ["pinch", "pinch"], "mend": ["pinch", "pinch"], "write": ["under", "pinch"], "lean": ["top", "top"], "wipe": ["grip", "grip"], "wares": ["cup", "cup", 0.9, 0.9],
 	"cry": ["cup", "flat"], "pick": ["easy", "pinch"], "think": ["cup", "point", 0.3, 0.0], "hips": ["hip", "hip"], "behind": ["cup", "cup"], "clasp": ["cup", "cup"], "brow": ["hip", "brow"], "speak": ["easy", "wave"],
-	"sweep": ["grip", "grip", 0.5, 0.5], "draw": ["rope", "rope"], "scrub": ["grip", "grip", 1.3, 1.3], "fish": ["grip", "grip", 0.4, 0.4], "guard": ["easy", "grip"], "toss": ["under", "under"], "hop": ["easy", "easy"],
+	"sweep": ["grip", "grip", 0.5, 0.5], "draw": ["rope", "rope"], "dip": ["side", "side"], "scrub": ["grip", "grip", 1.3, 1.3], "fish": ["grip", "grip", 0.4, 0.4], "guard": ["easy", "grip"], "toss": ["under", "under"], "hop": ["easy", "easy"],
 }
 
 
@@ -214,17 +221,20 @@ static func act(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.4, 0.4, Vector3(-0.34 - 0.10 * s, 0, 0), Vector3(-0.22, 0.1 * sin(t * 0.4), 0), 0.02)
 			hand(p, "L", Vector3(-0.10, 0.95 - 0.03 * s, -0.36 - 0.07 * s))
 			hand(p, "R", Vector3(0.10, 0.95 + 0.02 * s, -0.36 - 0.05 * s))
+			before(p, "dough", Vector3(0, 0.875, -0.40 - 0.05 * s), Vector3(0, 0.2 * s, 0)).scale = Vector3(1.0 + 0.07 * s, 1.0 - 0.10 * s, 1.0 + 0.10 * s)
 		"throw_pot":
 			var a := t * 2.6
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.4, 0.4, Vector3(-0.30, 0, 0), Vector3(-0.28, 0, 0), 0.02)
 			var up := 0.05 * sin(t * 0.8)
 			hand(p, "L", Vector3(-0.09 + 0.01 * cos(a), 1.0 + up, -0.40 + 0.01 * sin(a)))
 			hand(p, "R", Vector3(0.09 + 0.01 * cos(a), 1.0 + up, -0.40 + 0.01 * sin(a)))
-		"weave":
+			before(p, "pot", Vector3(0, 0.90, -0.42), Vector3(0, a * 2.0, 0)).scale = Vector3(1.0, 1.0 + up, 1.0)
+		"weave", "twist":
 			var s := sin(t * 2.2)
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.4, 0.4, Vector3(-0.16, 0.16 * s, 0), Vector3(-0.15, 0.1 * s, 0))
 			hand(p, "L", Vector3(-0.10 + 0.16 * minf(s, 0.0), 1.08, -0.42))
 			hand(p, "R", Vector3(0.10 + 0.16 * maxf(s, 0.0), 1.08, -0.42))
+			before(p, "cloth" if what == "weave" else "cord", Vector3(0.08 * s, 1.06, -0.45), Vector3(0, 0, 0) if what == "weave" else Vector3(t * 2.0, 0, 0))
 		"sew", "mend":                                                    # a needle through, and drawn out
 			var c := fposmod(t * 0.55, 1.0)
 			var out := smoothstep(0.25, 0.7, c) * (1.0 - smoothstep(0.85, 1.0, c))
@@ -233,12 +243,15 @@ static func act(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
 			hand(p, "L", at + Vector3(-0.05, 0, 0))
 			hand(p, "R", at + Vector3(0.05, 0.02, 0.02) + Vector3(0.22, 0.10, 0.12) * out)
 			hold(p, "needle", "ForeR", grip(p), Vector3(0, 0.6, 0))
+			var work: String = "netting" if what == "mend" else p.get("goods", "cloth")
+			before(p, work if work in ["netting", "shoe"] else "cloth", at + Vector3(0.0, 0.0 if work == "shoe" else -0.02, -0.03), Vector3(0.25, -0.15, 0))
 		"write":
 			var w := fposmod(t * 0.21, 1.0)
 			var dip := smoothstep(0.80, 0.86, w) * (1.0 - smoothstep(0.93, 1.0, w))
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.4, 0.4, Vector3(-0.24, 0, 0), Vector3(-0.32, 0.08, 0))
-			hand(p, "L", Vector3(-0.17, 0.99, -0.36))
-			hand(p, "R", Vector3(-0.02 + 0.16 * fposmod(w * 5.0, 1.0) + 0.004 * sin(t * 21.0), 1.02 + 0.006 * sin(t * 17.0), -0.37).lerp(Vector3(0.28, 1.09, -0.42), dip))
+			hand(p, "L", Vector3(-0.10, 0.95, -0.36))
+			before(p, "ledger", Vector3(-0.02, 0.985, -0.40), Vector3(0.22, 0, 0))
+			hand(p, "R", Vector3(-0.02 + 0.13 * fposmod(w * 5.0, 1.0) + 0.004 * sin(t * 21.0), 1.045 + 0.006 * sin(t * 17.0), -0.37).lerp(Vector3(0.28, 1.09, -0.42), dip))
 			level(p, "quill", "ForeR", grip(p), -0.01, Vector3(0, -0.5, -0.2))
 		"lean":                                                           # both hands on the counter
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.3, 0.3, Vector3(-0.17, sin(t * 0.3) * 0.08, 0), look + Vector3(0.12, 0, 0), 0.01)
@@ -250,12 +263,17 @@ static func act(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
 			hand(p, "L", Vector3(-0.05, 1.10, -0.31))
 			hand(p, "R", Vector3(0.06 + 0.03 * cos(a), 1.12 + 0.02 * sin(a), -0.32))
 			level(p, "mug", "ForeL", grip(p), -0.03, Vector3(0.3, 0, 0.2))
+			level(p, "rag", "ForeR", grip(p), 0.0, Vector3(0.1 * cos(a), 0.5, 0.1 * sin(a)))
 		"wares":                                                          # setting his goods to rights
 			var c := t * 0.42
 			var k := sin(c * TAU)
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.4, 0.4, Vector3(-0.22 - 0.10 * absf(k), 0.18 * k, 0), Vector3(-0.22, 0.25 * k, 0))
-			hand(p, "L", Vector3(-0.16 - 0.10 * k, 1.02 + 0.06 * maxf(0.0, k), -0.42 + 0.10 * k))
-			hand(p, "R", Vector3(0.16 - 0.10 * k, 1.02 + 0.06 * maxf(0.0, -k), -0.42 - 0.10 * k))
+			var at := Vector3(-0.17 * k, 1.0 + 0.10 * (1.0 - k * k), -0.43 + 0.02 * absf(k))          # (Stage 2.41: one thing in both hands, from here to there; they had gone about with nothing)
+			var thing: String = p.get("goods", "parcel")
+			var wide: float = {"pot": 0.095, "loaf": 0.115, "shoe": 0.05}.get(thing, 0.105)
+			hand(p, "L", at + Vector3(-wide - 0.012, 0, 0.02))
+			hand(p, "R", at + Vector3(wide + 0.012, 0, 0.02))
+			before(p, thing, at - Vector3(0, 0.09 if thing == "pot" else 0.0, 0))
 		"cry":                                                            # crying them
 			var w := maxf(0.0, sin(t * 1.4))
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.3, 0.3, Vector3(0.02, 0.2 * sin(t * 0.5), 0), Vector3(0.10, 0.4 * sin(t * 0.5), 0))
@@ -310,11 +328,22 @@ static func act(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
 			hand(p, "R", Vector3(0.05, 1.12 - 0.13 * k, -0.42))
 			var it := hold(p, "jar", "Torso", Vector3.ZERO)
 			it.global_transform = (p.node as Node3D).global_transform * Transform3D(Basis.IDENTITY, Vector3(0.44, 0.0, -0.16))
+			before(p, "bucket", Vector3(0, 1.12 - 0.10 * absf(k), -0.44))
+		"dip":                                                            # (Stage 2.41) at a fountain: a pail put down into the basin, and up with it
+			var k := smoothstep(-0.4, 0.4, sin(t * 0.9))
+			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.3, 0.3, Vector3(-0.12 - 0.34 * k, 0, 0), Vector3(-0.28, 0, 0), 0.02)
+			var c := Vector3(0, 1.02 - 0.14 * k, -0.36 - 0.18 * k)
+			hand(p, "L", c + Vector3(-0.12, 0, 0))
+			hand(p, "R", c + Vector3(0.12, 0, 0))
+			before(p, "pail", c, Vector3(-0.5 * k, 0, 0))
+			var it := hold(p, "jar", "Torso", Vector3.ZERO)
+			it.global_transform = (p.node as Node3D).global_transform * Transform3D(Basis.IDENTITY, Vector3(0.44, 0.0, -0.16))
 		"scrub":
 			var s := sin(t * 4.4)
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.3, 0.3, Vector3(-0.50 - 0.05 * s, 0, 0), Vector3(-0.10, 0.1 * sin(t * 0.5), 0), 0.04)
 			hand(p, "L", Vector3(-0.09, 0.86, -0.46 - 0.10 * s))
 			hand(p, "R", Vector3(0.09, 0.86, -0.46 + 0.10 * s))
+			before(p, "linen", Vector3(0, 0.84, -0.49), Vector3(0.12 * s, 0.35 * s, 0))
 			var it := hold(p, "washing", "Torso", Vector3.ZERO)
 			it.global_transform = (p.node as Node3D).global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.50, 0.0, -0.05))
 		"fish":

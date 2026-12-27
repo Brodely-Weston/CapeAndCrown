@@ -14,10 +14,12 @@ var _foot: Label
 var _said: Label
 var _plan := {}                         # uid -> {task, days, stake, haunt, meet}: orders being made out
 var _open := -1
+var _faces := Sitters.new()               # Stage 2.41
 
 
 func _ready() -> void:
 	add_to_group("modal_ui")
+	add_child(_faces)
 	layer = 9
 	visible = false
 	UIKit.dim(self, 0.45)
@@ -111,6 +113,7 @@ func _ship(s: Dictionary, here: Dictionary) -> void:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(pic)
+	if s.has("captain"): _faces.picture(row, s.captain)
 	var v := UIKit.vbox(row, 1)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var line := "%s   ·   hull %d%%   ·   hands %d" % [s.name, roundi(100.0 * float(s.hp) / maxf(1.0, float(s.max_hp))), CrewTypes.count(s.mix)]
@@ -190,6 +193,7 @@ func _pick(parent: Node, before: String, names: Array, values: Array, P: Diction
 
 func _offer(c: Dictionary) -> void:
 	var row := _row(_box)
+	_faces.picture(row, c, Vector2(78, 93))
 	var v := UIKit.vbox(row, 1)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_man(v, c)

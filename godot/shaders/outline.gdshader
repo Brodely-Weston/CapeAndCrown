@@ -9,7 +9,12 @@ uniform float outline_width = 0.018;
 
 void vertex() {
 	float d = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
-	VERTEX += NORMAL * outline_width * clamp(d / 45.0, 0.6, 3.0);
+	// Stage 2.41: none beyond 440 m. Farther off the line is a small part of a pixel wide: it was not a line any more, but dark specks that came and went with every movement. The shell is
+	// drawn in to the thing itself there, and a little way behind it, straight away from the eye (measured at each corner: a street's walls may be one mesh, with its middle far off).
+	float gone = smoothstep(220.0, 440.0, d);
+	VERTEX += NORMAL * outline_width * clamp(d / 45.0, 0.6, 3.0) * (1.0 - gone);
+	vec3 at = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = PROJECTION_MATRIX * vec4(at * (1.0 + 1.5 * gone / max(d, 1.0)), 1.0);
 }
 
 void fragment() {
