@@ -29,7 +29,7 @@ func _run() -> void:
 	for k in GU.data().guns: want.append("gun:" + k)
 	for k in GU.data().shot: want.append("shot:" + k)
 	for k in GU.data().metals: want.append("metal:" + k)
-	for k in EC.goods: want.append("good:" + k)
+	for k in EC.goods: if EC.goods[k].kind != "trophy": want.append("good:" + k)
 	var states := {}
 	for p in W.ports:
 		want.append("port:" + p.id)

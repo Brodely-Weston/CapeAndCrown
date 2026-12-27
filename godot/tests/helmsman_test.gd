@@ -33,7 +33,7 @@ func _run() -> void:
 	_say(str(O.market(W.port_by_id("lisbon"), 3)) == str(O.market(W.port_by_id("lisbon"), 4)), "the same men next day")
 	for m: Dictionary in O.market(W.port_by_id("lisbon"), 0): print("      Lisbon: %s, %s, skill %d, %d ducats, %d a day: %s" % [m.name, m.role, m.skill, m.fee, m.wage, O.does(m.role, m.skill)])
 	var trips: Array = Array(OS.get_cmdline_user_args())
-	if trips.is_empty(): trips = ["caravelaRedonda:lisbon:lagos", "barca:lagos:lisbon", "galiot:genoa:pisa", "nau:lisbon:funchal"]
+	if trips.is_empty(): trips = ["caravelaRedonda:lisbon:lagos", "barca:lagos:lisbon", "galiot:genoa:livorno", "nau:lisbon:funchal"]
 	var first := true
 	for trip: String in trips:
 		var c := trip.split(":")

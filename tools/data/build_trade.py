@@ -883,6 +883,8 @@ PORTS = {
 
 
 def main():
+    # Stage 2.39: no market deals in these; scripts/renown.gd says who does
+    GOODS["trophy"] = ("Battle trophy", 120, "🏴", "trophy", "A corsair's flag, his sword, the figurehead of his ship: proof that he troubles nobody any more. The authorities of any capital pay for it. No market does.")
     # goods.json
     out = {"_doc": "Trade goods (Stage 1.27, written by tools/data/build_trade.py). base = the price in ducats of one cargo "
                    "unit at a port holding a normal stock. kind: supply (provisions, sold everywhere), general (every market "
@@ -907,6 +909,7 @@ def main():
         if set(mk) & set(wn): problems.append(f"{pid}: makes and wants {set(mk) & set(wn)}")
     for g, v in GOODS.items():
         if v[3] == "supply": continue
+        if GOODS[g][3] == "trophy": continue
         if not made.get(g): problems.append(f"nobody makes {g}")
         if not wanted.get(g): problems.append(f"nobody wants {g}")
 

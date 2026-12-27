@@ -353,7 +353,9 @@ func _place() -> void:
 
 func _fetch(o: Dictionary) -> void:
 	var s := Shipwright.deliver(o)
-	if s.is_empty(): return
+	if s.is_empty():
+		if Fleet.ships.size() >= Renown.fleet_limit(): _said.text = "You have %d ships besides your flagship: with your name as it stands, no more captains will follow you. She will wait for you here." % Fleet.ships.size()
+		return
 	_said.text = "She is yours, and lies in the roads with %d hands aboard: she sails with your fleet. To shift your flag to her, or move crew and cargo, go aboard and open your fleet (G)." % CrewTypes.count(s.mix)
 	delivered.emit(s)
 	refresh()

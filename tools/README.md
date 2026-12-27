@@ -357,3 +357,15 @@ vertices out of limb capsules fed each frame by `CharacterRig.cloth_update`.
 The pictures of things the captain can carry: `godot/assets/items/<id>.png`, 160 px on a clear ground. Food, drink and physic are small models rendered in
 Blender (Cycles on the CPU, some four seconds each); the maps are cut from the game's own chart and browned. `python tools/items/build_icons.py [id ...]`
 (needs `bpy`, numpy, Pillow). A new thing: a function of its id here, and an entry in `godot/data/items.json`.
+
+## `data/build_captains.py` — the captains for hire (Stage 2.39)
+Writes `godot/data/captains.json` from the table in it: nation, name, home port, stars for sailing, trading and fighting, a line about him or her. It stops if a nation has none.
+Plain Python: `python3 tools/data/build_captains.py`.
+
+## `world/place_lairs.gd` and `blender/build_lair.py` — pirates' lairs (Stage 2.39)
+The first looks along the coast near each place in its table for low, level ground with deep water close by and no port near, and writes `godot/data/lairs.json`: `godot --headless --path godot -s ../tools/world/place_lairs.gd`.
+Run it again if the terrain changes. The second makes the huts, lookout, jetty and so on, and the casks and planks that float where a ship went down (`godot/assets/models/lair.glb`).
+
+## `wildlife/build_wildlife.py` and `audio/build_wildlife_sounds.py` — sea animals and birds (Stage 2.39)
+One function per kind, 59 of them, each a few hundred triangles with vertex colours and no texture; `python3 tools/wildlife/build_wildlife.py [kind ...]` writes `godot/assets/wildlife/<kind>.glb`. The UVs say how a point swims or flaps
+(`godot/shaders/wildlife.gdshader`). Where, when and how each is met is in `godot/data/wildlife.json`. The sounds are those `build_region_sounds.py` had not made already.

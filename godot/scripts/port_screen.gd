@@ -15,6 +15,7 @@ signal open_fleet
 signal open_fittings
 signal open_shipyard
 signal open_officers
+signal open_captains
 signal open_clothes
 signal open_journal
 signal open_belongings
@@ -35,6 +36,7 @@ var _tabs: TabContainer
 var _blurb: Label
 var _ashore: Button
 var _fleet_btn: Button
+var _trophy_btn: Button                 # Stage 2.39: battle trophies, at a capital
 var _order_btn: Button
 var _market: GridContainer
 var _prov: VBoxContainer
@@ -131,6 +133,20 @@ func _ready() -> void:
 	off.add_theme_font_size_override("font_size", 17)
 	off.pressed.connect(func(): open_officers.emit())
 	h.add_child(off)
+	var caps := Button.new()                          # Stage 2.39
+	caps.text = "Captains  —  sign one on for another ship; send him trading, or after corsairs"
+	caps.custom_minimum_size = Vector2(0, 40)
+	caps.add_theme_font_size_override("font_size", 17)
+	caps.pressed.connect(func(): open_captains.emit())
+	h.add_child(caps)
+	_trophy_btn = Button.new()
+	_trophy_btn.custom_minimum_size = Vector2(0, 40)
+	_trophy_btn.add_theme_font_size_override("font_size", 17)
+	_trophy_btn.pressed.connect(func():
+		var n := Renown.hand_in(_port)
+		if n > 0: Renown.told.emit("%d battle troph%s handed in: %d ducats, and your name goes round." % [n, "y" if n == 1 else "ies", int(Renown.D.trophy.ducats) * n])
+		refresh_buttons())
+	h.add_child(_trophy_btn)
 	var dress := Button.new()
 	dress.text = "The captain's clothes  —  change from his sea chest"
 	dress.custom_minimum_size = Vector2(0, 40)
@@ -351,6 +367,10 @@ func open(port: Dictionary, current_type: String) -> void:
 
 func refresh_buttons() -> void:
 	_fleet_btn.text = "Your fleet  (%d other ship%s)  —  move crew and cargo" % [Fleet.ships.size(), "" if Fleet.ships.size() == 1 else "s"]
+	var tr := int(Quests.aboard("trophy") + 0.001)
+	_trophy_btn.visible = _port.get("kind", "") == "capital"
+	_trophy_btn.disabled = tr == 0 or not Renown.takes_trophies(_port)
+	_trophy_btn.text = "To %s  —  %s" % [Renown.office(_port), "hand in %d battle troph%s  (%d ducats)" % [tr, "y" if tr == 1 else "ies", tr * int(Renown.D.trophy.ducats)] if tr > 0 else "battle trophies are paid for here"]
 	_order_btn.visible = Shipwright.builds_at(_port.id)
 	var n := Shipwright.ready_at(_port.id)
 	var busy := Shipwright.orders(_port.id).size()
@@ -423,7 +443,7 @@ func _refresh_yard() -> void:
 		_big(_yard, "Mend her  —  %s ducats" % _thousands(cost), func(): _mend(cost), Game.gold < cost)
 		if Game.gold < cost and Game.gold > 0:
 			_big(_yard, "Mend what %s ducats will buy  —  to %d of %d" % [_thousands(Game.gold), int(ship.hp + Economy.repair_worth(ship.type_id, Game.gold, gone)), int(ship.max_hp)], func(): _mend(Game.gold), false)
-	var hurt: Array = Fleet.ships.filter(func(s: Dictionary) -> bool: return s.state != "sinking" and float(s.hp) < float(s.max_hp) - 0.5)
+	var hurt: Array = Fleet.ships.filter(func(s: Dictionary) -> bool: return s.state != "sinking" and not s.has("away") and float(s.hp) < float(s.max_hp) - 0.5)
 	if not hurt.is_empty():
 		var sum := 0
 		for s: Dictionary in hurt: sum += Economy.repair_cost(s.type, float(s.max_hp) - float(s.hp))

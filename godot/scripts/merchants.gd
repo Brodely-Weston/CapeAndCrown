@@ -375,7 +375,7 @@ const OFFSHORE_CHANCE := {"northsea": 0.35, "hanse": 0.55, "wine": 0.6, "coastal
 	"new_found_land": 0.6, "terra_nova": 0.6, "st_lawrence": 0.2, "algonquian": 0.2, "southeast": 0.2,
 	"plata": 0.1, "chiloe": 0.2, "araucania": 0.1, "fuegian": 0.1}
 
-const PIRATE_COUNT := 26         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
+const PIRATE_COUNT := 32         # Stage 1.32: the Mediterranean east; 1.44: more sea to work
 ## tier: 0 a lone barca (may work inside a port's safe zone, never in the roads); 1 small raiders; 2 fustas;
 ## 3 the rare pirate galleon (a bounty prize). Stronger tiers keep further out to sea and chase harder.
 const PIRATE_KINDS := {
@@ -429,6 +429,7 @@ const BACKUP_KINDS := {
 }
 const PATROL_RADIUS := 600.0      # the round a patrol sails off its port
 const WATCH_RADIUS := 750.0       # corsairs inside this (from the roads: the safe zone) are engaged
+const PATROL_FLEES := 0.3         # Stage 2.39: a patrol as badly beaten as this runs for home
 const BACKUP_ODDS := 0.8          # a patrol this outmatched (or badly hurt) signals for help
 const BACKUP_COOLDOWN := 240.0    # seconds before a port sends another wave
 const BACKUP_HEAVY_COOLDOWN := 900.0   # ...and before it risks its heavier ship again
@@ -953,6 +954,8 @@ func _enter_port(f: Dictionary, instant := false) -> void:
 	if f.get("role", "") == "pirate" or f.get("role", "") == "patrol":
 		_patrol(f)
 		return
+	if f.has("smuggler") and Lairs.smuggler_there(f): return          # (Stage 2.39)
+	if f.has("word"): Renown.deliver(f, f.to)
 	arrivals += 1
 	if not instant:
 		_sell_cargo(f)
@@ -979,11 +982,17 @@ func _enter_port(f: Dictionary, instant := false) -> void:
 
 
 func _depart(f: Dictionary) -> void:
+	if f.has("smuggler"):
+		Lairs.smuggler_sails(f)
+		return
 	var from: String = f.to
-	var route: Array = []
+	var route: Array = Captains.route(f) if f.has("venture") else []          # (Stage 2.39: a captain of ours has his orders)
+	if f.has("venture") and route.is_empty() and not Captains.at_large(f):
+		f.wait = 30.0
+		return
 	# Stage 1.38: on a voyage put into legs, on to the next port of call (or the destination)
 	var final: String = f.get("final", "")
-	if final != "" and final != from:
+	if route.is_empty() and final != "" and final != from:
 		var stops: Array = f.get("stops", [])
 		var next: String = stops[0] if not stops.is_empty() else final
 		var p := route_path(from, next, false)
@@ -1157,7 +1166,8 @@ func _step(delta: float) -> void:
 			if s.state != "sinking" or float(s.sink) < 1.0: alive += 1
 		if alive == 0:
 			fleets.erase(f)
-			if f.role == "pirate":
+			if f.has("smuggler") or f.has("venture"): pass
+			elif f.role == "pirate":
 				_respawn.append([_rng.randf_range(150.0, 360.0), "pirate"])
 			elif f.role == "escort":
 				pass                      # the player's own ships: lost is lost
@@ -1172,7 +1182,7 @@ func _step(delta: float) -> void:
 			var role: String = _respawn[k][1]
 			_respawn.remove_at(k)
 			if role == "pirate":
-				var pf := _new_pirate_fleet()
+				var pf := _new_pirate_fleet("", true)
 				if not pf.is_empty():
 					fleets.append(pf)
 				continue
@@ -1264,7 +1274,8 @@ func _abstract_step(f: Dictionary, dt: float) -> void:
 	if f.state == "port":
 		_snap_anchors(f)
 		return
-	if f.role == "patrol":
+	if float(f.get("linger", 0.0)) > 0.0: return
+	if f.role == "patrol" and not f.has("venture") and not f.has("word"):
 		return                        # a patrol far off keeps its station (no fresh legs to plan round the roads)
 	var ships: Array = f.ships
 	var lead: Dictionary = ships[0]
@@ -1409,7 +1420,7 @@ func _vmax(s: Dictionary, w: Vector2, heading: float) -> float:
 	var rel := angle_difference(w.x, heading)
 	var eff := maxf(0.32, Ship.sail_efficiency(st.rig, rel))
 	var hurt := clampf(float(s.hp) / float(s.max_hp), 0.5, 1.0)
-	return float(st.speed) * float(s.get("quick", 1.0)) * eff * w.y * 0.82 * hurt * float(s.get("rig", 1.0)) * float(s.get("laden", 1.0)) * float(manning(s).speed)
+	return float(st.speed) * float(s.get("quick", 1.0)) * float(s.get("handled", 1.0)) * eff * w.y * 0.82 * hurt * float(s.get("rig", 1.0)) * float(s.get("laden", 1.0)) * float(manning(s).speed)
 
 
 ## How well an NPC ship is manned (Ship.crew_effect of her crew over her full complement).
@@ -1485,7 +1496,8 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 				goal = path[f.seg]
 			# Stage 1.45: the flagship sets the pace (her consorts may match it, see FOLLOW_BOOST), easing off while a
 			# straggler closes up (f.wait_for, from _regroup)
-			want_speed = _vmax(s, w, float(s.heading)) * 0.92 * _wait_for(f)
+			want_speed = _vmax(s, w, float(s.heading)) * 0.92 * _wait_for(f) * float(f.get("hurry", 1.0))
+			if float(f.get("linger", 0.0)) > 0.0: want_speed = 0.0
 			if f.seg == path.size() - 1 and pos.distance_to(goal) < ENTER_PORT + 150.0:
 				want_speed *= 0.6
 		else:
@@ -3078,6 +3090,11 @@ func _find_lairs() -> void:
 		if p.is_empty(): continue
 		var out := (Vector2(p.dock[0], p.dock[1]) - Vector2(p.town[0], p.town[1])).normalized()
 		_lairs.append([pid, roads(p), out, int(LAIRS[pid])])
+	for id: String in Lairs.L:                                    # (Stage 2.39: and those that some lair's own people haunt)
+		for pid: String in Lairs.L[id].haunts:
+			var p := World.port_by_id(pid)
+			if p.is_empty(): continue
+			_lairs.append([pid, roads(p), (Vector2(p.dock[0], p.dock[1]) - Vector2(p.town[0], p.town[1])).normalized(), int(Lairs.L[id].haunts[pid]), id])
 
 
 ## Distance from a point to the nearest port's roads (the middle of its safe zone).
@@ -3139,9 +3156,9 @@ func _pick_pirate_kind() -> String:
 
 ## Stage 1.60: a pirate fleet whose ships would start on land is not used -- it is drawn again (another haunt, another
 ## spot), up to PIRATE_SPAWN_TRIES times; failing that, none now (a respawn is queued in its place).
-func _new_pirate_fleet(kind := "") -> Dictionary:
+func _new_pirate_fleet(kind := "", from_home := false) -> Dictionary:
 	for attempt in PIRATE_SPAWN_TRIES:
-		var f := _make_pirate_fleet(kind)
+		var f := _make_pirate_fleet(kind, from_home)
 		if f.is_empty():
 			return f
 		if _aground(f).is_empty():
@@ -3151,7 +3168,8 @@ func _new_pirate_fleet(kind := "") -> Dictionary:
 	return {}
 
 
-func _make_pirate_fleet(kind := "") -> Dictionary:
+## from_home (Stage 2.39): she puts to sea from her lair, not from out of nowhere on her hunting ground.
+func _make_pirate_fleet(kind := "", from_home := false) -> Dictionary:
 	if _lairs.is_empty():
 		return {}
 	if kind == "":
@@ -3172,7 +3190,9 @@ func _make_pirate_fleet(kind := "") -> Dictionary:
 		centre = _offshore_point(lair, tier)
 		if player == null or not is_instance_valid(player) or centre.distance_to(Vector2(player.position.x, player.position.z)) > 1500.0:
 			break
-	var types: Array = (PIRATE_KINDS[kind].ships as Array).duplicate()
+	var base: String = lair[4] if lair.size() > 4 else Lairs.home_of(centre)
+	var own: Dictionary = Lairs.L[base].ships if base != "" else {}
+	var types: Array = (PIRATE_KINDS[kind].ships as Array).map(func(t: String) -> String: return own.get(t, t))
 	types.sort_custom(func(a: String, b: String) -> bool: return float(World.ships[a].tons) > float(World.ships[b].tons))
 	var ships: Array = []
 	for t in types:
@@ -3183,9 +3203,12 @@ func _make_pirate_fleet(kind := "") -> Dictionary:
 	var f := {"id": _next_id, "kind": kind, "nation": "Corsairs", "from": lair[0], "to": lair[0], "path": PackedVector2Array([centre, centre]),
 		"seg": 1, "state": "sail", "wait": 0.0, "trail": [], "ships": ships, "scatter": 0.0, "blocked": 0.0, "stuck": 0.0,
 		"detours": 0, "role": "pirate", "foes": {}, "mode": "prowl", "target": null, "lair": centre, "think": _rng.randf(),
-		"rest": 30.0, "hunt_t": 0.0, "orbit": 1.0 if _rng.randf() < 0.5 else -1.0, "bounty": bool(PIRATE_KINDS[kind].get("bounty", false))}
+		"rest": 30.0, "hunt_t": 0.0, "orbit": 1.0 if _rng.randf() < 0.5 else -1.0, "bounty": bool(PIRATE_KINDS[kind].get("bounty", false)),
+		"base": base, "booty": {}, "cruise": 0.0 if from_home else _rng.randf_range(0.0, Lairs.CRUISE * 0.8)}
+	if not own.is_empty(): f.label = "Corsair %s%s" % [String(World.ships[types[0]].name).to_lower(), "" if types.size() == 1 else " and consort" if types.size() == 2 else " squadron"]
 	_next_id += 1
-	_place_line(f, centre, _rng.randf_range(-PI, PI))
+	if from_home and base != "": _place_line(f, Lairs.L[base].roads, float(Lairs.L[base].face))
+	else: _place_line(f, centre, _rng.randf_range(-PI, PI))
 	_patrol(f)
 	return f
 
@@ -3286,6 +3309,21 @@ func _patrol(f: Dictionary) -> void:
 	var lead: Dictionary = f.ships[0]
 	var pos: Vector2 = lead.pos
 	var goal: Vector2
+	# Stage 2.39: there may be something else to be done first
+	var way := PackedVector2Array()
+	if f.has("word"):                                      # (word to be brought to a port)
+		if f.get("haven", "") != "" and pos.distance_to(roads(World.port_by_id(f.haven))) < 200.0:
+			Renown.deliver(f, f.haven)
+			f.erase("haven")
+		else: way = Renown.way_to_tell(f)
+	elif f.has("venture"): way = Captains.next_way(f)
+	if way.is_empty() and (f.role == "pirate" or f.has("venture")) and not f.has("word"): way = Lairs.errand(f)
+	if way.size() >= 2:
+		f.path = way
+		f.seg = 1
+		f.trail = [pos]
+		f.stuck = 0.0
+		return
 	if f.role == "patrol":
 		var home: Vector2 = f.home
 		if f.get("reinforce", false):
@@ -3294,7 +3332,7 @@ func _patrol(f: Dictionary) -> void:
 			# the next point of a ring round the roads
 			f.leg = int(f.get("leg", 0)) + 1
 			var a := float(f.leg) * TAU / 5.0 + float(f.id)
-			goal = _sea_point_near(home + Vector2.from_angle(a) * PATROL_RADIUS, 120.0)
+			goal = _sea_point_near(home + Vector2.from_angle(a) * (Captains.ROUND if f.has("venture") else PATROL_RADIUS), 120.0)
 	else:
 		goal = _lurk_point(f)
 		for attempt in 4:
@@ -3321,7 +3359,7 @@ func _lurk_point(f: Dictionary) -> Vector2:
 		var cands: Array = []
 		var mine := power_of(_units_of_fleet(f))
 		for o in fleets:
-			if o.role != "trade" or o.state != "sail": continue
+			if o.role != "trade" or o.state != "sail" or o.has("smuggler"): continue
 			# only the lanes of ships we could take
 			var theirs := _units_of_fleet(o)
 			var odds := mine / maxf(1.0, power_of(theirs))
@@ -3501,6 +3539,8 @@ func _pirate_think(f: Dictionary, delta: float) -> void:
 	if float(f.think) > 0.0:
 		return
 	f.think = 1.0
+	f.cruise = float(f.get("cruise", 0.0)) + 1.0
+	f.linger = maxf(0.0, float(f.get("linger", 0.0)) - 1.0)
 	var me := _units_of_fleet(f)
 	if me.is_empty():
 		return
@@ -3526,7 +3566,7 @@ func _pirate_think(f: Dictionary, delta: float) -> void:
 			if not _player_units().is_empty():
 				cands.append(["player", _player_units()])
 			for o in fleets:
-				if o == f or o.role != "trade" or o.state != "sail": continue
+				if o == f or o.role != "trade" or o.state != "sail" or o.has("smuggler"): continue
 				if (lead_pos(o)).distance_to(lead) > SIGHT: continue
 				cands.append([o.id, _units_of_fleet(o)])
 			var avoid: Dictionary = f.get("avoid", {})
@@ -3701,6 +3741,7 @@ func _pirate_goal(f: Dictionary, i: int, s: Dictionary, w: Vector2) -> Array:
 	var tvel := Vector2(-sin(t.heading), -cos(t.heading)) * float(t.speed)
 	var rel := pos - tp
 	var d0 := rel.length()
+	if f.mode == "flee" and f.role == "patrol" and pos.distance_to(f.home) > 60.0: return [f.home, vmax, NAN]          # (Stage 2.39: home)
 	if f.mode == "flee":
 		# away from the pursuer, bending towards open water away from the coast
 		var away := rel.normalized() if d0 > 1.0 else Vector2.UP
@@ -3822,10 +3863,11 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 				if o.role != "pirate" or ign.has(o.id): continue
 				# a lone barca minding its own business is left for others (the player) to deal with; patrols go
 				# for corsairs that are attacking someone, or stronger ones inside the safe zone
-				if _tier_of(o) == 0 and o.mode != "hunt" and o.mode != "fight": continue
+				if _tier_of(o) == 0 and o.mode != "hunt" and o.mode != "fight" and not f.has("venture"): continue
 				var op := _afloat_pos(o)          # Stage 1.54: just where it is (not its full fighting strength)
 				if op == Vector2.INF: continue
-				if op.distance_to(home) > WATCH_RADIUS: continue
+				if op.distance_to(home) > (Captains.WATCH if f.has("venture") else WATCH_RADIUS): continue
+				if f.has("venture") and not Captains.fancies(f, o): continue
 				var d := op.distance_to(lead)
 				if d < bd:
 					bd = d
@@ -3834,8 +3876,13 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 			for key in (f.foes as Dictionary):
 				if best == null and not _prey(key).is_empty():
 					best = key
+			# (Stage 2.39) a captain whom this nation holds for a pirate
+			if best == null and not f.has("venture") and not ign.has("player") and Renown.hunted(f.nation):
+				var pu := _player_units()
+				if not pu.is_empty() and _nearest(pu, lead) < SIGHT * 1.1 and pirate_odds(f, pu) > OUTCLASSED: best = "player"
 			if best != null:
 				_start(f, best, "hunt")
+				if best is String: Renown.told.emit("%s of %s has made you out, and comes for you!" % [short_name(f), TownNames.the_realm(f.nation)])
 				return
 			if f.mode == "return" and lead.distance_to(home) < 120.0:
 				f.remove = true          # reinforcements stand down in port
@@ -3847,7 +3894,7 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 			var pp: Vector2 = prey[0].pos
 			var near := _nearest(prey, lead)
 			# a patrol guards its own waters; it does not chase far out to sea
-			if pp.distance_to(home) > WATCH_RADIUS * 1.4:
+			if pp.distance_to(home) > WATCH_RADIUS * (1.4 if not f.has("venture") else 5.0) and not f.get("sent", false):
 				_end_fight(f, "chased off")
 				var ign: Dictionary = f.get("ignore", {})
 				f.ignore = ign
@@ -3858,7 +3905,7 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 				f.hunt_t = 0.0
 			if f.mode == "fight":
 				_guns_out(f)
-				if not f.reinforce and not f.called:
+				if not f.reinforce and not f.called and not f.has("venture"):
 					var odds := pirate_odds(f, prey)
 					var hp_left := 0.0
 					var hp_max := 0.0
@@ -3867,6 +3914,20 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 						if s.state != "sinking": hp_left += float(s.hp)
 					if odds < BACKUP_ODDS or hp_left < hp_max * 0.55:
 						_call_backup(f, odds)
+				# Stage 2.39: beaten, she saves herself, into her port if she can
+				if pirate_odds(f, prey) < PATROL_FLEES:
+					f.mode = "flee"
+					f.hunt_t = 0.0
+					f.scatter = 20.0
+		"flee":
+			var prey3 := _prey(f.target)
+			if prey3.is_empty() or _nearest(prey3, lead) > FLEE_SAFE or lead.distance_to(home) < 90.0 or float(f.hunt_t) > 200.0:
+				var ig: Dictionary = f.get("ignore", {})
+				f.ignore = ig
+				ig[f.target] = 240.0
+				if lead.distance_to(home) < 400.0:
+					for s in f.ships: if s.state != "sinking": s.hp = maxf(float(s.hp), float(s.max_hp) * 0.6)          # (patched up under the guns of the port)
+				_end_fight(f, "got away")
 
 
 ## A patrol losing its fight signals its port. The port answers with what it can spare: a light squadron, or at
@@ -3921,6 +3982,7 @@ func fleet_by_id(id: int) -> Dictionary:
 
 func short_name(f: Dictionary) -> String:
 	if f.is_empty(): return ""
+	if f.has("label"): return f.label
 	match String(f.get("role", "trade")):
 		"escort": return "Your fleet"
 		"pirate": return PIRATE_KINDS[f.kind].name
@@ -3990,7 +4052,7 @@ func _load_cargo(f: Dictionary) -> void:
 		if s.state != "sinking" and not s.get("escort", false): n_ships += 1
 	var lo := float(BUDGETS[f.kind][0]) * n_ships
 	var hi := float(BUDGETS[f.kind][1]) * n_ships
-	if float(f.wallet) < lo * REFINANCE:
+	if float(f.wallet) < lo * REFINANCE and not f.has("venture"):
 		f.wallet = lo
 		trade_log.refinanced += 1
 	var cap := fleet_capacity(f)
@@ -4096,12 +4158,12 @@ func _sell_cargo(f: Dictionary) -> void:
 		if calling and basis.has(g) and float(Economy.sell_price(f.to, g)) < float(basis[g]) * (1.0 + MIN_MARGIN):
 			keep[g] = n
 			continue
-		revenue += Economy.give(f.to, g, n)
+		revenue += roundi(Economy.give(f.to, g, n) * (Captains.bargain(f) if f.has("venture") else 1.0))
 		cost_sold += float(basis.get(g, 0.0)) * n
 	f.cargo = keep
 	f.spent = int(round(maxf(0.0, float(f.spent) - cost_sold))) if not keep.is_empty() else 0
 	f.last_profit = revenue - (int(round(cost_sold)) if not basis.is_empty() else old_spent)
-	f.wallet = minf(float(f.wallet) + revenue, float(BUDGETS[f.kind][1]) * (f.ships as Array).size() * WALLET_CAP)
+	f.wallet = minf(float(f.wallet) + revenue, INF if f.has("venture") else float(BUDGETS[f.kind][1]) * (f.ships as Array).size() * WALLET_CAP)
 	trade_log.sales += 1
 	trade_log.revenue += revenue
 

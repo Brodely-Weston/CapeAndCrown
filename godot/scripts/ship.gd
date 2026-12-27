@@ -308,10 +308,10 @@ func set_crew_mix(mix: Dictionary) -> void:
 	crew_count = CrewTypes.count(m)
 	Game.crew_mix = m.duplicate()
 	var e := CrewTypes.effect(m, float(stats.crew_max))
-	crew_speed = e.speed * Officers.factor("speed")          # (Stage 2.38: and what her officers make of them)
-	crew_reload = e.reload * Officers.factor("reload")
+	crew_speed = e.speed * Officers.factor("speed") * Skills.factor("speed")          # (Stage 2.38: and what her officers make of them)
+	crew_reload = e.reload * Officers.factor("reload") * Skills.factor("reload")
 	crew_sail = e.sail * Officers.factor("sail")
-	crew_turn = e.turn * Officers.factor("turn")
+	crew_turn = e.turn * Officers.factor("turn") * Skills.factor("turn")
 	undermanned = not e.can_sail
 	if undermanned:
 		sail = 0

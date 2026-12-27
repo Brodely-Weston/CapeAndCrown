@@ -56,6 +56,7 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"fleet": Fleet.save_state(),
 		"inventory": Inventory.save_state(), "captain": Captain.save_state(),
 		"quests": Quests.save_state(),
+		"skills": Skills.save_state(), "renown": Renown.save_state(), "lairs": Lairs.save_state(), "captains": Captains.save_state(),          # Stage 2.39
 	}
 	var f := FileAccess.open(path(slot), FileAccess.WRITE)
 	if f == null:
@@ -114,6 +115,11 @@ static func load_slot(slot: int) -> bool:
 	Clothing.load_state(g.get("clothes", {}))
 	ShipFittings.of(-1)              # (put in order: see ShipFittings.shape)
 	Economy.load_state(d.get("economy", {}))
+	Skills.load_state(d.get("skills", {}))                  # (Stage 2.39)
+	Renown.load_state(d.get("renown", {}))
+	Loot.new_game()
+	Lairs.load_state(d.get("lairs", {}))
+	Captains.load_state(d.get("captains", {}))
 	Fleet.load_state(d.get("fleet", []))
 	Inventory.load_state(d.get("inventory", {}))
 	Captain.load_state(d.get("captain", {}))

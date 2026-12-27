@@ -189,6 +189,7 @@ static func order(port: String, type: String, build: Dictionary, given: String, 
 ## She is his: into the fleet, with just the hands it takes to sail her and their bread for three weeks. No guns.
 static func deliver(o: Dictionary) -> Dictionary:
 	if not Game.yard.has(o) or not is_ready(o) or Game.port_id != o.port: return {}
+	if Fleet.ships.size() >= Renown.fleet_limit(): return {}          # (Stage 2.39: she waits)
 	Game.yard.erase(o)
 	var s: Dictionary = Merchants._new_ship(o.type)
 	s.build = o.build

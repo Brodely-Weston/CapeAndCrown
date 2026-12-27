@@ -62,9 +62,6 @@ func add_ship(s: Dictionary, cargo := {}) -> void:
 	s.name = s.given if s.get("given", "") != "" else World.ships[s.type].name
 	s.fittings = ShipFittings.shape(s.type, Guns.fit_out(s))          # (a prize brings her guns: Stage 1.93)
 	ships.append(s)
-	var f := escort()
-	if not f.is_empty():
-		(f.ships as Array).append(s)
 	_sync(true)
 	changed.emit()
 
@@ -102,13 +99,13 @@ func roster() -> Array:
 		var t: Dictionary = World.ships[s.type]
 		out.append({"name": s.name, "type": s.type, "build": s.get("build", {}), "crew": s.mix, "cargo": s.cargo, "fittings": s.fittings, "cap": capacity(s), "crew_max": int(t.crew_max),
 			"crew_sail": int(ceil(float(t.crew_max) * Ship.CREW_TO_SAIL)), "hp": float(s.hp), "max_hp": float(s.max_hp),
-			"near": is_near(s), "flagship": false, "sinking": s.state == "sinking"})
+			"near": is_near(s), "flagship": false, "captain": s.get("captain", {}), "owned": s.has("owned"), "away": s.has("away"), "doing": Captains.doing(s), "sinking": s.state == "sinking"})
 	return out
 
 
 ## Whether a ship of the fleet lies close enough to the flagship to exchange crew or cargo.
 func is_near(s: Dictionary) -> bool:
-	if s.state == "sinking":
+	if s.state == "sinking" or s.has("away"):
 		return false
 	var pl: Node3D = Merchants.player
 	if pl == null or not is_instance_valid(pl):
@@ -185,7 +182,7 @@ func take_command(i: int) -> bool:
 	if pl == null or not is_instance_valid(pl) or i < 0 or i >= ships.size():
 		return false
 	var s: Dictionary = ships[i]
-	if not is_near(s):
+	if not is_near(s) or (s.has("owned") and s.has("captain") and s.owned == s.captain.id):          # (Stage 2.39: she is his own ship)
 		return false
 	var old_type: String = Game.ship_type
 	var old := {"type": old_type, "build": Game.ship_build, "given": Game.ship_name, "hp": float(pl.hp), "max_hp": float(pl.max_hp), "mix": Game.crew_mix.duplicate(),
@@ -219,6 +216,7 @@ func take_command(i: int) -> bool:
 	o.heading = old.heading
 	o.mix = old.mix
 	o.fittings = old.fittings
+	if s.has("captain"): o.captain = s.captain               # (he moves across: Stage 2.39)
 	remove_ship(s)
 	add_ship(o, old.cargo)
 	Merchants.forget_visual(int(s.uid))
@@ -230,7 +228,7 @@ func daily_wages() -> int:
 	for s in ships:
 		if s.state != "sinking":
 			w += Economy.daily_wages(s.mix)
-	return w
+	return w + Captains.wages()
 
 
 ## Sunk in action: off the fleet's books.
@@ -257,7 +255,7 @@ func _process(delta: float) -> void:
 ## Provisions: each ship eats from her own stores; with none left, hands are lost (Economy.STARVE_SHARE an hour).
 func _eat(minutes: float) -> void:
 	for s in ships:
-		if s.state == "sinking" or CrewTypes.count(s.mix) <= 0:
+		if s.state == "sinking" or s.has("away") or CrewTypes.count(s.mix) <= 0:
 			continue
 		var r := Economy.daily_rations(s.mix)
 		var out := false
@@ -283,16 +281,20 @@ func _eat(minutes: float) -> void:
 ## Keep the escort fleet in step with the player: one Merchants fleet holding every ship of ours, anchored in the
 ## roads while the flagship is in port (or her captain ashore), following her at sea.
 func _sync(force: bool) -> void:
+	var with_us: Array = ships.filter(func(s: Dictionary) -> bool: return not s.has("away"))          # (Stage 2.39: those sent off by themselves are fleets of their own)
+	if with_us.is_empty():
+		_drop_escort()
+		return
 	var f := escort()
 	if f.is_empty():
-		f = Merchants.make_escort(ships)
+		f = Merchants.make_escort(with_us)
 		_escort_id = int(f.id)
 		force = true
-	for s in ships:
+	for s in with_us:
 		if not (f.ships as Array).has(s):
 			(f.ships as Array).append(s)
 	for s in (f.ships as Array).duplicate():
-		if not ships.has(s) and s.state != "sinking":
+		if not with_us.has(s) and s.state != "sinking":
 			(f.ships as Array).erase(s)
 	var pl: Node3D = Merchants.player
 	var in_port: bool = pl == null or not is_instance_valid(pl) or pl.docked
@@ -328,6 +330,8 @@ func save_state() -> Array:
 		if s.state == "sinking": continue
 		var p: Vector2 = s.pos
 		out.append({"type": s.type, "build": s.get("build", {}), "given": s.get("given", ""), "hp": float(s.hp), "mix": s.mix, "cargo": s.cargo, "fittings": s.fittings, "pos": [p.x, p.y], "heading": float(s.heading)})
+		for k in ["captain", "owned"]: if s.has(k): out[-1][k] = s[k]
+		if s.has("away"): out[-1].away = Captains.snapshot(s)
 	return out
 
 
@@ -349,6 +353,11 @@ func load_state(arr: Array) -> void:
 		for k in dm: m[k] = int(dm[k])
 		s.mix = m
 		s.fittings = d.get("fittings", {})
+		if d.has("owned"): s.owned = d.owned
+		if d.has("captain"):
+			s.captain = d.captain
+			for k in ["nav", "trade", "gun", "fee", "wage"]: s.captain[k] = int(s.captain[k])
+		if d.has("away"): s.away = d.away
 		var c := {}
 		var dc: Dictionary = d.get("cargo", {})
 		for k in dc: c[k] = float(dc[k])

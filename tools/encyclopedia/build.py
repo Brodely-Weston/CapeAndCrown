@@ -55,7 +55,7 @@ for k in guns['guns']: add('gun:' + k, 'arms', guns['guns'][k]['name'], 'Guns', 
 for k in guns['shot']: add('shot:' + k, 'arms', guns['shot'][k]['name'], 'Shot', *A['shot:' + k], 'res:assets/items/shot_%s.png' % k)
 for k, m in guns['metals'].items(): add('metal:' + k, 'arms', m['name'], 'What guns are made of', *A['metal:' + k], 'gun:' + ('saker' if m['family'] == 'bronze' else 'bombard') + ('' if m['rank'] == 1 else ':' + k))
 for k, n in (('sword', 'Sword'), ('pike', 'Boarding pike'), ('axe', 'Boarding axe'), ('crossbow', 'Crossbow')): add('arm:' + k, 'arms', n, 'Side arms', *A['arm:' + k], 'arm_' + k)
-W = {a: b for a, b in lines('goods.txt')}; g = grouped(GOODS, [k for k in goods if k != '_doc'])
+W = {a: b for a, b in lines('goods.txt')}; g = grouped(GOODS, [k for k in goods if k != '_doc' and goods[k]['kind'] != 'trophy'])
 for k in g: add('good:' + k, 'goods', goods[k]['name'], g[k], '', W[k], 'good_' + k)
 X = {a: (b, c) for a, b, c in lines('misc.txt')}; CAT = {'food': 'Food', 'drink': 'Drink', 'medicine': 'Physic', 'chart': 'Charts'}
 for k, v in items['items'].items():

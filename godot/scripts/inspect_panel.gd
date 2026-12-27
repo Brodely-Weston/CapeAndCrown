@@ -192,8 +192,13 @@ static func doing(f: Dictionary, s: Dictionary) -> String:
 	if s.state == "sinking": return "Sunk" if float(s.get("sink", 0.0)) > 0.75 else "Sinking"
 	if f.is_empty(): return ""
 	if s.get("held", false): return "Being boarded"
+	if f.has("venture") and s.has("away"): return Captains.doing(s).left(1).to_upper() + Captains.doing(s).substr(1)          # Stage 2.39
+	if f.has("word") and f.has("haven"): return "Making for %s, to tell what they saw" % World.port_by_id(f.haven).name
 	match String(f.role):
 		"pirate":
+			if f.get("errand", "") == "home" and not f.mode in ["hunt", "fight", "flee"]: return "Going home with what they have"
+			if f.get("errand", "") == "loot" and not f.mode in ["hunt", "fight", "flee"]: return "After goods in the water"
+			if float(f.get("linger", 0.0)) > 0.0: return "Lying at anchor off their lair"
 			match String(f.mode):
 				"hunt": return "Giving chase to %s" % Merchants._target_name(f.target)
 				"fight": return "Attacking %s" % Merchants._target_name(f.target)
@@ -203,6 +208,7 @@ static func doing(f: Dictionary, s: Dictionary) -> String:
 			match String(f.mode):
 				"hunt": return "Giving chase to %s" % Merchants._target_name(f.target)
 				"fight": return "Fighting %s" % Merchants._target_name(f.target)
+				"flee": return "Running for %s" % World.port_by_id(f.from).name
 				"return": return "Going home to %s" % World.port_by_id(f.from).name
 			return "On patrol off %s" % World.port_by_id(f.from).name
 		"escort": return "In your company"
@@ -218,10 +224,14 @@ func refresh() -> void:
 	_title.text = st.name
 	var kind: String = {"pirate": "Pirate galleon" if f.get("bounty", false) else "Corsair", "patrol": "%s patrol" % Merchants.NATION_ADJ.get(f.get("nation", ""), f.get("nation", "")), "escort": "Of your own fleet"}.get(f.get("role", ""), "")
 	if kind == "" and not f.is_empty(): kind = "%s %s" % [Merchants.NATION_ADJ.get(f.nation, f.nation), "escort" if s.get("escort", false) else "merchantman"]
-	var cap := captain_of(f, s) if not f.is_empty() and f.role != "escort" else ""
+	if f.has("venture"): kind = "Yours, on a voyage of her own"
+	if f.has("smuggler") and f.get("known", false): kind = "Smuggler"
+	if s.has("captain"): kind += "   ·   %s" % s.captain.name
+	var cap := captain_of(f, s) if not f.is_empty() and f.role != "escort" and not s.has("captain") else ""
 	_who.text = kind + ("   ·   master %s" % cap if cap != "" else "")
 	var now := doing(f, s)
-	_word.text = now
+	var odd := Lairs.suspicion(f, (s.pos as Vector2).distance_to(Vector2(main.ship.position.x, main.ship.position.z))) if not f.is_empty() and s.state != "sinking" else ""
+	_word.text = now + ("\n" + odd if odd != "" else "")
 	_word.add_theme_color_override("font_color", Color(0.62, 0.16, 0.1) if now in ["Sinking", "Sunk"] or f.get("role", "") == "pirate" and f.get("target") is String and f.mode in ["hunt", "fight"] else UIKit.INK)
 	for c in _rows.get_children():
 		_rows.remove_child(c)
@@ -232,7 +242,8 @@ func refresh() -> void:
 	if s.state != "sinking":
 		_row("Making", "%.1f knots" % (absf(float(s.speed)) * 0.5))
 		if not f.is_empty() and (f.ships as Array).size() > 1: _row("In company", "%d ships" % f.ships.filter(func(o: Dictionary) -> bool: return o.state != "sinking").size())
-		if f.get("role", "") == "trade" and not s.get("escort", false): _row("Cargo", Merchants.cargo_text(f).trim_prefix("laden with "))
+		if f.get("role", "") == "trade" and not s.get("escort", false): _row("Cargo", Merchants.cargo_text(f).trim_prefix("laden with ") if not f.has("smuggler") else "they won't say")
+		if f.get("role", "") == "pirate" and Lairs.units(f.get("booty", {})) >= 1.0: _row("Plunder", "about %d units" % int(Lairs.units(f.booty)))
 		_row("Burden", "%d tons,  %s" % [int(st.tons), ("%d guns" % Guns.count(Guns.fit_out(s)) + (", %s" % Guns.state_of(s.fittings).to_lower() if Guns.state_of(s.fittings) != "" else "")) if int(st.cannons) > 0 else "no guns"])
 		_row("Hands", "about %d" % maxi(1, roundi(float(s.get("crew", st.crew_max)) / 5.0) * 5 if float(s.get("crew", st.crew_max)) > 12 else int(s.get("crew", st.crew_max))))
 		if not f.is_empty() and f.role != "escort": _row("In a fight", _odds(f))

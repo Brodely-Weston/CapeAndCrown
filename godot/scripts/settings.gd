@@ -12,9 +12,9 @@ const PATH := "user://settings.cfg"
 const BUSES := ["Music", "World", "SFX", "Ambience", "Sea"]      # (SFX, Ambience and Sea go through World: Loading hushes it, Stage 1.75)
 const FPS_CAPS := [0, 30, 60, 90, 120, 144, 165, 240]      # 0 = no cap
 const PRESETS := {
-	"low":    {"render_scale": 0.67, "msaa": 0, "shadows": "off", "ssao": false, "glow": false, "view": "near", "vegetation": 0.3, "weather_particles": 0.35},
-	"medium": {"render_scale": 0.85, "msaa": 0, "shadows": "low", "ssao": false, "glow": true, "view": "normal", "vegetation": 0.7, "weather_particles": 0.7},
-	"high":   {"render_scale": 1.0, "msaa": 2, "shadows": "high", "ssao": true, "glow": true, "view": "normal", "vegetation": 1.0, "weather_particles": 1.0},
+	"low":    {"render_scale": 0.67, "msaa": 0, "shadows": "off", "ssao": false, "glow": false, "view": "near", "vegetation": 0.3, "weather_particles": 0.35, "wildlife": "few"},
+	"medium": {"render_scale": 0.85, "msaa": 0, "shadows": "low", "ssao": false, "glow": true, "view": "normal", "vegetation": 0.7, "weather_particles": 0.7, "wildlife": "usual"},
+	"high":   {"render_scale": 1.0, "msaa": 2, "shadows": "high", "ssao": true, "glow": true, "view": "normal", "vegetation": 1.0, "weather_particles": 1.0, "wildlife": "usual"},
 }
 ## View distance: terrain drawn (m), trees drawn (m), ships drawn (m), towns drawn (m)
 const VIEW := {
@@ -27,7 +27,7 @@ var data := {
 	"master": 0.4, "music": 0.4, "sfx": 0.4, "sea": 0.4, "ambience": 0.4,          # (Stage 1.90; were 0.8, 0.7, 0.8, 0.8)
 	"window": "windowed", "vsync": true, "fps_cap": 0,
 	"preset": "high", "render_scale": 1.0, "msaa": 2, "shadows": "high", "ssao": true, "glow": true,
-	"view": "normal", "vegetation": 1.0, "weather_particles": 1.0,
+	"view": "normal", "vegetation": 1.0, "weather_particles": 1.0, "wildlife": "usual",
 	"sea_clock": 8,
 }
 ## Gameplay (Stage 1.59): game minutes that pass per real second while the ship is under way (ashore and in port the

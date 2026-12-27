@@ -301,6 +301,27 @@ func _draw_map() -> void:
 				var fs := 14 if cap else 12
 				_map.draw_string_outline(font, q + Vector2(7, 5), String(p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0.05, 0.08, 0.14))
 				_map.draw_string(font, q + Vector2(7, 5), String(p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE if been else Color(0.86, 0.88, 0.80))
+	# the pirates' lairs we have found, and what floats that we know of (Stage 2.39)
+	for id: String in Lairs.known:
+		for off: float in _copies():
+			var lq := to_screen((Lairs.L[id].at as Vector2) + Vector2(off, 0.0))
+			if not area.has_point(lq): continue
+			_map.draw_circle(lq, 6.0, Color(0.1, 0.05, 0.05))
+			_map.draw_line(lq + Vector2(-3, -3), lq + Vector2(3, 3), Color(0.95, 0.35, 0.28), 2.0)
+			_map.draw_line(lq + Vector2(-3, 3), lq + Vector2(3, -3), Color(0.95, 0.35, 0.28), 2.0)
+			_map.draw_string_outline(font, lq + Vector2(9, 5), Lairs.L[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0.05, 0.08, 0.14))
+			_map.draw_string(font, lq + Vector2(9, 5), Lairs.L[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.72, 0.62))
+	# captains of ours who are away (Stage 2.39)
+	for sh: Dictionary in Fleet.ships:
+		if not sh.has("away") or sh.state == "sinking": continue
+		for off: float in _copies():
+			var cq := to_screen((sh.pos as Vector2) + Vector2(off, 0.0))
+			if not area.has_point(cq): continue
+			_map.draw_circle(cq, 4.5, Color(0.08, 0.1, 0.14))
+			_map.draw_circle(cq, 3.0, Color(0.55, 0.95, 0.6))
+			var who: String = sh.captain.name if sh.has("captain") else sh.name
+			_map.draw_string_outline(font, cq + Vector2(8, 4), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0.05, 0.08, 0.14))
+			_map.draw_string(font, cq + Vector2(8, 4), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.75, 1.0, 0.78))
 	# where our errands lead (Stage 1.86)
 	var at := {}                                 # (several in one place: their names one above another)
 	for e: Dictionary in Quests.places():
@@ -309,8 +330,9 @@ func _draw_map() -> void:
 		for off: float in _copies():
 			var eq := to_screen((e.pos as Vector2) + Vector2(off, 0.0))
 			if not area.has_point(eq): continue
-			_map.draw_arc(eq, 10.0, 0.0, TAU, 24, Color(0.1, 0.08, 0.05), 4.5)
-			_map.draw_arc(eq, 10.0, 0.0, TAU, 24, Color(1.0, 0.8, 0.25), 2.5)
+			var er := maxf(10.0, eq.distance_to(to_screen((e.pos as Vector2) + Vector2(off + float(e.radius), 0.0))))          # (a search as wide as it is: Stage 2.39)
+			_map.draw_arc(eq, er, 0.0, TAU, 40, Color(0.1, 0.08, 0.05), 4.5)
+			_map.draw_arc(eq, er, 0.0, TAU, 40, Color(1.0, 0.8, 0.25), 2.5)
 			_map.draw_string_outline(font, eq + up, String(e.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.05, 0.08, 0.14))
 			_map.draw_string(font, eq + up, String(e.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.88, 0.5))
 	# the wreck, if she lies somewhere

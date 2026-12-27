@@ -191,7 +191,7 @@ func preview(side: String, look: Vector2) -> Dictionary:
 	for p: Dictionary in player_batteries().get(side, []):
 		var f := Guns.fires(p.kind, shot_kind, Game.shot)
 		var left := float(player_reload.get("%s:%d" % [side, p.slot], 0.0))
-		var r := 0.0 if f == "" else float(Guns.gun(p.kind).range) * float(Guns.shot(f).range)
+		var r := 0.0 if f == "" else float(Guns.gun(p.kind).range) * float(Guns.shot(f).range) * Skills.factor("range")
 		out.pieces.append({"slot": p.slot, "kind": p.kind, "n": p.n, "shot": f, "left": left, "reach": r, "loads_in": _loads_in(p, ship), "look": p.look, "turn": p.turn, "bears": false})
 		out.guns += int(p.n)
 		out.reach = maxf(out.reach, r)
@@ -236,10 +236,10 @@ func preview(side: String, look: Vector2) -> Dictionary:
 		var n := 0.0
 		for p: Dictionary in on:
 			if float(p.left) > 0.0 or not aimed_at(p, side, me, out.target): continue
-			var c := chance(p.kind, p.shot, out.d, out.target.L, across, _skill(me), wave)
+			var c := chance(p.kind, p.shot, out.d / Skills.factor("range"), out.target.L, across, _skill(me), wave)
 			n += float(p.n)
 			out.hits += c * float(p.n)
-			out.damage += c * float(p.n) * float(Guns.gun(p.kind).damage) * float(Guns.shot(p.shot).hull)
+			out.damage += c * float(p.n) * float(Guns.gun(p.kind).damage) * float(Guns.shot(p.shot).hull) * Skills.factor("damage")
 		if n > 0.0: out.chance = out.hits / n
 	return out
 
@@ -260,7 +260,7 @@ func chances_along(pieces: Array, to: float, n: int, L := 22.0) -> PackedFloat32
 		var k := 0.0
 		for p: Dictionary in pieces:
 			if p.shot == "": continue
-			c += chance(p.kind, p.shot, d, L) * float(p.n)
+			c += chance(p.kind, p.shot, d / Skills.factor("range"), L) * float(p.n)
 			k += float(p.n)
 		out.append(c / k if k > 0.0 else 0.0)
 	return out
@@ -268,6 +268,8 @@ func chances_along(pieces: Array, to: float, n: int, L := 22.0) -> PackedFloat32
 
 ## Trained hands lay a gun better: our crew's own fighting worth, others' by what they are.
 func _skill(me: Dictionary) -> float:
+	if (me.get("ref") is Dictionary) and (me.ref as Dictionary).has("mix") and ((me.fleet as Dictionary).get("role", "") == "escort" or (me.fleet as Dictionary).has("venture")):
+		return Captains.gunnery(me.ref)
 	if me.get("player", false):
 		return clampf(0.72 + 0.28 * float(CrewTypes.mix_factors((me.ref as Node3D).crew_mix).fight), 0.7, 1.15)
 	return 0.78 if (me.fleet as Dictionary).get("role", "trade") == "trade" else 0.9
@@ -492,10 +494,11 @@ func _fire(me: Dictionary, battery: String, pieces: Array, target: Dictionary, b
 	for p: Dictionary in pieces:
 		var G := Guns.gun(p.kind)
 		var S := Guns.shot(p.shot)
-		var far := float(G.range) * float(S.range)
+		var by := Skills.factor("range") if by_player else 1.0                     # (Stage 2.39)
+		var far := float(G.range) * float(S.range) * by
 		var n := int(p.n)
 		var d0 := (target.pos as Vector2).distance_to(pos) if not target.is_empty() else INF
-		var c := chance(p.kind, p.shot, d0, float(target.L), across, _skill(me), wave) if d0 <= far else 0.0
+		var c := chance(p.kind, p.shot, d0 / by, float(target.L), across, _skill(me), wave) if d0 <= far else 0.0
 		# (that share of them, no more and no less: only the odd one is left to luck)
 		var good := clampi(int(floor(c * n + _rng.randf())), 0, n)
 		var strikes: Array = []
@@ -535,6 +538,7 @@ func _land(sh: Dictionary) -> void:
 		return
 	var S := Guns.shot(sh.shot)
 	var weight: float = float(Guns.gun(sh.kind).damage) * _rng.randf_range(0.85, 1.15)
+	if sh.by_player: weight *= Skills.factor("damage")
 	var dmg: float = weight * float(S.hull)
 	log_counts.hits = int(log_counts.get("hits", 0)) + 1
 	if tref is Dictionary:
@@ -544,7 +548,7 @@ func _land(sh: Dictionary) -> void:
 			return
 		var fwd := Vector2(-sin(s.heading), -cos(s.heading))
 		var p := (s.pos as Vector2) + fwd * float(sh.local) * float(s.L)
-		if sh.by_player: s.our_shot = Time.get_ticks_msec()          # (whose doing it was, should she sink: Quests)
+		if sh.by_player or _ours(sh.shooter): s.our_shot = Time.get_ticks_msec()          # (whose doing it was, should she sink: Quests)
 		s.fired_on = Time.get_ticks_msec()
 		var torn := weight * float(S.rig) * float(s.get("tear", 1.0)) / (float(s.max_hp) * 0.55)
 		var men := _men(weight * float(S.crew) * 0.45)
@@ -578,6 +582,13 @@ func _land(sh: Dictionary) -> void:
 	_provoke(sh)
 
 
+## Stage 2.39: a ball from one of the captain's other ships.
+func _ours(shooter) -> bool:
+	if shooter is String: return shooter == "player"
+	var f := Merchants.fleet_by_id(int(shooter))
+	return not f.is_empty() and (f.role == "escort" or f.has("venture"))
+
+
 ## So many men, the odd part of one left to luck.
 func _men(x: float) -> int:
 	return int(floor(x + _rng.randf()))
@@ -590,5 +601,6 @@ func _provoke(sh: Dictionary) -> void:
 		var foes: Dictionary = tf.get("foes", {})
 		tf.foes = foes
 		foes[sh.shooter] = maxf(float(foes.get(sh.shooter, 0.0)), FOE_MEMORY)
+		if _ours(sh.shooter): Renown.attacked(tf, sh.target if sh.target is Dictionary else {}, "fired")
 		if sh.shooter is String and sh.shooter == "player":
 			Merchants.provoked_by_player(tf)

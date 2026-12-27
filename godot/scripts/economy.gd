@@ -58,7 +58,7 @@ func load_data() -> void:
 	for k in g:
 		if k.begins_with("_"): continue
 		goods[k] = g[k]
-		if not g[k].get("supply", false):
+		if not g[k].get("supply", false) and g[k].get("kind", "") != "trophy":
 			order.append(k)
 	for p in World.ports:
 		var t := {}
@@ -86,6 +86,7 @@ func reset_stocks() -> void:
 func _deals_in(p: Dictionary, g: String) -> bool:
 	match String(goods[g].get("kind", "general")):
 		"supply": return true
+		"trophy": return false                 # (Stage 2.39: for the authorities, not the market)
 		"specialty": return g in p.sells or (p.demand as Dictionary).has(g)
 	return not (g in p.get("shuns", []))
 
@@ -224,7 +225,7 @@ func give(port_id: String, g: String, n: int) -> int:
 # ------------------------------------------------------------------ the player's hold and purse
 func hold_capacity() -> int:
 	var t: String = Game.ship_type if World.ships.has(Game.ship_type) else "barca"
-	return int(World.ships[t].cargo)
+	return int(float(World.ships[t].cargo) * Skills.factor("hold") + 0.001)
 
 
 func hold_used() -> float:
@@ -258,6 +259,7 @@ func player_buy(port_id: String, g: String, n: int) -> int:
 	var cost := take(port_id, g, n)
 	Game.gold -= cost
 	Game.cargo[g] = carried(g) + n
+	Skills.bought(g, n, cost)
 	player_money_changed.emit()
 	Quests.note("buy", {"port": port_id, "good": g, "n": n})
 	return n
@@ -270,7 +272,9 @@ func player_sell(port_id: String, g: String, n: int) -> int:
 	n = mini(n, sellable(g))
 	if n <= 0:
 		return 0
-	Game.gold += give(port_id, g, n)
+	var got := give(port_id, g, n)
+	Game.gold += got
+	Skills.sold(g, n, got)
 	_set_cargo(g, carried(g) - n)
 	player_money_changed.emit()
 	Quests.note("sell", {"port": port_id, "good": g, "n": n})
@@ -287,7 +291,7 @@ func _set_cargo(g: String, v: float) -> void:
 ## Food and water the crew eats in a day (cargo units).
 func daily_rations(mix: Dictionary = Game.crew_mix) -> Dictionary:
 	var f := CrewTypes.mix_factors(mix)
-	var by := Officers.factor("rations") if mix == Game.crew_mix else 1.0          # (Stage 2.38: the quartermaster has the keys)
+	var by := Officers.factor("rations") * Skills.factor("rations") if mix == Game.crew_mix else 1.0          # (Stage 2.38: the quartermaster has the keys)
 	return {"food": float(f.food) / RATIONS * by, "water": float(f.water) / RATIONS * by}
 
 

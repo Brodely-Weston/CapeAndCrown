@@ -10,6 +10,8 @@ const NAVY := UIKit.NAVY
 const GOLD := UIKit.GOLD
 const RED := Color(0.62, 0.16, 0.1)
 
+signal captains                  # Stage 2.39: to their own screen (scripts/captains_panel.gd)
+
 var _list: VBoxContainer
 var _left: OptionButton
 var _right: OptionButton
@@ -31,6 +33,7 @@ func _ready() -> void:
 	v.add_child(head)
 	var t := UIKit.label(head, "Your fleet", 26, NAVY)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UIKit.button(head, "Captains", func(): captains.emit(), 36.0)
 	UIKit.button(head, "Close  (G)", close, 36.0)
 	_list = UIKit.vbox(v, 2)
 	v.add_child(HSeparator.new())
@@ -86,7 +89,8 @@ func refresh(reset := false) -> void:
 		var crew := CrewTypes.count(r.crew)
 		var used := 0.0
 		for g in r.cargo: used += float(r.cargo[g])
-		var where := "flagship" if r.flagship else ("sinking!" if r.get("sinking", false) else ("in company" if r.near else "too far to exchange"))
+		var where: String = "flagship" if r.flagship else ("sinking!" if r.get("sinking", false) else (r.doing if r.get("away", false) else ("in company" if r.near else "too far to exchange")))
+		if not r.flagship: where = "%s   ·   %s" % [r.captain.name if not (r.captain as Dictionary).is_empty() else "no captain", where]
 		var row := HBoxContainer.new()                       # (Stage 1.92: her picture beside her)
 		row.add_theme_constant_override("separation", 10)
 		_list.add_child(row)
@@ -101,7 +105,8 @@ func refresh(reset := false) -> void:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.tooltip_text = CrewTypes.describe(r.crew)
 	if _roster.size() < 2:
-		UIKit.label(_list, "No other ships yet. Take one by boarding (B, alongside an enemy at low speed) and she will sail with you.", 14, GOLD)
+		UIKit.label(_list, "No other ships yet. Take one by boarding (B, alongside an enemy at low speed), have one built, or sign on a captain who has his own.", 14, GOLD)
+	UIKit.label(_list, "%d of %d ships besides the flagship%s" % [_roster.size() - 1, Renown.fleet_limit(), "   (one more at %d fame)" % int(Renown.next_ship_at()) if Renown.next_ship_at() > 0.0 else ""], 13, GOLD)
 	var li := 0 if reset else _left.selected
 	var ri := (1 if _roster.size() > 1 else 0) if reset else _right.selected
 	for ob in [_left, _right]:
@@ -126,7 +131,8 @@ func _fill() -> void:
 	var rb: Dictionary = _roster[b]
 	_command.visible = not rb.flagship
 	_command.text = "Take command of the %s (shift your flag to her)" % String(rb.name).to_lower()
-	_command.disabled = not rb.near or rb.get("sinking", false)
+	_command.disabled = not rb.near or rb.get("sinking", false) or rb.get("owned", false)
+	if rb.get("owned", false): _command.text = "The %s belongs to her captain" % String(rb.name).to_lower()
 	var ok: bool = a != b and ra.near and rb.near and not ra.get("sinking", false) and not rb.get("sinking", false)
 	_note.text = "" if ok else ("Pick two different ships." if a == b else "These ships are too far apart to exchange crew or cargo — bring them within %d m." % int(Fleet.NEAR))
 	for h in ["", String(ra.name), "", "", "", "", String(rb.name)]:

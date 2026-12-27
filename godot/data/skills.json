@@ -1,0 +1,31 @@
+{
+ "_doc": "Stage 2.39: the captain's own experience (scripts/skills.gd), in three trees. Every tree has its own experience and levels; a level gives a point to put into that tree. need: experience for the first level, and how much more each further one takes. nodes: what a point buys -- key: what it changes (added per rank, as a share), max ranks. These are kept small on purpose: they come on top of the crew's skill and the officers'. xp: what earns it.",
+ "need": 100.0,
+ "growth": 1.28,
+ "top": 20,
+ "trees": {
+  "adventure": {"name": "Adventure", "earned": "Putting in at ports new to you, finding hidden places, and sailing waters you have never sailed.", "nodes": ["fair_wind", "quick_helm"]},
+  "trade": {"name": "Trade", "earned": "Selling at a profit: the greater the profit, the more. Your captains' voyages count for a little.", "nodes": ["stowage", "good_stores"]},
+  "combat": {"name": "Combat", "earned": "Every ball that strikes home, and more for a ship sunk or taken.", "nodes": ["long_shot", "quick_match", "true_aim"]}
+ },
+ "nodes": {
+  "fair_wind": {"name": "Trim to the wind", "key": "speed", "each": 0.006, "max": 5, "blurb": "You feel what a sail wants. Your ship sails a little faster."},
+  "quick_helm": {"name": "A light hand on the helm", "key": "turn", "each": 0.01, "max": 5, "blurb": "Your ship answers her helm a little sooner."},
+  "stowage": {"name": "Close stowage", "key": "hold", "each": 0.01, "max": 5, "blurb": "Not an inch wasted between the casks: your flagship's hold takes a little more."},
+  "good_stores": {"name": "Sound provisions", "key": "rations", "each": -0.015, "max": 5, "blurb": "You know good biscuit and a tight cask when you buy them: food and water last a little longer."},
+  "long_shot": {"name": "Long shot", "key": "range", "each": 0.008, "max": 5, "blurb": "A finger's breadth of elevation: your guns carry a little further."},
+  "quick_match": {"name": "Quick match", "key": "reload", "each": -0.01, "max": 5, "blurb": "Your gun crews load a little faster."},
+  "true_aim": {"name": "Between wind and water", "key": "damage", "each": 0.01, "max": 5, "blurb": "You lay your guns where it hurts: every ball does a little more harm."}
+ },
+ "xp": {
+  "port": {"capital": 45, "port": 30, "village": 20},
+  "lair": 60,
+  "cell": 4,
+  "cell_size": 3000.0,
+  "profit": [0.55, 0.62],
+  "venture": 0.35,
+  "hit": 1.5,
+  "sunk": [10.0, 1.2],
+  "taken": [15.0, 1.4]
+ }
+}

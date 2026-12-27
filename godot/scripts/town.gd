@@ -66,6 +66,7 @@ var _debug := {}
 var _frame := 0
 var _leaving := false
 var pause: CanvasLayer
+var record: CanvasLayer        # Stage 2.39: his record (U)
 var journal: CanvasLayer       # Stage 1.86: errands in hand (J), and the tavern's request board (scripts/quest_panel.gd)
 var _port := {}                # the port this town is (Stage 2.34)
 var _board_at := Vector3.INF
@@ -225,6 +226,10 @@ func _begin() -> void:
 	for b in town.plan.buildings:
 		if b.role == "Captain" and not b.fit.beds.is_empty(): _bed_at = b.at * (b.fit.beds[0].pos as Vector3)
 	Quests.told.connect(_told)
+	# Stage 2.39
+	for o in [Skills, Renown, Captains]: o.told.connect(_told)
+	record = preload("res://scripts/record_panel.gd").new()
+	add_child(record)
 	for b in town.plan.buildings:
 		if b.role == "Tavern" and b.fit.has("board"): _boards.append(b.at * (b.fit.board.pos as Vector3))
 	Quests.note("ashore", {"port": Game.port_id})
@@ -245,7 +250,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
+		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "record": [KEY_U], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -353,6 +358,16 @@ func _apply_time(force := false) -> void:
 # ------------------------------------------------------------------ play
 func _unhandled_input(event: InputEvent) -> void:
 	if not ready_to_play or _asleep or shipyard.visible: return
+	if record.visible:
+		if event.is_action_pressed("cancel") or event.is_action_pressed("record"): record.close()
+		return
+	if event.is_action_pressed("record") and not _leaving and not shop.visible:
+		for o: Node in [inventory, wardrobe, journal]: o.close()
+		if hud.dialog_open():
+			hud.hide_dialog()
+			folk.hush()
+		record.open()
+		return
 	if shop.visible or inventory.visible:
 		if event.is_action_pressed("cancel") or event.is_action_pressed("interact") or (inventory.visible and event.is_action_pressed("belongings")):
 			shop.close()
@@ -540,9 +555,22 @@ func _talk_of(p: Dictionary) -> Array:
 	if _near_is_keeper and p.key == "Tavern": return _tavern_talk(p)
 	if _near_is_keeper and p.key == "Shipyard" and Shipwright.builds_at(Game.port_id): return [["I want a ship built." if Shipwright.ready_at(Game.port_id) == 0 else "I've come for my ship.", _yard], ["Good day to you.", _good_day]]
 	if _near_is_keeper and p.key == "Inn": return _lodging(p) + [["Good day to you.", _good_day]]
+	if _near_is_keeper and p.key == "Palace" and Renown.takes_trophies(World.port_by_id(Game.port_id)):          # Stage 2.39
+		var n := int(Quests.aboard("trophy") + 0.001)
+		return ([["I have brought the flags of %d corsair%s." % [n, "" if n == 1 else "s"], _trophies.bind(p)]] if n > 0 else [["What do you pay for corsairs?", _bounty.bind(p)]]) + [["Good day to you.", _good_day]]
 	var s := shop_of(p)
 	if s != "": return [["Show me what you have.", _shop.bind(p, s)], ["Good day to you.", _good_day]]
 	return []
+
+
+## Stage 2.39: battle trophies, handed in where they are paid for.
+func _trophies(p: Dictionary) -> void:
+	var n := Renown.hand_in(World.port_by_id(Game.port_id))
+	_say(p, "[happy] The Crown is obliged to you, Captain. %d ducats, and your name will be read out before the council." % (n * int(Renown.D.trophy.ducats)), [["At your service.", _good_day]])
+
+
+func _bounty(p: Dictionary) -> void:
+	_say(p, "[calm] Bring me the flag of a corsair you have sunk or taken, and it is worth %d ducats here, and the goodwill of the Crown, which is worth more." % int(Renown.D.trophy.ducats), [["I will remember it.", _good_day]])
 
 
 func _yard() -> void:
@@ -675,7 +703,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	player.camera_yaw = cam_rig.yaw
 	Captain.where = "ashore"
-	player.input_enabled = not hud.dialog_open() and not _asleep and not shop.visible and not shipyard.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
+	player.input_enabled = not hud.dialog_open() and not record.visible and not _asleep and not shop.visible and not shipyard.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_of_player(p)

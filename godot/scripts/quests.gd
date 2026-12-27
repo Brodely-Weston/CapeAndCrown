@@ -40,6 +40,7 @@ func _ready() -> void:
 	D = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	_rng.randomize()
 	Merchants.ship_sunk.connect(func(f: Dictionary, s: Dictionary, _cause: String):
+		if f.has("quest") and Skills.by_us(s): note("catch", {"quest": "q%d" % int(f.quest)})
 		if f.get("role", "") == "pirate" and Time.get_ticks_msec() - int(s.get("our_shot", -1000000)) < 240000: note("beat", {"kind": s.type}))
 
 
@@ -300,6 +301,37 @@ func make(type: String, pid: String, source: String) -> Dictionary:
 			steps = [{"do": "reach", "x": at.x, "z": at.y, "radius": 320.0, "text": "Search the water %s of %s (marked on the chart)" % [f.dir, p.name], "told": _one(T.found)},
 				{"do": "hand", "port": pid, "text": "Tell them at %s what you found" % p.name}]
 			there_and_back = true
+		"smuggler":                                            # Stage 2.39
+			if not Merchants.ready_done: return {}
+			var near: Array = Lairs.L.keys().filter(func(id: String) -> bool: return _way(_dock(p), Lairs.L[id].roads) < 60000.0)
+			near.sort_custom(func(a: String, b: String) -> bool: return _way(_dock(p), Lairs.L[a].roads) < _way(_dock(p), Lairs.L[b].roads))
+			if near.is_empty(): return {}
+			var lair: String = near[0]
+			var from: Vector2 = Lairs.L[lair].roads
+			var at := Vector2.INF
+			for i in 40:
+				var out := from + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3000.0, 8500.0)
+				out = Merchants._sea_point_near(out, 1200.0)
+				if _way(from, out) < 2500.0 or not _open_water(out): continue
+				var leg := Merchants._leg(from, out, 0.0)
+				if leg.size() < 2 or Merchants._path_len(leg) > 13000.0: continue          # (not round to the other side of a cape or a strait)
+				at = out
+				break
+			if at == Vector2.INF: return {}
+			var radius := _rng.randf_range(1500.0, 2400.0)
+			var list: Array = (p.sells as Array).filter(func(g: String) -> bool: return not Economy.is_supply(g))
+			if list.is_empty() or _rng.randf() < 0.4: list = Economy.order.filter(func(g: String) -> bool: return Economy.trades(pid, g) and not Economy.is_specialty(g))
+			if list.is_empty(): return {}
+			var g: String = _one(list)
+			var n := _rng.randi_range(mini(4, hold), mini(16, hold))
+			km = _way(_dock(p), at) / 1000.0
+			worth = float(Economy.goods[g].base) * n
+			key = g
+			f.merge({"dir": _bearing(_dock(p), at), "goods": Economy.good_name(g).to_lower(), "n": n})
+			steps = [{"do": "catch", "x": at.x, "z": at.y, "radius": radius, "lair": lair, "goods": {g: n}, "match": {"quest": "q%d" % (_uid + 1)},
+					"text": "Find the smuggler %s of %s (the circle on the chart), and sink or take her. Look the ships over (T): from close by she can be told from an honest trader" % [f.dir, p.name], "told": _one(T.found)},
+				{"do": "hand", "port": pid, "goods": {g: n}, "text": "Bring the stolen %s back to %s (%d)" % [f.goods, p.name, n]}]
+			there_and_back = true
 		"news":
 			var to := _elsewhere(p)
 			if to.is_empty(): return {}
@@ -552,7 +584,7 @@ func hand(q: Dictionary, pid: String) -> bool:
 ## What the whole fleet carries of a good: a consignment may lie in any of our ships.
 func aboard(g: String) -> float:
 	var n := Economy.carried(g)
-	for s: Dictionary in Fleet.ships: n += float((s.get("cargo", {}) as Dictionary).get(g, 0.0))
+	for s: Dictionary in Fleet.ships: if not s.has("away"): n += float((s.get("cargo", {}) as Dictionary).get(g, 0.0))
 	return n
 
 
@@ -561,6 +593,7 @@ func _unload(g: String, n: float) -> void:
 	Economy._set_cargo(g, Economy.carried(g) - mine)
 	n -= mine
 	for s: Dictionary in Fleet.ships:
+		if s.has("away"): continue
 		var c: Dictionary = s.get("cargo", {})
 		var t := minf(n, float(c.get(g, 0.0)))
 		if t <= 0.0: continue
@@ -585,6 +618,7 @@ func abandon(q: Dictionary) -> void:
 
 func _drop(q: Dictionary) -> void:
 	active.erase(q)
+	_let_go(q)
 	var c := consigned(q)
 	for g in c: _unload(g, minf(float(c[g]), aboard(g)))
 	if not c.is_empty(): Economy.player_money_changed.emit()
@@ -610,11 +644,25 @@ func places() -> Array:
 	var out: Array = []
 	for q: Dictionary in active:
 		var s := step(q)
-		if s.do == "reach": out.append({"pos": Vector2(s.x, s.z), "title": q.title, "radius": float(s.radius)})
+		if s.do in ["reach", "catch"]: out.append({"pos": Vector2(s.x, s.z), "title": q.title, "radius": float(s.radius)})
 		else:
 			var pid: String = s.get("port", (s.get("match", {}) as Dictionary).get("port", ""))
 			if pid != "": out.append({"pos": _dock(World.port_by_id(pid)), "title": q.title, "radius": 0.0})
 	return out
+
+
+## Stage 2.39: the smuggler this errand is about, wherever she is ({} if she isn't).
+func _smuggler(q: Dictionary) -> Dictionary:
+	for f: Dictionary in Merchants.fleets: if int(f.get("quest", -1)) == int(q.uid): return f
+	return {}
+
+
+## Nobody is after her any more: she goes and sells her goods.
+func _let_go(q: Dictionary) -> void:
+	var f := _smuggler(q)
+	if f.is_empty(): return
+	f.erase("beat")
+	f.erase("quest")
 
 
 func _process(delta: float) -> void:
@@ -627,6 +675,8 @@ func _process(delta: float) -> void:
 			told.emit("%s — too late. Nobody is waiting for it any more." % q.title)
 			continue
 		var s := step(q)
+		if s.do == "catch" and Merchants.ready_done and _smuggler(q).is_empty():          # (Stage 2.39: she is put to sea, or put back: after a load, or if somebody else sank her)
+			Lairs.smuggler(s.lair, (s.goods as Dictionary).duplicate(), {"c": Vector2(s.x, s.z), "r": float(s.radius)}, int(q.uid))
 		if s.do == "all" and not Game.at_sea and (s.goals as Array).all(met): _next(q)
 		if s.do == "reach" and is_instance_valid(Merchants.player) and Game.at_sea:
 			var me: Vector3 = Merchants.player.position

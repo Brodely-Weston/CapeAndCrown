@@ -1,0 +1,224 @@
+{
+ "_doc": "Stage 2.39: the pirate lairs, written by tools/world/place_lairs.gd (the table is there). at: the middle of the place; face: the way from it to the water (radians, heading); shore: where the water begins; roads: where the ships lie.",
+ "barbary": {
+  "at": [
+   37039.4,
+   -1194.9
+  ],
+  "blurb": "A cove under the Kabyle hills, west of Bougie, where the fustas are drawn up on the shingle.",
+  "face": 0.141,
+  "haunts": {},
+  "name": "The Kabyle cove",
+  "roads": [
+   37017.8,
+   -1347.4
+  ],
+  "ships": {},
+  "shore": [
+   37034.6,
+   -1228.6
+  ]
+ },
+ "brittany": {
+  "at": [
+   25309.7,
+   -17288.5
+  ],
+  "blurb": "Behind the rocks off Quiberon, a night's sail from the Channel trade.",
+  "face": 2.965,
+  "haunts": {},
+  "name": "The Breton rocks",
+  "roads": [
+   25280.6,
+   -17125.1
+  ],
+  "ships": {},
+  "shore": [
+   25301.6,
+   -17243.2
+  ]
+ },
+ "connacht": {
+  "at": [
+   14808.5,
+   -24392.1
+  ],
+  "blurb": "In the drowned valleys of the Irish west, where the rovers' galleys lie among a hundred islands.",
+  "face": 0.768,
+  "haunts": {},
+  "name": "The drowned valleys",
+  "roads": [
+   14693.1,
+   -24511.5
+  ],
+  "ships": {},
+  "shore": [
+   14776.5,
+   -24425.2
+  ]
+ },
+ "cyclades": {
+  "at": [
+   70938.4,
+   -2064.4
+  ],
+  "blurb": "A cove of the Anatolian shore behind the islands, whose people ask no questions.",
+  "face": 2.862,
+  "haunts": {},
+  "name": "The Carian cove",
+  "roads": [
+   70898.2,
+   -1924.1
+  ],
+  "ships": {},
+  "shore": [
+   70931.3,
+   -2039.4
+  ]
+ },
+ "epirus": {
+  "at": [
+   61453.9,
+   -4071.6
+  ],
+  "blurb": "A bay of the mainland behind Leucas, over against the Ionian islands.",
+  "face": 2.279,
+  "haunts": {},
+  "name": "The Acarnanian shore",
+  "roads": [
+   61333.9,
+   -3968.8
+  ],
+  "ships": {},
+  "shore": [
+   61425.0,
+   -4046.8
+  ]
+ },
+ "goto": {
+  "at": [
+   223207.2,
+   4873.8
+  ],
+  "blurb": "The wako's anchorage in the islands west of Kyushu.",
+  "face": 6.065,
+  "haunts": {
+   "hakata": 2,
+   "hirado": 1,
+   "ningbo": 1
+  },
+  "name": "The Goto anchorage",
+  "roads": [
+   223239.5,
+   4727.4
+  ],
+  "ships": {
+   "barca": "kobaya",
+   "bergantim": "kobaya",
+   "feluca": "kobaya",
+   "fusta": "sekibune",
+   "galiot": "sekibune",
+   "galleon": "sekibune"
+  },
+  "shore": [
+   223213.6,
+   4844.5
+  ]
+ },
+ "lingga": {
+  "at": [
+   186662.4,
+   56248.0
+  ],
+  "blurb": "Among the mangroves of the Sumatran shore, south of the strait: huts, boats, and no questions.",
+  "face": 4.91,
+  "haunts": {
+   "malacca": 3,
+   "palembang": 1
+  },
+  "name": "The Berhala mangroves",
+  "roads": [
+   186809.5,
+   56218.5
+  ],
+  "ships": {
+   "barca": "dhoni",
+   "bergantim": "lancaran",
+   "feluca": "lancaran",
+   "fusta": "lancaran",
+   "galiot": "lancaran",
+   "galleon": "jong"
+  },
+  "shore": [
+   186691.8,
+   56242.1
+  ]
+ },
+ "malabar": {
+  "at": [
+   142135.9,
+   34338.3
+  ],
+  "blurb": "Paraos lie hidden behind the palms, and are at sea in the time it takes to say a prayer.",
+  "face": 1.772,
+  "haunts": {
+   "calicut": 2,
+   "cannanore": 1
+  },
+  "name": "The Kanara creek",
+  "roads": [
+   141996.7,
+   34366.6
+  ],
+  "ships": {
+   "barca": "dhoni",
+   "bergantim": "parao",
+   "feluca": "parao",
+   "fusta": "parao",
+   "galiot": "parao",
+   "galleon": "parao"
+  },
+  "shore": [
+   142114.3,
+   34342.7
+  ]
+ },
+ "sale": {
+  "at": [
+   18997.1,
+   3478.7
+  ],
+  "blurb": "A gap in the surf of the Moroccan coast, known to few who are not corsairs.",
+  "face": 0.368,
+  "haunts": {},
+  "name": "The Atlantic cove",
+  "roads": [
+   18941.7,
+   3335.0
+  ],
+  "ships": {},
+  "shore": [
+   18984.9,
+   3447.0
+  ]
+ },
+ "syrtis": {
+  "at": [
+   46544.7,
+   985.3
+  ],
+  "blurb": "On the flat Tunisian shore, behind sandbanks where no deep ship dares follow.",
+  "face": 5.127,
+  "haunts": {},
+  "name": "The Mahdia sandbanks",
+  "roads": [
+   46682.0,
+   924.9
+  ],
+  "ships": {},
+  "shore": [
+   46572.2,
+   973.2
+  ]
+ }
+}

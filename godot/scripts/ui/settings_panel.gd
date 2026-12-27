@@ -53,6 +53,7 @@ func _ready() -> void:
 	_choice(g, "Anti-aliasing", "msaa", [[0, "Off"], [2, "MSAA 2x"], [4, "MSAA 4x"]])
 	_check(g, "Ambient occlusion", "ssao")
 	_check(g, "Glow", "glow")
+	_choice(g, "Sea animals and birds", "wildlife", [["none", "None"], ["few", "Few"], ["usual", "Usual"]])          # Stage 2.39
 	_choice(g, "View distance", "view", [["near", "Near"], ["normal", "Normal"], ["far", "Far"]])
 	_slider(g, "Trees and bushes", "vegetation", 0.0, 1.0, 0.1, true)
 	_slider(g, "Rain particles", "weather_particles", 0.1, 1.0, 0.05, true)

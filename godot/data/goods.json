@@ -619,5 +619,12 @@
   "icon": "🐢",
   "kind": "specialty",
   "blurb": "Hawksbill turtle shell of the Marianas and the islands, for combs and ornaments -- and in China and Japan for the finest inlay."
+ },
+ "trophy": {
+  "name": "Battle trophy",
+  "base": 120,
+  "icon": "🏴",
+  "kind": "trophy",
+  "blurb": "A corsair's flag, his sword, the figurehead of his ship: proof that he troubles nobody any more. The authorities of any capital pay for it. No market does."
  }
 }

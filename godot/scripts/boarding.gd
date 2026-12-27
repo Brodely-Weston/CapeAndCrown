@@ -233,6 +233,7 @@ func try_board() -> String:
 	if c.why != "":
 		return WHY[c.why] + "."
 	start(true, c.f, c.s)
+	if active: Renown.attacked(c.f, c.s, "fired")          # (Stage 2.39)
 	return ""
 
 
@@ -672,12 +673,17 @@ func _capture(tally: String) -> void:
 		if o.state != "sinking": tons += float(o.tons)
 	var share := float(s.tons) / maxf(1.0, tons)
 	var cargo := {}
-	var fc: Dictionary = f.get("cargo", {})
+	var fc: Dictionary = f.get("cargo" if role == "trade" else "booty", {})
 	for g in fc:
 		var q := floorf(float(fc[g]) * share)
 		if q > 0.0:
 			cargo[g] = q
 			fc[g] = float(fc[g]) - q
+	if role == "pirate": cargo.trophy = 3 if f.get("bounty", false) else 1          # (Stage 2.39: her flag)
+	Renown.attacked(f, s, "lost")
+	if role == "pirate" or f.has("smuggler"): Renown.beaten(s)
+	if f.has("quest"): Quests.note("catch", {"quest": "q%d" % int(f.quest)})
+	Skills.taken(float(s.tons))
 	var gold := 0
 	match role:
 		"trade":
@@ -689,11 +695,14 @@ func _capture(tally: String) -> void:
 			gold = int(_rng.randf_range(20.0, 120.0))
 	Game.gold += gold
 	Economy.player_money_changed.emit()
+	if Fleet.ships.size() >= Renown.fleet_limit():
+		_strip(cargo, gold, tally)
+		return
 	# off her old fleet (it sails on without her, or is gone)
 	f.ships.erase(s)
 	if (f.ships as Array).is_empty():
 		Merchants.fleets.erase(f)
-		Merchants._respawn.append([_rng.randf_range(150.0, 360.0), "pirate" if role == "pirate" else ("patrol:" + String(f.from) if role == "patrol" else "trade")])
+		if not f.has("smuggler") and not f.has("venture"): Merchants._respawn.append([_rng.randf_range(150.0, 360.0), "pirate" if role == "pirate" else ("patrol:" + String(f.from) if role == "patrol" else "trade")])
 	else:
 		f.trail = [(f.ships[0] as Dictionary).pos]
 		(f.get("foes", {}) as Dictionary)["player"] = 120.0
@@ -718,6 +727,30 @@ func _capture(tally: String) -> void:
 		(", %d units of cargo" % int(goods)) if goods > 0.0 else ""]
 	line += "  Press G for your fleet."
 	hud.message(line)
+	log_counts.captured = int(log_counts.get("captured", 0)) + 1
+
+
+## Stage 2.39: with as many ships as will follow him, he keeps none: what she has is taken out of her as far as there is room, the rest thrown over the side, and she is let sink.
+func _strip(cargo: Dictionary, gold: int, tally: String) -> void:
+	var left := {}
+	var got := {}
+	var goods: Array = cargo.keys()
+	goods.sort_custom(func(a: String, b: String) -> bool: return float(Economy.goods[a].base) > float(Economy.goods[b].base))
+	for g: String in goods:
+		var n := minf(float(cargo[g]), floorf(Economy.hold_free() + 0.001))
+		if n > 0.0:
+			Game.cargo[g] = Economy.carried(g) + n
+			got[g] = n
+		if float(cargo[g]) - n > 0.0: left[g] = float(cargo[g]) - n
+	Loot.drop(s.pos, left, float(s.L))
+	Economy.player_money_changed.emit()
+	s.mix = {}
+	s.crew = 0
+	s.state = "sinking"
+	s.hp = 0.0
+	if f.get("role", "") == "pirate": Quests.note("beat", {"kind": s.type})
+	hud.message("The %s is taken! %s\nYou have as many ships as will follow you, so she is stripped and scuttled: %d ducats%s." % [String(World.ships[s.type].name).to_lower(), tally.strip_edges(), gold,
+		(", " + Loot.text(got)) if not got.is_empty() else ""])
 	log_counts.captured = int(log_counts.get("captured", 0)) + 1
 
 

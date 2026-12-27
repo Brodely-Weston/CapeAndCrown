@@ -1,0 +1,32 @@
+{
+ "_doc": "Stage 2.39: fame, infamy and standing with each nation (scripts/renown.gd). All of it is here to be tuned.",
+ "ranks": [[0, "Unknown"], [40, "Heard of"], [120, "Well known"], [300, "Respected"], [600, "Renowned"], [1200, "Celebrated"], [2500, "Legendary"]],
+ "_fleet": "How many ships he may have besides his flagship: so many at so much fame.",
+ "fleet": [[0, 2], [300, 3], [1200, 4]],
+ "_standing": "Standing with a nation runs from -100 to 100. At `refuse` or below its ports are shut to him; if his infamy is at least `pirate_infamy` too, he is a pirate to it: its patrols go for him on sight, and its naval ports send war fleets out after him.",
+ "refuse": -40,
+ "pirate_infamy": 50,
+ "words": [[-101, "hated"], [-60, "despised"], [-40, "unwelcome"], [-15, "distrusted"], [-3, "neutral"], [4, "known"], [20, "well thought of"], [50, "honoured"], [80, "a friend of the crown"]],
+ "_attack": "What an attack on a nation's merchantman or patrol costs once word of it reaches port: for firing on her, and for each ship sunk or taken. [standing, infamy]",
+ "fired": [-8, 5],
+ "lost": [-16, 13],
+ "patrol": 1.3,
+ "_sight": "How far a witness sees, as a share of Merchants.SIGHT: by night, and in the worst weather.",
+ "sight_night": 0.5,
+ "sight_storm": 0.6,
+ "witness_hurry": 1.12,
+ "_trophy": "For each battle trophy handed in at a capital.",
+ "trophy": {"ducats": 120, "fame": 6, "standing": 4, "infamy": -1.5},
+ "_pirate_sunk": "For each corsair or smuggler sunk or taken: fame, and standing with the nation whose port is nearest.",
+ "pirate_sunk": {"fame": 1, "standing": 1.5},
+ "_decay": "Forgotten a day.",
+ "decay": {"infamy": 0.4, "bad": 0.4, "good": 0.05},
+ "_hunters": "War fleets sent out after a pirate: seconds between them, and how near a naval port he must be (m).",
+ "hunters": {"every": 260, "within": 4200},
+ "offices": {
+  "iberia": "the royal palace", "italy": "the government palace", "north": "the town hall", "isles": "the tolbooth", "baltic": "the town hall", "russia": "the voivode's court",
+  "levant": "the divan", "maghreb": "the kasbah", "arabia": "the emir's court", "swahili": "the sultan's palace", "gujarat": "the governor's court", "india": "the raja's palace",
+  "siam": "the royal court", "java": "the sultan's court", "spice": "the sultan's court", "china": "the yamen", "japan": "the governor's hall", "korea": "the magistrate's hall", "ryukyu": "the royal castle",
+  "": "the chief's house"
+ }
+}

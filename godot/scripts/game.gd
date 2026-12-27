@@ -132,6 +132,7 @@ func new_game() -> void:
 	Inventory.new_game()
 	Captain.new_game()
 	Quests.new_game()
+	for o in [Skills, Renown, Loot, Lairs, Captains]: o.new_game()          # Stage 2.39
 
 
 ## Test scenarios (Stage 1.35): a new game begun docked in another capital, with a ship of the local yard and her full

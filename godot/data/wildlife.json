@@ -1,0 +1,1838 @@
+{
+ "_doc": "Stage 2.39: the animals at sea and the birds (scripts/wildlife.gd). sea/birds: each a kind of meeting -- kinds: models in assets/wildlife; act: how they go about; n: how many; w: how often, beside the others that may be met in the same place; lat, lon (degrees east, from -180 or over 180): where they lived about 1500; coast: metres from land, as the sea map has it (it measures no farther than 1500). joins: will play about a ship's bow. The rest are the act's own.",
+ "sea": {
+  "dolphins": {
+   "kinds": [
+    "dolphin"
+   ],
+   "act": "pod",
+   "n": [
+    5,
+    9
+   ],
+   "w": 4,
+   "lat": [
+    [
+     -45,
+     58
+    ]
+   ],
+   "coast": [
+    150,
+    1000000000.0
+   ],
+   "note": "common dolphin",
+   "joins": true,
+   "leap": 0.9,
+   "speed": 9
+  },
+  "bottlenose": {
+   "kinds": [
+    "bottlenose"
+   ],
+   "act": "pod",
+   "n": [
+    3,
+    6
+   ],
+   "w": 2.4,
+   "lat": [
+    [
+     -45,
+     55
+    ]
+   ],
+   "coast": [
+    60,
+    1200
+   ],
+   "note": "bottlenose dolphin",
+   "joins": true,
+   "leap": 0.6,
+   "speed": 8
+  },
+  "spinners": {
+   "kinds": [
+    "spinner"
+   ],
+   "act": "pod",
+   "n": [
+    8,
+    14
+   ],
+   "w": 3,
+   "lat": [
+    [
+     -28,
+     28
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "spinner dolphin",
+   "joins": true,
+   "leap": 1.6,
+   "speed": 10,
+   "spin": true
+  },
+  "porpoises": {
+   "kinds": [
+    "porpoise"
+   ],
+   "act": "pod",
+   "n": [
+    2,
+    4
+   ],
+   "w": 2,
+   "lat": [
+    [
+     36,
+     68
+    ]
+   ],
+   "coast": [
+    20,
+    700
+   ],
+   "lon": [
+    [
+     -75,
+     45
+    ],
+    [
+     140,
+     240
+    ]
+   ],
+   "note": "harbour porpoise",
+   "joins": false,
+   "leap": 0.05,
+   "speed": 5
+  },
+  "orcas": {
+   "kinds": [
+    "orca"
+   ],
+   "act": "pod",
+   "n": [
+    3,
+    6
+   ],
+   "w": 0.8,
+   "lat": [
+    [
+     40,
+     75
+    ],
+    [
+     -75,
+     -35
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "orca",
+   "joins": false,
+   "leap": 0.15,
+   "speed": 8,
+   "blow": 1.6
+  },
+  "pilot_whales": {
+   "kinds": [
+    "pilot_whale"
+   ],
+   "act": "pod",
+   "n": [
+    5,
+    10
+   ],
+   "w": 1.1,
+   "lat": [
+    [
+     25,
+     68
+    ],
+    [
+     -60,
+     -20
+    ]
+   ],
+   "coast": [
+    700,
+    1000000000.0
+   ],
+   "note": "pilot whale",
+   "joins": false,
+   "leap": 0.03,
+   "speed": 4,
+   "blow": 1.2
+  },
+  "belugas": {
+   "kinds": [
+    "beluga"
+   ],
+   "act": "pod",
+   "n": [
+    4,
+    8
+   ],
+   "w": 3,
+   "lat": [
+    [
+     62,
+     80
+    ]
+   ],
+   "coast": [
+    20,
+    1500
+   ],
+   "note": "beluga; also in the St Lawrence",
+   "joins": false,
+   "leap": 0,
+   "speed": 3.5,
+   "blow": 0.9
+  },
+  "belugas_st_lawrence": {
+   "kinds": [
+    "beluga"
+   ],
+   "act": "pod",
+   "n": [
+    3,
+    7
+   ],
+   "w": 3,
+   "lat": [
+    [
+     46,
+     51
+    ]
+   ],
+   "coast": [
+    20,
+    700
+   ],
+   "lon": [
+    [
+     -72,
+     -62
+    ]
+   ],
+   "note": "beluga of the St Lawrence",
+   "joins": false,
+   "leap": 0,
+   "speed": 3.5,
+   "blow": 0.9
+  },
+  "narwhals": {
+   "kinds": [
+    "narwhal"
+   ],
+   "act": "pod",
+   "n": [
+    4,
+    8
+   ],
+   "w": 2.5,
+   "lat": [
+    [
+     66,
+     84
+    ]
+   ],
+   "lon": [
+    [
+     -95,
+     60
+    ]
+   ],
+   "note": "narwhal",
+   "joins": false,
+   "leap": 0,
+   "speed": 3.5,
+   "blow": 0.9
+  },
+  "sperm_whales": {
+   "kinds": [
+    "sperm_whale"
+   ],
+   "act": "whale",
+   "n": [
+    1,
+    3
+   ],
+   "w": 1.6,
+   "lat": [
+    [
+     -50,
+     60
+    ]
+   ],
+   "coast": [
+    700,
+    1000000000.0
+   ],
+   "note": "sperm whale: deep water",
+   "breach": 0.12,
+   "fluke": true,
+   "blow": 5
+  },
+  "humpbacks": {
+   "kinds": [
+    "humpback"
+   ],
+   "act": "whale",
+   "n": [
+    1,
+    2
+   ],
+   "w": 1.5,
+   "lat": [
+    [
+     -65,
+     -5
+    ],
+    [
+     5,
+     72
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "humpback whale",
+   "breach": 0.5,
+   "fluke": true,
+   "blow": 4
+  },
+  "fin_whales": {
+   "kinds": [
+    "fin_whale"
+   ],
+   "act": "whale",
+   "n": [
+    1,
+    2
+   ],
+   "w": 1.1,
+   "lat": [
+    [
+     28,
+     75
+    ],
+    [
+     -65,
+     -28
+    ]
+   ],
+   "coast": [
+    700,
+    1000000000.0
+   ],
+   "note": "fin whale",
+   "breach": 0.02,
+   "fluke": false,
+   "blow": 7
+  },
+  "blue_whales": {
+   "kinds": [
+    "blue_whale"
+   ],
+   "act": "whale",
+   "n": [
+    1,
+    1
+   ],
+   "w": 0.6,
+   "lat": [
+    [
+     -68,
+     70
+    ]
+   ],
+   "coast": [
+    1100,
+    1000000000.0
+   ],
+   "note": "blue whale",
+   "breach": 0,
+   "fluke": true,
+   "blow": 9
+  },
+  "right_whales": {
+   "kinds": [
+    "right_whale"
+   ],
+   "act": "whale",
+   "n": [
+    1,
+    3
+   ],
+   "w": 1.8,
+   "lat": [
+    [
+     28,
+     62
+    ],
+    [
+     -58,
+     -28
+    ]
+   ],
+   "coast": [
+    120,
+    1400
+   ],
+   "note": "right whale: still plentiful off Biscay, Labrador and the Cape; the Basques hunted it",
+   "breach": 0.3,
+   "fluke": true,
+   "blow": 4
+  },
+  "bowheads": {
+   "kinds": [
+    "bowhead"
+   ],
+   "act": "whale",
+   "n": [
+    1,
+    2
+   ],
+   "w": 2,
+   "lat": [
+    [
+     60,
+     82
+    ]
+   ],
+   "note": "bowhead whale",
+   "breach": 0.1,
+   "fluke": true,
+   "blow": 5
+  },
+  "gray_whales": {
+   "kinds": [
+    "gray_whale"
+   ],
+   "act": "whale",
+   "n": [
+    1,
+    3
+   ],
+   "w": 1.4,
+   "lat": [
+    [
+     20,
+     65
+    ]
+   ],
+   "coast": [
+    40,
+    900
+   ],
+   "lon": [
+    [
+     -80,
+     12
+    ],
+    [
+     125,
+     245
+    ]
+   ],
+   "note": "gray whale: in 1502 the Atlantic still had its own; they were gone by the 1700s",
+   "breach": 0.2,
+   "fluke": true,
+   "blow": 3
+  },
+  "blue_sharks": {
+   "kinds": [
+    "blue_shark"
+   ],
+   "act": "shark",
+   "n": [
+    1,
+    3
+   ],
+   "w": 2,
+   "lat": [
+    [
+     -48,
+     55
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "blue shark"
+  },
+  "white_sharks": {
+   "kinds": [
+    "white_shark"
+   ],
+   "act": "shark",
+   "n": [
+    1,
+    1
+   ],
+   "w": 0.7,
+   "lat": [
+    [
+     28,
+     48
+    ],
+    [
+     -45,
+     -24
+    ]
+   ],
+   "coast": [
+    80,
+    900
+   ],
+   "note": "white shark"
+  },
+  "hammerheads": {
+   "kinds": [
+    "hammerhead"
+   ],
+   "act": "shark",
+   "n": [
+    1,
+    4
+   ],
+   "w": 1.3,
+   "lat": [
+    [
+     -32,
+     32
+    ]
+   ],
+   "coast": [
+    80,
+    1500
+   ],
+   "note": "hammerhead"
+  },
+  "whale_sharks": {
+   "kinds": [
+    "whale_shark"
+   ],
+   "act": "drift",
+   "n": [
+    1,
+    1
+   ],
+   "w": 0.5,
+   "lat": [
+    [
+     -28,
+     30
+    ]
+   ],
+   "coast": [
+    150,
+    1000000000.0
+   ],
+   "note": "whale shark",
+   "speed": 2.2,
+   "deep": 0.75
+  },
+  "basking_sharks": {
+   "kinds": [
+    "basking_shark"
+   ],
+   "act": "shark",
+   "n": [
+    1,
+    2
+   ],
+   "w": 1.1,
+   "lat": [
+    [
+     40,
+     65
+    ]
+   ],
+   "coast": [
+    60,
+    1200
+   ],
+   "lon": [
+    [
+     -75,
+     20
+    ],
+    [
+     140,
+     240
+    ]
+   ],
+   "note": "basking shark",
+   "slow": true
+  },
+  "mantas": {
+   "kinds": [
+    "manta"
+   ],
+   "act": "drift",
+   "n": [
+    1,
+    5
+   ],
+   "w": 1.4,
+   "lat": [
+    [
+     -30,
+     30
+    ]
+   ],
+   "coast": [
+    60,
+    1500
+   ],
+   "note": "manta ray",
+   "speed": 4,
+   "deep": 0.7,
+   "leap": 0.25
+  },
+  "sunfishes": {
+   "kinds": [
+    "sunfish"
+   ],
+   "act": "drift",
+   "n": [
+    1,
+    2
+   ],
+   "w": 1,
+   "lat": [
+    [
+     -48,
+     58
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "ocean sunfish, sunning itself",
+   "speed": 0.7,
+   "deep": 0.1,
+   "side": true
+  },
+  "turtles": {
+   "kinds": [
+    "turtle"
+   ],
+   "act": "drift",
+   "n": [
+    1,
+    3
+   ],
+   "w": 2,
+   "lat": [
+    [
+     -38,
+     42
+    ]
+   ],
+   "coast": [
+    40,
+    1500
+   ],
+   "note": "sea turtle",
+   "speed": 1.6,
+   "deep": -0.02,
+   "shy": 26
+  },
+  "manatees": {
+   "kinds": [
+    "manatee"
+   ],
+   "act": "drift",
+   "n": [
+    1,
+    3
+   ],
+   "w": 2,
+   "lat": [
+    [
+     -20,
+     28
+    ]
+   ],
+   "coast": [
+    10,
+    300
+   ],
+   "lon": [
+    [
+     -98,
+     14
+    ]
+   ],
+   "note": "manatee: the Caribbean, Brazil and the Guinea coast",
+   "speed": 1.3,
+   "deep": 0.3,
+   "shy": 22
+  },
+  "dugongs": {
+   "kinds": [
+    "dugong"
+   ],
+   "act": "drift",
+   "n": [
+    1,
+    4
+   ],
+   "w": 1.8,
+   "lat": [
+    [
+     -27,
+     28
+    ]
+   ],
+   "coast": [
+    10,
+    350
+   ],
+   "lon": [
+    [
+     32,
+     170
+    ]
+   ],
+   "note": "dugong",
+   "speed": 1.3,
+   "deep": 0.25,
+   "shy": 22
+  },
+  "sea_cows": {
+   "kinds": [
+    "sea_cow"
+   ],
+   "act": "drift",
+   "n": [
+    1,
+    4
+   ],
+   "w": 3,
+   "lat": [
+    [
+     51,
+     60
+    ]
+   ],
+   "coast": [
+    10,
+    400
+   ],
+   "lon": [
+    [
+     155,
+     195
+    ]
+   ],
+   "note": "Steller's sea cow: alive in 1502 in the far North Pacific; gone by 1768",
+   "speed": 1.0,
+   "deep": 0.7,
+   "shy": 20
+  },
+  "sardines": {
+   "kinds": [
+    "shoal_silver"
+   ],
+   "act": "shoal",
+   "n": [
+    2,
+    3
+   ],
+   "w": 2.6,
+   "lat": [
+    [
+     -45,
+     60
+    ]
+   ],
+   "coast": [
+    60,
+    1200
+   ],
+   "note": "sardines and herring, with birds over them",
+   "birds": true
+  },
+  "mackerel": {
+   "kinds": [
+    "shoal_dark"
+   ],
+   "act": "shoal",
+   "n": [
+    2,
+    3
+   ],
+   "w": 1.6,
+   "lat": [
+    [
+     -50,
+     66
+    ]
+   ],
+   "coast": [
+    60,
+    1500
+   ],
+   "note": "mackerel, cod",
+   "birds": true
+  },
+  "reef_fish": {
+   "kinds": [
+    "shoal_reef"
+   ],
+   "act": "shoal",
+   "n": [
+    1,
+    2
+   ],
+   "w": 2,
+   "lat": [
+    [
+     -28,
+     30
+    ]
+   ],
+   "coast": [
+    20,
+    260
+   ],
+   "note": "snappers and fusiliers of the reefs"
+  },
+  "tunas": {
+   "kinds": [
+    "tuna"
+   ],
+   "act": "leapers",
+   "n": [
+    4,
+    8
+   ],
+   "w": 1.8,
+   "lat": [
+    [
+     -42,
+     50
+    ]
+   ],
+   "coast": [
+    150,
+    1000000000.0
+   ],
+   "note": "tuna",
+   "leap": 1.6,
+   "speed": 13
+  },
+  "dorados": {
+   "kinds": [
+    "dorado"
+   ],
+   "act": "leapers",
+   "n": [
+    3,
+    6
+   ],
+   "w": 1.4,
+   "lat": [
+    [
+     -35,
+     38
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "dorado, which follows ships in the warm seas",
+   "leap": 1.0,
+   "speed": 11,
+   "joins": true
+  },
+  "salmon": {
+   "kinds": [
+    "salmon"
+   ],
+   "act": "leapers",
+   "n": [
+    3,
+    6
+   ],
+   "w": 1.4,
+   "lat": [
+    [
+     42,
+     70
+    ]
+   ],
+   "coast": [
+    15,
+    300
+   ],
+   "lon": [
+    [
+     -75,
+     40
+    ],
+    [
+     140,
+     235
+    ]
+   ],
+   "note": "salmon, making for the rivers",
+   "leap": 2.2,
+   "speed": 5
+  },
+  "flying_fish": {
+   "kinds": [
+    "flying_fish"
+   ],
+   "act": "flyers",
+   "n": [
+    8,
+    14
+   ],
+   "w": 3.4,
+   "lat": [
+    [
+     -30,
+     32
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "flying fish"
+  },
+  "harbour_seals": {
+   "kinds": [
+    "harbour_seal"
+   ],
+   "act": "heads",
+   "n": [
+    2,
+    5
+   ],
+   "w": 2,
+   "lat": [
+    [
+     38,
+     72
+    ]
+   ],
+   "coast": [
+    10,
+    350
+   ],
+   "lon": [
+    [
+     -80,
+     30
+    ],
+    [
+     140,
+     240
+    ]
+   ],
+   "note": "harbour seal",
+   "call": "seal"
+  },
+  "monk_seals": {
+   "kinds": [
+    "monk_seal"
+   ],
+   "act": "heads",
+   "n": [
+    1,
+    3
+   ],
+   "w": 1.6,
+   "lat": [
+    [
+     14,
+     44
+    ]
+   ],
+   "coast": [
+    10,
+    350
+   ],
+   "lon": [
+    [
+     -20,
+     41
+    ],
+    [
+     -98,
+     -58
+    ]
+   ],
+   "note": "monk seal: the Mediterranean, Madeira, and the Caribbean's own, gone since 1952",
+   "call": "seal"
+  },
+  "harp_seals": {
+   "kinds": [
+    "harp_seal"
+   ],
+   "act": "heads",
+   "n": [
+    3,
+    8
+   ],
+   "w": 2,
+   "lat": [
+    [
+     46,
+     82
+    ]
+   ],
+   "lon": [
+    [
+     -70,
+     60
+    ]
+   ],
+   "note": "harp seal",
+   "call": "seal"
+  },
+  "sea_lions": {
+   "kinds": [
+    "sea_lion"
+   ],
+   "act": "heads",
+   "n": [
+    2,
+    6
+   ],
+   "w": 2,
+   "lat": [
+    [
+     -55,
+     0
+    ]
+   ],
+   "coast": [
+    10,
+    350
+   ],
+   "lon": [
+    [
+     -85,
+     -34
+    ]
+   ],
+   "note": "South American sea lion",
+   "call": "seal"
+  },
+  "sea_lions_north": {
+   "kinds": [
+    "sea_lion"
+   ],
+   "act": "heads",
+   "n": [
+    2,
+    6
+   ],
+   "w": 2,
+   "lat": [
+    [
+     18,
+     60
+    ]
+   ],
+   "coast": [
+    10,
+    350
+   ],
+   "lon": [
+    [
+     128,
+     255
+    ]
+   ],
+   "note": "California and Japanese sea lion",
+   "call": "seal"
+  },
+  "fur_seals": {
+   "kinds": [
+    "fur_seal"
+   ],
+   "act": "heads",
+   "n": [
+    2,
+    6
+   ],
+   "w": 1.8,
+   "lat": [
+    [
+     -60,
+     -28
+    ]
+   ],
+   "coast": [
+    10,
+    500
+   ],
+   "note": "fur seal",
+   "call": "seal"
+  },
+  "walruses": {
+   "kinds": [
+    "walrus"
+   ],
+   "act": "heads",
+   "n": [
+    2,
+    6
+   ],
+   "w": 2.2,
+   "lat": [
+    [
+     58,
+     82
+    ]
+   ],
+   "coast": [
+    10,
+    900
+   ],
+   "note": "walrus",
+   "call": "walrus"
+  },
+  "walruses_acadia": {
+   "kinds": [
+    "walrus"
+   ],
+   "act": "heads",
+   "n": [
+    2,
+    5
+   ],
+   "w": 2,
+   "lat": [
+    [
+     43,
+     56
+    ]
+   ],
+   "coast": [
+    10,
+    500
+   ],
+   "lon": [
+    [
+     -68,
+     -52
+    ]
+   ],
+   "note": "walrus: as far south as Sable Island then",
+   "call": "walrus"
+  },
+  "otters": {
+   "kinds": [
+    "otter"
+   ],
+   "act": "heads",
+   "n": [
+    2,
+    7
+   ],
+   "w": 2.6,
+   "lat": [
+    [
+     27,
+     60
+    ]
+   ],
+   "coast": [
+    8,
+    300
+   ],
+   "lon": [
+    [
+     140,
+     247
+    ]
+   ],
+   "note": "sea otter",
+   "back": true
+  },
+  "great_auks": {
+   "kinds": [
+    "great_auk"
+   ],
+   "act": "heads",
+   "n": [
+    3,
+    8
+   ],
+   "w": 2,
+   "lat": [
+    [
+     43,
+     68
+    ]
+   ],
+   "coast": [
+    10,
+    900
+   ],
+   "lon": [
+    [
+     -60,
+     12
+    ]
+   ],
+   "note": "great auk: the penguin of the north; the last were killed in 1844",
+   "sit": true,
+   "call": "auk"
+  },
+  "puffins": {
+   "kinds": [
+    "puffin_sit"
+   ],
+   "act": "heads",
+   "n": [
+    4,
+    10
+   ],
+   "w": 2,
+   "lat": [
+    [
+     43,
+     75
+    ]
+   ],
+   "coast": [
+    10,
+    900
+   ],
+   "lon": [
+    [
+     -70,
+     40
+    ]
+   ],
+   "note": "puffin",
+   "sit": true,
+   "call": "auk"
+  },
+  "eiders": {
+   "kinds": [
+    "eider"
+   ],
+   "act": "heads",
+   "n": [
+    4,
+    9
+   ],
+   "w": 1.4,
+   "lat": [
+    [
+     52,
+     78
+    ]
+   ],
+   "coast": [
+    8,
+    300
+   ],
+   "note": "eider",
+   "sit": true
+  },
+  "gulls_afloat": {
+   "kinds": [
+    "gull_sit"
+   ],
+   "act": "heads",
+   "n": [
+    3,
+    8
+   ],
+   "w": 1.6,
+   "lat": [
+    [
+     -55,
+     72
+    ]
+   ],
+   "coast": [
+    10,
+    500
+   ],
+   "note": "gulls at rest",
+   "sit": true,
+   "flies": "gull"
+  },
+  "penguins": {
+   "kinds": [
+    "penguin"
+   ],
+   "act": "leapers",
+   "n": [
+    5,
+    12
+   ],
+   "w": 2.6,
+   "lat": [
+    [
+     -60,
+     -28
+    ]
+   ],
+   "coast": [
+    10,
+    900
+   ],
+   "lon": [
+    [
+     -80,
+     -55
+    ],
+    [
+     12,
+     30
+    ],
+    [
+     140,
+     180
+    ]
+   ],
+   "note": "penguin: Magellan's strait, the Cape, New Zealand",
+   "leap": 2.6,
+   "speed": 7
+  },
+  "king_penguins": {
+   "kinds": [
+    "king_penguin"
+   ],
+   "act": "leapers",
+   "n": [
+    4,
+    9
+   ],
+   "w": 2,
+   "lat": [
+    [
+     -66,
+     -50
+    ]
+   ],
+   "note": "king penguin",
+   "leap": 2.0,
+   "speed": 7
+  }
+ },
+ "birds": {
+  "gulls": {
+   "kinds": [
+    "gull"
+   ],
+   "act": "follow",
+   "n": [
+    2,
+    6
+   ],
+   "w": 5,
+   "lat": [
+    [
+     -58,
+     -18
+    ],
+    [
+     14,
+     74
+    ]
+   ],
+   "coast": [
+    0,
+    900
+   ],
+   "note": "gulls",
+   "day": true,
+   "call": "gull"
+  },
+  "terns_inshore": {
+   "kinds": [
+    "tern"
+   ],
+   "act": "follow",
+   "n": [
+    2,
+    5
+   ],
+   "w": 2.4,
+   "lat": [
+    [
+     -35,
+     35
+    ],
+    [
+     56,
+     80
+    ]
+   ],
+   "coast": [
+    0,
+    1000
+   ],
+   "note": "terns",
+   "day": true,
+   "call": "tern"
+  },
+  "albatrosses": {
+   "kinds": [
+    "albatross"
+   ],
+   "act": "soar",
+   "n": [
+    1,
+    3
+   ],
+   "w": 4,
+   "lat": [
+    [
+     -65,
+     -26
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "wandering albatross",
+   "call": "albatross"
+  },
+  "albatrosses_north": {
+   "kinds": [
+    "albatross"
+   ],
+   "act": "soar",
+   "n": [
+    1,
+    2
+   ],
+   "w": 2.4,
+   "lat": [
+    [
+     20,
+     55
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "lon": [
+    [
+     140,
+     240
+    ]
+   ],
+   "note": "the albatrosses of the North Pacific",
+   "call": "albatross"
+  },
+  "shearwaters": {
+   "kinds": [
+    "shearwater"
+   ],
+   "act": "soar",
+   "n": [
+    2,
+    6
+   ],
+   "w": 2.6,
+   "lat": [
+    [
+     -50,
+     62
+    ]
+   ],
+   "coast": [
+    200,
+    1000000000.0
+   ],
+   "note": "shearwater",
+   "low": true
+  },
+  "petrels": {
+   "kinds": [
+    "petrel"
+   ],
+   "act": "soar",
+   "n": [
+    3,
+    7
+   ],
+   "w": 2,
+   "lat": [
+    [
+     -60,
+     65
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "storm petrel: comes under the stern in dirty weather",
+   "low": true,
+   "storm": true,
+   "close": true,
+   "call": "petrel"
+  },
+  "frigatebirds": {
+   "kinds": [
+    "frigatebird"
+   ],
+   "act": "soar",
+   "n": [
+    1,
+    4
+   ],
+   "w": 2.2,
+   "lat": [
+    [
+     -26,
+     28
+    ]
+   ],
+   "coast": [
+    40,
+    1500
+   ],
+   "note": "frigatebird",
+   "high": true,
+   "day": true
+  },
+  "tropicbirds": {
+   "kinds": [
+    "tropicbird"
+   ],
+   "act": "soar",
+   "n": [
+    1,
+    2
+   ],
+   "w": 1.4,
+   "lat": [
+    [
+     -26,
+     30
+    ]
+   ],
+   "coast": [
+    350,
+    1000000000.0
+   ],
+   "note": "tropicbird",
+   "high": true,
+   "day": true
+  },
+  "pelicans": {
+   "kinds": [
+    "pelican"
+   ],
+   "act": "line",
+   "n": [
+    4,
+    9
+   ],
+   "w": 1.8,
+   "lat": [
+    [
+     -20,
+     38
+    ]
+   ],
+   "coast": [
+    0,
+    350
+   ],
+   "lon": [
+    [
+     -125,
+     -34
+    ]
+   ],
+   "note": "brown pelican",
+   "day": true,
+   "alt": [
+    3,
+    7
+   ]
+  },
+  "pelicans_old": {
+   "kinds": [
+    "pelican"
+   ],
+   "act": "line",
+   "n": [
+    4,
+    8
+   ],
+   "w": 1.0,
+   "lat": [
+    [
+     -20,
+     42
+    ]
+   ],
+   "coast": [
+    0,
+    300
+   ],
+   "lon": [
+    [
+     -17,
+     110
+    ]
+   ],
+   "note": "pelican",
+   "day": true,
+   "alt": [
+    6,
+    18
+   ]
+  },
+  "cormorants": {
+   "kinds": [
+    "cormorant"
+   ],
+   "act": "line",
+   "n": [
+    3,
+    7
+   ],
+   "w": 1.8,
+   "lat": [
+    [
+     -56,
+     68
+    ]
+   ],
+   "coast": [
+    0,
+    350
+   ],
+   "note": "cormorant",
+   "day": true,
+   "alt": [
+    1,
+    4
+   ]
+  },
+  "boobies": {
+   "kinds": [
+    "booby"
+   ],
+   "act": "line",
+   "n": [
+    3,
+    6
+   ],
+   "w": 1.8,
+   "lat": [
+    [
+     -28,
+     28
+    ]
+   ],
+   "coast": [
+    100,
+    1500
+   ],
+   "note": "booby",
+   "day": true,
+   "alt": [
+    3,
+    10
+   ]
+  },
+  "gannets": {
+   "kinds": [
+    "gannet"
+   ],
+   "act": "line",
+   "n": [
+    3,
+    7
+   ],
+   "w": 1.6,
+   "lat": [
+    [
+     30,
+     70
+    ],
+    [
+     -46,
+     -25
+    ]
+   ],
+   "coast": [
+    40,
+    1500
+   ],
+   "lon": [
+    [
+     -75,
+     30
+    ],
+    [
+     110,
+     180
+    ]
+   ],
+   "note": "gannet",
+   "day": true,
+   "alt": [
+    8,
+    20
+   ],
+   "call": "gannet"
+  },
+  "puffins_flying": {
+   "kinds": [
+    "puffin"
+   ],
+   "act": "line",
+   "n": [
+    3,
+    8
+   ],
+   "w": 1.4,
+   "lat": [
+    [
+     45,
+     75
+    ]
+   ],
+   "coast": [
+    10,
+    900
+   ],
+   "lon": [
+    [
+     -70,
+     40
+    ]
+   ],
+   "note": "puffin",
+   "day": true,
+   "alt": [
+    1,
+    4
+   ]
+  },
+  "fish_eagles": {
+   "kinds": [
+    "fish_eagle"
+   ],
+   "act": "soar",
+   "n": [
+    1,
+    1
+   ],
+   "w": 0.8,
+   "lat": [
+    [
+     -33,
+     16
+    ]
+   ],
+   "coast": [
+    0,
+    300
+   ],
+   "lon": [
+    [
+     -18,
+     52
+    ]
+   ],
+   "note": "African fish eagle",
+   "high": true,
+   "day": true,
+   "call": "eagle"
+  },
+  "sea_eagles": {
+   "kinds": [
+    "fish_eagle"
+   ],
+   "act": "soar",
+   "n": [
+    1,
+    1
+   ],
+   "w": 0.7,
+   "lat": [
+    [
+     25,
+     70
+    ]
+   ],
+   "coast": [
+    0,
+    300
+   ],
+   "lon": [
+    [
+     -170,
+     -52
+    ]
+   ],
+   "note": "bald eagle",
+   "high": true,
+   "day": true,
+   "call": "eagle"
+  }
+ },
+ "divers": [
+  {
+   "kind": "gannet",
+   "lat": [
+    [
+     30,
+     70
+    ],
+    [
+     -46,
+     -25
+    ]
+   ]
+  },
+  {
+   "kind": "booby",
+   "lat": [
+    [
+     -28,
+     30
+    ]
+   ]
+  },
+  {
+   "kind": "tern",
+   "lat": [
+    [
+     -90,
+     90
+    ]
+   ]
+  }
+ ]
+}

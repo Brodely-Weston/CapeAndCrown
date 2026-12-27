@@ -37,3 +37,10 @@ const REALMS := {"Portugal": "Kingdom of Portugal", "Castile": "Crown of Castile
 
 static func realm(nation: String) -> String:
 	return REALMS.get(nation, nation)
+
+
+## Stage 2.39: in the middle of a sentence: "the Kingdom of Portugal", but "Lübeck".
+static func the_realm(nation: String) -> String:
+	var r := realm(nation)
+	if r.begins_with("The "): return "the " + r.substr(4)
+	return "the " + r if REALMS.has(nation) else r

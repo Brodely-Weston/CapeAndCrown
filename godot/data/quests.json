@@ -297,6 +297,39 @@
     "[thoughtful] {giver} hears you out, asks three sharp questions, and pays.",
     "[smile] It was worth the asking, it seems. {giver} pays without haggling."
    ]
+  },
+  "smuggler": {
+   "name": "Smugglers",
+   "board": 2,
+   "rumor": 3,
+   "pay": [
+    130,
+    9,
+    0.55
+   ],
+   "slack": 4.0,
+   "spare": 20,
+   "titles": [
+    "The stolen {goods}",
+    "A smuggler {dir} of {port}",
+    "Goods that were never sold"
+   ],
+   "texts": [
+    "{giver} had {n} units of {goods} taken out of a ship by corsairs. They are on their way to market in some stolen hull under a flag that isn't hers, and she has been seen beating about {dir} of {port}. Stop her, and bring the goods back.",
+    "Lost to corsairs: {n} units of {goods}, the property of {giver}. The corsairs' friends will try to sell them as honest cargo. Whoever finds the ship, {dir} of here, may do as he likes with her; the goods are to come back to {port}."
+   ],
+   "rumors": [
+    "[stern] There's a ship {dir} of here that never puts in anywhere. Wrong flag, no name on her, and I know whose {goods} she's carrying. {giver} would pay to have the {n} units back.",
+    "[sly] Corsairs don't sell what they steal; they've people for that. One of them is hanging about {dir} of {port} with {n} units of {goods}. {giver} wants them back, and wants no questions."
+   ],
+   "found": [
+    "That was her: papers for three different ships in the cabin, and the stolen goods in the hold. If she has gone down, look for them in the water before they sink.",
+    "No honest trader after all. The goods are what is wanted: out of her hold, or out of the water."
+   ],
+   "done": [
+    "[happy] The goods are counted, and counted again, and the purse is counted once.",
+    "[happy] “I never thought to see these again,” says {giver}, and means it."
+   ]
   }
  },
  "nothing": [

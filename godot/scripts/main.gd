@@ -43,6 +43,11 @@ var wardrobe: CanvasLayer       # Stage 1.83: the captain's clothes, O (scripts/
 var shipyard: CanvasLayer        # Stage 2.12: ships built to order (scripts/shipyard_panel.gd)
 var battle: BattleView           # Stage 1.93: laying the guns, and the sign of a fight
 var fittings_panel: CanvasLayer # Stage 1.73: a ship's component slots, I (scripts/fittings_panel.gd)
+var captains_panel: CanvasLayer # Stage 2.39: the captains of the other ships (scripts/captains_panel.gd)
+var record: CanvasLayer         # Stage 2.39: what he has learnt and is held to be, U (scripts/record_panel.gd)
+var wildlife: Node3D            # Stage 2.39: dolphins, whales, birds (scripts/wildlife.gd)
+var loot_view: Node3D           # Stage 2.39: what is left floating (scripts/loot_view.gd)
+var lair_view: Node3D           # Stage 2.39: the pirate lairs (scripts/lair_view.gd)
 var officers: CanvasLayer       # Stage 2.38: his officers, K (scripts/officers_panel.gd)
 var helmsman: Helmsman          # ... and whoever has the helm while the captain is about the ship
 var world_map: CanvasLayer      # Stage 1.65: the World Map, M (scripts/ui/world_map.gd)
@@ -187,6 +192,28 @@ func _ready() -> void:
 	ambush.ship = ship
 	add_child(ambush)
 	Quests.told.connect(hud.message)
+	# Stage 2.39
+	for o in [Skills, Renown, Loot, Lairs, Captains]: o.told.connect(hud.message)
+	wildlife = preload("res://scripts/wildlife.gd").new()
+	wildlife.ship = ship
+	wildlife.cam = rig.cam
+	add_child(wildlife)
+	loot_view = preload("res://scripts/loot_view.gd").new()
+	loot_view.cam = rig.cam
+	add_child(loot_view)
+	lair_view = preload("res://scripts/lair_view.gd").new()
+	add_child(lair_view)
+	record = preload("res://scripts/record_panel.gd").new()
+	add_child(record)
+	captains_panel = preload("res://scripts/captains_panel.gd").new()
+	captains_panel.port = func() -> Dictionary: return _current_port if ship.docked else {}
+	add_child(captains_panel)
+	port_screen.open_captains.connect(func(): captains_panel.open())
+	fleet_panel.captains.connect(func():
+		fleet_panel.close()
+		captains_panel.open())
+	captains_panel.visibility_changed.connect(func(): if not captains_panel.visible and port_screen.visible: port_screen.refresh_buttons())
+	Economy.player_money_changed.connect(func(): if port_screen.visible: port_screen.refresh_buttons())
 	port_screen.open_clothes.connect(func(): wardrobe.open())
 	port_screen.open_fleet.connect(func(): fleet_panel.open())
 	port_screen.open_fittings.connect(func(): fittings_panel.open())
@@ -356,7 +383,7 @@ func _setup_input() -> void:
 	var keys := {
 		"sail_up": [KEY_W, KEY_UP], "sail_down": [KEY_S, KEY_DOWN],
 		"turn_left": [KEY_A, KEY_LEFT], "turn_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "inspect": [KEY_T], "oars": [KEY_R], "officers": [KEY_K], "helm": [KEY_E], "aim": [KEY_SHIFT], "pause": [KEY_ESCAPE]
+		"interact": [KEY_F], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "board": [KEY_B], "fleet": [KEY_G], "fittings": [KEY_I], "clothes": [KEY_O], "journal": [KEY_J], "belongings": [KEY_P], "map": [KEY_M], "inspect": [KEY_T], "oars": [KEY_R], "officers": [KEY_K], "record": [KEY_U], "helm": [KEY_E], "aim": [KEY_SHIFT], "pause": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -385,6 +412,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		journal.close()
 		inventory.close()
 		world_map.open()
+		get_viewport().set_input_as_handled()
+		return
+	for own: CanvasLayer in [captains_panel, record]:                 # (Stage 2.39)
+		if own.visible:
+			if event.is_action_pressed("pause") or (own == record and event.is_action_pressed("record")):
+				own.close()
+				get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("record") and cine_focus == null and not ship.wrecked and not boarding.active and not officers.visible:
+		for o: CanvasLayer in [fleet_panel, fittings_panel, wardrobe, journal, inventory]: o.close()
+		record.open()
 		get_viewport().set_input_as_handled()
 		return
 	if officers.visible:                                             # (Stage 2.38)
@@ -637,7 +675,7 @@ func _process(delta: float) -> void:
 	if _debug.has("hold"):
 		ship.turn_input = float(_debug.hold)
 	elif not _debug.has("steer") and not helmsman.on:
-		ship.turn_input = 0.0 if officers.visible or port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
+		ship.turn_input = 0.0 if officers.visible or record.visible or captains_panel.visible or port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
@@ -696,6 +734,9 @@ func _on_wages(paid: int, owed: float) -> void:
 
 
 func _enter_port(p: Dictionary) -> void:
+	if Renown.refuses(p.nation):                      # Stage 2.39
+		hud.message("%s is shut to you: %s will have nothing to do with you.  (Your record: U)" % [p.name, TownNames.the_realm(p.nation)])
+		return
 	_current_port = p
 	ship.dock_at_port(p)
 	if Game.arrears > 0.0:                # payday (Stage 1.90)
@@ -707,7 +748,9 @@ func _enter_port(p: Dictionary) -> void:
 				hud.message("%d unpaid hand%s left the ship at %s." % [before - ship.crew_count, "" if before - ship.crew_count == 1 else "s", p.name])
 	if ship.hp < ship.max_hp - 0.5: hud.message("Her hull is at %d of %d. The shipwright can mend her: Harbour." % [int(ship.hp), int(ship.max_hp)])
 	Game.port_id = p.id
-	if Game.visit(p.id): hud.message("%s is marked on your chart." % p.name)
+	if Game.visit(p.id):
+		hud.message("%s is marked on your chart." % p.name)
+		Skills.new_port(p)
 	Quests.note("dock", {"port": p.id})
 	port_screen.open(p, ship.type_id)
 	var due := Quests.business(p.id)
@@ -794,6 +837,8 @@ func _update_sky(delta: float, force := false) -> void:
 	fx.day = day
 	var rain := Weather.rain_amount(w)
 	_env.fog_density = 0.0002 * (1.0 + 14.0 * rain + 3.0 * gloom)
+	wildlife.set_light(lerpf(0.34, 1.0, day) * lerpf(1.0, 0.72, gloom))
+	wildlife.quiet = cine_focus != null or prologue != null
 	ocean.set_light(lerpf(0.34, 1.0, day) * lerpf(1.0, 0.62, gloom) + fx.flash * 0.6, L.horizon, day * (1.0 - gloom))
 	var cc := Color(1, 1, 1).lerp(Color(0.36, 0.38, 0.42), gloom)
 	_cloud_mat.set_shader_parameter("albedo", cc)
