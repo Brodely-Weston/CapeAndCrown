@@ -696,6 +696,7 @@ func _process(delta: float) -> void:
 	# the cutaway cone keeps walls from hiding the captain indoors
 	var cam_pos: Vector3 = cam_rig.cam.global_position
 	RenderingServer.global_shader_parameter_set("cutaway_center", p + Vector3(0, 1.45, 0))
+	RenderingServer.global_shader_parameter_set("greenery_player", Vector4(p.x, p.y, p.z, 1.0))
 	RenderingServer.global_shader_parameter_set("cutaway_camera", cam_pos)
 	RenderingServer.global_shader_parameter_set("cutaway_radius", 2.4 if inside != "" else 0.0)
 	# townsfolk, someone to talk to, the way back to the ship

@@ -147,7 +147,7 @@ def row(name, w, floors, d=8.0, ground='house', goods='mix', upper='shutter', co
             if k == 0 and abs(x) < 9: frame_window(o, x, d / 2, 0.4 + fh * 0.60, 0.7, 0.8, 'none', col, ny=1); inner_window(o, x, d / 2, 0.4 + fh * 0.60, (0, 1), 0.7, 0.8)
             elif k: frame_window(o, x, d / 2, level[k] + 1.65, 0.9, 1.2, 'plain', col, ny=1); inner_window(o, x, d / 2, level[k] + 1.65, (0, 1), 0.9, 1.2)
         if band:                                                      # a painted band round the foot, and up the corners
-            if k == 0: pierced(o, band, -w / 2 + 0.01, w / 2 - 0.01, 0.02, 0.42, 0.95, [(0, dw + 0.4, 0.95)] , 'x', -d / 2 - 0.02)
+            if k == 0: pierced(o, band, -w / 2 + 0.01, w / 2 - 0.01, 0.02, 0.42, 0.95, [(0, dw + 0.4, 0.95)] , 'x', -d / 2 - 0.034)      # (Stage 2.36: a hair prouder than the corner posts, which stand out 2 cm: in one plane with them it flickered)
         # stairs and floors as in build_walkable.house()
         lanes = [(iy1 - LANE, iy1), (iy1 - 2 * LANE - 0.06, iy1 - LANE - 0.06)]
         land = (0.95 if ix > 3 else 1.1) if ix > 2.5 else 0.7; run = min(4.1, 2 * ix - 2 * land)

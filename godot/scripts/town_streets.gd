@@ -335,6 +335,8 @@ func steps() -> Array:
 # ------------------------------------------------------------------ what is paved with what
 const CHANNEL := {"slab": 0, "cobble": 1, "flag": 2, "earth": 3}
 const GREEN := {"residential": 0.60, "commercial": 0.34, "industrial": 0.20, "fishery": 0.36, "civic": 0.50}
+const GREENER := {"residential": 1.0, "commercial": 0.86, "industrial": 0.60, "fishery": 0.72, "civic": 1.0}      # (Stage 2.36: where it rains in winter: grass wherever nobody walks)
+const RAINED_ON := ["iberia"]
 
 func maps() -> void:
 	var nx := plan.nx * PX
@@ -342,13 +344,14 @@ func maps() -> void:
 	a_.resize(nx * nz * 4)
 	a_.fill(-4.0)
 	b_.resize(nx * nz * 4)
+	var green: Dictionary = GREENER if lay.spec.kit in RAINED_ON else GREEN
 	# by blocks of two metres: how green, and whether it is town at all
 	for j in range(0, nz, 4):
 		for i in range(0, nx, 4):
 			var q := Vector2(plan.ox + (i + 1.5) / PX, plan.oz + (j + 1.5) / PX)
 			var in_ := plan.within(q)
 			var al := int(255.0 * smoothstep(-9.0, -1.0, in_))
-			var gr := int(255.0 * clampf(float(GREEN[lay.zone_at(q)]) if in_ > -2.0 else 0.9, 0.0, 1.0))
+			var gr := int(255.0 * clampf(float(green[lay.zone_at(q)]) if in_ > -2.0 else (0.9 if green == GREEN else 1.0), 0.0, 1.0))
 			for y in mini(4, nz - j):
 				for x in mini(4, nx - i):
 					var k := ((j + y) * nx + i + x) * 4

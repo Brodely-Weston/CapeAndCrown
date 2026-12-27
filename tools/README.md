@@ -94,11 +94,14 @@ Paints `godot/assets/towns/ground/streets.webp` and `streets_n.webp`: five layer
 ### Opening a town that has a finished plan (Stage 2.34; Lagos was the first)
 For ports whose people have a town kit in `godot/data/kits/` (so far `iberia`: 27 Portuguese and Spanish ports). For the others see "still to do" in `GUIDE.md`.
 1. **Look at the plan.** `python tools/towns/draw_plans.py out.jpg 1 <port>`. Too large, a wall missing, wrong names? Put it right in `towns/cultures/<region>.py`, `by_port`: `open=1` (always, for a town to be walked in: no house may stand even with a corner in the next), `walled=1` (a wall round it, with gates), `pattern`, `districts`. Then `python tools/towns/build_layouts.py <port>`.
+   *What one bumps into* (Stage 2.36) is a thing's true outline, not its box: after changing a kit, the furniture or the things of a people, run `dump_solids.gd` and `build_solids.py` (below). Without it new things have their boxes.
 2. **Try it.** `godot --headless --path godot -s ../tools/towns/try_towns.gd -- iberia <port>`: is everything reached on foot, does anything not fit? Then `check_ground.gd -- <port>` the same way: any holes in the ground?
 3. **Open it.** `godot/data/town_layouts.json`: `"<port>": {"plan": "iberia", "folk": {"adults", "children", "region", "from"}}`, and the port in `TOWN_SCENES` (`scripts/game.gd`).
 4. **Names and voices.** `godot/data/town_names.json`: signs, keepers, what is said. What a town hasn't got is taken from the entry `""`, so this can come later.
 5. **From the sea:** `bake_sea_town.gd -- <port>`. **For builds:** `python tools/towns/export_filter.py`.
 6. **Test:** `PORT=<port>` with `town_zones_test` (two minutes) and `walk_town_test --fixed-fps 30` (ten: every bed and seat reached, the captain up every stair, a whole day of its people); `port_towns_test`, `town_plans_test` (add the port to the list of those open).
+
+**True outlines** (Stage 2.36): `godot --headless --path godot -s ../tools/towns/dump_solids.gd -- iberia` (the people whose things), then `python tools/towns/build_solids.py` -> `godot/data/town_solids.json`: the outline of every piece, prop and thing between ankle and chest, which people and the walkable map go by.
 
 **Does a kit flicker?** `godot --headless --path godot -s ../tools/towns/dump_faces.gd -- lagos`, then `python tools/towns/check_flicker.py /tmp/dump_lagos`: faces of the buildings that lie in one another and can be seen, by building and material. (`build_walkable.py` and `build_town_kit.py` set apart what lies in one plane within an object; between a storey and the roof over it one has to see to it oneself.) After either, run `build_sea_kit.py` and bake the open towns again.
 

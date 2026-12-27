@@ -158,6 +158,7 @@ func lay(plan_: TownPlan, port: String) -> void:
 		for sgn: float in [1.0, -1.0]: _frontage(s.pts, s.w * 0.5, sgn, s.name, 0.0 if s.order < 2 else 0.25)
 	_by_the_doors()
 	_yards()
+	_groves()
 	_overhead()
 	for m: Array in spec.meet: meets.append([at(m[0], m[1]), float(m[2]), m[3]])
 
@@ -217,6 +218,7 @@ func _lay_finished() -> void:
 		_piece(name, at(p[1], p[2]), dir(p[3]), "", true)
 	_by_the_doors()
 	_yards()
+	_groves()
 	_overhead()
 	for m: Array in spec.meet: meets.append([at(m[0], m[1]), float(m[2]), m[3]])
 
@@ -549,6 +551,34 @@ func _yards() -> void:
 			if occ(q) != 0: continue
 			var name := _about(zone_at(q), "yard")
 			if name != "": _piece(name, q, (side if rng.randf() < 0.5 else -out) * (1.0 if rng.randf() < 0.5 else -1.0))
+
+
+## Stage 2.36: larger trees, wherever there is still room for the whole of one: pines toward the water and the open country, cork oaks and carobs with their shade where
+## people live, an almond or an olive in what is left over; for a culture that has any ("grove" among its things). Their own dice, so that nothing else is moved by them.
+func _groves() -> void:
+	var culture: String = spec.get("culture", "") if finished() else String(spec.kit)
+	if not TownThings.has(culture): return
+	var t := TownThings.of(culture)
+	var big: Array = t.all("grove")
+	if big.is_empty(): return
+	var own := RandomNumberGenerator.new()
+	own.seed = hash(pid + " trees")
+	var small: Array = t.all("tree")
+	var put: Array = []                                           # [where, how wide]
+	for round_ in 2:                                              # (the large ones first)
+		for j in range(3, _nz - 3, 4 if round_ == 0 else 5):
+			for i in range(3, _nx - 3, 4 if round_ == 0 else 5):
+				var q := Vector2(_x0 + i * CELL, _z0 + j * CELL) + Vector2(own.randf_range(-1.2, 1.2), own.randf_range(-1.2, 1.2))
+				var chance := own.randf()
+				var which := own.randi()
+				if occ(q) != 0 or chance > 0.5: continue
+				var u := tu(q).y
+				var name: String = big[which % big.size()] if round_ == 0 else small[which % small.size()]
+				if round_ == 0 and name.ends_with("cork_oak") and u < 45.0: name = big[0]
+				if zone_at(q) in ["industrial", "fishery"] and chance > 0.15: continue
+				var wide: float = float(part(name).size[0]) * 0.5
+				if put.any(func(e: Array) -> bool: return (e[0] as Vector2).distance_to(q) < (float(e[1]) + wide) * (1.25 if round_ == 0 else 1.1) + 1.5): continue
+				if _piece(name, q, Vector2.from_angle(own.randf() * TAU)): put.append([q, wide])
 
 
 ## Washing lines across the lanes where people live: from an upper window to the one over the way.

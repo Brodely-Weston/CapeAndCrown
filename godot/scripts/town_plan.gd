@@ -210,13 +210,28 @@ func _trace_outline() -> void:
 		_edge = _spec_line(TownLayout.spec_of(pid).outline)
 		if not quay.is_empty():                # (and the quay before it)
 			if Geometry2D.is_polygon_clockwise(_edge): _edge.reverse()
-			for deep: float in [6.0, 11.0, 16.0, 22.0]:                      # (as far back as it takes to meet the edge of the town)
-				var strip := PackedVector2Array()
-				for q in quay: strip.append((q[0] as Vector2) + (q[1] as Vector2) * 4.0)
-				for i in range(quay.size() - 1, -1, -1): strip.append((quay[i][0] as Vector2) - (quay[i][1] as Vector2) * (quay_w + deep))
-				if Geometry2D.is_polygon_clockwise(strip): strip.reverse()
-				var m := Geometry2D.merge_polygons(_edge, strip).filter(func(q: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(q))
-				if m.size() != 1: continue
+			# (Stage 2.36: from every metre of the quay back to where the town begins, so that no strip between the two is left outside and fenced off)
+			var inner := _edge
+			for least: float in [6.0, 11.0, 16.0, 22.0]:
+				var front := PackedVector2Array()
+				var back := PackedVector2Array()
+				for i in quay.size() - 1:
+					for e in 4:
+						var p: Vector2 = (quay[i][0] as Vector2).lerp(quay[i + 1][0], e / 4.0)
+						var n: Vector2 = (quay[i][1] as Vector2).lerp(quay[i + 1][1], e / 4.0).normalized()
+						var deep := quay_w + least
+						for k in 34:
+							if Geometry2D.is_point_in_polygon(p - n * (quay_w + k), inner):
+								deep = maxf(deep, quay_w + k + 2.0)
+								break
+						front.append(p + n * 4.0)
+						back.append(p - n * deep)
+				back.reverse()
+				front.append_array(back)
+				if Geometry2D.is_polygon_clockwise(front): front.reverse()
+				var m := Geometry2D.merge_polygons(inner, front).filter(func(q: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(q))
+				m.sort_custom(func(a: PackedVector2Array, b: PackedVector2Array) -> bool: return _area(a) > _area(b))
+				if m.is_empty() or m.size() > 1 and _area(m[1]) > 30.0: continue
 				_edge = m[0]
 				break
 		outline = _edge
@@ -530,10 +545,29 @@ func make_mask() -> void:
 	for jt in jetties: _mask_jetty(jt)
 	for b in buildings:
 		_each_near(b, 0.0, func(k: int, _lx: float, _lz: float) -> void: mask[k] = 1)
+	_no_islands()
 	for j in nz:
 		for i in nx:
 			var e := mini(mini(i, nx - 1 - i), mini(j, nz - 1 - j))
 			if e < 4: h[j * nx + i] -= (4 - e) * 0.35
+
+
+## Stage 2.36: a place shut off all round, in the middle of the town (a dip in the ground, a corner by the quay), is not the edge of it: it would only be
+## an invisible wall in one's way.
+func _no_islands() -> void:
+	var out := PackedByteArray()
+	out.resize(nx * nz)
+	var todo := PackedInt32Array([0])
+	out[0] = 1
+	while not todo.is_empty():
+		var k := todo[-1]
+		todo.remove_at(todo.size() - 1)
+		var i := k % nx
+		for e: int in [k - 1 if i > 0 else -1, k + 1 if i < nx - 1 else -1, k - nx, k + nx]:
+			if e < 0 or e >= nx * nz or out[e] == 1 or mask[e] == 1: continue
+			out[e] = 1
+			todo.append(e)
+	for k in nx * nz: if mask[k] == 0 and out[k] == 0 and h[k] > 0.4: mask[k] = 1
 
 
 func _mask_jetty(jt: Array) -> void:

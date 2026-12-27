@@ -54,7 +54,7 @@ godot/            Godot 4 project (open godot/project.godot)
                   street objects of every culture (none of them in use yet)
   scenes/         main.tscn (at sea), ship.tscn, town.tscn (on foot in a town)
   scripts/        GDScript (World + Game autoloads, ship, crew, camera, terrain, towns, ocean, wake, HUD, port screen,
-                  town, town_plan/town_walk/town_rooms (a town on foot), town_layout (zones and streets), town_streets (its ground), town_routes, town_signs, townsfolk, player,
+                  town, town_plan/town_walk/town_rooms (a town on foot), town_layout (zones and streets), town_streets (its ground), town_routes, town_signs, townsfolk (with town_poses: what they do, hand_props: what they hold), greenery, town_solids (outlines of what one bumps into), player,
                   town camera/HUD/minimap, character rig)
   shaders/        cel shading, outlines, terrain, ocean, wake, ropes, waving flags; waves.gdshaderinc: the sea's shape,
                   which must agree with World.wave_height()

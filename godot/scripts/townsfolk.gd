@@ -74,7 +74,9 @@ func setup(data: Dictionary, p_nav: RID, p_titles: Dictionary) -> void:
 	serve_points = data.serve
 	play_points = data.play
 	rings = data.get("gather", [])
+	handy = data.get("handy", {})
 	_assign()
+	_stock()
 
 
 ## A few people a call (the loading screen); returns the share who are up and about.
@@ -135,7 +137,9 @@ func _assign() -> void:
 	for i in int(_census("dock", 10)):
 		jobs.append({"role": "dock", "key": "Quay", "title": "Stevedore", "sex": "S"})
 	var city: bool = walk != null and walk.plan.layout != null
-	while jobs.size() < int(_census("adults", ADULTS_CITY if city else ADULTS)):
+	# (Stage 2.36: and some whose work is in the streets, by the water and at the wells, however many workshops there are: these had taken up all who lived here)
+	var all_: int = maxi(int(_census("adults", ADULTS_CITY if city else ADULTS)), jobs.size() + clampi(jobs.size() / 5, 6, 34))
+	while jobs.size() < all_:
 		var w := rng.randf() < 0.62
 		jobs.append({"role": "shopper", "key": "", "sex": "W" if w else "M",
 			"title": (WOMEN_TITLES[rng.randi() % WOMEN_TITLES.size()] if w else TOWN_TITLES[rng.randi() % TOWN_TITLES.size()])})
@@ -201,7 +205,8 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"home": b.home, "bed": b.bed, "night": job.key in NIGHT_KEYS and job.role in ["keeper", "serve"],
 		"jitter": rng.randf_range(-25.0, 25.0), "tavern_goer": rng.randf() < 0.4 and job.sex in ["M", "S"] and job.role != "keeper",
 		"act": "", "target": {}, "path": PackedVector3Array(), "pi": 0, "arrived": true, "idle_t": 0.0,
-		"wait": 0.0, "tries": 0, "seat": "", "talk_t": 0.0, "phase": rng.randf() * TAU, "crate": null,
+		"wait": 0.0, "tries": 0, "seat": "", "talk_t": 0.0, "phase": rng.randf() * TAU,
+		"load": {}, "berth": {}, "haul": "", "haul_t": 0.0, "doing": "", "doing_t": 0.0, "key_was": "", "mix": 0.0, "fetched": false,
 		"bp": Vector2.ZERO, "br": 0.2 if job.role == "child" else (0.3 if job.role == "dock" else BodySpace.R), "bw": 1.0, "bpush": 0.0,
 		"y": 0.0, "d": INF, "from": Vector2.INF, "stand": Vector2.ZERO, "held": 0.0, "held_d": INF, "replans": 0, "back": 0.0, "gave": false,
 		"beside": false, "strayed": false, "give_way": 0.0, "shoved": 0.0, "say_until": 0.0, "says": 0, "heed": 0.0, "pitch": rng.randf_range(0.9, 1.12), "turn": false,
@@ -209,14 +214,14 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"speed": float(m.gait.pace), "lane": own.randf(),
 	}, true)
 	p.goer = p.tavern_goer
-	if job.role == "dock":
-		p.crate = CharacterRig.attach(p, "Crate_Small", "Torso", Vector3(0, 0.22, -0.2), Vector3.ZERO)
-	# seen from beyond FAR_FROM he is one mesh in one material (CharacterRig.far_mesh)
+	# seen from beyond FAR_FROM he is one mesh in one material (CharacterRig.far_mesh); a stevedore has another with his arms round a load
 	CharacterRig.walk_pose(p, 0.0, 0.0, 0.0)
-	if p.crate:
-		for k in ["ArmL", "ArmR"]: (p.parts[k] as Node3D).rotation = Vector3(0.4, 0, 0.25 if k == "ArmL" else -0.25)
-		for k in ["ForeL", "ForeR"]: (p.parts[k] as Node3D).rotation = Vector3(1.2, 0, 0)
 	p["far"] = CharacterRig.far_mesh(p)
+	if job.role == "dock":
+		TownPoses.grasp(p, "crate", TownPoses._trunk(p) * TownPoses.laden_at(p, "crate"), false)
+		p["fars"] = [p.far, CharacterRig.far_mesh(p)]
+		(p.fars[1] as MeshInstance3D).visible = false
+		p.node.add_child(p.fars[1])
 	p["is_far"] = false
 	# (near to, it stands in for his shadow: one thing to draw, not ten)
 	CharacterRig.shadows(p, false)
@@ -255,12 +260,12 @@ func _activity(p: Dictionary, minutes: float) -> String:
 		if t < 480.0 or (t >= 720.0 and t < 810.0) or t >= 1080.0: return "home"
 		return "play"
 	if t < 330.0 or t >= 1320.0: return "sleep"              # 22:00–05:30
-	if t < 450.0: return "home"                              # 05:30–07:30
+	if t < 450.0: return "draw" if t > 400.0 and _fetches(p) else "home"          # 05:30–07:30 (Stage 2.36: and for some, the day's water first)
 	var work_end := 1140.0 if p.role == "keeper" else 1110.0
 	if p.role == "keeper" and p.key == "Church":
 		if t < 1200.0: return "work"
 	elif p.role == "shopper":
-		if t < 510.0: return "home"
+		if t < 510.0: return "draw" if _fetches(p) else "home"
 		if t < 690.0: return "shop"
 		if t < 780.0: return "church"
 		if t < 840.0: return "home"
@@ -273,6 +278,148 @@ func _activity(p: Dictionary, minutes: float) -> String:
 	if p.tavern_goer and t < 1290.0: return "tavern"
 	if p.role != "keeper" and int(p.id) % 5 < 2 and t < 1215.0: return "gather"      # out for the air till dusk
 	return "home"
+
+
+## Stage 2.36: one in five of those without a shop goes for water before the day's work, if the town has a well or a fountain.
+func _fetches(p: Dictionary) -> bool:
+	return (p.role == "shopper" or p.role == "post" and p.sex == "W" and p.key == "Trade") and int(p.id) % 5 == 1 and not (handy.get("well", []) as Array).is_empty()
+
+
+## Those with a trade that is plied out of doors, and where (town_walk.gd _handy).
+const CRAFT := {"Laundress": "wash", "Water-carrier": "well", "Water-seller": "well", "Fisherman": "fish", "Carpenter": "timber", "Rope-maker": "rope", "Sailmaker": "net",
+	"Cooper": "staves", "Fishwife": "net", "Mason": "timber"}
+
+func _craft(p: Dictionary) -> Dictionary:
+	var kind: String = CRAFT.get(p.title, "")
+	if kind == "wash" and not handy.has(kind): kind = "well"             # (no washing place: at the fountain)
+	if kind == "" or not handy.has(kind): return {}
+	return _pick(handy[kind], p, false)
+
+
+## A bench, if one is free. The old like one best.
+func _bench(p: Dictionary, share: float) -> Dictionary:
+	if not handy.has("bench") or rng.randf() > (0.45 if p.look.get("old", false) else share): return {}
+	return _pick(handy.bench, p, false)
+
+
+# ------------------------------------------------------------------ Stage 2.36: the stevedores and their loads
+# There are so many crates, kegs and sacks on the quay, each lying before one of the places along it. A stevedore goes to one, takes it up, carries it to a place that is
+# free, sets it down, gets his breath, and goes for the next. The loads stay where they were put down.
+
+var handy := {}                 # what is done where about the town: "well", "wash", "net", "fish", "timber", "rope", "staves", "bench" -> [{pos, yaw, pose}]
+var berths: Array = []          # {place, ground: Transform3D, load: {} or one of loads, want: who is on his way to it, or -1}
+var loads: Array = []           # {node, kind, body}
+var hauled := 0                 # loads set down so far (tests)
+
+func _stock() -> void:
+	var men := _coming.filter(func(c: Array) -> bool: return c[0].role == "dock").size()
+	if men == 0 or walk == null: return
+	for v: Dictionary in walk.berths():
+		var before := (v.pos as Vector3) - Vector3(sin(v.yaw), 0, cos(v.yaw)) * 0.62
+		if not walk.free_at(Vector2(before.x, before.z)): continue
+		berths.append({"place": v, "ground": Transform3D(Basis(Vector3.UP, v.yaw), before), "load": {}, "want": -1})
+	var own := RandomNumberGenerator.new()
+	own.seed = seed_() + 236
+	for i in mini(men * 2, berths.size() / 2):
+		var b: Dictionary = berths[(i * 2 + (own.randi() % 2)) % berths.size()]
+		if not b.load.is_empty(): continue
+		var kind: String = ["crate", "sack", "keg", "sack", "crate"][own.randi() % 5]
+		var node := HandProps.instance(kind)
+		node.visibility_range_end = DRAW_TO
+		add_child(node)
+		var body := StaticBody3D.new()
+		body.collision_layer = BODY_LAYER                     # (solid to the captain, like the people)
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = TownPoses.LOADS[kind]
+		cs.shape = box
+		cs.position.y = box.size.y * 0.5
+		body.add_child(cs)
+		node.add_child(body)
+		var l := {"node": node, "kind": kind, "body": body}
+		loads.append(l)
+		_lay(l, b)
+
+
+func _lay(l: Dictionary, b: Dictionary) -> void:
+	b.load = l
+	b.want = -1
+	l.node.transform = b.ground
+	l.node.visible = true
+	l.body.collision_layer = BODY_LAYER
+
+
+func _let_go(p: Dictionary) -> void:
+	if not p.berth.is_empty() and int(p.berth.want) == int(p.id): p.berth.want = -1
+	p.berth = {}
+
+
+## Where a stevedore goes next.
+func _dock_place(p: Dictionary) -> Dictionary:
+	_let_go(p)
+	var here: Vector3 = p.node.global_position
+	var full: bool = p.load.is_empty()
+	if full and rng.randf() < 0.14:
+		var q := _join(p, ["quay"])
+		if not q.is_empty(): return q
+	var best := {}
+	var score := -INF
+	for b: Dictionary in berths:
+		if int(b.want) >= 0 or b.load.is_empty() == full: continue
+		var d := here.distance_to(b.place.pos)
+		var s: float = -d if full else -absf(d - 24.0)           # (the nearest of the loads; and some way with it)
+		s += rng.randf() * 12.0
+		if s > score:
+			score = s
+			best = b
+	if best.is_empty(): return _pick(dock_points, p)
+	best.want = p.id
+	p.berth = best
+	return best.place
+
+
+## Taking up what lies before him, or setting down what he carries.
+func _haul(p: Dictionary, delta: float) -> void:
+	var node: Node3D = p.node
+	var off := angle_difference(node.rotation.y, float(p.target.yaw))
+	if absf(off) > 0.05:                                        # (he turns to it first)
+		node.rotation.y += clampf(off, -4.5 * delta * speed_mul, 4.5 * delta * speed_mul)
+		if float(p.haul_t) == 0.0 and absf(off) > 0.4:
+			_walk_show(p, delta)
+			return
+	var up: bool = p.haul == "lift"
+	var l: Dictionary = p.berth.load if up else p.load
+	p.haul_t = minf(1.0, float(p.haul_t) + delta * speed_mul / 2.3)
+	var u: float = p.haul_t if up else 1.0 - float(p.haul_t)
+	if up: l.body.collision_layer = 0
+	if p.seen and not p.is_far:
+		TownPoses.lift(p, l.node, l.kind, p.berth.ground, u, _t)
+		_show(p, "haul", _t + p.phase * 3.0, false, delta)
+	if float(p.haul_t) < 1.0: return
+	p.haul = ""
+	if up:
+		p.load = l
+		p.berth.load = {}
+		_let_go(p)
+		p.target = _target_for(p, p.act)
+		_go(p)
+		_laden_show(p)
+	else:
+		var b: Dictionary = p.berth
+		p.load = {}
+		_lay(l, b)
+		p.berth = {}
+		hauled += 1
+		p.idle_t = rng.randf_range(4.0, 13.0)
+		p.doing = ["brow", "hips", "", "brow"][rng.randi() % 4]
+		p.doing_t = 60.0
+
+
+func _laden_show(p: Dictionary) -> void:
+	if p.load.is_empty(): return
+	(p.load.node as Node3D).visible = p.seen
+	if p.seen: TownPoses.carry(p, p.load.node, p.load.kind)
 
 
 func _target_for(p: Dictionary, act: String) -> Dictionary:
@@ -294,18 +441,29 @@ func _place_for(p: Dictionary, act: String) -> Dictionary:
 			match p.role:
 				"keeper": return keeper_places[p.post]
 				"post": return places[p.place]
-				"dock":
-					if not p.crate or rng.randf() < 0.12:
-						var q := _join(p, ["quay"])
-						if not q.is_empty(): return q
-					return _pick(dock_points, p)
+				"dock": return _dock_place(p)
 				"serve": return _pick(serve_points, p)
+		"draw":                                            # to the well, and home with it
+			p.fetched = not p.fetched
+			var w: Dictionary = _pick(handy.well, p, false) if p.fetched and handy.has("well") else {}
+			if not w.is_empty(): return w
+			return _pick(h.spots, p) if not h.spots.is_empty() else p.bed
 		"gather":
+			if p.role == "post" and rng.randf() < 0.3:               # (a line in the water, if he has nobody to talk to)
+				var f := _pick(handy.get("fish", []), p, false)
+				if not f.is_empty(): return f
+			var s := _bench(p, 0.14)
+			if not s.is_empty(): return s
 			var r := _join(p, ["square", "street", "quay", "garden"])
 			return r if not r.is_empty() else _pick(shop_points, p)
 		"shop":
+			if rng.randf() < 0.42:
+				var c := _craft(p)
+				if not c.is_empty(): return c
+			var s := _bench(p, 0.04)
+			if not s.is_empty(): return s
 			# between one stall and the next, a word with somebody
-			if rng.randf() < 0.45:
+			if rng.randf() < 0.55:
 				var r := _join(p, ["square", "street", "quay", "garden"])
 				if not r.is_empty(): return r
 			return _pick(shop_points, p)
@@ -385,6 +543,14 @@ func _gather(player_pos: Vector3) -> void:
 		var c := Vector2i(((p.bp as Vector2) / CELL).floor())
 		if _cells.has(c): _cells[c].append(p)
 		else: _cells[c] = [p]
+	# (Stage 2.36: and the loads on the ground, to be gone round)
+	for i in berths.size():
+		var b: Dictionary = berths[i]
+		if b.load.is_empty(): continue
+		var o: Vector3 = b.ground.origin
+		if o.distance_squared_to(player_pos) > MIND * MIND: continue
+		if not b.has("thing"): b["thing"] = {"bp": Vector2(o.x, o.z), "br": 0.24, "bw": 0.0, "y": o.y, "id": 100000 + i, "arrived": true, "held": 0.0}
+		_cells.get_or_add(Vector2i(((b.thing.bp as Vector2) / CELL).floor()), []).append(b.thing)
 
 
 ## Whoever is within a couple of steps of him, on his storey. Leaving a seat or making for one, he may brush past others
@@ -603,6 +769,14 @@ func _set_activity(p: Dictionary, act: String, instant: bool) -> void:
 		places[p.seat].taken = -1
 		p.seat = ""
 	p.act = act
+	p.haul = ""
+	if not p.load.is_empty() and (instant or act != "work"):          # (set down where there is room for it)
+		var room := berths.filter(func(b: Dictionary) -> bool: return b.load.is_empty() and int(b.want) in [-1, int(p.id)])
+		if not room.is_empty():
+			_lay(p.load, room[rng.randi() % room.size()])
+			p.load = {}
+	_let_go(p)
+	p.fetched = false
 	p.target = _target_for(p, act)
 	if instant:
 		p.beside = false
@@ -654,13 +828,19 @@ func _go(p: Dictionary) -> void:
 	p.pi = 1
 
 
-func _arrive(p: Dictionary) -> void:
+func _arrive(p: Dictionary, walked := false) -> void:
 	var node: Node3D = p.node
 	p.arrived = true
 	p.tries = 0
 	p.replans = 0
 	p.path = PackedVector3Array()
 	if not p.beside: node.global_position = p.target.pos
+	p.haul = ""
+	if not p.berth.is_empty():
+		if p.beside or not is_same(p.target, p.berth.place): _let_go(p)
+		else:
+			p.haul = "lift" if p.load.is_empty() else "lower"
+			p.haul_t = 0.0
 	p.beside = false
 	p.stand = Vector2(node.global_position.x, node.global_position.z)
 	p.bp = p.stand
@@ -671,9 +851,15 @@ func _arrive(p: Dictionary) -> void:
 	p.at = walk.plan.building_at(p.stand) if walk else -1
 	if p.target.pose == "sleep":
 		node.rotation = Vector3(PI / 2.0, float(p.target.yaw) + PI, 0.0)    # on his back, head on the pillow
+	elif walked and p.seen and float(p.d) < 40.0:
+		p.turn = p.haul == ""                              # (Stage 2.36: he turns round, instead of standing the other way all at once)
 	else:
 		node.rotation = Vector3(0.0, p.target.yaw, 0.0)
+	if p.haul == "":
+		p.doing = _choose(p)
+		p.doing_t = rng.randf_range(9.0, 24.0)
 	p.idle_t = rng.randf_range(8.0, 25.0)
+	if p.target.has("craft"): p.idle_t = rng.randf_range(25.0, 70.0) if p.act != "draw" else 14.0
 	if p.target.has("ring"): p.idle_t = rng.randf_range(40.0, 95.0)
 
 
@@ -686,7 +872,7 @@ func update(delta: float, minutes: float, player_pos: Vector3, room := -1, level
 		_check = (_check + 1) % people.size()
 		var q: Dictionary = people[_check]
 		var act := _activity(q, minutes)
-		if act != q.act:
+		if act != q.act and q.load.is_empty() and q.haul == "":          # (what a man has on his shoulder he sets down first)
 			_set_activity(q, act, false)
 	drawn = 0
 	_gather(player_pos)
@@ -726,6 +912,11 @@ func _see(p: Dictionary, player_pos: Vector3, room: int, level: int) -> void:
 	if seen != p.seen:
 		p.seen = seen
 		node.visible = seen
+	if p.has("fars"):
+		var as_: MeshInstance3D = p.fars[0 if p.load.is_empty() else 1]
+		if not is_same(as_, p.far):
+			(p.far as MeshInstance3D).visible = false
+			p.far = as_
 	var far: bool = d > FAR_FROM + (0.0 if p.is_far else 2.0) and not (p.arrived and p.target.pose in ["sit", "sleep"])
 	if far != p.is_far:
 		p.is_far = far
@@ -745,9 +936,12 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 			node.rotation.y = lerp_angle(node.rotation.y, atan2(-d.x, -d.z), minf(1.0, delta * 5.0))
 		_pose(p, _t < float(p.say_until) + 0.2, delta)
 		return
+	if p.arrived and p.haul != "":
+		_haul(p, delta)
+		return
 	if p.arrived:
 		# roaming activities pick somewhere new after a while
-		if p.act in ["home", "shop", "play", "gather"] or (p.act == "work" and p.role in ["dock", "serve"]):
+		if p.act in ["home", "shop", "play", "gather", "draw"] or (p.act == "work" and p.role in ["dock", "serve"]):
 			p.idle_t -= delta * (2.5 if p.act == "play" else 1.0)
 			if p.idle_t <= 0.0:
 				p.target = _target_for(p, p.act)
@@ -771,7 +965,7 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		if p.seen: _pose(p, false, delta)
 		return
 	var pos := node.global_position
-	var left: float = SPEED * speed_mul * float(p.speed) * delta
+	var left: float = SPEED * speed_mul * _pace(p) * delta
 	var y := pos.y
 	var others: Array = _around(p) if p.seen and float(p.d) < MIND else []
 	if not others.is_empty() or p.strayed and p.seen:
@@ -808,55 +1002,150 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		p.at = walk.plan.building_at(Vector2(pos.x, pos.z))
 		walk.at_door(pos)
 	if p.pi >= p.path.size():
-		_arrive(p)
+		_arrive(p, true)
 	if p.seen: _walk_show(p, delta)
+
+
+## Children at play run; a man with a load is slower.
+func _pace(p: Dictionary) -> float:
+	if not p.load.is_empty(): return float(p.speed) * 0.85
+	return float(p.speed) * (1.75 if _runs(p) else 1.0)
+
+
+func _runs(p: Dictionary) -> bool:
+	return p.act == "play" and int(p.id) % 4 != 0 and not p.arrived
 
 
 func _walk_show(p: Dictionary, delta: float) -> void:
 	(p.far as MeshInstance3D).set_instance_shader_parameter("stride", p.phase)
 	(p.far as MeshInstance3D).set_instance_shader_parameter("hip", p.hip_z)
-	(p.far as MeshInstance3D).set_instance_shader_parameter("swing", 0.0 if p.arrived or p.crate else 0.85)
-	if p.is_far: return
+	(p.far as MeshInstance3D).set_instance_shader_parameter("swing", 0.85 if p.load.is_empty() and not p.arrived else 0.0)
+	if p.is_far:
+		_laden_show(p)
+		return
 	CharacterRig.on_slope(p, (p.node as Node3D).global_position, delta)
-	CharacterRig.walk_pose(p, p.phase, 1.0, _t)
-	if p.crate: CharacterRig.arms(p, Vector3(0.4, 0, 0.25), Vector3(0.4, 0, -0.25), 1.2, 1.2)
-	_face(p, _t + p.phase * 3.0, false, delta)
-	CharacterRig.cloth_update(p)
+	CharacterRig.walk_pose(p, p.phase, 1.0, _t, _runs(p))
+	_bear(p, _t)
+	_show(p, "walk", _t + p.phase * 3.0, false, delta)
+
+
+# ------------------------------------------------------------------ what he is about (Stage 2.36: the postures are in town_poses.gd)
+## What he has with him out of doors.
+func _bears(p: Dictionary) -> String:
+	if p.act == "work":
+		if p.title in ["Palace Guard", "Watchman"]: return "halberd"
+		return "tray" if p.role == "serve" else ""
+	if p.act == "draw": return "jar"
+	if p.act != "shop" and not (p.act == "gather" and p.sex == "W"): return ""
+	if p.title in ["Water-carrier", "Water-seller"]: return "jar"
+	if p.title == "Laundress": return "washing"
+	return "basket" if p.sex == "W" and int(p.id) % 10 < 6 else ""
+
+
+func _bear(p: Dictionary, t: float) -> void:
+	if not p.load.is_empty():
+		_laden_show(p)
+		return
+	var what := _bears(p)
+	if what != "": TownPoses.bear(p, what, t)
+
+
+const TRADE_DOES := {"weaver": ["weave"], "baker": ["knead"], "cobbler": ["sew", "mallet"], "smith": ["hammer"], "cooper": ["mallet", "low"], "potter": ["throw_pot"],
+	"fisher": ["mend"], "chandler": ["throw_pot", "wares"], "mercer": ["wares", "sew"]}
+
+## What he does now that he is there, for the next while.
+func _choose(p: Dictionary) -> String:
+	var some := func(a: Array) -> String: return a[rng.randi() % a.size()]
+	var pose_: String = p.target.pose
+	if p.target.has("craft"): return pose_
+	if p.act == "play": return some.call(["toss", "hop", "crouch", "crouch", "", "toss"] if p.sex == "B" else ["toss", "hop", "", "clasp", "crouch"])
+	if p.role == "dock" and p.act == "work" and not p.target.has("ring"): return some.call(["brow", "hips", ""])
+	match pose_:
+		"work":
+			match p.key:
+				"Shipyard": return ["hammer", "low", "saw"][int(p.id) % 3]
+				"Timber": return "saw"
+				"Guild": return "write"
+				"Store": return some.call(["write", "wares", "hips"])
+				"Trade": return some.call(TRADE_DOES.get(places.get(p.place, {}).get("trade", ""), ["wares"]))
+			return "wares"
+		"stand":
+			if p.title in ["Palace Guard", "Watchman"]: return "guard"
+			match p.key:
+				"Market": return some.call(["wares", "wares", "cry", "clasp", "hips"])
+				"Guild": return some.call(["write", "write", "think"])
+				"Store": return some.call(["write", "hips", "think"])
+				"Palace": return some.call(["behind", "clasp", "hips"])
+				"Trade": return some.call(["wares", "clasp"])
+			return some.call(["clasp", "behind", "hips"])
+		"keeper":
+			match p.key:
+				"Tavern", "Inn": return some.call(["wipe", "lean", "lean", "clasp"])
+				"Church": return "clasp"
+				"Palace": return some.call(["behind", "clasp"])
+				"Market": return some.call(["wares", "clasp", "cry"])
+				"Shipyard": return some.call(["hips", "think"])
+			return some.call(["lean", "write", "clasp", "wares"])
+		"browse": return some.call(["pick", "pick", "think"])
+	if p.target.has("ring"): return some.call(["clasp", "hips", "", "think"] if p.sex != "W" else ["clasp", "", "clasp", "hips"])
+	if p.act == "home": return "sweep" if (int(p.id) + int(_t / 50.0)) % (3 if p.sex == "W" else 8) == 0 and p.role != "child" else some.call(["", "clasp", "hips"])
+	return some.call(["", "hips", "think", "behind", "clasp"])
 
 
 func _pose(p: Dictionary, talking: bool, delta: float) -> void:
-	if p.is_far: return
+	if p.is_far:
+		_laden_show(p)
+		return
 	var t: float = _t + p.phase * 3.0
-	if p.crate:
-		(p.crate as Node3D).visible = p.act == "work" and not (p.arrived and p.target.has("ring"))      # (set down while he talks)
 	var pose_name: String = p.target.pose if p.arrived else "walk"
-	# a few variations: some shipwrights work kneeling, boys at play squat down to look at things
-	if pose_name == "work" and int(p.id) % 2 == 1:
-		pose_name = "kneel"
-	if p.act == "play" and p.arrived and p.sex == "B" and sin(t * 0.37 + float(p.id)) > 0.2:
-		pose_name = "crouch"
+	var key := pose_name
+	p.doing_t = float(p.doing_t) - delta
+	if p.arrived and float(p.doing_t) <= 0.0:
+		p.doing = _choose(p)
+		p.doing_t = rng.randf_range(9.0, 24.0)
 	match pose_name:
 		"sleep":
 			CharacterRig.pose(p, Vector3(0.2, 0, 0.3), Vector3(0.2, 0, -0.3), 0, 0, Vector3(sin(t * 0.8) * 0.02, 0, 0), Vector3(0, 0.3, 0), 0.0, -0.08, -0.15, 1.35, 1.3, false)   # hands folded on the belly
 		"sit":
-			CharacterRig.sit_pose(p, t, 1.0 if (talking or p.act == "tavern") else 0.0)
-		"work":
-			var hit := pow(maxf(0.0, sin(t * 4.0)), 3.0)
-			CharacterRig.pose(p, Vector3(0.55, 0, 0.25), Vector3(0.4 + hit * 0.8, 0, -0.1), 0.25, -0.05, Vector3(-0.3, 0, 0), Vector3(-0.35, 0, 0), 0.0, -0.35, -0.12, 0.8, 0.6 + hit * 1.1)
-		"kneel":
-			CharacterRig.kneel_pose(p, pow(maxf(0.0, sin(t * 4.0)), 3.0))
-		"crouch":
-			CharacterRig.crouch_pose(p, t)
+			TownPoses.seated(p, "drink" if p.act == "tavern" else ("pray" if p.act == "church" else ""), t, 1.0 if talking else (0.5 if p.act in ["tavern", "gather"] and sin(t * 0.21 + float(p.id)) > 0.3 else 0.0))
 		"walk":
 			CharacterRig.walk_pose(p, p.phase, 0.0, t)
+			_bear(p, t)
 		_:
-			# standing about: keepers and vendors keep their hands together in front, others let them hang;
-			# talking gestures come from the forearms
-			var g := maxf(0.0, sin(t * 3.0)) * 0.8 if talking else 0.0
-			var front: bool = p.target.pose in ["keeper", "stand", "browse"]
-			CharacterRig.stand_pose(p, t, Vector3(0.18 if front else 0.08, 0, 0.32 if front else 0.12), Vector3(0.18 if front else 0.08 + g * 0.3, 0, -0.32 if front else -0.12),
-				(1.25 if front else 0.2), (1.25 if front else 0.2) + g, Vector3(0, sin(t * 0.3) * 0.1, 0),
-				Vector3(-0.05 if p.target.pose != "browse" else -0.25, sin(t * 0.45) * 0.35, 0))
+			var what: String = p.doing
+			if not p.load.is_empty(): what = ""
+			elif p.talk_t > 0.0 and what != "guard": what = "speak" if talking else ("clasp" if p.role in ["keeper", "post"] else "hips" if int(p.id) % 3 == 0 else "")
+			elif talking and p.target.has("ring"): what = "speak"
+			key = what
+			if what == "crouch": CharacterRig.crouch_pose(p, t)
+			else: TownPoses.act(p, what, t, maxf(0.0, sin(t * 3.0)) * 0.5 if talking else 0.0)
+			if not p.load.is_empty(): _laden_show(p)
+			elif what in ["pick", "", "speak", "clasp", "think", "hips"]:
+				var b := _bears(p)
+				if b != "" and not (b == "halberd"): TownPoses.bear(p, b, t)
+	_show(p, key, t, talking, delta)
+
+
+## The last of it: from the posture he was in to this one in a moment, not at once; what he has done with, put away; his face and his clothes.
+func _show(p: Dictionary, key: String, t: float, talking: bool, delta: float) -> void:
+	if key != p.key_was:
+		p.key_was = key
+		p.mix = 1.0 if p.has("limbs") and (p.load.is_empty() or key == "haul") and float(p.d) < 22.0 and key != "sleep" else 0.0
+		p.limbs_from = p.get("limbs", {}).duplicate()
+	var limbs: Dictionary = p.get_or_add("limbs", {})
+	var m: float = p.mix
+	if m > 0.0:
+		p.mix = maxf(0.0, m - delta * speed_mul / 0.38)
+		var k := smoothstep(0.0, 1.0, 1.0 - m)
+		for part: String in CharacterRig.PARTS:
+			var n: Node3D = p.parts[part]
+			n.quaternion = (p.limbs_from[part] as Quaternion).slerp(n.quaternion.normalized(), k)
+		(p.parts.Hips as Node3D).position = (p.limbs_from.at as Vector3).lerp((p.parts.Hips as Node3D).position, k)
+	if float(p.d) < 24.0:
+		for part: String in CharacterRig.PARTS: limbs[part] = (p.parts[part] as Node3D).quaternion.normalized()
+		limbs["at"] = (p.parts.Hips as Node3D).position
+	else: p.erase("limbs")
+	TownPoses.put_away(p)
 	_face(p, t, talking, delta)
 	CharacterRig.cloth_update(p)
 

@@ -18,7 +18,7 @@ var auto_move := Vector2.ZERO  # scripted input (testing)
 func _ready() -> void:
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.32
+	cap.radius = 0.26                           # (Stage 2.36: as broad as he is; was 0.32)
 	cap.height = 1.75
 	shape.shape = cap
 	shape.position.y = 0.875

@@ -84,9 +84,11 @@ void fragment() {
 		Layer earth = pick(3.0, p, 4.2, 0.4);
 		earth.c *= mix(vec3(1.0), vec3(0.88, 0.80, 0.70), n1);
 		Layer grass = pick(4.0, p, 2.6, 1.1);
-		grass.c *= vec3(1.02, 0.98, 0.86) * (0.80 + 0.45 * n1);
+		// (Stage 2.36: greener, and in patches: fresh where the ground is damp, drier on the rises)
+		float gl = dot(grass.c, vec3(0.30, 0.55, 0.15));
+		grass.c = mix(grass.c, gl * mix(vec3(0.74, 1.20, 0.40), vec3(1.12, 1.12, 0.56), smoothstep(0.35, 0.75, n1)), 0.62) * (0.86 + 0.34 * n1);
 		float road = max(max(d.r, d.g), max(d.b, d.a));
-		float green = b.r + (n2 - 0.5) * 0.75 + (n3 - 0.5) * 0.45 - 0.5 * smoothstep(-1.6, 0.0, road) * (1.0 - b.r) - 0.35 * near_wall;
+		float green = b.r + (n2 - 0.5) * 0.75 + (n3 - 0.5) * 0.45 - 0.5 * smoothstep(-1.6, 0.0, road) * (1.0 - b.r) - 0.35 * near_wall * (1.0 - 0.6 * b.r);
 		g = over(earth, grass, clamp(green, 0.0, 1.0), 0.45);
 		// trodden earth: streets out of the middle of town, yards, the great squares
 		float e = d.a + (n2 - 0.5) * 0.9 + (n3 - 0.5) * 0.5;

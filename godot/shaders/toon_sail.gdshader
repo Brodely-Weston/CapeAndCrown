@@ -37,7 +37,10 @@ void vertex() {
 	vec3 W = normalize(cross(A, U));
 	float pu = dot(v, U);
 	float pw = dot(v, W);
-	float t = TIME + phase;
+	// Stage 2.36: what cannot be seen from afar is not worked out there: neither the ripples nor the ropes in the way
+	bool near = distance(CAMERA_POSITION_WORLD, NODE_POSITION_WORLD) < 260.0;
+	if (near) {
+	float t = mod(TIME, 3600.0) + phase;          // (the same clock as scripts/sail_cloth.gd)
 	float sp = 1.6 + wind * 2.4;
 	float ra = (0.03 + 0.05 * wind) * UV2.x * abs(fill);
 	float fa = flutter * (0.05 + 0.32 * UV2.y);
@@ -50,8 +53,7 @@ void vertex() {
 	float dw = ra * (0.6 * cos(a1) - 0.85 * cos(a2)) + fa * (0.55 * cos(a3) - 0.27 * cos(a4));
 	n = normalize(n - (U * du + W * dw) * 0.7 * sign(dot(n, A) + 1e-4));
 	// out of the way of the rigging
-	for (int i = 0; i < 16; i++) {
-		if (i >= cap_count) { break; }
+	for (int i = 0; i < cap_count; i++) {
 		vec3 a = cap_a[i].xyz;
 		vec3 ba = cap_b[i].xyz - a;
 		float h = clamp(dot(v - a, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
@@ -62,6 +64,7 @@ void vertex() {
 		if (dist < r) {
 			v = c + (dist > 1e-4 ? d / dist : A) * r;
 		}
+	}
 	}
 	VERTEX = v;
 	NORMAL = n;

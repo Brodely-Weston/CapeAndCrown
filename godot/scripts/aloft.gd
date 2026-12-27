@@ -90,6 +90,10 @@ func _read() -> void:
 				yard = piv
 				reach = y.mesh.get_aabb().size.x * 0.5
 		var w := {"a": mid[0], "b": mid[1], "side": side, "mast": mast, "aft": last, "foot": foot, "yard": yard, "reach": reach, "swings": piv if piv and not mast.begins_with("Sq") else null}
+		# (Stage 2.36: the shrouds that are cast off when a lateen sail comes over to their side, and the sail that then lies there)
+		w.ropes = model.find_child("Shrouds_%s_%s" % [mast, "R" if side > 0.0 else "L"], true, false)
+		var sail := piv.find_child("Sail_" + mast, false, false) as MeshInstance3D if w.swings else null
+		w.cloth = SailCloth.of(sail, false) if sail else null
 		w.long = (mid[0] as Vector3).distance_to(mid[1])
 		w.low = clampf((crew.deck_height(foot.y) + 0.95 - mid[1].y) / maxf(0.2, (mid[0].y - mid[1].y)), 0.02, 0.5) * float(w.long)
 		if float(w.long) - 1.9 > float(w.low) + 1.5: _ways.append(w)
@@ -184,9 +188,118 @@ func _lookout(m: Dictionary, delta: float) -> void:
 				CharacterRig.stand_pose(m, t, Vector3(0.6, 0, 0.15), Vector3(1.55 + 0.05 * sin(t * 6.0), 0, -0.05), 0.7, 0.08, Vector3(-0.08, 0.12, 0), Vector3(0.0, 0.5 * sin(t * 1.3), 0))
 
 
+# ------------------------------------------------------------------ on the canvas (Stage 2.36)
+# A lateen sail swings over the shrouds on her new lee side, and those are cast off for her. Whoever is on them then used to come down through thin air. Now he
+# takes hold of the canvas that has come to him, goes with it as it swings and fills, and climbs down it; from its foot he slides down a line to the deck.
+
+func _cast_off(w: Dictionary) -> bool:
+	return w.ropes != null and not (w.ropes as Node3D).visible
+
+
+## His place on the canvas at the height he has reached, or [] if there is no canvas there: [frame, where, out, up].
+func _cloth_frame(m: Dictionary, w: Dictionary, s: float) -> Array:
+	if w.cloth == null: return []
+	var side := Vector3(float(w.side), 0, 0)
+	var c: Array = (w.cloth as SailCloth).at(_on(w, s + 0.8), crew.get_parent(), side)
+	if c.is_empty(): return []
+	var n: Vector3 = c[1]
+	var up: Vector3 = (Vector3.UP - n * n.y).normalized()
+	var b := Basis(up.cross(n), up, n)
+	return [Transform3D(b.scaled_local(Vector3.ONE * float(m.scale)), (c[0] as Vector3) - up * 0.8 + n * HOLD_OFF), c[0], n, up]
+
+
+## Hand over hand down the canvas, a fistful of it at a time; `u`: how far he has gone over from the shrouds to it.
+func _cling(m: Dictionary, w: Dictionary, s: float, f: Array, u: float) -> void:
+	var node: Node3D = m.node
+	var a := _frame(m, w, s)
+	var b: Transform3D = f[0]
+	var e := smoothstep(0.0, 1.0, u)
+	node.transform = Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), e)).scaled(Vector3.ONE * float(m.scale)), a.origin.lerp(b.origin, e))
+	CharacterRig.pose(m, Vector3(2.2, 0, 0.15), Vector3(2.2, 0, -0.15), 0.8, 0.8, Vector3(-0.10, 0, 0.06 * sin(s / RUNG * TAU)), Vector3(0.18, 0.2 * sin(_t * 0.9), 0), 0.0, -1.1, -1.1, 0.5, 0.5, false)
+	var inv := node.transform.affine_inverse()
+	var x: Vector3 = (f[3] as Vector3).cross(f[2])
+	for j in 4:
+		var g := s / RUNG + (0.5 if j == 1 or j == 2 else 0.0)
+		var k := g - floorf(g)
+		var swing := smoothstep(0.45, 1.0, k)
+		var h := (swing - k) * RUNG + (1.50 if j < 2 else 0.26) - 0.8
+		var to: Vector3 = (f[1] as Vector3) + (f[3] as Vector3) * h + x * (-0.20 if j % 2 == 0 else 0.20) * (1.0 if j < 2 else 0.8)
+		var on: Array = (w.cloth as SailCloth).at(to, crew.get_parent(), f[2])
+		for lower in 4 if j < 2 else 0:                        # (above the slanting yard there is no canvas: a hand's breadth or two further down, then)
+			if not on.is_empty() and (on[0] as Vector3).distance_to(to) < 0.45: break
+			to -= (f[3] as Vector3) * 0.16
+			on = (w.cloth as SailCloth).at(to, crew.get_parent(), f[2])
+		if not on.is_empty() and (on[0] as Vector3).distance_to(to) < 0.6: to = on[0]
+		to += (f[2] as Vector3) * (0.02 + 0.09 * sin(PI * swing))
+		if e < 1.0: to = _on(w, s + h + 0.8, -0.17 if j % 2 == 0 else 0.17).lerp(to, e)
+		if j < 2: crew._bend_arm(m, "LR"[j], to)
+		else: CharacterRig._reach(m, j - 2, inv * (to + (f[2] as Vector3) * 0.10), 0.35, 0.16)
+
+
+## From the foot of the canvas down a line to the deck.
+func _slide(m: Dictionary, w: Dictionary, delta: float, t: float) -> void:
+	var node: Node3D = m.node
+	var top: Vector3 = m.line_from
+	var foot := _deck(w.foot)
+	var long := top.distance_to(foot)
+	m.u = minf(1.0, float(m.u) + (1.7 if float(m.u) * long < long - 0.8 else 0.9) * delta / maxf(0.5, long))
+	var p := top.lerp(foot, float(m.u))
+	var line: MeshInstance3D = m.get("let_line")
+	var far := top + (top - foot).normalized() * 1.9
+	if line == null:
+		line = MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.014
+		cy.bottom_radius = 0.014
+		cy.height = 1.0
+		cy.radial_segments = 5
+		cy.rings = 0
+		line.mesh = cy
+		line.material_override = ToonMaterials.make(Color(0.62, 0.52, 0.36), false)
+		add_child(line)
+		m.let_line = line
+	var d := far - foot
+	line.transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())).scaled_local(Vector3(1, d.length(), 1)), foot + d * 0.5)
+	var land := smoothstep(0.86, 1.0, float(m.u))
+	node.transform = Transform3D(Basis(Vector3.UP, lerp_angle(float(m.line_yaw), -float(w.side) * PI * 0.5, float(m.u))).scaled(Vector3.ONE * float(m.scale)), p + Vector3(-float(w.side) * 0.0, 0, 0))
+	CharacterRig.pose(m, Vector3(2.6, 0, 0.1), Vector3(2.6, 0, -0.1), lerpf(0.75, 0.25, land), lerpf(0.55, 0.15, land), Vector3(-0.08, 0, 0), Vector3(0.1, 0.3 * sin(t), 0), 0.0, lerpf(-1.1, -0.4, land), lerpf(-0.9, -0.3, land), 0.5, 0.5, false)
+	var up := d.normalized()
+	crew._bend_arm(m, "L", p + up * 1.62 + Vector3(0, 0, 0))
+	crew._bend_arm(m, "R", p + up * 1.42)
+	if float(m.u) >= 1.0:
+		line.queue_free()
+		m.erase("let_line")
+		m.act = "deck"
+		m.cling = 0.0
+		m.bp = w.foot
+		m.left = randf_range(10.0, 32.0)
+
+
+func _let_down(m: Dictionary) -> void:
+	m.act = "slide"
+	m.u = 0.0
+	m.line_from = (m.node as Node3D).position
+	m.line_yaw = ((m.node as Node3D).basis.orthonormalized()).get_euler().y
+
+
 # ------------------------------------------------------------------ up the shrouds
 func _topman(m: Dictionary, delta: float) -> void:
 	var w: Dictionary = m.way
+	if m.act in ["up", "work", "down"]:
+		var off := _cast_off(w)
+		if off or float(m.get("cling", 0.0)) > 0.0:
+			m.cling = move_toward(float(m.get("cling", 0.0)), 1.0 if off else 0.0, delta / 0.8)
+			var f := _cloth_frame(m, w, float(m.s))
+			if f.is_empty() and off:                       # (no canvas so low, or it is being taken in)
+				_let_down(m)
+			else:
+				if off:
+					m.act = "down"
+					m.s = maxf(float(m.s) - DOWN * 0.8 * delta * float(m.cling), float(w.low))
+				if not f.is_empty(): _cling(m, w, float(m.s), f, float(m.cling))
+				if off and float(m.s) <= float(w.low): _let_down(m)
+				return
+	elif m.act == "over" and _cast_off(w): m.act = "back"
 	var t: float = _t + float(m.offset)
 	var node: Node3D = m.node
 	m.left = float(m.left) - delta
@@ -300,6 +413,7 @@ func _topman(m: Dictionary, delta: float) -> void:
 			crew._bend_arm(m, "L", _yard(w, float(m.x) + 0.38 + (0.10 * hitch if going else 0.0)))
 			var c := t * 2.6
 			crew._bend_arm(m, "R", _yard(w, float(m.x) + 0.50) + (Vector3.ZERO if going else (w.yard as Node3D).basis * Vector3(0, 0.06 * sin(c) - 0.02, 0.12 * cos(c))))      # passing a lashing round the yard
+		"slide": _slide(m, w, delta, t)
 		"down":
 			m.s = maxf(float(m.s) - DOWN * delta, float(w.low))
 			_climb(m, w, float(m.s), t)

@@ -1,0 +1,174 @@
+class_name HandProps
+extends RefCounted
+## Stage 2.36: what the townsfolk have in their hands: baskets, water jars, mugs, brooms, tools, and the loads of the stevedores. Each is one small mesh in one
+## material, made here the first time somebody needs it and shared by all who have one. All of them are drawn the way they stand on the ground: y up, the ground at 0;
+## what is held by a handle has its grip at the origin.
+
+static var _made := {}
+static var _mat: ShaderMaterial
+
+const WOOD := Color(0.47, 0.31, 0.18)
+const PALE := Color(0.66, 0.50, 0.31)
+const IRON := Color(0.30, 0.31, 0.34)
+const CLAY := Color(0.72, 0.40, 0.25)
+const STRAW := Color(0.76, 0.61, 0.33)
+const LINEN := Color(0.86, 0.81, 0.69)
+const HEMP := Color(0.70, 0.59, 0.42)
+
+
+static func instance(name: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh(name)
+	mi.material_override = _material()
+	mi.name = name
+	return mi
+
+
+static func _material() -> ShaderMaterial:
+	if _mat == null: _mat = ToonMaterials.make(Color.WHITE, true, true)
+	return _mat
+
+
+static func mesh(name: String) -> ArrayMesh:
+	if _made.has(name): return _made[name]
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	match name:
+		"basket":
+			_turn(s, [[0.11, 0.0], [0.15, 0.09], [0.175, 0.17], [0.16, 0.17], [0.13, 0.10]], STRAW)
+			_ring(s, 0.165, 0.17, 0.30, 0.012, STRAW.darkened(0.15))
+			for i in 6: _ball(s, Vector3(0.075 * cos(i * 1.05), 0.15 + 0.012 * (i % 2), 0.075 * sin(i * 1.05)), 0.045, [Color(0.78, 0.22, 0.13), Color(0.86, 0.52, 0.14), Color(0.55, 0.62, 0.22)][i % 3])
+			_ball(s, Vector3(0, 0.17, 0), 0.05, Color(0.77, 0.55, 0.28))
+		"washing":
+			_turn(s, [[0.15, 0.0], [0.21, 0.12], [0.22, 0.17], [0.19, 0.17]], STRAW)
+			for i in 5: _ball(s, Vector3(0.10 * cos(i * 1.26), 0.18, 0.10 * sin(i * 1.26)), 0.085, [LINEN, LINEN.lightened(0.3), Color(0.42, 0.52, 0.68)][i % 3], 0.7)
+		"jar":
+			_turn(s, [[0.07, 0.0], [0.12, 0.07], [0.15, 0.17], [0.135, 0.26], [0.075, 0.33], [0.06, 0.37], [0.08, 0.41], [0.055, 0.41], [0.045, 0.36]], CLAY)
+			for e in [-1.0, 1.0]: _tube(s, [Vector3(e * 0.07, 0.38, 0), Vector3(e * 0.14, 0.35, 0), Vector3(e * 0.135, 0.25, 0)], 0.012, CLAY.darkened(0.1))
+		"mug":
+			_turn(s, [[0.036, -0.05], [0.042, 0.05], [0.036, 0.05], [0.032, -0.03]], PALE)
+			_tube(s, [Vector3(0.04, 0.03, 0), Vector3(0.075, 0.02, 0), Vector3(0.07, -0.025, 0), Vector3(0.038, -0.035, 0)], 0.007, WOOD)
+		"tray":
+			_turn(s, [[0.0, 0.0], [0.19, 0.0], [0.205, 0.03], [0.19, 0.03], [0.18, 0.012], [0.0, 0.012]], WOOD)
+			for i in 3:
+				var c := Vector3(0.09 * cos(i * 2.1), 0.062, 0.09 * sin(i * 2.1))
+				_turn(s, [[0.036, -0.05], [0.042, 0.05], [0.036, 0.05], [0.032, 0.0], [0.0, 0.0]], PALE, c)
+		"broom":
+			_tube(s, [Vector3(0, 0.36, 0), Vector3(0, -0.72, 0)], 0.013, WOOD)
+			_turn(s, [[0.0, -0.64], [0.028, -0.66], [0.034, -0.72], [0.085, -1.02], [0.0, -1.02]], STRAW)
+		"mallet":
+			_tube(s, [Vector3(0, -0.07, 0), Vector3(0, 0.20, 0)], 0.012, PALE)
+			_tube(s, [Vector3(0, 0.20, -0.07), Vector3(0, 0.20, 0.07)], 0.036, WOOD, 8)
+		"saw":
+			_box(s, Vector3(0, 0, 0), Vector3(0.028, 0.10, 0.05), WOOD)
+			_box(s, Vector3(0, 0.0, -0.33), Vector3(0.004, 0.085, 0.62), IRON.lightened(0.35))
+		"quill":
+			_tube(s, [Vector3(0, -0.05, -0.01), Vector3(0.0, 0.07, 0.03), Vector3(0.0, 0.17, 0.10)], 0.004, Color(0.95, 0.93, 0.88))
+			_box(s, Vector3(0, 0.12, 0.06), Vector3(0.004, 0.13, 0.035), Color(0.95, 0.93, 0.88))
+		"halberd":
+			_tube(s, [Vector3(0, -1.05, 0), Vector3(0, 0.95, 0)], 0.016, WOOD)
+			_tube(s, [Vector3(0, 0.93, 0), Vector3(0, 1.22, 0)], 0.014, IRON.lightened(0.3), 4, 0.002)
+			_box(s, Vector3(0, 0.86, -0.09), Vector3(0.010, 0.22, 0.14), IRON.lightened(0.3))
+			_tube(s, [Vector3(0, 0.88, 0.02), Vector3(0, 0.84, 0.13)], 0.012, IRON.lightened(0.3), 4, 0.002)
+		"rod":
+			_tube(s, [Vector3(0, -0.30, 0.10), Vector3(0, 0.38, -0.80), Vector3(0, 0.95, -1.75)], 0.013, PALE, 5, 0.005)
+			_tube(s, [Vector3(0, 0.95, -1.75), Vector3(0, -2.2, -1.95)], 0.0025, LINEN, 3)
+		"needle":                                   # (a netting needle, with its twine)
+			_box(s, Vector3(0, 0, -0.05), Vector3(0.016, 0.004, 0.17), PALE)
+		"ball": _ball(s, Vector3.ZERO, 0.075, Color(0.62, 0.36, 0.20))
+		"crate":
+			_box(s, Vector3(0, 0.16, 0), Vector3(0.44, 0.30, 0.31), PALE)
+			for x in [-0.20, 0.20]: _box(s, Vector3(x, 0.16, 0), Vector3(0.05, 0.325, 0.335), WOOD)
+			for y in [0.03, 0.29]: _box(s, Vector3(0, y, 0), Vector3(0.45, 0.04, 0.325), WOOD.lightened(0.08))
+		"keg":
+			_turn(s, [[0.0, 0.0], [0.125, 0.0], [0.155, 0.11], [0.163, 0.21], [0.155, 0.31], [0.125, 0.42], [0.112, 0.42], [0.112, 0.40], [0.0, 0.40]], WOOD.lightened(0.06), Vector3.ZERO, 12)
+			for e in [[0.05, 0.145], [0.13, 0.162], [0.29, 0.162], [0.37, 0.145]]: _turn(s, [[e[1] - 0.012, e[0] - 0.016], [e[1] + 0.005, e[0] - 0.016], [e[1] + 0.005, e[0] + 0.016], [e[1] - 0.012, e[0] + 0.016]], IRON, Vector3.ZERO, 12)
+		"sack":
+			_ball(s, Vector3(0, 0.125, 0.0), 0.30, HEMP, 0.42, 0.52)
+			_ball(s, Vector3(0.0, 0.12, 0.17), 0.16, HEMP.darkened(0.04), 0.72, 0.8)
+			_ball(s, Vector3(0, 0.12, -0.31), 0.045, HEMP.darkened(0.12), 1.0, 1.2)
+			_ball(s, Vector3(0, 0.115, -0.37), 0.06, HEMP.lightened(0.05), 0.7, 1.0)
+	var m := s.commit()
+	_made[name] = m
+	return m
+
+
+# ------------------------------------------------------------------ shapes
+static func _tri(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3, col: Color) -> void:
+	for e in [[a, na], [b, nb], [c, nc]]:
+		s.set_color(col)
+		s.set_normal(e[1])
+		s.add_vertex(e[0])
+
+
+static func _box(s: SurfaceTool, c: Vector3, size: Vector3, col: Color) -> void:
+	for ax in 3:
+		for e: float in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[ax] = e
+			var u := Vector3.ZERO
+			u[(ax + 1) % 3] = 0.5 * size[(ax + 1) % 3]
+			var v := Vector3.ZERO
+			v[(ax + 2) % 3] = 0.5 * size[(ax + 2) % 3] * e
+			var o := c + n * size[ax] * 0.5
+			_tri(s, o - u - v, o + u + v, o + u - v, n, n, n, col)
+			_tri(s, o - u - v, o - u + v, o + u + v, n, n, n, col)
+
+
+## A turned shape: [[radius, height]...] from below, outside first.
+static func _turn(s: SurfaceTool, prof: Array, col: Color, at := Vector3.ZERO, sides := 10) -> void:
+	for i in prof.size() - 1:
+		var a := Vector2(prof[i][0], prof[i][1])
+		var b := Vector2(prof[i + 1][0], prof[i + 1][1])
+		var n2 := Vector2(b.y - a.y, a.x - b.x).normalized()
+		for k in sides:
+			var u := Vector3(cos(k * TAU / sides), 0, sin(k * TAU / sides))
+			var v := Vector3(cos((k + 1) * TAU / sides), 0, sin((k + 1) * TAU / sides))
+			var nu := u * n2.x + Vector3.UP * n2.y
+			var nv := v * n2.x + Vector3.UP * n2.y
+			var pa := at + u * a.x + Vector3.UP * a.y
+			var pb := at + v * a.x + Vector3.UP * a.y
+			var pc := at + v * b.x + Vector3.UP * b.y
+			var pd := at + u * b.x + Vector3.UP * b.y
+			if a.x > 0.0001: _tri(s, pa, pb, pc, nu, nv, nv, col)
+			if b.x > 0.0001: _tri(s, pa, pc, pd, nu, nv, nu, col)
+
+
+static func _tube(s: SurfaceTool, path: Array, r: float, col: Color, sides := 6, tip := -1.0) -> void:
+	for i in path.size() - 1:
+		var a: Vector3 = path[i]
+		var b: Vector3 = path[i + 1]
+		var d := (b - a).normalized()
+		var x := d.cross(Vector3.RIGHT if absf(d.x) < 0.8 else Vector3.UP).normalized()
+		var y := d.cross(x)
+		var ra := r if tip < 0.0 else lerpf(r, tip, float(i) / (path.size() - 1))
+		var rb := r if tip < 0.0 else lerpf(r, tip, float(i + 1) / (path.size() - 1))
+		for k in sides:
+			var u := x * cos(k * TAU / sides) + y * sin(k * TAU / sides)
+			var v := x * cos((k + 1) * TAU / sides) + y * sin((k + 1) * TAU / sides)
+			_tri(s, a + u * ra, b + v * rb, a + v * ra, u, v, v, col)
+			_tri(s, a + u * ra, b + u * rb, b + v * rb, u, u, v, col)
+			if i == 0 and r > 0.02: _tri(s, a, a + u * ra, a + v * ra, -d, -d, -d, col)
+			if i == path.size() - 2 and r > 0.02: _tri(s, b, b + v * rb, b + u * rb, d, d, d, col)
+
+
+## A handle over the top.
+static func _ring(s: SurfaceTool, r: float, y: float, high: float, thick: float, col: Color) -> void:
+	var p: Array = []
+	for i in 7: p.append(Vector3(r * cos(i * PI / 6.0), y + (high - 0.02) * 0.62 * sin(i * PI / 6.0), 0))
+	_tube(s, p, thick, col, 5)
+
+
+static func _ball(s: SurfaceTool, c: Vector3, r: float, col: Color, flat := 1.0, narrow := 1.0) -> void:
+	var at := func(i: int, k: int) -> Vector3:
+		var a := PI * i / 6.0
+		var b := TAU * k / 10.0
+		return Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b))
+	var sc := Vector3(r * narrow, r * flat, r)
+	for i in 6:
+		for k in 10:
+			var p: Array = [at.call(i, k), at.call(i, k + 1), at.call(i + 1, k + 1), at.call(i + 1, k)]
+			var n: Array = p.map(func(e: Vector3) -> Vector3: return (e / sc).normalized())
+			var v: Array = p.map(func(e: Vector3) -> Vector3: return c + e * sc)
+			if i > 0: _tri(s, v[0], v[2], v[1], n[0], n[2], n[1], col)
+			if i < 5: _tri(s, v[0], v[3], v[2], n[0], n[3], n[2], col)

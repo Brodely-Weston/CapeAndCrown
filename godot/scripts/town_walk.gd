@@ -42,6 +42,7 @@ var _blocked := PackedByteArray()          # ground samples with something stand
 var _trees: Array = []
 var _k := 0
 var _region: NavigationRegion3D
+var _tiles := 0
 var _nav_done := false
 var _body: StaticBody3D
 
@@ -512,7 +513,7 @@ func _step_buildings() -> float:
 	b.room = null
 	for it in b.fit.items:
 		var fm: Dictionary = TownPlan.furn(it[0])
-		if fm.solid: _faces.append_array(at * (Transform3D(Basis(Vector3.UP, it[2]), it[1]) * _box_faces(_box_of(fm, 1.0))))
+		if fm.solid: _faces.append_array(at * (Transform3D(Basis(Vector3.UP, it[2]), it[1]) * (TownSolids.faces(_room_name(it[0])) if TownSolids.has(_room_name(it[0])) else _box_faces(_box_of(fm, 1.0)))))
 	_k += 1
 	_clock("buildings", t0)
 	return 0.99 * _k / plan.buildings.size()
@@ -533,6 +534,10 @@ static func _box_of(fm: Dictionary, least := 0.0) -> AABB:
 	var h := clampf(float(fm.h), least, 2.0)
 	var o: Vector2 = fm.get("off", Vector2.ZERO)                        # (Stage 2.34: a thing needn't stand in the middle of its own measure)
 	return AABB(Vector3(-float(fm.w) * 0.5 + o.x, 0, 0.0 if fm.kind == "wall" else -d * 0.5 + o.y), Vector3(fm.w, h, d))
+
+
+static func _room_name(n: String) -> String:
+	return n if TownThings.is_thing(n) else "room:" + n
 
 
 static func _box_faces(b: AABB) -> PackedVector3Array:
@@ -656,7 +661,9 @@ func _step_pieces() -> float:
 		sh.visibility_range_end = 90.0
 		mi.add_child(sh)
 		pieces.append([name, mi])
-		for b: Array in lay.part(name).boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))))
+		var solid := name if TownThings.is_thing(name) else "kit_%s:%s" % [lay.spec.kit, name]
+		if TownSolids.has(solid): _stand(solid, x)
+		else: for b: Array in lay.part(name).boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))))
 	_lanterns_and_signs()
 	_gates()
 	_tufts()
@@ -678,36 +685,16 @@ func _gates() -> void:
 			add_child(mi)
 
 
-## Grass that stands up out of the grass, where nobody walks.
+## Stage 2.36: grass, flowers and bushes in the open ground (scripts/greenery.gd); it used to be tufts alone.
 func _tufts() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(pid + " grass")
-	var by := {}                            # 40 m squares, so that those out of sight cost nothing
-	var st := plan.streets
-	for t in 9000:
-		var q := Vector2(rng.randf_range(plan.ox + 6, plan.ox + plan.nx - 6), rng.randf_range(plan.oz + 6, plan.oz + plan.nz - 6))
-		if not plan.inside_outline(q) or not free_at(q): continue
-		var k := (int((q.y - plan.oz) * TownStreets.PX) * plan.nx * TownStreets.PX + int((q.x - plan.ox) * TownStreets.PX)) * 4
-		if maxf(maxf(st.a_[k], st.a_[k + 1]), maxf(st.a_[k + 2], st.a_[k + 3])) > -0.6 or rng.randf() * 255.0 > float(st.b_[k]) + 40.0: continue
-		var c := Vector2i((q / 40.0).floor())
-		by.get_or_add(c, []).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.5)), _v3(q, plan.height(q) - 0.01)))
-	for c: Vector2i in by:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = kit_mesh("grass_tuft")
-		mm.instance_count = by[c].size()
-		for i in by[c].size(): mm.set_instance_transform(i, by[c][i])
-		var n := MultiMeshInstance3D.new()
-		n.multimesh = mm
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.visibility_range_end = 110.0
-		n.visibility_range_end_margin = 20.0
-		n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		add_child(n)
+	Greenery.plant(self)
 
 
 func _solid_decor(name: String, x: Transform3D) -> void:
 	if name == "Wall" or name == "Windmill_Sails" or name == "Bush": return
+	if TownSolids.has("decor:" + name):
+		_stand("decor:" + name, x)
+		return
 	var b := AABB()
 	if Decor.SIZE.has(name):
 		var s: Vector2 = Decor.SIZE[name]
@@ -718,6 +705,21 @@ func _solid_decor(name: String, x: Transform3D) -> void:
 		var r := Props.footprint(name)
 		b = AABB(Vector3(r.position.x, -0.3, r.position.y), Vector3(r.size.x, 2.3, r.size.y))
 	_stand_box(x, b)
+
+
+## Something with an outline of its own (Stage 2.36: scripts/town_solids.gd).
+func _stand(name: String, x: Transform3D) -> void:
+	var c := Vector2(x.origin.x, x.origin.z)
+	if not plan.ground_rect().has_point(c): return
+	TownSolids.stand(_body, name, x)
+	_faces.append_array(x * TownSolids.faces(name))
+	var r := 0.0
+	for e: Array in TownSolids.of(name): for q: Vector2 in e[1]: r = maxf(r, q.length())
+	r = r * x.basis.get_scale().x + 0.5
+	for j in range(int(c.y - r - plan.oz), int(c.y + r - plan.oz) + 2):
+		for i in range(int(c.x - r - plan.ox), int(c.x + r - plan.ox) + 2):
+			if i < 0 or j < 0 or i >= plan.nx or j >= plan.nz: continue
+			if TownSolids.away(name, x, Vector2(plan.ox + i, plan.oz + j)) < 0.45: _blocked[j * plan.nx + i] = 1
 
 
 func _stand_box(x: Transform3D, b: AABB) -> void:
@@ -986,10 +988,58 @@ func _step_places() -> float:
 	if shop.is_empty(): shop = dock.duplicate()
 	if play.is_empty(): play = shop.duplicate()
 	if serve.is_empty(): serve = shop.duplicate()
-	folk_data = {"homes": homes, "places": places, "keepers": keepers, "shop": shop, "dock": dock, "serve": serve, "play": play, "gather": gather}
+	var handy := _handy()
+	folk_data = {"handy": handy, "homes": homes, "places": places, "keepers": keepers, "shop": shop, "dock": dock, "serve": serve, "play": play, "gather": gather}
 	_berth()
 	_clock("places", t0)
 	return 1.0
+
+
+## Stage 2.36: where along the quay a load can be set down: two rows of places, three metres and more from one to the next, clear of what stands there.
+func berths() -> Array:
+	var out: Array = []
+	for row: float in [2.6, 5.2]:
+		for i in range(1, plan.quay.size() - 1):
+			if absf(plan.quay[i][2]) > 110.0 or row > plan.quay_w - 1.5: continue
+			var n: Vector2 = plan.quay[i][1]
+			var q: Vector2 = plan.quay[i][0] - n * row
+			if not free_at(q) or not free_at(q + n * 0.7) or not free_at(q - n * 0.7) or q.distance_to(plan.shore) < 5.0: continue
+			if out.any(func(v: Dictionary) -> bool: return _flat(v.pos).distance_to(q) < 3.2): continue
+			out.append({"pos": _v3(q, plan.DECK), "yaw": atan2(-n.x, -n.y), "pose": "idle"})
+	return out
+
+
+## Stage 2.36: what there is about the town to do something at: [kind, posture, where before it (x, z in the piece's own space), which way he faces, ...].
+const USES := {
+	"wellhead": ["well", "draw", [[0.0, 1.42, 0.0], [1.52, 0.0, PI / 2]]], "fountain_small": ["well", "draw", [[0.0, 1.72, 0.0], [1.72, 0.0, PI / 2], [-1.72, 0.0, -PI / 2]]],
+	"fountain_big": ["well", "draw", [[0.9, 3.42, 0.0], [-0.9, 3.42, 0.0], [3.42, 0.9, PI / 2], [-3.42, -0.9, -PI / 2]]], "fountain_wall": ["well", "draw", [[-1.4, 1.95, 0.0], [1.4, 1.95, 0.0]]],
+	"lavadouro": ["wash", "scrub", [[-1.4, 1.62, 0.0], [0.2, 1.62, 0.0], [1.3, 1.62, 0.0], [-0.6, -1.62, PI], [1.2, -1.62, PI]]],
+	"net_rack": ["net", "mend", [[-1.2, 0.56, 0.0], [0.9, 0.56, 0.0]]], "boat_upturned": ["timber", "mallet", [[1.42, 0.6, PI / 2], [-1.42, -0.8, -PI / 2]]],
+	"plank_stack": ["timber", "saw", [[0.6, 1.22, 0.0]]], "timber_stack": ["timber", "mallet", [[0.8, 1.78, 0.0]]], "ropewalk": ["rope", "weave", [[1.2, 1.2, 0.0], [-1.4, -1.2, PI]]],
+	"staves": ["staves", "mallet", [[0.0, 1.35, 0.0]]],
+	"bench_stone": ["bench", "sit", [[-0.45, 0.02, PI], [0.45, 0.02, PI]]], "bench_wood": ["bench", "sit", [[-0.42, 0.02, PI], [0.42, 0.02, PI]]]}
+
+func _handy() -> Dictionary:
+	var out := {}
+	if plan.layout == null: return out
+	for e: Array in pieces:
+		if not USES.has(e[0]): continue
+		var x: Transform3D = (e[1] as Node3D).transform
+		var use: Array = USES[e[0]]
+		for v: Array in use[2]:
+			var at := x * Vector3(v[0], 0, v[1])
+			var q := _flat(at)
+			var side: Vector3 = x.basis.orthonormalized() * Vector3(sin(v[2]), 0, cos(v[2]))              # (his back to this)
+			var stand := q if use[0] != "bench" else q - Vector2(side.x, side.z) * 0.7
+			if not plan.walkable(stand) or plan.building_at(stand) >= 0 or absf(ground_y(stand) - x.origin.y) > 0.4: continue
+			out.get_or_add(use[0], []).append({"pos": _v3(q, x.origin.y if use[0] == "bench" else ground_y(q)), "yaw": atan2(side.x, side.z), "pose": use[1], "craft": use[0]})
+	# a line in the water, from the edge of the quay
+	for i in range(3, plan.quay.size() - 3, 5):
+		var n: Vector2 = plan.quay[i][1]
+		var q: Vector2 = plan.quay[i][0] - n * 0.95
+		if absf(plan.quay[i][2]) < 14.0 or not plan.walkable(q) or not free_at(q - n * 0.8): continue
+		out.get_or_add("fish", []).append({"pos": _v3(q, plan.DECK), "yaw": atan2(-n.x, -n.y), "pose": "fish", "craft": "fish"})
+	return out
 
 
 ## Stage 1.82: where people stop to talk: small rings of places facing each other, about the squares, before the church,
@@ -1067,28 +1117,48 @@ func _step_nav() -> float:
 		NavigationServer3D.map_set_cell_size(map, 0.16)
 		NavigationServer3D.map_set_cell_height(map, 0.2)
 		NavigationServer3D.map_set_merge_rasterizer_cell_scale(map, 0.1)
-		var nm := NavigationMesh.new()
-		nm.cell_size = 0.16
-		nm.cell_height = 0.2
-		nm.agent_radius = 0.16
-		nm.agent_height = 1.6
-		nm.agent_max_climb = 0.25
-		nm.agent_max_slope = 50.0
-		nm.edge_max_length = 0.0
-		var r := plan.ground_rect()
-		nm.filter_baking_aabb = AABB(Vector3(r.position.x, -4.0, r.position.y), Vector3(r.size.x, 100.0, r.size.y))
+		NavigationServer3D.map_set_edge_connection_margin(map, 0.35)
+		# (Stage 2.36: in tiles, each a region of its own: one mesh has room for 65,000 corners, and Lisbon with all its trees and bushes has more. And two can be laid at once.)
 		var src := NavigationMeshSourceGeometryData3D.new()
 		src.add_faces(_faces, Transform3D.IDENTITY)
 		_faces = PackedVector3Array()
+		var r := plan.ground_rect()
+		var across := maxi(1, ceili(r.size.x / 170.0))
+		var down := maxi(1, ceili(r.size.y / 170.0))
+		var step := Vector2(ceilf(r.size.x / across / 0.16), ceilf(r.size.y / down / 0.16)) * 0.16
+		var from := (r.position / 0.16).floor() * 0.16
+		_tiles = across * down
+		for i in _tiles:
+			var region := _region if i == 0 else NavigationRegion3D.new()
+			if i > 0:
+				add_child(region)
+				NavigationServer3D.region_set_use_async_iterations(region.get_rid(), false)
+			var nm := NavigationMesh.new()
+			nm.cell_size = 0.16
+			nm.cell_height = 0.2
+			nm.agent_radius = 0.16
+			nm.agent_height = 1.6
+			nm.agent_max_climb = 0.25
+			nm.agent_max_slope = 50.0
+			nm.edge_max_length = 0.0
+			nm.border_size = 0.64 if _tiles > 1 else 0.0
+			var at := from + Vector2(i % across, i / across) * step
+			nm.filter_baking_aabb = AABB(Vector3(at.x, -4.0, at.y), Vector3(step.x, 100.0, step.y)).grow(0.0)
+			if _tiles > 1:
+				nm.filter_baking_aabb.position -= Vector3(0.64, 0.0, 0.64)
+				nm.filter_baking_aabb.size += Vector3(1.28, 0.0, 1.28)
+			if at_once:
+				NavigationServer3D.bake_from_source_geometry_data(nm, src)
+				region.navigation_mesh = nm
+				continue
+			NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
+				region.navigation_mesh = nm
+				nav_ms = Time.get_ticks_msec() - t0
+				_tiles -= 1
+				_nav_done = _tiles == 0)
 		if at_once:
-			NavigationServer3D.bake_from_source_geometry_data(nm, src)
-			_region.navigation_mesh = nm
 			nav_ms = Time.get_ticks_msec() - nav_ms
 			return 1.0
-		NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
-			_region.navigation_mesh = nm
-			nav_ms = Time.get_ticks_msec() - nav_ms
-			_nav_done = true)
 	if not _nav_done:
 		OS.delay_msec(2)
 		return minf(0.9, (Time.get_ticks_msec() - nav_ms) / 30000.0)
@@ -1251,7 +1321,8 @@ func _furnish(b: Dictionary) -> void:
 		mi.transform = Transform3D(Basis(Vector3.UP, it[2]), it[1])
 		mi.visibility_range_end = 45.0
 		floors[lv].add_child(mi)
-		if fm.solid:
+		if fm.solid and TownSolids.has(_room_name(it[0])): TownSolids.stand(body, _room_name(it[0]), b.at * mi.transform)
+		elif fm.solid:
 			var bx := _box_of(fm)
 			var x: Transform3D = b.at * mi.transform
 			var cs := CollisionShape3D.new()

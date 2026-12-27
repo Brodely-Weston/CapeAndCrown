@@ -676,7 +676,12 @@ func _push_caps(s: Dictionary, to_model: Transform3D) -> void:
 	var model_to_sail: Transform3D = node.global_transform.affine_inverse() * ($Model as Node3D).global_transform
 	var bb: AABB = s.aabb
 	var centre := bb.get_center()
-	var reach := bb.size.length() * 0.5
+	# (Stage 2.36: only what the canvas can touch, filled to either side; it used to be all that passed within half her length of its middle)
+	var room := bb
+	var ax := 2 if s.square else 0
+	var deep := maxf(absf(bb.position[ax]), absf(bb.end[ax]))
+	room.position[ax] = -deep
+	room.size[ax] = deep * 2.0
 	var picked: Array = []
 	for ln in _lines:
 		var grp: String = ln.group
@@ -689,7 +694,7 @@ func _push_caps(s: Dictionary, to_model: Transform3D) -> void:
 		var ab := b - a
 		var h := clampf((centre - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
 		var dist := (a + ab * h).distance_to(centre)
-		if dist < reach + float(ln.r) + 0.5:
+		if room.grow(float(ln.r) + 0.4).intersects_segment(a, b):
 			picked.append([dist, a, b, float(ln.r) + 0.06])
 	picked.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var ca := PackedVector4Array()

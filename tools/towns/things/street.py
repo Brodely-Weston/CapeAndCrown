@@ -193,6 +193,14 @@ def tree(t, kind='round', h=3.6, r=1.3, mat='~foli', trunk='bark', fruit=None, b
     k = h - r * .9
     if kind == 'round': t.tube([(0, 0, 0), (.05 + lean, .02, k * .5), (lean * 1.4, 0, k)], [.13, .10, .07], trunk, 7); [t.bar((lean, 0, k * .7), (lean + r * .5 * cos(a), r * .5 * sin(a), h - r * .5), .045, trunk, 5, .02) for a in (.4, 2.5, 4.6)]; t.bush(lean * 1.4, 0, h - r * .55, r, mat, 5, .85)
     elif kind == 'tall': t.cyl((0, 0, 0), (0, 0, h * .4), .12, .08, trunk, 7); t.lathe((0, 0, h * .10), [(.05, 0), (r * .42, h * .14), (r * .5, h * .36), (r * .32, h * .66), (0, h * .92)], mat, 9, flute=lambda a: 1 + .10 * sin(a * 4))
+    elif kind == 'umbrella':                                          # Stage 2.36: the stone pine of the Portuguese coast: a tall bare trunk, and all its green in one flat crown on top
+        t.tube([(0, 0, -.15), (.14, .04, h * .28), (.05, .08, h * .56), (.02, 0, h * .74)], [.27, .21, .17, .13], trunk, 8)
+        for i in range(7): a = i * 2 * 3.14159 / 7 + .3; f = .50 if i % 2 else .66; t.bar((.03, 0, h * (.60 + .02 * (i % 3))), (r * f * cos(a), r * f * sin(a), h * .87), .07, trunk, 5, .03); t.blob((r * f * cos(a), r * f * sin(a), h * .91 + .07 * (i % 3)), (r * .40, r * .40, r * .19), mat, 9, .12, i)
+        t.blob((0, 0, h * .97), (r * .56, r * .56, r * .20), mat, 9, .12, 9); t.blob((r * .2, -r * .25, h * .985), (r * .36, r * .36, r * .15), mat, 8, .12, 10)
+    elif kind == 'spread':                                            # and a broad old one, whose shade one sits in: cork oak, carob
+        t.tube([(0, 0, -.15), (.10, .06, h * .16), (.02, -.04, h * .36)], [.38, .29, .25], trunk, 8)
+        for i in range(5): a = i * 2 * 3.14159 / 5 + .5; t.tube([(0, 0, h * .30), (r * .28 * cos(a), r * .28 * sin(a), h * .50), (r * .58 * cos(a + .2), r * .58 * sin(a + .2), h * .68)], [.16, .11, .06], trunk, 6)
+        for i in range(n): a = i * 2.4; f = .74 * ((i + .5) / n) ** .5; t.blob((r * f * cos(a), r * f * sin(a), h * (.86 - .26 * f * f / .55) + .10 * (i % 3)), (r * .42, r * .42, r * .30), mat, 8, .16, i)
     elif kind == 'spruce': t.cyl((0, 0, 0), (0, 0, h * .3), .11, .09, trunk, 6); [t.lathe((0, 0, h * z), [(r * w, 0), (r * w * .45, h * .16), (0, h * .32)], mat, 9, flute=lambda a: 1 + .12 * sin(a * 5)) for z, w in ((.14, .78), (.34, .60), (.54, .42), (.70, .24))]
     elif kind == 'bare' : pass
     elif kind == 'palm': # a feather palm: coconut, date
