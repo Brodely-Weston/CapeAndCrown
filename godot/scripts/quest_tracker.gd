@@ -25,7 +25,11 @@ func refresh() -> void:
 		remove_child(c)
 		c.queue_free()
 	var list: Array = Quests.active.duplicate()
-	if list.is_empty(): return
+	if list.is_empty():
+		if Quests.at_large():                                      # (Stage 2.42)
+			_line("Free to sail where you like", 15, Color(1.0, 0.88, 0.5))
+			_line("J  journal: things you might do", 13, Color(1, 1, 1, 0.8))
+		return
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.from == "story" and b.from != "story") or (a.from == b.from and Quests.days_left(a) < Quests.days_left(b)))
 	for q: Dictionary in list.slice(0, MOST):
 		var s := Quests.step(q)

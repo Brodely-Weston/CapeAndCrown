@@ -1,7 +1,7 @@
 extends SceneTree
 ## Stage 1.87: the first errand, from the captain's own house to the keeper's thanks: the town (he wakes at home, the keeper is up
-## and waiting, the request is made and taken), fitting out in Lisbon in any order, the corsair outside the safe waters (fight and
-## flee), the market at Lagos, the letter, a save and a load, and what happens if the ship is lost on the way.
+## and waiting, the request is made and taken), fitting out in Lisbon in any order, the corsair outside the safe waters (Stage 2.42: a scene, then guns or boarding,
+## and no getting away from her), the market at Lagos, the letter, a save and a load, and what happens if the ship is lost on the way.
 ##   godot --headless -s tests/intro_test.gd
 var bad := 0
 var Q; var G; var W; var E; var M; var L
@@ -66,7 +66,26 @@ func _run() -> void:
 	G.new_game()
 	var t: Node = await town("start")
 	ok(Q.active.size() == 1 and Q.active[0].id == "first_errand" and at() == 0, "a new game begins with the first errand")
-	ok(not t._room.is_empty() and t._room.b.role == "Captain" and t.hud.dialog_open(), "he wakes in his own house: %s" % t.place_name(t._room.b) if not t._room.is_empty() else "he is not indoors")
+	# Stage 2.42: he wakes, and finds the letter
+	ok(t.prologue != null and not t.hud.visible, "the game opens on a scene")
+	var w = t.prologue
+	var key := InputEventKey.new()
+	key.keycode = KEY_J
+	key.physical_keycode = KEY_J
+	key.pressed = true
+	await frames(12)
+	Input.parse_input_event(key)
+	await frames(3)
+	ok(not t.journal.visible and w._r != {}, "no key interferes with it")
+	ok(absf(t.player.rig.node.rotation.x) > 1.2 and t._room.b.role == "Captain", "he lies asleep in his own bed")
+	w.hurry = true
+	await until(func(): return w.reading, 30.0)
+	ok(w.reading and t.player.global_position.distance_to(w._table_at) < 0.1 and w._letter_at.y - w._floor() > 0.5 and "Anchor & Lantern" in w.LETTER, "up, at his table, with the letter that lay on it %.2f m over the floor" % (w._letter_at.y - w._floor()))
+	w.close_letter()
+	await until(func(): return t.prologue == null, 20.0)
+	await frames(3)
+	ok(t.hud.visible and t.player.is_physics_processing() and t.cam_rig.is_processing(), "and he is the player's: %s" % [[t.prologue, t.hud.visible, t.player.is_physics_processing(), t.cam_rig.is_processing()]])
+	ok(not t._room.is_empty() and t._room.b.role == "Captain", "he wakes in his own house: %s" % t.place_name(t._room.b) if not t._room.is_empty() else "he is not indoors")
 	var house: Dictionary = {}
 	var tavern: Dictionary = {}
 	for b in t.town.plan.buildings:
@@ -143,7 +162,7 @@ func _run() -> void:
 	ps.close(); ps.set_sail.emit()
 	ok(at() == 5, "he sails")
 	var ready_state: Dictionary = JSON.parse_string(JSON.stringify({"quests": Q.save_state(), "cargo": G.cargo, "crew": G.crew_mix}))
-	for how in ["flee", "fight", "lost"]:
+	for how in ["left", "fight", "lost"]:
 		print("  -- ", how)
 		Q.load_state(ready_state.quests)
 		G.cargo = ready_state.cargo.duplicate()
@@ -166,34 +185,36 @@ func _run() -> void:
 				s.ship.heading = atan2(-dd.x, -dd.y)
 				s.ambush._t = 1.0
 				await process_frame
-				if s.ambush._asking: sprung_at = q.distance_to(road); break
+				if s.ambush.film != null: sprung_at = q.distance_to(road); break
 			if sprung_at > 0.0: break
 		ok(sprung_at > 750.0 and sprung_at < 950.0, "she comes for him %d m from Lisbon's roads (safe to 750)" % int(sprung_at))
 		if sprung_at < 0.0: continue
 		var f: Dictionary = M.fleet_by_id(s.ambush.fleet_id)
-		ok(paused and s.ambush.visible and f.ships.size() == 1 and int(f.ships[0].crew) == 7 and W.height_at(f.ships[0].pos.x, f.ships[0].pos.y) < -2.0, "everything waits for his answer; one barca, %d hands, hull %d of %d" % [f.ships[0].crew, f.ships[0].hp, f.ships[0].max_hp])
-		if how == "flee":
+		ok(not paused and s.prologue != null and not s.hud.visible, "she makes her entrance")
+		s.ambush.film.hurry = true
+		await until(func(): return s.ambush._asking, 20.0)
+		ok(s.ambush.find_children("*", "Button", true, false).size() == 2 and "weakened and desperate" in s.ambush._text.text and not s.ambush._fight.disabled, "guns or boarding; nothing about running: %s / %s" % [s.ambush._fight.text.left(40), s.ambush._board.text.left(40)])
+		ok(paused and s.ambush.visible and f.ships.size() == 1 and int(f.ships[0].crew) == 4 and W.height_at(f.ships[0].pos.x, f.ships[0].pos.y) < -2.0, "everything waits for his answer; one barca, %d hands, hull %d of %d" % [f.ships[0].crew, f.ships[0].hp, f.ships[0].max_hp])
+		if how == "left":
 			s.ambush.choose(false)
-			ok(not paused and at() == 6 and "Outrun" in Q.step(Q.active[0]).text, "he runs")
-			# away from her, all sail
-			var clock := 0.0
-			s.ship.sail = 3
-			while at() == 6 and clock < 400.0:
-				var foe: Vector2 = M.lead_pos(f)
-				var away := Vector2(s.ship.position.x, s.ship.position.z) - foe
-				var want := atan2(-away.x, -away.y)
-				# (keep to the water, and off the wind's eye)
-				for turn in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
-					var h: float = want + float(turn)
-					var ahead := Vector2(s.ship.position.x, s.ship.position.z) + Vector2(-sin(h), -cos(h)) * 180.0
-					if W.height_at(ahead.x, ahead.y) < -3.0 and ShipC.sail_efficiency("square", angle_difference(W.wind_at(ahead.x, ahead.y).x, h)) > 0.3: want = h; break
-				s.ship.turn_input = clampf(angle_difference(s.ship.heading, want) * 2.0, -1.0, 1.0)
-				await process_frame
-				clock += root.get_process_delta_time()
-			ok(at() == 7, "and gets clear of her in %d s, at %d m; hull %d" % [int(clock), int(M.lead_pos(f).distance_to(Vector2(s.ship.position.x, s.ship.position.z))) if not f.is_empty() else 0, int(s.ship.hp)])
+			await frames(3)
+			ok(not paused and at() == 6 and "Board" in Q.step(Q.active[0]).text and s.prologue == null and s.hud.visible, "to be boarded")
+			# he makes off instead: she is lost to sight, and turns up again
+			var first: int = s.ambush.fleet_id
+			var was: Vector3 = s.ship.position
+			f.ships[0].pos = Vector2(was.x, was.z) + (f.ships[0].pos - Vector2(was.x, was.z)).normalized() * 1300.0
+			await until(func(): return s.ambush.fleet_id < 0, 5.0)
+			ok(at() == 6 and s.ambush.fleet_id < 0, "left far behind, but that is no end of it")
+			s.ambush._again = 0.0
+			await until(func(): return s.ambush.fleet_id >= 0, 10.0)
+			ok(at() == 6 and s.ambush.fleet_id != first and not M.fleet_by_id(s.ambush.fleet_id).is_empty() and s.ambush.film == null, "she is back, without ceremony: %s" % [[s.ambush.fleet_id, first, s.ambush._again, M.coast_dist(s.ambush._here()), s.ambush._sea_room(), paused, s.ship.docked, s.ship.wrecked]])
+			f = M.fleet_by_id(s.ambush.fleet_id)
+			f.ships[0].hp = float(f.ships[0].max_hp) * 0.2
+			await until(func(): return f.mode == "flee", 10.0)
+			ok(f.mode == "flee" and float(f.ships[0].laden) < 0.6, "badly hurt she runs, but not fast")
 		elif how == "fight":
 			s.ambush.choose(true)
-			ok(not paused and at() == 6 and "Drive" in Q.step(Q.active[0]).text, "he stands")
+			ok(not paused and at() == 6 and "Sink" in Q.step(Q.active[0]).text, "he stands")
 			f.ships[0].our_shot = Time.get_ticks_msec()
 			M.damage_ship(f.ships[0], 500.0, "gunfire")
 			await until(func(): return at() == 7, 5.0)
@@ -202,8 +223,8 @@ func _run() -> void:
 			s.ambush.choose(true)
 			said.clear()
 			s.ship.apply_damage(s.ship.hp + 1.0)
-			await until(func(): return at() == 7, 5.0)
-			ok(at() == 7 and s.ship.wrecked, "he is sunk")
+			await until(func(): return s.ship.wrecked and s.ambush.fleet_id < 0, 5.0)
+			ok(at() == 6 and s.ship.wrecked, "he is sunk; she is still to be beaten")
 			s._rescue()
 			await until(func(): return s.ship.docked, 15.0)
 			await frames(5)
@@ -211,6 +232,7 @@ func _run() -> void:
 			ok(said.any(func(x): return "bought again" in x) and Q.active.size() == 1, "he is told how to go on")
 		for fl in M.fleets.duplicate():
 			if fl.id == f.get("id", -5): M.fleets.erase(fl)
+	Q.note("clear", {"how": "beaten"})
 	# ---- Lagos: with new goods bought after the loss
 	G.cargo = {"salt": 12.0, "wine": 4.0, "food": 3.0, "water": 3.0}
 	s.ship.configure("barca")
@@ -251,5 +273,23 @@ func _run() -> void:
 	ok(not Q.start_story("first_errand"), "and not to be done twice")
 	await frames(3)
 	ok(not t._mark.visible, "no mark any more")
+	# ---- Stage 2.42: the closing film, and what else there is to do
+	var stood: Vector3 = t.player.global_position
+	t.hud.choose(0)
+	await until(func(): return current_scene and current_scene.get("prologue") != null and current_scene.scene_file_path.ends_with("main.tscn") and current_scene.prologue._i >= 0, 240.0)
+	var film = current_scene.prologue
+	ok(film.which == "free" and film.places().size() >= 5, "as the talk ends a film begins: %d places" % film.places().size())
+	film._skip()
+	await until(func(): return current_scene and current_scene.scene_file_path.ends_with("town.tscn") and current_scene.ready_to_play and not L.active, 240.0)
+	await frames(3)
+	t = current_scene
+	ok(t.player.global_position.distance_to(stood) < 0.6 and absf(G.minutes - 9.0 * 60.0) < 30.0 and t.prologue == null, "and he is back where he stood, at the same hour")
+	t.journal.open()
+	await frames(2)
+	var words := " ".join(t.journal.find_children("*", "Label", true, false).map(func(l): return l.text))
+	ok("Look for new ports" in words and "trading" in words and "Hunt a lone pirate" in words, "the journal says what he might do")
+	Q.note("beat", {"kind": "barca"})
+	Q.count("profit", 2500.0)
+	ok(int(Q.leads.pirates) == 1 and Q.suggestions(Vector2.ZERO)[1][3] and not Q.suggestions(Vector2.ZERO)[2][3], "and counts what he has done of it")
 	print("INTRO TEST ", "ALL OK" if bad == 0 else "PROBLEMS %d" % bad)
 	quit()

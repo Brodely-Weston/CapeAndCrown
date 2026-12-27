@@ -266,6 +266,8 @@ func _ready() -> void:
 		_restore(Game.pending_load)
 	elif Game.arrival == "prologue" or _debug.has("prologue"):
 		_play_prologue()
+	elif Game.arrival == "epilogue" or _debug.has("epilogue"):          # Stage 2.42: the first errand is done
+		_play_prologue("free")
 	elif Game.arrival == "scenario":
 		# (Stage 1.35) a test scenario: docked in its capital, the port screen open, no introduction
 		port_screen.open(lisbon, ship.type_id)
@@ -282,8 +284,10 @@ func _ready() -> void:
 
 
 ## A new game's prologue film (scripts/prologue.gd), then ashore in Lisbon where the game begins.
-func _play_prologue() -> void:
+## which = "free": the short film that ends the first errand, and back to where he stood in the town.
+func _play_prologue(which := "") -> void:
 	prologue = preload("res://scripts/prologue.gd").new()
+	prologue.which = which
 	prologue.main = self
 	prologue.cam = rig.cam
 	add_child(prologue)
@@ -291,6 +295,15 @@ func _play_prologue() -> void:
 		prologue._i = int(_debug.pshot) - 1
 	prologue.finished.connect(func():
 		if _debug.has("prologue") and _debug.has("quitat"):
+			return
+		if which == "free":
+			var back: Dictionary = Game.film_back
+			Game.film_back = {}
+			Game.minutes = float(back.get("minutes", Game.minutes))
+			Game.port_id = String(back.get("port", "lisbon"))
+			Game.arrival = "load"
+			Game.pending_load = back if back.has("pos") else {}
+			Game.travel("res://scenes/town.tscn", "Lisbon, 1502…")
 			return
 		Game.arrival = "start"
 		Game.travel("res://scenes/town.tscn", "Lisbon, 1502…"))

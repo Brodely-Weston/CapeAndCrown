@@ -115,6 +115,14 @@ static func mesh(name: String) -> ArrayMesh:
 		"loaf":
 			_ball(s, Vector3(0, 0, 0), 0.11, Color(0.76, 0.52, 0.27), 0.55, 1.0)
 			_box(s, Vector3(0, 0.057, 0), Vector3(0.11, 0.008, 0.014), Color(0.90, 0.76, 0.52))
+		# Stage 2.42: the tavern keeper's letter: folded and sealed, and open
+		"letter":
+			_box(s, Vector3(0, 0.004, 0), Vector3(0.20, 0.006, 0.13), Color(0.93, 0.87, 0.72))
+			_box(s, Vector3(0, 0.008, 0.012), Vector3(0.19, 0.003, 0.085), Color(0.89, 0.82, 0.66))
+			_turn(s, [[0.020, 0.008], [0.018, 0.015], [0.0, 0.015]], Color(0.62, 0.10, 0.08), Vector3(0, 0, 0.012))
+		"letter_open":
+			_box(s, Vector3(0, 0, 0), Vector3(0.21, 0.28, 0.003), Color(0.93, 0.87, 0.72))
+			for i in 9: _box(s, Vector3(-0.005 * (i % 3), 0.10 - i * 0.022, 0.002), Vector3(0.16 - 0.014 * (i % 3), 0.004, 0.002), Color(0.36, 0.27, 0.18))
 		"marbles":
 			for q: Vector2 in [Vector2(0, 0), Vector2(0.09, 0.03), Vector2(-0.07, 0.06), Vector2(0.04, -0.09), Vector2(-0.12, -0.05)]: _ball(s, Vector3(q.x, 0.022, q.y), 0.022, [CLAY, LINEN, Color(0.30, 0.42, 0.58)][int(absf(q.x * 100.0)) % 3])
 		"ball": _ball(s, Vector3.ZERO, 0.075, Color(0.62, 0.36, 0.20))

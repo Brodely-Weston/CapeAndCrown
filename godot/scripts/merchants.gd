@@ -3607,6 +3607,17 @@ func _pirate_think(f: Dictionary, delta: float) -> void:
 			var near := _nearest(prey, lead)
 			# how far they will follow: the strong ones press the chase harder (even towards a port)
 			var give_up: float = float(f.get("chase", CHASE_LIMIT[tier]))
+			if f.get("desperate", false):          # Stage 2.42 (scripts/ambush.gd): she weighs no odds; she runs only when she is badly hurt, and then not fast
+				var hurt := true
+				for s in f.ships: if s.state != "sinking" and float(s.hp) > float(s.max_hp) * 0.3: hurt = false
+				if hurt:
+					for s in f.ships: s.laden = 0.5
+					_flee(f, f.target)
+				elif near < ENGAGE_RANGE:
+					if f.mode != "fight": f.hunt_t = 0.0
+					f.mode = "fight"
+					_guns_out(f)
+				return
 			var threat2 = _threat(f, lead)
 			if threat2 != null and PIRATES_MAY_FLEE:
 				_flee(f, threat2)
@@ -3860,7 +3871,7 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 				ign[k] = float(ign[k]) - 1.0
 				if float(ign[k]) <= 0.0: ign.erase(k)
 			for o in fleets:
-				if o.role != "pirate" or ign.has(o.id): continue
+				if o.role != "pirate" or ign.has(o.id) or o.get("desperate", false): continue          # (Stage 2.42: the corsair of the first errand is the captain's to deal with)
 				# a lone barca minding its own business is left for others (the player) to deal with; patrols go
 				# for corsairs that are attacking someone, or stronger ones inside the safe zone
 				if _tier_of(o) == 0 and o.mode != "hunt" and o.mode != "fight" and not f.has("venture"): continue

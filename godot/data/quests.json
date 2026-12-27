@@ -421,7 +421,7 @@
        ]
       },
       "danger": {
-       "says": "[worried] The King's patrols keep the roads of Lisbon safe, and not a cable's length more. Past that there are corsairs, who like a small ship with a new captain. If one comes for you, you may fight or you may run. There's no shame in running with a full hold.",
+       "says": "[worried] The King's patrols keep the roads of Lisbon safe, and not a cable's length more. Past that there are corsairs, who like a small ship with a new captain. Most of them are lone boats, half starved, with more bluster than men. If one comes for you, keep your head: use your guns, or lay her alongside and board her.",
        "answers": [
         [
          "I'll do it.",
@@ -505,7 +505,7 @@
     {
      "do": "clear",
      "port": "lagos",
-     "text": "Fight the corsair, or outrun her",
+     "text": "Beat the corsair: sink her with your guns, or board her (B)",
      "lost": "The goods for Lagos are gone. Salt and wine can be bought again in any market that has them: Lagos still wants them."
     },
     {

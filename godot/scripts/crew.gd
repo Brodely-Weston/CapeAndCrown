@@ -265,6 +265,9 @@ func set_manning(frac: float) -> void:
 		keep_r = mini(roundi(rowers.size() * (1.0 if to_quarters and manning > 0.0 else manning)), keep)
 		keep_s = mini(keep - keep_r, own.size())
 		keep_r = mini(keep - keep_s, rowers.size())
+	elif not opts.is_empty() and manning > 0.0 and hands < total:          # (Stage 2.42: a small ship shows whoever there is, but no more than that)
+		keep_s = clampi(hands - 1, 0, own.size())
+		keep_r = clampi(hands - 1 - keep_s, 0, rowers.size())
 	for m: Dictionary in sailors: if m.has("kit"): (m.kit.root as Node3D).visible = manning > 0.0
 	for m: Dictionary in extra:
 		m.aboard = manning > 0.0 and float(m.come) <= 0.0

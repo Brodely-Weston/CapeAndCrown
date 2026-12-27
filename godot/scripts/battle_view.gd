@@ -230,7 +230,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var fighting: bool = Combat.in_fight and not main.boarding.active and main.cine_focus == null and not main.ship.wrecked
 	_show = move_toward(_show, 1.0 if fighting else 0.0, delta * 2.5)
-	_blades.visible = _show > 0.0
+	_blades.visible = _show > 0.0 and main.prologue == null
 	if _blades.visible: _blades.queue_redraw()
 	var want: bool = _may() and Input.is_action_pressed("aim")
 	if want != aiming: _aim(want)

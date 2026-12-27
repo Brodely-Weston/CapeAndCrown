@@ -16,6 +16,7 @@ const TAIL := 1.4                  # ...and after its last
 const FADE := 0.7
 
 var main: Node3D                   # the sea scene (main.gd)
+var which := ""                    # Stage 2.42: "": the prologue; "free": the film at the end of the first errand (_free_shots)
 var cam: Camera3D
 
 var _shots: Array = []
@@ -175,7 +176,35 @@ func _anchored(port_id: String, ships: Array, first := 0) -> Array:
 	return out
 
 
+## Stage 2.42: the end of the first errand: Lisbon from the air, and glimpses of what lies beyond, for a captain who may now go where he likes.
+func _free_shots() -> void:
+	_shots = [
+		_over("lisbon", 17.6, 1.0, ["Your first cargo is delivered, your first corsair is behind you, and the Ribeira knows your name.", "From here on, nobody will tell you where to sail."]),
+		_over("venice", 9.0, -1.0, ["In Venice, the galleys come home from Alexandria with half the spices they used to carry, and the Rialto wants to know why."]),
+		_over("kilwa", 15.5, 1.0, ["Beyond the Cape, the gold of Sofala passes through the sultan's port of Kilwa."]),
+		_over("calicut", 7.6, -1.0, ["At Calicut, pepper lies in heaps on the quay for whoever can carry it away."]),
+		_over("guangzhou", 11.0, 1.0, ["Farther still are the silk and porcelain of China, where no ship of Portugal has ever dropped anchor."]),
+		_over("cuzamil", 18.6, -1.0, ["And in the west lie shores that are on no map in Christendom."]),
+		{"title": "The world lies open", "subtitle": "Trade, explore, or hunt the hunters: the course is yours to set, Captain", "len": 6.5},
+	]
+
+
+## Once round a town from the air, coming in from the sea. turn: 1 or -1, which way about.
+func _over(id: String, hour: float, turn: float, captions: Array) -> Dictionary:
+	var t := town(id)
+	var n := (dock(id) - t).normalized()
+	var s := Vector2(-n.y, n.x) * turn
+	var at := func(out: float, along: float, up: float) -> Vector3: return Vector3(t.x + n.x * out + s.x * along, up, t.y + n.y * out + s.y * along)
+	return {"place": t, "time": _hours(hour), "captions": captions, "keys": [
+		[at.call(430.0, 230.0, 120.0), at.call(0.0, 0.0, 12.0)],
+		[at.call(270.0, -60.0, 85.0), at.call(-20.0, -10.0, 10.0)],
+		[at.call(170.0, -330.0, 135.0), at.call(-40.0, 30.0, 6.0)]]}
+
+
 func _build_shots() -> void:
+	if which == "free":
+		_free_shots()
+		return
 	var lis := town("lisbon")
 	var lisd := dock("lisbon")
 	# the India fleet stands out of the Tagus, bound south-west for the Cape

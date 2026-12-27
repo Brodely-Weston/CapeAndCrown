@@ -269,7 +269,7 @@ func _odds(f: Dictionary) -> String:
 func _process(delta: float) -> void:
 	_warn()
 	if not visible: return
-	if main.port_screen.visible or main.boarding.active or main.cine_focus != null or main.ship.wrecked:
+	if main.port_screen.visible or main.boarding.active or main.cine_focus != null or main.prologue != null or main.ship.wrecked:
 		close()
 		return
 	_t -= delta
@@ -289,7 +289,7 @@ func _process(delta: float) -> void:
 ## A red mark over whoever is after us.
 func _warn() -> void:
 	var n := 0
-	if main.cine_focus == null and not main.ship.docked:
+	if main.cine_focus == null and main.prologue == null and not main.ship.docked:
 		for f: Dictionary in Merchants.fleets:
 			if f.role == "trade" or f.role == "escort" or not (f.get("target") is String) or not f.mode in ["hunt", "fight"]: continue
 			for s: Dictionary in f.ships:

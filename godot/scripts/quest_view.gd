@@ -88,7 +88,7 @@ func _take(q: Dictionary) -> void:
 
 
 func _journal() -> void:
-	if Quests.active.is_empty():
+	if Quests.active.is_empty() and not Quests.at_large():
 		_note("Nothing in hand. Look at the request board in a tavern, or ask its keeper what he has heard.")
 	for q: Dictionary in Quests.active:
 		var s := Quests.step(q)
@@ -103,6 +103,19 @@ func _journal() -> void:
 			if i == int(q.at):
 				for g: Dictionary in t.get("goals", []): body += "\n        " + Quests.goal_line(g)
 		_paper(q, body, buttons)
+	if Quests.at_large(): _suggestions()
+
+
+## Stage 2.42: what a captain with his first errand behind him might do.
+func _suggestions() -> void:
+	_head("You are free to sail where you like. You might…")
+	var s := get_tree().current_scene
+	var at := Vector2.INF
+	if port != "": at = Quests._dock(World.port_by_id(port))
+	elif s != null and s.get("ship") is Node3D: at = Vector2(s.ship.position.x, s.ship.position.z)
+	if at == Vector2.INF: at = Quests._dock(World.port_by_id(Game.port_id))
+	for e: Array in Quests.suggestions(at): _paper({"title": e[0], "pay": 0, "type": "", "info": ("✓  " if e[3] else "") + e[2]}, e[1], [])
+	_note("For paid work, look at the request board in a tavern, or ask its keeper what he has heard.")
 
 
 var _sure := -1

@@ -66,6 +66,9 @@ var _debug := {}
 var _frame := 0
 var _leaving := false
 var pause: CanvasLayer
+var prologue: CanvasLayer      # Stage 2.42: the scene of his first morning, while it plays (scripts/waking.gd; so named as in main.gd: there is no saving meanwhile)
+var _first_morning := false
+var _farewell := false         # the first errand is done: as the talk ends, the closing film (scripts/prologue.gd)
 var record: CanvasLayer        # Stage 2.39: his record (U)
 var journal: CanvasLayer       # Stage 1.86: errands in hand (J), and the tavern's request board (scripts/quest_panel.gd)
 var _port := {}                # the port this town is (Stage 2.34)
@@ -186,7 +189,7 @@ func _begin() -> void:
 	if _arrived_by == "start" and not _debug.has("hidehud"):
 		# a new game begins in the captain's own house in Lisbon (Stage 1.87)
 		_at_home()
-		hud.show_dialog("Lisbon, 1502", "Your own four walls, and an old %s at the quay with your name in her papers. You are a captain now, whatever the neighbours say.\n\nAt first light the keeper of the Anchor & Lantern sent his boy round: he has work for a man with a ship. Best go down to the tavern and hear him out." % String(World.ships[Game.ship_type if Game.ship_type != "" else "barca"].name).to_lower())
+		_first_morning = true
 	if _arrived_by == "load" and Game.pending_load.has("pos"):
 		var lp: Array = Game.pending_load.pos
 		var at := Vector3(float(lp[0]), float(lp[1]), float(lp[2]))
@@ -244,6 +247,7 @@ func _begin() -> void:
 	_apply_time(true)
 	player.set_physics_process(true)
 	ready_to_play = true
+	if _first_morning: _wake_up()
 
 
 func _setup_input() -> void:
@@ -358,6 +362,10 @@ func _apply_time(force := false) -> void:
 # ------------------------------------------------------------------ play
 func _unhandled_input(event: InputEvent) -> void:
 	if not ready_to_play or _asleep or shipyard.visible: return
+	if prologue != null:
+		if event.is_action_pressed("cancel"): pause.toggle()
+		return
+	if _leaving: return
 	if record.visible:
 		if event.is_action_pressed("cancel") or event.is_action_pressed("record"): record.close()
 		return
@@ -496,6 +504,33 @@ func _at_home() -> void:
 		var yaw := atan2(-to_door.x, -to_door.y)
 		player.face(yaw)
 		cam_rig.reset_view(yaw)
+
+
+## Stage 2.42: his first morning: he wakes, and finds the tavern keeper's letter on his table.
+func _wake_up() -> void:
+	_first_morning = false
+	var w := Waking.new()
+	w.town = self
+	prologue = w
+	add_child(w)
+	hud.visible = false
+	w.finished.connect(func(played: bool) -> void:
+		prologue = null
+		hud.visible = true
+		if not played: hud.show_dialog("A letter", Waking.LETTER)          # (no bed, or no way to a table: he is simply up)
+		hud.banner("%s\n%s" % [Quests.active[0].title, Quests.step(Quests.active[0]).text] if not Quests.active.is_empty() else ""))
+	w.run()
+
+
+## Stage 2.42: the first errand is done, and the world is open: a film of it, and back to where he stands.
+func _to_the_world() -> void:
+	_farewell = false
+	_leaving = true
+	var p := player.global_position
+	Game.film_back = {"pos": [p.x, p.y, p.z], "facing": player.facing(), "minutes": Game.minutes, "port": town.pid}
+	Game.port_id = town.pid
+	Game.arrival = "epilogue"
+	Game.travel("res://scenes/main.tscn", "Lisbon, 1502…")
 
 
 func _make_mark() -> void:
@@ -653,6 +688,10 @@ func _hand_to(p: Dictionary, q: Dictionary) -> void:
 
 func _settle(p: Dictionary, q: Dictionary) -> void:
 	Quests.hand(q, Game.port_id)
+	if q.get("id", "") == "first_errand":                  # (Stage 2.42)
+		_farewell = true
+		_say(p, String(q.done), [["Then I'd best see what's out there.", _good_day]], "happy")
+		return
 	_say(p, String(q.done) if String(q.done) != "" else "Well done, Captain.", _tavern_talk(p), q.get("done_mood", "") if q.get("done_mood", "") != "" else "happy")
 
 
@@ -702,13 +741,14 @@ func _process(delta: float) -> void:
 	if not ready_to_play: return
 	_t += delta
 	player.camera_yaw = cam_rig.yaw
+	if _farewell and not hud.dialog_open() and not _leaving: _to_the_world()
 	Captain.where = "ashore"
 	player.input_enabled = not hud.dialog_open() and not record.visible and not _asleep and not shop.visible and not shipyard.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_of_player(p)
 	cam_rig.busy = not player.input_enabled
-	town.show_room(_room, cam_rig.first_person)
+	town.show_room(_room, cam_rig.first_person or prologue != null)          # (a scene is played in the whole room)
 	var inside: String = _room.b.key if not _room.is_empty() else ""
 	if inside != _inside:
 		if _inside != "" and not _was.is_empty(): Quests.note("leave", {"place": _was.b.role})
@@ -719,7 +759,7 @@ func _process(delta: float) -> void:
 			Quests.note("enter", {"place": _room.b.role})
 	_level = _room.level if inside != "" else 0
 	town.tend(p)
-	town.doors(delta, p, _indoors_light)
+	town.doors(delta, p if prologue == null else Vector3(0, -1000, 0), _indoors_light)          # (nobody has opened it yet)
 	cam_rig.indoors = inside != ""
 	if inside != "":
 		var lv: Array = _room.b.meta.levels
@@ -730,7 +770,7 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("cutaway_center", p + Vector3(0, 1.45, 0))
 	RenderingServer.global_shader_parameter_set("greenery_player", Vector4(p.x, p.y, p.z, 1.0))
 	RenderingServer.global_shader_parameter_set("cutaway_camera", cam_pos)
-	RenderingServer.global_shader_parameter_set("cutaway_radius", 2.4 if inside != "" and not cam_rig.first_person else 0.0)
+	RenderingServer.global_shader_parameter_set("cutaway_radius", 2.4 if inside != "" and not cam_rig.first_person and prologue == null else 0.0)
 	# townsfolk, someone to talk to, the way back to the ship
 	_show_mark(inside)
 	folk.update(delta, Game.minutes, p, _room.b.n if inside != "" else -1, _level)

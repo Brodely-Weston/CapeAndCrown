@@ -27,6 +27,7 @@ var clothes: Dictionary = {}   # what the captain has on: slot -> garment (Cloth
 var wardrobe: Array = []       # the clothes in his sea chest
 var visited: Dictionary = {}   # Stage 1.88: the ports he has been in (id -> true): these are marked on his charts,
 var charted: Dictionary = {}   # and these, which he knows only from maps he has bought (Stage 1.89)
+var film_back := {}            # Stage 2.42: where ashore he is to stand again after the closing film of the first errand {pos, facing, minutes, port}
 var gold := 150000               # ducats (the one currency for now; Economy.START_GOLD for a new game)
 var cargo: Dictionary = {}     # the player's hold: good id -> units (food and water may be part-eaten)
 var arrears := 0.0             # wages earned and not yet paid (Stage 1.90: paid when he comes into port)

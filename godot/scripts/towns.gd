@@ -489,6 +489,7 @@ var _prime_total := -1
 func film(places: Array) -> void:
 	for pid in _film:
 		if is_built(pid): TownLod.hold_full(_towns[pid].node, false)
+	for r: Node3D in rings: if is_instance_valid(r): r.visible = places.is_empty()          # (Stage 2.42: no lines drawn on the sea in a film)
 	_film = []
 	_pins = {}
 	for q: Vector2 in places:

@@ -120,6 +120,7 @@ func factor(key: String) -> float:
 
 # ------------------------------------------------------------------ what is learnt from
 func new_port(p: Dictionary) -> void:
+	Quests.count("ports")
 	gain("adventure", float(D.xp.port.get(p.get("kind", "port"), 30)))
 
 
@@ -130,6 +131,7 @@ func bought(g: String, n: int, cost: int) -> void:
 
 ## Sold: what it brought over what it cost him. (What he never bought -- a prize's cargo, wreckage -- is reckoned at its ordinary price.)
 func sold(g: String, n: int, got: int) -> void:
+	Quests.count("profit", got - float(basis.get(g, Economy.goods[g].base)) * n)
 	profit(got - float(basis.get(g, Economy.goods[g].base)) * n)
 
 

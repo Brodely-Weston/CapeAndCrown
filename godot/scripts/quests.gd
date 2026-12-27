@@ -49,12 +49,13 @@ func new_game() -> void:
 	boards = {}
 	rumors = {}
 	finished = {}
+	leads = {"ports": 0, "profit": 0, "pirates": 0}
 	_uid = 0
 	changed.emit()
 
 
 func save_state() -> Dictionary:
-	return {"active": active, "boards": boards, "rumors": rumors, "finished": finished, "uid": _uid}
+	return {"leads": leads, "active": active, "boards": boards, "rumors": rumors, "finished": finished, "uid": _uid}
 
 
 func load_state(d: Dictionary) -> void:
@@ -63,6 +64,7 @@ func load_state(d: Dictionary) -> void:
 	boards = (d.get("boards", {}) as Dictionary).duplicate(true)
 	rumors = (d.get("rumors", {}) as Dictionary).duplicate(true)
 	finished = (d.get("finished", {}) as Dictionary).duplicate(true)
+	leads.merge(d.get("leads", {}), true)
 	_uid = int(d.get("uid", 0))
 	changed.emit()
 
@@ -434,6 +436,52 @@ func start_story(id: String) -> bool:
 	return true
 
 
+# ------------------------------------------------------------------ Stage 2.42: what else there is to do
+## Once the first errand is done the journal suggests how a captain might go on (quest_view.gd), and keeps count of what he has done of it since.
+const LEADS := {"ports": 5, "profit": 2000, "pirates": 3}
+var leads := {"ports": 0, "profit": 0, "pirates": 0}
+
+
+func at_large() -> bool: return finished.has("first_errand")
+
+
+func count(what: String, n := 1.0) -> void:
+	if not at_large() or n <= 0.0: return
+	var was := float(leads[what])
+	leads[what] = was + n
+	if was < float(LEADS[what]) and float(leads[what]) >= float(LEADS[what]):
+		told.emit("%s" % {"ports": "Five new harbours on your chart. There are hundreds more.", "profit": "2,000 ducats made in trade: you have the makings of a merchant.", "pirates": "Three corsairs beaten. They will be telling each other about you."}[what])
+	changed.emit()
+
+
+## [title, what it is about, how far along] of each.
+func suggestions(at: Vector2) -> Array:
+	var out: Array = []
+	var best := {}
+	var bd := INF
+	for p: Dictionary in World.ports:
+		if Game.knows(p.id): continue
+		var d := Vector2(World.wrap_dx(float(p.dock[0]) - at.x), float(p.dock[1]) - at.y).length()
+		if d < bd:
+			bd = d
+			best = p
+	out.append(["Look for new ports", "Follow the coast and see what harbours lie along it. Every port you put into goes on your chart (M), teaches you something as an explorer, and has goods and prices of its own.%s" % (
+		" Sailors here speak of a harbour you haven't seen, away to the %s." % _bearing(at, _dock(best)) if not best.is_empty() else ""), "New ports found: %d of %d" % [mini(int(leads.ports), LEADS.ports), LEADS.ports], int(leads.ports) >= LEADS.ports])
+	out.append(["Make some money by trading", "Buy what a port has plenty of, and sell it where it is scarce. The Market shows whether a price is low or high for its goods. Start with a short passage, fill the hold, and keep enough back for wages and provisions.",
+		"Profit made: %d of %d ducats" % [mini(int(leads.profit), LEADS.profit), LEADS.profit], int(leads.profit) >= LEADS.profit])
+	var hunt := {}
+	bd = INF
+	for f: Dictionary in Merchants.fleets:
+		if f.get("role", "") != "pirate" or (f.ships as Array).size() != 1: continue
+		var d := Vector2(World.wrap_dx(Merchants.lead_pos(f).x - at.x), Merchants.lead_pos(f).y - at.y).length()
+		if d < bd:
+			bd = d
+			hunt = f
+	out.append(["Hunt a lone pirate", "A corsair sailing alone is fair game for a small ship with a steady crew. Look her over before you close: leave the big ones and the packs for later. Beating her brings fame, and what is in her hold.%s" % (
+		" The last one seen was to the %s, about %s away." % [_bearing(at, Merchants.lead_pos(hunt)), QuestView._days(maxf(1.01, voyage(bd)))] if not hunt.is_empty() else ""), "Corsairs beaten: %d of %d" % [mini(int(leads.pirates), LEADS.pirates), LEADS.pirates], int(leads.pirates) >= LEADS.pirates])
+	return out
+
+
 # ------------------------------------------------------------------ getting on with them
 ## Stage 2.34: what is done in a town counts only in the town it was to be done in: there is a tavern in Lagos too.
 const IN_TOWN := ["leave", "enter", "talk", "agree", "rest"]
@@ -444,6 +492,7 @@ func _here(q: Dictionary) -> bool:
 
 ## Something has happened: whatever quest is waiting for it gets a step on.
 func note(what: String, data := {}) -> void:
+	if what == "beat": count("pirates")
 	for q: Dictionary in active.duplicate():
 		var s := step(q)
 		if what in IN_TOWN and not _here(q): continue
