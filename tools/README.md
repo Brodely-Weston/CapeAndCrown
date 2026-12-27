@@ -98,6 +98,7 @@ For ports whose people have a town kit in `godot/data/kits/` (so far `iberia`: 2
 2. **Try it.** `godot --headless --path godot -s ../tools/towns/try_towns.gd -- iberia <port>`: is everything reached on foot, does anything not fit? Then `check_ground.gd -- <port>` the same way: any holes in the ground?
 3. **Open it.** `godot/data/town_layouts.json`: `"<port>": {"plan": "iberia", "folk": {"adults", "children", "region", "from"}}`, and the port in `TOWN_SCENES` (`scripts/game.gd`).
 4. **Names and voices.** `godot/data/town_names.json`: signs, keepers, what is said. What a town hasn't got is taken from the entry `""`, so this can come later.
+   *Its ground* (Stage 2.37): `godot --headless --path godot -s ../tools/towns/dump_streets.gd -- <port>`, `python tools/towns/build_streets.py <port>` (needs numpy, scipy and shapely 2.1), `godot --headless --path godot -s ../tools/towns/pack_streets.gd -- <port>`. Again after every change of the plan, of the houses' sizes or of the streets; `town_streets_test` says if it no longer fits.
 5. **From the sea:** `bake_sea_town.gd -- <port>`. **For builds:** `python tools/towns/export_filter.py`.
 6. **Test:** `PORT=<port>` with `town_zones_test` (two minutes) and `walk_town_test --fixed-fps 30` (ten: every bed and seat reached, the captain up every stair, a whole day of its people); `port_towns_test`, `town_plans_test` (add the port to the list of those open).
 

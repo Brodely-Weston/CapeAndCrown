@@ -128,7 +128,14 @@ func _step_ground() -> float:
 		var hm := HeightMapShape3D.new()
 		hm.map_width = nx
 		hm.map_depth = nz
-		hm.map_data = plan.h
+		var low := plan.h
+		if plan.floor_:                                     # (Stage 2.37: the built ground is walked on itself; this stays under it, out of the way)
+			low = low.duplicate()
+			for j in nz:
+				for i in nx:
+					if plan.floor_.covers(i, j) and plan.floor_.covers(i - 1, j) and plan.floor_.covers(i, j - 1) and plan.floor_.covers(i - 1, j - 1): low[j * nx + i] -= 0.8
+			_floor()
+		hm.map_data = low
 		shape.shape = hm
 		shape.position = Vector3(plan.ox + (nx - 1) * 0.5, 0, plan.oz + (nz - 1) * 0.5)
 		_body.add_child(shape)
@@ -168,12 +175,13 @@ func _step_ground() -> float:
 	for j in j1 - j0:
 		for i in i1 - i0:
 			var a := j * w + i
+			if plan.floor_ and plan.floor_.covers(i0 + i, j0 + j): continue
 			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
 			var k := (j0 + j) * nx + i0 + i
 			if plan.mask[k] + plan.mask[k + 1] + plan.mask[k + nx] + plan.mask[k + nx + 1] == 0: continue
 			if plan.inside[k] and plan.inside[k + 1] and plan.inside[k + nx] and plan.inside[k + nx + 1]: continue
 			_faces.append_array([v[a], v[a + 1], v[a + w], v[a + 1], v[a + w + 1], v[a + w]])
-	if not deep:
+	if not deep and not idx.is_empty():
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = v
@@ -190,6 +198,31 @@ func _step_ground() -> float:
 	_k += 1
 	_clock("ground", t0)
 	return 0.99 * _k / (tx * tz)
+
+
+## Stage 2.37: the ground that was built beforehand: to see, to walk on, and for the navigation mesh.
+func _floor() -> void:
+	var f := plan.floor_
+	var mat := TownFloor.material(plan.streets.material())
+	for i in f.tiles.size():
+		var mi := MeshInstance3D.new()
+		mi.name = "Floor_%d" % i
+		mi.mesh = f.tiles[i]
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		var faces := f.tiles[i].get_faces()
+		_add_faces(faces)
+		_faces.append_array(faces)
+	for i in f.edging.size():
+		var mi := MeshInstance3D.new()
+		mi.name = "Edging_%d" % i
+		mi.mesh = f.edging[i]
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 130.0
+		mi.visibility_range_end_margin = 10.0
+		add_child(mi)
 
 
 var _gmat: ShaderMaterial
@@ -644,6 +677,7 @@ func _step_pieces() -> float:
 		else:
 			for s: Vector2 in [Vector2(0.8, 0.8), Vector2(-0.8, 0.8), Vector2(0.8, -0.8), Vector2(-0.8, -0.8)]: on = minf(on, ground_y(c + ax * hc[0].x * s.x + az * hc[0].y * s.y) + 0.06)
 		var x := Transform3D(basis, _v3(q, on))
+		if p.size() > 3: x.basis = x.basis.scaled_local(Vector3(p[3], 1.0, 1.0))           # (Stage 2.37: drawn out to fit)
 		var mi := MeshInstance3D.new()
 		mi.name = name
 		mi.mesh = kit_mesh(name)

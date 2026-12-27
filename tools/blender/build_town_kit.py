@@ -465,6 +465,16 @@ def pieces():
         P['roof'](o, 0, 0, 2.62, 5.0, 3.0, 0.95, 0.35, o.m('RoofTile'), None, 'x'); blob(o, (-1.5, -1.0, 0.92), (0.2, 0.14, 0.09), 'Linen', 3, 0.2); blob(o, (0.7, -1.02, 0.92), (0.2, 0.14, 0.09), 'Blue', 5, 0.2); basket(o, 2.0, -1.9, 0, 0.26, 0.24); blob(o, (2.0, -1.9, 0.26), (0.2, 0.2, 0.1), 'Linen', 7, 0.15)
     piece('lavadouro', lavadouro, [(-2.55, -1.25, 2.55, 1.25, 0.8), (-2.45, -1.6, -2.25, -1.4, 2.5), (2.25, -1.6, 2.45, -1.4, 2.5), (-2.45, 1.4, -2.25, 1.6, 2.5), (2.25, 1.4, 2.45, 1.6, 2.5)])
     piece('trough', lambda o: ([o.mb.box((x, y, 0.3), (sx, sy, 0.62), o.m('Trim'), uv_scale=1.5) for (x, y, sx, sy) in ((0, -0.31, 2.4, 0.13), (0, 0.31, 2.4, 0.13), (-1.14, 0, 0.13, 0.5), (1.14, 0, 0.13, 0.5))], quad(o, [(-1.1, -0.27, 0.5), (1.1, -0.27, 0.5), (1.1, 0.27, 0.5), (-1.1, 0.27, 0.5)], 'FountainWater')), [(-1.2, -0.38, 1.2, 0.38, 0.62)])
+    # ---- what closes the gap between two houses that do not quite meet (Stage 2.37): a metre wide, drawn out or in to fit; and the same with a door to the yard in it
+    def infill(o, gate=False):
+        z = 1.75
+        o.mb.box((0, 0, (z - 1.2) / 2), (1.0, 0.26, z + 1.2), o.m('Limewash'), uv_scale=1.5); o.mb.box((0, 0, -0.4), (1.0, 0.32, 1.5), o.m('Trim'), uv_scale=1.5)
+        for s_ in (-1, 1): quad(o, [(-0.5, s_ * 0.24, z - 0.02), (0.5, s_ * 0.24, z - 0.02), (0.5, 0, z + 0.14), (-0.5, 0, z + 0.14)] if s_ < 0 else [(0.5, 0.24, z - 0.02), (-0.5, 0.24, z - 0.02), (-0.5, 0, z + 0.14), (0.5, 0, z + 0.14)], 'RoofTile')
+        o.mb.box((0, 0, z - 0.03), (1.0, 0.46, 0.05), o.m('RoofTile'))
+        if gate:
+            o.mb.box((0, -0.14, 0.85), (0.78, 0.05, 1.5), o.m('Wood'), uv_scale=1)
+            for h_ in (0.4, 1.3): o.mb.box((0, -0.17, h_), (0.74, 0.03, 0.09), o.m('Wood'))
+    piece('infill', lambda o: infill(o), [(-0.5, -0.15, 0.5, 0.15, 1.9)]); piece('infill_gate', lambda o: infill(o, True), [(-0.5, -0.17, 0.5, 0.15, 1.9)])
     # ---- stone and rest
     piece('bench_stone', lambda o: (o.mb.box((0, 0, 0.44), (1.9, 0.48, 0.12), o.m('Marble'), uv_scale=1.5), [o.mb.box((s * 0.68, 0, 0.18), (0.24, 0.40, 0.42), o.m('Trim'), uv_scale=1) for s in (-1, 1)]), [(-0.95, -0.24, 0.95, 0.24, 0.5)])
     piece('bench_wood', lambda o: ([o.mb.box((0, y, 0.45), (1.8, 0.17, 0.05), o.m('Wood'), uv_scale=1) for y in (-0.10, 0.09)], [(o.mb.box((s * 0.72, 0, 0.21), (0.07, 0.36, 0.42), o.m('Wood')), o.mb.box((s * 0.72, 0.22, 0.60), (0.06, 0.05, 0.66), o.m('Wood'), (-0.14, 0, 0))) for s in (-1, 1)], o.mb.box((0, 0.245, 0.80), (1.8, 0.04, 0.22), o.m('Wood'), (-0.14, 0, 0), 1)), [(-0.9, -0.2, 0.9, 0.3, 0.5)])

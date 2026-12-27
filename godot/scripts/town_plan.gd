@@ -364,7 +364,10 @@ static func _weights(t: float, into: PackedFloat32Array, at: int) -> void:
 	into[at + 3] = 0.5 * (-t * t + t * t * t)
 
 
+var floor_: TownFloor                  # Stage 2.37: its ground as built beforehand (null: none, and it is made of the plan's square metres)
+
 func height(q: Vector2) -> float:
+	if floor_ and floor_.has(q) and building_at(q) < 0: return floor_.height(q)
 	return _sample(h, q)
 
 
@@ -598,6 +601,7 @@ func paint() -> void:
 	cover.resize(nx * nz)
 	if streets:
 		streets.maps()
+		floor_ = TownFloor.of(pid, streets.sign_())          # (Stage 2.37)
 		return
 	var a: Array = bp.ground
 	var worn: Vector2 = loc(a[2][0])

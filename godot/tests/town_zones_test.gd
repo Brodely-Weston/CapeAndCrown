@@ -97,7 +97,7 @@ func _run() -> void:
 		for b in solid:
 			if t[0].distance_to(b[0]) < 25.0:
 				var d = depth(t, b)
-				if d > 0.12: hits.append("%s / %s %.2f" % [t[5], b[5], d])
+				if d > (0.55 if String(t[5]).begins_with("infill") else 0.12): hits.append("%s / %s %.2f" % [t[5], b[5], d])
 	ok("nothing stands in a house", hits.is_empty(), "%d: %s" % [hits.size(), hits.slice(0, 14)])
 	hits = []
 	for i in things.size():

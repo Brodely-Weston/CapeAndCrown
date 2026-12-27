@@ -149,6 +149,7 @@ func lay(plan_: TownPlan, port: String) -> void:
 		_lay_finished()
 		return
 	for s: Array in spec.sites: _site(s)
+	for s in sites: s["fixed"] = true                                # (where it stands by hand)
 	for p: Array in spec.pieces: _piece(p[0], at(p[1], p[2]), dir(p[3]), p[4] if p.size() > 4 else "", true)
 	for q in squares:
 		if not q.opt.get("soft", false): _round_square(q)
@@ -156,6 +157,7 @@ func lay(plan_: TownPlan, port: String) -> void:
 	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.order < b.order)
 	for s in by:
 		for sgn: float in [1.0, -1.0]: _frontage(s.pts, s.w * 0.5, sgn, s.name, 0.0 if s.order < 2 else 0.25)
+	_tidy()
 	_by_the_doors()
 	_yards()
 	_groves()
@@ -216,11 +218,173 @@ func _lay_finished() -> void:
 		var name := any(p[0])
 		if name == "": log_.append("nothing for " + str(p[0])); continue
 		_piece(name, at(p[1], p[2]), dir(p[3]), "", true)
+	_tidy()
 	_by_the_doors()
 	_yards()
 	_groves()
 	_overhead()
 	for m: Array in spec.meet: meets.append([at(m[0], m[1]), float(m[2]), m[3]])
+
+
+# ------------------------------------------------------------------ Stage 2.37: houses that belong together stand together
+## The houses of a row wall to wall, with no slit between them that is neither one thing nor the other; those at a bend set back until their corners are clear of each
+## other; and whatever gap is then left at the front that nobody could walk through, closed with a piece of wall, or with a door to the yard.
+const SLIT := 0.95                       # metres: narrower is no alley
+var tidied := {"moved": 0, "back": 0, "closed": 0}
+
+func _tidy() -> void:
+	var n := sites.size()
+	var was: Array = sites.map(func(s: Dictionary) -> Vector2: return s.c)
+	# ---- the rows: whom has each to his right?
+	var right := {}
+	var left := {}
+	for i in n:
+		var a: Dictionary = sites[i]
+		var best := -1
+		var near := 0.8
+		for j in n:
+			var b: Dictionary = sites[j]
+			if i == j or left.has(j) or (a.c as Vector2).distance_squared_to(b.c) > 900.0: continue
+			if absf(angle_difference(a.az.angle(), b.az.angle())) > 0.03 or not _plain(a) or not _plain(b): continue
+			var d: Vector2 = (b.front as Vector2) - _middle(a)
+			var gap: float = (_middle(b) - _middle(a)).dot(a.ax) - a.h.x - b.h.x
+			if absf(d.dot(a.az)) > 0.6 or gap < -0.4 or gap > near: continue
+			near = gap
+			best = j
+		if best >= 0:
+			right[i] = best
+			left[best] = i
+	for i in n:
+		if left.has(i) or not right.has(i): continue
+		var row: Array = [i]
+		while right.has(row[-1]): row.append(right[row[-1]])
+		var still := row.find_custom(func(k: int) -> bool: return _fixed(sites[k]))
+		if still < 0: still = 0
+		for k in range(still + 1, row.size()):
+			if _fixed(sites[row[k]]): continue
+			_shift(sites[row[k]], sites[i].ax * -_gap(sites[row[k - 1]], sites[row[k]]))
+		for k in range(still - 1, -1, -1):
+			if _fixed(sites[row[k]]): continue
+			_shift(sites[row[k]], sites[i].ax * _gap(sites[row[k]], sites[row[k + 1]]))
+	# ---- the bends
+	var gone := PackedInt32Array()
+	for round_ in 3:
+		for i in n:
+			for j in i:
+				if i in gone or j in gone: continue
+				var pair: Array = [i, j]
+				if (sites[i].c as Vector2).distance_squared_to(sites[j].c) > 900.0 or not _into(sites[i], sites[j], _room(sites[i], sites[j])): continue
+				var best := -1
+				var by := Vector2.ZERO
+				var least := INF
+				for k: int in pair:
+					var s: Dictionary = sites[k]
+					if _fixed(s): continue
+					for v: Array in [[-s.az, 1.0], [s.ax, 1.15], [-s.ax, 1.15], [(s.ax - s.az).normalized(), 1.1], [(-s.ax - s.az).normalized(), 1.1]]:
+						for step in range(1, 25):
+							var far := step * 0.06
+							if far * float(v[1]) >= least: break
+							_shift(s, v[0] * far)
+							var clear := true
+							for m in n:
+								if m != k and not m in gone and (sites[m].c as Vector2).distance_squared_to(s.c) < 900.0 and _into(s, sites[m], _room(s, sites[m])): clear = false; break
+							_shift(s, v[0] * -far)
+							if clear:
+								best = k
+								by = v[0] * far
+								least = far * float(v[1])
+								break
+				if best >= 0:
+					_shift(sites[best], by)
+					tidied.back += 1
+				elif round_ == 2:                                   # (no room for both: the smaller one makes way for a garden)
+					var free := pair.filter(func(k: int) -> bool: return not _fixed(sites[k]))
+					if free.is_empty(): continue
+					free.sort_custom(func(p: int, q: int) -> bool: return sites[p].h.x * sites[p].h.y < sites[q].h.x * sites[q].h.y)
+					gone.append(free[0])
+					tidied.gone = int(tidied.get("gone", 0)) + 1
+	for i in gone:
+		_fill_rect(was[i], sites[i].ax, sites[i].az, sites[i].h, 0)
+		_fill_rect((sites[i].front as Vector2) + sites[i].az * 1.0, sites[i].ax, sites[i].az, Vector2(0.75, 0.9), 0)
+		_stands[sites[i].stand] = [Vector2(1e6, 1e6), Vector2.RIGHT, Vector2.ZERO]
+	if not gone.is_empty():
+		var keep: Array = range(n).filter(func(i: int) -> bool: return not i in gone)
+		was = keep.map(func(i: int) -> Vector2: return was[i])
+		sites = keep.map(func(i: int) -> Dictionary: return sites[i])
+		n = sites.size()
+	for i in n:
+		if (sites[i].c as Vector2).distance_to(was[i]) > 0.02: tidied.moved += 1
+	# ---- what is taken now
+	for i in n:
+		if (sites[i].c as Vector2) == was[i]: continue
+		_fill_rect(was[i], sites[i].ax, sites[i].az, sites[i].h, 0)
+	for s in sites:
+		_fill_rect(s.c, s.ax, s.az, s.h, 1)
+		_fill_rect((s.front as Vector2) + s.az * 1.0, s.ax, s.az, Vector2(0.75, 0.9), 5)
+		_stands[s.stand] = [s.c, s.ax, s.h]
+	# ---- the slits
+	for i in n:
+		for e: float in [-1.0, 1.0]:
+			var a: Dictionary = sites[i]
+			var p: Vector2 = a.c + a.az * a.h.y + a.ax * a.h.x * e
+			var best := Vector2.INF
+			var turn := Vector2.ZERO
+			for j in n:
+				var b: Dictionary = sites[j]
+				if i == j or (a.c as Vector2).distance_squared_to(b.c) > 900.0 or (a.az as Vector2).dot(b.az) < 0.35: continue
+				var q: Vector2 = b.c + b.az * b.h.y - b.ax * b.h.x * e
+				# (straight across to the other's side wall, if his front stands further out)
+				var v := p - q
+				if v.dot(b.az) < 0.0: q = Geometry2D.get_closest_point_to_segment(p, q, q - b.az * 3.0)
+				if p.distance_to(q) < minf(SLIT, p.distance_to(best)) and (q - p).dot(a.ax) * e > 0.0: best = q; turn = (a.az + b.az).normalized()
+			if best == Vector2.INF or p.distance_to(best) < 0.07: continue
+			var mid := (p + best) * 0.5
+			var across := (best - p) * e
+			var face := Vector2(-across.y, across.x).normalized()
+			if face.dot(turn) < 0.0: face = -face
+			mid -= face * 0.22
+			if pieces.any(func(o: Array) -> bool: return String(o[0]).begins_with("infill") and (o[1] as Vector2).distance_to(mid) < 0.6): continue
+			if not kit.parts.pieces.has("infill"): continue
+			pieces.append(["infill_gate" if p.distance_to(best) > 0.72 else "infill", mid, face, p.distance_to(best) + 0.16])
+			_stands.append([mid, Vector2(face.y, -face.x), Vector2(p.distance_to(best) * 0.5, 0.15)])
+			tidied.closed += 1
+
+
+func _fixed(s: Dictionary) -> bool:
+	return s.get("fixed", false) or finished() and s.role != ""
+
+
+## The middle of its front, of the whole of it (a church has its tower beside it).
+func _middle(s: Dictionary) -> Vector2:
+	return (s.c as Vector2) + s.az * s.h.y
+
+
+func _gap(a: Dictionary, b: Dictionary) -> float:
+	return (_middle(b) - _middle(a)).dot(a.ax) - a.h.x - b.h.x
+
+
+func _shift(s: Dictionary, v: Vector2) -> void:
+	for k: String in ["c", "front", "at"]: s[k] += v
+
+
+## How near two may be: wall to wall in a row, a hand's breadth at a bend.
+static func _room(a: Dictionary, b: Dictionary) -> float:
+	if absf(angle_difference(a.az.angle(), b.az.angle())) > 0.03: return 0.05
+	return -0.04 if _plain(a) and _plain(b) else 0.24
+
+
+## With bare walls at its sides, made to stand in a row. (The halls and workshops have buttresses and windows there.)
+static func _plain(s: Dictionary) -> bool:
+	return String(s.type).begins_with("Row_") or String(s.type).begins_with("Shop_")
+
+
+## Does one stand in the other, or nearer than this?
+func _into(a: Dictionary, b: Dictionary, room: float) -> bool:
+	var d: Vector2 = (b.c as Vector2) - a.c
+	for u: Vector2 in [a.ax, a.az, b.ax, b.az]:
+		var r: float = absf(u.dot(a.ax)) * a.h.x + absf(u.dot(a.az)) * a.h.y + absf(u.dot(b.ax)) * b.h.x + absf(u.dot(b.az)) * b.h.y
+		if absf(d.dot(u)) > r + room: return false
+	return true
 
 
 ## What stands by the doors, in the street and in the yards of each zone of a finished town: by what it is for.
@@ -361,7 +525,7 @@ func _put_building(type: String, front: Vector2, az: Vector2, zone: String, role
 	_fill_rect(p[0], ax, az, p[1], 1)
 	_stands.append([p[0], ax, p[1]])
 	_fill_rect(front + az * 1.0, ax, az, Vector2(0.75, 0.9), 5)
-	sites.append({"type": type, "role": role, "zone": zone, "trade": trade, "front": front, "at": front - az * float(meta(type).size[1]) * 0.5, "ax": ax, "az": az, "street": street, "c": p[0], "h": p[1]})
+	sites.append({"type": type, "role": role, "zone": zone, "trade": trade, "front": front, "at": front - az * float(meta(type).size[1]) * 0.5, "ax": ax, "az": az, "street": street, "c": p[0], "h": p[1], "stand": _stands.size() - 1})
 
 
 func _site(s: Array) -> void:

@@ -75,8 +75,26 @@ func setup(data: Dictionary, p_nav: RID, p_titles: Dictionary) -> void:
 	play_points = data.play
 	rings = data.get("gather", [])
 	handy = data.get("handy", {})
+	_reach()
 	_assign()
 	_stock()
+
+
+## Stage 2.37: a workbench that the furniture has shut in is worked at from as near as one can get to it.
+func _reach() -> void:
+	if walk == null: return
+	NavigationServer3D.map_force_update(nav_map)
+	for nm: String in places:
+		if not nm.contains("_Work_"): continue
+		var v: Dictionary = places[nm]
+		var b: int = walk.plan.building_at(Vector2(v.pos.x, v.pos.z))
+		if b < 0: continue
+		var h: Dictionary = walk.plan.buildings[b]
+		var out: Vector2 = h.sill + h.az * 0.8
+		var way := TownWalk.way(nav_map, Vector3(out.x, walk.ground_y(out), out.y), v.pos)
+		if way.is_empty(): continue
+		var end := way[-1]
+		if Vector2(end.x, end.z).distance_to(Vector2(v.pos.x, v.pos.z)) > 0.75 and absf(end.y - v.pos.y) < 1.0: v.pos = Vector3(end.x, v.pos.y, end.z)
 
 
 ## A few people a call (the loading screen); returns the share who are up and about.

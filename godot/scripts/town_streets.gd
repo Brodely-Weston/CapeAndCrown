@@ -435,6 +435,14 @@ func rect() -> Vector4:
 	return Vector4(plan.ox - 0.5 / PX, plan.oz - 0.5 / PX, plan.nx, plan.nz)
 
 
+## What the ground of a town was built for (tools/towns/build_streets.py): if the plan is changed after that, it no longer fits.
+func sign_() -> int:
+	var t := PackedInt32Array([plan.nx, plan.nz, lay.streets.size()])
+	for b in plan.buildings: t.append_array([roundi(b.c.x * 20.0), roundi(b.c.y * 20.0), roundi(b.y * 10.0)])
+	for q in lay.streets: for e: Vector2 in q.pts: t.append_array([roundi(e.x * 20.0), roundi(e.y * 20.0)])
+	return hash(t)
+
+
 ## The street's material; only: one paving and nothing else.
 func material(only := -1) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
