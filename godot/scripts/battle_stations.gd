@@ -5,7 +5,7 @@ extends RefCounted
 ## At a gun: a loader, a gunner and, at the heavier ones, a mate. Everything they do keeps time with the gun's own loading (ShipGuns.drill: 0 the moment it is
 ## fired .. 1 loaded), which is Combat's reload timer: it runs back; it is sponged, or its chamber knocked out; powder goes in; a ball is lifted from the pile and put in at
 ## the muzzle; it is rammed home; the gun is heaved out to the port again; the gunner primes the vent, blows on his match and holds it over the vent until the captain fires.
-## Along the rails: crossbowmen, who span, lay a bolt, aim and loose. By the helm the boatswain, pointing and bawling. From the hatch to the guns the powder boy with his keg.
+## Along the rails: the rest of them, weapon in hand. (Crossbows are for boarding, not for open water: Stage 2.35, scripts/boarding.gd.) By the helm the boatswain, pointing and bawling. From the hatch to the guns the powder boy with his keg.
 ## All of them duck when a broadside goes off or a ball strikes, and cheer when it is over.
 
 const GUNS_MANNED := {true: 7, false: 2}          # on the player's own ship, on another's
@@ -39,7 +39,7 @@ static func _posts(c: Node3D, n: int, whole: bool) -> Array:
 	if n > out.size() + 1:
 		var b := sp.nearest(helm + Vector2(0.9, -1.5), 2, 4.0)
 		if _free(out, b, 0.6) and b.distance_to(helm) > 1.0 and sp.over(b) == 0: out.insert(mini(out.size(), 6), {"job": "boatswain", "at": b, "yaw": 0.0})
-	# crossbowmen along the rails, well apart
+	# the rest along the rails, well apart, ready for whoever comes over them
 	var rail: Array = c.muster.rail_places()
 	var side := 1.0
 	var tries := 0
@@ -47,7 +47,7 @@ static func _posts(c: Node3D, n: int, whole: bool) -> Array:
 		tries += 1
 		for s: Dictionary in rail:
 			if signf(s.at.x) != side or not _free(out, s.at, 1.15) or _in_the_way(guns, out, s.at): continue
-			out.append({"job": "shooter", "at": s.at, "yaw": -side * PI * 0.5})
+			out.append({"job": "arms", "at": s.at, "yaw": -side * PI * 0.5, "low": s.get("low", false)})
 			break
 		side = -side
 	if out.size() < n:                    # (no more room at the rails: wherever they can stand, weapon in hand)
@@ -358,7 +358,7 @@ static func _breech(c: Node3D, m: Dictionary, post: Dictionary, kit: Dictionary,
 # ---- the rest
 static func _shoot(c: Node3D, m: Dictionary, post: Dictionary, t: float, delta: float) -> void:
 	var bow: Node3D = _kit(c, m, post).bow
-	_turn(m, float(post.yaw) + 0.25 * sin(t * 0.21), delta)
+	if not post.get("still", false): _turn(m, float(post.yaw) + 0.25 * sin(t * 0.21), delta)
 	var B: Transform3D = (m.node as Node3D).transform.orthonormalized()
 	var f := fposmod(t, 9.5) / 9.5
 	if f < 0.34:                                                             # his foot in the stirrup, the string hauled up to the nut

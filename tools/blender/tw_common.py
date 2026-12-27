@@ -155,6 +155,56 @@ class MB:
     def face(s, idx, uvs, m, smooth=True): s.f.append(list(idx)); s.uv.append(list(uvs)); s.mat.append(m); s.sm.append(smooth)
     def add_v(s, p): s.v.append(Vector(p)); return len(s.v) - 1
 
+    def part_faces(s, by=0.013, near=0.0101, rounds=5):
+        """Stage 2.35: no two faces of different pieces in the same plane, looking the same way and over one another: drawn by turns, they flicker. The smaller
+        of the two is brought out by some millimetres, so that it is always the one seen. Returns how many were moved."""
+        import collections
+        up = list(range(len(s.v)))
+        def root(i):
+            while up[i] != i: up[i] = up[up[i]]; i = up[i]
+            return i
+        for f in s.f:
+            for i in f[1:]: up[root(i)] = root(f[0])
+        def clip(P, Q):
+            out = P
+            for i in range(len(Q)):
+                a, b = Q[i], Q[(i + 1) % len(Q)]; inp, out = out, []
+                if not inp: return 0.0
+                t = [(b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) for p in inp]
+                for j in range(len(inp)):
+                    k = (j + 1) % len(inp)
+                    if t[j] >= 0: out.append(inp[j])
+                    if (t[j] > 0) != (t[k] > 0) and t[j] != t[k]: u = t[j] / (t[j] - t[k]); out.append((inp[j][0] + u * (inp[k][0] - inp[j][0]), inp[j][1] + u * (inp[k][1] - inp[j][1])))
+            return abs(sum(out[i][0] * out[i - 1][1] - out[i - 1][0] * out[i][1] for i in range(len(out)))) / 2
+        moved = 0
+        for _ in range(rounds):
+            F = []; bins = collections.defaultdict(list)
+            for k, f in enumerate(s.f):
+                P = [s.v[i] for i in f]; n = Vector((0, 0, 0))
+                for i in range(1, len(P) - 1): n += (P[i] - P[0]).cross(P[i + 1] - P[0])
+                if n.length < 0.006: continue
+                area = n.length / 2; n = n.normalized(); d = n.dot(P[0])
+                if max(abs(n.dot(p) - d) for p in P) > 0.002: continue
+                a = n.cross(Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))).normalized(); b = n.cross(a)
+                F.append((k, n, d, area, P, root(f[0]))); bins[(round(n.x * 20), round(n.y * 20), round(n.z * 20), round(d * 50))].append(len(F) - 1)
+            push = {}
+            for i, (k, n, d, area, P, isl) in enumerate(F):
+                a = n.cross(Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))).normalized(); b = n.cross(a); A = [(p.dot(a), p.dot(b)) for p in P]
+                key = (round(n.x * 20), round(n.y * 20), round(n.z * 20), round(d * 50))
+                for e in (-1, 0, 1):
+                    for j in bins.get(key[:3] + (key[3] + e,), ()):
+                        if j <= i: continue
+                        k2, n2, d2, area2, P2, isl2 = F[j]
+                        if isl2 == isl or n.dot(n2) < 0.9998 or abs(d2 - d) > near: continue
+                        B = [(p.dot(a), p.dot(b)) for p in P2]
+                        if max(x for x, _ in A) < min(x for x, _ in B) or max(x for x, _ in B) < min(x for x, _ in A) or max(y for _, y in A) < min(y for _, y in B) or max(y for _, y in B) < min(y for _, y in A): continue
+                        if clip(A, B) > 0.002: q = i if area < area2 else j; push[F[q][0]] = F[q][1]
+            if not push: break
+            for k, n in push.items():
+                for i in s.f[k]: s.v[i] = s.v[i] + n * by
+            moved += len(push)
+        return moved
+
     def box(s, c, size, m, rot=(0, 0, 0), uv_scale=None):
         """Axis box. uv_scale (metres per texture tile) gives world-scaled UVs; None = 0..1 per face."""
         R = rot_matrix(rot); hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2

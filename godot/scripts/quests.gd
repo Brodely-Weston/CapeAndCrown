@@ -470,6 +470,8 @@ func give_item(id: String) -> void:
 ## Whoever is waiting up for the captain: the keeper of this house stays at his counter, whatever the hour (townsfolk.gd).
 func awaited() -> String:
 	for q: Dictionary in active:
+		if step(q).get("who", "") != "" and step(q).get("port", "") == Game.port_id: return step(q).who
+	for q: Dictionary in active:
 		if q.get("keeper", "") != "" and q.get("port", "") == Game.port_id: return q.keeper
 	return ""
 
@@ -485,7 +487,7 @@ func scene_with(who: String) -> Dictionary:
 ## Where in the town he is wanted: a building's role, "Ship", or "".
 func town_place() -> String:
 	for q: Dictionary in active:
-		if step(q).get("place", "") != "": return step(q).place if _here(q) else "Ship"          # (elsewhere: back aboard)
+		if step(q).get("place", "") != "": return step(q).place if _here(q) and not (step(q).has("goods") and why_not_hand(q, Game.port_id) != "") else "Ship"          # (elsewhere: back aboard)
 	return ""
 
 
@@ -516,8 +518,10 @@ func _finish(q: Dictionary) -> void:
 
 
 ## Those that can be seen to at this port, now or when the goods are aboard.
-func business(pid: String) -> Array:
-	return active.filter(func(q: Dictionary) -> bool: return step(q).do == "hand" and step(q).port == pid)
+## who: with whom ("": with whoever keeps the house where errands are settled). Stage 2.35: what is for somebody in particular (a step's "who": a
+## building's use) is for him alone, and he is to be found ashore.
+func business(pid: String, who := "") -> Array:
+	return active.filter(func(q: Dictionary) -> bool: return step(q).do == "hand" and step(q).port == pid and (String(step(q).get("who", "")) == who or who == "" and not Game.has_town(pid)))
 
 
 ## Why it can't be handed over here ("" if it can).
@@ -535,6 +539,11 @@ func hand(q: Dictionary, pid: String) -> bool:
 	if why_not_hand(q, pid) != "": return false
 	var g: Dictionary = step(q).get("goods", {})
 	for k in g: _unload(k, float(g[k]))
+	if step(q).get("paid", false):                          # (bought at the market's price, on top of what the errand pays)
+		var sum := 0
+		for k in g: sum += Economy.give(pid, k, int(g[k]))
+		Game.gold += sum
+		told.emit("%s\nPaid for the goods: %d ducats." % [q.title, sum])
 	if not g.is_empty(): Economy.player_money_changed.emit()
 	_next(q)
 	return true

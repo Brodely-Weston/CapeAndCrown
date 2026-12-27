@@ -476,30 +476,39 @@
      "lost": "The goods for Lagos are gone. Salt and wine can be bought again in any market that has them: Lagos still wants them."
     },
     {
-     "do": "all",
+     "do": "hand",
      "port": "lagos",
-     "text": "Bring the goods to Lagos and sell them in the market there",
+     "who": "Store",
+     "place": "Store",
+     "goods": {
+      "salt": 10,
+      "wine": 4
+     },
+     "paid": true,
+     "text": "Go ashore in Lagos and bring the salt and the wine to the factor of the salt-house",
+     "says": "[thoughtful] From Lisbon? Then you're the captain my cousin wrote of, him of the Anchor and Lantern. The tunny's coming in and I've not a measure of salt left in the house. Have you brought it?",
+     "answer": "Ten of salt and four of wine, all sound. My men have it at your door.",
+     "short": "[sad] Not all of it. It's ten of salt I'm wanting and four of wine, and the fish won't wait. Come back when it's all in your hold. There's a market by the quay, if you've lost some on the way.",
+     "thanks": "[happy] Dry, and full measure! You don't know what it is to see that. Here's the market's price for it, counted twice. And here: I've written to my cousin that the goods came safe, and that's my seal on it. Put the letter in his own hand, Captain, and he'll pay you what he promised.",
      "give": [
       "letter_lagos"
      ],
-     "told": "The factor of the salt-house counts the measures, writes a letter and seals it. You have the letter: it is among your belongings (P). Give it to the tavern keeper in Lisbon.",
+     "told": "The factor of the salt-house has his goods, and you have his letter: it is among your belongings (P). Give it to the tavern keeper in Lisbon.",
      "lost": "The goods for Lagos are gone. Salt and wine can be bought again in any market that has them: Lagos still wants them.",
      "goals": [
       {
-       "kind": "sold",
-       "port": "lagos",
+       "kind": "aboard",
        "good": "salt",
        "n": 10,
        "tab": "Market",
-       "text": "Salt sold at Lagos"
+       "text": "Salt aboard"
       },
       {
-       "kind": "sold",
-       "port": "lagos",
+       "kind": "aboard",
        "good": "wine",
        "n": 4,
        "tab": "Market",
-       "text": "Wine sold at Lagos"
+       "text": "Wine aboard"
       }
      ]
     },

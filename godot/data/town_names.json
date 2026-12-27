@@ -218,7 +218,10 @@
    "name": "Seamen's chapel of the Corpo Santo"
   },
   "Store": {
-   "name": "Salt-house (Casa do Sal)"
+   "name": "Salt-house (Casa do Sal)",
+   "sign": "Casa do Sal",
+   "keeper": "Factor of the Salt-house",
+   "line": "[thoughtful] Salt, Captain. Without it a boatload of tunny is a stink by Thursday. Whatever you bring from Setúbal or Lisbon, I'll not send away."
   },
   "Store2": {
    "name": "Tunny store"

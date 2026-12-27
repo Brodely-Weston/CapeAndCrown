@@ -9,7 +9,9 @@ extends Node3D
 ##
 ## What it looks like: grapnels are thrown across and the ships drawn together, boarding nets spread between the
 ## rails; then the boarders jump across and the two crews fight on the boarded deck, each side shown by up to SHOWN
-## men (the ships' own deck crews stand aside meanwhile). BoardingSim decides who falls; after each bout the side
+## men (the ships' own deck crews stand aside meanwhile). Of a crew of six or more a few of the boarders stay behind at
+## their own rail with crossbows and shoot into the fight, where none of their own is in the way (_archers, Stage 2.35;
+## what they bring down is part of the sim's losses, not on top of them). BoardingSim decides who falls; after each bout the side
 ## that has lost more men overall is losing (see boarding_sim.gd). Boarders who lose are thrown back to their own
 ## ship. Defenders who lose may cut loose (if still strong enough against the boarders), fight on, or strike
 ## their colours before they are cut down to the last man. The player chooses in the panel when it is her deck;
@@ -47,6 +49,8 @@ var D: Dictionary = {}          # the boarded ship
 var log_counts := {}            # for tests
 
 var _fighters: Array = []
+var _bowmen: Array = []         # Stage 2.35: those of the boarders who hold back on their own deck with crossbows
+var _bolts: Array = []          # their bolts in the air: [node, from, to, seconds]
 var _ropes: Array = []
 var _net: MeshInstance3D
 var _net_im: ImmediateMesh
@@ -56,6 +60,7 @@ var _cd := {}                   # NPC ship uid -> seconds before she may board a
 var _rng := RandomNumberGenerator.new()
 var _sim_acc := 0.0
 var _shown_a := 0
+var _archers := 0
 var _shown_d := 0
 var _end_t := 0.0
 var _lines_cut := false
@@ -311,6 +316,10 @@ func start(by_player: bool, fl: Dictionary, sh: Dictionary) -> void:
 		if crew and is_instance_valid(crew):
 			crew.set_manning(0.0)
 			crew.oars_in = true              # a galley runs her oars in before she lays alongside
+	_archers = 0
+	if A.crew and is_instance_valid(A.crew) and sim.a_start >= 6:
+		_archers = mini(clampi(int(sim.a_start / 5.0), 1, 4), _room_for(A) - 1)
+		_shown_a = maxi(1, mini(_shown_a, sim.a_start - _archers))
 	_make_ropes()
 	_spawn_fighters()
 	phase = "grapple"
@@ -526,13 +535,13 @@ func _over() -> void:
 	phase_t = 0.0
 	_end_t = 0.0
 	log_counts[outcome] = int(log_counts.get(outcome, 0)) + 1
-	for fi in _fighters:
+	for fi in _fighters + _bowmen:
 		if fi.state == "dead": continue
 		if outcome == "surrendered" and fi.side == "d":
 			fi.state = "surrender"
 		elif (outcome == "surrendered" or outcome == "taken") and fi.side == "a":
 			fi.state = "cheer"
-		elif fi.state == "fight":
+		elif fi.state == "fight" or fi.state == "bow":
 			fi.state = "idle"
 	_refresh_panel(true)
 	_status.text = _outcome_text()
@@ -573,9 +582,14 @@ func _cleanup() -> void:
 	active = false
 	phase = ""
 	_layer.visible = false
-	for fi in _fighters:
-		if is_instance_valid(fi.m.node): (fi.m.node as Node3D).queue_free()
+	for fi in _fighters + _bowmen:
+		if is_instance_valid(fi.m.node):
+			if (fi.m as Dictionary).has("kit") and is_instance_valid(fi.m.kit.root): BattleStations.drop(fi.m)
+			(fi.m.node as Node3D).queue_free()
 	_fighters.clear()
+	_bowmen.clear()
+	for b in _bolts: if is_instance_valid(b[0]): (b[0] as Node3D).queue_free()
+	_bolts.clear()
 	for r in _ropes:
 		for seg in r.segs:
 			if is_instance_valid(seg): (seg as Node3D).queue_free()
@@ -743,6 +757,16 @@ func _spawn_fighters() -> void:
 		_fighters.append(_new_fighter("a", A, k, _shown_a))
 	for k in _shown_d:
 		_fighters.append(_new_fighter("d", D, k, _shown_d))
+	for k in _archers:
+		var fi := _new_fighter("a", A, k, maxi(2, _archers))
+		(fi.sword as Node3D).visible = false
+		var z := clampf(float(A.along) + (float(k) / maxf(1.0, _archers - 1.0) - 0.5) * 1.5 * float(A.spread), -float(A.L) * 0.42, float(A.L) * 0.42)
+		fi.lp = _spot(A, Vector2(float(A.side) * _half(A, z) * 0.85, z), fi)
+		fi.home = fi.lp
+		fi.state = "bow"
+		fi.t0 = float(k) * 9.5 / _archers + _rng.randf_range(0.0, 1.2)
+		_place(fi)
+		_bowmen.append(fi)
 
 
 ## Whose men they are (Stage 1.83): dressed and looking as in their part of the world.
@@ -839,7 +863,7 @@ static func _room_for(info: Dictionary) -> int:
 func _spot(info: Dictionary, want: Vector2, me := {}) -> Vector3:
 	var sp: DeckSpace = info.space
 	var taken: Array = _fixed_on(info).map(func(o: Dictionary) -> Vector2: return o.bp)
-	for o: Dictionary in _fighters:
+	for o: Dictionary in _fighters + _bowmen:
 		if is_same(o, me): continue
 		if not (o.jump as Dictionary).is_empty():
 			if is_same(o.jump.to, info): taken.append(Vector2(o.jump.land.x, o.jump.land.z))
@@ -877,7 +901,7 @@ func _fixed_on(info: Dictionary) -> Array:
 
 func _men_on(info: Dictionary, dead := false) -> Array:
 	var out: Array = _fixed_on(info)
-	for o: Dictionary in _fighters:
+	for o: Dictionary in _fighters + _bowmen:
 		if o.on == info.tag and (dead or o.state != "dead") and ((o.jump as Dictionary).is_empty() or float(o.jump.t) < 0.0): out.append(o)
 	return out
 
@@ -980,8 +1004,75 @@ func _casualties() -> void:
 					fi.state = "close"
 
 
+## A crossbowman at his own rail: he picks out a man on the other deck with none of his own before him, and shoots when he has spanned.
+func _bow(fi: Dictionary, delta: float) -> void:
+	var m: Dictionary = fi.m
+	_place(fi)
+	var t := _t + float(fi.t0)
+	var f := fposmod(t, 9.5) / 9.5
+	var mine := (m.node as Node3D).global_position
+	if f < 0.46 or not fi.get("mark") is Dictionary or fi.mark.state == "dead" or not is_instance_valid(fi.mark.m.node):
+		fi.mark = null
+		var bd := INF
+		for o: Dictionary in _fighters:
+			if o.side != "d" or o.state == "dead" or not is_instance_valid(o.m.node): continue
+			var at := (o.m.node as Node3D).global_position
+			var d := at.distance_to(mine)
+			for w: Dictionary in _fighters:
+				if w.side == "a" and w.state != "dead" and is_instance_valid(w.m.node) and Geometry3D.get_closest_point_to_segment((w.m.node as Node3D).global_position, mine, at).distance_to((w.m.node as Node3D).global_position) < 0.7: d += 20.0
+			if d < bd:
+				bd = d
+				fi.mark = o
+		fi.clear = bd < 20.0
+	if fi.mark is Dictionary:
+		var q := (A.model as Node3D).to_local((fi.mark.m.node as Node3D).global_position) - (fi.lp as Vector3)
+		fi.yaw = lerp_angle(float(fi.yaw), atan2(-q.x, -q.z), minf(1.0, delta * 4.0))
+	# (no clear shot, or nobody to shoot at: the bow stays spanned and lowered, and he waits)
+	var ready: bool = phase in ["cross", "melee"] and fi.mark is Dictionary and fi.get("clear", false)
+	if not ready and f >= 0.46:
+		fi.t0 = float(fi.t0) - delta
+		t = _t + float(fi.t0)
+		if f > 0.50: t = floorf(t / 9.5) * 9.5 + 0.47 * 9.5; fi.t0 = t - _t
+	var post := {"job": "shooter", "yaw": float(fi.yaw), "still": true}
+	BattleStations._shoot(A.crew, m, post, t, delta)
+	var g := fposmod(t, 9.5) / 9.5
+	if float(fi.get("was", 0.0)) < 0.90 and g >= 0.90 and ready:
+		var from: Vector3 = ((m.kit.bow as Node3D).global_transform) * Vector3(0, 0.02, -0.4)
+		var to := (fi.mark.m.node as Node3D).global_position + Vector3(_rng.randf_range(-0.25, 0.25), _rng.randf_range(0.8, 1.35), _rng.randf_range(-0.25, 0.25))
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.014, 0.014, 0.36)
+		b.mesh = bm
+		var bt := StandardMaterial3D.new()
+		bt.albedo_color = Color(0.42, 0.30, 0.18)
+		b.material_override = bt
+		add_child(b)
+		b.look_at_from_position(from, to)
+		_bolts.append([b, from, to, 0.0])
+		log_counts.bolts = int(log_counts.get("bolts", 0)) + 1
+	fi.was = g
+
+
+func _fly_bolts(delta: float) -> void:
+	for b: Array in _bolts.duplicate():
+		b[3] = float(b[3]) + delta
+		var u := float(b[3]) * 38.0 / maxf(0.5, (b[1] as Vector3).distance_to(b[2]))
+		if u >= 1.0:
+			(b[0] as Node3D).queue_free()
+			_bolts.erase(b)
+		else: (b[0] as Node3D).global_position = (b[1] as Vector3).lerp(b[2], u)
+
+
 func _update_fighters(delta: float) -> void:
-	for fi in _fighters:
+	_fly_bolts(delta)
+	for fi: Dictionary in _bowmen:
+		if not is_instance_valid(fi.m.node): continue
+		if fi.state == "bow" and sim.men("a") <= 0: fi.state = "surrender"
+		if fi.state != "bow": BattleStations.drop(fi.m)
+		if fi.state == "bow": _bow(fi, delta)
+		CharacterRig.cloth_update(fi.m)
+		if fi.state == "bow": CharacterRig.face_update(fi.m, delta, _t + float(fi.t0), "stern")
+	for fi in _fighters + _bowmen.filter(func(o: Dictionary) -> bool: return o.state != "bow"):
 		var m: Dictionary = fi.m
 		if not is_instance_valid(m.node):
 			continue

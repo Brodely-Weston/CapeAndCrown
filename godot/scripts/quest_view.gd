@@ -93,7 +93,7 @@ func _journal() -> void:
 	for q: Dictionary in Quests.active:
 		var s := Quests.step(q)
 		var buttons: Array = []
-		if port != "" and s.do == "hand" and s.port == port: buttons.append(["Hand over" if s.has("goods") or s.has("item") else "Report", func(): Quests.hand(q, port), Quests.why_not_hand(q, port)])
+		if port != "" and s.do == "hand" and s.port == port and q in Quests.business(port): buttons.append(["Hand over" if s.has("goods") or s.has("item") else "Report", func(): Quests.hand(q, port), Quests.why_not_hand(q, port)])
 		if q.from != "story": buttons.append(["Give up", _give_up.bind(q), ""])
 		var body: String = q.text
 		for i in (q.steps as Array).size():

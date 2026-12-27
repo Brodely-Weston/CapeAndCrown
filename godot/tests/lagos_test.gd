@@ -54,16 +54,38 @@ func _run() -> void:
 	G.minutes = 11.0 * 60.0 + 55.0
 	Q.start_story("first_errand")
 	var e: Dictionary = Q.active[0]
-	for i in e.steps.size(): if e.steps[i].do == "all" and e.steps[i].get("port", "") == "lagos": e.at = i
+	for i in e.steps.size(): if e.steps[i].get("who", "") == "Store": e.at = i
+	G.cargo = {"salt": 9.0, "wine": 5.0}
 	var t: Node = await town("lagos")
 	# ---- the errand
 	ok(t.town.pid == "lagos" and G.port_id == "lagos", "ashore in Lagos")
-	ok(Q.town_place() == "Ship" or Q.town_place() == "", "the errand is with the ship's market here", Q.town_place())
-	ok(Q.awaited() == "" and Q.scene_with("Tavern").is_empty(), "nobody in Lagos is waiting up for him")
+	ok(Q.town_place() == "Ship", "a measure of salt short: back to the ship and the market", Q.town_place())
+	ok(Q.awaited() == "Store" and Q.scene_with("Tavern").is_empty(), "nobody in Lagos is waiting up for him")
 	var at: int = e.at
 	Q.note("enter", {"place": "Tavern"}); Q.note("talk", {"who": "Tavern"}); Q.note("agree", {"who": "Tavern"}); Q.note("leave", {"place": "Home"})
 	ok(e.at == at, "and nothing done in its tavern counts for the one in Lisbon")
-	for i in e.steps.size(): if e.steps[i].get("item", "") == "letter_lagos": e.at = i
+	# (Stage 2.35: the goods are for the factor of the salt-house, into his own hands)
+	var store: Dictionary = t.town.plan.buildings.filter(func(b): return b.key == "Store")[0]
+	ok(await to_keeper(t, "Store"), "the factor is in his salt-house")
+	t._interact()
+	ok(t.hud.dialog_open() and t.hud._opts.size() == 1, "he asks for what he was promised", t.hud._d_text.text.left(70))
+	t.hud.choose(0)
+	ok(e.at == at and not Q.has_item("letter_lagos") and t.hud.dialog_open(), "nine measures of salt won't do", t.hud._d_text.text.left(70))
+	t.hud.choose(0)
+	G.cargo["salt"] = 10.0
+	await frames(3)
+	ok(Q.town_place() == "Store" and t._mark.visible == (t._inside != "Store"), "now the way is to him")
+	t.player.global_position = Vector3(store.step.x + store.az.x * 4.0, store.y + 0.3, store.step.y + store.az.y * 4.0)
+	await frames(4)
+	ok(t._mark.visible and Vector2(t._mark.global_position.x, t._mark.global_position.z).distance_to(store.step) < 1.5, "the gold mark is over his door")
+	ok(await to_keeper(t, "Store"), "to him again")
+	var purse: int = G.gold
+	t._interact()
+	ok(t.hud._opts.size() == 2 and e.at == at, "he can have them, or not yet")
+	t.hud.choose(0)
+	ok(Q.has_item("letter_lagos") and e.at == at + 1 and G.gold > purse and not G.cargo.has("salt") and int(G.cargo.wine) == 1, "ten of salt and four of wine are his, for %d ducats and the letter" % (G.gold - purse), t.hud._d_text.text.left(70))
+	t.hud.hide_dialog()
+	t.player.global_position = Vector3(store.step.x + store.az.x * 4.0, store.y + 0.3, store.step.y + store.az.y * 4.0)
 	ok(Q.town_place() == "Ship", "the letter is for Lisbon: back aboard", Q.town_place())
 	await frames(3)
 	ok(t._mark.visible and Vector2(t._mark.global_position.x, t._mark.global_position.z).distance_to(Vector2(t.exit_zone.global_position.x, t.exit_zone.global_position.z)) < 2.0, "and the gold mark is over the ship")

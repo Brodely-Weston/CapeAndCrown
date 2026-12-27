@@ -21,6 +21,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import cultures
 ROOT = os.path.join(HERE, '..', '..', 'godot', 'data'); GROUND = os.environ.get('GROUND', '/tmp/ground'); OUT = os.path.join(ROOT, 'town_plans')
 G = 2.0                                                              # metres between points of the working grid
+CAP = 300                     # Stage 2.35: no more buildings than this. Godot can't lay the ways of a town of much more than 330 in one piece (GUIDE.md), and Lisbon, with 302,
+                              # is to be among the greatest. A larger plan is drawn again on less ground; within walls, which stay, the outermost houses give way to gardens.
 SIZE = {'village': 0, 'port': 1, 'capital': 2}
 CUL = cultures.load(); DONE = {k for k, v in json.load(open(os.path.join(ROOT, 'town_layouts.json'))).items() if isinstance(v, dict) and 'plan' not in v}      # (drawn by hand: Lisbon)
 _ib = json.load(open(os.path.join(ROOT, 'kits', 'iberia_models.json')))['buildings']
@@ -41,7 +43,8 @@ def rect(t, u, w, d, deg):
 
 
 class Town:
-    def __init__(s, pid):
+    def __init__(s, pid, scale=1.0):
+        s.scale = scale; s.gone = []
         g = s.g = json.load(open(os.path.join(GROUND, pid + '.json'))); s.pid = pid; s.size = s.size0 = SIZE.get(g['kind'], 1); s.r = random.Random(pid + '/plan'); s.np = np.random.RandomState(abs(hash_(pid)) % 2 ** 31)
         s.key = cultures.of_port(g); c = s.c = dict(CUL[s.key]); alt = c.get('alt', {})
         for o in (c.get('by_nation', {}).get(g['nation']), c.get('by_port', {}).get(pid)):
@@ -72,7 +75,7 @@ class Town:
             qt = [p[0] for p in q]; qu = [p[1] for p in q]; front = np.interp(s.T, qt, qu); inr = (s.T >= qt[0]) & (s.T <= qt[-1]); land &= ~((UU < front[None] + s.qw + 1.0) & inr[None]); s.front = np.where(inr, front + s.qw + 1.0, np.nan)
         else: s.front = np.full(s.nt, np.nan)
         ok = land & (s.slope < (0.5 if s.size == 2 else 0.45)); ok = nd.binary_opening(ok, iterations=1)
-        prof = {'ring': (52, 72, 92), 'palisade': (52, 72, 92), 'scatter': (48, 70, 82), 'strand': (56, 84, 105), 'green': (50, 76, 100), 'compounds': (64, 92, 120), 'plaza': (56, 92, 118), 'ribbon': (56, 95, 140), 'temple': (56, 100, 150), 'alun': (56, 98, 140)}.get(s.kind, (54, 98, 150)); R = s.R = s.o.get('R', prof)[s.size]
+        prof = {'ring': (52, 72, 92), 'palisade': (52, 72, 92), 'scatter': (48, 70, 82), 'strand': (56, 84, 105), 'green': (50, 76, 100), 'compounds': (64, 92, 120), 'plaza': (56, 92, 118), 'ribbon': (56, 95, 140), 'temple': (56, 100, 150), 'alun': (56, 98, 140)}.get(s.kind, (54, 98, 150)); R = s.R = s.o.get('R', prof)[s.size] * s.scale
         if g.get('walls') and len(g['walls']) > 5:
             w = g['walls']; e = [(p[0], p[1]) for p in w]; poly = Polygon(e + ([(e[-1][0], -40), (e[0][0], -40)])); poly = poly.buffer(0); poly = max(poly.geoms, key=lambda a: a.area) if poly.geom_type != 'Polygon' else poly; s.wallpoly = poly; m = s.raster(poly.buffer(-3.0)); s.stone = True
         else:
@@ -829,6 +832,7 @@ class Town:
                 for k in range((4, 7, 10)[s.size]):
                     a = t + s.r.uniform(-24, 24); b = s.shoreu(a)
                     if b is not None: pc(s.r.choice(['net_rack', 'boat', 'fish_baskets', 'fish_rack'] if z == 'fishery' else ['timber', 'planks', 'pitch_pot', 'goods']), a, b + s.r.uniform(2, 14), s.r.randint(0, 3), 2.0)
+        for t, u in s.gone: pc('garden', t, u, 0, 1.8); pc('tree', t + s.r.uniform(2.6, 4.0), u + s.r.uniform(-3, 3), 0, 1.0); pc('tree', t - s.r.uniform(2.6, 4.0), u + s.r.uniform(-3, 3), 0, 1.0)
         houses = [p for p in s.placed if s.B[p[0]]['group'] in ('residential', 'fishery')]; s.r.shuffle(houses)
         for p in houses[:(12, 30, 60)[s.size]]:
             f = unit(p[3]); b = s.B[p[0]]; q = (p[1] - f[0] * (b['d'] / 2 + 3.4), p[2] - f[1] * (b['d'] / 2 + 3.4)); pc(s.r.choice(['garden', 'tree', 'pots', 'tree'] if not am else ['garden', 'tree', 'pots', 'fire', 'firewood']), q[0], q[1], 0, 1.8)
@@ -842,7 +846,21 @@ class Town:
 
     # ------------------------------------------------------------------ and what it comes to
     def run(s):
-        s.rowside = []; s.districts(); getattr(s, s.kind)(); s.stonewall(); s.dress(); return s.plan()
+        s.rowside = []; s.districts(); getattr(s, s.kind)(); s.stonewall(); s.thin(CAP); s.dress(); return s.plan()
+
+    def thin(s, most):
+        """Within town walls: the dwellings furthest from the middle make way for gardens and orchards, as many towns had them, until no more than `most` are left."""
+        over = len(s.placed) - most
+        if over <= 0 or not s.stone: return
+        m = ((s.squares[0][2] + s.squares[0][4]) / 2, (s.squares[0][3] + s.squares[0][5]) / 2) if s.squares else (0, 40)
+        can = [p for p in s.placed if not p[5] and not p[6] and s.B[p[0]]['group'] == 'residential']; can.sort(key=lambda p: -math.dist(m, (p[1], p[2])) + s.r.uniform(0, 12)); away = can[:over]; ids = {id(p) for p in away}
+        at = {(round(p[1], 1), round(p[2], 1)) for p in away}; s.placed = [p for p in s.placed if id(p) not in ids]
+        for k, (q, what) in enumerate(s.reserve):
+            c = q.centroid
+            if what == 'house' and any(abs(c.x - a) < 0.2 and abs(c.y - b) < 0.2 for a, b in at):
+                s.reserve[k] = (Point(1e6, 1e6).buffer(0.1), 'gone')
+                if k + 1 < len(s.reserve) and s.reserve[k + 1][1] == 'door': s.reserve[k + 1] = (Point(1e6, 1e6).buffer(0.1), 'gone')
+        s.gone = [(p[1], p[2]) for p in away]; s.log.append('%d dwellings by the wall left as gardens' % len(away))
 
     def plan(s):
         cult = s.c; ib = s.key == 'iberia'; nm = lambda n: CUL['iberia']['B'][n].get('model', n) if ib else n
@@ -866,7 +884,14 @@ _j = os.path.join(GROUND, 'jeddah.json'); MECCA = [a + b for a, b in zip(json.lo
 
 
 def make(pid):
-    try: t = Town(pid); p = t.run(); return pid, p, t.log
+    try:
+        t = Town(pid); p = t.run(); k = 1.0; first = len(p['buildings'])
+        for _ in range(8):
+            n = len(p['buildings'])
+            if n <= CAP + 2: break
+            k *= max(0.80, math.sqrt((CAP - 8) / n) * 0.985); t = Town(pid, k); p = t.run()
+        if first > CAP + 2: t.log.append('was %d' % first)
+        return pid, p, t.log
     except Exception as e:
         import traceback; return pid, None, [traceback.format_exc()[-900:]]
 

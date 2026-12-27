@@ -36,14 +36,14 @@ static func places(b: Dictionary, wide: float) -> Dictionary:
 	var w: float = m.size[0]
 	var door_top: float = m.door[2]
 	match String(m.type):
-		"church": return {"board": 5.35, "out": z + 0.02, "x": -2.6, "bracket": 4.6}
-		"chapel": return {"board": -1.0, "out": z + 0.02, "x": -2.6, "bracket": 3.7}
+		"church": return {"board": 5.35, "out": z + 0.04, "x": -2.6, "bracket": 4.6}
+		"chapel": return {"board": -1.0, "out": z + 0.04, "x": -2.6, "bracket": 3.7}
 		"warehouse": return {"board": 5.15, "out": z + 0.05, "x": -3.4, "bracket": 4.7}
 		"palace": return {"board": 4.35, "out": z + 0.12, "x": INF, "bracket": 0.0}
 	if m.get("hall", false): return {"board": float(m.height) + 0.16, "out": z + 0.10, "x": -2.75, "bracket": 4.15}
-	if m.get("works", false): return {"board": 3.86, "out": z + 0.02, "x": -w * 0.5 + 0.6, "bracket": 3.75}
-	if (m.levels as Array).size() == 1: return {"board": 2.80, "out": z + 0.02, "x": -w * 0.5 + 0.45, "bracket": 3.0}
-	return {"board": 3.70, "out": z + float(m.get("jetty", 0.0)) + 0.02, "x": -w * 0.5 + 0.45, "bracket": 3.72}
+	if m.get("works", false): return {"board": 3.86, "out": z + 0.04, "x": -w * 0.5 + 0.6, "bracket": 3.75}
+	if (m.levels as Array).size() == 1: return {"board": 2.80, "out": z + 0.04, "x": -w * 0.5 + 0.45, "bracket": 3.0}
+	return {"board": 3.70, "out": z + float(m.get("jetty", 0.0)) + 0.04, "x": -w * 0.5 + 0.45, "bracket": 3.72}
 
 
 ## Hang them. parts: the kit's pieces (name -> Mesh).

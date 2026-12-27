@@ -145,6 +145,7 @@ func _wake_folk() -> float:
 	if folk.people.is_empty():
 		var titles := {}
 		for k in BUILDINGS: titles[k] = about(k, k).keeper
+		if about("Store", "Store").has("keeper"): titles["Store"] = about("Store", "Store").keeper
 		folk.walk = town
 		town.prune()
 		folk.setup(town.folk_data, get_world_3d().navigation_map, titles)
@@ -318,8 +319,8 @@ func _moor_ships() -> float:
 
 func _signs() -> void:
 	for b in town.plan.buildings:
-		if BUILDINGS.has(b.role) or b.role == "Chapel":
-			var text: String = about(b.key, b.role).sign
+		if BUILDINGS.has(b.role) or b.role == "Chapel" or b.key == "Store" and town.pid != "lisbon":
+			var text: String = about(b.key, b.role).get("sign", "")
 			if text != "": town.sign_on(b, text, true)
 		elif b.trade != "": town.sign_on(b, TownSigns.TRADE[b.trade] if town.plan.layout else TownRooms.TRADE_NAME[b.trade], false)
 
@@ -432,6 +433,9 @@ func _interact() -> void:
 	elif _near_is_keeper and not Quests.scene_with(_near.key).is_empty():
 		Quests.note("talk", {"who": _near.key})
 		_scene(_near, Quests.scene_with(_near.key), "start")
+	elif _near_is_keeper and not Quests.business(Game.port_id, _near.key).is_empty():
+		var q: Dictionary = Quests.business(Game.port_id, _near.key)[0]
+		_say(_near, Quests.step(q).says, [[Quests.step(q).answer, _hand_to.bind(_near, q)], ["Not yet.", _good_day]] if Quests.why_not_hand(q, Game.port_id) == "" else [["Not all of it.", func() -> void: _say(_near, Quests.step(q).short, [["I'll see to it.", _good_day]])]])
 	elif not _near.is_empty():
 		var said: String = about(_near.get("post", _near.key), _near.key).line if _near_is_keeper else folk.line(_near, Game.minutes)
 		_say(_near, said, _talk_of(_near))
@@ -607,6 +611,13 @@ func _say(p: Dictionary, text: String, options: Array, mood := "") -> void:
 	if mood == "": mood = m[0]
 	folk.talk(p, m[1], mood)
 	hud.show_dialog("%s — %s" % [p.name, p.title], m[1], options, p, Moods.of(p, mood))
+
+
+## Stage 2.35: what somebody in particular has been waiting for, put into his hands.
+func _hand_to(p: Dictionary, q: Dictionary) -> void:
+	var thanks: String = Quests.step(q).thanks
+	Quests.hand(q, Game.port_id)
+	_say(p, thanks, [["Good day to you.", _good_day]])
 
 
 func _settle(p: Dictionary, q: Dictionary) -> void:

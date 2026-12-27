@@ -137,6 +137,9 @@ func _add_building(name: String, x: Transform3D, tint: Color) -> void:
 	var m: Dictionary = meta().buildings[name]
 	var az := Vector2(x.basis.z.x, x.basis.z.z).normalized()
 	var ax := Vector2(x.basis.x.x, x.basis.x.z).normalized()
+	if m.type != "tower":                                   # (Stage 2.35: no two houses of a row in quite the same plane, where they would flicker)
+		var by := float(buildings.size() % 3 - 1) * 0.015
+		x.origin += Vector3(az.x, 0, az.y) * by
 	var c := Vector2(x.origin.x, x.origin.z)
 	if m.type == "tower" and az.dot(_inward(c)) < 0.0:
 		x.basis = x.basis.rotated(Vector3.UP, PI)           # its door opens on the town
@@ -154,9 +157,17 @@ func _add_building(name: String, x: Transform3D, tint: Color) -> void:
 	if m.type == "church":
 		for q in m.solid: r = r.merge(Rect2(q[0], -float(q[3]), float(q[2]) - float(q[0]), float(q[3]) - float(q[1])))
 	var mid := r.get_center() * s
+	# (Stage 2.35: and what of that it really stands on; the ground is cut away under this and nowhere else. A church is a nave, a tower beside it and a round
+	# apse; the corners between them are open ground.) Of its own measure from the middle: [middle, half size], or [middle, radius]
+	var parts: Array = []
+	if m.type == "church":
+		parts.append([-mid, Vector2(m.size[0], m.size[1]) * 0.5 * s])
+		for q in m.solid: parts.append([Vector2(float(q[0]) + float(q[2]), -float(q[1]) - float(q[3])) * 0.5 * s - mid, Vector2(float(q[2]) - float(q[0]), float(q[3]) - float(q[1])) * 0.5 * s])
+		parts.append([Vector2(0.0, -float(m.size[1]) * 0.5) * s - mid, 4.45 * minf(s.x, s.y)])
+	elif m.has("round"): parts.append([-mid, 4.85 * minf(s.x, s.y)])
 	var front: float = (4.85 if m.has("round") else float(m.size[1]) * 0.5) * s.y
 	buildings.append({"key": "", "type": name, "meta": m, "xf": x, "y": 0.0, "tint": tint, "c": c + ax * mid.x + az * mid.y, "ax": ax, "az": az,
-		"he": r.size * 0.5 * s, "role": "", "trade": "", "front": front, "step": c + az * front, "off": -mid.x, "n": buildings.size(),
+		"he": r.size * 0.5 * s, "role": "", "trade": "", "front": front, "step": c + az * front, "off": -mid.x, "n": buildings.size(), "parts": parts,
 		# (where the door itself is: a palace's stands back behind its loggia)
 		"sill": c + az * (front - float(m.get("porch", 0.0)) * s.y)})
 
@@ -328,7 +339,7 @@ func lay_terrain() -> void:
 	h0 = h.duplicate()
 	inside.resize(nx * nz)
 	for b in buildings:
-		_each_near(b, 0.0, func(k: int, _x: float, _z: float) -> void: inside[k] = b.n + 1)
+		_each_near(b, 0.0, func(k: int, x: float, z: float) -> void: if stands_on(b, x, z): inside[k] = b.n + 1)
 
 
 static func _weights(t: float, into: PackedFloat32Array, at: int) -> void:
@@ -481,7 +492,16 @@ func shape_ground() -> void:
 		if h[k] > lid[k]: h[k] = lid[k]
 	for b in buildings:                        # and out of sight under its own floor
 		_each_near(b, 0.0, func(k: int, lx: float, lz: float) -> void:
-			h[k] = b.y - (0.3 if absf(lx) < b.he.x - 1.3 and absf(lz) < b.he.y - 1.3 else 0.03))
+			if stands_on(b, lx, lz): h[k] = b.y - (0.3 if absf(lx) < b.he.x - 1.3 and absf(lz) < b.he.y - 1.3 else 0.03))
+
+
+## Whether a building stands on this place (from its middle, along its front and out of it), and by how much at least.
+static func stands_on(b: Dictionary, lx: float, lz: float, by := 0.0) -> bool:
+	if b.parts.is_empty(): return absf(lx) <= b.he.x - by and absf(lz) <= b.he.y - by
+	for p: Array in b.parts:
+		var v := Vector2(lx, lz) - (p[0] as Vector2)
+		if (p[1] is float and v.length() <= float(p[1]) - by) or (p[1] is Vector2 and absf(v.x) <= p[1].x - by and absf(v.y) <= p[1].y - by): return true
+	return false
 
 
 func _each_near(b: Dictionary, grow: float, f: Callable) -> void:

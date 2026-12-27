@@ -200,10 +200,17 @@ func shape() -> void:
 		plan._brush(Rect2(b.sill + b.az * 0.7, Vector2.ZERO).grow(2.0), func(k: int, q: Vector2) -> void:
 			if plan.inside[k] == 0 and q.distance_to(b.sill + b.az * 0.7) < 1.9: plan.h[k] = b.y; top[k] = 1.0)
 	_settle(top, lid)
+	for b in plan.buildings:                                  # (Stage 2.35: no house with its foot in the air: its walls go three metres down, so the ground beside it is banked up to them)
+		plan._each_near(b, 8.0, func(k: int, lx: float, lz: float) -> void:
+			if plan.inside[k] != 0 or tread_h[k] != -INF: return
+			var d := Vector2(maxf(0.0, absf(lx) - b.he.x), maxf(0.0, absf(lz) - b.he.y)).length()
+			var least: float = minf(b.y - 2.5 - maxf(0.0, d - 1.2) * 1.1, maxf(lid[k], b.y - 2.9 if d < 1.0 else -INF))
+			if plan.h[k] < least and not (plan.qu.size() and plan.qu[k] < plan.quay_w + 1.0): plan.h[k] = least)
 	for b in plan.buildings:                                  # out of sight under its own floor, and deep where the next house, higher or lower, begins
 		var own: int = b.n + 1
 		plan._each_near(b, 0.0, func(k: int, lx: float, lz: float) -> void:
-			var deep: bool = absf(lx) < b.he.x - 1.3 and absf(lz) < b.he.y - 1.3
+			if not TownPlan.stands_on(b, lx, lz): return
+			var deep: bool = TownPlan.stands_on(b, lx, lz, 1.3)
 			for d: int in [1, -1, plan.nx, -plan.nx]: deep = deep or plan.inside[k + d] != own and plan.inside[k + d] != 0
 			var up := 0.03                      # (as far under the floor just inside a wall as the street stands over it outside)
 			for d: int in [1, -1, plan.nx, -plan.nx, plan.nx + 1, plan.nx - 1, 1 - plan.nx, -1 - plan.nx]:         # .. and no higher than the yard, where that lies lower
@@ -382,6 +389,14 @@ func maps() -> void:
 		_each(Rect2(b.c, Vector2.ZERO).grow((b.he as Vector2).length() + 1.5), func(k: int, q: Vector2) -> void:
 			var v := Vector2((q - b.c).dot(b.ax), (q - b.c).dot(b.az)).abs() - (b.he as Vector2)
 			var d := -maxf(v.x, v.y) if v.x < 0.0 or v.y < 0.0 else -v.length()
+			if not b.parts.is_empty():
+				d = -INF
+				for p: Array in b.parts:
+					var u := Vector2((q - b.c).dot(b.ax), (q - b.c).dot(b.az)) - (p[0] as Vector2)
+					if p[1] is float: d = maxf(d, float(p[1]) - u.length())
+					else:
+						u = u.abs() - (p[1] as Vector2)
+						d = maxf(d, -maxf(u.x, u.y) if u.x < 0.0 or u.y < 0.0 else -u.length())
 			if d > -2.0: _up(b_, k + 2, d))
 	var im := Image.create_from_data(nx, nz, false, Image.FORMAT_RGBAF, a_.to_byte_array())
 	im.convert(Image.FORMAT_RGBAH)

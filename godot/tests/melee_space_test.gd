@@ -80,7 +80,7 @@ func _run() -> void:
 						if info.space.at(a.bp) == 0: off += 1
 						var want: float = info.space.height(a.bp, B._deck_y(info, a.bp.y))
 						if absf(a.m.node.position.y - want) > 0.02: off += 1
-						var key: String = "%d %s" % [B._fighters.find(a), a.on]
+						var key: String = "%d %s" % [(B._fighters + B._bowmen).find(a), a.on]
 						if was.has(key) and (was[key] as Vector2).distance_to(a.bp) > 0.15: leaps += 1
 						was[key] = a.bp
 					for j in range(i + 1, men.size()):

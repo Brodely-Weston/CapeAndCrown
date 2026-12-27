@@ -57,6 +57,8 @@ func _run() -> void:
 	var lay = plan.layout
 	for i in 5: await physics_frame
 	ok("the town is laid out", lay != null and lay.streets.size() >= (20 if lisbon else 3) and lay.squares.size() >= (6 if lisbon else 1), "%d streets, %d squares, %d buildings, %d pieces" % [lay.streets.size(), lay.squares.size(), plan.buildings.size(), town.pieces.size()])
+	var gaps: Array = load("res://../tools/towns/check_ground.gd").holes(town) if ResourceLoader.exists("res://../tools/towns/check_ground.gd") else []
+	ok("there is ground everywhere, and no hole beside a house", gaps.is_empty(), str(gaps.slice(0, 5)))
 	ok("everything drawn on the plan found its place", lay.log_.is_empty() or (not lisbon and lay.log_.size() <= lay.spec.pieces.size() / 10 and not lay.log_.any(func(l: String) -> bool: return l.contains("stands in"))), str(lay.log_.slice(0, 10)))
 
 	# ---- zones

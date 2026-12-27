@@ -933,6 +933,8 @@ func _step_places() -> float:
 		if is_home or (b.role in ["Palace", "Guild", "Tavern", "Outfitter", "Bank", "Apothecary", "Chartmaker"] and not fit.beds.is_empty()):
 			var down: Array = fit.seats.map(func(v): return _place(b, v)) if is_home else []
 			homes[b.key] = {"beds": fit.beds.map(func(v): return _place(b, v)), "spots": spots + down, "residents": [], "role": b.role, "trade": b.trade}
+		if b.key == "Store" and fit.keeper.is_empty() and not fit.work.is_empty() and pid != "lisbon" and TownNames.of(pid, b.key, "Store").has("keeper"):
+			fit.keeper = (fit.work.pop_front() as Dictionary).merged({"pose": "keeper"}, true)          # (Stage 2.35: a storehouse whose factor one has business with)
 		if not fit.keeper.is_empty(): keepers[b.key] = _place(b, fit.keeper).merged({"role": b.role})
 		if b.role in ["Tavern", "Inn", "Church"]:
 			var k := 0

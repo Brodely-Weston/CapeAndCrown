@@ -602,6 +602,8 @@ func _enter_port(p: Dictionary) -> void:
 	port_screen.open(p, ship.type_id)
 	var due := Quests.business(p.id)
 	if not due.is_empty(): hud.message("You have business in %s: %s.  (Tavern)" % [p.name, ", ".join(due.map(func(q: Dictionary) -> String: return q.title))])
+	for q: Dictionary in Quests.active:                  # (Stage 2.35: somebody ashore is waiting for him)
+		if String(Quests.step(q).get("who", "")) != "" and Quests.step(q).get("port", "") == p.id: hud.message("%s: %s." % [q.title, Quests.step(q).text])
 	SaveGame.write(0, save_state(), save_label())        # autosave on docking
 
 

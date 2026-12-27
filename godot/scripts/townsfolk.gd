@@ -105,7 +105,7 @@ func _assign() -> void:
 		_coming.append([job, {"home": key, "bed": free[key].pop_front()}])
 	# jobs, and who does them in Lisbon c. 1502 (sex: M man, W woman, S sailor-dressed man, N noble)
 	var jobs: Array = []
-	for key in ["Palace", "Shipyard", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank", "Apothecary", "Chartmaker", "Council", "Hospital"]:
+	for key in ["Palace", "Shipyard", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank", "Apothecary", "Chartmaker", "Council", "Hospital", "Store"]:
 		if keeper_places.has(key):
 			var sex := "N" if key == "Palace" else ("W" if key in ["Market", "Inn"] else "M")
 			jobs.append({"role": "keeper", "key": key, "place": key + "_Keeper", "title": titles.get(key, "Keeper"), "sex": sex, "live": key})
@@ -182,7 +182,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	if job.title in ["Palace Guard", "Watchman"]: dress = "guard"
 	elif job.role == "keeper" and job.key == "Church": dress = "monk"
 	elif job.role == "keeper" and job.key == "Hospital": dress = "monk"
-	elif job.role == "keeper" and job.key in ["Guild", "Bank", "Council"]: dress = "rich"
+	elif job.role == "keeper" and job.key in ["Guild", "Bank", "Council", "Store"]: dress = "rich"
 	elif job.role == "keeper" and job.key in ["Apothecary", "Chartmaker"]: dress = String(job.key).to_lower()
 	elif job.title == "Baker" and who == "man": dress = "baker"
 	var own := RandomNumberGenerator.new()                  # (his looks by themselves: how faces are made is not to change who goes where)

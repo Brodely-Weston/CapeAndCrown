@@ -49,6 +49,8 @@ META = {'buildings': {}, 'furniture': {}}
 
 
 def obj(): return Prop(M, NAMES)
+def _build(s, name, plain=Prop.build): s.mb.part_faces(); return plain(s, name)
+Prop.build = _build                      # (Stage 2.35: nothing flickers)
 
 
 # ============================================================================ houses
@@ -356,6 +358,9 @@ def palace(name='Palace'):
     for x in (-13.4, -7.0): inner_window(o2, x, R.YF, R.Z2 + 2.3, (0, -1), 1.3, 2.0, R.TH)
     for y in (-3.7, 0, 3.7): inner_window(o2, R.X0, y, R.Z2 + 2.3, (-1, 0), 1.4, 2.0, R.TH)
     inner_window(o2, -7.8, R.YB, R.Z2 + 2.3, (0, 1), 1.3, 2.0, R.TH)
+    for k, o in ((1, o1), (2, o2)):                                   # (the floors lie a centimetre over the top of the walls below, not level with it: Stage 2.35)
+        for i in {i for q, f in enumerate(o.mb.f) if o.names[o.mb.mat[q]] in ('Floorboards', 'TileFloor') for i in f}:
+            if abs(o.mb.v[i].z - lev[k]) < 0.002: o.mb.v[i].z += 0.013
     for k, o in enumerate((o0, o1, o2)): o.build('%s_L%d' % (name, k))
     top.build(name + '_Roof')
     dx, dw, dh = R.DOOR; leaf(name, dw / 2, dh - R.F0, 'Wood')

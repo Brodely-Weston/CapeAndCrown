@@ -139,18 +139,6 @@ func _lookout(m: Dictionary, delta: float) -> void:
 	m.left = float(m.left) - delta
 	var stand := func(a: float, r: float, lift := 0.0) -> Vector3: return (top.at as Vector3) + Vector3(sin(a) * r, lift, cos(a) * r)
 	var ro: float = float(top.r) * 0.60
-	if crew.to_quarters:
-		if m.act != "fight":
-			m.act = "fight"
-			m.ang = (PI * 0.5 if m.offset > 20.0 else -PI * 0.5)
-		node.position = node.position.move_toward(stand.call(float(m.ang), ro), delta * 1.1)
-		m.fight = {"job": "shooter", "yaw": float(m.ang) + PI}
-		BattleStations._shoot(crew, m, m.fight, t, delta)
-		return
-	if m.act == "fight":
-		BattleStations.drop(m)
-		m.erase("fight")
-		m.act = "look"
 	if float(m.left) <= 0.0:
 		var r := randf()
 		if m.act == "round" or r < 0.35:

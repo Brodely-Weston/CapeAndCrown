@@ -216,12 +216,13 @@ func _run() -> void:
 	s.ship.configure("barca")
 	s._enter_port(W.port_by_id("lagos"))
 	ok(at() == 7 and s.port_screen._errand.visible, "at Lagos: " + s.port_screen._errand.text.replace("\n", " / "))
-	s.port_screen._sell("salt", 5)
-	s.port_screen._sell("wine", 4)
-	ok(at() == 7 and not Q.has_item("letter_lagos"), "half of it sold")
-	s.port_screen._sell("salt", 5)
+	ok(Q.business("lagos").is_empty() and Q.business("lagos", "Store").size() == 1, "nothing to be done about it from the ship: it is for the factor of the salt-house (tests/lagos_test.gd goes to him)")
+	s.port_screen._sell("wine", 1)
+	ok(Q.why_not_hand(Q.active[0], "lagos") != "" and Q.town_place() == "Ship", "short of a measure of wine: %s" % Q.why_not_hand(Q.active[0], "lagos"))
+	G.cargo["wine"] = 4.0
+	var before_: int = G.gold
+	ok(Q.hand(Q.active[0], "lagos") and at() == 8 and Q.has_item("letter_lagos") and G.gold > before_ and int(G.cargo.get("salt", 0)) == 2, "the goods are his, paid with %d ducats, and the letter is ours: %s" % [G.gold - before_, root.get_node("Inventory").stacks])
 	await frames(2)
-	ok(at() == 8 and Q.has_item("letter_lagos"), "all sold, and the letter is his: %s" % [root.get_node("Inventory").stacks])
 	s.inventory.open()
 	await frames(2)
 	ok(s.inventory.visible and s.inventory._grid.get_child_count() >= 24, "it is among his belongings")

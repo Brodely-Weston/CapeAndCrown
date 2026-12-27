@@ -97,8 +97,8 @@ def party_roof(r, w, d, H, rh, over=0.5, ends=0.0):
     for s in (-1, 1):
         x = s * (w / 2); pts = [(x, -d / 2, H - 0.02), (x, d / 2, H - 0.02), (x, 0, H + rh - 0.02)]
         if s < 0: pts = [pts[1], pts[0], pts[2]]
-        tri(r, *pts, 'Plaster')
-        for q in (-1, 1): e0, e1 = V(s * hw, q * b, zb - 0.06), V(s * hw, 0, zt - 0.06); r.mb.box(tuple((e0 + e1) / 2 - V(s * 0.03, 0, 0)), (0.06, (e1 - e0).length, 0.13), r.m('Terracotta'), (-q * math.atan2(zt - zb, b), 0, 0))
+        tri(r, *[(p[0] - s * 0.015, p[1], p[2]) for p in pts], 'Plaster')          # (behind the tiles along its edge, not in one plane with them: Stage 2.35)
+        for q in (-1, 1): e0, e1 = V(s * hw, q * b, zb - 0.06), V(s * hw, 0, zt - 0.06); r.mb.box(tuple((e0 + e1) / 2 - V(s * 0.018, 0, 0)), (0.06, (e1 - e0).length, 0.13), r.m('Terracotta'), (-q * math.atan2(zt - zb, b), 0, 0))
     r.mb.cyl((-hw, 0, zt), (hw, 0, zt), 0.11, 0.11, r.m('Terracotta'), 8)
 
 
@@ -110,10 +110,11 @@ def row(name, w, floors, d=8.0, ground='house', goods='mix', upper='shutter', co
     rr = random.Random(seed)
     for k in range(floors):
         o = obj(); z0, z1 = (0.0 if k == 0 else tops[k - 1]), tops[k]; j = jetty if k else 0.0; yf = -d / 2 - j
-        zf = z1 - (0.60 * j + 0.03 if j and k == floors - 1 else 0.0)            # (under the eaves, where the roof comes down over what stands out)
+        ze = z1 - (0.06 if k == floors - 1 else 0.0)                              # (the walls end within the thickness of the roof, not where the tiles lie: Stage 2.35)
+        zf = z1 - 0.60 * j - 0.03 if j and k == floors - 1 else ze                # (under the eaves, where the roof comes down over what stands out)
         pierced(o, wall, -w / 2, w / 2, T + j, z0, zf, [(0, dw, dh)] if k == 0 else [], 'x', yf)
-        if zf < z1: pierced(o, wall, -w / 2, w / 2, T, zf, z1, [], 'x', -d / 2)
-        pierced(o, wall, -w / 2, w / 2, T, z0, z1, (), 'x', d / 2)
+        if zf < ze: pierced(o, wall, -w / 2, w / 2, T, zf, ze, [], 'x', -d / 2)
+        pierced(o, wall, -w / 2, w / 2, T, z0, ze, (), 'x', d / 2)
         for s in (-1, 1): pierced(o, wall, -d / 2 + T, d / 2 - T, T, z0, z1, (), 'y', s * w / 2)
         if k == 0:
             o.mb.box((0, 0.0, -1.52), (w - 0.01, d + 0.16, 2.96), o.m('Stone'), uv_scale=3.0)
@@ -261,7 +262,7 @@ def hall(name, w, d, floors, fh=3.5, crown='merlon', turret=False, cross=False, 
         o.build('%s_L%d' % (name, k))
     r = obj(); rh = 0.24 * d
     P['roof'](r, 0, 0, H + 0.02, w - 1.0, d - 1.0, rh, 0.18, r.m('RoofTile'), None, 'x')
-    r.mb.box((0, 0, H - 0.04), (w - 0.1, d - 0.1, 0.08), r.m('Wood'))
+    r.mb.box((0, 0, H - 0.02), (w - 0.1, d - 0.1, 0.08), r.m('Wood'))
     for (cx, cy, sx, sy) in ((0, -d / 2 + 0.15, w, 0.3), (0, d / 2 - 0.15, w, 0.3), (-w / 2 + 0.15, 0, 0.3, d - 0.6), (w / 2 - 0.15, 0, 0.3, d - 0.6)): r.mb.box((cx, cy, H + 0.22), (sx, sy, 0.46), r.m('Trim'), uv_scale=2)
     def merlon(x, y): r.mb.box((x, y, H + 0.70), (0.5 if abs(y) > d / 2 - 0.3 else 0.28, 0.28 if abs(y) > d / 2 - 0.3 else 0.5, 0.5), r.m('Trim'), uv_scale=2); r.mb.cyl((x, y, H + 0.95), (x, y, H + 1.2), 0.17, 0.02, r.m('Trim'), 4)
     m_ = int(w / 1.25)
