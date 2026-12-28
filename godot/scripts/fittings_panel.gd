@@ -105,7 +105,12 @@ func refresh(reset := false) -> void:
 		c.queue_free()
 	for k in ShipFittings.kinds():
 		_kind_row(k, f[k])
-	var sum := ShipFittings.effects_text(ShipFittings.total(i))
+	var now := ShipFittings.real(f)
+	for k: String in now.keys(): if absf(float(now[k])) < 0.0005: now.erase(k)
+	var all := ShipFittings.total(i)
+	for k: String in now: all[k] = float(all.get(k, 0.0)) - float(now[k])
+	for k: String in all.keys(): if absf(float(all[k])) < 0.0005: all.erase(k)
+	var sum := ShipFittings.effects_text(all)
 	var dist := Combat.reach(Guns.sets(f), "")
 	var bat := Guns.batteries(type, f)
 	var told := func(side: String) -> String:                    # (those of one kind together, whatever slots they are in)
@@ -115,7 +120,7 @@ func refresh(reset := false) -> void:
 	_guns.text = ("Broadside: %s   ·   longest range %d m" % [told.call("bow") + " in the bow" if Guns.is_galley(type) else told.call("port") + " on each side", int(dist)]) if dist > 0.0 else ("No guns fitted: she can't fire a shot. Gunfounders sell them in port." if room > 0 else "")
 	if Guns.bow_guns(type) > 0 and dist > 0.0:
 		_guns.text = "Ahead: %s   ·   on each side: %s   ·   longest range %d m" % [told.call("bow"), told.call("port"), int(dist)]
-	_sum.text = ("Together: %s   (placeholders: no effect in play yet)" % sum) if sum != "" else "Nothing fitted that changes her."
+	_sum.text = "\n".join((["Armour and sails: %s" % ShipFittings.effects_text(now)] if not now.is_empty() else []) + (["The rest: %s   (placeholders: no effect in play yet)" % sum] if sum != "" else [])) if sum != "" or not now.is_empty() else "Nothing fitted that changes her."
 	_note.text = ShipFittings.why_not(i)
 	_fill_stores(i, f)
 

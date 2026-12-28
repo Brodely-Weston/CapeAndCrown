@@ -88,7 +88,7 @@ static func spawn(look: Dictionary) -> Dictionary:
 		"gait": {}, "cycle": 1.4, "going": 1.4, "clear": 0.28, "stride": 1.0, "mat": skin, "line": line, "face": face, "meshes": {},
 		"blink_t": randf_range(0.5, 4.0), "blink_a": 1.0,
 		"hands": EASY.duplicate(), "hands_now": PackedFloat32Array(), "fine_rest": fine_rest, "toe": Vector2.ZERO,
-		"bind_arm": [People.bind_pose(H, "ArmL").basis * Vector3.DOWN, People.bind_pose(H, "ArmR").basis * Vector3.DOWN],
+		"neck_at": J.Head - J.Torso, "neck_up": People.joint(k, "Skull") - J.Head, "bind_arm": [People.bind_pose(H, "ArmL").basis * Vector3.DOWN, People.bind_pose(H, "ArmR").basis * Vector3.DOWN],
 		"bind_fore": [(People.bind_pose(H, "ArmL").basis.inverse() * People.bind_pose(H, "ForeL").basis).get_rotation_quaternion().inverse(), (People.bind_pose(H, "ArmR").basis.inverse() * People.bind_pose(H, "ForeR").basis).get_rotation_quaternion().inverse()],
 		"hang": 0, "sway": PackedFloat32Array(), "sway_t": 0}
 	_put(m, "skin", "skin")
@@ -806,6 +806,12 @@ static func ease_in(m: Dictionary, delta: float, rate: float) -> void:
 static func cloth_update(m: Dictionary) -> void:
 	Limbs.own(m)
 	var sk: Skeleton3D = m.sk
+	# Stage 2.44: the neck. It turns half as far as the head, from the shoulders, and the head the rest of the way from the top of it: bent over him in a curve, where it had been hinged at the collar
+	var head: Node3D = m.parts.Head
+	var q := head.quaternion.normalized()
+	var half := Quaternion.IDENTITY.slerp(q, 0.5)
+	head.position = (m.neck_at as Vector3) + half * (m.neck_up as Vector3) - q * (m.neck_up as Vector3)
+	sk.set_bone_pose_rotation(PARTS.size() + People.NECK, half)
 	for i in PARTS.size(): sk.set_bone_pose(i, (m.parts[PARTS[i]] as Node3D).transform)
 	_fine(m)
 	_halves(m)

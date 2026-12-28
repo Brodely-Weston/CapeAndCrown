@@ -207,9 +207,10 @@ static func deliver(o: Dictionary) -> Dictionary:
 static func fit_out(s: Dictionary) -> void:
 	var st := stats(s.type, s.get("build", {}))
 	var whole := float(s.hp) / maxf(1.0, float(s.max_hp))
-	s.max_hp = float(st.hull_hp)
+	var f: Dictionary = s.get("fittings", {})                  # (Stage 2.44: and with her armour and sails)
+	s.max_hp = ShipFittings.hull(s.type, s.get("build", {}), f)
 	s.hp = s.max_hp * whole
-	s.quick = float(st.speed) / maxf(0.01, float(World.ships[s.type].speed))
+	s.quick = float(st.speed) / maxf(0.01, float(World.ships[s.type].speed)) * (1.0 + float(ShipFittings.real(f).sail_speed))
 	s.tear = float(st.get("tear", 1.0))
 
 

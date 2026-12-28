@@ -39,7 +39,8 @@ func _ready() -> void:
 	UIKit.label(a, "The sea is heard all the time you are on it, whatever else there is to hear. Music plays now and then, each region of the world with its own tunes; the shore, the wildlife, the towns and your crew take turns with it. No new tune starts in a heavy storm.", 13, Color(0.45, 0.33, 0.12)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# --- display
 	var d := _page(tabs, "Display")
-	_choice(d, "Window", "window", [["windowed", "Windowed"], ["borderless", "Borderless fullscreen"], ["fullscreen", "Exclusive fullscreen"]])
+	_choice(d, "Window", "window", [["windowed", "In a window"], ["borderless", "Borderless full screen"], ["fullscreen", "Exclusive full screen"]])
+	UIKit.label(d, "F11 changes between a window and full screen at any time. Borderless lets you switch to other programs at once.", 13, Color(0.45, 0.33, 0.12))
 	_check(d, "Vertical sync", "vsync")
 	var caps: Array = []
 	for c in Settings.FPS_CAPS: caps.append([c, "No cap" if c == 0 else "%d FPS" % c])

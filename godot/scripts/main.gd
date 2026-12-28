@@ -141,6 +141,7 @@ func _ready() -> void:
 	helmsman = Helmsman.new()                                       # Stage 2.38
 	helmsman.ship = ship
 	helmsman.told.connect(hud.message)
+	helmsman.at_port.connect(_brought_in)                            # Stage 2.44
 	add_child(helmsman)
 	world_map.helmsman = helmsman
 	officers = preload("res://scripts/officers_panel.gd").new()
@@ -565,10 +566,10 @@ func leave_helm() -> void:
 	if ship.crew == null or ship.crew.walk == null:
 		hud.message("There is nowhere to walk to in this boat, and nobody else to row her.")
 		return
-	if Combat.in_fight:
-		hud.message("Not now: she is in a fight.")
-		return
 	var o := helmsman.who()
+	if Combat.in_fight and o.is_empty():
+		hud.message("Not now: she is in a fight, and nobody else aboard can handle her.")
+		return
 	if o.is_empty() and (ship.sail > 0 or ship.rowing or ship.sail_set > 0.05):
 		hud.message("Nobody aboard can take the helm. Sign on a mate, a pilot or a quartermaster in port (K), or furl the sails (S) and let her lie.")
 		return
@@ -587,6 +588,16 @@ func take_helm(at_once := false) -> void:
 		return
 	ship.crew.walk.stop()
 	_at_helm_again()
+
+
+## Stage 2.44: the mate has brought her to the port he was given, and lays her alongside there.
+func _brought_in(p: Dictionary) -> void:
+	if boarding.active or ship.docked or ship.wrecked: return
+	var o := helmsman.who()
+	Game.destination = ""
+	take_helm(true)
+	_enter_port(p)
+	if ship.docked: hud.message("“%s, Captain. We're alongside, and the lines are ashore.”  (%s)" % [p.name, o.get("name", "the mate")])
 
 
 func _at_helm_again() -> void:
@@ -614,10 +625,8 @@ func _tend_helm(delta: float) -> void:
 	if ship.docked or ship.wrecked or boarding.active or port_screen.visible or cine_focus != null:
 		take_helm(true)
 		return
-	if Combat.in_fight and helmsman.on:
-		take_helm(true)
-		hud.message("“Captain to the helm!”  She is in a fight.")
-		return
+	if helmsman.on and helmsman.tactics.mode == "board" and boarding.candidate().get("why", "no") == "":          # (Stage 2.44: he fights her himself; once alongside, the captain leads them over)
+		if boarding.try_board() == "": return
 	var busy: bool = UIKit.modal_open(get_tree()) or world_map.visible
 	walk.input = Vector2.ZERO if busy else Input.get_vector("turn_left", "turn_right", "sail_up", "sail_down")
 	walk.run = Input.is_action_pressed("aim")
@@ -794,47 +803,12 @@ func _lay_at(p: Dictionary) -> Vector2:
 
 
 func _on_ship_selected(id: String) -> void:
-	if id != ship.type_id:
-		if ship.stats.has("later"): _hand_back()
-		ShipFittings.strip(-1)       # the yard takes the old hull; what was fitted to her is ours still
+	var said := ShipTrade.take(id)
 	ship.configure(id)
-	Game.ship_type = id
 	Game.ship_hp = ship.hp
-	if ship.stats.has("later"): _fit_out_for_trial(id)
 	ship.dock_at_port(_current_port, _lay_at(_current_port))
 	_make_lantern()
-	hud.message("Now commanding: %s (%s)" % [ship.stats.name, World.ship_class_name(id)])
-
-
-## ... and what was lent with her stays with her when she is given up: her guns, and food and water beyond what the hands of any other ship will want.
-func _hand_back() -> void:
-	var own: Dictionary = ShipFittings.of(-1)
-	if own.cannon == Guns.fit_out({"type": ship.type_id, "uid": 1502, "guns_new": true}).cannon:
-		for i in (own.cannon as Array).size(): own.cannon[i] = ""
-	for g: String in ["food", "water"]: Game.cargo[g] = minf(Economy.carried(g), 2.0)
-
-
-## Stage 2.20, TEMPORARY, while the ships of later than 1502 are tried (tools/data/build_ship_stats.py: LATER): one that is taken comes with all her guns, shot for them, a full crew, and
-## food and water for thirty days, so that she can put to sea at once.
-func _fit_out_for_trial(id: String) -> void:
-	var own: Dictionary = ShipFittings.of(-1)
-	if Guns.count(own) == 0:
-		own.cannon = Guns.fit_out({"type": id, "uid": 1502, "guns_new": true}).cannon
-		ship.show_guns()
-	for s: Dictionary in Guns.sets(own):
-		var ball := Guns.fires(s.kind, "", {}, true)
-		if ball != "": Game.shot[ball] = maxi(int(Game.shot.get(ball, 0)), 300)
-	Game.shot["iron"] = maxi(int(Game.shot.get("iron", 0)), 300)
-	var short: int = int(ship.stats.crew_max) - CrewTypes.count(ship.crew_mix)
-	if short > 0:
-		var mix: Dictionary = ship.crew_mix.duplicate()
-		mix["experienced"] = int(mix.get("experienced", 0)) + short
-		ship.set_crew_mix(mix)
-	var eats := Economy.daily_rations(ship.crew_mix)
-	for g: String in ["food", "water"]:
-		var more: float = float(eats[g]) * 30.0 - Economy.carried(g)
-		if more > 0.0: Game.cargo[g] = Economy.carried(g) + ceilf(minf(more, maxf(0.0, Economy.hold_capacity() - Economy.hold_used())))
-	hud.message("She is lent to you to try: armed, manned and stored for thirty days.")
+	for t: String in said: hud.message(t)
 
 
 ## Day/night from the shared game clock, greyed by the weather where the ship is; lightning flashes.

@@ -89,12 +89,13 @@ func _run() -> void:
 		var limit := plan / 4.0 + 400.0
 		var said := 0.0
 		root.get_node("Combat").in_fight = false
-		while s.helmsman.state != "arrived" and secs < limit and Time.get_ticks_msec() - t0 < 420000:
+		while not ship.docked and secs < limit and Time.get_ticks_msec() - t0 < 420000:
 			await process_frame
 			secs += 1.0 / 15.0
 			var now := Vector2(ship.position.x, ship.position.z)
 			gone += now.distance_to(last)
 			last = now
+			if ship.docked: break                                  # (Stage 2.44: he brings her in himself)
 			if not s.off_helm():
 				if root.get_node("Combat").in_fight or ship.wrecked or s.boarding.active:
 					print("      (a fight: the captain was called to the helm)")
@@ -103,7 +104,7 @@ func _run() -> void:
 			if secs - said > 60.0 and OS.has_environment("LOG"):
 				said = secs
 				print("      %4.0f s  %s  sail %d  %.1f m/s  wind rel %.0f°  oars %s  stuck %.0f" % [secs, s.helmsman.status().substr(0, 140), ship.sail, ship.speed, rad_to_deg(ship.wind_rel), ship.rowing, s.helmsman._stuck])
-		_say(s.helmsman.state == "arrived", "%s: %s in %.0f s; %.0f m sailed, the way was %.0f; touched ground %d times; wind %s" % [trip, s.helmsman.state, secs, gone, plan, hits[0], "%.1f" % W.wind_at(last.x, last.y).y])
+		_say(ship.docked and s._current_port.id == c[2] and s.port_screen.visible, "%s: docked (%s) in %.0f s; %.0f m sailed, the way was %.0f; touched ground %d times; wind %s" % [trip, s.helmsman.state, secs, gone, plan, hits[0], "%.1f" % W.wind_at(last.x, last.y).y])
 		_say(hits[0] <= 1, "without running aground")
 		s.take_helm(true)
 		_say(not s.helmsman.on and not s.off_helm(), "and the captain has the helm again")

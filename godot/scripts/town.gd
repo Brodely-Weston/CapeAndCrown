@@ -12,6 +12,8 @@ const BUILDINGS := {
 		"line": "[worried] Mind the plaster, Captain, it is hardly dry. His Majesty King Manuel keeps his bed at the Alcáçova until the last masons are gone, but it is in this hall that he will hear of distant shores. Come back when you have discoveries to report."},
 	"Shipyard": {"sign": "Ribeira das Naus", "name": "Royal Shipyard", "map": "Shipyard", "keeper": "Master Shipwright",
 		"line": "[smile] Every nau bound for the Indies is laid down on these slips. Tell me what she is to do, Captain, and I will tell you what wood to build her of."},
+	"Foundry": {"sign": "Fundição de Artilharia", "name": "Gunfoundry (Fundição de Artilharia)", "map": "Guns", "keeper": "Master Gunfounder",
+		"line": "[stern] Mind your sleeves, Captain, that one is still warm. Bronze is honest: it tells you before it bursts. Iron does not. Guns, balls, and an old piece made good again: that is what we do here."},
 	"Guild": {"sign": "Casa da Índia", "name": "Trade House (Casa da Índia)", "map": "Trade", "keeper": "Factor of the Casa",
 		"line": "[stern] All the pepper of the Indies passes through this house. Trade contracts and commissions will be offered at this desk."},
 	"Market": {"sign": "Market", "name": "Market Square", "map": "Market", "keeper": "Market Trader",
@@ -75,6 +77,9 @@ var _port := {}                # the port this town is (Stage 2.34)
 var _board_at := Vector3.INF
 var inventory: CanvasLayer      # Stage 1.89: his belongings, P
 var shipyard: CanvasLayer       # Stage 2.12: ships built to order
+var yard: CanvasLayer           # Stage 2.44: ships, armour and sails, or guns and shot, across the counter
+var fittings: CanvasLayer       # ... and what his ship has fitted
+var big_map: CanvasLayer        # ... the whole town on a sheet (M)
 var shop: CanvasLayer           # ...and what somebody has to sell
 var _boards: Array[Vector3] = []
 var _bed_at := Vector3.INF       # his own bed
@@ -214,8 +219,19 @@ func _begin() -> void:
 	add_child(inventory)
 	shop = preload("res://scripts/shop_panel.gd").new()
 	add_child(shop)
+	yard = preload("res://scripts/yard_panel.gd").new()              # Stage 2.44
+	add_child(yard)
+	yard.ship_taken.connect(_take_ship)
+	fittings = preload("res://scripts/fittings_panel.gd").new()
+	add_child(fittings)
+	yard.components.connect(func(): fittings.open())
+	big_map = preload("res://scripts/town_map.gd").new()
+	big_map.mini = hud.minimap
+	add_child(big_map)
+	hud.map_wanted.connect(func(): if ready_to_play and prologue == null: _open_map())
 	shipyard = preload("res://scripts/shipyard_panel.gd").new()      # Stage 2.12
 	add_child(shipyard)
+	yard.order.connect(_yard)
 	journal.open_belongings.connect(func():
 		journal.close()
 		inventory.open())
@@ -254,7 +270,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "record": [KEY_U], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
+		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "record": [KEY_U], "map": [KEY_M], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -323,7 +339,7 @@ func _moor_ships() -> float:
 		return 0.99 * (k + 1) / list.size()
 	var s := Harbours.moored(m.type, m.nation, at, m.heading, false)
 	add_child(s)
-	ships.append({"node": s, "phase": randf() * TAU, "y": s.position.y})
+	ships.append({"node": s, "phase": randf() * TAU, "y": s.position.y, "type": m.type})
 	return 0.99 * (k + 1) / list.size()
 
 
@@ -366,6 +382,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("cancel"): pause.toggle()
 		return
 	if _leaving: return
+	if big_map.visible:
+		if event.is_action_pressed("cancel") or event.is_action_pressed("map"): big_map.close()
+		elif event.is_action_pressed("camera_reset"): big_map.centre()
+		return
+	for own: CanvasLayer in [fittings, yard]:
+		if own.visible:
+			if event.is_action_pressed("cancel") or event.is_action_pressed("interact"): own.close()
+			return
+	if event.is_action_pressed("map") and not shop.visible and not wardrobe.visible:
+		_open_map()
+		return
 	if record.visible:
 		if event.is_action_pressed("cancel") or event.is_action_pressed("record"): record.close()
 		return
@@ -459,8 +486,8 @@ func _interact() -> void:
 	elif _near_is_keeper and not Quests.scene_with(_near.key).is_empty():
 		Quests.note("talk", {"who": _near.key})
 		_scene(_near, Quests.scene_with(_near.key), "start")
-	elif _near_is_keeper and not Quests.business(Game.port_id, _near.key).is_empty():
-		var q: Dictionary = Quests.business(Game.port_id, _near.key)[0]
+	elif _near_is_keeper and Quests.business(Game.port_id, _near.key).any(func(o: Dictionary) -> bool: return Quests.step(o).has("says")):
+		var q: Dictionary = Quests.business(Game.port_id, _near.key).filter(func(o: Dictionary) -> bool: return Quests.step(o).has("says"))[0]
 		_say(_near, Quests.step(q).says, [[Quests.step(q).answer, _hand_to.bind(_near, q)], ["Not yet.", _good_day]] if Quests.why_not_hand(q, Game.port_id) == "" else [["Not all of it.", func() -> void: _say(_near, Quests.step(q).short, [["I'll see to it.", _good_day]])]])
 	elif not _near.is_empty():
 		var said: String = about(_near.get("post", _near.key), _near.key).line if _near_is_keeper else folk.line(_near, Game.minutes)
@@ -588,7 +615,11 @@ const MEAL := {"Tavern": 3, "Inn": 3}
 ## What the captain may say to somebody.
 func _talk_of(p: Dictionary) -> Array:
 	if _near_is_keeper and p.key == "Tavern": return _tavern_talk(p)
-	if _near_is_keeper and p.key == "Shipyard" and Shipwright.builds_at(Game.port_id): return [["I want a ship built." if Shipwright.ready_at(Game.port_id) == 0 else "I've come for my ship.", _yard], ["Good day to you.", _good_day]]
+	if _near_is_keeper and p.key == "Shipyard":
+		var out: Array = [["Show me your ships.", _counter.bind(p, "yard", 0)], ["Have you armour, or sails?", _counter.bind(p, "yard", 1)]]
+		if Shipwright.builds_at(Game.port_id): out.insert(0 if Shipwright.ready_at(Game.port_id) > 0 else 2, ["I want a ship built." if Shipwright.ready_at(Game.port_id) == 0 else "I've come for my ship.", _yard])
+		return out + [["Good day to you.", _good_day]]
+	if _near_is_keeper and p.key == "Foundry": return [["Show me your guns.", _counter.bind(p, "guns", 2)], ["Good day to you.", _good_day]]
 	if _near_is_keeper and p.key == "Inn": return _lodging(p) + [["Good day to you.", _good_day]]
 	if _near_is_keeper and p.key == "Palace" and Renown.takes_trophies(World.port_by_id(Game.port_id)):          # Stage 2.39
 		var n := int(Quests.aboard("trophy") + 0.001)
@@ -606,6 +637,39 @@ func _trophies(p: Dictionary) -> void:
 
 func _bounty(p: Dictionary) -> void:
 	_say(p, "[calm] Bring me the flag of a corsair you have sunk or taken, and it is worth %d ducats here, and the goodwill of the Crown, which is worth more." % int(Renown.D.trophy.ducats), [["I will remember it.", _good_day]])
+
+
+## Stage 2.44: ships, armour and sails, or guns and shot: which side of his house he is asked for.
+func _counter(p: Dictionary, what: String, tab: int) -> void:
+	_good_day()
+	yard.open(what, _port, about(p.post, p.key).name, "%s — %s" % [p.name, p.title])
+	yard._tabs.current_tab = tab
+
+
+## He has changed his ship in the yard: she is brought round to the quay in place of the old one.
+func _take_ship(id: String) -> void:
+	var said := ShipTrade.take(id)
+	if said.is_empty(): return
+	for i in range(ships.size() - 1, -1, -1): if ships[i].node == ship: ships.remove_at(i)
+	ship.queue_free()
+	exit_zone.queue_free()
+	ship = null
+	_moor_ships()
+	hud.minimap.ship_pos = Vector2(ship.position.x, ship.position.z)
+	var way: Vector2 = town.ship_at.along                    # (a long one wants the next berth too: whoever lay there has shifted)
+	for s in ships:
+		if s.node == ship: continue
+		var off := Vector2(s.node.position.x - ship.position.x, s.node.position.z - ship.position.z)
+		var long := float(World.ships.get(s.get("type", ""), {}).get("length", 20.0))
+		s.node.visible = absf(off.dot(way)) >= (float(World.ships[id].length) + long) * 0.5 + 2.0 or absf(off.dot(town.ship_at.n)) >= 12.0
+	hud.banner("%s\nShe lies at the quay." % said[0])
+
+
+func _open_map() -> void:
+	inventory.close()
+	journal.close()
+	if hud.dialog_open(): _good_day()
+	big_map.open("%s" % _port.name)
 
 
 func _yard() -> void:
@@ -660,7 +724,7 @@ func _sleep(price: int, at: String) -> void:
 ## Stage 1.86: what may be asked of the tavern keeper.
 func _tavern_talk(p: Dictionary) -> Array:
 	var out: Array = []
-	for q: Dictionary in Quests.business(Game.port_id):
+	for q: Dictionary in Quests.business(Game.port_id) + Quests.business(Game.port_id, "Tavern"):          # (Stage 2.44: the letter is for his own hand)
 		if Quests.why_not_hand(q, Game.port_id) == "": out.append([Quests.step(q).answer if Quests.step(q).has("answer") else "About “%s”: %s." % [q.title, "here are the goods" if Quests.step(q).has("goods") else "it is done"], _settle.bind(p, q)])
 	out.append(["Have you heard any rumours?", _rumour.bind(p)])
 	var open := Quests.open_rumors(Game.port_id)
@@ -743,7 +807,7 @@ func _process(delta: float) -> void:
 	player.camera_yaw = cam_rig.yaw
 	if _farewell and not hud.dialog_open() and not _leaving: _to_the_world()
 	Captain.where = "ashore"
-	player.input_enabled = not hud.dialog_open() and not record.visible and not _asleep and not shop.visible and not shipyard.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
+	player.input_enabled = not hud.dialog_open() and not record.visible and not _asleep and not shop.visible and not shipyard.visible and not yard.visible and not fittings.visible and not big_map.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_of_player(p)

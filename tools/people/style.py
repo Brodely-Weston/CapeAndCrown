@@ -19,11 +19,12 @@ class Body2(Body):
     def __init__(s, kind='man', fat=0., fit=.3, jaw=0., nose=0., long=0., **parts):
         s.sl = {k: parts.get(k, 0.) for k in PARTS}
         super().__init__(kind, fat, fit, jaw, nose, long)
-        s.__dict__.update({'man': dict(H=1.718, head=.240, sh=1.432, shx=.140, chest=1.300, waist=1.128, hip=.950, hipx=.071, knee=.510, g=.95),
-             'woman': dict(H=1.594, head=.234, sh=1.322, shx=.113, chest=1.206, waist=1.058, hip=.895, hipx=.068, knee=.480, g=.86),
-             'child': dict(H=1.26, head=.226, sh=1.004, shx=.090, chest=.918, waist=.795, hip=.668, hipx=.052, knee=.362, g=.70)}[kind])
+        s.__dict__.update({'man': dict(H=1.709, head=.240, sh=1.432, shx=.140, chest=1.300, waist=1.128, hip=.950, hipx=.071, knee=.510, g=.95),
+             'woman': dict(H=1.586, head=.234, sh=1.322, shx=.113, chest=1.206, waist=1.058, hip=.895, hipx=.068, knee=.480, g=.86),
+             'child': dict(H=1.255, head=.226, sh=1.004, shx=.090, chest=.918, waist=.795, hip=.668, hipx=.052, knee=.362, g=.70)}[kind])
         q = s.sl; s.fp = max(fat, q['belly'], 0); m_ = .7 if kind == 'child' else 1; s.shx += m_ * (.015 * q['shoulders'] + .005 * q['arms']); s.hipx += m_ * (.007 * q['hips'] + .005 * q['legs'])
-        g = s.g; s.chin = s.H - s.head; s.hc = A([0, .010, s.chin + s.head * .515]); s.hs = s.head / .238
+        g = s.g; s.chin = s.H - s.head; s.hc = A([0, {'man': -.009, 'woman': -.007, 'child': -.003}[kind], s.chin + s.head * .515])      # (Stage 2.44: over the shoulders; it had stood two centimetres before them)
+        s.hs = s.head / .238
         a = np.radians(44); s.arm_dir = A([np.sin(a), 0, -np.cos(a)]); q = s.sh / 1.405; s.up, s.lo = .278 * q, .246 * q
         s.S = A([s.shx, -.010, s.sh - .080 * g]); s.E = s.S + s.arm_dir * s.up; s.W = s.E + unit(s.arm_dir + A([0, .10, 0])) * s.lo; s.L = np.linalg.norm(s.W - s.S)
         s.Hp = A([s.hipx, 0, s.hip]); s.Kn = A([s.hipx * .98, .012, s.knee]); s.An = A([s.hipx * .98, -.016, .075 * g + .008]); s.neck_r = {'man': .0445, 'woman': .0345, 'child': .0285}[kind] * (1 + .10 * (s.sl['neck'] + fat))
@@ -73,7 +74,7 @@ class Body2(Body):
     def arm(s, P):
         x = np.abs(P[:, 0]); Q = np.stack([x, P[:, 1], P[:, 2]], 1); return (Q - s.S) @ s.arm_dir, x - (s.S[0] - .034 * s.g + np.maximum(0, s.S[2] - P[:, 2]) * .46)      # (Stage 2.43: the arms well out, 44 degrees, where they had hung at 17: a sleeve and the side of a coat are two pieces of cloth, and were one)
     def neck(s, P): return smin(loft(P, s.T), s.neck0(P), .022)
-    def neck0(s, P): return rcone(P, (0, -.021, s.sh + .02), (0, .013, s.chin + .054), s.neck_r * 1.06, s.neck_r * .98)
+    def neck0(s, P): return rcone(P, (0, -.021, s.sh + .02), (0, s.hc[1] - .002, s.chin + .054), s.neck_r * 1.06, s.neck_r * .98)
     def headneck(s, P): return smin(s.head_sdf(P), np.maximum(s.neck(P) - .0007, s.sh + .028 * s.g - P[:, 2]), .034)
     def sdf(s, P, k=.035, arms=True):
         d = loft(P, s.T); g = s.g

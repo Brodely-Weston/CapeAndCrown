@@ -160,8 +160,10 @@ func configure(id: String) -> void:
 	if oar_speed <= 0.0:
 		rowing = false
 	placeholder = false
-	max_hp = float(stats.hull_hp)
-	hp = Game.ship_hp if Game.ship_hp > 0.0 and Game.ship_type == id else max_hp
+	var own: Dictionary = ShipFittings.shape(id, Game.fittings) if Game.ship_type == id else {}          # (Stage 2.44: her armour and sails)
+	max_speed = float(stats.speed) * (1.0 + float(ShipFittings.real(own).sail_speed))
+	max_hp = ShipFittings.hull(id, Game.ship_build, own)
+	hp = minf(Game.ship_hp, max_hp) if Game.ship_hp > 0.0 and Game.ship_type == id else max_hp
 	wrecked = false
 	_sink = 0.0
 	# a full complement for a new ship; the same hands if she is the ship we had
@@ -190,6 +192,17 @@ func configure(id: String) -> void:
 	set_crew_mix(crew_mix)
 	Shipwright.dress(get_node("Model"), id, Game.ship_build)
 	show_guns()
+
+
+## Stage 2.44: armour or a sail has been put in or taken out: her figures, with as much of her hull whole as before.
+func refit() -> void:
+	if Game.ship_type != type_id: return                  # (another hull is on its way: configure)
+	var whole := hp / maxf(1.0, max_hp)
+	var own := ShipFittings.of(-1)
+	max_speed = float(stats.speed) * (1.0 + float(ShipFittings.real(own).sail_speed))
+	max_hp = ShipFittings.hull(type_id, Game.ship_build, own)
+	hp = max_hp * whole
+	Game.ship_hp = hp
 
 
 ## Stage 1.94: the guns in her cannon slots, on her deck (if her model has places for them); the crew keep clear of them.

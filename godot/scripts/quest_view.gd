@@ -90,10 +90,13 @@ func _take(q: Dictionary) -> void:
 func _journal() -> void:
 	if Quests.active.is_empty() and not Quests.at_large():
 		_note("Nothing in hand. Look at the request board in a tavern, or ask its keeper what he has heard.")
-	for q: Dictionary in Quests.active:
+	if Quests.active.size() > 0: _note("%d in hand (up to %d besides the story). The one you follow is ringed in gold on your charts and marked in the towns." % [Quests.active.size(), int(Quests.D.active_limit)], Color(INK, 0.75))
+	var list: Array = Quests.active.filter(Quests.is_tracked) + Quests.active.filter(func(q: Dictionary) -> bool: return not Quests.is_tracked(q))
+	for q: Dictionary in list:
 		var s := Quests.step(q)
 		var buttons: Array = []
 		if port != "" and s.do == "hand" and s.port == port and q in Quests.business(port): buttons.append(["Hand over" if s.has("goods") or s.has("item") else "Report", func(): Quests.hand(q, port), Quests.why_not_hand(q, port)])
+		buttons.push_front(["◉  Following" if Quests.is_tracked(q) else "Follow this one", func(): Quests.track(q), ""])          # Stage 2.44
 		if q.from != "story": buttons.append(["Give up", _give_up.bind(q), ""])
 		var body: String = q.text
 		for i in (q.steps as Array).size():
@@ -138,6 +141,9 @@ func _paper(q: Dictionary, body: String, buttons: Array) -> void:
 	sb.bg_color = Color(0.97, 0.93, 0.80)
 	sb.border_color = Color(UIKit.EDGE, 0.7)
 	sb.set_border_width_all(1)
+	if "journal" in parts and q.has("uid") and Quests.is_tracked(q):
+		sb.border_color = Color(0.86, 0.62, 0.1)
+		sb.set_border_width_all(3)
 	sb.set_corner_radius_all(4)
 	sb.set_content_margin_all(10)
 	p.add_theme_stylebox_override("panel", sb)

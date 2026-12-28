@@ -102,6 +102,13 @@
   "Store": {
    "name": "Warehouse"
   },
+  "Foundry": {
+   "sign": "Gunfounder",
+   "name": "Gunfoundry",
+   "map": "Guns",
+   "keeper": "Gunfounder",
+   "line": "[stern] Guns, Captain, and what goes into them. Try the weight of that ball."
+  },
   "Timber": {
    "name": "Timber shed"
   }
@@ -222,6 +229,13 @@
    "sign": "Casa do Sal",
    "keeper": "Factor of the Salt-house",
    "line": "[thoughtful] Salt, Captain. Without it a boatload of tunny is a stink by Thursday. Whatever you bring from Setúbal or Lisbon, I'll not send away."
+  },
+  "Foundry": {
+   "sign": "Armazém das Armas",
+   "name": "Royal Armoury Store (Armazém das Armas)",
+   "map": "Guns",
+   "keeper": "Keeper of the King's Arms",
+   "line": "[smile] We cast nothing in Lagos, Captain: the guns come down from Lisbon and over from Málaga, and I sell what the garrison doesn't want. It used to be a tunny store. In August you will still know it."
   },
   "Store2": {
    "name": "Tunny store"

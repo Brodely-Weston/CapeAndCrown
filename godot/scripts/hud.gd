@@ -541,6 +541,7 @@ func _draw_minimap() -> void:
 		_minimap.draw_line(lq + Vector2(-3, 3), lq + Vector2(3, -3), Color(0.95, 0.35, 0.28), 2.0)
 	# where our errands lead
 	for e: Dictionary in Quests.places():
+		if not e.tracked: continue                    # (Stage 2.44: the one he follows)
 		var eq: Vector2 = to_px.call(ship.position.x + World.wrap_dx(e.pos.x - ship.position.x), e.pos.y)
 		if Rect2(Vector2.ZERO, s).has_point(eq):
 			_minimap.draw_arc(eq, maxf(8.0, float(e.radius) * s.x / MINIMAP_SPAN), 0.0, TAU, 24, Color(1.0, 0.85, 0.3), 2.0)

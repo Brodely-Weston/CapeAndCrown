@@ -21,6 +21,7 @@ var arrival := "start"         # "start" = new game (begins ashore in Lisbon), "
 var fittings: Dictionary = {}  # the flagship's components: slot kind -> [component id or "" per slot] (ShipFittings, Stage 1.73)
 var rig := 1.0                   # the flagship's rigging as a save had it (Ship.rig_state)
 var shot: Dictionary = {}        # balls for the guns, in the magazine: kind -> how many (data/guns.json, Stage 1.93)
+var yard_sold: Dictionary = {}  # armour and sails bought out of the yards: port -> [round, [which of that round's]] (ShipOutfit, Stage 2.44)
 var old_guns: Dictionary = {}   # old guns bought out of founders' yards: port -> [month, [which of that month's]] (Guns.old_at, Stage 2.18)
 var components: Dictionary = {}  # components owned and not fitted, in the fleet's stores: component id -> how many
 var clothes: Dictionary = {}   # what the captain has on: slot -> garment (Clothing, Stage 1.83)
@@ -112,6 +113,7 @@ func new_game() -> void:
 	destination = ""
 	fittings = {}
 	old_guns = {}
+	yard_sold = {}
 	components = {}
 	ShipFittings.stock_placeholders()
 	fittings = ShipFittings.shape(ship_type, {"cannon": ["gun:berco:worn:4"]})     # Stage 1.93: four old swivels came with her

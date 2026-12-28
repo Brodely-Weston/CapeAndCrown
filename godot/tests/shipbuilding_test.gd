@@ -52,7 +52,7 @@ func _run() -> void:
 	while not (M.ready_done and current_scene): await process_frame
 	for i in 10: await process_frame
 	var m = current_scene
-	ok(m.port_screen._order_btn.visible and Y.builds_at("lisbon") and not Y.builds_at("seville"), "Lisbon's yard builds to order, Seville's does not yet")
+	ok(not m.port_screen._order_btn.visible and m.port_screen._ashore_note.visible and Y.builds_at("lisbon") and not Y.builds_at("seville"), "Lisbon's yard builds to order, Seville's does not yet; and it is asked for in the yard itself (Stage 2.44)")
 	var h: Array = Y.hulls("lisbon")
 	ok("nau" in h and not "rowboat" in h and h[0] == "bergantim", "hulls on offer: " + ", ".join(h))
 	var b := {"wood": "oak", "sail": "flax", "rope": "coir", "bottom": "lead"}

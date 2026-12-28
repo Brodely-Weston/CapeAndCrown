@@ -6,6 +6,7 @@ extends Node
 ## order to the sails, the oars. How true a course he keeps goes by his skill. Off the port he heaves to and says so.
 
 signal told(text: String)
+signal at_port(p: Dictionary)          # Stage 2.44: he has brought her to the port he was to make for: she is to be docked
 
 const THINK := 0.25                    # seconds between looks round
 const WANDER := [0.20, 0.09, 0.05, 0.02, 0.0]      # radians either side of the course, by skill
@@ -29,6 +30,8 @@ var _boxed := 0.0
 var _stuck := 0.0
 var _mark := Vector2.ZERO
 var _others: Array = []
+var tactics := MateTactics.new()        # Stage 2.44: what he does about an enemy
+var _before := ""                       # what he was doing when they came
 
 
 func who() -> Dictionary:
@@ -38,6 +41,11 @@ func who() -> Dictionary:
 
 func skill() -> int:
 	return clampi(int(who().get("skill", 1)), 1, 5)
+
+
+func _ready() -> void:
+	tactics.ship = ship
+	tactics.told.connect(func(t: String) -> void: told.emit(t))
 
 
 func take() -> void:
@@ -56,6 +64,7 @@ func take() -> void:
 
 func give_back() -> void:
 	on = false
+	tactics.mode = ""
 	ship.turn_input = 0.0
 
 
@@ -100,6 +109,7 @@ func status() -> String:
 			var days := d / kn * Settings.sea_clock() / 1440.0
 			return "%s has the helm  ·  for %s, %s%s" % [name_, p.name, _far(d), "" if d == INF else ("  ·  about %s" % _long(days))] + ("  ·  beating to windward" if wind_ahead else "")
 		"arrived": return "%s has the helm  ·  hove to off %s" % [name_, World.port_by_id(Game.destination).name]
+		"fight": return "%s has the helm  ·  %s" % [name_, {"run": "running from the enemy", "guns": "standing off, broadside to them", "board": "closing, to board"}.get(tactics.mode, "")]
 		"waiting": return "%s has the helm  ·  waiting for room to pass" % name_
 		"lost": return "%s has the helm  ·  sees no way there by sea; keeps the course" % name_
 	return "%s has the helm  ·  keeps the course" % name_
@@ -137,6 +147,7 @@ func steer(delta: float) -> void:
 
 
 func _look() -> void:
+	if _fight(): return
 	var pos := _pos()
 	if Game.destination != "" and state in ["course", "waiting", "route"] and (_for != Game.destination or path.is_empty()) and _plan_cd <= 0.0: _plan()
 	var want := course
@@ -150,7 +161,11 @@ func _look() -> void:
 		reach = left()
 		if _there(pos):
 			state = "arrived"
-			told.emit("Off %s, Captain. We are hove to; she is yours to bring in." % World.port_by_id(Game.destination).name)
+			var p := World.port_by_id(Game.destination)
+			if Renown.refuses(p.nation): told.emit("Off %s, Captain, but they'll not let us in. We are hove to." % p.name)
+			else:                                             # (Stage 2.44: he brings her in himself)
+				at_port.emit(p)
+				return
 		want = atan2(-(path[at].x - pos.x), -(path[at].y - pos.y))
 		var drift := ship.drift                               # (allowing for the current)
 		if ship.speed > 2.0 and drift.length() > 0.2:
@@ -191,6 +206,32 @@ func _look() -> void:
 		var by_sail: float = ship.max_speed * Ship.sail_efficiency(ship.rig, angle_difference(ship._wind.x, _want)) * ship._wind.y
 		if not ship.rowing and ship.stamina > 0.7 and (by_sail < ship.oar_speed * 0.7 or _stuck > 20.0): ship.rowing = true
 		elif ship.rowing and (ship.stamina < 0.08 or by_sail > ship.oar_speed * 1.1 and _stuck < 5.0): ship.rowing = false
+
+
+## Stage 2.44: an enemy is after us (MateTactics): true if that is what he is about now.
+func _fight() -> bool:
+	if not tactics.look():
+		if state == "fight":                                  # they are gone: back to what he was about
+			state = "course"                                  # (with a destination he looks for the way there afresh)
+			_for = ""
+			_plan_cd = 0.0
+			path = PackedVector2Array()
+			if _before != "course": course = ship.heading
+			told.emit("“That's the last of them, Captain. I'll put her back on her course.”")
+		return false
+	if state != "fight":
+		_before = state
+		state = "fight"
+	var o := tactics.orders(THINK)
+	_near()
+	if not o[2]: _others = _others.filter(func(x: Array) -> bool: return (x[0] as Vector2).distance_to(tactics.foe.pos) > 1.0)          # (her he means to touch)
+	var picked := _pick(o[0], 9999.0) if tactics.mode != "board" or _pos().distance_to(tactics.foe.pos) > 90.0 else float(o[0])
+	if picked == INF: picked = _openest()
+	if picked != INF: _want = picked
+	if not ship.undermanned:
+		ship.sail = o[1]
+		if ship.oar_speed > 0.0: ship.rowing = bool(o[3]) and ship.stamina > (0.05 if ship.rowing else 0.4)
+	return true
 
 
 func _there(pos: Vector2, more := 0.0) -> bool:

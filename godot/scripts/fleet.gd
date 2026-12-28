@@ -94,7 +94,7 @@ func roster() -> Array:
 	var st: Dictionary = Shipwright.stats(Game.ship_type if World.ships.has(Game.ship_type) else "barca", Game.ship_build)
 	out.append({"name": Game.ship_name if Game.ship_name != "" else st.name, "type": Game.ship_type, "build": Game.ship_build, "crew": Game.crew_mix, "cargo": Game.cargo, "fittings": ShipFittings.of(-1), "cap": Economy.hold_capacity(),
 		"crew_max": int(st.crew_max), "crew_sail": int(ceil(float(st.crew_max) * Ship.CREW_TO_SAIL)),
-		"hp": float(pl.hp) if pl else maxf(Game.ship_hp, 0.0), "max_hp": float(st.hull_hp), "near": true, "flagship": true})
+		"hp": float(pl.hp) if pl else maxf(Game.ship_hp, 0.0), "max_hp": float(pl.max_hp) if pl else ShipFittings.hull(Game.ship_type, Game.ship_build, ShipFittings.of(-1)), "near": true, "flagship": true})
 	for s in ships:
 		var t: Dictionary = World.ships[s.type]
 		out.append({"name": s.name, "type": s.type, "build": s.get("build", {}), "crew": s.mix, "cargo": s.cargo, "fittings": s.fittings, "cap": capacity(s), "crew_max": int(t.crew_max),
@@ -209,6 +209,7 @@ func take_command(i: int) -> bool:
 	var o: Dictionary = Merchants._new_ship(old.type)
 	o.build = old.build
 	o.given = old.given
+	o.fittings = old.fittings
 	Shipwright.fit_out(o)
 	o.hp = old.hp
 	o.max_hp = old.max_hp
@@ -343,6 +344,7 @@ func load_state(arr: Array) -> void:
 		var s: Dictionary = Merchants._new_ship(String(d.type))
 		s.build = d.get("build", {})
 		s.given = String(d.get("given", ""))
+		s.fittings = d.get("fittings", {})
 		Shipwright.fit_out(s)
 		s.hp = float(d.get("hp", s.max_hp))
 		var p: Array = d.get("pos", [0.0, 0.0])

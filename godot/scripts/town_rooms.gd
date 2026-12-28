@@ -254,7 +254,7 @@ func bed(name: String) -> bool:
 	_take(clear.x - 0.45, clear.x + 0.45, clear.y - 0.45, clear.y + 0.45)
 	for e in ([-0.36, 0.36] if two else [0.0]):
 		var q: Vector2 = foot + Vector2(into.y, -into.x) * e
-		out.beds.append({"pos": Vector3(q.x, _y + up, q.y), "yaw": at[1], "pose": "sleep"})
+		out.beds.append({"pos": Vector3(q.x, _y + up, q.y), "yaw": at[1], "pose": "sleep", "w": float(own.w) * (0.5 if two else 1.0) - (0.02 if two else 0.0), "cover": last_})
 	return true
 
 
@@ -339,6 +339,8 @@ func _house(b: Dictionary) -> void:
 		"Chartmaker":
 			_counter("counter_charts"); wall_piece("desk"); _work_at("desk"); floor_piece("map_table", 0.3); wall_piece("shelf_books"); wall_piece("shelf_books"); floor_piece("globe", 0.1); wall_piece("chest"); wall_piece("chair")
 			wall_piece("arms_royal"); wall_piece("hanging"); wall_piece("lantern")
+		"Foundry":                                 # Stage 2.44: where the guns are cast
+			_counter("counter_goods"); wall_piece("forge", [1, 2, 3], 40); _work_at("forge"); wall_piece("gun"); wall_piece("gun"); wall_piece("arms"); wall_piece("planks"); _some(["barrel", "crate", "barrels", "crates", "gun"], 4); wall_piece("lantern"); wall_piece("saint")
 		"Bank":
 			_counter("counter_scales"); wall_piece("chest"); wall_piece("chest"); wall_piece("desk"); wall_piece("shelf_books"); wall_piece("bench_wall"); wall_piece("crucifix"); _rug("rug")
 		_:
@@ -475,6 +477,12 @@ func _shed(role: String) -> void:
 			wall_piece("timber", [2]); wall_piece("planks", [1, 2]); floor_piece("sawhorse", 0.5); _corner("pitch"); wall_piece("rope_coils"); wall_piece("table_side", [0, 1, 3]); _some(["barrel", "crate", "sailcloth", "barrels"], 3)
 			_mark("keeper", 5.6, 2.6, Vector2(-0.4, 1), "keeper")
 			_mark("work", -4.0, 2.2, Vector2(0, -1), "work"); _mark("work", 0.6, 2.2, Vector2(0, -1), "work"); _mark("work", -2.0, -2.9, Vector2(0, 1), "work"); _mark("work", 2.4, -2.9, Vector2(0, 1), "work")
+		"Foundry":                                 # Stage 2.44: an armoury's store
+			_counter("counter_goods")
+			for n in ["arms", "gun", "gun", "arms", "crates", "barrels", "gun", "table_side", "rope_coils", "gun", "crates", "planks", "sacks", "barrels"]: wall_piece(n)
+			for k in 2: _corner("gun")
+			for k in 3: _corner("barrel")
+			spots(2, "work"); spots(1)
 		"Timber":
 			wall_piece("timber", [2]); wall_piece("timber", [0, 2]); wall_piece("planks"); wall_piece("planks"); floor_piece("sawhorse", 0.5); floor_piece("sawhorse", 0.5); _corner("pitch"); wall_piece("sailcloth"); wall_piece("oars"); _some(["barrel", "crates"], 2)
 			spots(2, "work")

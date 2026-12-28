@@ -32,6 +32,7 @@ var boards := {}                     # port id -> {seen: minutes, offers: [quest
 var rumors := {}                     # port id -> {since: minutes, told: how many, open: [quests told of and not yet answered]}
 var finished := {}                   # story ids done; and how many of each type
 var _uid := 0
+var tracked := -1                    # Stage 2.44: the uid of the one he follows: it alone has the gold mark (is_tracked)
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 
@@ -51,11 +52,12 @@ func new_game() -> void:
 	finished = {}
 	leads = {"ports": 0, "profit": 0, "pirates": 0}
 	_uid = 0
+	tracked = -1
 	changed.emit()
 
 
 func save_state() -> Dictionary:
-	return {"leads": leads, "active": active, "boards": boards, "rumors": rumors, "finished": finished, "uid": _uid}
+	return {"leads": leads, "active": active, "boards": boards, "rumors": rumors, "finished": finished, "uid": _uid, "tracked": tracked}
 
 
 func load_state(d: Dictionary) -> void:
@@ -66,6 +68,7 @@ func load_state(d: Dictionary) -> void:
 	finished = (d.get("finished", {}) as Dictionary).duplicate(true)
 	leads.merge(d.get("leads", {}), true)
 	_uid = int(d.get("uid", 0))
+	tracked = int(d.get("tracked", -1))
 	changed.emit()
 
 
@@ -402,6 +405,7 @@ func accept(q: Dictionary) -> String:
 	for g in c: Game.cargo[g] = Economy.carried(g) + int(c[g])
 	if not c.is_empty(): Economy.player_money_changed.emit()
 	active.append(q)
+	if now_tracked().is_empty(): tracked = int(q.uid)
 	note("accept", {"type": q.type, "from": q.from})
 	changed.emit()
 	return ""
@@ -431,6 +435,7 @@ func start_story(id: String) -> bool:
 	q.done_mood = last[0]
 	q.done = last[1]
 	active.push_front(q)
+	tracked = int(q.uid)
 	told.emit("%s\n%s" % [q.title, step(q).text])
 	changed.emit()
 	return true
@@ -567,7 +572,9 @@ func scene_with(who: String) -> Dictionary:
 
 ## Where in the town he is wanted: a building's role, "Ship", or "".
 func town_place() -> String:
-	for q: Dictionary in active:
+	for q: Dictionary in [now_tracked()]:                    # (Stage 2.44: of the one he follows)
+		if q.is_empty(): break
+		if step(q).get("place", "") == "" and step(q).do == "hand" and step(q).port == Game.port_id: return "Tavern"          # (errands from the board are settled there)
 		if step(q).get("place", "") != "": return step(q).place if _here(q) and not (step(q).has("goods") and why_not_hand(q, Game.port_id) != "") else "Ship"          # (elsewhere: back aboard)
 	return ""
 
@@ -585,8 +592,33 @@ func _next(q: Dictionary) -> void:
 	else: changed.emit()
 
 
+## Stage 2.44: the errand he follows, of all those he has in hand ({}: none). There is one as long as there are any, unless he has said he wants none.
+func now_tracked() -> Dictionary:
+	for q: Dictionary in active: if int(q.uid) == tracked: return q
+	return {}
+
+
+func is_tracked(q: Dictionary) -> bool: return int(q.get("uid", -2)) == tracked
+
+
+## Follow this one (and so no other); once more, and he follows none.
+func track(q: Dictionary) -> void:
+	tracked = -1 if is_tracked(q) else int(q.uid)
+	changed.emit()
+
+
+## One is over and done with: if it was the one he followed, he follows the next (the story first, then what is due soonest).
+func _untrack(q: Dictionary) -> void:
+	if not is_tracked(q): return
+	tracked = -1
+	var l := active.filter(func(o: Dictionary) -> bool: return not is_same(o, q))
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.from == "story" and b.from != "story") or (a.from == b.from and days_left(a) < days_left(b)))
+	if not l.is_empty(): tracked = int(l[0].uid)
+
+
 func _finish(q: Dictionary) -> void:
 	active.erase(q)
+	_untrack(q)
 	Game.gold += int(q.pay)
 	if int(q.pay) != 0: Economy.player_money_changed.emit()
 	finished[q.type] = int(finished.get(q.type, 0)) + 1
@@ -667,6 +699,7 @@ func abandon(q: Dictionary) -> void:
 
 func _drop(q: Dictionary) -> void:
 	active.erase(q)
+	_untrack(q)
 	_let_go(q)
 	var c := consigned(q)
 	for g in c: _unload(g, minf(float(c[g]), aboard(g)))
@@ -693,10 +726,10 @@ func places() -> Array:
 	var out: Array = []
 	for q: Dictionary in active:
 		var s := step(q)
-		if s.do in ["reach", "catch"]: out.append({"pos": Vector2(s.x, s.z), "title": q.title, "radius": float(s.radius)})
+		if s.do in ["reach", "catch"]: out.append({"pos": Vector2(s.x, s.z), "title": q.title, "radius": float(s.radius), "tracked": is_tracked(q)})
 		else:
 			var pid: String = s.get("port", (s.get("match", {}) as Dictionary).get("port", ""))
-			if pid != "": out.append({"pos": _dock(World.port_by_id(pid)), "title": q.title, "radius": 0.0})
+			if pid != "": out.append({"pos": _dock(World.port_by_id(pid)), "title": q.title, "radius": 0.0, "tracked": is_tracked(q)})
 	return out
 
 

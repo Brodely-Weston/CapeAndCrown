@@ -5,6 +5,8 @@ const INK := Color(0.17, 0.12, 0.07)
 const PAPER := Color(0.96, 0.92, 0.82, 0.94)
 const GOLD := Color(0.54, 0.41, 0.23)
 
+signal map_wanted
+
 var _place: Label
 var _sub: Label
 var _banner: Label
@@ -86,6 +88,9 @@ func _ready() -> void:
 	how.add_child(ConditionBars.new())
 	minimap = preload("res://scripts/town_minimap.gd").new()
 	minimap.custom_minimum_size = Vector2(270, 175)
+	minimap.tooltip_text = "The whole town  (M)"
+	minimap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	minimap.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: map_wanted.emit())
 	mp.add_child(minimap)
 	var qt := preload("res://scripts/quest_tracker.gd").new()
 	add_child(qt)
@@ -101,7 +106,7 @@ func _ready() -> void:
 	_help.add_theme_constant_override("outline_size", 5)
 	_help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_help.position = Vector2(18, -64)
-	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  J journal  ·  P belongings  ·  O clothes  ·  drag mouse to look  ·  wheel zoom  ·  V through his eyes  ·  C reset camera  ·  H hide help"
+	_help.text = "WASD walk  ·  Shift run  ·  F talk / board ship  ·  M map  ·  J journal  ·  P belongings  ·  O clothes  ·  drag mouse to look  ·  wheel zoom  ·  V through his eyes  ·  C reset camera  ·  H hide help"
 	add_child(_help)
 
 

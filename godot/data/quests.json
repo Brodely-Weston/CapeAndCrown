@@ -548,7 +548,7 @@
     {
      "do": "hand",
      "port": "lisbon",
-     "item": "letter_lagos",
+     "item": "letter_lagos", "who": "Tavern",
      "place": "Tavern",
      "answer": "Your cousin's letter, from Lagos.",
      "text": "Take the letter to the tavern keeper in Lisbon (see to your provisions first)"

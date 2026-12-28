@@ -80,6 +80,21 @@ func set_value(key: String, value) -> void:
 	apply()
 
 
+## Stage 2.44: F11 (or Alt+Enter), anywhere: between a window and the whole screen without a frame. (Whoever has chosen exclusive full screen goes back to that.)
+var _full := "borderless"
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo): return
+	if event.keycode == KEY_F11 or event.keycode == KEY_ENTER and event.alt_pressed:
+		toggle_full()
+		get_viewport().set_input_as_handled()
+
+
+func toggle_full() -> void:
+	if String(data.window) != "windowed": _full = data.window
+	set_value("window", "windowed" if String(data.window) != "windowed" else _full)
+
+
 ## Game minutes per real second at sea.
 func sea_clock() -> float:
 	return clampf(float(data.get("sea_clock", 8)), 1.0, 24.0)

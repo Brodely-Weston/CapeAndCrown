@@ -8,6 +8,8 @@ var player_pos := Vector2.ZERO
 var player_dir := 0.0
 var ship_pos := Vector2.INF
 var goal := Vector2.INF     # where an errand leads (Stage 1.87): ringed in gold, at the edge if it is beyond
+var sea_side := Vector2.ZERO  # which way the water is, and where it begins
+var sea_at := Vector2.ZERO
 var _tex: ImageTexture
 var _rect := Rect2()
 var _polys: Array = []       # [corners, colour, label, centre]
@@ -15,6 +17,8 @@ var _polys: Array = []       # [corners, colour, label, centre]
 
 func setup(plan: TownPlan, labels: Dictionary) -> void:
 	_rect = plan.ground_rect()
+	sea_side = plan.out
+	sea_at = plan.shore + plan.out * maxf(2.0, plan.quay_w * 0.5)
 	var img := Image.create(plan.nx, plan.nz, false, Image.FORMAT_RGB8)
 	for j in plan.nz:
 		for i in plan.nx:

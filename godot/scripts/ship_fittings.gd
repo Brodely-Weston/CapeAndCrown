@@ -30,7 +30,8 @@ static func kind_info(kind: String) -> Dictionary:
 
 
 static func component(id: String) -> Dictionary:
-	return data().components[id] if data().components.has(id) else Guns.component(id)      # (Stage 1.93: sets of guns make themselves)
+	if data().components.has(id): return data().components[id]
+	return ShipOutfit.component(id) if id.begins_with("fit:") else Guns.component(id)      # (Stage 1.93: sets of guns make themselves)
 
 
 ## How many slots of a kind a ship type has.
@@ -49,7 +50,7 @@ static func slots_text(type: String) -> String:
 ## One effect in words: "+3% hull durability", or just "can raise wrecks" for something a component makes possible.
 static func effect_text(stat: String, amount: float) -> String:
 	var name: String = data().stats[stat].name
-	return name if data().stats[stat].get("ability", false) else "%+d%% %s" % [roundi(amount * 100.0), name]
+	return name if data().stats[stat].get("ability", false) else ("%+d%% %s" % [roundi(amount * 100.0), name] if absf(amount * 100.0 - roundf(amount * 100.0)) < 0.05 else "%+.1f%% %s" % [amount * 100.0, name])
 
 
 ## What a component does, in words.
@@ -69,6 +70,36 @@ static func total(i: int) -> Dictionary:
 			var e: Dictionary = component(id).get("effects", {})
 			for s in e: out[s] = float(out.get(s, 0.0)) + float(e[s])
 	return out
+
+
+## Stage 2.44: what is in play of it so far: armour and sails (ShipOutfit). {max_hull: 0.07, sail_speed: -0.01}
+static func real(f: Dictionary) -> Dictionary:
+	var out := {"max_hull": 0.0, "sail_speed": 0.0}
+	for k: String in ["armor", "sail"]:
+		for id: String in f.get(k, []):
+			var c := component(id)
+			if not c.get("real", false): continue
+			for s: String in c.effects: out[s] = float(out.get(s, 0.0)) + float(c.effects[s])
+	return out
+
+
+## The whole hull of a ship of this type, so built and so fitted.
+static func hull(type: String, build: Dictionary, f: Dictionary) -> float:
+	return float(roundi(float(Shipwright.stats(type, build).hull_hp) * (1.0 + float(real(f).max_hull))))
+
+
+## Something has been put into ship i or taken out of her: her figures are brought into line; as much of her hull is whole as was before.
+static func _refit(i: int, was: float) -> void:
+	if i >= 0:
+		Shipwright.fit_out(Fleet.ships[i])
+		return
+	var pl: Node3D = Merchants.player
+	if pl != null and is_instance_valid(pl): pl.refit()
+	elif Game.ship_hp > 0.0: Game.ship_hp *= hull(Game.ship_type, Game.ship_build, Game.fittings) / maxf(1.0, was)
+
+
+static func _hull_now(i: int) -> float:
+	return hull(Game.ship_type, Game.ship_build, of(-1)) if i < 0 else 0.0
 
 
 ## TEMPORARY: one of every placeholder into the stores, to try the screen with (Game.new_game).
@@ -139,12 +170,14 @@ static func fit(i: int, kind: String, slot: int, id: String) -> bool:
 	if why_not(i) != "" or component(id).get("kind", "") != kind or int(Game.components.get(id, 0)) < 1:
 		return false
 	if kind == "cannon" and guns_over(i, slot, id) > 0: return false
+	var was := _hull_now(i)          # (before of(): it makes a new list of them)
 	var a: Array = of(i).get(kind, [])
 	if slot < 0 or slot >= a.size():
 		return false
 	store(id, -1)
 	if a[slot] != "": store(a[slot])
 	a[slot] = id
+	_refit(i, was)
 	Fleet.changed.emit()
 	return true
 
@@ -153,20 +186,24 @@ static func fit(i: int, kind: String, slot: int, id: String) -> bool:
 static func unfit(i: int, kind: String, slot: int) -> bool:
 	if why_not(i) != "":
 		return false
+	var was := _hull_now(i)
 	var a: Array = of(i).get(kind, [])
 	if slot < 0 or slot >= a.size() or a[slot] == "":
 		return false
 	store(a[slot])
 	a[slot] = ""
+	_refit(i, was)
 	Fleet.changed.emit()
 	return true
 
 
 ## Everything out of ship i, into the stores (she is being given up at a yard).
 static func strip(i: int) -> void:
+	var was := _hull_now(i)          # (before of(): it makes a new list of them)
 	var f := of(i)
 	for k in f:
 		for n in (f[k] as Array).size():
 			if f[k][n] != "": store(f[k][n])
 			f[k][n] = ""
+	_refit(i, was)
 	Fleet.changed.emit()

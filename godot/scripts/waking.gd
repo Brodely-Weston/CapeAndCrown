@@ -152,11 +152,7 @@ func _settle(mood := "", delta := 0.016) -> void:
 
 
 func _sleeping(stir := 0.0) -> void:
-	CharacterRig.pose(_r, Vector3(0.2, 0, 0.3), Vector3(0.2, 0, -0.3), 0, 0, Vector3(sin(_t * 0.8) * 0.02, 0, 0), Vector3(0.0, 0.3 - 0.5 * stir, 0), 0.0, -0.08, -0.15, 1.35, 1.3, false)
-	# his hands laid on his belly
-	TownPoses.hand(_r, "L", Vector3(0.03, 1.05, -0.17 - 0.006 * sin(_t * 1.6)))
-	TownPoses.hand(_r, "R", Vector3(-0.02, 1.00, -0.19 - 0.006 * sin(_t * 1.6)))
-	CharacterRig.hand(_r, "LR", "flat")
+	Sleeper.pose(_r, _t, stir)          # (Stage 2.44)
 
 
 func _lie(stir: float) -> void:
@@ -164,6 +160,7 @@ func _lie(stir: float) -> void:
 	_r.node.rotation = Vector3(PI / 2.0, (b.at as Transform3D).basis.get_euler().y + float(_bed.yaw) + PI, 0.0)
 	_sleeping(stir)
 	_settle("sleep" if stir < 0.35 else "thoughtful")
+	Sleeper.cover(_r, {"pos": _world(_bed.pos), "yaw": (b.at as Transform3D).basis.get_euler().y + float(_bed.yaw), "w": _bed.get("w", 1.0), "cover": _bed.get("cover", "bed_wool")}, true)
 
 
 func _sitting() -> void:
@@ -190,6 +187,7 @@ func _between(from: Callable, to: Callable, k: float) -> void:
 
 
 func _rise(u: float) -> void:
+	Sleeper.up(_r)                      # (he has thrown the blanket back)
 	var k := ease_io(u)
 	var q0 := Quaternion.from_euler(Vector3(PI / 2.0, (b.at as Transform3D).basis.get_euler().y + float(_bed.yaw) + PI, 0.0))
 	var q1 := Quaternion.from_euler(Vector3(0.0, _side_yaw, 0.0))

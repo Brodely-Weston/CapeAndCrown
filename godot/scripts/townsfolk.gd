@@ -125,7 +125,7 @@ func _assign() -> void:
 		_coming.append([job, {"home": key, "bed": free[key].pop_front()}])
 	# jobs, and who does them in Lisbon c. 1502 (sex: M man, W woman, S sailor-dressed man, N noble)
 	var jobs: Array = []
-	for key in ["Palace", "Shipyard", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank", "Apothecary", "Chartmaker", "Council", "Hospital", "Store"]:
+	for key in ["Palace", "Shipyard", "Foundry", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank", "Apothecary", "Chartmaker", "Council", "Hospital", "Store"]:
 		if keeper_places.has(key):
 			var sex := "N" if key == "Palace" else ("W" if key in ["Market", "Inn"] else "M")
 			jobs.append({"role": "keeper", "key": key, "place": key + "_Keeper", "title": titles.get(key, "Keeper"), "sex": sex, "live": key})
@@ -141,6 +141,7 @@ func _assign() -> void:
 		match pl.key:
 			"Palace": jobs.append({"role": "post", "key": "Palace", "place": nm, "title": pl.get("title", "Palace Guard"), "sex": "N" if pl.get("title", "") in ["Gentleman of the Court", "Royal Cosmographer"] else "M"})
 			"Shipyard": jobs.append({"role": "post", "key": "Shipyard", "place": nm, "title": "Shipwright", "sex": "M"})
+			"Foundry": jobs.append({"role": "post", "key": "Foundry", "place": nm, "title": "Gunsmith", "sex": "M"})
 			"Guild": jobs.append({"role": "post", "key": "Guild", "place": nm, "title": "Clerk of the Casa" if walk == null or walk.pid == "lisbon" else TownNames.clerk(walk.pid), "sex": "M"})
 			"Guard": jobs.append({"role": "post", "key": "Guard", "place": nm, "title": "Watchman", "sex": "M"})
 			"Store", "Timber": jobs.append({"role": "post", "key": pl.key, "place": nm, "title": "Warehouseman" if pl.key == "Store" else "Sawyer", "sex": "M"})
@@ -801,6 +802,7 @@ func _be_solid(player_pos: Vector3) -> void:
 
 
 func _set_activity(p: Dictionary, act: String, instant: bool) -> void:
+	Sleeper.up(p)
 	if p.seat != "":
 		places[p.seat].taken = -1
 		p.seat = ""
@@ -1109,6 +1111,7 @@ func _choose(p: Dictionary) -> String:
 			match p.key:
 				"Shipyard": return ["hammer", "low", "saw"][int(p.id) % 3]
 				"Timber": return "saw"
+				"Foundry": return some.call(["hammer", "low", "wares"])
 				"Guild": return "write"
 				"Store": return some.call(["write", "wares", "hips"])
 				"Trade": return some.call(TRADE_DOES.get(places.get(p.place, {}).get("trade", ""), ["wares"]))
@@ -1129,6 +1132,7 @@ func _choose(p: Dictionary) -> String:
 				"Palace": return some.call(["behind", "clasp"])
 				"Market": return some.call(["wares", "clasp", "cry"])
 				"Shipyard": return some.call(["hips", "think"])
+				"Foundry": return some.call(["hips", "clasp", "lean"])
 			return some.call(["lean", "write", "clasp", "wares"])
 		"browse": return some.call(["pick", "pick", "think"])
 	if p.target.has("ring"): return some.call(["clasp", "hips", "", "think"] if p.sex != "W" else ["clasp", "", "clasp", "hips"])
@@ -1149,7 +1153,7 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 		p.doing_t = rng.randf_range(9.0, 24.0)
 	match pose_name:
 		"sleep":
-			CharacterRig.pose(p, Vector3(0.2, 0, 0.3), Vector3(0.2, 0, -0.3), 0, 0, Vector3(sin(t * 0.8) * 0.02, 0, 0), Vector3(0, 0.3, 0), 0.0, -0.08, -0.15, 1.35, 1.3, false)   # hands folded on the belly
+			Sleeper.pose(p, t + float(p.id))              # (Stage 2.44: on the bed, his head on the pillow)
 		"sit":
 			TownPoses.seated(p, "drink" if p.act == "tavern" else ("pray" if p.act == "church" else ""), t, 1.0 if talking else (0.5 if p.act in ["tavern", "gather"] and sin(t * 0.21 + float(p.id)) > 0.3 else 0.0))
 		"walk":
@@ -1200,6 +1204,7 @@ func _show(p: Dictionary, key: String, t: float, talking: bool, delta: float) ->
 		for o: Dictionary in _around(p): if (o.bp as Vector2).distance_squared_to(p.bp) < 1.0: beside.append(Vector3(o.bp.x, p.node.global_position.y, o.bp.y))
 		Limbs.hold(p, get_world_3d().direct_space_state, (p.node as Node3D).global_transform, beside)
 	CharacterRig.cloth_update(p)
+	if key == "sleep" and p.arrived and p.seen: Sleeper.cover(p, p.target)          # ... and under the blanket
 
 
 func _face(p: Dictionary, t: float, talking: bool, delta: float) -> void:
@@ -1412,7 +1417,7 @@ func line(p: Dictionary, minutes: float) -> String:
 		var own := TownNames.line(walk.pid, what, int(p.id)) if what != "" else ""
 		if own != "": return own
 	var h := minutes / 60.0
-	var work_place := {"Palace": "the palace", "Shipyard": "the shipyard", "Guild": "the Casa da Índia", "Market": "the market",
+	var work_place := {"Palace": "the palace", "Shipyard": "the shipyard", "Foundry": "the gunfoundry", "Guild": "the Casa da Índia", "Market": "the market",
 		"Tavern": "the tavern", "Inn": "the inn", "Church": "the Sé", "Outfitter": "the outfitter's", "Bank": "the money changer's", "Apothecary": "the apothecary's", "Chartmaker": "the chartmaker's", "Quay": "the quay", "Guard": "the walls", "Store": "the warehouse", "Timber": "the timber shed", "Trade": "the workshop", "": "the market"}
 	var wp: String = work_place.get(p.key, "work")
 	if walk != null and walk.pid != "lisbon": wp = TownNames.work(walk.pid, p.key) if TownNames.work(walk.pid, p.key) != "" else {"Guild": "the customs house", "Church": "the church"}.get(p.key, wp)
@@ -1455,6 +1460,7 @@ func line(p: Dictionary, minutes: float) -> String:
 						"Weaver": return "Wool from the Alentejo, Captain. This piece is promised to the mercer by Sunday."
 						"Baker": return "Bread for the houses and biscuit for the ships. The oven's never cold."
 						"Shoemaker": return "[thoughtful] A deck ruins good leather, Captain. Bring them to me when the soles go."
+						"Gunsmith": return "[stern] You cast her, you bore her, you prove her with a double charge. Then you stop holding your breath."
 						"Blacksmith": return "[angry] Nails, hinges, bolts -- the shipyard eats iron faster than I can beat it."
 						"Cooper": return "[stern] A cask that leaks has killed more sailors than any storm. Mine don't leak."
 						"Chandler": return "Rope, pitch, canvas and tallow: all a ship eats that her crew doesn't."

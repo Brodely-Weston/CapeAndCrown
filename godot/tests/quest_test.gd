@@ -134,7 +134,7 @@ func _run() -> void:
 	ok(int(rq.at) == 1, "sailed to: " + str(said[-1]).replace("\n", " / "))
 	# ---- late
 	G.day += int(rq.days) + 1
-	for i in 60: await process_frame
+	await create_timer(1.5).timeout          # (they are looked through twice a second, however many frames that is)
 	ok(Q.active.is_empty() and "too late" in said[-1], "and then too late")
 	# ---- a scripted quest and the one after it
 	Q.D.story = {"t1": {"title": "First steps", "next": "t2", "pay": 50, "steps": [{"do": "enter", "match": {"place": "Tavern"}, "text": "Go into the tavern"}, {"do": "buy", "match": {"good": "water"}, "n": 3, "text": "Buy three of water"}, {"do": "set_sail", "match": {"sail": 1}, "text": "Raise sail"}]},
@@ -181,7 +181,7 @@ func _run() -> void:
 	ev = InputEventAction.new(); ev.action = "journal"; ev.pressed = true
 	m._unhandled_input(ev)
 	await process_frame
-	ok(m.journal.visible and m.journal._view.get_child_count() == Q.active.size(), "J opens the journal")
+	ok(m.journal.visible and m.journal._view.get_child_count() == Q.active.size() + 1, "J opens the journal")
 	(find.call(m.journal._view, "Give up") as Button).pressed.emit()
 	await process_frame
 	ok(Q.active.size() == had + 1, "giving up is asked twice")

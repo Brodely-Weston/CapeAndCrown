@@ -330,6 +330,12 @@ func _draw_map() -> void:
 		for off: float in _copies():
 			var eq := to_screen((e.pos as Vector2) + Vector2(off, 0.0))
 			if not area.has_point(eq): continue
+			if not e.tracked:                         # (Stage 2.44: a small mark for the others; the ring is for the one he follows)
+				var dq := eq + Vector2(9, -7 - 15 * (int(at[e.pos]) - 1))
+				_map.draw_colored_polygon(PackedVector2Array([dq + Vector2(0, -5), dq + Vector2(4, 0), dq + Vector2(0, 5), dq + Vector2(-4, 0)]), Color(0.1, 0.08, 0.05))
+				_map.draw_string_outline(font, dq + Vector2(7, 4), String(e.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0.05, 0.08, 0.14))
+				_map.draw_string(font, dq + Vector2(7, 4), String(e.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.86, 0.84, 0.76))
+				continue
 			var er := maxf(10.0, eq.distance_to(to_screen((e.pos as Vector2) + Vector2(off + float(e.radius), 0.0))))          # (a search as wide as it is: Stage 2.39)
 			_map.draw_arc(eq, er, 0.0, TAU, 40, Color(0.1, 0.08, 0.05), 4.5)
 			_map.draw_arc(eq, er, 0.0, TAU, 40, Color(1.0, 0.8, 0.25), 2.5)

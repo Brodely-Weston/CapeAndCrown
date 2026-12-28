@@ -190,6 +190,7 @@ func _close_all() -> void:
 
 func _ask(_at: Vector2) -> void:
 	_asking = true
+	if film != null: film.hold_keys = false              # (Stage 2.44: the film kept every key and click to itself, the answer's too, and the game stood still for good)
 	_close_all()
 	var guns: bool = not Combat.player_batteries().is_empty()
 	_text.text = "This pirate looks weakened and desperate. Her hull is half rotten, and the four men left aboard her can hardly work the sail and a gun at once. She can't outfight you and she is too slow to get away, but she is hungry enough to try you all the same.\n\nThe King's patrols are behind you and the lads are all looking at you. How will you take her, Captain?"
@@ -197,6 +198,7 @@ func _ask(_at: Vector2) -> void:
 	_fight.disabled = not guns
 	_board.text = "2   Lay her alongside, and board her.   (come close, slow down, and press B)"
 	visible = true
+	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
 
 

@@ -948,7 +948,7 @@ var _board: Material
 # ------------------------------------------------------------------ places for people
 func _place(b: Dictionary, v: Dictionary) -> Dictionary:
 	var at: Transform3D = b.at
-	return {"pos": at * (v.pos as Vector3), "yaw": atan2(b.az.x, b.az.y) + float(v.yaw), "pose": v.pose}.merged({"title": v.title} if v.has("title") else {})
+	return {"pos": at * (v.pos as Vector3), "yaw": atan2(b.az.x, b.az.y) + float(v.yaw), "pose": v.pose}.merged({"title": v.title} if v.has("title") else ({"w": v.w, "cover": v.cover} if v.has("cover") else {}))
 
 
 func _step_places() -> float:

@@ -1,0 +1,22 @@
+{
+ "_doc": "Stage 2.44: armour and sails sold in the yards (scripts/ship_outfit.gd). goods: a piece for one slot of its kind; effects are shares of the ship's own figures (max_hull, sail_speed) and are IN PLAY (ShipFittings.real); price in ducats as good as new. states: in what condition it is: effect and price = times that of the piece, chance = how often it is what lies there, markup = what the yard asks over its worth (worth: what it is reckoned at when it is sold again). stock: how many pieces a yard has out, by the size of the port, and for how many days; regions: whose yards make it (\"\": all).",
+ "days": 8,
+ "stock": {"village": 3, "port": 5, "capital": 7},
+ "sells_for": 0.5,
+ "states": {
+  "worn": {"chance": 0.44, "effect": 0.35, "price": 0.3, "markup": 1.0, "name": {"armor": "Worm-eaten", "sail": "Patched"}, "says": {"armor": "Taken off a hulk on the beach. The worm has had its share.", "sail": "More patch than sail, but it draws."}},
+  "used": {"chance": 0.3, "effect": 0.65, "price": 0.6, "markup": 1.0, "name": {"armor": "Second-hand", "sail": "Weathered"}, "says": {"armor": "Out of another ship, and sound where it matters.", "sail": "A few seasons old, and stretched, but whole."}},
+  "sound": {"chance": 0.22, "effect": 1.0, "price": 1.0, "markup": 1.0, "name": {"armor": "", "sail": ""}, "says": {"armor": "New, and honestly made.", "sail": "New from the loft."}},
+  "fine": {"chance": 0.04, "effect": 1.5, "price": 2.2, "markup": 1.35, "name": {"armor": "Master-built", "sail": "Master-cut"}, "says": {"armor": "The best there is: made for a ship of the King's, and never fetched. You will not often see the like.", "sail": "The best there is: every seam double, every cloth cut to its place. You will not often see the like."}}
+ },
+ "goods": {
+  "wales": {"kind": "armor", "name": "Heavy wales", "price": 420, "effects": {"max_hull": 0.04, "sail_speed": -0.004}, "regions": [], "blurb": "Thick strakes bolted along her sides, where the blows fall."},
+  "doubling": {"kind": "armor", "name": "Doubled planking", "price": 680, "effects": {"max_hull": 0.07, "sail_speed": -0.01}, "regions": [], "blurb": "A second skin of plank over the first, from the water to the rail."},
+  "riders": {"kind": "armor", "name": "Riders and iron knees", "price": 760, "effects": {"max_hull": 0.06, "sail_speed": -0.004}, "regions": ["iberia", "north", "isles", "italy", "baltic", "levant", "maghreb", "russia"], "blurb": "Great frames set inside her over the ceiling, and iron where the beams meet the side."},
+  "bamboo": {"kind": "armor", "name": "Bamboo fenders", "price": 380, "effects": {"max_hull": 0.045, "sail_speed": -0.006}, "regions": ["china", "korea", "japan", "siam", "java", "spice"], "blurb": "Whole bamboos lashed side by side along the hull: shot spends itself among them."},
+  "bonnet": {"kind": "sail", "name": "Bonnet", "price": 260, "effects": {"sail_speed": 0.018}, "regions": [], "blurb": "A strip of canvas laced to the foot of the sail in a light wind."},
+  "spritsail": {"kind": "sail", "name": "Spritsail", "price": 320, "effects": {"sail_speed": 0.022}, "regions": ["iberia", "north", "isles", "italy", "baltic"], "blurb": "A small square sail under the bowsprit, to pull her head round and help her along."},
+  "topsail": {"kind": "sail", "name": "Topsail", "price": 520, "effects": {"sail_speed": 0.03}, "regions": ["iberia", "north", "isles", "italy", "baltic", "levant"], "blurb": "Another sail over the first, where the wind is steadier."},
+  "matting": {"kind": "sail", "name": "Fine-woven mats", "price": 360, "effects": {"sail_speed": 0.026}, "regions": ["china", "korea", "japan", "siam", "java", "spice", "india", "swahili"], "blurb": "Close matting that lets no wind through, for a longer sail."}
+ }
+}

@@ -17,8 +17,8 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godo
 BONES = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ForeL', 'ForeR', 'LegL', 'LegR', 'ShinL', 'ShinR', 'FootL', 'FootR',
          'HandL', 'HandR', 'IdxL', 'IdxR', 'Idx2L', 'Idx2R', 'FngL', 'FngR', 'Fng2L', 'Fng2R', 'ThbL', 'ThbR', 'Thb2L', 'Thb2R', 'ToeL', 'ToeR',
          'ShlL', 'ShlR', 'ElbL', 'ElbR', 'ThiL', 'ThiR', 'KneL', 'KneR',                      # Stage 2.43: half way round each of the great joints,
-         'CapL', 'CapR', 'SkFL', 'SkFR', 'SkBL', 'SkBR', 'LoFL', 'LoFR', 'LoBL', 'LoBR']      # and what hangs free: a cloak's sides, a skirt before and behind, above and below the knee
-HALF = dict(arm=29, fore=31, leg=33, shin=35); CAP, SKF, SKB, LOF, LOB = 37, 39, 41, 43, 45      # (Stage 2.38: from the wrists and ankles on)
+         'CapL', 'CapR', 'SkFL', 'SkFR', 'SkBL', 'SkBR', 'LoFL', 'LoFR', 'LoBL', 'LoBR', 'Nck']      # and what hangs free: a cloak's sides, a skirt before and behind, above and below the knee
+HALF = dict(arm=29, fore=31, leg=33, shin=35); CAP, SKF, SKB, LOF, LOB, NECK = 37, 39, 41, 43, 45, 47      # (Stage 2.38: from the wrists and ankles on)
 SLOTS = ['skin', 'shirt', 'legs', 'feet', 'body', 'waist', 'over', 'neck', 'head', 'hair', 'beard']
 BUILDS = [dict(fat=-1.), dict(fat=1.), dict(fit=1.)]; FACES = [dict(jaw=1.), dict(nose=1.), dict(long=1.)]
 
@@ -52,7 +52,8 @@ def hanging(b, V, W, share, soft=False):
         d = np.abs((u - k - 1 + 2) % 4 - 2); s = step(0, 1, np.clip(1 - d, 0, 1)); W[:, up] = share * s * (1 - low); W[:, up + 4] = share * s * low
 def weights(b, V, how):
     W = np.zeros((len(V), len(BONES))); x, y, z = V.T; g = b.g
-    if how == 'head': W[:, 2] = step(b.sh + .035 * g, b.chin + .02, z); W[:, 1] = 1 - W[:, 2]; return W
+    if how == 'head':                                                                                                  # Stage 2.44: by way of the neck, which bends half as far; the jaw, though it hangs lower than the nape, is all head
+        t = step(b.sh + .030 * g, b.chin + .050, z); jaw = step(.012, .001, b.head_sdf(V)) * step(.002, .014, b.neck0(V)) * step(-.01, .03, y - b.hc[1]); t = np.maximum(t, jaw); W[:, 1], W[:, NECK], W[:, 2] = halves(t); return W
     if how == 'hat': W[:, 2] = 1; return W
     a, on = b.arm(V); L = x < 0; free = how == 'soft'
     arm = step(-.050 * g, .035 * g, on) * step(-.075 * g, -.01 * g, a + .055 * g) * (0 if free else 1); fore = step(-.040 * g, .040 * g, a - b.up) * (0 if free else 1)
@@ -81,7 +82,7 @@ def near_bone(W):
     """From afar there are the first thirteen only: a hand is its forearm, toes the foot."""
     w = W[:, :13].copy()
     for i in (0, 1): w[:, 5 + i] += W[:, 13 + i:27:2].sum(1) + W[:, 31 + i] * .5; w[:, 11 + i] += W[:, 27 + i]; w[:, 3 + i] += W[:, 29 + i] * .6 + W[:, 31 + i] * .5; w[:, 7 + i] += W[:, 33 + i] * .5 + W[:, 35 + i] * .5; w[:, 9 + i] += W[:, 35 + i] * .5
-    w[:, 0] += W[:, 39:].sum(1) + W[:, 33:35].sum(1) * .5; w[:, 1] += W[:, 37:39].sum(1) + W[:, 29:31].sum(1) * .4
+    w[:, 1] += W[:, NECK] * .5; w[:, 2] += W[:, NECK] * .5; w[:, 0] += W[:, 39:NECK].sum(1) + W[:, 33:35].sum(1) * .5; w[:, 1] += W[:, 37:39].sum(1) + W[:, 29:31].sum(1) * .4
     return np.argmax(w, 1)
 def pack4(W):
     I = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, I, 1); w = np.round(w / w.sum(1, keepdims=True) * 64) / 64; w[:, 0] += 1 - w.sum(1); I = np.where(w > 0, I, 0); return I.astype('<i4'), w.astype('<f4')
@@ -182,7 +183,7 @@ def main():
         p = os.path.join(OUT, kind + '.bin')
         if only and os.path.exists(p):                                   # (the rest as it was)
             r = open(p, 'rb').read(); n = int.from_bytes(r[:4], 'little'); h = json.loads(r[4:4 + n]); D = {**{k: (e, r[4 + n + e['at']:4 + n + e['at'] + e['size']]) for k, e in h['meshes'].items()}, **D}
-        b = Body(kind); J = {k: [round(float(q), 5) for q in gd(A([v]))[0]] for k, v in dict(Hips=[0, 0, b.waist], Torso=[0, 0, b.waist], Head=[0, -.010, b.sh + .045 * b.g], ArmR=b.S, ForeR=b.E, HandR=b.W, **hand_joints(b), LegR=b.Hp, ShinR=b.Kn, Foot=b.An, HeadC=b.hc).items()}; at = 0
+        b = Body(kind); J = {k: [round(float(q), 5) for q in gd(A([v]))[0]] for k, v in dict(Hips=[0, 0, b.waist], Torso=[0, 0, b.waist], Head=[0, -.014, b.sh + .040 * b.g], Skull=[0, b.hc[1] - .004, b.chin + .048], ArmR=b.S, ForeR=b.E, HandR=b.W, **hand_joints(b), LegR=b.Hp, ShinR=b.Kn, Foot=b.An, HeadC=b.hc).items()}; at = 0
         for e, z in D.values(): e.update(at=at, size=len(z)); at += len(z)
         h = json.dumps(dict(kind=kind, height=b.H, g=b.g, neck=(b.sh + .025 * b.g) / b.H, neck_y=b.sh + .028 * b.g, parts=style.PARTS, joints=J, meshes={k: e for k, (e, z) in D.items()})).encode(); open(p, 'wb').write(len(h).to_bytes(4, 'little') + h + b''.join(z for e, z in D.values())); print(kind, len(D), 'meshes', os.path.getsize(p) // 1024, 'kB')
 

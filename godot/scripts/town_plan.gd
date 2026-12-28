@@ -734,6 +734,7 @@ func assign(rng: RandomNumberGenerator) -> void:
 	give.call("Outfitter", ["House_B", "House_A"], quay_mid + side * 30.0)
 	give.call("Bank", ["House_A", "House_C"], market)
 	if fixed: _name_doors()
+	_foundry()
 	var n := 0
 	var shed_n := 0
 	var tower_n := 0
@@ -754,6 +755,23 @@ func assign(rng: RandomNumberGenerator) -> void:
 	if fixed: return
 	_shops()
 	_captains_house()
+
+
+## Stage 2.44: where guns are sold, in the towns one can walk in: in Lisbon the smithy nearest the shipyard, in Lagos the second storehouse, by the quay.
+func _foundry() -> void:
+	if buildings.any(func(b): return b.role == "Foundry"): return
+	var best := {}
+	var yard_ := shore
+	for b in buildings: if b.role == "Shipyard": yard_ = b.c
+	if pid == "lagos":
+		for b in buildings: if b.key == "Store2": best = b
+	elif layout != null and not layout.finished():
+		for b in buildings:
+			if b.trade == "smith" and (best.is_empty() or (b.c as Vector2).distance_to(yard_) < (best.c as Vector2).distance_to(yard_)): best = b
+	if best.is_empty(): return
+	best.role = "Foundry"
+	best.key = "Foundry"
+	best.trade = ""
 
 
 ## Stage 2.34: a town may have two taverns, and three chapels: the first goes by its role, the next by "Tavern2"...

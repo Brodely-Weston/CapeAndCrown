@@ -30,11 +30,11 @@ func refresh() -> void:
 			_line("Free to sail where you like", 15, Color(1.0, 0.88, 0.5))
 			_line("J  journal: things you might do", 13, Color(1, 1, 1, 0.8))
 		return
-	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.from == "story" and b.from != "story") or (a.from == b.from and Quests.days_left(a) < Quests.days_left(b)))
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Quests.is_tracked(a) if Quests.is_tracked(a) != Quests.is_tracked(b) else (a.from == "story" and b.from != "story") or (a.from == b.from and Quests.days_left(a) < Quests.days_left(b)))
 	for q: Dictionary in list.slice(0, MOST):
 		var s := Quests.step(q)
 		var d := Quests.days_left(q)
-		_line(q.title + ("" if d == INF else "  ·  %s" % QuestView._days(d)), 15, Color(1.0, 0.88, 0.5) if d > 3.0 else Color(1.0, 0.6, 0.45))
+		_line(("◉ " if Quests.is_tracked(q) else "") + q.title + ("" if d == INF else "  ·  %s" % QuestView._days(d)), 15, Color(1.0, 0.88, 0.5) if d > 3.0 else Color(1.0, 0.6, 0.45))
 		_line(s.text + ("  (%d of %d)" % [int(s.get("have", 0)), int(s.n)] if int(s.get("n", 1)) > 1 else ""), 13, Color(1, 1, 1, 0.92))
 		for g: Dictionary in s.get("goals", []): _line(Quests.goal_line(g), 13, Color(0.72, 0.95, 0.68) if Quests.met(g) else Color(1, 1, 1, 0.92))
 	_line(("and %d more  ·  " % (list.size() - MOST) if list.size() > MOST else "") + "J  journal  ·  P  belongings", 12, Color(1, 1, 1, 0.65))
