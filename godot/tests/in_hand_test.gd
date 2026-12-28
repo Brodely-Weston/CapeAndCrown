@@ -32,11 +32,11 @@ func _run() -> void:
 	for what: String in ["hammer", "mallet", "low", "saw", "knead", "throw_pot", "weave", "twist", "sew", "mend", "write", "wipe", "wares", "sweep", "draw", "dip", "scrub", "fish", "guard", "toss"]:
 		TP.act(p, what, 1.0)
 		TP.put_away(p)
-		if not p.has("kit") or not p.kit.values().any(func(n: Node3D) -> bool: return n.visible and n.mesh.get_surface_count() > 0): none.append(what)
+		if not p.has("in_hand") or not p.in_hand.values().any(func(n: Node3D) -> bool: return n.visible and n.mesh.get_surface_count() > 0): none.append(what)
 	ok("whoever works at something has it in his hands", none.is_empty(), str(none))
 	TP.act(p, "hips", 1.0)
 	TP.put_away(p)
-	ok("and puts it away after", not p.kit.values().any(func(n: Node3D) -> bool: return n.visible))
+	ok("and puts it away after", not p.in_hand.values().any(func(n: Node3D) -> bool: return n.visible))
 	p.node.free()
 	# ---- who may be hired
 	var odd: Array = []

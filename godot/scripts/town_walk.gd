@@ -636,6 +636,56 @@ func kit_mesh(name: String) -> Mesh:
 	return _kit_meshes[name]
 
 
+## Stage 2.46: what of a piece is on the ground: the rectangle round all of it that is lower than a hand (in its own space, x across and z forward). A tree's is its trunk. (Pieces had been set down by the lowest ground under all of them,
+## crown and awning and all: on Lisbon's hills orange trees had been as deep as two metres and a half in the street.)
+static var FOOTING := {}
+var left_out := 0                         # (tests)
+var stood: Array = []                      # [middle, radius] of all that stands about already
+
+static func foot_of(name: String, mesh: Mesh) -> Rect2:
+	if not FOOTING.has(name):
+		var lo := Vector2.INF
+		var hi := -Vector2.INF
+		for v: Vector3 in mesh.get_faces():
+			if v.y > 0.14: continue
+			lo = lo.min(Vector2(v.x, v.z))
+			hi = hi.max(Vector2(v.x, v.z))
+		FOOTING[name] = Rect2(lo, hi - lo) if lo.is_finite() else Rect2(-0.1, -0.1, 0.2, 0.2)
+	return FOOTING[name]
+
+
+## How the ground lies under it at q: [its height at the middle of the foot by the plane through it all, how far it comes above that plane, how far below, the lowest, the plane's slopes along ax and az, the highest]
+func _lie(foot: Rect2, q: Vector2, ax: Vector2, az: Vector2) -> Array:
+	var c := foot.get_center()
+	var h := foot.size * 0.5
+	var v: Array[Vector3] = []
+	var mean := 0.0
+	var lo := INF
+	var hi := -INF
+	for i in 5:
+		for j in 5:
+			var e := Vector2(h.x * (i - 2) * 0.47, h.y * (j - 2) * 0.47)
+			var l := c + e
+			var y := ground_y(q + ax * l.x + az * l.y)
+			v.append(Vector3(e.x, y, e.y))
+			mean += y / 25.0
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+	var s := Vector2.ZERO
+	var n := Vector2.ZERO
+	for p in v:
+		s += Vector2(p.x, p.z) * (p.y - mean)
+		n += Vector2(p.x * p.x, p.z * p.z)
+	s = Vector2(s.x / maxf(n.x, 0.0001), s.y / maxf(n.y, 0.0001))
+	var up := 0.0
+	var down := 0.0
+	for p in v:
+		var d := p.y - (mean + s.x * p.x + s.y * p.z)
+		up = maxf(up, d)
+		down = maxf(down, -d)
+	return [mean, up, down, lo, s, hi]
+
+
 func _step_pieces() -> float:
 	if plan.layout == null: return 1.0
 	var t0 := Time.get_ticks_usec()
@@ -665,22 +715,44 @@ func _step_pieces() -> float:
 		var c: Vector2 = q + ax * hc[1].x + az * hc[1].y
 		var basis := Basis(Vector3(ax.x, 0, ax.y), Vector3.UP, Vector3(az.x, 0, az.y))
 		var on := ground_y(q)
-		if name == "laundry": on = ground_y(q)
-		elif lay.leans(name):
-			var e: Vector2 = ax * float(hc[0].x)
-			var f: Vector2 = az * float(hc[0].y)
-			var sx: float = (ground_y(c + e) - ground_y(c - e)) / maxf(0.1, 2.0 * hc[0].x)
-			var sz: float = (ground_y(c + f) - ground_y(c - f)) / maxf(0.1, 2.0 * hc[0].y)
-			if absf(sx) < 0.35 and absf(sz) < 0.35:
-				basis = Basis(Vector3(ax.x, sx, ax.y).normalized(), Vector3(-sx * ax.x - sz * az.x, 1.0, -sx * ax.y - sz * az.y).normalized(), Vector3(az.x, sz, az.y).normalized()).orthonormalized()
-			on = (ground_y(c + e) + ground_y(c - e) + ground_y(c + f) + ground_y(c - f)) * 0.25 - (sx * hc[1].x + sz * hc[1].y)
-		else:
-			for s: Vector2 in [Vector2(0.8, 0.8), Vector2(-0.8, 0.8), Vector2(0.8, -0.8), Vector2(-0.8, -0.8)]: on = minf(on, ground_y(c + ax * hc[0].x * s.x + az * hc[0].y * s.y) + 0.06)
+		var stone := 0.0                                      # how high a footing it needs
+		var mesh := kit_mesh(name)
+		var foot := foot_of(name, mesh)
+		if name != "laundry":
+			var g := _lie(foot, q, ax, az)
+			if maxf(g[1], g[2]) > 0.16:                       # not on so uneven a piece of ground, if there is a better one by it
+				var best_: float = g[1] + g[2]
+				var r: float = foot.size.length() * 0.5
+				for k in 24:
+					var q2 := q + Vector2.from_angle(k * TAU / 8.0) * (0.5 + 0.5 * (k / 8))
+					var c2 := q2 + ax * foot.get_center().x + az * foot.get_center().y
+					if not free_at(c2) or stood.any(func(o: Array) -> bool: return (o[0] as Vector2).distance_to(c2) < float(o[1]) + r): continue
+					if [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)].any(func(e: Vector2) -> bool: return not free_at(c2 + ax * foot.size.x * 0.5 * e.x + az * foot.size.y * 0.5 * e.y)): continue
+					var g2 := _lie(foot, q2, ax, az)
+					if float(g2[1]) + float(g2[2]) < best_ - 0.05:
+						best_ = float(g2[1]) + float(g2[2])
+						g = g2
+						q = q2
+			if maxf(foot.size.x, foot.size.y) >= 0.75 and (float(g[1]) > 0.45 or float(g[2]) > 0.45 or float(g[5]) - float(g[3]) > 1.3):          # (across the edge of a terrace, and no room for it by there: not at all)
+				left_out += 1
+				continue
+			var low: bool = lay.leans(name) or name in ["barrels_pyramid", "kitchen_garden", "crates_group", "sawpit", "sacks_group", "haystack", "haystack_small"] or (float(lay.part(name).size[2]) < 1.4 and not name.contains("well") and not name.contains("fountain") and not name.contains("trough"))
+			if maxf(foot.size.x, foot.size.y) < 0.75: on = float(g[3]) - 0.02                                  # (a tree, by its trunk; not by the ground under all of its crown)
+			elif low and (g[4] as Vector2).length() < 0.5:                                                    # it lies as the ground does
+				var sl: Vector2 = g[4]
+				basis = Basis(Vector3(ax.x, sl.x, ax.y).normalized(), Vector3(-sl.x * ax.x - sl.y * az.x, 1.0, -sl.x * ax.y - sl.y * az.y).normalized(), Vector3(az.x, sl.y, az.y).normalized()).orthonormalized()
+				on = float(g[0]) - sl.dot(foot.get_center()) - 0.01 + minf(float(g[1]) * 0.5, 0.10)
+			else:                                                                                              # it stands upright: where the ground falls away under it, on a footing of stone
+				var hi: float = g[5]
+				var lo: float = g[3]
+				on = lo + minf(minf(hi - lo, 0.7), 0.35 + (hi - lo - 0.35) * 0.5 if hi - lo > 0.35 else INF) - (0.02 if hi - lo > 0.06 else 0.0)
+				if hi - lo > 0.06: stone = on - lo + 0.12
+			stood.append([q + ax * foot.get_center().x + az * foot.get_center().y, foot.size.length() * 0.5])
 		var x := Transform3D(basis, _v3(q, on))
 		if p.size() > 3: x.basis = x.basis.scaled_local(Vector3(p[3], 1.0, 1.0))           # (Stage 2.37: drawn out to fit)
 		var mi := MeshInstance3D.new()
 		mi.name = name
-		mi.mesh = kit_mesh(name)
+		mi.mesh = mesh
 		mi.transform = x
 		if maxf(hc[0].x, hc[0].y) < 1.1 and float(lay.part(name).size[2]) < 1.3:
 			mi.visibility_range_end = 150.0
@@ -694,6 +766,16 @@ func _step_pieces() -> float:
 		sh.visibility_range_end = 90.0
 		mi.add_child(sh)
 		pieces.append([name, mi])
+		if stone > 0.0:
+			var b := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(foot.size.x + 0.10, stone, foot.size.y + 0.10)
+			b.mesh = bm
+			b.material_override = FOOTING.get_or_add("m", ToonMaterials.make(Color(0.66, 0.63, 0.57)))
+			b.position = Vector3(foot.get_center().x, -stone * 0.5 + 0.012, foot.get_center().y)
+			b.visibility_range_end = 150.0
+			b.name = "Footing"
+			mi.add_child(b)
 		var solid := name if TownThings.is_thing(name) else "kit_%s:%s" % [lay.spec.kit, name]
 		if TownSolids.has(solid): _stand(solid, x)
 		else: for b: Array in lay.part(name).boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))))

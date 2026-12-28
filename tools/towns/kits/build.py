@@ -45,7 +45,7 @@ def arch(kind, e):
 RISE = {'round': 0.5, 'horseshoe': 0.58, 'pointed': 0.82, 'ogee': 0.9, 'seg': 0.18, 'corbel': 0.7}
 
 
-def wall(m, L, z0, z1, T, outer, inner, holes=(), reveal=None, back=True):
+def wall(m, L, z0, z1, T, outer, inner, holes=(), reveal=None, back=True, ends=False):
     """A wall in its own frame: along x from 0 to L, its face at y = 0 looking toward -y, T thick. holes: [middle, sill, width, height, head]."""
     H = [(h[0] - h[2] / 2, h[0] + h[2] / 2, h[1], h[1] + h[3], h[4] if len(h) > 4 else '') for h in holes]; xs = sorted({0.0, L} | {round(v, 4) for h in H for v in h[:2] if 0 < v < L}); rev = reveal or outer; cols = []
     for a, b in zip(xs, xs[1:]):
@@ -58,6 +58,8 @@ def wall(m, L, z0, z1, T, outer, inner, holes=(), reveal=None, back=True):
         else: cols.append([a, b, sp])
     for a, b, sp in cols:
         for p, q in sp:
+            if ends and a == 0.0: m.quad((0, T, p), (0, 0, p), (0, 0, q), (0, T, q), outer)
+            if ends and b == L: m.quad((L, 0, p), (L, T, p), (L, T, q), (L, 0, q), outer)
             m.quad((a, 0, p), (b, 0, p), (b, 0, q), (a, 0, q), outer)
             if back: m.quad((b, T, p), (a, T, p), (a, T, q), (b, T, q), inner)
     for a, b, p, q, k in H:
@@ -66,7 +68,7 @@ def wall(m, L, z0, z1, T, outer, inner, holes=(), reveal=None, back=True):
             t = 0.12 * w
             for x, y0, sg in ((a, 0, 1), (b, 0, -1)):
                 for y, mt, f in ((0, outer, 1), (T, inner, -1)):
-                    tri = [(x, y, p), (x + sg * t, y, q), (x, y, q)]; m.poly(tri if sg * f < 0 else tri[::-1], mt) if y == 0 or back else None
+                    tri = [(x, y, p), (x + sg * t, y, q), (x, y, q)]; m.poly(tri if sg * f > 0 else tri[::-1], mt) if y == 0 or back else None
         for x, xt, sg in ((a, a + t, 1), (b, b - t, -1)):
             f = [(x, 0, p), (x, T, p), (xt, T, s), (xt, 0, s)]; m.poly(f if sg > 0 else f[::-1], rev)
         m.quad((a, 0, p), (b, 0, p), (b, T, p), (a, T, p), rev)
@@ -136,7 +138,7 @@ def window(m, kind, T, trim, wallm):
     elif kind == 'smallhigh': bars(m, w, h, y - 0.05, 4, 3, 0.04, 'Iron'); pane(m, w, h, k, y + 0.05, 'Dark'); ring(m, w, h, k, 0.08, 0.03, 'White')
     elif kind == 'wood': bars(m, w, h, y - 0.02, 6, 2, 0.05, trim); ring(m, w, h, k, 0.10, 0.05, trim, foot=True)
     elif kind == 'prop':                                                           # (a flap hung from its head and propped out)
-        a = 0.95; l = h + 0.08; c = (0, -0.05 - math.sin(a) * l / 2, h + 0.04 - math.cos(a) * l / 2); m.box(c, (w + 0.12, 0.05, l), 'WeaveDark' if wallm in THIN else 'Boards', (-a, 0, 0)); m.cyl((w * 0.3, -0.02, 0.05), (w * 0.3, -math.sin(a) * l * 0.9, h - math.cos(a) * l * 0.9), 0.02, 0.02, 'BambooPole', 4, False); m.box((0, -0.02, -0.03), (w + 0.1, 0.12, 0.07), trim)
+        a = 0.95; l = h + 0.08; c = (0, -0.02 - math.sin(a) * l / 2, h + 0.04 - math.cos(a) * l / 2); m.box(c, (w + 0.12, 0.05, l), 'WeaveDark' if wallm in THIN else 'Boards', (-a, 0, 0)); m.cyl((w * 0.3, -0.05, -0.02), (w * 0.3, -math.sin(a) * l * 0.9 - 0.02, h + 0.05 - math.cos(a) * l * 0.9), 0.02, 0.02, 'BambooPole', 4); m.box((0, -0.02, -0.03), (w + 0.1, 0.12, 0.07), trim)
     elif kind in ('shoji', 'paper'):
         pane(m, w, h, k, y, 'Paper'); n = 6 if kind == 'shoji' else 5; bars(m, w, h, y - 0.03, n, 4 if kind == 'shoji' else 6, 0.03, 'WoodDark'); m.box((0, y - 0.03, h / 2), (0.07, 0.06, h), 'WoodDark', None, 'zZ'); ring(m, w, h, k, 0.10, 0.04, 'WoodDark', foot=True)
     elif kind == 'carved':
@@ -176,7 +178,7 @@ def door(b, m, kind, x, y, z, T, w, h, k, trim, wallm):
         if kind in ('studded', 'carved'):
             for i in range(3):
                 for j in range(4): D.box((-w / 2 + w * (i + 0.5) / 3, yy - 0.05, (h - r) * (j + 0.5) / 4), (0.07, 0.05, 0.07), 'Bronze', None, 'Y')
-        D.torus((w * 0.3, yy - 0.08, h * 0.45), 0.08, 0.015, 'Iron', 8, 4)
+        D.torus((w * 0.3, yy - 0.047, h * 0.45), 0.08, 0.015, 'Iron', 8, 4)
 
 
 # ============================================================================ roofs
@@ -191,6 +193,8 @@ def slope(m, E0, E1, R1, R0, mat, th=0.12, curve=0.0, lift=0.0, under=None, nx=1
     G = [[pt(i, j) for i in range(nx + 1)] for j in range(ns + 1)]; m.grid(G, mat, lambda j, i: (sh(i / nx, j / ns), j / ns * LS / sc))
     u = under or ('Boards' if mat not in THATCH else mat); B = [[pt(i, j, -th) for i in range(nx, -1, -1)] for j in range(ns + 1)]; su = MATS[u].get('m', 2.0); m.grid(B, u, lambda j, i: ((1 - i / nx) * LX / su, j / ns * LS / su))
     for i in range(nx): a, b_ = pt(i, 0, -th), pt(i + 1, 0, -th); m.quad(a, b_, pt(i + 1, 0), pt(i, 0), mat if mat in THATCH else 'WoodDark')
+    if 'n' in edges:                                                               # (its upper edge: seen where nothing joins it there)
+        for i in range(nx): m.quad(pt(i + 1, ns, -th), pt(i, ns, -th), pt(i, ns), pt(i + 1, ns), mat if mat in THATCH else 'WoodDark')
     if 'v' in edges:
         for j in range(ns): m.quad(pt(nx, j, -th), pt(nx, j + 1, -th), pt(nx, j + 1), pt(nx, j), mat if mat in THATCH else 'WoodDark'); m.quad(pt(0, j + 1, -th), pt(0, j, -th), pt(0, j), pt(0, j + 1), mat if mat in THATCH else 'WoodDark')
     return pt
@@ -219,7 +223,11 @@ def gable(m, x0, y0, x1, y1, z, pitch, eave, mat, gmat, axis='x', curve=0.0, ver
         P = [(y0 + h * i / n, top(i / n)) for i in range(n + 1)]; P += [(y1 - (a - y0), c) for a, c in P[-2::-1]]
         for x, sg in ((x0, -1), (x1, 1)):
             for xx, s2 in ((x, sg), (x - sg * wallT, -sg)):
-                f = [(xx, a, c) for a, c in P]; f = ([(xx, y0, z)] if P[0][1] > z + 0.01 else []) + f + ([(xx, y1, z)] if P[0][1] > z + 0.01 else []); m.poly(f[::-1] if s2 > 0 else f, gmat)
+                f = [(xx, a, c) for a, c in P]; f = ([(xx, y0, z)] if P[0][1] > z + 0.01 else []) + f + ([(xx, y1, z)] if P[0][1] > z + 0.01 else [])
+                if not curve: m.poly(f[::-1] if s2 > 0 else f, gmat); continue
+                c_ = (xx, yc, f[0][2])                                              # (a sagging roof: its gable is hollow at the sides, so it is laid out from the middle of its foot)
+                for p_, q_ in zip(f, f[1:]): m.poly([c_, q_, p_] if s2 > 0 else [c_, p_, q_], gmat)
+            zb = z if P[0][1] > z + 0.01 else P[0][1]; xi = x - sg * wallT; f = [(x, y0, zb), (x, y1, zb), (xi, y1, zb), (xi, y0, zb)]; m.poly(f if sg < 0 else f[::-1], gmat)      # (closed below: over an open hall one looks up into it)
     return zr
 
 
@@ -232,6 +240,7 @@ def hip(m, x0, y0, x1, y1, z, pitch, eave, mat, frac=None, curve=0.0, lift=0.0, 
     if R[3] < R[1]: c = (R[1] + R[3]) / 2; R = (R[0], c, R[2], c)
     C = [((X0, Y0), (X1, Y0), (R[2], R[1]), (R[0], R[1])), ((X1, Y0), (X1, Y1), (R[2], R[3]), (R[2], R[1])), ((X1, Y1), (X0, Y1), (R[0], R[3]), (R[2], R[3])), ((X0, Y1), (X0, Y0), (R[0], R[1]), (R[0], R[3]))]
     for a, b, c, e in C: slope(m, (*a, ze), (*b, ze), (*c, zt), (*e, zt), mat, th, curve, lift, edges='')
+    if s1 < 1.0: m.poly([(R[0], R[1], zt - 0.01), (R[2], R[1], zt - 0.01), (R[2], R[3], zt - 0.01), (R[0], R[3], zt - 0.01)], mat if mat == 'Lead' else 'Boards', None, None, True)      # (closed where it is cut off: one saw into it round the foot of the next storey)
     if cap:
         n = 4 if curve or lift else 1; rise_ = zt - ze
         for a, _, _, e in C:                                                       # (the hips)
@@ -257,6 +266,7 @@ def flat(m, x0, y0, x1, y1, z, T, mat, para, floor='Limewash', beams=False):
     if not h: return z + 0.18
     t = min(T, 0.3)
     for (ax, ay, L, rz) in ((x0, y0, x1 - x0, 0), (x1, y0, y1 - y0, math.pi / 2), (x1, y1, x1 - x0, math.pi), (x0, y1, y1 - y0, -math.pi / 2)):
+        if abs(abs(rz) - math.pi / 2) < 0.1: ay += t if rz > 0 else -t; L -= 2 * t       # (the corners belong to front and back)
         with m.at(ax, ay, 0, rz):
             m.box((L / 2, t / 2, z + h / 2), (L, t, h), mat, None, 'z')
             if para in ('cren', 'step', 'pal'):
@@ -272,7 +282,7 @@ def flat(m, x0, y0, x1, y1, z, T, mat, para, floor='Limewash', beams=False):
 def barrel(m, x0, y0, x1, y1, z, mat, under='Limewash', rise=None, ends=None):
     """A vault running front to back."""
     r = (x1 - x0) / 2; h = rise or r; n = 10; cx = (x0 + x1) / 2; P = [(cx - math.cos(math.pi * i / n) * r, z + math.sin(math.pi * i / n) * h) for i in range(n + 1)]; sc = MATS[mat].get('m', 2)
-    m.grid([[(a, y1, c) for a, c in P], [(a, y0, c) for a, c in P]], mat, lambda j, i: (i * r * 0.32 / sc, j * (y1 - y0) / sc)); m.grid([[(a * 0.985 + cx * 0.015, y0, c - 0.06) for a, c in P], [(a * 0.985 + cx * 0.015, y1, c - 0.06) for a, c in P]], under, lambda j, i: (i * 0.3, j * 2))
+    m.grid([[(a, y0, c) for a, c in P], [(a, y1, c) for a, c in P]], mat, lambda j, i: (i * r * 0.32 / sc, j * (y1 - y0) / sc)); m.grid([[(a * 0.985 + cx * 0.015, y1, c - 0.06) for a, c in P], [(a * 0.985 + cx * 0.015, y0, c - 0.06) for a, c in P]], under, lambda j, i: (i * 0.3, j * 2))
     if ends:
         m.poly([(a, y0, c) for a, c in P[::-1]], ends); m.poly([(a, y1, c) for a, c in P], ends)
     return z + h
@@ -280,10 +290,11 @@ def barrel(m, x0, y0, x1, y1, z, mat, under='Limewash', rise=None, ends=None):
 
 def dome(m, x, y, z, r, mat, h=None, ribs=0, finial='Gold', drum=0.0, dmat=None, seg=14, bulb=0.0):
     """bulb: how far it swells (onion)."""
-    if drum: m.lathe((x, y, z), [(r, 0), (r, drum), (r * 1.05, drum), (r * 1.05, drum + 0.12)], dmat or mat, seg); z += drum + 0.1
+    if drum: m.lathe((x, y, z), [(r, 0), (r, drum), (r * 1.05, drum), (r * 1.05, drum + 0.12), (r * 0.94, drum + 0.12)], dmat or mat, seg); z += drum + 0.1
     h = h or r; n = 7
     if not bulb: P = [(r * math.cos(math.pi / 2 * i / n), h * math.sin(math.pi / 2 * i / n)) for i in range(n + 1)]
     else: P = [(r * v, h * t) for v, t in ((0.72, 0), (1 + bulb * .3, 0.13), (1 + bulb, 0.30), (0.98 + bulb * .7, 0.45), (0.70, 0.62), (0.34, 0.78), (0.10, 0.92), (0.0, 1.0))]
+    P = [(P[0][0] * 0.8, 0)] + P                                                   # (its rim turned in: from below one saw into it)
     m.lathe((x, y, z), P, mat, seg, flute=(lambda a: 1 + 0.05 * abs(math.sin(a * ribs / 2))) if ribs else None)
     if finial: m.lathe((x, y, z + h - 0.05), [(0.05, 0), (0.05, 0.25), (0.13, 0.35), (0.04, 0.5), (0.08, 0.62), (0.0, 0.95)], finial, 6)
     return z + h
@@ -351,7 +362,15 @@ def posts(m, xs, y, z0, z1, mat, t=0.16, br=True, round_=False):
         else: m.box((x, y, (z0 + z1) / 2), (t, t, z1 - z0), mat, None, 'zZ')
 
 
+def flight(m, x, y, z, n, run, w, mt='Boards', side='Wood', foot=0.0):
+    """A ladder stair up to z: n treads, the top one at y, each `run` before the next, between two boards (Stage 2.47: the treads had hung in the air)."""
+    for i in range(n): m.box((x, y - run * (n - 1 - i), foot + (z - foot) * (i + 0.6) / n), (w, run + 0.09, 0.05), mt)
+    s = (z - foot) / n; k0, k1 = -0.55, n - 0.7; a = math.atan2(s, run); c = (k0 + k1) / 2
+    for sg in (1, -1): m.box((x + sg * (w / 2 + 0.02), y - run * (n - 1 - c), foot + s * (c + 0.6)), (0.07, (k1 - k0) * math.hypot(run, s), 0.15), side, (a, 0, 0))
+
+
 def rail(m, a, b, z, h, mat, n=None, lattice=False):
+    if abs(b[1] - a[1]) > abs(b[0] - a[0]): z -= 0.012                              # (where two meet at a corner their tops are not one plane)
     L = math.dist(a, b); r = math.atan2(b[1] - a[1], b[0] - a[0])
     with m.at(a[0], a[1], z, r):
         m.box((L / 2, 0, h), (L, 0.09, 0.08), mat); m.box((L / 2, 0, 0.12), (L, 0.06, 0.06), mat); k = n or max(2, int(L / 0.32))
@@ -383,10 +402,10 @@ def house(b):
         pm = g('posts', 'WoodDark' if W not in THIN else 'Wood'); nx = max(2, int(round((x1 - x0) / 2.4)) + 1); ny = max(2, int(round((y1 - y0) / 2.4)) + 1)
         for i in range(nx):
             for j in range(ny): m.cyl((x0 + 0.2 + (x1 - x0 - 0.4) * i / (nx - 1), y0 + 0.2 + (y1 - y0 - 0.4) * j / (ny - 1), -0.6 if not g('water') else -3.0), (x0 + 0.2 + (x1 - x0 - 0.4) * i / (nx - 1), y0 + 0.2 + (y1 - y0 - 0.4) * j / (ny - 1), st - 0.1), 0.11, 0.10, pm, 6, False)
-        m.box((0, (Y0 + pd * 0 + Y1) / 2 if vd or pd else (y0 + y1) / 2, st - 0.12), (w, (Y1 - Y0) if vd or pd else (y1 - y0), 0.2), 'Floorboards'); b.meta['raised'] = round(st, 2)
+        m.box((0, (Y0 + pd * 0 + Y1) / 2 if vd or pd else (y0 + y1) / 2, st - 0.1), (w, (Y1 - Y0) if vd or pd else (y1 - y0), 0.2), 'Floorboards'); b.meta['raised'] = round(st, 2)
     elif bh:
-        ey = Y0 if vd or pd else y0; e = 0.0 if b.rows else min(0.15, 0.1 + bh * 0.05)
-        m.box((0 if not (g('x') and 'outstair' in g('x') and w > 7) else (x0 + x1) / 2, (ey + Y1) / 2, bh / 2 - 0.3), (x1 - x0 + 2 * e * 0, Y1 - ey, bh + 0.6), bm, None, 'z')
+        deep = g('deep', 0.6); ey = Y0 if vd or pd else y0 - (2.4 if w > 11 else 1.7) - 0.03 if lg else y0; e = 0.0 if b.rows else min(0.15, 0.1 + bh * 0.05)
+        m.box((0 if not (g('x') and 'outstair' in g('x') and w > 7) else (x0 + x1) / 2, (ey + Y1) / 2, (bh - deep) / 2), (x1 - x0 + 2 * e * 0, Y1 - ey, bh + deep), bm, None, 'z' if deep > .3 else '')
     entry = Y0 if vd or pd else y0 - (2.4 if w > 11 else 1.7) if lg else y0
     rise = z
     # ---- its openings
@@ -415,6 +434,7 @@ def house(b):
         if sd == 'b' and k_ == 0 and fl > 1: n = min(n, 1) if not civ else n
         if sd == 'b': n = min(n, 3)
         if stair_side(k_, sd): return []
+        if sd == 'r' and g('x') and 'outstair' in g('x') and w > 7: a_ = 0.9 + min((y1 - y0) * 0.8, 5.0); return [('win', x) for x in spread(L, n, ww) if (x > a_ + 1.3 if k_ == 0 else k_ > 1 or abs(x - a_) > 1.2)]      # (the stair up the side, and its door)
         return [('win', x) for x in spread(L, n, ww)]
     def stair_side(k_, sd): return sd == 'b' and fl > 1                                # (the stairs go up along the back wall)
     def spec(k_, sd, L):
@@ -454,15 +474,14 @@ def house(b):
     if rise > 0.35:
         n = max(2, int(round(rise / 0.2))); dx = b.meta['door'][0]; sw = 1.5 if not civ else 2.4; ys = entry
         if st:                                                                         # (a ladder stair)
-            for i in range(n): b.lv(0).box((dx, ys - 0.16 - 0.17 * (n - 1 - i), rise * (i + 0.6) / n), (1.0, 0.26, 0.05), 'Boards')
-            for sg in (1, -1): b.lv(0).box((dx + sg * 0.52, ys - 0.1 - 0.17 * n / 2, rise / 2), (0.07, 0.17 * n + 0.1, 0.14), 'Wood', (math.atan2(rise, 0.17 * n), 0, 0)) if False else b.lv(0).cyl((dx + sg * 0.52, ys - 0.17 * n, 0), (dx + sg * 0.52, ys, rise), 0.05, 0.05, 'Wood', 5)
+            flight(b.lv(0), dx, ys - 0.16, rise, n, 0.17, 1.0)
         else:
             for i in range(n - 1): h_ = rise * (i + 1) / n; b.lv(0).box((dx, ys - 0.28 * (n - 1 - i) + 0.14, h_ / 2 - 0.2), (sw, 0.3, h_ + 0.4), bm if bm in STONE or bm in ('Mud', 'Earth', 'Basalt', 'Stucco') else 'Slab', None, 'Yz')
     if ver or pd:
         dp = vd + pd; ph = fl_[0] if ver and ver[1] == 1 or pd else sum(fl_[:2]); n = max(2, int(round((X1 - X0) / 2.4)) + 1); px = [X0 + 0.14 + (X1 - X0 - 0.28) * i / (n - 1) for i in range(n)]; pm = g('posts') if g('posts') in MATS else ('LacquerDark' if W == 'LacquerWall' else 'WoodDark' if W not in THIN else 'BambooPole'); pl = (g('roof', 'gable') in ('gable', 'bangla', 'kampung') and not pd or g('roof') in ('hip', 'halfhip', 'limas', 'irimoya', 'joglo')) and fl == 1
         b.meta['porch'] = round(dp, 2)
         if not pl and not pd:                                                         # (a roof of its own)
-            zz = z + ph; rm = g('roofm', 'Boards' if g('roof') == 'flat' else 'PalmThatch'); rm = 'Boards' if g('roof') == 'flat' and rm not in THATCH else rm; slope(b.roof if fl == 1 else b.lv(1), (X0 - 0.2, Y0 - 0.4, zz - 0.55), (X1 + 0.2, Y0 - 0.4, zz - 0.55), (X1 + 0.2, y0 + 0.02, zz - 0.02), (X0 - 0.2, y0 + 0.02, zz - 0.02), rm, 0.12); top_ = zz - 0.42
+            zz = z + ph; rm = g('roofm', 'Boards' if g('roof') == 'flat' else 'PalmThatch'); rm = 'Boards' if g('roof') == 'flat' and rm not in THATCH else rm; slope(b.roof if fl == 1 else b.lv(1), (X0 - 0.2, Y0 - 0.4, zz - 0.55), (X1 + 0.2, Y0 - 0.4, zz - 0.55), (X1 + 0.2, y0 + 0.02, zz - 0.02), (X0 - 0.2, y0 + 0.02, zz - 0.02), rm, 0.12); top_ = zz - 0.6
         else: top_ = z + ph - (0.0 if pl else 0.0)
         posts(m, px, Y0 + 0.14, z, top_, pm, 0.18, round_=pm in ('BambooPole',) or W == 'LacquerWall'); m.box((0, Y0 + 0.14, top_ - 0.08), (X1 - X0, 0.16, 0.18), pm)
         if st:

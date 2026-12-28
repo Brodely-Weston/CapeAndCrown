@@ -191,6 +191,7 @@ func configure(id: String) -> void:
 	# without this a swapped-in ship kept the previous hull's crew factors
 	set_crew_mix(crew_mix)
 	Shipwright.dress(get_node("Model"), id, Game.ship_build)
+	show_gear()
 	show_guns()
 
 
@@ -203,6 +204,7 @@ func refit() -> void:
 	max_hp = ShipFittings.hull(type_id, Game.ship_build, own)
 	hp = max_hp * whole
 	Game.ship_hp = hp
+	show_gear()
 
 
 ## Stage 1.94: the guns in her cannon slots, on her deck (if her model has places for them); the crew keep clear of them.
@@ -236,25 +238,7 @@ func _bind_model(model: Node3D) -> void:
 			_lines.append(d)
 	for sh: Node3D in model.find_children("Shrouds_*", "", true, false):
 		_shrouds[String(sh.name).substr(8)] = sh                      # "Main_L"
-	for piv: Node3D in model.find_children("Pivot_*", "", true, false):
-		var n := String(piv.name).substr(6)
-		var s := piv.find_child("Sail_" + n, false, false) as MeshInstance3D
-		if s == null:
-			continue
-		var square := n.begins_with("Sq")
-		var lim_node := piv.find_child("BraceLimit_" + n, false, false) as Node3D
-		var off_node := piv.find_child("SideOffset_" + n, false, false) as Node3D
-		var mat := s.get_surface_override_material(0)
-		if mat:
-			s.set_meta("own_sail", true)
-			mat = mat.duplicate()          # each ship's sails fill on their own
-			s.set_surface_override_material(0, mat)
-			mat.set_shader_parameter("billow_axis", Vector3(0, 0, -1) if square else Vector3(1, 0, 0))
-		_sails.append({"pivot": piv, "sail": s, "yard": piv.find_child("Yard_" + n, false, false), "name": n,
-			"square": square, "sprit": n == "SqSprit", "mat": mat,
-			"limit": lim_node.position.x if lim_node else (0.55 if square else 1.05),
-			"offset": off_node.position.x if off_node else 0.0, "side": 1.0, "fill": 1.0, "flutter": 0.0,
-			"clew": s.find_child("Clew_" + n, false, false), "aabb": s.get_aabb()})
+	for piv: Node3D in model.find_children("Pivot_*", "", true, false): _bind_sail(piv)
 	if _ropes:
 		_ropes.queue_free()
 	_ropes = ShipRopes.new()
@@ -281,6 +265,37 @@ func _bind_model(model: Node3D) -> void:
 	model.add_child(crew)
 	crew.setup(self)
 	set_crew_mix(crew_mix)
+
+
+func _bind_sail(piv: Node3D) -> void:
+	var n := String(piv.name).substr(6)
+	var s := piv.find_child("Sail_" + n, false, false) as MeshInstance3D
+	if s == null:
+		return
+	var square := n.begins_with("Sq")
+	var lim_node := piv.find_child("BraceLimit_" + n, false, false) as Node3D
+	var off_node := piv.find_child("SideOffset_" + n, false, false) as Node3D
+	var mat := s.get_surface_override_material(0)
+	if mat:
+		s.set_meta("own_sail", true)
+		mat = mat.duplicate()          # each ship's sails fill on their own
+		s.set_surface_override_material(0, mat)
+		mat.set_shader_parameter("billow_axis", Vector3(0, 0, -1) if square else Vector3(1, 0, 0))
+	_sails.append({"pivot": piv, "sail": s, "yard": piv.find_child("Yard_" + n, false, false), "name": n,
+		"square": square, "sprit": n == "SqSprit", "mat": mat,
+		"limit": lim_node.position.x if lim_node else (0.55 if square else 1.05),
+		"offset": off_node.position.x if off_node else 0.0, "side": 1.0, "fill": 1.0, "flutter": 0.0,
+		"clew": s.find_child("Clew_" + n, false, false), "aabb": s.get_aabb()})
+
+
+## Stage 2.46: her armour and the sails put on her in a yard, to be seen (ShipGear).
+func show_gear() -> void:
+	var model := get_node_or_null("Model") as Node3D
+	if model == null: return
+	ShipGear.show(model, type_id, Game.ship_build, ShipFittings.of(-1))
+	_sails = _sails.filter(func(s: Dictionary) -> bool: return is_instance_valid(s.pivot))
+	for piv: Node3D in ShipGear.sails(model):
+		if not _sails.any(func(s: Dictionary) -> bool: return s.pivot == piv): _bind_sail(piv)
 
 
 ## Manning, as a share of the full complement -> {speed, reload, can_sail}.

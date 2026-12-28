@@ -40,21 +40,21 @@ def counter(mm, w, x, y): mm.box((x, y + 0.15, 0.42), (w, 0.5, 0.84), 'Boards', 
 # ============================================================================ arcades, balconies, bays
 def arcade(m, L, y, z, h, mat, trim, kind='round', bay=2.6, t=0.34, solid=False):
     """A row of arches along x from 0 to L, its face at y; columns between."""
-    n = max(1, int(round(L / bay))); p = L / n; w = p - t; r = B.RISE.get(kind, 0.5) * w; top = min(h - 0.25, max(h * 0.62, 1.9) + r)
+    n = max(1, int(round(L / bay))); p = L / n; w = p - t; r = B.RISE.get(kind, 0.5 if kind else 0.0) * w; top = min(h - 0.25, max(h * 0.62, 1.9) + r) if kind else h - 0.45      # (kind '': a flat lintel)
     if kind == 'wood':
         for i in range(n + 1): m.box((min(max(i * p, t / 2), L - t / 2), y + 0.1, z + h / 2), (0.2, 0.2, h), 'WoodDark', None, 'zZ')
         m.box((L / 2, y + 0.1, z + h - 0.12), (L, 0.24, 0.24), 'WoodDark')
         for i in range(n):
             for sg in (0, 1): m.box((i * p + (0.32 if not sg else p - 0.32), y + 0.1, z + h - 0.45), (0.1, 0.1, 0.8), 'WoodDark', (0, 0.75 if not sg else -0.75, 0))
         return
-    with m.at(0, y, 0): B.wall(m, L, z, z + h, t, mat, mat, [((i + 0.5) * p, z, w, top, kind) for i in range(n)])
+    with m.at(0, y, 0): B.wall(m, L, z, z + h, t, mat, mat, [((i + 0.5) * p, z, w, top, kind) for i in range(n)], ends=True)
     s = top - r
     for i in range(n + 1): c = min(max(i * p, t / 2), L - t / 2); m.box((c, y + t / 2, z + s - 0.08), (t + 0.12, t + 0.12, 0.16), trim); m.box((c, y + t / 2, z + 0.12), (t + 0.12, t + 0.12, 0.24), trim, None, 'z')
 
 
 def loggia(b, x0, x1, y0, z, fl_, lg, trim, W, kind):
     """An open arcade before the ground floor, the upper storeys carried on it (or both storeys open)."""
-    dp = 2.4 if b.w > 11 else 1.7; k = kind if kind in B.RISE else 'round'
+    dp = 2.4 if b.w > 11 else 1.7; k = kind if kind in B.RISE else '' if b.k.get('lintel') else 'round'
     if lg == 'wood': k = 'wood'
     for i in range(1 if lg != 2 else 2):
         zz = z + sum(fl_[:i]); m = b.lv(i)
@@ -69,7 +69,7 @@ def loggia(b, x0, x1, y0, z, fl_, lg, trim, W, kind):
 def balcony(b, x0, x1, y, z, h, kind, trim):
     m = b.lv(1); L = x1 - x0
     if kind == 'gallery':
-        dp = 1.0; m.box(((x0 + x1) / 2, y - dp / 2, z - 0.04), (L, dp, 0.12), 'Floorboards'); n = max(2, int(L / 1.8)) + 1; px = [x0 + 0.08 + (L - 0.16) * i / (n - 1) for i in range(n)]; B.rail(m, (x0, y - dp + 0.06), (x1, y - dp + 0.06), z, 0.85, trim if trim in MATS else 'Wood'); B.posts(m, px, y - dp + 0.06, z, z + h - 0.2, trim, 0.12)
+        dp = 1.0; m.box(((x0 + x1) / 2, y - dp / 2, z - 0.04), (L, dp, 0.12), 'Floorboards'); n = max(2, int(L / 1.8)) + 1; px = [x0 + 0.08 + (L - 0.16) * i / (n - 1) for i in range(n)]; B.rail(m, (x0, y - dp + 0.06), (x1, y - dp + 0.06), z, 0.85, trim if trim in MATS else 'Wood'); B.posts(m, px, y - dp + 0.06, z, z + 0.98, trim, 0.12)
         for x in px: m.box((x, y - 0.35, z - 0.38), (0.09, 0.09, 0.95), 'WoodDark', (-0.95, 0, 0))
         return
     w = min(L - 0.8, 2.2); cx = (x0 + x1) / 2; m.box((cx, y - 0.4, z + 0.02), (w, 0.8, 0.12), 'TrimWhite')
@@ -135,6 +135,7 @@ def roof(b, x0, y0, x1, y1, z, W, ybody, pd):
             G = [[(p[0] + (q[0] - p[0]) * i / 8, p[1] + (q[1] - p[1]) * i / 8, p[2] + (q[2] - p[2]) * i / 8 - 0.42 * abs(2 * i / 8 - 1) ** 2 + 0.12) for i in range(9)] for p, q in [(tuple(a[0][c] + (a[3][c] - a[0][c]) * s for c in range(3)), tuple(a[1][c] + (a[2][c] - a[1][c]) * s for c in range(3))) for s in (0, 0.5, 1)]]; sc = MATS[rm]['m']; L = math.dist(a[0], a[3])
             m.grid(G, rm, lambda j, i: (i * (w + 1) / 8 / sc, j / 2 * L / sc)); m.grid([[(p[0], p[1], p[2] - 0.24) for p in r[::-1]] for r in G], rm, lambda j, i: (i * 0.4, j * 0.8))
             for i in range(8): p, q = G[0][i], G[0][i + 1]; m.quad((p[0], p[1], p[2] - 0.24), (q[0], q[1], q[2] - 0.24), q, p, rm)
+            verge(m, G, 0.24, rm)
         for x, sg in ((x0, -1), (x1, 1)): f = [(x, y0, z), (x, y1, z), (x, (y0 + y1) / 2, zr - 0.35)]; m.poly(f if sg > 0 else f[::-1], gm, None, None, True)
         m.tube([(x0 - 0.3 + (w + 0.6) * i / 8, (y0 + y1) / 2, zr + 0.1 - 0.42 * abs(2 * i / 8 - 1) ** 2) for i in range(9)], 0.17, rm, 6)
     elif kind == 'kampung': zr = B.gable(m, x0, y0, x1, y1, z, pt * 1.15, ev, rm, gm, 'x', 0.08, wallT=0.1)
@@ -150,10 +151,17 @@ def roof(b, x0, y0, x1, y1, z, W, ybody, pd):
                 G.append(r)
             m.grid(G, rm, lambda j, i: (i * w / n / sc, j / 2 * math.hypot(d / 2, h) / sc)); m.grid([[(p[0], p[1], p[2] - 0.22) for p in r[::-1]] for r in G], rm, lambda j, i: (i * 0.4, j * 0.8))
             for i in range(n): p, q = G[0][i], G[0][i + 1]; m.quad((p[0], p[1], p[2] - 0.22), (q[0], q[1], q[2] - 0.22), q, p, rm)
+            verge(m, G, 0.22, rm)
         m.tube([((x0 + x1) / 2 + (w / 2 + 1.5) * (2 * i / n - 1), (y0 + y1) / 2, zr + 0.1 + lft * abs(2 * i / n - 1) ** 2.2) for i in range(n + 1)], 0.15, rm, 6)
         for sg in (-1, 1): X = (x0 + x1) / 2 + sg * w / 2; f = [(X, y0, z), (X, y1, z), (X + sg * 1.0, (y0 + y1) / 2, zr + lft * 0.6)]; m.poly(f if sg > 0 else f[::-1], 'CarvedTeak', None, None, True)
     else: raise KeyError('roof ' + kind)
-    b.meta['ridge'] = round(zr, 2); b.zr = zr
+    b.meta['ridge'] = round(zr, 2); b.zr = zr; b.rc = ((x0 + x1) / 2, (y0 + y1) / 2)
+
+
+def verge(m, G, th, rm):
+    """The two ends of a slope laid down as a grid (its rows from eave to ridge), th thick."""
+    dn = lambda p: (p[0], p[1], p[2] - th)
+    for a, c in zip(G, G[1:]): m.quad(dn(a[-1]), dn(c[-1]), c[-1], a[-1], rm); m.quad(dn(c[0]), dn(a[0]), a[0], c[0], rm)
 
 
 def win_ok(b, W): return W not in B.THIN and b.k.get('win') != 'none'
@@ -163,7 +171,7 @@ def stepped(m, w, z, zr, style, mat, t, y):
     """A gable carried up above the roof in steps; in a frame with the wall's face at y, its middle at x = 0."""
     h = zr - z; n = {'step': max(4, int(h / 0.62)), 'crow': max(6, int(h / 0.42)), 'pinn': max(3, int(h / 0.95)), 'horse': 3}[style]; ov = 0.32 if style != 'crow' else 0.2; W2 = w / 2 + 0.02
     for i in range(n):
-        a = W2 * (1 - i / n) if style != 'horse' else W2 * (1.02 - i * 0.30); zt = z + h * (i + 1) / n + ov * (1 - 0.3 * i / n); zb = z - 0.02 if i == 0 else z + h * i / n + ov * (1 - 0.3 * (i - 1) / n); m.box((0, y + t / 2, (zb + zt) / 2), (2 * a, t, zt - zb), mat, None, 'zZ' if i < n - 1 else 'z')
+        a = W2 * (1 - i / n) if style != 'horse' else W2 * (1.02 - i * 0.30); zt = z + h * (i + 1) / n + ov * (1 - 0.3 * i / n); zb = z - 0.02 if i == 0 else z + h * i / n + ov * (1 - 0.3 * (i - 1) / n); m.box((0, y + t / 2, (zb + zt) / 2), (2 * a, t, zt - zb), mat, None, 'z' if i == n - 1 else 'Z' if i == 0 else 'zZ')
         a2 = W2 * (1 - (i + 1) / n) if style != 'horse' else W2 * (1.02 - (i + 1) * 0.30); a2 = max(a2, 0) if i < n - 1 else 0
         for sg in ((1, -1) if a2 > 0 else (0,)):
             c = sg * (a + a2) / 2; ww = (a - a2) if sg else 2 * a; m.box((c, y + t / 2, zt + 0.045), (ww + 0.08, t + 0.12, 0.09), 'Trim' if style != 'horse' else 'TileGrey')
@@ -194,17 +202,18 @@ def barge(b, m, x0, y0, x1, y1, z, zr, pt, ev, axis):
 def add(b, x0, y0, x1, y1, z, zt):
     g = b.k.get; zr = getattr(b, 'zr', zt); w, d = x1 - x0, y1 - y0; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; gx = not (g('roof') in ('gablef',) or g('roofax') == 'y'); R = b.roof; m0 = b.lv(0)
     c = g('chim')
+    if c and b.k.get('court') and y1 - y0 > 9: y0 = y1 - 5.0; cy = (y0 + y1) / 2; d = y1 - y0      # (on the range at the back: over the court there is no roof)
     if c:
         mt, n = c if c[0] != 'funnel' else ('BrickPink', c[1])
         for i in range(n):
             if n == 1: px, py = (x1 - 0.55, cy + d * 0.12) if gx else (cx + w * 0.22, y1 - d * 0.3)
             else: px, py = (x0 + 0.5 + (w - 1.0) * i / (n - 1), cy + (d * 0.1 if gx else d * 0.2))
             top = zr + 0.9; R.box((px, py, (zt + top) / 2), (0.72, 0.6, top - zt), mt, None, 'z')
-            if c[0] == 'funnel': R.lathe((px, py, top), [(0.3, 0), (0.3, 0.1), (0.62, 0.85), (0.66, 0.95), (0.5, 0.95), (0.2, 0.7)], 'Terracotta', 8)
+            if c[0] == 'funnel': R.lathe((px, py, top), [(0.3, 0), (0.3, 0.1), (0.62, 0.85), (0.66, 0.95), (0.5, 0.95), (0.2, 0.7), (0, 0.7)], 'Terracotta', 8)
             else: R.box((px, py, top + 0.06), (0.88, 0.76, 0.14), 'Trim'); R.cyl((px, py, top + 0.1), (px, py, top + 0.45), 0.14, 0.11, 'Terracotta', 7)
     if g('wings') and w > 9:                                                        # (cross wings with gables to the front)
         for sg in (-1, 1):
-            a = cx + sg * (w / 2 - 1.7); B.gable(R, a - 1.7, y0 - 0.25, a + 1.7, cy, zt, g('pitch', 1.0) * 1.05, 0.25, g('roofm'), g('wall'), 'y', verge=0.3)
+            a = cx + sg * (w / 2 - 1.7); B.gable(R, a - 1.7, getattr(b, 'ty0', y0) - 0.25, a + 1.7, cy, zt, g('pitch', 1.0) * 1.05, 0.25, g('roofm'), g('wall'), 'y', verge=0.3)
     for name in g('x', ()):
         f = globals().get('x_' + name)
         if f is None: raise KeyError('x ' + name)
@@ -225,7 +234,7 @@ def x_pergola(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     for i in range(7): m.blob((side + (x1 - side) * i / 6, y + 0.3 + (i * 7 % 5) * 0.3, h + 0.18), (0.5, 0.45, 0.2), 'Leaves', 6, 0.3, i)
 def x_forge(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     px, py = x1 - 1.1, y1 - 1.0; m.box((px, py, z + 0.4), (1.3, 1.1, 0.8), 'Brick' if b.k.get('wall') in B.STONE | {'Limewash', 'Daub'} else 'Mud', None, 'z'); m.box((px, py - 0.1, z + 0.82), (0.8, 0.7, 0.06), 'Ember')
-    if b.k.get('roofm') not in B.THATCH or b.k.get('wall') in B.STONE: m.box((px, py + 0.1, z + 1.9), (1.1, 0.8, 0.9), 'Brick'); R.box((px, py + 0.2, (zt + zr + 1.0) / 2 - 0.3), (0.8, 0.7, zr + 1.6 - zt), 'Brick'); R.box((px, py + 0.2, zr + 0.55), (0.95, 0.85, 0.14), 'Trim')
+    if b.k.get('roofm') not in B.THATCH or b.k.get('wall') in B.STONE: hz = max(z + 2.35, zt - 0.5); m.box((px, py + 0.1, (z + 1.45 + hz) / 2), (1.1, 0.8, hz - z - 1.45), 'Brick'); [m.box((px + i * 0.48, py + 0.32, z + 1.12), (0.14, 0.3, 0.7), 'Brick', None, 'zZ') for i in (-1, 1)]; R.box((px, py + 0.2, (zt + zr + 1.0) / 2 - 0.3), (0.8, 0.7, zr + 1.6 - zt), 'Brick'); R.box((px, py + 0.2, zr + 1.02), (0.95, 0.85, 0.14), 'Trim')
     ax, ay = cx - w * 0.12, y0 + d * 0.32; m.cyl((ax, ay, z), (ax, ay, z + 0.55), 0.24, 0.2, 'WoodDark', 8); m.box((ax, ay, z + 0.66), (0.55, 0.18, 0.2), 'Iron')
 def x_kiln(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     px, py = x1 - 1.6, y1 - 1.6; m.lathe((px, py, z), [(1.25, 0), (1.3, 0.9), (1.05, 1.7), (0.6, 2.2), (0.42, 2.4)], 'Brick', 12); m.box((px, py - 1.2, z + 0.4), (0.6, 0.3, 0.7), 'Dark'); R.cyl((px, py, zt - 0.6), (px, py, zr + 1.3), 0.55, 0.42, 'Brick', 10); R.torus((px, py, zr + 1.3), 0.42, 0.08, 'Trim', 10, 4, up='z')
@@ -245,13 +254,13 @@ def x_dormer(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
         with R.at(a, yb - 0.01, zb + 0.12): B.window(R, 'small', 0.02, b.k.get('trim', 'Wood'), b.k.get('wall'))
 def x_turret(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     y0 = b.ty0
-    X, Y = x0 + 0.4, y0 + 0.35; h = zr + 0.6 - (z + 2.4); W = b.k.get('wall'); R.lathe((X, Y, z + 2.2), [(0.15, 0), (0.95, 0.9), (0.95, h), (1.05, h), (1.05, h + 0.15)], W, 10); R.lathe((X, Y, z + 2.2 + h + 0.1), [(1.25, 0), (0.0, 2.4)], b.k.get('roofm'), 10); R.cyl((X, Y, z + h + 4.6), (X, Y, z + h + 5.3), 0.03, 0.02, 'Iron', 4)
+    X, Y = x0 + 0.4, y0 + 0.35; h = zr + 0.6 - (z + 2.4); W = b.k.get('wall'); R.lathe((X, Y, z + 2.2), [(0.15, 0), (0.95, 0.9), (0.95, h), (1.05, h), (1.05, h + 0.15)], W, 10); R.lathe((X, Y, z + 2.2 + h + 0.1), [(0.9, 0), (1.25, 0), (0.0, 2.4)], b.k.get('roofm'), 10); R.cyl((X, Y, z + h + 4.6), (X, Y, z + h + 5.3), 0.03, 0.02, 'Iron', 4)
     for a in (-0.6, -1.8): R.box((X + 0.93 * math.cos(a - 1), Y + 0.93 * math.sin(a - 1), z + 2.2 + h * 0.6), (0.3, 0.3, 0.6), 'Dark')
 def x_belfry(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
-    s = 1.3 if w < 18 else 2.0; W = b.k.get('wall'); W = W if W in B.STONE else 'Boards'; R.box((cx, cy, zr + s * 0.4), (2 * s, 2 * s, s * 2.4), W, None, 'z'); zz = zr + s * 1.6
+    s = 1.3 if w < 18 else 2.0; W = b.k.get('wall'); W = W if W in B.STONE else 'Boards'; cx, cy = getattr(b, 'rc', (cx, cy)); zb = min(zt + 0.3, zr - s * 0.8); R.box((cx, cy, (zb + zr + s * 1.6) / 2), (2 * s, 2 * s, zr + s * 1.6 - zb), W, None, 'z'); zz = zr + s * 1.6
     for i in (-1, 1):
         for j in (-1, 1): R.box((cx + i * s * 0.85, cy + j * s * 0.85, zz + s * 0.55), (0.22, 0.22, s * 1.1), 'Wood')
-    R.lathe((cx, cy, zz + 0.12), [(0.5 * s, 0), (0.42 * s, 0.25 * s), (0.28 * s, 0.6 * s), (0.0, 0.8 * s)], 'Bronze', 8); R.box((cx, cy, zz + s * 1.12), (2.2 * s, 2.2 * s, 0.16), 'Wood'); B.hip(R, cx - s, cy - s, cx + s, cy + s, zz + s * 1.15, 2.4, 0.2, 'Slate' if b.k.get('roofm') in ('Slate', 'RoofTile', 'PanTile') else 'Shingle'); R.cyl((cx, cy, zz + s * 3.5), (cx, cy, zz + s * 4.4), 0.05, 0.02, 'Gold', 5)
+    R.lathe((cx, cy, zz + s * 0.34 - 0.08), [(0.5 * s, 0), (0.42 * s, 0.25 * s), (0.28 * s, 0.6 * s), (0.08, 0.8 * s)], 'Bronze', 8); R.box((cx, cy, zz + s * 1.12), (2.2 * s, 2.2 * s, 0.16), 'Wood'); B.hip(R, cx - s, cy - s, cx + s, cy + s, zz + s * 1.15, 2.4, 0.2, 'Slate' if b.k.get('roofm') in ('Slate', 'RoofTile', 'PanTile') else 'Shingle'); R.cyl((cx, cy, zz + s * 3.5), (cx, cy, zz + s * 4.4), 0.05, 0.02, 'Gold', 5)
 def x_bigtower(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     s = min(2.3, w * 0.18); X = x0 + s + 0.6; Y = y0 + s + 0.4; W = b.k.get('wall'); top = zt + max(9, zt * 0.7); R.box((X, Y, (zt + top) / 2), (2 * s, 2 * s, top - zt), W, None, 'z'); crown(R, X, Y, top, s, W, 'mach' if b.k.get('para') == 'cren' else 'cap', b.k.get('roofm'))
     for f in range(4):
@@ -268,31 +277,33 @@ def crown(R, X, Y, z, s, W, kind, rm=None):
     if kind in ('cren', 'mach', 'step2', 'low'):
         for f in range(4):
             with R.at(X, Y, 0, f * math.pi / 2):
-                R.box((0, -s + 0.16, z + 0.6), (2 * s, 0.32, 0.8), W, None, 'z')
+                h_ = s - (0.32 if f % 2 else 0); R.box((0, -s + 0.16, z + 0.6), (2 * h_, 0.32, 0.8), W, None, 'z')      # (the corners belong to front and back)
                 if kind == 'low': continue
                 n = max(2, int(round(s * 2 / 1.25)))
                 for i in range(n):
-                    c = -s + s * 2 * (i + 0.5) / n; ww = s * 2 / n * 0.56; R.box((c, -s + 0.16, z + 1.3), (ww, 0.32, 0.6), W, None, 'z')
+                    c = -h_ + h_ * 2 * (i + 0.5) / n; ww = h_ * 2 / n * 0.56; R.box((c, -s + 0.16, z + 1.3), (ww, 0.32, 0.6), W, None, 'z')
                     if kind == 'step2': R.box((c, -s + 0.16, z + 1.75), (ww * 0.5, 0.32, 0.34), W, None, 'z')
         return z + 1.6
     if kind == 'cap': return B.hip(R, X - s, Y - s, X + s, Y + s, z + 0.2, 1.3, 0.25, rm or 'Slate')[0]
 def x_hoist(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): y0 = getattr(b, 'ty0', y0); R.box((cx, y0 - 0.65, zr - 0.75), (0.18, 1.7, 0.2), 'WoodDark'); yy = y0 - 1.3; R.cyl((cx, yy, zr - 0.85), (cx, yy, zr - 3.2), 0.025, 0.025, 'Rope', 4); R.torus((cx, yy, zr - 3.3), 0.1, 0.03, 'Iron', 8, 4)
-def x_finial(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): R.lathe((cx, y0 - 0.05 if b.k.get('roof') == 'gablef' else cy, zr + 0.2), [(0.14, 0), (0.08, 0.3), (0.2, 0.5), (0.05, 0.8), (0.0, 1.5)], 'Gold', 6)
+def x_finial(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): cx, cy = getattr(b, 'rc', (cx, cy)); R.lathe((cx, y0 - 0.05 if b.k.get('roof') == 'gablef' else cy, zr + 0.2), [(0.14, 0), (0.08, 0.3), (0.2, 0.5), (0.05, 0.8), (0.0, 1.5)], 'Gold', 6)
 def x_porch(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     """The Russian porch: a covered stair along the front up to the door."""
     dx = b.meta['door'][0]; yy = y0 - 0.75; s = 1 if dx <= cx else -1; L = max(1.6, z / 0.62); m.box((dx, yy, z - 0.08), (1.7, 1.5, 0.16), 'Boards'); n = max(3, int(z / 0.22)); e = dx + s * (0.85)
-    for i in range(n): m.box((e + s * L * (i + 0.5) / n, yy, z * (1 - (i + 0.5) / n)), (L / n + 0.05, 1.3, 0.08), 'Boards')
+    with m.at(e, yy, 0, s * math.pi / 2): B.flight(m, 0, -L / n * 0.5, z, n, L / n, 1.3, side='WoodPale')
     for X in (dx - s * 0.75, dx + s * 0.75, e + s * L): m.box((X, y0 - 1.4, (0.0 if X != e + s * L else 0) + (z + 2.2) / 2 if X != e + s * L else 1.1), (0.15, 0.15, z + 2.2 if X != e + s * L else 2.2), 'WoodPale')
     B.gable(R if len(b.L) == 1 else b.lv(0), dx - 1.0, y0 - 1.55, dx + 1.0, y0, z + 2.2, 0.8, 0.2, b.k.get('roofm'), 'WoodPale', 'y'); B.rail(m, (dx - s * 0.75, y0 - 1.4), (dx + s * 0.75, y0 - 1.4), z, 0.8, 'WoodPale', 5)
 def x_terem(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     a = x0 + w * 0.27; s = 2.1; zz = zt + 0.2; R.box((a, cy, (zz + zr + 1.6) / 2), (2 * s, 2 * s, zr + 1.6 - zz), 'LogWall', None, 'zZ'); B.hip(R, a - s, cy - s, a + s, cy + s, zr + 1.6, 1.9, 0.45, 'Shingle'); R.cyl((a, cy, zr + 5.5), (a, cy, zr + 6.6), 0.05, 0.02, 'Gold', 5)
     with R.at(a, cy - s, zr + 0.2): B.window(R, 'carved', 0.02, 'WoodPale', 'LogWall')
-def x_smoke(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): R.box((cx + w * 0.15, cy, zr - 0.1), (0.6, 0.6, 1.0), 'Boards'); R.box((cx + w * 0.15, cy, zr + 0.45), (0.8, 0.8, 0.08), 'WoodGrey')
+def x_smoke(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
+    along = b.k.get('roof') == 'gablef' or b.k.get('roofax') == 'y' or b.k.get('roof') in ('hip', 'tent') and d > w; cx, cy = getattr(b, 'rc', (cx, cy)); off = 0 if b.k.get('roof') == 'tent' or abs(w - d) < 1 else 1; w, d = w * off, d * off; X, Y = (cx, cy + d * 0.15) if along else (cx + w * 0.15, cy)      # (on the ridge, whichever way that runs)
+    R.box((X, Y, zr - 0.1), (0.6, 0.6, 1.0), 'Boards'); R.box((X, Y, zr + 0.43), (0.8, 0.8, 0.08), 'WoodGrey')
 def x_awning(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     n = 6; h = min(z + 2.6, z + b.k.get('fh', 2.8) - 0.1); c = b.r.choice([('Red', 'Linen'), ('Blue', 'Linen'), ('Ochre', 'Linen'), ('Green', 'Linen')])
     for i in range(n): a, e = x0 + w * i / n, x0 + w * (i + 1) / n; m.quad((a, y0 - 1.7, h - 0.5), (e, y0 - 1.7, h - 0.5), (e, y0 - 0.02, h), (a, y0 - 0.02, h), c[i % 2] if c[i % 2] in MATS else 'Yellow', None, True)
     for X in (x0 + 0.1, x1 - 0.1): m.cyl((X, y0 - 1.7, 0), (X, y0 - 1.7, h - 0.5), 0.04, 0.03, 'Wood', 5, False)
-def x_malqaf(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): R.box((x1 - 2, y1 - 2, zr + 0.5), (1.8, 1.8, 1.6), b.k.get('wall')); R.poly([(x1 - 2.9, y1 - 2.9, zr + 1.3), (x1 - 1.1, y1 - 2.9, zr + 1.3), (x1 - 1.1, y1 - 1.1, zr + 2.6), (x1 - 2.9, y1 - 1.1, zr + 2.6)], 'Boards', None, None, True); R.box((x1 - 2, y1 - 1.15, zr + 1.9), (1.8, 0.1, 1.3), 'Boards')
+def x_malqaf(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): R.box((x1 - 2, y1 - 2, zr + 0.5), (1.8, 1.8, 1.6), b.k.get('wall')); R.poly([(x1 - 2.9, y1 - 2.9, zr + 1.3), (x1 - 1.1, y1 - 2.9, zr + 1.3), (x1 - 1.1, y1 - 1.1, zr + 2.6), (x1 - 2.9, y1 - 1.1, zr + 2.6)], 'Boards', None, None, True); R.box((x1 - 2, y1 - 1.15, zr + 1.9), (1.8, 0.1, 1.3), 'Boards'); [R.poly([(x1 - 2 + s * 0.88, y1 - 2.9, zr + 1.3), (x1 - 2 + s * 0.88, y1 - 1.1, zr + 1.3), (x1 - 2 + s * 0.88, y1 - 1.1, zr + 2.57)], b.k.get('wall'), None, None, True) for s in (-1, 1)]
 def x_badgir(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     X, Y = x1 - 1.6, y1 - 1.6; W = b.k.get('wall'); R.box((X, Y, zt + 1.6), (2.0, 2.0, 3.2), W, None, 'z')
     for i in (-1, 1):
@@ -326,7 +337,7 @@ def chhatri(R, X, Y, z, s, mt):
 def x_chekku(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): m.lathe((cx, cy, z), [(0.5, 0), (0.42, 0.7), (0.34, 0.75), (0.3, 0.4), (0, 0.4)], 'Granite', 10); m.cyl((cx, cy, z + 0.4), (cx + 0.5, cy, z + 2.1), 0.09, 0.06, 'Wood', 6); m.box((cx + 0.9, cy, z + 0.6), (1.9, 0.16, 0.12), 'Wood')
 def x_kitchen(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): pass
 def x_banner(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): X = x0 + 0.35; Y = y0 - 0.9; m.cyl((X, y0, z + 2.5), (X, y0 - 1.3, z + 2.75), 0.035, 0.03, 'WoodDark', 5); m.quad((X, y0 - 1.2, z + 1.3), (X, y0 - 0.55, z + 1.3), (X, y0 - 0.55, z + 2.6), (X, y0 - 1.2, z + 2.68), b.r.choice(['Red', 'Blue', 'Linen', 'Yellow']), None, True)
-def x_lanterns(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): [m.lathe((x0 + w * (i + 0.5) / 5, y0 - 0.7, z + 2.15), [(0.12, 0), (0.24, 0.12), (0.24, 0.3), (0.12, 0.42)], 'Red', 8) for i in range(5)]
+def x_lanterns(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): [(m.lathe((x0 + w * (i + 0.5) / 5, y0 - 0.7, z + 2.05), [(0.12, 0), (0.24, 0.12), (0.24, 0.3), (0.12, 0.42)], 'Red', 8), m.cyl((x0 + w * (i + 0.5) / 5, y0 - 0.7, z + 2.45), (x0 + w * (i + 0.5) / 5, y0 - 0.7, z + 2.66), 0.015, 0.015, 'Rope', 4), m.cyl((x0 + w * (i + 0.5) / 5, y0 + 0.03, z + 2.65), (x0 + w * (i + 0.5) / 5, y0 - 0.76, z + 2.65), 0.03, 0.025, 'WoodDark', 5)) for i in range(5)]
 def x_noren(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     c = b.r.choice(['Indigo', 'Red', 'Linen', 'Teal']); n = max(3, int(w / 0.75)); [m.quad((x0 + 0.35 + (w - 0.7) * i / n + 0.02, y0 - 0.06, z + 1.65), (x0 + 0.35 + (w - 0.7) * (i + 1) / n - 0.02, y0 - 0.06, z + 1.65), (x0 + 0.35 + (w - 0.7) * (i + 1) / n, y0 - 0.06, z + 2.3), (x0 + 0.35 + (w - 0.7) * i / n, y0 - 0.06, z + 2.3), c, None, True) for i in range(n)]
 def x_sugidama(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): m.blob((x0 + 0.8, y0 - 0.55, z + 2.35), 0.3, 'Leaves', 10, 0.06); m.cyl((x0 + 0.8, y0 - 0.55, z + 2.6), (x0 + 0.8, y0 - 0.1, z + 2.8), 0.02, 0.02, 'Rope', 4)
@@ -351,20 +362,23 @@ def x_tekoteko(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): Y = y0 - 0.5 i
 def x_paint(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): [m.box((x0 + w * (i + 0.5) / 7, y0 - 0.02, z + (zt - z) / 2), (w / 9, 0.03, (zt - z) * 0.8), ('Red', 'White', 'Black')[i % 3]) for i in range(7) if abs(x0 + w * (i + 0.5) / 7 - b.meta['door'][0]) > 0.6]
 def x_figures(b, *a): m = a[-1]; [(m.cyl((X, 1.5, 0), (X, 1.5, 1.3), 0.16, 0.14, 'WoodGrey', 6), m.blob((X, 1.5, 1.5), 0.17, 'WoodGrey', 6)) for X in (-2.4, -1.2, 0, 1.2, 2.4)]
 def x_merlons(b, *a): pass
-def x_hives(b, *a): m = a[-1]; [m.cyl((-b.w / 2 + 0.6 + (i % 5) * 1.1, -0.7, 0.5 + 0.55 * (i // 5)), (-b.w / 2 + 0.6 + (i % 5) * 1.1, 0.5, 0.5 + 0.55 * (i // 5)), 0.22, 0.22, 'Wood', 8) for i in range(10)]
+def x_hives(b, *a): m = a[-1]; [m.box((-b.w / 2 + 2.8, y, q), (5.2, 0.08, 0.08), 'Wood') for y in (-0.5, 0.3) for q in (0.25, 0.8)]; [m.box((-b.w / 2 + 2.8 + s * 2.56, y, 0.6), (0.08, 0.08, 1.2), 'Wood', None, 'z') for y in (-0.5, 0.3) for s in (-1, 1)]; [m.cyl((-b.w / 2 + 0.6 + (i % 5) * 1.1, -0.7, 0.5 + 0.55 * (i // 5)), (-b.w / 2 + 0.6 + (i % 5) * 1.1, 0.5, 0.5 + 0.55 * (i // 5)), 0.22, 0.22, 'Wood', 8) for i in range(10)]
 def x_zemi(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): m.poly([(cx - 0.5, y0 - 1.1, 0), (cx + 0.5, y0 - 1.1, 0), (cx + 0.15, y0 - 1.0, 1.0), (cx - 0.15, y0 - 1.0, 1.0)], 'Granite', None, None, True); m.blob((cx + 1.2, y0 - 0.8, 0.45), (0.3, 0.24, 0.45), 'Granite', 8, 0.05)
 def x_posts(b, *a): pass
 def x_hammock(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
-    for j in (-1, 1): P = [(cx - w * 0.36 + w * 0.72 * i / 8, cy + j * d * 0.2, z + 0.75 + 0.75 * (2 * i / 8 - 1) ** 2) for i in range(9)]; [m.quad((p[0], p[1] - 0.35 * s1, p[2] + 0.06), (q[0], q[1] - 0.35 * s2, q[2] + 0.06), (q[0], q[1] + 0.35 * s2, q[2] + 0.06), (p[0], p[1] + 0.35 * s1, p[2] + 0.06), 'Linen', None, True) for p, q, s1, s2 in zip(P, P[1:], [math.sin(math.pi * i / 8) for i in range(8)], [math.sin(math.pi * (i + 1) / 8) for i in range(8)])]
+    lean = b.spec['kind'] == 'leanto'
+    if lean: cy = -(b.d - .4) * .3                                                   # (one, between the posts in front)
+    for j in (0,) if lean else (-1, 1): P = [(cx - w * 0.36 + w * 0.72 * i / 8, cy + j * d * 0.2, z + 0.75 + 0.75 * (2 * i / 8 - 1) ** 2) for i in range(9)]; [m.quad((p[0], p[1] - 0.35 * s1, p[2] + 0.06), (q[0], q[1] - 0.35 * s2, q[2] + 0.06), (q[0], q[1] + 0.35 * s2, q[2] + 0.06), (p[0], p[1] + 0.35 * s1, p[2] + 0.06), 'Linen', None, True) for p, q, s1, s2 in zip(P, P[1:], [math.sin(math.pi * i / 8) for i in range(8)], [math.sin(math.pi * (i + 1) / 8) for i in range(8)])]; [m.cyl((cx + s * w * 0.36, cy + j * d * 0.2, z + 1.56), (x1 if s > 0 else x0, cy + j * d * 0.2, zt - 0.1), 0.02, 0.02, 'Rope', 4) for s in (-1, 1)]
 def x_hearth(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
     X, Y = cx, y0 + 0.9; [m.blob((X + 0.45 * math.cos(a), Y + 0.45 * math.sin(a), z + 0.08), (0.15, 0.12, 0.12), 'Granite', 5, 0.2, i) for i, a in enumerate([TAU * q / 8 for q in range(8)])]; m.cyl((X, Y, z), (X, Y, z + 0.06), 0.4, 0.4, 'Ash', 8); [m.cyl((X - 0.3 * math.cos(a), Y - 0.3 * math.sin(a), z + 0.08), (X + 0.3 * math.cos(a), Y + 0.3 * math.sin(a), z + 0.2), 0.05, 0.04, 'WoodDark', 5) for a in (0.3, 1.4, 2.5)]
 def x_oven_earth(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): m.lathe((cx, cy, z), [(1.0, 0), (0.85, 0.16), (0.6, 0.1), (0, 0.06)], 'Soil', 10); [m.blob((cx + 0.35 * math.cos(i * 1.3), cy + 0.35 * math.sin(i * 1.3), z + 0.14), (0.16, 0.14, 0.1), 'Basalt', 5, 0.2, i) for i in range(6)]
 def x_tapa(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): m.quad((cx - 1.2, cy - 1.3, z + 0.03), (cx + 1.4, cy - 1.3, z + 0.03), (cx + 1.4, cy + 0.2, z + 0.03), (cx - 1.2, cy + 0.2, z + 0.03), 'Linen'); m.cyl((cx - 1.4, cy + 0.7, z + 0.14), (cx + 1.6, cy + 0.7, z + 0.14), 0.13, 0.13, 'Wood', 7); [m.quad((cx - 1.2 + i * 0.65, cy - 1.3, z + 0.035), (cx - 1.0 + i * 0.65, cy - 1.3, z + 0.035), (cx - 1.0 + i * 0.65, cy + 0.2, z + 0.035), (cx - 1.2 + i * 0.65, cy + 0.2, z + 0.035), 'Soil') for i in range(4)]
-def x_frieze(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): n = int(b.w / 1.0); [m.box((-b.w / 2 + b.w * (i + 0.5) / n, -b.d / 2 - 0.04, zt - 0.55), (0.6, 0.1, 0.42), ('StuccoRed', 'TrimWhite')[i % 2]) for i in range(n)]
+def x_frieze(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): n = int(b.w / 1.0); Y = y0 if b.k.get('court') or not b.k.get('loggia') else y0 - b.meta.get('loggia', 0); W2 = x1 - x0; [m.box((x0 + W2 * (i + 0.5) / n, Y - 0.03, zt - 0.55), (0.6, 0.1, 0.42), ('StuccoRed', 'TrimWhite')[i % 2]) for i in range(n)]
 def x_seats(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m):
+    if not b.k.get('ver'): z = 0.0
     for i in range(3): X = cx - 2.6 + i * 2.6; Y = y0 - 0.9 if not b.k.get('ver') else y0 - 0.8; m.box((X, Y, z + 0.18), (0.5, 0.45, 0.36), 'Basalt'); m.box((X, Y, z + 0.44), (0.95, 0.5, 0.16), 'Basalt'); [m.box((X + s * 0.44, Y, z + 0.68), (0.13, 0.5, 0.42), 'Basalt') for s in (-1, 1)]
 def x_turret_bird(b, *a):
-    R = b.roof; zz = a[6] + 0.6; Y = -b.d / 2 + 1.6; R.box((0, Y, zz), (2.4, 2.4, 2.6), 'RedClay', None, 'z'); B.hip(R, -1.2, Y - 1.2, 1.2, Y + 1.2, zz + 1.3, 1.5, 0.5, 'Shingle'); R.blob((0, Y, zz + 3.6), (0.4, 0.22, 0.25), 'Bronze', 7); [R.poly([(0, Y, zz + 3.6), (s * 1.0, Y + 0.3, zz + 3.9), (s * 0.7, Y - 0.2, zz + 3.6)], 'Bronze', None, None, True) for s in (1, -1)]
+    R = b.roof; zz = a[6] + 0.6; Y = -b.d / 2 + 1.6; R.box((0, Y, (a[5] - 0.1 + zz + 1.3) / 2), (2.4, 2.4, zz + 1.4 - a[5]), 'RedClay'); B.hip(R, -1.2, Y - 1.2, 1.2, Y + 1.2, zz + 1.3, 1.5, 0.5, 'Shingle'); R.blob((0, Y, zz + 3.6), (0.4, 0.22, 0.25), 'Bronze', 7); [R.poly([(0, Y, zz + 3.6), (s * 1.0, Y + 0.3, zz + 3.9), (s * 0.7, Y - 0.2, zz + 3.6)], 'Bronze', None, None, True) for s in (1, -1)]
 def x_altar(b, x0, y0, x1, y1, z, zt, zr, cx, cy, w, d, R, m): m.box((cx, y1 - 0.8, z + 0.3), (2.4, 0.9, 0.6), 'RedClay'); [m.lathe((cx + i * 0.55, y1 - 0.8, z + 0.6), [(0.13, 0), (0.15, 0.3), (0.1, 0.42), (0.16, 0.5)], 'Bronze', 7) for i in (-1, 0, 1)]
 def x_cross(b, *a): R = b.roof; zz = b.meta['ridge'] - 0.1; Y = -b.d / 2 + 0.2; R.box((0, Y, zz + 0.7), (0.12, 0.12, 1.4), 'Wood'); R.box((0, Y, zz + 0.95), (0.8, 0.12, 0.12), 'Wood')
 def x_spire(b, *a):

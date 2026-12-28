@@ -628,7 +628,8 @@ func _process(delta: float) -> void:
 	_settle(delta)
 	for m in sailors:
 		if not m.get("aboard", true): continue
-		_hold_arms(m)
+		TownPoses.put_away(m)
+		_hold_arms(m, m.get("busy", ""))
 		CharacterRig.cloth_update(m)
 		CharacterRig.face_update(m, delta, _t + float(m.offset), "happy" if cheer_t > 0.0 and m.has("fight") else ("stern" if m.job == "haul" or m.has("fight") else ""), m.has("fight") and (cheer_t > 0.0 or BattleStations.shouting(m)))
 	if not rowers.is_empty():
@@ -773,15 +774,8 @@ func _paddle(m: Dictionary, delta: float, rowing: bool, c: float, s: float) -> v
 ## A hand brought to a point in the model's space, the elbow bent as far as it needs to be, down and back.
 func _bend_arm(m: Dictionary, s: String, target: Vector3, how := "grip") -> void:
 	CharacterRig.hand(m, s, how)
-	var arm: Node3D = m.parts["Arm" + s]
-	var d: Vector3 = (arm.get_parent() as Node3D).to_local((get_parent() as Node3D).to_global(target)) - arm.position
-	var a: float = (m.rest["Fore" + s] as Vector3).length()
-	var b: float = a * 1.12
-	var l := clampf(d.length(), 0.15, (a + b) * 0.995)
-	var bend := PI - acos(clampf((a * a + b * b - l * l) / (2.0 * a * b), -1.0, 1.0))
-	var back := acos(clampf((a * a + l * l - b * b) / (2.0 * a * l), -1.0, 1.0))
-	arm.basis = Basis(Quaternion(Vector3.DOWN, d.normalized())) * Basis(Vector3.RIGHT, -back)
-	(m.parts["Fore" + s] as Node3D).rotation = Vector3(bend, 0, 0)
+	var to := (m.parts["Arm" + s] as Node3D).get_parent() as Node3D
+	Limbs.place(m, s, to.to_local((get_parent() as Node3D).to_global(target)), Vector3(-0.30 if s == "L" else 0.30, -1.0, 0.25))          # (Stage 2.46: his elbow outside of him)
 
 
 ## The far end of an oar's blade, in the oar's own space: the corner of its meshes furthest out from the loom.
@@ -1109,20 +1103,6 @@ func _take_station(m: Dictionary, st: Dictionary) -> void:
 	m.held = 0.0
 	m.bpush = 0.0
 	m.rerouted = false
-	_show_prop(m)
-
-
-## The tool for the job in his hand (made the first time it is needed), the others put away.
-func _show_prop(m: Dictionary) -> void:
-	var want: String = {"swab": "Mop", "repair": "Hammer", "carry": "Crate_Small"}.get(m.job, "")
-	if want != "" and not (m.props as Dictionary).has(want):
-		match want:
-			"Mop": m.props[want] = CharacterRig.attach(m, "Mop", "ArmR", Vector3(0, -0.61, 0.0), Vector3.ZERO)
-			"Hammer": m.props[want] = CharacterRig.attach(m, "Hammer", "ForeR", Vector3(0, -float(m.fore) * 0.85, -0.02), Vector3(-1.2, 0, 0))
-			"Crate_Small": m.props[want] = CharacterRig.attach(m, "Crate_Small", "Torso", Vector3(0, 0.22, -0.18), Vector3.ZERO)
-	for k in m.props:
-		(m.props[k] as Node3D).visible = k == want and m.get("mode", "work") == "work"
-	m.crate = m.props.get("Crate_Small")
 
 
 ## Done with this task for now: go and take up another one that nobody is doing (or carry on, now and then).
@@ -1167,7 +1147,6 @@ func _walk_to(m: Dictionary, st: Dictionary) -> bool:
 	m.next_station = st
 	m.mode = "walk"
 	m.held = 0.0
-	_show_prop(m)
 	return true
 
 
@@ -1567,42 +1546,45 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 			CharacterRig.stand_pose(m, t, Vector3(0.1, 0, 0.05), Vector3(-0.15, 0, -0.05), 0.15, 0.15, Vector3(0, sin(t * 0.3) * 0.2, 0), Vector3(0, sin(t * 0.45) * 0.5, 0))
 		"swab":
 			var ph: float = _pace(m, delta, 0.3)
-			var sweep: float = sin(t * 1.5) * 0.35        # an unhurried sweep, about once every four seconds
 			CharacterRig.walk_pose(m, ph, float(m.get("gait_amt", 1.0)), t)
-			m.parts.Torso.rotation = Vector3(-0.25, sweep, 0)
-			m.parts.Head.rotation = Vector3(-0.2, -sweep * 0.5, 0)
-			CharacterRig.arms(m, Vector3(0.45, 0, 0.35), Vector3(0.3, 0, 0.1), 0.6 + sweep * 0.4, 0.9 - sweep * 0.4)
-			CharacterRig.hand(m, "LR", "grip", 0.5)
+			var at: Vector2 = (m.bp as Vector2) + Vector2(0, -0.70).rotated(-(m.node as Node3D).rotation.y)
+			var here: float = space.height(m.bp, deck_height((m.bp as Vector2).y)) if space else 0.0
+			TownPoses.swab(m, t, clampf(space.height(at, deck_height(at.y)) - here, -0.15, 0.15) if space else 0.0)
 		"carry":
 			var ph: float = _pace(m, delta, 0.75)
-			var loaded: bool = m.dir > 0.0
-			if m.crate: (m.crate as Node3D).visible = loaded
 			CharacterRig.walk_pose(m, ph, float(m.get("gait_amt", 1.0)), t)
-			if loaded:
-				CharacterRig.arms(m, Vector3(0.4, 0, 0.45), Vector3(0.4, 0, -0.45), 1.2, 1.2)
-				CharacterRig.hand(m, "LR", "under")
-		"haul":
+			if m.dir > 0.0: TownPoses.load_up(m)
+		_:                                        # (haul, lookout, repair, coil: scripts/town_poses.gd)
 			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
-			# hand over hand on a halyard: reach high, then pull down to the chest (about a pull every 3.5 s)
-			var c: float = t * 1.8
-			var l: float = 0.5 + 0.5 * sin(c)
-			var r: float = 0.5 + 0.5 * sin(c + PI)
-			CharacterRig.pose(m, Vector3(1.3 + l * 1.5, 0, 0.12), Vector3(1.3 + r * 1.5, 0, -0.12), 0.25, -0.15, Vector3(-0.18 + (l + r) * 0.05, 0, 0), Vector3(-0.35, 0, 0), 0.0, -0.25, -0.1, 0.2 + (1.0 - l) * 1.1, 0.2 + (1.0 - r) * 1.1)
-			CharacterRig.hand(m, "L", "rope" if cos(c) < 0.0 else "cup")               # (it opens on the way up to its next hold)
-			CharacterRig.hand(m, "R", "rope" if cos(c) > 0.0 else "cup")
-		"lookout":
-			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
-			var scan: float = sin(t * 0.5) * 0.7
-			CharacterRig.pose(m, Vector3(0.05, 0, 0.08), Vector3(1.5, 0, -0.45), 0.0, 0.0, Vector3(0, scan * 0.3, 0), Vector3(-0.1, scan * 0.6, 0), 0.0, 0.0, 0.0, 0.15, 1.9)   # shading his eyes
-			CharacterRig.hand(m, "R", "brow")
-		"repair":
-			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
-			var hit: float = pow(maxf(0.0, sin(t * 3.2)), 3.0)      # about one blow every two seconds
-			CharacterRig.kneel_pose(m, hit)
-			CharacterRig.hand(m, "R", "grip")
-			CharacterRig.hand(m, "L", "top")
-		"coil":
-			m.node.rotation.y = lerp_angle(m.node.rotation.y, m.yaw, minf(1.0, delta * 3.0))
-			var c2: float = t * 1.6
-			CharacterRig.pose(m, Vector3(0.5 + sin(c2) * 0.25, cos(c2) * 0.2, 0.2), Vector3(0.5 + sin(c2 + 1.2) * 0.25, cos(c2 + 1.2) * 0.2, -0.2), 0.0, 0.0, Vector3(-0.35, 0, 0), Vector3(-0.4, 0, 0), 0.0, -0.25, -0.25, 0.9 + sin(c2) * 0.4, 0.9 + sin(c2 + 1.2) * 0.4)
-			CharacterRig.hand(m, "LR", "rope")
+			TownPoses.act(m, m.job, t)
+			if m.job == "haul": _halyard(m)
+
+
+## Stage 2.46: what he hauls on: a rope from the deck at his feet through his hands and up to the mast by him, two thirds of the way to its top. (They had pulled at the air.)
+func _halyard(m: Dictionary) -> void:
+	var at: Vector3 = (m.node as Node3D).position
+	if not m.has("mast") or (m.mast_for as Vector2).distance_to(m.bp) > 0.6:
+		m.mast_for = m.bp
+		m.mast = Vector3.INF
+		var best := 3.0
+		var lines: Variant = ship.get("_lines") if ship else null
+		for l: Dictionary in (lines if lines is Array else []):
+			if l.group != "mast": continue
+			var lo: Vector3 = l.A if l.A.y < l.B.y else l.B
+			var hi: Vector3 = l.B if l.A.y < l.B.y else l.A
+			if hi.y < at.y + 3.0: continue
+			var foot := lo.lerp(hi, clampf((at.y - lo.y) / maxf(0.1, hi.y - lo.y), 0.0, 1.0))
+			var d := Vector2(foot.x - at.x, foot.z - at.z).length()
+			if d < best:
+				best = d
+				var up := foot.lerp(hi, 0.66)
+				m.mast = up + Vector3(at.x - up.x, 0, at.z - up.z).normalized() * float(l.r) * 0.8
+	if not (m.mast as Vector3).is_finite(): return
+	var n: Node3D = m.node
+	var top := n.transform.affine_inverse() * (m.mast as Vector3)
+	var hands := Vector3(0, 1.80, -0.28)
+	for k in 2:
+		var a := Vector3(0.02, 0.02, -0.24) if k == 0 else hands
+		var b := hands if k == 0 else top
+		var it := TownPoses.hold(m, ["line_low", "line"][k], "Torso", Vector3.ZERO)
+		it.global_transform = n.global_transform * Transform3D(Basis(Quaternion(Vector3.UP, (b - a).normalized())) * Basis.from_scale(Vector3(1, a.distance_to(b), 1)), a)

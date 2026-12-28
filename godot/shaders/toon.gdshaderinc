@@ -30,6 +30,15 @@ void fragment() {
 		float dyed = smoothstep(0.55, 0.75, (hi - min(c.r, min(c.g, c.b))) / max(hi, 0.001));
 		c.rgb *= mix(texture(cloth_map, UV * 5.0).rgb * 2.0, vec3(1.0), dyed);
 	}
+	if (bonnet) {
+		float up = sail_at.y - 0.20;
+		if (up < 0.0) { c.rgb = mix(c.rgb, bonnet_tint.rgb, 0.8) * texture(bonnet_map, UV * 5.0).rgb * 2.0; }
+		float lean = sqrt(1.0 + foot.z * foot.z);
+		float tall = up * foot.y / lean;                                      // metres from the lacing
+		float zig = abs(fract(sail_at.x * lean / 0.45) * 2.0 - 1.0) * 0.22 - 0.11;
+		c.rgb *= 1.0 - 0.40 * (1.0 - smoothstep(0.02, 0.05, abs(tall)));
+		c.rgb = mix(c.rgb, vec3(0.33, 0.24, 0.14), 1.0 - smoothstep(0.018, 0.040, abs(tall - zig)));
+	}
 	if (tear > 0.0) {
 		float worn = texture(wear_map, UV).r;
 		float left = worn > 0.97 ? 1.0 : worn - tear * 0.95;

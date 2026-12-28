@@ -194,27 +194,67 @@ static func _toward(n: Vector3, side: Vector3) -> Vector3:
 ## His wrist to that place (in his own measure), the elbow bent as much as it must be and kept to the side it was on.
 static func reach(m: Dictionary, s: String, to: Vector3, trunk: Transform3D) -> void:
 	var arm: Node3D = m.parts["Arm" + s]
-	var fore: Node3D = m.parts["Fore" + s]
-	var d := trunk.affine_inverse() * to - arm.position
 	var a: float = (m.rest["Fore" + s] as Vector3).length()
-	var b: float = float(m.fore) * 0.86
-	var l := clampf(d.length(), absf(a - b) + 0.05, (a + b) * 0.997)
-	d = d.normalized()
+	var d := (trunk.affine_inverse() * to - arm.position).normalized()
 	var bent: Vector3 = arm.basis * Vector3(0, -a, 0)                     # (where the elbow is now)
 	var out := bent - d * bent.dot(d)
 	if out.length() < 0.004: out = arm.basis.z - d * arm.basis.z.dot(d)
 	if out.length() < 0.004: return
+	place(m, s, trunk.affine_inverse() * to, out.normalized())
+
+
+## Stage 2.46: his wrist to that place in his trunk's space, his elbow the way `pole` points: or, if it or the arm on either side of it would then be in his own trunk, swung out about the line from shoulder to
+## wrist only as far as it must to be clear. (Till then nothing had said where an elbow was to go, and those who had a hand at the chin or at work before them had half of the arm in the chest.)
+static func place(m: Dictionary, s: String, to: Vector3, pole: Vector3) -> void:
+	var arm: Node3D = m.parts["Arm" + s]
+	var S: Vector3 = arm.position
+	var d := to - S
+	var a: float = (m.rest["Fore" + s] as Vector3).length()
+	var b: float = float(m.fore) * 0.86
+	var l := clampf(d.length(), absf(a - b) + 0.05, (a + b) * 0.997)
+	if d.length() < 0.001: return
+	d = d.normalized()
+	var out := pole - d * pole.dot(d)
+	if out.length() < 0.02: out = Vector3.BACK - d * d.z
 	out = out.normalized()
 	var c := (a * a + l * l - b * b) / (2.0 * l)
 	var h := sqrt(maxf(0.0, a * a - c * c))
+	if m.has("girth"):
+		var least := _within(m, S, d * c + out * h, d * l)
+		if least > 0.004:
+			var best := out
+			var away := d.cross(out) * (1.0 if d.cross(out).x * (-1.0 if s == "L" else 1.0) > 0.0 else -1.0)       # (outward first)
+			for k: float in [0.25, 0.5, 0.75, 1.0, 1.3, 1.6, 1.9, -0.3, -0.7]:
+				var o := out * cos(k) + away * sin(k)
+				var v := _within(m, S, d * c + o * h, d * l) + 0.004 * absf(k)
+				if v < least - 0.002:
+					least = v
+					best = o
+			out = best
 	var elbow := d * c + out * h
 	var y := -elbow.normalized()
 	var hand := d * l - elbow
-	var ax := out.cross(d).normalized()                                  # (the hinge)
-	if ax.dot(arm.basis.x) < 0.0: ax = -ax
-	ax = (ax - y * ax.dot(y)).normalized()
-	arm.basis = Basis(ax, y, ax.cross(y))
-	fore.basis = Basis(Quaternion(Vector3.DOWN, (arm.basis.inverse() * hand).normalized()))
+	var z := out - y * out.dot(y)
+	if z.length() < 0.001: return
+	z = z.normalized()                                                    # (the hinge: the forearm closes toward -Z)
+	arm.basis = Basis(y.cross(z), y, z)
+	(m.parts["Fore" + s] as Node3D).basis = Basis(Quaternion(Vector3.DOWN, (arm.basis.inverse() * hand).normalized()))
+
+
+const THICK := 0.030              # half as thick as an arm in its sleeve, about,
+
+## How deep an arm is in his own trunk (m; 0: clear of it): at the elbow, above it and below it. S: his shoulder, e and w: elbow and wrist from there.
+static func _within(m: Dictionary, S: Vector3, e: Vector3, w: Vector3) -> float:
+	var g: Vector4 = m.girth
+	var most := 0.0
+	for p: Vector3 in [S + e * 0.5, S + e * 0.75, S + e, S + e.lerp(w, 0.33), S + e.lerp(w, 0.66), S + w]:
+		if p.y > S.y + 0.02 or p.y < -0.30: continue
+		var k := clampf(p.y / 0.12, 0.0, 1.0)
+		var r := Vector2(lerpf(g.z, g.x, k), lerpf(g.w, g.y, k) + THICK)
+		var u := Vector2(p.x / r.x, p.z / r.y)
+		var q := u.length()
+		if q < 1.0: most = maxf(most, (1.0 - q) * minf(r.x, r.y))
+	return most
 
 
 # ------------------------------------------------------------------ himself
@@ -223,21 +263,22 @@ static func own(m: Dictionary) -> void:
 	if not m.has("girth"): return
 	var P: Dictionary = m.parts
 	var g: Vector4 = m.girth                                             # (half as wide and as deep, at the chest and at the hips)
-	var hips: Transform3D = (P.Hips as Node3D).transform
-	var trunk: Transform3D = hips * (P.Torso as Node3D).transform
 	for e in 2:
 		var s: String = "LR"[e]
 		var arm: Node3D = P["Arm" + s]
 		var fore: Transform3D = arm.transform * (P["Fore" + s] as Node3D).transform
-		var w: Vector3 = fore * Vector3(0, -float(m.fore) * 0.80, 0)          # (from the waist up, in the trunk's own space)
-		var top: float = arm.position.y + 0.02
-		if w.y > top or w.y < -0.30: continue
-		var k := clampf(w.y / 0.12, 0.0, 1.0)
-		var r := Vector2(lerpf(g.z, g.x, k), lerpf(g.w, g.y, k))
-		var u := Vector2(w.x / r.x, w.z / r.y)
-		var l := u.length()
-		if l >= 1.0 or l < 0.05: continue
-		# out by the nearer way, but never across him
-		u /= l
-		var to := Vector3(u.x * r.x, w.y, u.y * r.y)
-		reach(m, s, trunk * (fore * Vector3(0, -float(m.fore) * 0.86, 0) + to - w), trunk)
+		var w: Vector3 = fore * Vector3(0, -float(m.fore) * 0.86, 0)          # (from the waist up, in the trunk's own space)
+		var S: Vector3 = arm.position
+		var E: Vector3 = fore.origin - S
+		if _within(m, S, E, w - S) < 0.006: continue
+		if w.y <= S.y + 0.02 and w.y >= -0.30:
+			var k := clampf(w.y / 0.12, 0.0, 1.0)
+			var r := Vector2(lerpf(g.z, g.x, k), lerpf(g.w, g.y, k) + THICK * absf(w.z) / maxf(0.01, Vector2(w.x, w.z).length()))
+			var u := Vector2(w.x / r.x, w.z / r.y)
+			var l := u.length()
+			if l < 1.0 and l > 0.05:                                          # out by the nearer way, but never across him
+				u /= l
+				w = Vector3(u.x * r.x, w.y, u.y * r.y)
+		var pole := E - (w - S) * E.dot(w - S) / maxf(0.0001, (w - S).length_squared())
+		if pole.length() < 0.01: pole = arm.basis.z
+		place(m, s, w, pole.normalized())

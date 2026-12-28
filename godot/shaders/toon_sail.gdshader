@@ -21,11 +21,18 @@ uniform sampler2D wear_map : hint_default_white, filter_linear_mipmap, repeat_en
 // Stage 2.12: another sailcloth (scripts/shipwright.gd)
 uniform bool cloth = false;
 uniform sampler2D cloth_map : filter_linear_mipmap_anisotropic, repeat_enable;
+// Stage 2.46: a bonnet: a strip of other canvas laced to the foot of the sail (scripts/ship_gear.gd). foot: where the sail's lowest point is, and how high it is
+uniform bool bonnet = false;
+uniform sampler2D bonnet_map : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 bonnet_tint : source_color = vec4(1.0);
+uniform vec3 foot = vec3(0.0, 1.0, 0.0);   // (z: how the foot rises along it)
+varying vec2 sail_at;             // metres along the foot, and what share of the way up
 #define TW_TORN
 
 void vertex() {
 	vec3 A = billow_axis;
 	vec3 v = VERTEX;
+	sail_at = vec2(abs(A.x) > 0.5 ? v.z : v.x, (v.y - foot.x - foot.z * (abs(A.x) > 0.5 ? v.z : v.x)) / foot.y);
 	// belly: scale the built shape along the billow axis
 	float s = dot(v, A);
 	v += A * s * (fill - 1.0);

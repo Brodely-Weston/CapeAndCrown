@@ -59,6 +59,27 @@ static func mesh(name: String) -> ArrayMesh:
 		"mallet":
 			_tube(s, [Vector3(0, -0.07, 0), Vector3(0, 0.20, 0)], 0.012, PALE)
 			_tube(s, [Vector3(0, 0.20, -0.07), Vector3(0, 0.20, 0.07)], 0.036, WOOD, 8)
+		"hammer":
+			_tube(s, [Vector3(0, -0.07, 0), Vector3(0, 0.19, 0)], 0.012, PALE)
+			_box(s, Vector3(0, 0.205, 0), Vector3(0.036, 0.042, 0.125), IRON)
+		"mop":                                      # (from the deck, at 0, up)
+			_tube(s, [Vector3(0, 0.05, 0), Vector3(0, 1.38, 0)], 0.014, WOOD)
+			_tube(s, [Vector3(0, 0.055, 0), Vector3(0, 0.11, 0)], 0.028, HEMP.darkened(0.25), 8)
+		"swab":                                     # (and its yarn, spread on the planks)
+			_ball(s, Vector3(0, 0.040, 0), 0.075, LINEN.darkened(0.10), 0.5)
+			for i in 9:
+				var u := Vector3(cos(i * TAU / 9.0), 0, sin(i * TAU / 9.0))
+				var l := 0.135 + 0.025 * (i % 3)
+				_tube(s, [u * 0.03 + Vector3(0, 0.060, 0), u * 0.09 + Vector3(0, 0.030, 0), u.rotated(Vector3.UP, 0.25) * l + Vector3(0, 0.014, 0)], 0.013, LINEN.darkened(0.06 * (i % 3)), 5)
+		"coil":                                     # (over the hand, at 0)
+			for i in 5:
+				var p: Array = []
+				for k in 11: p.append(Vector3(0.10 * sin(k * TAU / 10.0), -0.17 + 0.17 * cos(k * TAU / 10.0), -0.018 * i + 0.036 + 0.01 * sin(k * 1.9 + i)))
+				_tube(s, p, 0.011, HEMP.darkened(0.05 * (i % 2)), 5)
+		"line", "line_low":                         # (a halyard, 1 long, up)
+			_tube(s, [Vector3.ZERO, Vector3(0, 1, 0)], 0.013, HEMP, 5)
+		"bight":                                    # (1 long, from the hand at 0 down)
+			_tube(s, [Vector3.ZERO, Vector3(0, -1, 0)], 0.011, HEMP, 5)
 		"saw":
 			_box(s, Vector3(0, 0, 0), Vector3(0.028, 0.10, 0.05), WOOD)
 			_box(s, Vector3(0, 0.0, -0.33), Vector3(0.004, 0.085, 0.62), IRON.lightened(0.35))
@@ -71,8 +92,8 @@ static func mesh(name: String) -> ArrayMesh:
 			_box(s, Vector3(0, 0.86, -0.09), Vector3(0.010, 0.22, 0.14), IRON.lightened(0.3))
 			_tube(s, [Vector3(0, 0.88, 0.02), Vector3(0, 0.84, 0.13)], 0.012, IRON.lightened(0.3), 4, 0.002)
 		"rod":
-			_tube(s, [Vector3(0, -0.30, 0.10), Vector3(0, 0.38, -0.80), Vector3(0, 0.95, -1.75)], 0.013, PALE, 5, 0.005)
-			_tube(s, [Vector3(0, 0.95, -1.75), Vector3(0, -2.2, -1.95)], 0.0025, LINEN, 3)
+			_tube(s, [Vector3(0, -0.22, 0.29), Vector3(0, 0.38, -0.503), Vector3(0, 0.95, -1.453)], 0.013, PALE, 5, 0.005)
+			_tube(s, [Vector3(0, 0.95, -1.453), Vector3(0, -2.2, -1.65)], 0.0025, LINEN, 3)
 		"needle":                                   # (a netting needle, with its twine)
 			_box(s, Vector3(0, 0, -0.05), Vector3(0.016, 0.004, 0.17), PALE)
 		# Stage 2.41: what they were at work on, and had only seemed to be

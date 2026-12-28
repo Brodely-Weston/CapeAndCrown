@@ -44,6 +44,7 @@ class Th(Mesh):
         else:
             a, o = (atlas.Q - 2 * atlas.PAD) / atlas.S, atlas.PAD / atlas.S
             if len(sp) > 4: a *= sp[4]; o *= sp[4]
+            if g == 'Foliage': e = .08 if len(sp) <= 4 else .27; o += a * e; a *= 1 - 2 * e          # (Stage 2.46: well within the picture: from far off the one beside it on the sheet had shone through the crowns, blue and orange)
             if sp[3]:                            # it repeats: the square holds one and a half of it
                 for k in (0, 1):
                     lo, hi = U[:, k].min(), U[:, k].max(); e = hi - lo
@@ -174,6 +175,15 @@ class Th(Mesh):
         """A crown of leaves: a few eggs together."""
         s.blob((x, y, z), (r * .78, r * .78, r * .78 * squash), mat, seg, rough, 1)
         for i in range(n): a = TAU * i / n + .4; q = r * .52; s.blob((x + q * cos(a), y + q * sin(a), z + r * squash * (.10 if i % 2 else -.18)), (r * .52, r * .52, r * .46 * squash), mat, seg - 1, rough, i + 2)
+
+    def on_leaves(s, n, k, mat, low=.75):
+        """Stage 2.46: fruit where the leaves are: on the outside of the crown, half in it, more of it below than above. (It had been hung on a ball round the tree, wherever the leaves were.)"""
+        P = np.concatenate([p.reshape(-1, 3, 3) for p in s.t['Foliage'][0]]); C = P.mean(1); N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); mid = C.mean(0); lo, hi = C[:, 2].min(), C[:, 2].max(); q = np.random.RandomState(6); S = []
+        O = C - mid; side = np.arctan2(O[:, 1], O[:, 0]); out = np.hypot(O[:, 0], O[:, 1])
+        for i in range(n):
+            a = TAU * (i * .618 % 1) - PI; z = lo + (hi - lo) * q.uniform(.08, low); near = (np.abs((side - a + PI) % TAU - PI) < .35) & (np.abs(C[:, 2] - z) < (hi - lo) * .2) & (N[:, 2] < .75)
+            if near.any(): j = np.where(near)[0][out[near].argmax()]; p = C[j] + N[j] * k * .35; all(np.linalg.norm(p - e) > k * 1.6 for e in S) and S.append(p)
+        s.R, was = np.eye(3), s.R; o, s.o = s.o, np.zeros(3); [s.blob(tuple(p), k, mat, 5) for p in S]; s.R, s.o = was, o
 
     # ---- done
     def ends(s): return s.bounds()

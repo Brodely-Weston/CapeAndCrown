@@ -103,10 +103,28 @@ class Mesh:
                     a = ang[j]; P.append(c + np.array([r * f[j] * math.cos(a) * scale[0], r * f[j] * math.sin(a) * scale[1], z])); am = a if not flat else (ang[i] + ang[i + 1]) / 2
                     q = np.array([nn[0] * math.cos(am) / scale[0], nn[0] * math.sin(am) / scale[1], nn[1]]); N.append(q / (np.linalg.norm(q) or 1)); U.append((j * rep, v / sc))
                 if len(P) >= 3: s.poly(P, mat, U, None if flute else N)
+        # Stage 2.47: a small thing turned on the lathe (a jar, a bell, a finial, a chimney's hood) is not left open: one could see into it, and out of its other side
+        if full and rm < 0.75 and prof[-1][1] >= prof[0][1]:
+            for (r, z), up in ((prof[0], 0), (prof[-1], 1)):
+                if r > 0.02: s.poly([c + np.array([r * f[i] * math.cos(ang[i]) * scale[0], r * f[i] * math.sin(ang[i]) * scale[1], z]) for i in (range(seg) if up else range(seg - 1, -1, -1))], mat)
 
     def tube(s, pts, r, mat, seg=6):
         P = [np.array(p, float) for p in pts]; R = r if isinstance(r, (list, tuple)) else [r] * len(P)
-        for i in range(len(P) - 1): s.cyl(P[i], P[i + 1], R[i], R[i + 1], mat, seg, i in (0, len(P) - 2))
+        # Stage 2.46: one skin from end to end, mitred at the bends (it had been a row of straight pieces, with a gap to be seen through at every bend of a trunk)
+        D = [(b - a) / max(np.linalg.norm(b - a), 1e-9) for a, b in zip(P, P[1:])]; T = [D[0]] + [(a + b) / max(np.linalg.norm(a + b), 1e-6) for a, b in zip(D, D[1:])] + [D[-1]]; sc = MATS[mat].get('m', 2.0); rep = max(1, round(TAU * max(R) / sc)) / seg
+        x = np.cross(D[0], [0, 0, 1.0]) if abs(D[0][2]) < .9 else np.cross(D[0], [1.0, 0, 0]); x /= np.linalg.norm(x); rings = []; L = [0.0]
+        for i, p in enumerate(P):
+            d = D[min(i, len(D) - 1)]; x = x - d * (x @ d); x /= np.linalg.norm(x); y = np.cross(d, x); ring = []
+            for j in range(seg + 1):
+                e = math.cos(TAU * j / seg) * x + math.sin(TAU * j / seg) * y; q = e * R[i]; m = T[i]; k = m @ d; q = q - d * ((q @ m) / k if abs(k) > .3 else 0); ring.append((p + q, e))
+            rings.append(ring); i and L.append(L[-1] + float(np.linalg.norm(P[i] - P[i - 1])))
+        for i in range(len(P) - 1):
+            for j in range(seg):
+                (a, na), (b, nb), (c, nc), (e, ne) = rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]; q, n, u = [a, b, c, e], [na, nb, nc, ne], [(j * rep, L[i] / sc), ((j + 1) * rep, L[i] / sc), ((j + 1) * rep, L[i + 1] / sc), (j * rep, L[i + 1] / sc)]
+                if R[i + 1] < 1e-4: q, n, u = q[:3], n[:3], u[:3]
+                s.poly(q, mat, u, n)
+        if R[0] > 1e-3: s.poly([rings[0][j][0] for j in range(seg, 0, -1)], mat)
+        if R[-1] > 1e-3: s.poly([rings[-1][j][0] for j in range(seg)], mat)
 
     def torus(s, c, R_, r, mat, seg=16, rs=5, arc=(0.0, TAU), up='y'):
         """A ring (or part of one); up: the line it is turned about."""

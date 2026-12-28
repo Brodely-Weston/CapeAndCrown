@@ -94,6 +94,7 @@ func _ready() -> void:
 	get_viewport().use_occlusion_culling = true          # (Stage 2.26: a street hides the next)
 	Merchants.player = null
 	Game.at_sea = false
+	Fleet.changed.connect(func(): if ship and is_instance_valid(ship) and ship.get_meta("type_id", "") == Game.ship_type: ShipGear.show(ship, Game.ship_type, Game.ship_build, ShipFittings.of(-1)))          # (Stage 2.46: what is put on her in the yard is to be seen from the quay)
 	_parse_debug_args()
 	_setup_input()
 	town = TownWalk.new()
@@ -312,6 +313,8 @@ func _moor_ships() -> float:
 		var w: Dictionary = town.ship_at
 		ship = _ship_model(type_id)
 		Shipwright.dress(ship, type_id, Game.ship_build)
+		ShipGear.show(ship, type_id, Game.ship_build, ShipFittings.of(-1))
+		ship.set_meta("type_id", type_id)
 		ShipGuns.arm(ship, ShipFittings.of(-1))
 		ShipGuns.wear(ship, Game.ship_hp / maxf(1.0, float(st.hull_hp)) if Game.ship_hp > 0.0 else 1.0, 1.0)
 		var half := float(st.beam) * 0.5                    # (Stage 2.20: a galley's outrigger stands out beyond her sides)

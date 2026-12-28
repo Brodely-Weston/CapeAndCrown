@@ -67,7 +67,7 @@ def shop_opening(o, x, y, w, goods, seed):
     o.mb.box((x, y - 0.33, z0 - 0.03), (w + 0.06, 0.62, 0.06), o.m('Wood'), uv_scale=1.2)
     for s in (-1, 1): o.mb.box((x + s * w * 0.36, y - 0.26, z0 - 0.20), (0.07, 0.5, 0.07), o.m('Wood'), (0.62, 0, 0))
     a = 0.42; L_ = 0.80; o.mb.box((x, y - 0.13 - math.cos(a) * L_ / 2, z1 - 0.05 + math.sin(-a) * L_ / 2 + 0.33), (w + 0.04, L_, 0.045), o.m('Wood'), (a, 0, 0), 1.2)
-    for s in (-1, 1): o.mb.box((x + s * (w / 2 - 0.08), y - 0.50, z1 - 0.52), (0.035, 0.035, 0.86), o.m('Iron'), (-0.12, 0, 0))
+    for s in (-1, 1): o.mb.cyl((x + s * (w / 2 - 0.08), y - 0.55, z0 - 0.02), (x + s * (w / 2 - 0.08), y - 0.50, z1 + 0.11), 0.018, 0.018, o.m('Iron'), 5)          # (Stage 2.46: from the counter up to it: they had stood in the air)
     for k in range(int(w / 0.42)):                                    # what is sold there
         gx = x - w / 2 + 0.24 + k * 0.42; g = goods[k % len(goods)]
         if g == 'cloth': o.mb.cyl((gx, y - 0.10, z0 + 0.08), (gx, y - 0.55, z0 + 0.08), 0.075, 0.075, o.m(['Red', 'Blue', 'Linen', 'Cloth'][k % 4]), 10)
@@ -484,7 +484,7 @@ def pieces():
         for (x, z) in ((-0.46, 4.25), (0.46, 4.25), (0, 4.73)): blob(o, (x, 0, z), (0.12, 0.09, 0.12), 'Marble', 1, 0.0)
     piece('cruzeiro', cruzeiro, [(-1.35, -1.35, 1.35, 1.35, 0.25), (-1.0, -1.0, 1.0, 1.0, 0.45), (-0.65, -0.65, 0.65, 0.65, 3.0)])
     def pelourinho(o):                                                # the pillory of a town that has its charter
-        steps_round(o, (2.0, 1.55, 1.1), 0.2); o.mb.lathe((0, 0, 0.6), [(0.42, 0), (0.42, 0.18), (0.24, 0.32)], o.m('Marble'), 8); twisted(o, 0, 0, 0.9, 3.7, 0.18); o.mb.lathe((0, 0, 3.75), [(0.2, 0), (0.4, 0.16), (0.4, 0.42), (0.2, 0.52)], o.m('Marble'), 8)
+        steps_round(o, (2.0, 1.55, 1.1), 0.2); o.mb.lathe((0, 0, 0.6), [(0.42, 0), (0.42, 0.18), (0.24, 0.32)], o.m('Marble'), 8); twisted(o, 0, 0, 0.9, 3.7, 0.18); o.mb.lathe((0, 0, 3.75), [(0.2, 0), (0.4, 0.16), (0.4, 0.42), (0.2, 0.52), (0.001, 0.54)], o.m('Marble'), 8)
         for a in (0, math.pi / 2): o.mb.box((0, 0, 4.0), (1.5, 0.05, 0.05), o.m('Iron'), (0, 0, a))
         armillary(o, 0, 0, 4.85, 0.36, 'Gold', 0.2)
     piece('pelourinho_stone', pelourinho, [(-1.9, -0.8, 1.9, 0.8, 0.2), (-0.8, -1.9, 0.8, 1.9, 0.2), (-1.5, -1.0, 1.5, 1.0, 0.4), (-1.05, -1.05, 1.05, 1.05, 0.6), (-0.4, -0.4, 0.4, 0.4, 4.0)])
@@ -512,8 +512,8 @@ def pieces():
             for y in (-1.2, 1.2): o.mb.cyl((x, y, 0), (x, y, 2.4), 0.16, 0.13, o.m('Limewash'), 10); o.mb.box((x, y, 0.1), (0.42, 0.42, 0.3), o.m('Trim')); o.mb.box((x, y, 2.42), (0.38, 0.38, 0.1), o.m('Trim'))
         for y in (-1.2, 1.2): o.mb.box((0, y, 2.55), (5.6, 0.13, 0.15), o.m('Wood'), uv_scale=1)
         for k in range(9): o.mb.box((-2.6 + k * 0.65, 0, 2.67), (0.09, 3.1, 0.09), o.m('Wood'))
-        for k in range(15): a = k * 1.7; blob(o, (-2.5 + k * 0.36, 1.1 * math.sin(a), 2.80), (0.52, 0.48, 0.17), 'FoliageBush', k, 0.22); 
-        for k in range(12): x = -2.3 + k * 0.42; y = 0.95 * math.sin(k * 2.3); [blob(o, (x + 0.05 * (e % 2), y, 2.50 - 0.075 * e), (0.075 - 0.012 * e,) * 3, 'FlowerBlue', e, 0.0, 0) for e in range(4)]
+        for k in range(24): blob(o, (-2.45 + (k % 8) * 0.70 + 0.12 * math.sin(k * 2.9), (k // 8 - 1) * 1.02 + 0.14 * math.sin(k * 1.7), 2.79 + 0.03 * (k % 3)), (0.56, 0.60, 0.17), 'FoliageBush', k, 0.22)
+        for k in range(12): x = -2.6 + (k * 5 % 9) * 0.65; y = 0.95 * math.sin(k * 2.3); [blob(o, (x + 0.03 * (e % 2), y, 2.60 - 0.085 * e), (0.075 - 0.012 * e,) * 3, 'FlowerBlue', e, 0.0, 0) for e in range(4)]
         for y in (-1.2, 1.2): o.mb.tube([(-2.4 + 0.1, y, 0.2), (-2.25, y + 0.1, 1.0), (-2.5, y, 1.8), (-2.3, y, 2.7)], [0.06, 0.05, 0.04, 0.03], o.m('Bark'), 6)
     piece('pergola', pergola, [(x - 0.2, y - 0.2, x + 0.2, y + 0.2, 2.4) for x in (-2.4, 0, 2.4) for y in (-1.2, 1.2)])
     def pots(o):
@@ -568,8 +568,8 @@ def pieces():
         crate_(o, 0, -3.72, 1.15, 0.75, 0.2)
     piece('quay_crane', crane, [(-1.8, -1.5, 1.8, 2.5, 3.2)])
     # ---- industry
-    piece('timber_stack', lambda o: ([o.mb.cyl((-3.0 + 0.1 * (-1) ** (k + r), -0.92 + 0.46 * k + 0.23 * r, 0.24 + 0.4 * r), (3.0 + 0.12 * (-1) ** k, -0.92 + 0.46 * k + 0.23 * r, 0.24 + 0.4 * r), 0.235, 0.215, o.m('Bark'), 10) for r in range(3) for k in range(5 - r)], [o.mb.cyl((s * (3.01 + 0.02 * k), -0.92 + 0.46 * k + 0.23 * r, 0.24 + 0.4 * r), (s * (3.14 + 0.02 * k), -0.92 + 0.46 * k + 0.23 * r, 0.24 + 0.4 * r), 0.19, 0.19, o.m('Paint'), 10) for s in (-1, 1) for r in range(3) for k in range(5 - r)], [o.mb.box((s * 1.8, sy * 1.25, 0.55), (0.12, 0.12, 1.3), o.m('Wood')) for s in (-1, 1) for sy in (-1, 1)]), [(-3.1, -1.3, 3.1, 1.3, 1.3)])
-    piece('plank_stack', lambda o: ([o.mb.box((0.05 * (-1) ** (r + k), -0.52 + 0.35 * k, 0.17 + 0.105 * r), (3.9, 0.32, 0.075), o.m('Floorboards'), (0, 0, 0.004 * (-1) ** r), 1.5) for r in range(9) for k in range(4)], [o.mb.box((x, 0, 0.065 + 0.315 * e), (0.1, 1.45, 0.03 if e else 0.13), o.m('Wood')) for x in (-1.4, 0, 1.4) for e in range(3)]), [(-2.0, -0.75, 2.0, 0.75, 1.1)])
+    piece('timber_stack', lambda o: ([o.mb.cyl((-3.0 + 0.1 * (-1) ** (k + r), -0.92 + 0.46 * k + 0.23 * r, 0.24 + 0.4 * r), (3.0 + 0.12 * (-1) ** k, -0.92 + 0.46 * k + 0.23 * r, 0.24 + 0.4 * r), 0.235, 0.215, o.m('Bark'), 10) for r in range(3) for k in range(5 - r)], [o.mb.cyl((s * (2.80 + 0.02 * k), -0.92 + 0.46 * k + 0.23 * r, 0.24 + 0.4 * r), (s * (3.14 + 0.02 * k), -0.92 + 0.46 * k + 0.23 * r, 0.24 + 0.4 * r), 0.19, 0.19, o.m('Paint'), 10) for s in (-1, 1) for r in range(3) for k in range(5 - r)], [o.mb.box((s * 1.8, sy * 1.25, 0.55), (0.12, 0.12, 1.3), o.m('Wood')) for s in (-1, 1) for sy in (-1, 1)]), [(-3.1, -1.3, 3.1, 1.3, 1.3)])
+    piece('plank_stack', lambda o: ([o.mb.box((0.05 * (-1) ** (r + k), -0.52 + 0.35 * k, 0.17 + 0.105 * r), (3.9, 0.32, 0.075), o.m('Floorboards'), (0, 0, 0.004 * (-1) ** r), 1.5) for r in range(9) for k in range(4)], [o.mb.box((x, 0, 0.065), (0.1, 1.45, 0.13), o.m('Wood')) for x in (-1.4, 0, 1.4)], [o.mb.box((x, 0, 0.1175 + 0.105 * e), (0.06, 1.42, 0.034), o.m('Wood')) for x in (-1.5, 0, 1.5) for e in range(1, 9)]), [(-2.0, -0.75, 2.0, 0.75, 1.1)])
     def sawpit(o):                                                    # a log on high trestles, two men to a saw
         for x in (-1.6, 1.6):
             for s in (-1, 1): o.mb.box((x, s * 0.55, 0.92), (0.14, 0.14, 2.0), o.m('Wood'), (s * 0.3, 0, 0), 1)
@@ -616,7 +616,7 @@ def pieces():
         o.mb.box((0, 0, 2.9), (0.16, 3.4, 0.16), o.m('Wood'), uv_scale=1); quad(o, [(-2.5, -2.0, 2.78), (2.5, -2.0, 2.78), (2.5, 0, 3.95), (-2.5, 0, 3.95)], 'RoofTile', [(0, 0), (2.5, 0), (2.5, 1.15), (0, 1.15)]); quad(o, [(2.5, 2.0, 2.78), (-2.5, 2.0, 2.78), (-2.5, 0, 3.95), (2.5, 0, 3.95)], 'RoofTile', [(0, 0), (2.5, 0), (2.5, 1.15), (0, 1.15)])
         quad(o, [(-2.5, 0, 3.90), (2.5, 0, 3.90), (2.5, -2.0, 2.73), (-2.5, -2.0, 2.73)], 'Wood'); quad(o, [(2.5, 0, 3.90), (-2.5, 0, 3.90), (-2.5, 2.0, 2.73), (2.5, 2.0, 2.73)], 'Wood')
         for y in (-0.5, 0.0, 0.5): o.mb.cyl((-2.5, y, 0.92), (2.5, y, 0.92), 0.028, 0.028, o.m('OldRope'), 6)
-        o.mb.box((0, 0, 0.45), (0.12, 1.5, 0.1), o.m('Wood')); [o.mb.box((0, y, 0.45), (0.1, 0.1, 0.9), o.m('Wood')) for y in (-0.7, 0.7)]
+        [(o.mb.box((x, 0, 0.86), (0.10, 1.5, 0.08), o.m('Wood')), o.mb.box((x, 0, 0.35), (0.08, 1.4, 0.08), o.m('Wood')), [o.mb.box((x, y, 0.45), (0.1, 0.1, 0.9), o.m('Wood')) for y in (-0.7, 0.7)]) for x in (-1.9, 0, 1.9)]
     piece('ropewalk', ropewalk, [(-0.15, -1.75, 0.15, -1.45, 2.8), (-0.15, 1.45, 0.15, 1.75, 2.8), (-2.5, -0.75, 2.5, 0.75, 1.0)])
     piece('net_rack', lambda o: ([o.mb.box((x, 0, 0.95), (0.11, 0.11, 2.0), o.m('Wood')) for x in (-2.0, 0, 2.0)], o.mb.cyl((-2.2, 0, 1.85), (2.2, 0, 1.85), 0.045, 0.045, o.m('Wood'), 6), [o.mb.cyl((-1.95 + 0.3 * k, -0.04 + 0.05 * math.sin(k), 1.85), (-1.90 + 0.3 * k + 0.12 * math.sin(k * 1.7), -0.12 * (k % 2), 0.35 + 0.18 * math.sin(k * 0.9) ** 2), 0.012, 0.012, o.m('Net'), 4) for k in range(14)], [o.mb.tube([(-1.95 + 0.3 * k, -0.05 * (k % 2), 1.75 - r * 0.28 - 0.06 * math.sin(k * 1.3 + r)) for k in range(14)], 0.011, o.m('Net'), 4) for r in range(5)], [blob(o, (-1.8 + 0.6 * k, 0, 1.88), (0.07, 0.05, 0.05), 'Terracotta', k, 0.0, 0) for k in range(7)]), [(-2.1, -0.15, 2.1, 0.15, 1.9)])
     piece('fish_rack', lambda o: ([o.mb.box((x, y, 0.75), (0.08, 0.08, 1.5), o.m('Wood')) for x in (-1.3, 1.3) for y in (-0.5, 0.5)], [o.mb.cyl((-1.45, y, z), (1.45, y, z), 0.028, 0.028, o.m('Wood'), 5) for y in (-0.5, 0, 0.5) for z in (1.45,)], [o.mb.box((s * 1.3, 0, 1.42), (0.06, 1.1, 0.06), o.m('Wood')) for s in (-1, 1)], [(o.mb.box((-1.15 + 0.23 * k, y, 1.22), (0.12, 0.035, 0.36), o.m('Fish')), o.mb.box((-1.15 + 0.23 * k, y, 1.02), (0.07, 0.02, 0.09), o.m('Fish'), (0, 0.78, 0))) for k in range(11) for y in (-0.5, 0, 0.5)]), [(-1.4, -0.6, 1.4, 0.6, 1.5)])
@@ -633,10 +633,10 @@ def pieces():
     piece('kiln', kiln, [(-1.7, -1.9, 1.7, 1.7, 2.4), (2.0, -1.45, 2.6, 1.6, 0.5)])
     def forge_out(o):
         o.mb.cyl((0, 0, -0.1), (0, 0, 0.52), 0.26, 0.24, o.m('Bark'), 10); o.mb.box((0, 0, 0.60), (0.3, 0.17, 0.16), o.m('Iron')); o.mb.box((0, 0, 0.72), (0.52, 0.16, 0.11), o.m('Iron')); o.mb.cyl((0.24, 0, 0.73), (0.48, 0, 0.74), 0.07, 0.01, o.m('Iron'), 8)
-        o.mb.cyl((1.2, -0.09, 0.62), (1.2, 0.09, 0.62), 0.38, 0.38, o.m('Trim'), 18); [o.mb.box((1.2, s * 0.2, 0.32), (0.66, 0.06, 0.07), o.m('Wood'), (0, 0.6 * (1 if e else -1), 0)) for s in (-1, 1) for e in (0, 1)]; o.mb.cyl((1.2, -0.3, 0.62), (1.2, 0.3, 0.62), 0.03, 0.03, o.m('Iron'), 6); o.mb.box((1.2, -0.31, 0.52), (0.04, 0.04, 0.24), o.m('Iron'))
+        o.mb.cyl((1.2, -0.09, 0.62), (1.2, 0.09, 0.62), 0.38, 0.38, o.m('Trim'), 18); [o.mb.cyl((1.2 + e * 0.36, s * 0.2, 0), (1.2, s * 0.2, 0.65), 0.042, 0.038, o.m('Wood'), 6) for s in (-1, 1) for e in (-1, 1)]; o.mb.cyl((1.2, -0.3, 0.62), (1.2, 0.3, 0.62), 0.03, 0.03, o.m('Iron'), 6); o.mb.box((1.2, -0.31, 0.52), (0.04, 0.04, 0.24), o.m('Iron'))
         barrel_(o, -1.0, 0.1, 0, 0.72); [o.mb.cyl((-0.45 + 0.09 * k, 0.6, 0.0), (-0.42 + 0.09 * k, 0.72, 1.3), 0.018, 0.018, o.m('Iron'), 5) for k in range(5)]
     piece('forge_yard', forge_out, [(-0.35, -0.3, 0.5, 0.3, 0.8), (0.8, -0.35, 1.6, 0.35, 1.0), (-1.25, -0.2, -0.75, 0.35, 0.7)])
-    piece('staves', lambda o: ([o.mb.box((0.62 * math.cos(math.tau * k / 10 + r * 0.31), 0.62 * math.sin(math.tau * k / 10 + r * 0.31), 0.05 + r * 0.09), (0.72, 0.11, 0.035), o.m('Floorboards'), (0, 0, math.tau * k / 10 + r * 0.31 + math.pi / 2), 1) for r in range(13) for k in range(5 if r % 2 else 5)], [o.mb.torus((1.3, 0.1 * k, 0.05 + 0.045 * k), 0.42, 0.014, o.m('Iron'), 16, 4) for k in range(4)]), [(-0.95, -0.95, 0.95, 0.95, 1.2)])
+    piece('staves', lambda o: ([o.mb.box((0.55 * math.cos(math.tau * k / 5 + r * math.tau / 10), 0.55 * math.sin(math.tau * k / 5 + r * math.tau / 10), 0.025 + r * 0.046), (0.94, 0.11, 0.050), o.m('Floorboards'), (0, 0, math.tau * k / 5 + r * math.tau / 10 + math.pi / 2), 1) for r in range(22) for k in range(5)], [o.mb.torus((1.3, 0.1 * k, 0.05 + 0.045 * k), 0.42, 0.014, o.m('Iron'), 16, 4) for k in range(4)]), [(-0.95, -0.95, 0.95, 0.95, 1.2)])
     # ---- the street itself
     def laundry(o, span=5.4):                                         # from one house to the one across, over people's heads
         L_ = span / 2; z = lambda x: 4.55 - 0.22 * (1 - (x / L_) ** 2)
@@ -712,6 +712,7 @@ row('Row_Wide', 11.0, 2, col='ShutterGreen', band='Ochre', seed=21, chimney=0.34
 hall('Hall_Trade', 16.0, 10.0, 2); hall('Hall_Council', 14.0, 10.0, 2, turret=True); hall('Hall_Hospital', 18.0, 10.0, 2, cross=True); chapel(); works('Works_A'); works('Works_B', 9.0, 8.0, 'Plaster', True)
 if __name__ == '__main__' and '--no-pieces' not in sys.argv: pieces(); signs()
 export_glb(os.path.join(ROOT, 'assets', 'towns', 'kit_iberia.glb'))
+sys.path.insert(0, os.path.join(HERE, '..', 'towns', 'things')); import mend_shapes; print('MENDED %d: %d gathered, %d parted' % tuple(mend_shapes.mend(os.path.join(ROOT, 'assets', 'towns', 'kit_iberia.glb'), 0.10, 0.16)))
 META['_doc'] = 'Written by tools/blender/build_town_kit.py. Blender axes (x, y; the front toward -y): Godot z = -y.'
 json.dump(META, open(os.path.join(ROOT, 'data', 'kits', 'iberia_models.json'), 'w'), indent=1)
 print('KIT buildings %d, pieces %d' % (len(META['buildings']), len(META['pieces'])), 'tris', sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons))

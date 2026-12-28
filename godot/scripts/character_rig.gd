@@ -17,7 +17,7 @@ const PERSON_OUTLINE := preload("res://shaders/person_outline.gdshader")
 const FACE := preload("res://shaders/face.gdshader")
 const LAYERS := {"shirt": 1, "legs": 2, "feet": 3, "body": 4, "waist": 5, "over": 6, "neck": 7, "head": 8}
 ## Clothes that stand out so far that the arms must be held further out, by how much (tests/arms_test.gd); and steps are shorter in the narrow ones.
-const CLEAR := {}
+const CLEAR := {"sari": 0.24}
 const NARROW := {"skirt": 0.62, "gown": 0.62, "high_skirt": 0.60, "wrap_robe": 0.55, "wrap_skirt": 0.55, "long_robe": 0.60, "side_robe": 0.58, "sari": 0.55, "long_tunic": 0.75, "kaftan": 0.80, "coat": 0.80}
 
 const CLOAKS := ["rain_cape", "cloak", "mantle"]          # (arms kept before him, clear of these)
@@ -245,10 +245,11 @@ static func far_mesh(m: Dictionary) -> MeshInstance3D:
 			var base := v.size()
 			v.append_array(t * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 			nn.append_array(Transform3D(t.basis.orthonormalized(), Vector3.ZERO) * (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+			var own: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()          # (Stage 2.46: scripts/hand_props.gd)
 			for q in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
-				c.append((col if col is Color else Color(0.5, 0.4, 0.3)))
+				c.append(own[q] if not own.is_empty() else (col if col is Color else Color(0.5, 0.4, 0.3)))
 				u.append(Vector2.ZERO)
-			for q in arr[Mesh.ARRAY_INDEX] as PackedInt32Array: idx.append(base + q)
+			for q: int in (arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else range((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())): idx.append(base + q)
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	out[Mesh.ARRAY_VERTEX] = v
@@ -312,6 +313,7 @@ const HANDS := {
 	"under": [0.32, 0.30, 0.05, -0.9, 0.0, 0.0],                   # carrying from below, palm up
 	"side": [0.16, 0.12, 0.0, 0.0, -0.12, 0.0],                    # against the side of a box
 	"top": [0.12, 0.10, 0.10, 1.4, -0.35, 0.0],                    # laid on a table, a rail, a sill
+	"chin": [0.80, 0.42, 0.25, 0.35, 0.10, 0.0],                    # his chin on it, the forefinger along the cheek
 	"point": [0.90, 0.0, 0.70, 0.7, 0.0, 0.0], "pinch": [0.42, 0.52, 0.75, 0.5, 0.10, 0.0], "cup": [0.38, 0.34, 0.35, 0.0, 0.0, 0.0],
 	"brow": [0.08, 0.05, 0.10, 1.5, 0.25, 0.0], "hip": [0.30, 0.28, 0.10, 1.1, 0.35, 0.0], "wave": [0.05, 0.03, 0.0, -0.4, -0.15, 0.0],
 }

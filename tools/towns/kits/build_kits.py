@@ -5,7 +5,7 @@
    godot/data/town_kits/<culture>.json                (what is in them: sizes, rooms, floors, doors, stairs, districts, trades)"""
 import os, sys, json, time, traceback
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
-import cultures, build, kinds
+import cultures, build, kinds, mend
 from mesh import write_glb
 ROOT = os.path.join(HERE, '..', '..', '..', 'godot'); OUT = os.path.join(ROOT, 'assets', 'towns', 'cultures'); DATA = os.path.join(ROOT, 'data', 'town_kits')
 TYPES = ['residential', 'commercial', 'industrial', 'fishery', 'civic', 'worship', 'harbour', 'defence']
@@ -13,7 +13,7 @@ FONT = {'ming': 'cn', 'japan': 'jp', 'joseon': 'kr'}
 
 
 def one(spec, rows=False):
-    b = build.Building(spec, rows); kinds.KINDS[spec['kind']](b); b.meta.setdefault('ridge', round(float(getattr(b, 'zr', b.meta['height'])), 2)); return b
+    b = build.Building(spec, rows); kinds.KINDS[spec['kind']](b); mend.whole([m for _, m in b.objects() if not m.empty()]); b.meta.setdefault('ridge', round(float(getattr(b, 'zr', b.meta['height'])), 2)); return b
 
 
 def kit(key):

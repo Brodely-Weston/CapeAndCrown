@@ -1202,7 +1202,7 @@ func _show(p: Dictionary, key: String, t: float, talking: bool, delta: float) ->
 		_arms_left -= 1
 		var beside: Array = []
 		for o: Dictionary in _around(p): if (o.bp as Vector2).distance_squared_to(p.bp) < 1.0: beside.append(Vector3(o.bp.x, p.node.global_position.y, o.bp.y))
-		Limbs.hold(p, get_world_3d().direct_space_state, (p.node as Node3D).global_transform, beside)
+		Limbs.hold(p, get_world_3d().direct_space_state, (p.node as Node3D).global_transform, beside, p.get("busy", ""))
 	CharacterRig.cloth_update(p)
 	if key == "sleep" and p.arrived and p.seen: Sleeper.cover(p, p.target)          # ... and under the blanket
 

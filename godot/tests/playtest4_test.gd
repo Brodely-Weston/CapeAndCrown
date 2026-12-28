@@ -203,7 +203,7 @@ func _sea() -> void:
 	ok(not "Ships" in hid.call() and not P._ashore_note.visible, "elsewhere from the port, as before", str(hid.call()))
 	P._tabs.current_tab = 7
 	await frames(2)
-	ok(P._store.get_child_count() > 3, "armour and sails on a tab of their own")
+	ok(P._store._list.get_child_count() > 3, "armour and sails on a tab of their own")
 	# her figures, at once
 	var hp: float = m.ship.max_hp
 	var v: float = m.ship.max_speed

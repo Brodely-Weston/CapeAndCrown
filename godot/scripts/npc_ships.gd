@@ -319,6 +319,7 @@ func _process(delta: float) -> void:
 					if int(s.uid) == uid:
 						_ships[uid].s = s
 						Shipwright.dress(_ships[uid].model, s.type, s.get("build", {}))
+						ShipGear.show(_ships[uid].model, s.type, s.get("build", {}), s.get("fittings", {}))
 						ShipGuns.arm(_ships[uid].model, Guns.fit_out(s), uid)
 			seen[uid] = true
 			_pose_ship(_ships[uid], p, pose[1], pose[5], float(pose[2]), w, delta, cam)
