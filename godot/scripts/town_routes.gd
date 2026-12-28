@@ -46,6 +46,25 @@ func _init(w: TownWalk) -> void:
 				for s in gardens:
 					var v: Vector2 = Vector2(plan.ox + i, plan.oz + j) - s.c
 					if absf(v.dot(s.ax)) < s.h.x and absf(v.dot(s.az)) < s.h.y: cost[k] = 2
+	if plan.ramped():                                         # (nor straight up a steep bank: Stage 2.49)
+		for k in range(nx + 1, nx * nz - nx - 1):
+			if cost[k] == 0: continue
+			for d: int in [1, -1, nx, -nx]: if plan.inside[k + d] != 0 and plan.h[k] - plan.h[k + d] > 1.0 and plan.h[k] > float(plan.buildings[plan.inside[k + d] - 1].y) + 0.3: cost[k] = 0; break          # (nor along a house that stands deep in the hill: the ground falls off to its wall)
+			if cost[k] != 2 and cost[k] != 3: continue
+			for d: int in [1, -1, nx, -nx]: if plan.inside[k + d] == 0 and absf(plan.h[k + d] - plan.h[k]) > 0.68: cost[k] = 0; break
+	if plan.layout.finished():
+		if not plan.streets.treads.is_empty():                # (beside a stair, not half on it: Stage 2.49)
+			var on := {}
+			for k in nx * nz:
+				if plan.streets.tread_h[k] == -INF: continue
+				var y: float = plan.streets.surface(Vector2(plan.ox + k % nx, plan.oz + k / nx))
+				if y > plan.h[k] + 0.08: on[k] = y
+			for k0: int in on:
+				var way_ := plan.streets.flight(Vector2(plan.ox + k0 % nx, plan.oz + k0 / nx))
+				for d: int in [1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -1 - nx]:
+					var k := k0 + d
+					if k > 0 and k < nx * nz and not on.has(k) and absf(float(on[k0]) - plan.h[k]) > (0.20 if absi(d) == 1 or absi(d) == nx else 0.29) * (2.0 if absf(way_.dot(Vector2(k % nx - k0 % nx, k / nx - k0 / nx).normalized())) > 0.6 else 1.0): cost[k] = 0
+		_let_out()
 	# room to either side: two sweeps
 	for k in nx * nz: room[k] = 0 if cost[k] == 0 else 5
 	for j in range(1, nz - 1):
@@ -62,6 +81,48 @@ func _init(w: TownWalk) -> void:
 		else:
 			var c: float = [0.0, 1.0, GARDEN, OPEN][cost[k]] + (0.8 if room[k] <= 1 else 0.0)
 			if c != 1.0: grid.set_point_weight_scale(id, c)
+
+
+## Stage 2.49: a door in a corner that this coarse net has no way to (a passage between two houses, a gap by a wall, less than a metre and a half wide): the way out is opened, metre by metre, close by the walls.
+func _let_out() -> void:
+	var nx := plan.nx
+	var main := PackedByteArray()
+	main.resize(cost.size())
+	var from: Vector2i = _open_cell(plan.market)
+	if from.x < 0: return
+	var flood := func(k0: int) -> void:
+		var todo := PackedInt32Array([k0])
+		main[k0] = 1
+		while not todo.is_empty():
+			var k := todo[-1]
+			todo.remove_at(todo.size() - 1)
+			for d: int in [1, -1, nx, -nx]:
+				if k + d >= 0 and k + d < cost.size() and main[k + d] == 0 and cost[k + d] != 0: main[k + d] = 1; todo.append(k + d)
+	flood.call(from.y * nx + from.x)
+	for b in plan.buildings:
+		var c := _open_cell(_before(b))
+		if c.x < 0: c = cell(_before(b))
+		var k0 := c.y * nx + c.x
+		if main[k0] == 1: continue
+		var by := {k0: -1}
+		var todo: Array = [k0]
+		var i := 0
+		var found := -1
+		while i < todo.size() and i < 3000:
+			var k: int = todo[i]
+			i += 1
+			if main[k] == 1: found = k; break
+			for d: int in [1, -1, nx, -nx]:
+				var e := k + d
+				if e < 0 or e >= cost.size() or by.has(e) or plan.mask[e] == 0 or plan.inside[e] != 0 or walk._blocked[e] != 0: continue
+				if absf(plan.h[e] - plan.h[k]) > 1.0: continue
+				by[e] = k
+				todo.append(e)
+		if found < 0: continue
+		while found >= 0:
+			if cost[found] == 0: cost[found] = 3
+			found = by[found]
+		flood.call(k0)
 
 
 func cell(q: Vector2) -> Vector2i:

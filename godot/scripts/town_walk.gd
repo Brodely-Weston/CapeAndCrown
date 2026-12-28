@@ -178,7 +178,8 @@ func _step_ground() -> float:
 			if plan.floor_ and plan.floor_.covers(i0 + i, j0 + j): continue
 			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
 			var k := (j0 + j) * nx + i0 + i
-			if plan.mask[k] + plan.mask[k + 1] + plan.mask[k + nx] + plan.mask[k + nx + 1] == 0: continue
+			if plan.mask[k] + plan.mask[k + 1] + plan.mask[k + nx] + plan.mask[k + nx + 1] < (4 if plan.ramped() else 1): continue          # (Stage 2.49: no way is planned beyond where the captain can go)
+			if plan.ramped() and minf(minf(h[k], h[k + 1]), minf(h[k + nx], h[k + nx + 1])) < 0.2: continue                   # (nor under a landing stage)
 			if plan.inside[k] and plan.inside[k + 1] and plan.inside[k + nx] and plan.inside[k + nx + 1]: continue
 			_faces.append_array([v[a], v[a + 1], v[a + w], v[a + 1], v[a + w + 1], v[a + w]])
 	if not deep and not idx.is_empty():
@@ -241,8 +242,67 @@ func _ground_mat() -> ShaderMaterial:
 	return _gmat
 
 
+## Stage 2.49: on a steep hill the ground beside a house can lie deeper than its walls go down (three metres): there it stands on a plinth of masonry.
+static func plinth(plan: TownPlan, b: Dictionary) -> float:
+	var low := [b.y]
+	plan._each_near(b, 1.6, func(k: int, lx: float, lz: float) -> void:
+		if plan.inside[k] != b.n + 1 and TownPlan.stands_on(b, lx, lz, -1.6): low[0] = minf(low[0], plan.h[k]))
+	return low[0]
+
+
+func _plinths() -> void:
+	if not plan.ramped(): return
+	var f := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	for b in plan.buildings:
+		var low := plinth(plan, b)
+		if low > b.y - 2.6: continue
+		var parts: Array = b.parts if not b.parts.is_empty() else [[Vector2.ZERO, b.he]]
+		for p: Array in parts:
+			var ring := PackedVector2Array()
+			if p[1] is Vector2: for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]: ring.append((p[0] as Vector2) + e * ((p[1] as Vector2) + Vector2(0.06, 0.06)))
+			else: for i in 14: ring.append((p[0] as Vector2) + Vector2.from_angle(i * TAU / 14.0) * (float(p[1]) + 0.06))
+			var run := 0.0
+			for i in ring.size():
+				var u0: Vector2 = b.c + b.ax * ring[i].x + b.az * ring[i].y
+				var r1 := ring[(i + 1) % ring.size()]
+				var u1: Vector2 = b.c + b.ax * r1.x + b.az * r1.y
+				var L := u0.distance_to(u1)
+				var out_ := (u1 - u0).orthogonal().normalized()
+				if out_.dot((u0 + u1) * 0.5 - (b.c + b.ax * (p[0] as Vector2).x + b.az * (p[0] as Vector2).y)) < 0.0: out_ = -out_
+				var hi := b.y - 2.35 as float
+				var v := [_v3(u0, low - 0.8), _v3(u1, low - 0.8), _v3(u1, hi), _v3(u0, hi)]
+				var t := [Vector2(run, low - 0.8), Vector2(run + L, low - 0.8), Vector2(run + L, hi), Vector2(run, hi)]
+				var turn := (v[2] - v[0] as Vector3).cross(v[1] - v[0] as Vector3).dot(_v3(out_, 0.0)) < 0.0
+				for e: int in ([0, 2, 1, 0, 3, 2] if turn else [0, 1, 2, 0, 2, 3]):
+					f.append(v[e])
+					uv.append(t[e])
+					uv2.append(Vector2(b.n, 0))
+					n.append(_v3(out_, 0.0))
+				run += L
+	if f.is_empty(): return
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = f
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.name = "Plinths"
+	mi.mesh = mesh
+	mi.material_override = plan.streets.material(2)
+	add_child(mi)
+	_add_faces(f)
+	_faces.append_array(f)
+
+
 ## Stage 2.26: the steps of the steep lanes.
 func _treads() -> void:
+	_plinths()
 	var st: Array = plan.streets.steps() if plan.streets else []
 	if st.is_empty(): return
 	var mi := MeshInstance3D.new()
@@ -469,6 +529,7 @@ func _step_buildings() -> float:
 	node.name = b.key
 	add_child(node)
 	b.node = node
+	if m.has("head"): _is_low(b)
 	b.levels = []
 	b.leaves = []
 	b.open = 0.0
@@ -599,14 +660,20 @@ func _step_decor() -> float:
 	for it in plan.bp.items:
 		if types.has(it[0]): continue
 		if not lists.has(it[0]): lists[it[0]] = []; tints[it[0]] = []
+		var own: Array = []
 		for k in (it[1] as Array).size():
 			var x: Transform3D = it[1][k]
 			var q := Vector2(x.origin.x, x.origin.z) - plan.origin
 			if plan.quay.is_empty() or plan.quay_at(q)[0] > plan.quay_w: x.origin.y += plan.raised(q)
 			if Decor.SIZE.has(it[0]) and plan.building_at(q) >= 0: continue
-			lists[it[0]].append(x)
+			if it.size() > 3: own.append(x)
+			else: lists[it[0]].append(x)
 			if k < (it[2] as Array).size(): tints[it[0]].append(it[2][k])
-			_solid_decor(it[0], Transform3D(x.basis, x.origin - Vector3(plan.origin.x, 0, plan.origin.y)))
+			var at_ := Transform3D(x.basis, x.origin - Vector3(plan.origin.x, 0, plan.origin.y))
+			if it.size() > 3 and at_.basis.y.length() < 0.9: pass                                                # (the piece over its gate: nobody's way)
+			elif it.size() > 3: _stand_box(at_, AABB(Vector3(-6, -1.5, -1.2), Vector3(12, 10.5, 2.4)))          # (a castle's wall: town_walls.gd)
+			else: _solid_decor(it[0], at_)
+		if not own.is_empty(): world.add_child(TownWalls.stone(own))
 	for name: String in lists:
 		if lists[name].is_empty(): continue
 		if Decor.SIZE.has(name): world.add_child(Decor.multimesh(name, lists[name]))
@@ -614,6 +681,13 @@ func _step_decor() -> float:
 	for q: Vector2 in _trees:
 		if plan.walkable(q): _stand_box(Transform3D(Basis(), _v3(q, plan.height(q))), AABB(Vector3(-0.3, -0.5, -0.3), Vector3(0.6, 3.0, 0.6)))
 	if plan.layout == null: _lanterns_and_signs()
+	var pl := get_node_or_null("Plinths") as MeshInstance3D          # (of the stone the houses' own feet are of)
+	if pl:
+		for b in plan.buildings:
+			for c: MeshInstance3D in b.node.find_children("*", "MeshInstance3D", true, false):
+				for i in (c.mesh.get_surface_count() if c.mesh is ArrayMesh else 0):
+					if (c.mesh as ArrayMesh).surface_get_name(i) == "Stone": pl.material_override = c.get_active_material(i); break
+			if not (pl.material_override as ShaderMaterial).get_shader_parameter("only") is int: break
 	_clock("decor", t0)
 	return 1.0
 
@@ -703,7 +777,7 @@ func _step_pieces() -> float:
 		var n: Vector2 = plan.quay[best - 1][1]
 		var h: Array = lay._half(q[0])
 		var at_: Vector2 = edge - n * ((h[0] as Vector2).y + 0.9) - n * (h[1] as Vector2).y
-		if q[0] == "quay_crane" or q_[0] == "crane": at_ = edge - n * 2.6
+		if q[0] == "quay_crane" or q_[0] == "crane": at_ = edge - n * (1.9 if plan.ramped() else 2.6)
 		if plan.jetties.any(func(j: Array) -> bool: return (j[0][0] as Vector2).distance_to(at_) < 6.5): continue
 		all.append([q[0], at_, n])
 	for p: Array in all:
@@ -750,6 +824,13 @@ func _step_pieces() -> float:
 			stood.append([q + ax * foot.get_center().x + az * foot.get_center().y, foot.size.length() * 0.5])
 		var x := Transform3D(basis, _v3(q, on))
 		if p.size() > 3: x.basis = x.basis.scaled_local(Vector3(p[3], 1.0, 1.0))           # (Stage 2.37: drawn out to fit)
+		if lay.finished() and not name in ["laundry", "street_arch", "door_awning"]:
+			var box := _upright(x, mesh.get_aabb().grow(-0.04))
+			if _in_the_way(box, 0.5 if name.begins_with("infill") else 0.11, name):
+				left_out += 1
+				if name.contains("infill"): _unshut.append(q)
+				continue
+			_boxes.append([box, name])
 		var mi := MeshInstance3D.new()
 		mi.name = name
 		mi.mesh = mesh
@@ -795,7 +876,7 @@ func _gates() -> void:
 			var mi := MeshInstance3D.new()
 			mi.name = "Gate"
 			mi.mesh = TownWalls.door()
-			var at := q + o * e * 1.14
+			var at := q + o * e * 1.22
 			mi.transform = Transform3D(Basis(Vector3.UP, atan2(o.x * e, o.y * e)), _v3(at, plan.height(at) - 0.12))
 			add_child(mi)
 
@@ -867,6 +948,11 @@ func ground_y(q: Vector2) -> float:
 	if not plan.quay.is_empty():
 		var qa := plan.quay_at(q)
 		if qa[0] < plan.quay_w and qa[1] < 0.5: return plan.DECK
+	for jt in plan.jetties:                                   # (Stage 2.49: out on a landing stage one stands on its boards, not on the bed of the river)
+		var pts: Array = jt[0]
+		if q.distance_to(pts[0]) > 90.0: continue
+		for i in pts.size() - 1:
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[i], pts[i + 1])) < float(jt[2]) and (q - (pts[0] as Vector2)).dot(jt[1][0]) > -0.2: return jt[3]
 	return plan.streets.surface(q) if plan.streets else plan.height(q)
 
 
@@ -893,8 +979,51 @@ func _lanterns_and_signs() -> void:
 			_lamp(b.node, Vector3(-hw - 0.75, 2.3, z + 0.9), 9.0)
 
 
+## Stage 2.49: a thing as an upright box: [middle, x axis, half size, bottom, top]; those that stand in the town already; and is a new one in the way of a house, of its door or its sign, or of another?
+## (The plan is drawn on a grid of half metres, and houses are shifted a little afterwards to stand wall to wall.)
+var _boxes: Array = []
+var _doorways: Array = []
+var _unshut: Array = []
+
+static func _upright(x: Transform3D, a: AABB) -> Array:
+	var c := x * a.get_center()
+	var ax := Vector2(x.basis.x.x, x.basis.x.z)
+	var s := ax.length()
+	return [Vector2(c.x, c.z), ax / s, Vector2(a.size.x, a.size.z) * 0.5 * s, c.y - a.size.y * 0.5 * s, c.y + a.size.y * 0.5 * s]
+
+
+static func _depth(a: Array, b: Array) -> float:
+	var best := minf(a[4], b[4]) - maxf(a[3], b[3])
+	if best <= 0.0: return 0.0
+	var d: Vector2 = b[0] - a[0]
+	for u: Vector2 in [a[1], (a[1] as Vector2).orthogonal(), b[1], (b[1] as Vector2).orthogonal()]:
+		var o: float = absf(u.dot(a[1])) * a[2].x + absf(u.dot((a[1] as Vector2).orthogonal())) * a[2].y + absf(u.dot(b[1])) * b[2].x + absf(u.dot((b[1] as Vector2).orthogonal())) * b[2].y - absf(d.dot(u))
+		if o <= 0.0: return 0.0
+		best = minf(best, o)
+	return best
+
+
+func _in_the_way(box: Array, much: float, name := "") -> bool:
+	if _doorways.is_empty():
+		for b in plan.buildings:
+			_doorways.append([b.sill + b.az * 0.9, b.az, Vector2(0.55, 0.9), b.y + 0.1, b.y + 1.9])
+			if b.role == "" and b.trade == "": continue
+			var at := TownSigns.places(b, 2.0)
+			if float(at.x) > 100.0: continue
+			var v: Vector3 = b.at * Vector3(at.x, 0, float(at.out) + 0.5)
+			_doorways.append([Vector2(v.x, v.z), b.ax, Vector2(0.75, 1.3), b.y + 2.5, b.y + 4.4])
+	for b in plan.buildings:
+		if (b.c as Vector2).distance_to(box[0]) < 25.0 and _depth(box, [b.c, b.ax, b.he, b.y - 1.0, b.y + float(b.meta.get("height", 3.0))]) > much: return true
+	for d: Array in _doorways: if (d[0] as Vector2).distance_to(box[0]) < 15.0 and _depth(d, box) > 0.04: return true
+	for o: Array in _boxes:
+		if (o[0][0] as Vector2).distance_to(box[0]) > 12.0 or (name + String(o[1])).contains("orange_tree") and (name + String(o[1])).contains("tree_bed"): continue
+		if _depth(o[0], box) > (0.11 if name != "" else 0.01): return true
+	return false
+
+
 ## Room for a post: nothing beside it, and no sign hanging over it.
 func _lamp_ok(q: Vector2) -> bool:
+	if plan.layout.finished() and _in_the_way([q, Vector2(1, 0), Vector2(0.2, 0.2), ground_y(q), ground_y(q) + 3.6], 0.01): return false
 	for d: Vector2 in [Vector2.ZERO, Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
 		if plan.layout.occ(q + d) == 4: return false
 	if not free_at(q): return false
@@ -987,13 +1116,21 @@ func _one_sign_at_a_time(b: Dictionary) -> void:
 	var br := b.node.get_node_or_null("Bracket") as Node3D
 	if br == null: return
 	var hung: Vector3 = b.node.transform * (br.position + Vector3(0, -0.5, 0.88))
+	if plan.ramped():                                         # (Stage 2.49: nor in the wall of the house that stands forward beside it)
+		for o: Dictionary in plan.buildings:
+			var v := Vector2(hung.x, hung.z) - (o.c as Vector2)
+			if o.n != b.n and absf(v.dot(o.ax)) < (o.he as Vector2).x + 0.3 and absf(v.dot(o.az)) < (o.he as Vector2).y + 0.3: br.free(); return
 	if _brackets.any(func(e: Array) -> bool: return close.call(e[0], hung, 2.0)) or _boards.slice(0, _boards.size() - (2 if bd else 0)).any(func(v: Vector3) -> bool: return close.call(v, hung, 1.1)): br.free()
 	else: _brackets.append([hung, br])
 
 
+var _signed: Array = []
 func sign_on(b: Dictionary, text: String, big: bool) -> void:
 	if plan.layout:
 		kit_mesh("sign_bracket")
+		if plan.layout.finished() and b.role == "":                    # (Stage 2.49: across a narrow lane two shops' boards would hide one another: the second does without)
+			for o: Dictionary in _signed: if (o.sill as Vector2).distance_to(b.sill) < 5.5 and (o.az as Vector2).dot(b.az) < -0.3: return
+		_signed.append(b)
 		TownSigns.hang(b, text, plan.layout.kit, _kit_meshes)
 		if plan.layout.finished(): _one_sign_at_a_time(b)
 		return
@@ -1215,6 +1352,10 @@ func _berth() -> void:
 	var spawn := p - n * 5.0
 	for t: float in [past, -past, past + 3.0, -past - 3.0, past + 6.0, -past - 6.0, 0.0]:
 		if free_at(p - n * 5.0 + along * t): spawn = p - n * 5.0 + along * t; break
+	if not free_at(spawn) and plan.ramped():                 # (Stage 2.49: a beach full of boats: the nearest clear place)
+		for i in range(1, 400):
+			var q := spawn + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.1
+			if free_at(q) and free_at(q + n * 1.2) and free_at(q - n * 1.2): spawn = q; break
 	ship_at = {"p": p, "n": n, "along": along, "spawn": _v3(spawn, ground_y(spawn)), "face": atan2(n.x, n.y)}
 
 
@@ -1252,7 +1393,7 @@ func _step_nav() -> float:
 			nm.cell_size = 0.16
 			nm.cell_height = 0.2
 			nm.agent_radius = 0.16
-			nm.agent_height = 1.6
+			nm.agent_height = 1.6 if _low.is_empty() else 1.0             # (Stage 2.48: where there are low doors, people stoop)
 			nm.agent_max_climb = 0.25
 			nm.agent_max_slope = 50.0
 			nm.edge_max_length = 0.0
@@ -1357,6 +1498,44 @@ func in_loggia(b: Dictionary, p: Vector3) -> bool:
 	if not b.meta.has("porch"): return false
 	var l: Vector3 = b.inv * p
 	return l.x > float(b.meta.hall_x) and l.z > float(b.front) - float(b.meta.porch) and l.y < 8.0
+
+
+# ------------------------------------------------------------------ low doors and eaves (Stage 2.48)
+const LOW_CELL := 8.0
+const LETTERS := "0123456789abcdefghijk"
+var _low := {}                   # square of the town -> the low houses that reach into it: those whose kit has a "head" (tools/towns/kits/doorway.py)
+
+func _is_low(b: Dictionary) -> void:
+	var h: Dictionary = b.meta.head
+	var w: float = (h.rows[0] as String).length() * float(h.c)
+	var d: float = (h.rows as Array).size() * float(h.c)
+	var box: AABB = b.at * AABB(Vector3(h.x, 0, -float(h.y) - d), Vector3(w, 1, d))
+	for j in range(floori(box.position.z / LOW_CELL), floori(box.end.z / LOW_CELL) + 1):
+		for i in range(floori(box.position.x / LOW_CELL), floori(box.end.x / LOW_CELL) + 1):
+			(_low.get_or_add(Vector2i(i, j), []) as Array).append(b)
+
+
+func any_low() -> bool: return not _low.is_empty()
+
+
+## How high it is over the head of someone at p (his feet) who goes that way (a level direction, or nothing), under him, behind him and a little ahead: INF where there is nothing to mind.
+func headroom(p: Vector3, way := Vector3.ZERO) -> float:
+	var out := INF
+	if _low.is_empty(): return out
+	for f: float in [0.0, 0.3, 0.65, -0.25]:
+		if f != 0.0 and way == Vector3.ZERO: break
+		var q := p + way * f
+		for b: Dictionary in _low.get(Vector2i(floori(q.x / LOW_CELL), floori(q.z / LOW_CELL)), []):
+			var h: Dictionary = b.meta.head
+			var l: Vector3 = b.inv * q
+			if l.y > float(b.meta.get("sill", b.meta.levels[0])) + 1.2: continue                      # (upstairs)
+			var j := floori((-l.z - float(h.y)) / float(h.c))
+			if j < 0 or j >= (h.rows as Array).size(): continue
+			var row: String = h.rows[j]
+			var i := floori((l.x - float(h.x)) / float(h.c))
+			if i < 0 or i >= row.length() or row[i] == ".": continue
+			out = minf(out, LETTERS.find(row[i]) * 0.1)
+	return out
 
 
 var _in := -1

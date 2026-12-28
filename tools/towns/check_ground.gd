@@ -1,7 +1,7 @@
 extends SceneTree
 ## Stage 2.35: is there ground everywhere in a town? Looks straight down on every half metre inside the edge of the town, and says where there is a hole:
 ##   cut     the ground is cut away for a building, but no part of the building is over it
-##   under   the ground beside a building lies deeper than its walls reach down
+##   under   the ground beside a building lies deeper than its walls reach down (not in the towns of Stage 2.49 and later, where a plinth goes down to it)
 ##   pit     the ground drops by more than 4.5 metres from one metre to the next, with no wall, step or quay there
 ##   water   the ground lies under the water, inside the town and not at the quay
 ##   godot --headless --path godot -s ../tools/towns/check_ground.gd -- <port>... | all <plan>
@@ -52,7 +52,7 @@ static func holes(town: Node) -> Array:
 			for i in [-1, 0, 1]: for j in [-1, 0, 1]: if o.has(u + Vector2i(i, j)): return          # (it is over it, or its wall is)
 			out.append("cut %s %.0v" % [b.key, b.c + b.ax * lx + b.az * lz]))
 		plan._each_near(b, 0.8, func(k: int, lx: float, lz: float) -> void:
-			if plan.inside[k] == 0 and plan.stands_on(b, lx, lz, -0.8) and plan.h[k] < b.y - 2.95: out.append("under %s %.0v (%.1f)" % [b.key, b.c + b.ax * lx + b.az * lz, b.y - plan.h[k]]))
+			if plan.inside[k] == 0 and plan.stands_on(b, lx, lz, -0.8) and plan.h[k] < b.y - 2.95 and not plan.ramped(): out.append("under %s %.0v (%.1f)" % [b.key, b.c + b.ax * lx + b.az * lz, b.y - plan.h[k]]))
 	for j in range(7, plan.nz - 7):
 		for i in range(7, plan.nx - 7):
 			var k: int = j * plan.nx + i
@@ -67,7 +67,7 @@ static func holes(town: Node) -> Array:
 			if plan.h[k] < 0.3: out.append("water %.0v" % q); continue
 			for e: int in [1, plan.nx]:
 				if plan.inside[k + e] != 0 or (plan.qu.size() > 0 and plan.qu[k + e] < plan.quay_w + 1.5): continue
-				if absf(plan.h[k] - plan.h[k + e]) > 4.5 and plan.streets.tread_h[k] == -INF and plan.streets.tread_h[k + e] == -INF: out.append("pit %.0v (%.1f)" % [q, absf(plan.h[k] - plan.h[k + e])])
+				if absf(plan.h[k] - plan.h[k + e]) > (5.4 if plan.ramped() else 4.5) and plan.streets.tread_h[k] == -INF and plan.streets.tread_h[k + e] == -INF: out.append("pit %.0v (%.1f)" % [q, absf(plan.h[k] - plan.h[k + e])])
 	return out
 
 

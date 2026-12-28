@@ -13,6 +13,11 @@ var _t := 0.0
 var _speed := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var auto_move := Vector2.ZERO  # scripted input (testing)
+var crouch := false            # Stage 2.48: he goes stooping (X, or Ctrl); under a low door or eave he does by himself
+var stoop := 0.0               # how far (CharacterRig.LOW)
+var headroom := Callable()     # (feet, way) -> how high it is there (TownWalk.headroom: roofs aren't solid)
+var _cap: CapsuleShape3D
+var _cs: CollisionShape3D
 
 
 func _ready() -> void:
@@ -23,6 +28,8 @@ func _ready() -> void:
 	shape.shape = cap
 	shape.position.y = 0.875
 	add_child(shape)
+	_cap = cap
+	_cs = shape
 	collision_mask = 1 | TownWalk.EDGE_LAYER | Townsfolk.BODY_LAYER   # (Stage 1.80: he bumps into people)
 	floor_snap_length = 0.4
 	floor_max_angle = deg_to_rad(50)
@@ -56,7 +63,7 @@ func set_seen(on: bool) -> void:
 func eye() -> Vector3:
 	var go := clampf(_speed / WALK, 0.0, 1.0)
 	var side := Vector3.RIGHT.rotated(Vector3.UP, camera_yaw) * cos(_phase) * 0.012 * go
-	return Vector3(0, 1.56 * float(rig.scale) - 0.022 * go * absf(cos(_phase)), 0) + side
+	return Vector3(0, 1.56 * float(rig.scale) * CharacterRig.tall_at(stoop) - 0.022 * go * absf(cos(_phase)), 0) + side + Vector3(-sin(camera_yaw), 0, -cos(camera_yaw)) * 0.26 * stoop
 
 
 func _physics_process(delta: float) -> void:
@@ -66,9 +73,12 @@ func _physics_process(delta: float) -> void:
 		inp = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if auto_move != Vector2.ZERO:
 		inp = auto_move
-	var running := Captain.breath(Input.is_action_pressed("run") and inp.length() > 0.2 and _speed > 0.4, delta)      # (Stage 1.89: as long as he has breath)
+	if input_enabled and InputMap.has_action("crouch") and Input.is_action_just_pressed("crouch"): crouch = not crouch
+	if crouch and input_enabled and Input.is_action_pressed("run"): crouch = false
+	var running := Captain.breath(stoop < 0.25 and Input.is_action_pressed("run") and inp.length() > 0.2 and _speed > 0.4, delta)      # (Stage 1.89: as long as he has breath)
 	var dir := Vector3(inp.x, 0, inp.y).rotated(Vector3.UP, camera_yaw)
-	var target := dir * (RUN if running else WALK)
+	_bend(dir, delta)
+	var target := dir * (RUN if running else WALK * lerpf(1.0, 0.5, stoop))
 	var hv := Vector3(velocity.x, 0, velocity.z).lerp(target, minf(1.0, ACCEL * delta))
 	velocity.x = hv.x
 	velocity.z = hv.z
@@ -76,8 +86,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.5
 	else:
 		velocity.y -= _gravity * delta
+	var from := global_position
 	move_and_slide()
-	if is_on_floor() and is_on_wall() and dir.length() > 0.3:
+	if is_on_floor() and dir.length() > 0.3 and (is_on_wall() or from.distance_to(global_position) < WALK * delta * 0.02):      # (or held by a lip too low to be a wall)
 		_step_up(dir.normalized())
 	# face the way we walk, animate legs by distance covered
 	var flat := Vector3(velocity.x, 0, velocity.z)
@@ -94,18 +105,78 @@ func _physics_process(delta: float) -> void:
 	CharacterRig.cloth_update(rig)
 
 
+## Stage 2.48: as low as it is where he stands and where he is going, or as he was told.
+func _bend(dir: Vector3, delta: float) -> void:
+	var way := dir.normalized() if dir.length() > 0.2 else Vector3.ZERO
+	var clear := _clear(way)
+	if headroom.is_valid(): clear = minf(clear, headroom.call(global_position, way))
+	if _duck > 0.0:
+		_duck -= delta
+		clear = minf(clear, _duck_to)
+	var to := maxf(1.0 if crouch else 0.0, CharacterRig.stoop_for(rig, clear - 0.04) if clear < 1.9 else 0.0)
+	stoop = move_toward(stoop, to, delta * (4.5 if to > stoop else 2.6))
+	rig["stoop"] = stoop
+	# (what is solid of him is as high as that, or, under something, no higher than he is)
+	var h := 1.75 * CharacterRig.tall_at(stoop)
+	if clear < 1.9: h = minf(h, maxf(clear - 0.04, float(rig.look.tall) * CharacterRig.tall_at(stoop)))
+	if absf(h - _cap.height) > 0.001:
+		_cap.height = h
+		_cs.position.y = h * 0.5
+
+
+## How high it is between floor and whatever is solid: over him, and on his way as far as nothing stands in it.
+func _clear(way: Vector3) -> float:
+	var sp := get_world_3d().direct_space_state
+	var p := global_position
+	var out := INF
+	var at: Array = [Vector3.ZERO]
+	if stoop > 0.0: at.append_array([Vector3(0.2, 0, 0), Vector3(-0.2, 0, 0), Vector3(0, 0, 0.2), Vector3(0, 0, -0.2)])       # (before he stands up again)
+	if way != Vector3.ZERO:
+		var q := p + Vector3(0, 0.75, 0)
+		if not sp.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + way * 0.8, 1)):
+			at.append_array([way * 0.4, way * 0.75])
+			for y: float in [1.77, 1.70, 1.62, 1.54, 1.46, 1.38, 1.30, 1.22]:                # (a lintel, a beam: thin things)
+				q.y = p.y + y
+				if sp.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + way * 0.8, 1)): out = y - 0.07
+	for o: Vector3 in at:
+		var h := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + o + Vector3(0, 0.6, 0), p + o + Vector3(0, 1.9, 0), 1))
+		if h and h.position.y - p.y > 1.08: out = minf(out, h.position.y - p.y)
+	return out
+
+
 ## Stage 1.78: up onto a doorstep, a kerb or the side of a bottom stair (what a foot is lifted over without a thought).
+## Where only his head is in the way of it (the top step under a low lintel) he ducks for it (Stage 2.48).
 const STEP := 0.32
+var _duck := 0.0
+var _duck_to := 0.0
 func _step_up(dir: Vector3) -> void:
-	var t := global_transform
-	if test_move(t, Vector3.UP * STEP): return
-	t.origin.y += STEP
-	var ahead := dir * 0.16
-	if test_move(t, ahead): return
-	t.origin += ahead
+	var up := _step_to(dir)
+	if up != Vector3.INF:
+		global_position = up
+		return
+	var h := _cap.height
+	for low: float in [1.5, 1.2]:
+		if low > h - 0.05: continue
+		_cap.height = low
+		_cs.position.y = low * 0.5
+		if _step_to(dir) == Vector3.INF: continue
+		_duck = 0.6
+		_duck_to = low
+		break
+	_cap.height = h
+	_cs.position.y = h * 0.5
+
+
+func _step_to(dir: Vector3) -> Vector3:
 	var hit := KinematicCollision3D.new()
-	if test_move(t, Vector3.DOWN * (STEP + 0.05), hit) and hit.get_normal().y > 0.7 and hit.get_travel().y > -STEP + 0.02:
-		global_position = t.origin + hit.get_travel()
+	for lift: float in [STEP, 0.23]:
+		if test_move(global_transform, Vector3.UP * lift): continue
+		for far: float in [0.16, 0.28]:                           # (further where the treads are narrow and the next but one is in the way)
+			var t := global_transform.translated(Vector3.UP * lift)
+			if test_move(t, dir * far): break
+			t.origin += dir * far
+			if test_move(t, Vector3.DOWN * (lift + 0.05), hit) and hit.get_normal().y > 0.7 and hit.get_travel().y > -lift + 0.02: return t.origin + hit.get_travel()
+	return Vector3.INF
 
 
 func facing() -> float:

@@ -77,10 +77,12 @@ def court(b):
         for sg in (-1, 1): b.door.box((sg * gw * .47, .35 + gw * .24, (gh - (B.RISE.get(gk, 0) * gw)) / 2), (.08, gw * .46, gh - B.RISE.get(gk, 0) * gw), 'Door')
     b.meta['doors'].append({'x': round(-gw / 2, 3), 'w': gw, 'h': gh, 'dir': 1}); b.meta.update(door=[0, gw, gh], type='court', height=round(bh + fl * fh, 2), court=[round(v, 2) for v in (ix0, iy0, ix1, iy1)], front=y0)
     if ver:
-        n = max(3, int(w / 2.4)); pm = 'WoodDark'; posts(m, [x0 + .15 + (x1 - x0 - .3) * i / n for i in range(n + 1)], -d / 2 + .2, bh, bh + 2.3, pm, .2); slope(b.roof if fl == 1 else b.lv(1), (x0 - .2, -d / 2 - .3, bh + 2.2), (x1 + .2, -d / 2 - .3, bh + 2.2), (x1 + .2, y0 + .05, bh + 2.85), (x0 - .2, y0 + .05, bh + 2.85), g('roofm') if g('roofm') and g('roof') != 'flat' else 'Boards')
+        if bh > .28:
+            from asia import platform_steps; platform_steps(m, 2.4, -d / 2, bh, bm if bm in B.STONE else 'Slab')
+        n = max(3, int(w / 2.4)) | 1; pm = 'WoodDark'; posts(m, [x0 + .15 + (x1 - x0 - .3) * i / n for i in range(n + 1)], -d / 2 + .2, bh, bh + 2.3, pm, .2); slope(b.roof if fl == 1 else b.lv(1), (x0 - .2, -d / 2 - .3, bh + 2.2), (x1 + .2, -d / 2 - .3, bh + 2.2), (x1 + .2, y0 + .05, bh + 2.85), (x0 - .2, y0 + .05, bh + 2.85), g('roofm') if g('roofm') and g('roof') != 'flat' else 'Boards')
     if g('arch') == 'portal': H = bh + fl * fh + 1.6; m.box((0, y0 - .1, H / 2), (5.0, .9, H), W, None, 'z'); (ring(m.at(0, y0 - .55, 0), 2.7, H * .8, 'pointed', .4, .16, 'Trim'), m.box((0, -.01, H * .36), (2.7, .04, H * .68), 'Dark', None, 'Y'), m.box((0, -.06, 1.3), (1.6, .1, 2.6), 'Door'), m.__exit__())
     if g('bay') and fl > 1: [X.bay(b, sx * w * .27, y0, bh + fh, fh, g('bay'), g('trim'), W, w * .6) for sx in (-1, 1)]
-    if rise(bh): [m.box((0, y0 - .3 * (k + 1) + .15, bh * (1 - (k + .5) / 3)), (gw + .8, .32, .14), 'Slab') for k in range(3)] and [m.box((0, y0 - .3 * (k + 1) + .15, bh * (1 - (k + .5) / 3) / 2), (gw + .78, .3, bh * (1 - (k + .5) / 3)), 'Slab', None, 'zZ') for k in range(3)]
+    if rise(bh): n_ = max(3, int(round(bh / .2))); [m.box((0, y0 - .3 * (k + 1) + .15, bh * (1 - (k + .5) / n_)), (gw + .8, .32, .14), 'Slab') for k in range(n_)] and [m.box((0, y0 - .3 * (k + 1) + .15, bh * (1 - (k + .5) / n_) / 2), (gw + .78, .3, bh * (1 - (k + .5) / n_)), 'Slab', None, 'zZ') for k in range(n_)]
     if g('gstyle') == 'step' and g('roof') == 'hip': pass
     zt = bh + fl * fh; b.meta['ridge'] = round(b.zr, 2); b.k = dict(b.k); b.k['wall'] = W
     c_ = g('chim')
@@ -119,7 +121,7 @@ def cluster(b, parts, name='c'):
 
 
 def patio(b):
-    w, d = b.w, b.d; g = b.k.get; m = b.lv(0); m.box((0, 0, .15), (w - .4, d - .4, .9), 'Rubble' if not g('apse') else 'CoralRag', None, 'z'); m.box((0, 0, .61), (w - .8, d - .8, .04), 'Stucco', None, 'z'); m.box((0, -d / 2, .2), (2.4, .7, .4), 'Rubble', None, 'z'); W = g('wall'); rm = g('roofm'); hw = w * .5
+    w, d = b.w, b.d; g = b.k.get; m = b.lv(0); m.box((0, 0, .15), (w - .4, d - .4, .9), 'Rubble' if not g('apse') else 'CoralRag', None, 'z'); m.box((0, 0, .61), (w - .8, d - .8, .04), 'Stucco', None, 'z'); from asia import platform_steps; platform_steps(m, 2.4, -d / 2 + .2, .6, 'Rubble'); W = g('wall'); rm = g('roofm'); hw = w * .5
     h = ('oval', dict(h=2.1, wall='Daub', roofm=rm, rise=3.2, base=.25)) if g('apse') else ('house', dict(fl=1, fh=2.3, wall=W, roof='hip', roofm=rm, pitch=1.2, eave=.5, win='none', door='curtain', base=('Rubble', .2), trim='StuccoRed', band='StuccoRed'))
     cluster(b, [(h[0], 0, d / 2 - 2.7, .6, 0, hw * 1.1, 4.6, h[1]), (h[0], -w / 2 + 2.6, -.8, .6, math.pi / 2, hw * .9, 4.4, h[1]), (h[0], w / 2 - 2.6, -.8, .6, -math.pi / 2, hw * .9, 4.4, h[1])]); m.box((0, 0, .75), (1.1, 1.1, .3), 'Stucco')
 

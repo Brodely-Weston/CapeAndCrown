@@ -59,8 +59,10 @@ func _run() -> void:
 		m.node.position.y = -(i / per) * 2.15
 		if o.has("face"): m.node.position.y = 1.7 - L.tall - (i / per) * 0.46
 		m.node.rotation.y = float(o.yaw)
+		if o.has("stoop"): m["stoop"] = (i % per) / maxf(1.0, per - 1.0) if o.stoop == "all" else float(o.stoop)
+		if o.has("step"): CR.steps(m, 0.0, 1.5)
 		match o.pose:
-			"walk": CR.walk_pose(m, PI / 2.0, 1.0, 0.0)
+			"walk": CR.walk_pose(m, float(o.get("step", "1.57")), 1.0, 0.0)
 			"sit": CR.sit_pose(m, 0.0)
 			"kneel": CR.kneel_pose(m, 0.5)
 			"crouch": CR.crouch_pose(m, 0.0)

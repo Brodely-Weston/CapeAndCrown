@@ -362,8 +362,10 @@ def posts(m, xs, y, z0, z1, mat, t=0.16, br=True, round_=False):
         else: m.box((x, y, (z0 + z1) / 2), (t, t, z1 - z0), mat, None, 'zZ')
 
 
+FLIGHTS = []
 def flight(m, x, y, z, n, run, w, mt='Boards', side='Wood', foot=0.0):
     """A ladder stair up to z: n treads, the top one at y, each `run` before the next, between two boards (Stage 2.47: the treads had hung in the air)."""
+    if z > .6: FLIGHTS.append([x, round(y + run / 2, 2), round(z, 2), round(y - run * (n - 1) - run / 2, 2), foot])
     for i in range(n): m.box((x, y - run * (n - 1 - i), foot + (z - foot) * (i + 0.6) / n), (w, run + 0.09, 0.05), mt)
     s = (z - foot) / n; k0, k1 = -0.55, n - 0.7; a = math.atan2(s, run); c = (k0 + k1) / 2
     for sg in (1, -1): m.box((x + sg * (w / 2 + 0.02), y - run * (n - 1 - c), foot + s * (c + 0.6)), (0.07, (k1 - k0) * math.hypot(run, s), 0.15), side, (a, 0, 0))
@@ -459,10 +461,10 @@ def house(b):
                 q['holes'].append((x, sl, wd, hd, kk)); q['set'].append((x, sl, lambda mm, T_=q['T'], mt_=mt: window(mm, win, T_, trim, mt_)))
         return q
     X_ = lambda sd, x, L: x0 + x
-    if lg: extras.loggia(b, x0, x1, y0, z, fl_, lg, trim, W0, g('arch'))
     if W == 'none' and g('posts_') or W == 'none': zt = z + fl_[0]; b.meta['inner'] = [x0 + .2, y0 + .2, x1 - .2, y1 - .2]; posts(m, [x0 + 0.15 + (x1 - x0 - 0.3) * i / 4 for i in range(5)], y0 + 0.15, z, zt, 'Wood', 0.2, round_=True); posts(m, [x0 + 0.15 + (x1 - x0 - 0.3) * i / 4 for i in range(5)], y1 - 0.15, z, zt, 'Wood', 0.2, round_=True); [m.box(((x0 + x1) / 2, y, z + 0.35), (x1 - x0, 0.1, 0.7), 'Reeds') for y in (y1 - 0.1,)]
     else: zt = body(b, x0, y0, x1, y1, z, fl, fl_, spec)
-    if not b.meta['door']: b.meta['door'] = [round((x0 + x1) / 2, 3), 1.2, 2.0]; b.meta['doors'].append({'x': round((x0 + x1) / 2 - 0.6, 3), 'w': 1.2, 'h': 2.0, 'dir': 1})
+    if not b.meta['door']: xd = x0 + (x1 - x0) * (.375 if W == 'none' else .5); b.meta['door'] = [round(xd, 3), 1.2, 2.0]; b.meta['doors'].append({'x': round(xd - 0.6, 3), 'w': 1.2, 'h': 2.0, 'dir': 1})
+    if lg: extras.loggia(b, x0, x1, y0, z, fl_, lg, trim, W0, g('arch'), b.meta['door'][0])
     b.meta['front'] = round(y0, 3); b.meta['jetty'] = jt; ty0 = y0 - jt * (fl - 1)
     if g('band'):
         for kz in range(1, fl + 1): m.box(((x0 + x1) / 2, (ty0 if kz > 1 else y0) - 0.03, z + sum(fl_[:kz]) - 0.12), (x1 - x0, 0.06, 0.24), g('band'), None, 'Y')
@@ -474,12 +476,12 @@ def house(b):
     if rise > 0.35:
         n = max(2, int(round(rise / 0.2))); dx = b.meta['door'][0]; sw = 1.5 if not civ else 2.4; ys = entry
         if st:                                                                         # (a ladder stair)
-            flight(b.lv(0), dx, ys - 0.16, rise, n, 0.17, 1.0)
+            flight(b.lv(0), dx, ys - 0.12, rise, n, 0.17, 1.0)
         else:
             for i in range(n - 1): h_ = rise * (i + 1) / n; b.lv(0).box((dx, ys - 0.28 * (n - 1 - i) + 0.14, h_ / 2 - 0.2), (sw, 0.3, h_ + 0.4), bm if bm in STONE or bm in ('Mud', 'Earth', 'Basalt', 'Stucco') else 'Slab', None, 'Yz')
     if ver or pd:
         dp = vd + pd; ph = fl_[0] if ver and ver[1] == 1 or pd else sum(fl_[:2]); n = max(2, int(round((X1 - X0) / 2.4)) + 1); px = [X0 + 0.14 + (X1 - X0 - 0.28) * i / (n - 1) for i in range(n)]; pm = g('posts') if g('posts') in MATS else ('LacquerDark' if W == 'LacquerWall' else 'WoodDark' if W not in THIN else 'BambooPole'); pl = (g('roof', 'gable') in ('gable', 'bangla', 'kampung') and not pd or g('roof') in ('hip', 'halfhip', 'limas', 'irimoya', 'joglo')) and fl == 1
-        b.meta['porch'] = round(dp, 2)
+        b.meta['porch'] = round(dp, 2); dx, dw_ = b.meta['door'][:2]; free = dw_ / 2 + .3; px = [p if abs(p - dx) >= free else dx + (free if p >= dx else -free) for p in px]      # (no post before the door)
         if not pl and not pd:                                                         # (a roof of its own)
             zz = z + ph; rm = g('roofm', 'Boards' if g('roof') == 'flat' else 'PalmThatch'); rm = 'Boards' if g('roof') == 'flat' and rm not in THATCH else rm; slope(b.roof if fl == 1 else b.lv(1), (X0 - 0.2, Y0 - 0.4, zz - 0.55), (X1 + 0.2, Y0 - 0.4, zz - 0.55), (X1 + 0.2, y0 + 0.02, zz - 0.02), (X0 - 0.2, y0 + 0.02, zz - 0.02), rm, 0.12); top_ = zz - 0.6
         else: top_ = z + ph - (0.0 if pl else 0.0)

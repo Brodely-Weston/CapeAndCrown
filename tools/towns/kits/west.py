@@ -28,16 +28,20 @@ def lights(L, kind, step, T, trim, W, lo=0.0, margin=1.2, n=None):
 
 
 # ============================================================================ open halls, sheds, workshops
+def platform_steps(*a):
+    from asia import platform_steps as p; p(*a)
+
+
 def hall(b):
     """A roof on posts, open all round: markets, workshops, shelters."""
     g = b.k.get; w, d, h = b.w, b.d, g('h', 2.4); bs = g('base', 0) or 0; rm = g('roofm', 'PalmThatch'); pt = g('pitch', 0.75); m = b.lv(0); kind = g('post', 'wood'); rm = rm if g('roofm') or kind not in ('stone', 'column') else 'Slab' if kind == 'stone' else 'Stucco'; mt = {'wood': 'Wood', 'bamboo': 'BambooPole', 'red': 'Lacquer', 'stone': g('mat', 'Ashlar'), 'column': g('mat', 'Stucco')}[kind]; x0, x1, y0, y1 = -w / 2 + 0.35, w / 2 - 0.35, -d / 2 + 0.35, d / 2 - 0.35; stilt = g('stilt') or (bs > 0.9 and kind in ('wood', 'bamboo'))
     if bs:
         if stilt:
             m.box((0, 0, bs - 0.06), (w - 0.3, d - 0.3, 0.12), 'Floorboards'); n = max(3, int(round(bs / 0.24))); B.flight(m, 0, y0 - 0.25, bs, n, 0.22, 1.0)
-        else: m.box((0, 0, bs / 2 - 0.2), (w, d, bs + 0.4), {'stone': 'Slab', 'column': 'Stucco', 'red': 'Brick'}.get(kind, 'Slab' if rm not in B.THATCH else 'Earth'), None, 'z'); m.box((0, -d / 2 - 0.25, bs / 4), (min(3.0, w * 0.4), 0.5, bs / 2), 'Slab', None, 'z')
+        else: m.box((0, 0, bs / 2 - 0.2), (w, d, bs + 0.4), {'stone': 'Slab', 'column': 'Stucco', 'red': 'Brick'}.get(kind, 'Slab' if rm not in B.THATCH else 'Earth'), None, 'z'); platform_steps(m, min(3.0, w * 0.4), -d / 2, bs, 'Slab')
     else: m.box((0, 0, 0.03), (w - 0.6, d - 0.6, 0.06), 'Earth' if rm in B.THATCH else 'Slab', None, 'z')
     ev_ = g('eave', 0.7); up = lambda y: 0.08 + (y - (y0 - ev_)) * ((y1 - y0) * pt) / ((y1 - y0) + ev_ + .2) if g('roof') == 'pent' else 0.0        # (under a roof of one slope the posts at the back are the taller)
-    zt = bs + h; nx = max(2, int(round((x1 - x0) / (2.6 if kind != 'stone' else 3.4))) + 1); ny = max(2, int(round((y1 - y0) / (2.6 if kind != 'stone' else 3.4))) + 1); xs = [x0 + (x1 - x0) * i / (nx - 1) for i in range(nx)]; ys = [y0 + (y1 - y0) * i / (ny - 1) for i in range(ny)]
+    zt = bs + h; nx = max(2, int(round((x1 - x0) / (2.6 if kind != 'stone' else 3.4))) + 1); ny = max(2, int(round((y1 - y0) / (2.6 if kind != 'stone' else 3.4))) + 1); nx += nx % 2 if bs else 0; xs = [x0 + (x1 - x0) * i / (nx - 1) for i in range(nx)]; ys = [y0 + (y1 - y0) * i / (ny - 1) for i in range(ny)]
     if kind == 'stone' and g('arch'):
         for (ax, ay, L, rz) in ((x0 - .35, y0 - .35, x1 - x0 + .7, 0), (x1 + .35, y0 + .15, y1 - y0 - .2, math.pi / 2), (x0 - .35, y1 - .05, y1 - y0 - .2, -math.pi / 2)):
             with m.at(ax, ay, 0, rz): X.arcade(m, L, 0.0, bs, h, mt, 'Trim', 'round', 3.2, 0.5)
@@ -142,13 +146,18 @@ def crane(b):
     b.meta.update(height=zt, inner=[-w / 4, -d / 4, w / 4, d / 4], ridge=round(zt + 3, 2)); doors(b, 0, 1.2, 2.1)
 
 
+def hollow(m, r, z0, z1, W, seg=12, x=0, y=0, flat=False, floor='Slab', inn=None):
+    """The room within a round thing: its wall seen from inside, its floor and what is over it."""
+    m.lathe((x, y, 0), [(r, z1), (r, z0)], inn or B.inside(W), seg, flat=flat); a = [(x + r * math.cos(TAU * i / seg), y + r * math.sin(TAU * i / seg)) for i in range(seg)]; m.poly([(p, q, z0) for p, q in a], floor); m.poly([(p, q, z1) for p, q in a[::-1]], 'Boards')
+
+
 def mill(b):
     g = b.k.get; m = b.lv(0); R = b.roof; h = g('h', 8.0); W = g('wall', 'Limewash')
     if g('post'):
         for a in (0.78, 2.36, 3.93, 5.5): m.cyl((2.3 * math.cos(a), 2.3 * math.sin(a), 0), (0, 0, 2.4), 0.16, 0.14, 'WoodDark', 6)
         m.box((0, 0, 5.2), (3.3, 4.2, 5.4), W); gable(R, -1.65, -2.1, 1.65, 2.1, 7.9, 1.1, 0.2, 'Shingle', W, 'y'); hub, n, L = (0, -2.5, 7.3), 4, 5.4; m.box((0, 2.4, 2.0), (0.9, 0.12, 3.4), 'Boards', (0.6, 0, 0))
     else:
-        m.lathe((0, 0, 0), [(3.0, 0), (2.7, h * 0.72)], W, 14); R.lathe((0, 0, h * 0.72), [(2.6, 0), (3.15, 0), (0, 2.6)], 'Thatch', 14); hub, n, L = (0, -3.1, h * 0.82), 8, 4.2; m.box((0, -2.98, 1.05), (1.0, 0.12, 2.1), 'Door'); m.box((0.0, -2.8, h * 0.42), (0.5, 0.2, 0.6), 'Dark')
+        m.lathe((0, 0, 0), [(3.0, 0), (2.7, h * 0.72)], W, 14); hollow(m, 2.3, .1, h * .72 - .1, W, 14); R.lathe((0, 0, h * 0.72), [(2.6, 0), (3.15, 0), (0, 2.6)], 'Thatch', 14); hub, n, L = (0, -3.1, h * 0.82), 8, 4.2; m.box((0, -2.98, 1.05), (1.0, 0.12, 2.1), 'Door'); m.box((0.0, -2.8, h * 0.42), (0.5, 0.2, 0.6), 'Dark')
     R.cyl((hub[0], hub[1] + 1.6, hub[2]), (hub[0], hub[1] - 0.4, hub[2]), 0.2, 0.16, 'WoodDark', 7)
     for i in range(n):
         a = TAU * i / n + 0.35; c, s = math.cos(a), math.sin(a); y = hub[1] - 0.25; R.cyl((0, y, hub[2]), (c * L, y, hub[2] + s * L), 0.08, 0.04, 'Wood', 5); q = 0.95; p = [(c * 0.9, y - 0.03, hub[2] + s * 0.9), (c * L, y - 0.03, hub[2] + s * L), (c * L - s * q, y + 0.12, hub[2] + s * L + c * q), (c * 0.9 - s * q, y + 0.12, hub[2] + s * 0.9 + c * q)]
@@ -175,7 +184,7 @@ def fountain(b):
 def tower(b):
     g = b.k.get; s = min(b.w, b.d) / 2 - 0.4; h = g('h', 10); W = g('wall', 'Ashlar'); top = g('top', 'cren'); m = b.lv(0); R = b.roof; rm = g('roofm', 'Slate'); tr = 'Trim' if W in B.STONE else 'White' if W == 'Limewash' else W
     if g('round'):
-        sg = 14; m.lathe((0, 0, 0), [(s * 1.08, 0), (s * 1.04, h * 0.25), (s, h)], W, sg); m.box((0, -s * 1.03, 1.1), (1.1, 0.25, 2.2), 'Door'); [m.box((s * 0.99 * math.cos(a), s * 0.99 * math.sin(a), h * z), (0.22, 0.22, 0.8), 'Dark', (0, 0, a)) for a, z in ((-1.57, 0.55), (0, 0.45), (1.57, 0.6), (3.14, 0.5), (-1.57, 0.8))]
+        sg = 14; m.lathe((0, 0, 0), [(s * 1.08, 0), (s * 1.04, h * 0.25), (s, h)], W, sg); hollow(m, s - .6, .1, h - .15, W, sg); m.box((0, -s * 1.03, 1.1), (1.1, 0.25, 2.2), 'Door'); [m.box((s * 0.99 * math.cos(a), s * 0.99 * math.sin(a), h * z), (0.22, 0.22, 0.8), 'Dark', (0, 0, a)) for a, z in ((-1.57, 0.55), (0, 0.45), (1.57, 0.6), (3.14, 0.5), (-1.57, 0.8))]
         if top == 'cone': R.lathe((0, 0, h), [(s * 0.96, 0), (s * 1.12, 0), (s * 1.15, 0.12), (0, s * 2.3)], rm, sg); zz = h + s * 2.3
         elif top == 'dome': R.lathe((0, 0, h), [(s * 0.96, 0), (s * 1.1, 0), (s * 1.1, 0.25), (s * 0.7, 0.25), (s * 0.7, 1.6)], W, sg); zz = dome(R, 0, 0, h + 1.6, s * 0.75, W, seg=12)
         else:

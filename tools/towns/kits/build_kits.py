@@ -5,7 +5,8 @@
    godot/data/town_kits/<culture>.json                (what is in them: sizes, rooms, floors, doors, stairs, districts, trades)"""
 import os, sys, json, time, traceback
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
-import cultures, build, kinds, mend
+import cultures, build, kinds, mend, doorway
+from headroom import enterable
 from mesh import write_glb
 ROOT = os.path.join(HERE, '..', '..', '..', 'godot'); OUT = os.path.join(ROOT, 'assets', 'towns', 'cultures'); DATA = os.path.join(ROOT, 'data', 'town_kits')
 TYPES = ['residential', 'commercial', 'industrial', 'fishery', 'civic', 'worship', 'harbour', 'defence']
@@ -13,7 +14,24 @@ FONT = {'ming': 'cn', 'japan': 'jp', 'joseon': 'kr'}
 
 
 def one(spec, rows=False):
-    b = build.Building(spec, rows); kinds.KINDS[spec['kind']](b); mend.whole([m for _, m in b.objects() if not m.empty()]); b.meta.setdefault('ridge', round(float(getattr(b, 'zr', b.meta['height'])), 2)); return b
+    
+    first = spec; was = None
+    for turn in range(8):
+        build.FLIGHTS.clear(); b = build.Building(spec, rows); kinds.KINDS[spec['kind']](b)
+        if not enterable(b.meta, spec['kind'], spec): break                                   # (a granary keeps its painted hatch)
+        doorway.open_way(b, spec['kind'])
+        r = doorway.room(b); k = 'fh' if spec['kind'] == 'house' else 'h'; now = b.k.get(k, spec['kw'].get(k, 2.5 if k == 'fh' else None))
+        if was is not None and r < was + by * .4 and spec is not first: spec = first; was = None; first = None; continue      # (it wasn't that)
+        if r >= doorway.LEAST - .03 or turn >= 6 or now is None or first is None: break
+        was = r
+        by = min(.6, doorway.LEAST - r + .01); spec = dict(spec, kw=dict(spec['kw'], **{k: [now[0] + by] + list(now[1:]) if isinstance(now, (list, tuple)) else round(now + by, 3)})) # (Stage 2.48: too low to get in, even stooping: built again a little higher)
+    if build.FLIGHTS and 'porch' not in spec['kw'].get('x', ()) and b.meta.get('sill', (b.meta.get('levels') or [0])[0]) > .6: b.meta['ladder'] = build.FLIGHTS[0]                          # (treads with air between them: walked up as a slope)
+    mend.whole([m for _, m in b.objects() if not m.empty()]); b.meta.setdefault('ridge', round(float(getattr(b, 'zr', b.meta['height'])), 2))
+    if enterable(b.meta, first['kind'] if first else spec['kind'], spec):
+        h = doorway.headmap(b); b.meta['enter'] = True
+        if 'porch' in spec['kw'].get('x', ()): b.meta['aside'] = True
+        if h: b.meta['head'] = h
+    return b
 
 
 def kit(key):

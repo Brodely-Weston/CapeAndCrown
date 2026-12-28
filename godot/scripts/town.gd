@@ -262,6 +262,7 @@ func _begin() -> void:
 	_apply_debug_positions()
 	town.tend(player.global_position, true)
 	_apply_time(true)
+	player.headroom = town.headroom
 	player.set_physics_process(true)
 	ready_to_play = true
 	if _first_morning: _wake_up()
@@ -271,7 +272,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "record": [KEY_U], "map": [KEY_M], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
+		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "record": [KEY_U], "map": [KEY_M], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "crouch": [KEY_X, KEY_CTRL], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):

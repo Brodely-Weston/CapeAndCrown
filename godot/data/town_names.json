@@ -284,5 +284,666 @@
    "Blacksmith": "[angry] Hooks, anchors, hinges, and the priest wants a new weathercock.",
    "home_late": "[sad] Boa noite, Captain. The boats go out at three."
   }
+ },
+ "@Portugal": {
+  "Shipyard": {
+   "sign": "Estaleiro",
+   "name": "Shipyard (Estaleiro)"
+  },
+  "Guild": {
+   "sign": "Alfândega",
+   "name": "Customs House (Alfândega)"
+  },
+  "Market": {
+   "sign": "Market",
+   "name": "Market Square (Praça)"
+  },
+  "Tavern": {
+   "sign": "Taberna",
+   "name": "Tavern (Taberna)"
+  },
+  "Tavern2": {
+   "sign": "Taberna Nova",
+   "name": "New Tavern (Taberna Nova)"
+  },
+  "Inn": {
+   "sign": "Estalagem",
+   "name": "Inn (Estalagem)"
+  },
+  "Inn2": {
+   "sign": "Estalagem Velha",
+   "name": "Old Inn (Estalagem Velha)"
+  },
+  "Apothecary": {
+   "sign": "Botica",
+   "name": "Apothecary (Botica)"
+  },
+  "Bank": {
+   "sign": "Cambista",
+   "name": "Money Changer (Cambista)"
+  },
+  "Council": {
+   "sign": "Casa da Câmara",
+   "name": "Town Hall (Casa da Câmara)"
+  },
+  "Hospital": {
+   "sign": "Hospital",
+   "name": "Hospital"
+  },
+  "Chapel": {
+   "sign": "Corpo Santo",
+   "name": "Seamen’s chapel of the Corpo Santo"
+  },
+  "clerk": "Customs Clerk",
+  "lines": {
+   "home_late": "[sad] Boa noite, Captain."
+  },
+  "Foundry": {
+   "sign": "Fundição de Artilharia",
+   "name": "Gunfoundry (Fundição de Artilharia)"
+  }
+ },
+ "@Castile": {
+  "Shipyard": {
+   "sign": "Astillero",
+   "name": "Shipyard (Astillero)"
+  },
+  "Guild": {
+   "sign": "Aduana",
+   "name": "Customs House (Aduana)"
+  },
+  "Market": {
+   "sign": "Market",
+   "name": "Market Square (Plaza)"
+  },
+  "Tavern": {
+   "sign": "Taberna",
+   "name": "Tavern (Taberna)"
+  },
+  "Tavern2": {
+   "sign": "Taberna Nueva",
+   "name": "New Tavern (Taberna Nueva)"
+  },
+  "Inn": {
+   "sign": "Posada",
+   "name": "Inn (Posada)"
+  },
+  "Inn2": {
+   "sign": "Mesón",
+   "name": "Inn (Mesón)"
+  },
+  "Apothecary": {
+   "sign": "Botica",
+   "name": "Apothecary (Botica)"
+  },
+  "Bank": {
+   "sign": "Cambiador",
+   "name": "Money Changer (Cambiador)"
+  },
+  "Council": {
+   "sign": "Cabildo",
+   "name": "Town Hall (Cabildo)"
+  },
+  "Hospital": {
+   "sign": "Hospital",
+   "name": "Hospital"
+  },
+  "Chapel": {
+   "sign": "San Telmo",
+   "name": "Seamen’s chapel of San Telmo"
+  },
+  "Chapel2": {
+   "sign": "San Sebastián",
+   "name": "Chapel of San Sebastián"
+  },
+  "Chapel3": {
+   "sign": "San Roque",
+   "name": "Chapel of San Roque"
+  },
+  "clerk": "Customs Clerk",
+  "lines": {
+   "home_late": "[sad] Buenas noches, Captain."
+  },
+  "Foundry": {
+   "sign": "Fundición de Artillería",
+   "name": "Gunfoundry (Fundición de Artillería)"
+  }
+ },
+ "@Aragon": {
+  "Shipyard": {
+   "sign": "Drassanes",
+   "name": "Shipyard (Drassanes)"
+  },
+  "Guild": {
+   "sign": "Llotja",
+   "name": "Exchange and Customs (Llotja)"
+  },
+  "Market": {
+   "sign": "Market",
+   "name": "Market Square (Mercat)"
+  },
+  "Tavern": {
+   "sign": "Taverna",
+   "name": "Tavern (Taverna)"
+  },
+  "Tavern2": {
+   "sign": "Taverna Nova",
+   "name": "New Tavern (Taverna Nova)"
+  },
+  "Inn": {
+   "sign": "Hostal",
+   "name": "Inn (Hostal)"
+  },
+  "Inn2": {
+   "sign": "Hostal Vell",
+   "name": "Old Inn (Hostal Vell)"
+  },
+  "Apothecary": {
+   "sign": "Apotecari",
+   "name": "Apothecary (Apotecari)"
+  },
+  "Bank": {
+   "sign": "Canviador",
+   "name": "Money Changer (Canviador)"
+  },
+  "Council": {
+   "sign": "Casa de la Ciutat",
+   "name": "Town Hall (Casa de la Ciutat)"
+  },
+  "Hospital": {
+   "sign": "Hospital",
+   "name": "Hospital"
+  },
+  "Chapel": {
+   "sign": "Sant Elm",
+   "name": "Seamen’s chapel of Sant Elm"
+  },
+  "Chapel2": {
+   "sign": "Sant Sebastià",
+   "name": "Chapel of Sant Sebastià"
+  },
+  "Chapel3": {
+   "sign": "Sant Antoni",
+   "name": "Chapel of Sant Antoni"
+  },
+  "clerk": "Customs Clerk",
+  "lines": {
+   "home_late": "[sad] Bona nit, Captain."
+  },
+  "Foundry": {
+   "sign": "Foneria d’Artilleria",
+   "name": "Gunfoundry (Foneria d’Artilleria)"
+  }
+ },
+ "porto": {
+  "Church": {
+   "sign": "Sé",
+   "name": "Cathedral of Porto (Sé)",
+   "line": "[calm] The bishops ruled this town once, Captain, and the merchants have never let them forget that it ended. Sit. It's a long climb."
+  },
+  "Tavern": {
+   "line": "[smile] It comes down the Douro in the barge and stops here, Captain. Some of it goes on to England. Not the best of it."
+  },
+  "Shipyard": {
+   "line": "[smile] Half the king's ships were laid down on this river. The timber floats to us, and we do the rest."
+  },
+  "lines": {
+   "talk": [
+    "[happy] Up is church, down is wine. You learn the town quickly, Captain.",
+    "[thoughtful] The bar's bad this week. Nothing over the river mouth without a pilot.",
+    "[sly] Lisbon has the king. We have the money he borrows."
+   ]
+  }
+ },
+ "seville": {
+  "Church": {
+   "sign": "Santa María",
+   "name": "Cathedral of Santa María de la Sede",
+   "line": "[calm] The canons said: let us build a church so great that those who see it will think us mad. A hundred years, Captain, and the last of the vaults not closed."
+  },
+  "Tavern": {
+   "line": "[smile] Sit by the door, and you'll hear Genoese, Portuguese and Basque before your cup's empty. All lying about islands."
+  },
+  "Guild": {
+   "line": "[stern] Everything from the Indies is weighed twice, Captain. Once for the Crown and once because we don't believe the first."
+  },
+  "Market": {
+   "line": "[happy] Oil of the Aljarafe! White bread, oranges, soap of Triana! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[happy] Ovando took thirty sail to the Indies in February. Half my street went with him.",
+    "[thoughtful] The river's low. The big ships lie down at Sanlúcar and send their cargo up in boats.",
+    "[sly] There's a great deal of gold in the Indies, Captain. Ask any man who hasn't been.",
+    "[worried] They say the Admiral is going out again. His fourth. He looks an old man."
+   ]
+  }
+ },
+ "malaga": {
+  "Church": {
+   "sign": "La Encarnación",
+   "name": "Church of Santa María de la Encarnación",
+   "line": "[calm] It was their great mosque until fifteen years ago. We turned the altar to the east. The rest will take longer."
+  },
+  "Tavern": {
+   "line": "[smile] Málaga wine, Captain. Sweet as a promise, and it lasts better."
+  },
+  "Market": {
+   "line": "[happy] Raisins, almonds, figs! From the hills this morning! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[sad] My wife's house had another family's name over the door. We don't speak of it.",
+    "[happy] Raisins on every roof, Captain, and nobody hungry till Christmas.",
+    "[worried] You see the watch-fires along the coast? Berber galleys. Two last month."
+   ]
+  }
+ },
+ "valencia": {
+  "Church": {
+   "sign": "La Seu",
+   "name": "Cathedral of Valencia (La Seu)",
+   "line": "[calm] We keep a cup here, Captain, of dark red stone, that many believe was on the table at the Last Supper. I only say what many believe."
+  },
+  "Guild": {
+   "line": "[thoughtful] It's written round the hall in gold: he who neither lies nor cheats shall grow rich. We're still waiting for the first one."
+  },
+  "Market": {
+   "line": "[happy] Silk, sugar of Gandia, rice, saffron! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[happy] Have you seen the new Llotja? Columns like twisted rope, and not one of them holds up a debt.",
+    "[thoughtful] No harbour, just a beach. You anchor off the Grau and pray for a west wind.",
+    "[sly] The Borja pope is one of ours, Captain. We're very proud, and we lock the silver."
+   ]
+  }
+ },
+ "palma": {
+  "Church": {
+   "sign": "La Seu",
+   "name": "Cathedral of Mallorca (La Seu)",
+   "line": "[calm] The sun comes through that great window and walks across the floor. The old men tell the hour by it."
+  },
+  "Guild": {
+   "line": "[smile] The Llotja was built when half the trade of Barbary passed through this hall. It echoes a little now."
+  },
+  "lines": {
+   "talk": [
+    "[thoughtful] My grandfather's people drew the whole world here on one skin of parchment. Now they draw it in Lisbon.",
+    "[worried] Every tower on the coast has a fire laid ready. When you see two lit, get behind the wall.",
+    "[happy] Olives, almonds, and a wind from somewhere every day. What more does an island want?"
+   ]
+  }
+ },
+ "ceuta": {
+  "Church": {
+   "sign": "Santa Maria de África",
+   "name": "Church of Santa Maria de África",
+   "line": "[calm] Prince Henry sent us this Virgin. The governor puts his staff in her hands, and takes it up again when he goes out to fight."
+  },
+  "Tavern": {
+   "line": "[smile] Soldiers, exiles and one honest man. I shan't say which you're sitting next to."
+  },
+  "Market": {
+   "line": "[thoughtful] What there is, Captain, came by sea, and is priced so. (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[worried] Nobody goes past the ditch after vespers, Captain. Nobody who wants to come back.",
+    "[sad] Everything we eat comes over that quay. When the levante blows a week, we count beans.",
+    "[sly] Taken in a day, eighty-seven years ago. We've been wondering ever since what to do with it."
+   ]
+  }
+ },
+ "funchal": {
+  "Church": {
+   "sign": "Senhora do Calhau",
+   "name": "Church of Nossa Senhora do Calhau",
+   "line": "[calm] The river takes a piece of us each winter, and Our Lady of the Pebbles stays. They're building a great new church up there. We'll see if it's drier."
+  },
+  "Market": {
+   "line": "[happy] White sugar, Captain! Three times boiled! Flanders can't get enough of it! (Cargo is bought and sold from your ship.)"
+  },
+  "Tavern": {
+   "line": "[smile] Our own wine. The English haven't found out about it yet."
+  },
+  "lines": {
+   "talk": [
+    "[happy] Fennel. That's all it means, Funchal. They found a valley full of fennel.",
+    "[thoughtful] The channels bring the water round the mountain to the cane. Men died cutting them.",
+    "[sly] Everybody here will tell you Colombo dined at his house. He'd have been as round as a cask."
+   ]
+  }
+ },
+ "laspalmas": {
+  "Church": {
+   "sign": "Santa Ana",
+   "name": "Church of Santa Ana",
+   "line": "[calm] They have begun a cathedral here for the whole of the islands. There is a good drawing of it, and a hole."
+  },
+  "Market": {
+   "line": "[happy] Fresh water and hard cheese! It's a month to the other side! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[thoughtful] The Admiral had the Pinta's rudder mended here in 'ninety-two. My brother-in-law still talks about the nails.",
+    "[sad] There were people on this island before us. Ask in the hills. Ask quietly.",
+    "[happy] Water, wood, goat's cheese, and the trade wind at your back. That's what we sell, Captain."
+   ]
+  }
+ },
+ "barcelona": {
+  "Church": {
+   "sign": "Santa Maria del Mar",
+   "name": "Church of Santa Maria del Mar",
+   "line": "[calm] The porters of the shore carried every stone of it on their backs from Montjuïc. You'll see them in bronze on the door. Fifty-four years, Captain, from first stone to last."
+  },
+  "Shipyard": {
+   "line": "[smile] Thirty galleys at once, under one roof. Peace is a terrible thing for business."
+  },
+  "Guild": {
+   "line": "[thoughtful] The Consulate of the Sea sits upstairs. Its book of sea law is read from here to Alexandria."
+  },
+  "lines": {
+   "talk": [
+    "[thoughtful] The king is in Castile, the trade is in Valencia, and the taxes are here.",
+    "[happy] They're building a mole at last. For two hundred years we've had the best shipyard in the sea and nowhere to tie up.",
+    "[sly] In a Barcelona bargain, both men go home robbed."
+   ]
+  }
+ },
+ "tavira": {
+  "Church": {
+   "sign": "Santa Maria do Castelo",
+   "name": "Church of Santa Maria do Castelo",
+   "line": "[calm] Seven knights of Santiago lie in this wall, killed in a time of truce. The town was taken for it. It began as a hunting party."
+  },
+  "Market": {
+   "line": "[happy] Salt, dried tunny, figs! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[happy] The tunny are running! There's not a man at home between here and the bar.",
+    "[thoughtful] We feed Ceuta and Asilah from this river. If we slept late they'd starve.",
+    "[sly] Salt, Captain. White gold, if you don't mind carrying it."
+   ]
+  }
+ },
+ "asilah": {
+  "Church": {
+   "sign": "Santa Maria",
+   "name": "Church of Santa Maria",
+   "line": "[calm] It was the great mosque. King Afonso heard Mass in it the day the town fell, with the prince beside him, knighted among the dead."
+  },
+  "Tavern": {
+   "line": "[smile] Wine from the Algarve, bread from the Algarve, me from the Algarve. Only the flies are Moroccan."
+  },
+  "lines": {
+   "talk": [
+    "[worried] The king of Fez comes every few years, Captain, with drums. You get used to the drums.",
+    "[sad] There's a gate to landward. I've lived here nine years and never been through it.",
+    "[happy] A ship! Did you bring onions?"
+   ]
+  }
+ },
+ "cartagena": {
+  "Church": {
+   "sign": "Santa María",
+   "name": "Church of Santa María la Vieja",
+   "line": "[calm] The stones under us were a Roman theatre, or a temple, or a bath. Whatever we dig for, we find Romans."
+  },
+  "Shipyard": {
+   "line": "[thoughtful] Galleys, Captain. The king's, mostly. He pays, mostly."
+  },
+  "lines": {
+   "talk": [
+    "[happy] June, July, August and Cartagena: the four best harbours in the sea.",
+    "[worried] The Barbary men know this coast as well as we do. Some of them were born on it.",
+    "[thoughtful] The army for Naples sailed from here. We've not finished sweeping."
+   ]
+  }
+ },
+ "lacoruna": {
+  "Church": {
+   "sign": "Santa María",
+   "name": "Church of Santa María del Campo",
+   "line": "[calm] The seamen's guild built this church and pays for its candles. They pray hard, up here. You'll have seen the coast."
+  },
+  "Tavern": {
+   "line": "[smile] Octopus, Captain, and Ribadavia wine. If it rains you may stay. It rains."
+  },
+  "lines": {
+   "talk": [
+    "[thoughtful] The tower on the point? Hercules built it, over the head of a giant. The Romans only say they did.",
+    "[happy] The English come through for Santiago every holy year, sick as dogs the lot of them.",
+    "[worried] Between here and Finisterre there's a cross for every league."
+   ]
+  }
+ },
+ "bilbao": {
+  "Church": {
+   "sign": "Santiago",
+   "name": "Church of Santiago",
+   "line": "[calm] The pilgrims stop with us on the coast road. We give them soup and send them on. It's a long way yet."
+  },
+  "Shipyard": {
+   "line": "[smile] Oak from the hills, iron from the hill behind. Everything but the sea is within a day's walk."
+  },
+  "Market": {
+   "line": "[happy] Bar iron, nails, anchors, salt cod! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[happy] Iron! There's a whole red mountain of it over there, and nobody's got to the bottom.",
+    "[sly] Burgos has the wool and we have the ships. You can guess what we talk about.",
+    "[thoughtful] It's the tide that rules here. Miss it, and you're a Bilbao man till tomorrow."
+   ]
+  }
+ },
+ "santacruz": {
+  "Church": {
+   "sign": "Santa Cruz",
+   "name": "Church of the Santa Cruz",
+   "line": "[calm] The Adelantado set up his cross on this beach eight years ago, and we built round it. It is still the best piece of carpentry in the town."
+  },
+  "Market": {
+   "line": "[happy] Goats, cheese, the first of the sugar! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[thoughtful] Can you see the peak? No? Then it's going to rain. You can see it? Then it has.",
+    "[sad] The Guanches kept their dead in caves up there, sewn in goatskin. Now we've filled the valleys and they've gone up to join them.",
+    "[happy] Land for the asking, Captain, if you don't mind which way up it is."
+   ]
+  }
+ },
+ "nazare": {
+  "Church": {
+   "sign": "Igreja",
+   "name": "Fishermen’s Church",
+   "line": "[calm] The Lady herself is up on the cliff. Dom Fuas was riding after a stag in the fog and she stopped his horse at the edge. You can see the hoof mark. If you look kindly."
+  },
+  "Tavern": {
+   "line": "[smile] Sardines, or sardines. Sit down."
+  },
+  "lines": {
+   "talk": [
+    "[happy] The oxen know the sea better than my son does.",
+    "[worried] Never turn your back on that beach, Captain. It's taken better men than either of us."
+   ]
+  }
+ },
+ "sines": {
+  "Church": {
+   "sign": "São Salvador",
+   "name": "Church of São Salvador",
+   "line": "[calm] I baptised half this town, and buried the other half. Vasco da Gama? Before my time. He was a loud child, they say."
+  },
+  "Tavern": {
+   "line": "[smile] He drank here before he went to India, Captain. He'd have drunk here after, but he quarrelled with the Order."
+  },
+  "lines": {
+   "talk": [
+    "[sly] That's the house. The Gamas'. His father was alcaide. Now everyone here is a cousin.",
+    "[happy] The Admiral of India, from Sines! And we still haven't a proper jetty."
+   ]
+  }
+ },
+ "cagliari": {
+  "Church": {
+   "sign": "Santa Eulàlia",
+   "name": "Church of Santa Eulàlia",
+   "line": "[calm] The harbour people come here. The lords have their own, up in the Castle. After the evening trumpet no Sard may stay up there, so God hears us better from below."
+  },
+  "Market": {
+   "line": "[happy] Salt, grain, sheep's cheese, coral of Alghero! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[thoughtful] We've had Pisans, and now Catalans. The flamingos were here before either.",
+    "[sad] The salt pays the king. The fever pays nobody.",
+    "[sly] In the Castle they speak Catalan. In the Marina, everything. In the hills, don't ask."
+   ]
+  }
+ },
+ "ribeira_grande": {
+  "Church": {
+   "sign": "Rosário",
+   "name": "Church of Nossa Senhora do Rosário",
+   "line": "[calm] The first church of stone this side of the sea, they tell me. Vasco da Gama stopped here on his way. He was in a hurry."
+  },
+  "Market": {
+   "line": "[thoughtful] Cotton cloth, hides, salt. Good for the Guinea coast. (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[sad] They land them on that beach, Captain, out of the Guinea ships. They're sold by the pillory. I look at the hills.",
+    "[thoughtful] No rain in two years. The goats have eaten the last of the green and started on the fences.",
+    "[happy] Fresh water, here in this valley. Every ship for Guinea knows our names."
+   ]
+  }
+ },
+ "elmina": {
+  "Church": {
+   "sign": "São Jorge",
+   "name": "Church of São Jorge",
+   "line": "[calm] We say a Mass every day for the soul of the Infante Dom Henrique. He never came nearer than Sagres, but he thought of us."
+  },
+  "Guild": {
+   "line": "[stern] All the gold is the king's, Captain. All of it. Kindly turn out your sleeves."
+  },
+  "Tavern": {
+   "line": "[smile] Palm wine. Drink it today. Tomorrow you'd be drinking vinegar."
+  },
+  "lines": {
+   "talk": [
+    "[thoughtful] The stones came from Lisbon ready cut, every one with its number. Up in twenty days, before the king of the place could change his mind.",
+    "[worried] Half of those who came with me are in the ground. It isn't the arrows. It's the nights.",
+    "[happy] Gold dust, Captain, by the ounce! And they weigh it better than we do."
+   ]
+  }
+ },
+ "sao_tome": {
+  "Church": {
+   "sign": "Senhora da Graça",
+   "name": "Church of Nossa Senhora da Graça",
+   "line": "[sad] They sent children here, Captain, taken from their parents in Lisbon. Two thousand. I teach the few that are left."
+  },
+  "Market": {
+   "line": "[thoughtful] Sugar. It's brown and damp, but there's a deal of it. (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[sad] We're all sent here, one way or another. Ask anybody what he did. He'll say, nothing.",
+    "[thoughtful] Cane grows here while you watch it. So does everything else, mostly over the cane.",
+    "[worried] Come down to the quay at noon and stand in the wind. That's the only medicine we have."
+   ]
+  }
+ },
+ "santo_domingo": {
+  "Church": {
+   "sign": "Santa María",
+   "name": "Church of Santa María",
+   "line": "[calm] Straw and poles, Captain, until the stone comes. The hurricane took the last one. The governor says the next will be a cathedral. He says it very firmly."
+  },
+  "Guild": {
+   "line": "[stern] One part in five to the Crown, Captain. Be glad: it used to be more."
+  },
+  "Shipyard": {
+   "line": "[thoughtful] Good timber, if you can keep the worm out of it. You can't."
+  },
+  "lines": {
+   "talk": [
+    "[sad] The hurricane took the fleet in July. Twenty sail, and the gold, and Bobadilla. The Admiral had warned them.",
+    "[angry] I was promised a river with gold in it. I have a river.",
+    "[sad] There were so many of the Taíno when I came. You could hear them singing at night."
+   ]
+  }
+ },
+ "puerto_plata": {
+  "Church": {
+   "sign": "Iglesia",
+   "name": "Church",
+   "line": "[calm] A roof, a cross and a bell. The bell is from Seville."
+  },
+  "Tavern": {
+   "line": "[smile] Cassava bread and turtle. You'll find it grows on you."
+  },
+  "lines": {
+   "talk": [
+    "[happy] There, under the cloud: the Silver Mountain. It isn't silver, Captain. We've looked.",
+    "[thoughtful] The governor wants a town here. So far he has us."
+   ]
+  }
+ },
+ "angra": {
+  "Church": {
+   "sign": "São Salvador",
+   "name": "Church of São Salvador",
+   "line": "[calm] The India ships come in with men who haven't seen a church in a year. I leave the door open."
+  },
+  "Market": {
+   "line": "[happy] Wheat, woad, good beef! Provisions for Lisbon! (Cargo is bought and sold from your ship.)"
+  },
+  "lines": {
+   "talk": [
+    "[happy] When three carracks lie under Monte Brasil the price of eggs doubles, and so does my husband's temper.",
+    "[thoughtful] Out there? More islands, some say. The Corte-Reais went to look. We're still waiting for them.",
+    "[sly] Wheat for Lisbon, woad for Flanders, and fog for ourselves."
+   ]
+  }
+ },
+ "vila_franca": {
+  "Church": {
+   "sign": "São Miguel",
+   "name": "Church of São Miguel Arcanjo",
+   "line": "[calm] The mountain grumbles, Captain, and we ring the bell, and it stops. So far."
+  },
+  "Tavern": {
+   "line": "[smile] First town on the island, and don't let them tell you otherwise in Ponta Delgada."
+  },
+  "lines": {
+   "talk": [
+    "[happy] Woad, wheat and cows. The cows have the best of it.",
+    "[thoughtful] There's hot water comes straight out of the ground over the hill. It smells of the other place."
+   ]
+  }
+ },
+ "santa_helena": {
+  "Church": {
+   "sign": "Santa Helena",
+   "name": "Chapel of Santa Helena",
+   "line": "[calm] João da Nova built it out of a ship that would go no further. There is no better use for one."
+  },
+  "Tavern": {
+   "line": "[smile] Water, goat, and a dry place to sit. After the Cape, they weep when they see it."
+  },
+  "lines": {
+   "talk": [
+    "[thoughtful] Nothing in any direction, Captain, for forty days. You've no idea how that improves the neighbours.",
+    "[happy] Goats! Somebody let a few go, and now it's their island."
+   ]
+  }
  }
 }

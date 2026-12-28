@@ -129,7 +129,7 @@ func _run() -> void:
 			var q := Vector2(p.x, p.z)
 			var near := false
 			for d: Vector2 in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]: near = near or plan.walkable(q + d)
-			if not near or p.y < 0.9: lost[i] = "%.1v" % p
+			if not near or p.y < (0.6 if plan.ramped() else 0.9): lost[i] = "%.1v" % p
 	Input.action_release("run")
 	ok("nobody gets out of the town or into the water", lost.is_empty(), "%d runners; out: %s" % [runners.size(), lost.values().slice(0, 8)])
 	for c in runners: c.queue_free()

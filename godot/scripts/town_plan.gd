@@ -38,6 +38,7 @@ var market_r := 0.0
 var shore := Vector2.ZERO
 var out := Vector2.ZERO
 var side := Vector2.ZERO
+var castle := Vector2.INF        # Stage 2.49: the middle of its castle's court, if it has one
 var gates: Array = []            # Stage 2.34: of a finished town's own wall: [where, outward]
 var decor: Array = []            # [name, Transform3D]: everything small that stands about (stalls, wells, carts, trees)
 
@@ -94,6 +95,12 @@ func read(blueprint: Dictionary) -> void:
 			if Geometry2D.is_point_in_polygon(q, o): return false
 			for i in o.size(): if q.distance_to(Geometry2D.get_closest_point_to_segment(q, o[i], o[(i + 1) % o.size()])) < 14.0: return false
 			return true
+		for it: Array in bp.items:                             # (Stage 2.49: a mill that stood where there is town now goes, and its sails with it)
+			if it[0] != "Windmill": continue
+			for x: Transform3D in it[1]:
+				if far.call(x): continue
+				for c in (bp.node as Node3D).find_children("*", "MeshInstance3D", true, false): if c.mesh == Props.mesh("Windmill_Sails") and c.transform.origin.distance_to(x.origin) < 14.0: c.free()
+		if bp.has("sails"): bp.sails = (bp.sails as Array).filter(func(n) -> bool: return is_instance_valid(n))
 		bp.items = (bp.items as Array).filter(func(it: Array) -> bool: return String(it[0]).begins_with("Windmill") and (it[1] as Array).all(far))
 		bp.items.append_array(TownWalls.items(self, TownLayout.spec_of(pid)))
 	for it in bp.items:
@@ -173,7 +180,7 @@ func _add_building(name: String, x: Transform3D, tint: Color) -> void:
 
 
 func _inward(c: Vector2) -> Vector2:
-	var mid := shore - out * 45.0
+	var mid := castle if castle != Vector2.INF and c.distance_to(castle) < 24.0 else shore - out * 45.0
 	return (mid - c).normalized()
 
 
@@ -427,7 +434,7 @@ func _quay_field() -> void:
 	var near := PackedFloat32Array()
 	near.resize(nx * nz)
 	near.fill(INF)
-	var reach := quay_w + 14.0
+	var reach := quay_w + (34.0 if ramped() else 14.0)
 	for n in quay.size() - 1:
 		var a: Vector2 = quay[n][0]
 		var ab: Vector2 = quay[n + 1][0] - a
@@ -448,14 +455,21 @@ func _quay_field() -> void:
 				qpast[k] = absf(t - tc) * len_ if (first and t < 0.0) or (last and t > 1.0) else 0.0)
 
 
+## (Lagos keeps the ground it was opened with: "ramp": false in data/town_layouts.json.)
+func ramped() -> bool:
+	return layout != null and layout.finished() and layout.spec.get("ramp", true)
+
+
 ## Bring the ground up to the quay, flush with its deck, and level it under the buildings.
 func shape_ground() -> void:
 	if not quay.is_empty():
 		_quay_field()
 		for k in nx * nz:
 			var u := qu[k]
+			if ramped() and u > quay_w and u < quay_w + 33.0:                          # (Stage 2.49: where the land climbs steeply behind the quay, it is cut back until one can walk up it)
+				h[k] = minf(h[k], DECK + 0.05 + (u - quay_w) * 0.46 + qpast[k] * 0.5)
 			if u < 0.0 or u > quay_w + 12.0: continue
-			if u < 3.2:                         # (well below the deck behind the wall's face)
+			if u < 3.2 and (qpast[k] < 0.3 or not ramped()):                         # (Stage 2.49: under the quay, not on along the beach past its end) (well below the deck behind the wall's face)
 				h[k] = minf(h[k], -1.0)
 				continue
 			var w := (1.0 - smoothstep(quay_w, quay_w + 11.0, u)) * (1.0 - smoothstep(0.0, 7.0, qpast[k]))
@@ -535,24 +549,32 @@ func _each_near(b: Dictionary, grow: float, f: Callable) -> void:
 
 ## Where one may walk. The rim of the laid ground is then sunk a little, to slip under the terrain round it unseen.
 func make_mask() -> void:
+	var beach := ramped()                                  # (Stage 2.49: the strand before a town belongs to it, and the ground behind its quay: no edge of the town short of the water)
 	mask.resize(nx * nz)
 	for j in nz:
 		for i in nx:
 			var q := Vector2(ox + i * S, oz + j * S)
 			var k := j * nx + i
 			if i < 6 or j < 6 or i >= nx - 6 or j >= nz - 6: continue
-			if inside_outline(q) and h[k] > 1.15: mask[k] = 1
+			if h[k] > (0.75 if beach else 1.15) and (inside_outline(q) or beach and _strand(q)): mask[k] = 1
 	if not quay.is_empty():
 		for k in nx * nz:
-			if qu[k] < quay_w + 1.0: mask[k] = 1 if qu[k] > 0.75 and qpast[k] < 0.01 and inside_outline(Vector2(ox + (k % nx) * S, oz + (k / nx) * S)) else 0
+			if qu[k] < quay_w + 1.0: mask[k] = 1 if (qu[k] > 0.75 and qpast[k] < 0.01 or ramped() and qpast[k] > 0.6 and h[k] > 0.7 and _strand(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))) and (ramped() or inside_outline(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))) else 0          # (and, Stage 2.49, the strand at either end of it)
 	for jt in jetties: _mask_jetty(jt)
 	for b in buildings:
 		_each_near(b, 0.0, func(k: int, _lx: float, _lz: float) -> void: mask[k] = 1)
+	if ramped():
+		_to_the_towers()
+		_to_the_jetties()
 	_no_islands()
 	for j in nz:
 		for i in nx:
 			var e := mini(mini(i, nx - 1 - i), mini(j, nz - 1 - j))
-			if e < 4: h[j * nx + i] -= (4 - e) * 0.35
+			if e < 4: h[j * nx + i] -= 0.7 if e == 0 else 0.12          # (no more: the terrain is dug away from here on inward, and a beach that sank had notches of water in it: Stage 2.49)
+
+
+func _strand(q: Vector2) -> bool:
+	return inside_outline(q) or inside_outline(q - out * 12.0) or inside_outline(q - out * 24.0)
 
 
 ## Stage 2.36: a place shut off all round, in the middle of the town (a dip in the ground, a corner by the quay), is not the edge of it: it would only be
@@ -571,6 +593,74 @@ func _no_islands() -> void:
 			out[e] = 1
 			todo.append(e)
 	for k in nx * nz: if mask[k] == 0 and out[k] == 0 and h[k] > 0.4: mask[k] = 1
+
+
+## Stage 2.49: the last tower of a town wall stands where the wall comes down to the beach, on ground so low that nobody could have got to its door: a way is trodden, and filled, from there to the town.
+func _to_the_towers() -> void:
+	var main := PackedByteArray()
+	main.resize(nx * nz)
+	var c0 := Vector2i(clampi(int(round(market.x - ox)), 1, nx - 2), clampi(int(round(market.y - oz)), 1, nz - 2))
+	var todo := PackedInt32Array([c0.y * nx + c0.x])
+	while not todo.is_empty():
+		var k := todo[-1]
+		todo.remove_at(todo.size() - 1)
+		if main[k] == 1 or inside[k] != 0: continue
+		if [0, 1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -1 - nx].any(func(d: int) -> bool: return mask[k + d] == 0): continue          # (a way is as wide as a man, not a line)
+		main[k] = 1
+		for d: int in [1, -1, nx, -nx]: if k + d > nx + 1 and k + d < nx * nz - nx - 2 and main[k + d] == 0: todo.append(k + d)
+	for b in buildings:
+		if b.meta.type != "tower": continue
+		var q: Vector2 = b.sill + b.az * 1.0
+		var k0 := int(round(q.y - oz)) * nx + int(round(q.x - ox))
+		if k0 < 0 or k0 >= nx * nz or main[k0] == 1: continue
+		var by := {k0: -1}
+		var row: Array = [k0]
+		var i := 0
+		var found := -1
+		while i < row.size() and i < 4000:
+			var k: int = row[i]
+			i += 1
+			if main[k] == 1: found = k; break
+			for d: int in [1, -1, nx, -nx]:
+				var e := k + d
+				if e < nx * 7 or e >= nx * (nz - 7) or e % nx < 7 or e % nx > nx - 8 or by.has(e) or inside[e] != 0 or h[e] < 0.45: continue
+				by[e] = k
+				row.append(e)
+		while found >= 0:
+			for d: int in [0, 1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -1 - nx]:
+				if inside[found + d] != 0: continue
+				mask[found + d] = 1
+				h[found + d] = maxf(h[found + d], 1.2)
+			found = by[found]
+
+
+## Stage 2.49: where the bank of a river is low (Seville) a landing stage beside the quay began a dozen metres out from anywhere one could stand: a causeway of earth is thrown up to its foot.
+func _to_the_jetties() -> void:
+	for jt in jetties:
+		var foot: Vector2 = jt[0][0]
+		var back := -(jt[1][0] as Vector2)
+		if not quay.is_empty() and float(quay_at(foot)[0]) < quay_w + 1.0 and float(quay_at(foot)[1]) < 0.5: continue          # (it goes out from the quay)
+		var to := 0
+		for e in range(2, 46):
+			var q := foot + back * float(e)
+			var k := int(round(q.y - oz)) * nx + int(round(q.x - ox))
+			if k < nx or k >= nx * (nz - 1): break
+			if mask[k] == 1 and h[k] > 1.25: to = e; break
+		if to == 0: continue
+		var end := foot + back * float(to + 1)
+		var y1 := height(end)
+		var side_ := back.orthogonal()
+		var box := Rect2(foot, Vector2.ZERO).expand(end).grow(6.0)
+		for j in range(maxi(1, int(box.position.y - oz)), mini(nz - 1, int(box.end.y - oz) + 2)):
+			for i in range(maxi(1, int(box.position.x - ox)), mini(nx - 1, int(box.end.x - ox) + 2)):
+				var v := Vector2(ox + i, oz + j) - foot
+				var along := v.dot(back)
+				var off := absf(v.dot(side_))
+				if along < -0.4 or along > to + 1.0 or off > 5.0: continue
+				var k := j * nx + i
+				if inside[k] != 0: continue
+				h[k] = maxf(h[k], lerpf(DECK - 0.06, y1, clampf(along / (to + 1.0), 0.0, 1.0)) - maxf(0.0, off - 2.2) * 0.75)
+				if off < 2.4: mask[k] = 1
 
 
 func _mask_jetty(jt: Array) -> void:
@@ -757,7 +847,7 @@ func assign(rng: RandomNumberGenerator) -> void:
 	_captains_house()
 
 
-## Stage 2.44: where guns are sold, in the towns one can walk in: in Lisbon the smithy nearest the shipyard, in Lagos the second storehouse, by the quay.
+## Stage 2.44: where guns are sold, in the towns one can walk in: in Lisbon the smithy nearest the shipyard, in Lagos the second storehouse, by the quay. (A village has none: there the port screen sells them.)
 func _foundry() -> void:
 	if buildings.any(func(b): return b.role == "Foundry"): return
 	var best := {}
@@ -765,7 +855,7 @@ func _foundry() -> void:
 	for b in buildings: if b.role == "Shipyard": yard_ = b.c
 	if pid == "lagos":
 		for b in buildings: if b.key == "Store2": best = b
-	elif layout != null and not layout.finished():
+	elif layout != null:                                      # (and in the other Iberian towns, Stage 2.49)
 		for b in buildings:
 			if b.trade == "smith" and (best.is_empty() or (b.c as Vector2).distance_to(yard_) < (best.c as Vector2).distance_to(yard_)): best = b
 	if best.is_empty(): return

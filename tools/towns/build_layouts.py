@@ -30,6 +30,10 @@ MADE = {'Iberia_Church': ('Church', 23.0, 28.5), 'Iberia_Warehouse': ('Warehouse
 for b in CUL['iberia']['B'].values():
     if b['name'] in MADE: b['model'], b['w'], b['d'] = MADE[b['name']]
     else: b['model'] = b['name'][7:]; b['w'], b['d'] = _ib[b['model']]['size']
+# Stage 2.49: what one knows a town by. A castle: a court within a wall, a tower at each corner and the keep at the back of it (where it stands, its width and depth, the size of the keep).
+CASTLES = {'tavira': (59, 106, 27, 26, 1.5), 'ceuta': (-46, 95, 27, 26, 1.5), 'sines': (45, 60, 20, 19, 1.1), 'asilah': (-18, 60, 24, 23, 1.3), 'elmina': (-60, 30, 27, 26, 1.4)}
+# The round tower over the harbour: Seville's gilded one, the fort of Funchal, Santo Domingo's on the Ozama.
+HARBOUR_TOWERS = {'seville': (-120, 14), 'funchal': (-62, 8)} | {k: (-70, 9) for k in ('malaga', 'valencia', 'palma', 'laspalmas', 'barcelona', 'cartagena', 'lacoruna', 'bilbao', 'santacruz', 'cagliari', 'santo_domingo')}
 CANALS = {'venice': 3, 'ayutthaya': 3, 'amsterdam': 2, 'nan_madol': 9, 'leluh': 4}
 TRADES = {'commercial': ['mercer', 'potter', 'baker', 'cobbler', 'weaver', 'mercer'], 'industrial': ['smith', 'cooper', 'chandler', 'potter'], 'fishery': ['fisher', 'fisher', '', 'chandler'], 'residential': ['', '', '', '', 'weaver'], 'civic': ['']}
 CONT = {'ming', 'joseon', 'japan', 'ryukyu', 'vietnam'}              # (cities laid out by the compass and the rule)
@@ -70,7 +74,7 @@ class Town:
         g = s.g; h = np.array(g['h'], float).reshape(g['nu'], g['nt']) / 100; s.t0, s.u0 = g['t0'], g['u0']; s.nt = int((g['nt'] - 1) * g['step'] / G); s.nu = int((g['nu'] - 1) * g['step'] / G)
         U, T = np.meshgrid(np.arange(s.nu) * G / g['step'], np.arange(s.nt) * G / g['step'], indexing='ij'); s.h = nd.map_coordinates(h, [U, T], order=1); gy, gx = np.gradient(nd.gaussian_filter(s.h, 1.0), G); s.slope = np.hypot(gx, gy)
         s.T = s.t0 + np.arange(s.nt) * G; s.U = s.u0 + np.arange(s.nu) * G; TT, UU = np.meshgrid(s.T, s.U); s.TT, s.UU = TT, UU
-        q = sorted(g['quay']); s.quay = q; s.qw = g['quay_w'] if q else 0.0; land = s.h > 1.0
+        q = sorted(g['quay']); s.quay = q; s.qw = g['quay_w'] if q else 0.0; land = s.h > (1.6 if s.c.get('open') else 1.0)                     # (Stage 2.49: one walks above 1.15 m only)
         if q:
             qt = [p[0] for p in q]; qu = [p[1] for p in q]; front = np.interp(s.T, qt, qu); inr = (s.T >= qt[0]) & (s.T <= qt[-1]); land &= ~((UU < front[None] + s.qw + 1.0) & inr[None]); s.front = np.where(inr, front + s.qw + 1.0, np.nan)
         else: s.front = np.full(s.nt, np.nan)
@@ -205,7 +209,11 @@ class Town:
             for p, what in s.reserve: m &= ~s.raster(p.buffer(1.5))
             kt, ku = max(1, int(round(W / G))), max(1, int(round(D / G))); e = nd.binary_erosion(m, np.ones((ku | 1, kt | 1))); c = np.argwhere(e)
             if not len(c): continue
-            rise = nd.maximum_filter(s.h, (ku, kt)) - nd.minimum_filter(s.h, (ku, kt)); cost = np.hypot(s.T[c[:, 1]] - t, s.U[c[:, 0]] - u) + 5 * np.maximum(0, rise[c[:, 0], c[:, 1]] - 1.2); k = c[int(np.argmin(cost))]
+            rise = nd.maximum_filter(s.h, (ku, kt)) - nd.minimum_filter(s.h, (ku, kt))
+            if s.c.get('open') and shrink > 0.5:                                # (Stage 2.49: no terrace cut deep into a hillside: rather a smaller square)
+                c = c[rise[c[:, 0], c[:, 1]] < 3.4]
+                if not len(c): continue
+            cost = np.hypot(s.T[c[:, 1]] - t, s.U[c[:, 0]] - u) + 5 * np.maximum(0, rise[c[:, 0], c[:, 1]] - 1.2); k = c[int(np.argmin(cost))]
             if cost.min() > 70 and shrink > 0.5: continue
             t, u = float(s.T[k[1]]), float(s.U[k[0]]); W, D = min(W, (kt | 1) * G), min(D, (ku | 1) * G); a = [round(t - W / 2, 1), round(u - D / 2, 1), round(t + W / 2, 1), round(u + D / 2, 1)]
             if role: o['role'] = role
@@ -268,6 +276,36 @@ class Town:
             if l.intersects(b): r = l.difference(b); l = max(r.geoms, key=lambda a: a.length) if r.geom_type.startswith('Multi') and not r.is_empty else r
             if l.is_empty: return False
         if l.length < 5: return False
+        if s.c.get('open'):
+            cut = s.beside(l, w)
+            if cut is not None:
+                name = name or s.name({'main': 'main', 'street': 'street'}.get(kind, 'lane')); return any([s.lay(q, kind, w, name) for q in cut])
+        return s.lay(l, kind, w, name)
+
+    def beside(s, l, w):
+        """Stage 2.49: a street that would run along beside another, half on it, uses that one instead: what is left of it, or None if it keeps clear."""
+        from shapely.ops import substring, unary_union, nearest_points
+        old = [LineString(e[3]) for e in s.streets if e[1] != 'bridge' and len(e[3]) > 1]
+        if not old: return None
+        u = unary_union([o.buffer(e[2] / 2 + w / 2 + 0.6, cap_style=2) for o, e in zip(old, [e for e in s.streets if e[1] != 'bridge' and len(e[3]) > 1])]); n = max(4, int(l.length / 0.5)); on = [u.covers(l.interpolate(i / n, normalized=True)) for i in range(n + 1)]
+        runs = []; step = l.length / n
+        for i, q in enumerate(on):
+            if runs and runs[-1][0] == q: runs[-1][2] = i
+            else: runs.append([q, i, i])
+        gone = [r for r in runs if r[0] and (r[2] - r[1]) * step > w + 8.0]
+        if not gone: return None
+        net = unary_union(old); out = []; at = 0
+        for r in gone + [[1, n, n]]:
+            if (r[1] - at) * step > 6.0:
+                p = [tuple(c) for c in substring(l, at / n, r[1] / n, normalized=True).coords]
+                if at > 0: q = nearest_points(net, Point(p[0]))[0]; p = [(q.x, q.y)] + p
+                if r[1] < n: q = nearest_points(net, Point(p[-1]))[0]; p = p + [(q.x, q.y)]
+                out.append(LineString(p).simplify(0.3))
+            at = r[2]
+        return out
+
+    def lay(s, l, kind, w, name=None):
+        if l.length < 5: return False
         for f in (1.0, 0.8, 0.62, 0.5):                                             # (narrower where it must squeeze by)
             q = l.buffer(w * f / 2 - 0.05, cap_style=2, join_style=2)
             if not any(s.reserve[k][1] == 'house' and s.reserve[k][0].intersection(q).area > 0.6 for k in s.near(q)): break
@@ -275,7 +313,29 @@ class Town:
         pts = [[round(x, 1), round(y, 1)] for x, y in l.coords]; rise = max((abs(s.height(*a) - s.height(*b)) / max(1, math.dist(a, b)) for a, b in zip(pts, pts[1:]) if math.dist(a, b) > 3), default=0)
         k = kind if kind != 'earthlane' else 'earth'
         if rise > 0.24 and w <= 4.6 and k == 'lane': k = 'steps'
-        s.streets.append([name or s.name({'main': 'main', 'street': 'street'}.get(kind, 'lane')), k, w, pts]); s.claim(l.buffer(w / 2 - 0.05, cap_style=2, join_style=2), 'street'); return True
+        name = name or s.name({'main': 'main', 'street': 'street'}.get(kind, 'lane'))
+        for k_, p_ in (s.stairs(l, k) if s.c.get('open') and k != 'steps' else [(k, pts)]): s.streets.append([name, k_, min(w, 4.6) if k_ == 'steps' and k != 'steps' else w, p_])
+        s.claim(l.buffer(w / 2 - 0.05, cap_style=2, join_style=2), 'street'); return True
+
+    def stairs(s, l, k, steep=0.34):
+        """Stage 2.49: where a street climbs too steeply for a cart it goes up in steps (Porto, Funchal): the street in stretches, [kind, points]."""
+        n = max(2, int(round(l.length / 2.5))); P = [l.interpolate(i / n, normalized=True) for i in range(n + 1)]; H = nd.gaussian_filter1d([s.height(p.x, p.y) for p in P], 1.0, mode='nearest'); g = np.abs(np.diff(H)) / (l.length / n) > steep
+        g = nd.binary_dilation(nd.binary_closing(np.pad(g, 4), iterations=3)[4:-4], iterations=1) if g.any() else g
+        runs = []
+        for i, q in enumerate(g):
+            if runs and runs[-1][0] == q: runs[-1][2] = i + 1
+            else: runs.append([q, i, i + 1])
+        while len(runs) > 1 and min(b - a for _, a, b in runs) < 3:                  # (no stretch so short that it is neither)
+            j = min(range(len(runs)), key=lambda i: runs[i][2] - runs[i][1]); runs[j][0] = not runs[j][0]; out = []
+            for r in runs:
+                if out and out[-1][0] == r[0]: out[-1][2] = r[2]
+                else: out.append(r)
+            runs = out
+        if len(runs) == 1: return [('steps' if runs[0][0] else k, [[round(x, 1), round(y, 1)] for x, y in l.coords])]
+        cut = []
+        from shapely.ops import substring
+        for q, a, b in runs: cut.append(('steps' if q else k, [[round(x, 1), round(y, 1)] for x, y in substring(l, a / n, b / n, normalized=True).coords]))
+        return cut
 
     def kindof(s, k): return k if s.o.get('outer') != 'earth' or k == 'canal' else ('main' if k == 'main' and s.size == 2 and s.key in ('ming', 'siam', 'joseon', 'mexico', 'maya', 'coromandel', 'burma') else 'earth')
 
@@ -320,6 +380,7 @@ class Town:
     def targets(s, b):
         z = b['at']; gz = {'worship': 'civic', 'harbour': 'quay', 'commercial': 'market', 'civic': 'civic', 'fishery': 'fishery', 'industrial': 'industrial', 'residential': 'residential', 'defence': 'edge'}
         if not z: z = gz[b['group']]
+        if s.c.get('open') and b['role'] == 'Shipyard': return [(k * s.R * 0.45, s.umin) for k in (0.8 * s.mir, -0.8 * s.mir, 0.55 * s.mir, -0.55 * s.mir, 0.1)]        # (Stage 2.49: by the water, not on the hill)
         if z == 'market': return [s.market]
         if z == 'quay': return [(k * s.R * 0.45, s.umin) for k in (0.35 * s.mir, -0.4 * s.mir, 0.75 * s.mir, -0.8 * s.mir, 0.1)]
         if z == 'edge':
@@ -374,8 +435,32 @@ class Town:
             for k in range(n): out.append((k, b, t[k % len(t)]))
         order = {'Church': 0, 'Cathedral': 0, 'Mosque': 0, 'Temple': 0, 'Great_Temple': 0, 'Basilica': 0, 'Council': 1, 'Palace': 1, 'Castle': 2, 'Guild': 3, 'Tavern': 3, 'Shipyard': 3, 'Store': 4}; out.sort(key=lambda a: (a[0], order.get(a[1]['role'], 5), -a[1]['w'] * a[1]['d'])); return out
 
+    def castle(s):
+        import collections as _c
+        s.towers = []; s.keep = None
+        if not s.c.get('open'): return
+        if s.pid in CASTLES:
+            tt, tu, w, d, k = CASTLES[s.pid]; m = s.town.copy(); mt, mu = s.market
+            for p, what in s.reserve: m &= ~s.raster(p.buffer(6.0))
+            kt, ku = int(round((w + 3) / G)) | 1, int(round((d + 3) / G)) | 1; c = np.argwhere(nd.binary_erosion(m, np.ones((ku, kt))))
+            if not len(c): s.log.append('no room for the castle')
+            else:
+                rise = (nd.maximum_filter(s.h, (ku, kt)) - nd.minimum_filter(s.h, (ku, kt)))[c[:, 0], c[:, 1]]; cost = np.hypot(s.T[c[:, 1]] - tt, s.U[c[:, 0]] - tu) + 14 * np.maximum(0, rise - 1.5); q = c[int(np.argmin(cost))]; t, u = float(s.T[q[1]]), float(s.U[q[0]])
+                f = 's' if u - mu > abs(t - mt) * 0.6 else ('w' if t < mt else 'e'); v = {'s': (0, -1), 'e': (-1, 0), 'w': (1, 0)}[f]
+                if f != 's': w, d = d, w
+                a = [round(t - w / 2, 1), round(u - d / 2, 1), round(t + w / 2, 1), round(u + d / 2, 1)]; e = (w if v[0] else d) / 2; s.keep = a + [list(v), k, round(float(rise.min()), 1)]
+                s.claim(box(*a).buffer(1.6, join_style=2), 'house'); g = [(t + v[0] * (e + x), u + v[1] * (e + x)) for x in (1.0, 6.0)]; s.claim(LineString(g).buffer(3.0, cap_style=2), 'court'); s.courts.append(g[1]); s.gateway = [[round(z, 1) for z in (t + v[0] * (e - 1.0), u + v[1] * (e - 1.0))], [round(z, 1) for z in g[1]]]
+        if s.pid in HARBOUR_TOWERS:
+            tt, tu = HARBOUR_TOWERS[s.pid]; m = s.town.copy()
+            for p, what in s.reserve: m &= ~s.raster(p.buffer(1.0))
+            edt = nd.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] * G; c = np.argwhere(edt >= 7.0); c = c[np.argsort(np.hypot(s.T[c[:, 1]] - tt, s.U[c[:, 0]] - tu))]
+            for i, j in c[:400]:
+                t, u = float(s.T[j]), float(s.U[i]); p = Point(t, u).buffer(7.2)
+                if s.free(p, slope=4.0): s.towers.append(['Tower', round(t, 1), round(u, 1)]); s.claim(p, 'house'); q = math.hypot(t, 45 - u) or 1; g = LineString([(t - t / q * 4, u + (45 - u) / q * 4), (t - t / q * 9, u + (45 - u) / q * 9)]); s.claim(g.buffer(1.5, cap_style=2), 'court'); s.courts.append(g.coords[-1]); break
+            else: s.log.append('no room for the tower by the harbour')
+
     def landmarks(s):
-        s.courts = []
+        s.courts = []; s.castle()
         for k, b, t in s.wanted(True):
             if b['kind'] == 'shed' and b['at'] in ('industrial', 'fishery') or b['at'] == 'quay':
                 sd = s.seeds(b['at']) or [t]; t = min(sd, key=lambda a: a[1]) if b['at'] != 'quay' else t; t = (t[0], s.umin)
@@ -465,6 +550,21 @@ class Town:
         if r: s.market = (r[0], r[1])
         s.later = []; s.sq = sq
 
+    def quayways(s):
+        """Stage 2.49: a street from the market straight down to the quay (or the beach), and one more from either half of the quay into the town."""
+        if not s.squares: return
+        q = s.squares[0]; m = np.zeros((s.nu, s.nt), bool); a, b = s.ij(q[2], q[3]); c, d = s.ij(q[4], q[5]); m[max(0, a):c + 1, max(0, b):d + 1] = 1; m &= s.way
+        fr = [(s.T[j], s.front[j]) for j in range(s.nt) if s.front[j] == s.front[j]]; mid = (q[2] + q[4]) / 2
+        if not fr:
+            u = s.shoreu(mid); fr = [(mid, u + 5.5)] if u is not None else []
+        if not fr or not m.any(): return
+        near = min(fr, key=lambda e: abs(e[0] - mid) + 0.3 * abs(e[1] - q[3]))
+        if q[3] - near[1] > 5:
+            x = min(max(near[0], q[2] + 3), q[4] - 3); l = LineString([(round(x, 1), q[3]), (round(float(near[0]), 1), round(float(near[1]) - 1.5, 1))]); z = l.buffer(3)
+            if not any(s.reserve[k][1] == 'house' and s.reserve[k][0].intersects(z) for k in s.near(z)): s.street(list(l.coords), 'street', 5.0); return
+            p = s.path(s.cell(near[0], near[1] + 2), m)
+            if p and len(p) > 2: P = s.smooth(p); s.street(P + [(round(float(near[0]), 1), round(float(near[1]) - 1.5, 1))] if len(P) > 1 else P, 'street', 5.0)
+
     def links(s, seeds=True):
         k = 0
         far = sorted([(q[2], q[3], q[0]) for q in s.zones], key=lambda a: (a[2] != 'civic', -a[1]))
@@ -505,7 +605,7 @@ class Town:
                 if all(s.inside(*z) for z in pts) and not any(s.reserve[i][1] == 'house' and s.reserve[i][0].distance(LineString(pts)) < 2 for i in s.near(LineString(pts).buffer(3))): s.streets.append([{'venice': 'Ponte'}.get(s.pid, 'Bridge') + ' %d' % (len([1 for g in s.streets if g[1] == 'bridge']) + 1), 'bridge', 3.4, [[round(c, 1) for c in z] for z in pts]]); s.claim(LineString(pts).buffer(1.7, cap_style=2), 'street')
 
     def organic(s):
-        s.begin(); s.canals_(); s.landmarks(); s.squares2(); s.graph(); s.bridge(); s.links(); s.grow(s.o.get('block', 19) * 0.92, s.o.get('dead', 0.12)); s.services(); s.fill(s.o.get('detached')); s.lesser()
+        s.begin(); s.canals_(); s.landmarks(); s.squares2(); s.graph(); s.bridge(); s.c.get('open') and s.quayways(); s.links(); s.grow(s.o.get('block', 19) * 0.92, s.o.get('dead', 0.12)); s.services(); s.fill(s.o.get('detached')); s.lesser()
         if s.o.get('detached') and s.o['detached'][1] > 2.6: s.strew(3.0, most=(8, 25, 60)[s.size])
 
     def comb(s):
@@ -842,7 +942,7 @@ class Town:
                 if s.r.random() < 0.6: s.quayp.append([s.r.choice(['goods', 'goods', 'barrels', 'crane', 'nets', 'timber'] if old else ['goods', 'goods', 'jars', 'nets', 'baskets']), round(t, 1)])
                 t += s.r.uniform(8, 16)
             s.meets += [[round(k * (s.quay[-1][0] - s.quay[0][0]) / 2 * 0.6, 1), round(s.quay[len(s.quay) // 2][1] + 3, 1), 4.0, 'quay'] for k in (-1, 0, 1)]
-        for st in [q for q in s.streets if q[1] in ('main', 'street')][:(1, 4, 8)[s.size]]: l = LineString(st[3]); p = l.interpolate(l.length * 0.5); s.meets.append([round(p.x, 1), round(p.y, 1), 3.5, 'street'])
+        for st in [q for q in s.streets if q[1] in ('main', 'street')][:(2 if s.c.get('open') and s.size == 0 else 1, 4, 8)[s.size]]: l = LineString(st[3]); p = l.interpolate(l.length * 0.5); s.meets.append([round(p.x, 1), round(p.y, 1), 3.5, 'street'])
 
     # ------------------------------------------------------------------ and what it comes to
     def run(s):
@@ -862,11 +962,18 @@ class Town:
                 if k + 1 < len(s.reserve) and s.reserve[k + 1][1] == 'door': s.reserve[k + 1] = (Point(1e6, 1e6).buffer(0.1), 'gone')
         s.gone = [(p[1], p[2]) for p in away]; s.log.append('%d dwellings by the wall left as gardens' % len(away))
 
+    def unique(s):
+        o = {}
+        if getattr(s, 'towers', None): o['towers'] = s.towers
+        if getattr(s, 'keep', None):
+            o['castle'] = s.keep[:6]; s.squares.append(['Castillo' if s.g['nation'] in ('Castile', 'Aragon') else 'Castelo', 'earth'] + s.keep[:4] + [{'role': 'castle', 'tilt': 0.03}]); s.streets.append(['Porta do Castelo', 'street', 4.4, s.gateway])
+        return o
+
     def plan(s):
         cult = s.c; ib = s.key == 'iberia'; nm = lambda n: CUL['iberia']['B'][n].get('model', n) if ib else n
         deg = lambda f: {0: 's', 90: 'w', 180: 'n', 270: 'e'}.get(f, f)
-        used = collections.Counter(p[4] for p in s.placed)
-        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': s.streets, 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + p[1:] for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]}
+        used = collections.Counter(p[4] for p in s.placed); uq = s.unique()
+        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': s.streets, 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + p[1:] for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]} | uq
 
 
 def nd_mean(s, j):

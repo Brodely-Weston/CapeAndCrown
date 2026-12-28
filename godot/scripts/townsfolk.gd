@@ -597,11 +597,11 @@ func _roomy(q: Vector2, y: float) -> bool:
 		_room = PhysicsShapeQueryParameters3D.new()
 		var c := CylinderShape3D.new()
 		c.radius = 0.12
-		c.height = 1.1
+		c.height = 1.1 if walk == null or not walk.any_low() else 0.7
 		_room.shape = c
 		_room.collision_mask = 1 | TownWalk.EDGE_LAYER
 	var sp := get_world_3d().direct_space_state
-	_room.transform.origin = Vector3(q.x, y + 0.95, q.y)
+	_room.transform.origin = Vector3(q.x, y + 0.40 + (_room.shape as CylinderShape3D).height * 0.5, q.y)
 	if not sp.intersect_shape(_room, 1).is_empty(): return false
 	return not sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, y + 0.5, q.y), Vector3(q.x, y - 0.45, q.y), 1)).is_empty()
 
@@ -1048,8 +1048,20 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 	if p.seen: _walk_show(p, delta)
 
 
+## Stage 2.48: under a low door or eave he stoops, as far as he must.
+func _bend(p: Dictionary, delta: float) -> void:
+	if walk == null or not walk.any_low(): return
+	var x: Transform3D = (p.node as Node3D).global_transform
+	var clear: float = walk.headroom(x.origin, -x.basis.z.normalized())
+	var to := CharacterRig.stoop_for(p, clear - 0.04) if clear < 1.95 else 0.0
+	var k: float = p.get("stoop", 0.0)
+	if p.arrived and p.target.get("pose", "") in ["sit", "sleep"]: to = 0.0
+	if k != to: p["stoop"] = move_toward(k, to, delta * (4.5 if to > k else 2.6) * maxf(1.0, speed_mul))
+
+
 ## Children at play run; a man with a load is slower.
 func _pace(p: Dictionary) -> float:
+	if float(p.get("stoop", 0.0)) > 0.0: return float(p.speed) * lerpf(1.0, 0.6, p.stoop)
 	if not p.load.is_empty(): return float(p.speed) * 0.85
 	return float(p.speed) * (1.75 if _runs(p) else 1.0)
 
@@ -1066,6 +1078,7 @@ func _walk_show(p: Dictionary, delta: float) -> void:
 		_laden_show(p)
 		return
 	CharacterRig.on_slope(p, (p.node as Node3D).global_position, delta)
+	_bend(p, delta)
 	CharacterRig.walk_pose(p, p.phase, 1.0, _t, _runs(p))
 	_bear(p, _t)
 	_show(p, "walk", _t + p.phase * 3.0, false, delta)
@@ -1144,6 +1157,7 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 	if p.is_far:
 		_laden_show(p)
 		return
+	_bend(p, delta)
 	var t: float = _t + p.phase * 3.0
 	var pose_name: String = p.target.pose if p.arrived else "walk"
 	var key := pose_name

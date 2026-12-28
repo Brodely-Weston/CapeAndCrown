@@ -118,7 +118,7 @@ func _run() -> void:
 	ok("and every one of those harbours can still be reached", moved == 0, str(moved))
 
 	# ---- the towns one walks in
-	for pid: String in ["lisbon", "lagos"]:                     # (every town that data/town_layouts.json opens)
+	for pid: String in (JSON.parse_string(FileAccess.get_file_as_string("res://data/town_layouts.json")) as Dictionary).keys().filter(func(k: String) -> bool: return not k.begins_with("_")):                     # (every town that data/town_layouts.json opens)
 		if not only.is_empty() and not pid in only: continue
 		var walk: Node = load("res://scripts/town_walk.gd").new()
 		walk.pid = pid

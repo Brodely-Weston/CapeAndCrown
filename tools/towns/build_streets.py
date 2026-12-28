@@ -10,7 +10,7 @@ import json, math, sys, time
 import numpy as np, shapely
 from shapely.geometry import Polygon, LineString, Point, box, MultiPolygon
 from shapely.ops import unary_union
-from scipy.ndimage import map_coordinates, gaussian_filter, distance_transform_edt
+from scipy.ndimage import maximum_filter, map_coordinates, gaussian_filter, distance_transform_edt
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 
@@ -155,8 +155,12 @@ class Town:
             i0, i1, j0, j1 = [int(np.clip(v, 0, m)) for v, m in (((q[0] - s.ox - 3) * K, nx), ((q[0] - s.ox + 3) * K + 1, nx), ((q[1] - s.oz - 3) * K, nz), ((q[1] - s.oz + 3) * K + 1, nz))]
             w = np.exp(-((gx[j0:j1, i0:i1] - q[0]) ** 2 + (gz[j0:j1, i0:i1] - q[1]) ** 2) / 1.7); e = b['y'] - .015 - f(q, top); s.doors.append((b['key'], e)); fix[j0:j1, i0:i1] += w * np.clip(e, -.35, .35); fw[j0:j1, i0:i1] += w
         top += fix / np.maximum(1, fw)
+        hill = s.d.get('ramped', False)
+        if hill: top = np.clip(top, lin - .12, lin + .04)                     # (Stage 2.49: on a hillside the plan has the last word: it has been walked, and knows of stairs, banks and terraces)
         if s.quay is not None:                                                # level with the quay's deck, and down or up to it
-            D = s.d['deck'] + .012; pq = shapely.distance(s.quay, P).reshape(nz, nx); k = smooth(0, 3.4, pq); top = np.where(pq < 6, D + (top - D) * k, top)
+            D = s.d['deck'] + .012; pq = shapely.distance(s.quay, P).reshape(nz, nx); k = smooth(0, 2.4 if hill else 3.4, pq); top = np.where(pq < 6, D + (top - D) * k, top)
+            q_ = np.array(s.d['quay']); a_ = q_[:, :2] + q_[:, 2:4] * .1; sea = Polygon(np.r_[a_, (a_ + q_[:, 2:4] * 7)[::-1]]).buffer(0); shapely.prepare(sea)          # (Stage 2.49: before the wall there is water, not a green bank)
+            wet = (shapely.contains(sea, P).reshape(nz, nx) | (pq < 6) & (maximum_filter(base, int(3 * K) | 1) < .5)) & (pq > 0); top = np.where(wet, np.minimum(top, np.maximum(-1.2, D - 4.5 * np.maximum(0, pq - .1))), top)
         # (where the old ground goes on, at the edge of town, the two are one)
         s.zone(); edge = distance_transform_edt(s.onf) / K; s.top = lin + (top - lin) * smooth(0, 2.5, edge); s.gx, s.gz = gx, gz
         s.base = base

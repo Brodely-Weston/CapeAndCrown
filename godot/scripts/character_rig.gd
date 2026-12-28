@@ -494,7 +494,7 @@ static func set_gait(m: Dictionary, name: String, rng: RandomNumberGenerator = n
 static func steps(m: Dictionary, dist: float, speed: float) -> float:
 	var leg: float = float(m.hip_z) * float(m.scale)
 	var c: float = 1.05 * sqrt(clampf(speed, 0.02, 8.0) * leg / 0.87) * float(m.gait.step) * float(m.stride)
-	c = minf(c, 0.98 * leg / _down(speed))
+	c = minf(c, 0.98 * leg / _down(speed)) * (1.0 - 0.38 * float(m.get("stoop", 0.0)))      # (bent low: short steps)
 	var was: float = m.cycle
 	m.cycle = lerpf(was, c, 0.25) if absf(c - was) < 0.6 * was else c            # (metres to two steps)
 	m.going = speed
@@ -550,6 +550,7 @@ static func walk_pose(m: Dictionary, phase: float, amount: float, t: float, run 
 	if amount < 0.02:
 		_stand(m, t, 0.0, phase)
 		arms(m, Vector3(0.02, 0, 0), Vector3(0.02, 0, 0), 0.17, 0.17)
+		if float(m.get("stoop", 0.0)) > 0.0: _bow(m, m.stoop, 0.0)
 		return
 	var v: float = m.going
 	var fast := clampf((v - 2.0) / 3.5, 0.0, 1.0)                    # 0 walking .. 1 running
@@ -588,6 +589,8 @@ static func walk_pose(m: Dictionary, phase: float, amount: float, t: float, run 
 		high = lerpf(h, high, w) - 0.05 * w * (1.0 - w)
 	high += 0.035 * fast * cos(2.0 * TAU * (u - on * 0.5 - 0.25)) * small            # a runner's spring
 	hips.position += Vector3(-way * beat, high - float(m.hip_z), 0)
+	var low: float = m.get("stoop", 0.0)
+	if low > 0.0: _lower(m, low)
 	for i in 2: _reach(m, i, feet[i][0], feet[i][1], float(G.toe) * (1.0 - 0.6 * fast))
 	# above the hips
 	var lean: float = lerpf(float(G.lean), 0.20, fast) * small + slope * 0.35
@@ -605,6 +608,47 @@ static func walk_pose(m: Dictionary, phase: float, amount: float, t: float, run 
 			"front": al = Vector3(0.20, 0, 0.35); ar = Vector3(0.20, 0, -0.35); el = 1.02 + 0.02 * beat; er = 1.08 + 0.02 * beat
 			"skirt": al = Vector3(0.16 + 0.04 * swing, 0, -0.12); el = 0.42
 	arms(m, al, ar, el, er)
+	if low > 0.0: _bow(m, low, swing * small)
+
+
+# ------------------------------------------------------------------ stooping (Stage 2.48)
+## m.stoop: how far down he is bent, 0 (upright) .. 1 (as low as he can still walk), for low doors and eaves: his knees bend, his seat goes back over his heels, his trunk comes forward and his face
+## stays up. The feet are set as for any step (_reach), so nothing slides. How high he is then: tall_at().
+const LOW := [[0.0, 1.0], [0.25, 0.97], [0.375, 0.945], [0.5, 0.91], [0.625, 0.87], [0.75, 0.815], [0.875, 0.755], [1.0, 0.68]]            # [stoop, his height against his height upright] (tests/stoop_test.gd measures it)
+
+static func _lower(m: Dictionary, k: float) -> void:
+	var g: float = m.hip_z
+	(m.parts.Hips as Node3D).position += Vector3(0, -g * (0.10 * k + 0.24 * k * k), g * (0.17 * k + 0.05 * k * k))
+	(m.parts.Hips as Node3D).rotation.x -= 0.42 * k
+
+
+static func _bow(m: Dictionary, k: float, swing: float, arms_too := true) -> void:
+	var P: Dictionary = m.parts
+	P.Torso.rotation.x -= 0.62 * k + 0.26 * k * k
+	P.Head.rotation.x += 0.72 * k + 0.34 * k * k
+	if not arms_too: return
+	# (his hands hang before him, or go to his knees)
+	var a := Vector3(0.62 * k, 0, 0.10 * k)
+	var h := clampf(k * 1.6, 0.0, 1.0)
+	P.ArmL.rotation = (P.ArmL.rotation as Vector3).lerp(_hold(m, a + Vector3(-swing * 0.22, 0, 0), -1.0, 0.7), h)
+	P.ArmR.rotation = (P.ArmR.rotation as Vector3).lerp(_hold(m, Vector3(a.x + swing * 0.22, 0, -a.z), 1.0, 0.7), h)
+	P.ForeL.rotation = (P.ForeL.rotation as Vector3).lerp(Vector3(0.7, 0, 0), h)
+	P.ForeR.rotation = (P.ForeR.rotation as Vector3).lerp(Vector3(0.7, 0, 0), h)
+
+
+## How high he is, bent so far, against how tall he is.
+static func tall_at(k: float) -> float:
+	for i in range(1, LOW.size()):
+		if k <= float(LOW[i][0]): return lerpf(LOW[i - 1][1], LOW[i][1], inverse_lerp(LOW[i - 1][0], LOW[i][0], k))
+	return LOW[-1][1]
+
+
+## How far he must bend to have his head this far (metres) from the floor or lower. 1.0 if it takes more than he can.
+static func stoop_for(m: Dictionary, clear: float) -> float:
+	var r := clear / maxf(0.4, float(m.look.tall) + (0.06 if m.look.wear.has("head") else 0.0))
+	for i in range(1, LOW.size()):
+		if r >= float(LOW[i][1]): return lerpf(LOW[i - 1][0], LOW[i][0], clampf(inverse_lerp(LOW[i - 1][1], LOW[i][1], r), 0.0, 1.0))
+	return 1.0
 
 
 ## Standing: both feet on the floor where they are, a little turned out, his weight now on the one and now on the other; and he breathes, from the waist up. bend: his knees.
@@ -615,6 +659,7 @@ static func _stand(m: Dictionary, t: float, bend := 0.0, own := 0.0) -> void:
 	w = w * (1.5 - 0.5 * w * w)
 	hips.rotation = Vector3(0, 0.05 * w, 0.045 * w)
 	hips.position = m.rest.Hips + Vector3(0.024 * w, -0.013 - bend, 0)
+	if float(m.get("stoop", 0.0)) > 0.0: _lower(m, m.stoop)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var ease_ := maxf(0.0, -w * side)                                     # the foot he isn't on is a little forward
@@ -630,6 +675,7 @@ static func stand_pose(m: Dictionary, t: float, arm_l: Vector3, arm_r: Vector3, 
 	m.parts.Torso.rotation += torso
 	m.parts.Head.rotation += head
 	arms(m, arm_l, arm_r, elbow_l, elbow_r)
+	if float(m.get("stoop", 0.0)) > 0.0: _bow(m, m.stoop, 0.0, false)
 
 
 ## Seated on a bench (seat top ~0.49 m): thighs level, hands resting on the lap (talk gestures with them), the feet on the floor if they reach it.

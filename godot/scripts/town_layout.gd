@@ -129,7 +129,8 @@ func lay(plan_: TownPlan, port: String) -> void:
 	for s: Array in spec.squares:
 		var o: Dictionary = s[6]
 		var front: float = s[3]
-		if finished() and front < 16.0 and not plan.quay.is_empty():      # (Stage 2.34: a square by the water runs down to the quay)
+		var mid_ := at((float(s[2]) + float(s[4])) * 0.5, (float(s[3]) + float(s[5])) * 0.5) + plan.origin
+		if finished() and front < 16.0 and not plan.quay.is_empty() and (not plan.ramped() or World.height_at(mid_.x, mid_.y) < plan.DECK + 1.9):      # (Stage 2.34: a square by the water runs down to the quay)
 			for t: float in [float(s[2]), (float(s[2]) + float(s[4])) * 0.5, float(s[4])]:
 				var past: float = plan.quay_at(at(t, front))[0] - plan.quay_w - 2.5
 				if plan.quay_at(at(t, front))[1] < 1.0: front = minf(front, float(s[3]) - past)
@@ -212,7 +213,7 @@ func _lay_finished() -> void:
 		var p := _print(b[0], front, az)
 		if _hits(p[0], Vector2(az.y, -az.x), p[1] - Vector2(0.35, 0.35)): log_.append("%s at %.1v stands in something" % [b[0], Vector2(b[1], b[2])])
 		var role: String = b[5]
-		if role == "Shipyard" and float(b[2]) > 70.0: role = "Timber"                       # (no ship was built that far from the water: it is where the wood is kept)
+		if role == "Shipyard" and float(b[2]) > 70.0 and (spec.buildings as Array).any(func(o: Array) -> bool: return o[5] == "Shipyard" and float(o[2]) <= 70.0): role = "Timber"                       # (no ship was built that far from the water: it is where the wood is kept)
 		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, b[6], _nearest_street(front))
 	for p: Array in spec.pieces:
 		var name := any(p[0])
@@ -643,6 +644,14 @@ func _piece(name: String, q: Vector2, az: Vector2, with := "", by_hand := false,
 	var c: Vector2 = q + ax * hc[1].x + az * hc[1].y
 	var ok := _free(c, ax, az, hc[0] - Vector2.ONE * (0.25 if by_hand else 0.05), 2 if by_hand else over)
 	if ok and not by_hand and _hits(c, ax, hc[0] + Vector2.ONE * (0.2 if leans(name) else -0.04)): ok = false
+	if not ok and by_hand and finished():                             # (Stage 2.49: the plan doesn't know which tree or garden it will be, so it may need to stand a little to one side)
+		for k in 40:
+			var v := Vector2.from_angle(k * TAU / 8.0 + (k / 8) * 0.4) * (0.6 + 0.6 * (k / 8))
+			if _free(c + v, ax, az, hc[0] - Vector2.ONE * 0.05, 0) and not _hits(c + v, ax, hc[0] - Vector2.ONE * 0.04):
+				q += v
+				c += v
+				ok = true
+				break
 	if not ok:
 		if by_hand: log_.append("%s at %.1v: something is in the way" % [name, tu(q)])
 		return false

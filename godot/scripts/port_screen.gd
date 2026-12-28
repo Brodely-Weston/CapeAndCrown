@@ -611,7 +611,8 @@ func _dismiss(t: String, k: int) -> void:
 
 
 ## Stage 2.44: is one to go ashore for ships and guns here?
-static func in_person(pid: String) -> bool: return Game.has_town(pid)
+## Whether ships, armour, sails and guns are bought of the masters themselves, ashore. (Stage 2.49: a fishing village has neither shipyard nor gunfoundry; what is to be had there stays on this screen.)
+static func in_person(pid: String) -> bool: return Game.has_town(pid) and World.port_by_id(pid).get("kind", "") != "village"
 
 
 func _build_ship_rows(port: Dictionary) -> void: _ships.build(port)

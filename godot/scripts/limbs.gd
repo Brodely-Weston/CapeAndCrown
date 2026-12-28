@@ -276,8 +276,8 @@ static func own(m: Dictionary) -> void:
 			var r := Vector2(lerpf(g.z, g.x, k), lerpf(g.w, g.y, k) + THICK * absf(w.z) / maxf(0.01, Vector2(w.x, w.z).length()))
 			var u := Vector2(w.x / r.x, w.z / r.y)
 			var l := u.length()
-			if l < 1.0 and l > 0.05:                                          # out by the nearer way, but never across him
-				u /= l
+			if l < 1.0:                                                       # out by the nearer way, but never across him (from the very middle: to the front)
+				u = u / l if l > 0.05 else Vector2(0, -1)
 				w = Vector3(u.x * r.x, w.y, u.y * r.y)
 		var pole := E - (w - S) * E.dot(w - S) / maxf(0.0001, (w - S).length_squared())
 		if pole.length() < 0.01: pole = arm.basis.z

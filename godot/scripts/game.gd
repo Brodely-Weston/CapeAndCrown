@@ -302,7 +302,7 @@ func period() -> String:
 	if h < 20.5: return "Evening"
 	return "Night"
 
-const TOWN_SCENES := {"lisbon": "res://scenes/town.tscn", "lagos": "res://scenes/town.tscn"}          # (one scene for all: which town it is goes by port_id)
+const TOWN_SCENES := {"lisbon": "res://scenes/town.tscn", "lagos": "res://scenes/town.tscn", "porto": "res://scenes/town.tscn", "seville": "res://scenes/town.tscn", "malaga": "res://scenes/town.tscn", "valencia": "res://scenes/town.tscn", "palma": "res://scenes/town.tscn", "ceuta": "res://scenes/town.tscn", "funchal": "res://scenes/town.tscn", "laspalmas": "res://scenes/town.tscn", "barcelona": "res://scenes/town.tscn", "tavira": "res://scenes/town.tscn", "asilah": "res://scenes/town.tscn", "cartagena": "res://scenes/town.tscn", "lacoruna": "res://scenes/town.tscn", "bilbao": "res://scenes/town.tscn", "santacruz": "res://scenes/town.tscn", "nazare": "res://scenes/town.tscn", "sines": "res://scenes/town.tscn", "cagliari": "res://scenes/town.tscn", "ribeira_grande": "res://scenes/town.tscn", "elmina": "res://scenes/town.tscn", "sao_tome": "res://scenes/town.tscn", "santo_domingo": "res://scenes/town.tscn", "puerto_plata": "res://scenes/town.tscn", "angra": "res://scenes/town.tscn", "vila_franca": "res://scenes/town.tscn", "santa_helena": "res://scenes/town.tscn"}          # (one scene for all: which town it is goes by port_id)
 
 
 func has_town(id: String) -> bool:

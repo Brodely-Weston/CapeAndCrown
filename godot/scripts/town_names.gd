@@ -14,12 +14,20 @@ static func _data() -> Dictionary:
 static func of(port: String, key: String, role: String) -> Dictionary:
 	var d := _data()
 	var own: Dictionary = d.get(port, {})
-	return (d[""].get(role, {}) as Dictionary).merged(own.get(role, {}), true).merged(own.get(key, {}), true)
+	var land := _land(port)
+	return (d[""].get(role, {}) as Dictionary).merged(land.get(role, {}), true).merged(land.get(key, {}), true).merged(own.get(role, {}), true).merged(own.get(key, {}), true)
+
+
+## Stage 2.49: what is the same in all the towns of one crown: the signs in its own tongue ("@Portugal" in the file). Lagos has all its own.
+static func _land(port: String) -> Dictionary:
+	if port == "lagos" or port == "lisbon": return {}
+	for p: Dictionary in World.ports: if p.id == port: return _data().get("@" + String(p.nation), {})
+	return {}
 
 
 ## What somebody of this title says, or somebody who is doing this ("" if the town has nothing of its own for it). which: his number, to choose by.
 static func line(port: String, what: String, which := 0) -> String:
-	var l: Variant = _data().get(port, {}).get("lines", {}).get(what, "")
+	var l: Variant = _data().get(port, {}).get("lines", {}).get(what, _land(port).get("lines", {}).get(what, ""))
 	return l[posmod(which, (l as Array).size())] if l is Array else l
 
 

@@ -19,7 +19,7 @@ func _run() -> void:
 	var p = s.town.plan
 	var st = p.streets
 	var v := func(q: Vector2) -> Array: return [q.x, q.y]
-	var d := {"port": port, "nx": p.nx, "nz": p.nz, "ox": p.ox, "oz": p.oz, "deck": p.DECK, "quay_w": p.quay_w, "sign": st.sign_(), "turn": atan2(p.side.y, p.side.x), "PX": st.PX,
+	var d := {"port": port, "nx": p.nx, "nz": p.nz, "ox": p.ox, "oz": p.oz, "deck": p.DECK, "quay_w": p.quay_w, "sign": st.sign_(), "turn": atan2(p.side.y, p.side.x), "PX": st.PX, "ramped": p.ramped(),
 		"quay": p.quay.map(func(q: Array) -> Array: return [q[0].x, q[0].y, q[1].x, q[1].y, q[2]]),
 		"squares": p.layout.squares.map(func(q: Dictionary) -> Dictionary: return {"name": q.name, "paving": q.paving, "border": q.opt.get("border", ""), "soft": q.opt.get("soft", false),
 			"c": v.call(q.c), "ax": v.call(q.ax), "az": v.call(q.az), "h": v.call(q.h), "g": v.call(q.get("g", Vector2.ZERO)), "y": q.get("y", 0.0)}),

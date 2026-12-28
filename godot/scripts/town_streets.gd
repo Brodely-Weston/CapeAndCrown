@@ -60,7 +60,10 @@ func land(q: Vector2) -> float:
 ## where two streets meet, and flush with the squares it opens into. Every two metres: s.y, and s.at (metres from the start of each stretch).
 func _grade() -> void:
 	var pts: Array = []                    # [where, height, land, before, after, fixed]
+	var of := PackedInt32Array()
+	var nth := -1
 	for s in lay.streets:
+		nth += 1
 		s["ys"] = []
 		for i in s.pts.size() - 1:
 			var a: Vector2 = s.pts[i]
@@ -76,7 +79,9 @@ func _grade() -> void:
 					var v := Vector2((q - sq.c).dot(sq.ax), (q - sq.c).dot(sq.az))
 					if absf(v.x) < sq.h.x + 1.0 and absf(v.y) < sq.h.y + 1.0: y = _plane(sq, v); fixed = true
 				if not plan.quay.is_empty() and plan.quay_at(q)[0] < plan.quay_w + 3.0: fixed = true
+				if fixed and plan.ramped() and plan.quay_at(q)[0] < plan.quay_w + 0.6 and plan.quay_at(q)[1] < 1.0: y = plan.DECK
 				pts.append([y, y, -1, -1, fixed])
+				of.append(nth)
 				where.append(q)
 				var k := pts.size() - 1
 				if ids.size() or i > 0:
@@ -89,6 +94,15 @@ func _grade() -> void:
 	for i in pts.size():
 		for j in i:
 			if where[i].distance_squared_to(where[j]) < 3.3 and pts[i][2] != j and pts[i][3] != j: pairs.append_array([i, j])
+	if plan.ramped():                      # (Stage 2.49: two that run side by side on a hill are one pavement, not one half a metre over the other)
+		for i in pts.size():
+			var near := {}
+			var here: Vector2 = where[i]
+			for j in pts.size():
+				if of[j] == of[i]: continue
+				var d := here.distance_to(where[j])
+				if d < 6.0 and d < (float(lay.streets[of[i]].w) + float(lay.streets[of[j]].w)) * 0.42 and (not near.has(of[j]) or d < near[of[j]][0]): near[of[j]] = [d, j]
+			for e: Array in near.values(): if e[0] * e[0] >= 3.3: pairs.append_array([i, e[1]])
 	ys.resize(pts.size())
 	for i in pts.size(): ys[i] = pts[i][0]
 	for round_ in 90:
@@ -115,15 +129,78 @@ func _plane(sq: Dictionary, v: Vector2) -> float:
 	if not sq.has("g"):
 		var c: Vector2 = sq.c
 		var g := Vector2((land(c + sq.ax * sq.h.x * 0.8) - land(c - sq.ax * sq.h.x * 0.8)) / (1.6 * sq.h.x), (land(c + sq.az * sq.h.y * 0.8) - land(c - sq.az * sq.h.y * 0.8)) / (1.6 * sq.h.y))
-		var most: float = sq.opt.get("tilt", 0.13 if sq.opt.get("soft", false) else 0.055)
+		var most: float = sq.opt.get("tilt", 0.13 if sq.opt.get("soft", false) or plan.ramped() and g.length() > 0.16 else 0.055)
 		sq["g"] = g.clamp(Vector2(-most, -most), Vector2(most, most))
 		sq["y"] = land(c)
+		if plan.ramped() and not plan.quay.is_empty():
+			var u := plan.quay_at(c + lay.out * absf(sq.h.dot(Vector2(absf((sq.ax as Vector2).dot(lay.out)), absf((sq.az as Vector2).dot(lay.out))))))
+			var front: float = sq.h.y * absf(sq.g.y) + sq.h.x * absf(sq.g.x)
+			sq["y"] = minf(sq.y, maxf(plan.DECK, plan.DECK + 0.05 + (float(u[0]) - plan.quay_w) * 0.46 + float(u[1]) * 0.5) + front)
 	return sq.y + clampf(v.x, -sq.h.x, sq.h.x) * sq.g.x + clampf(v.y, -sq.h.y, sq.h.y) * sq.g.y
+
+
+## Stage 2.49: where a street of a finished plan climbs more steeply than a cart or a loaded mule could go (Porto), it goes up in steps: the street is taken apart there, and that stretch of it is a stair.
+const STEEP := 0.40
+func _stairs() -> void:
+	var out: Array = []
+	for s: Dictionary in lay.streets:
+		if s.steps or s.kind == "path": out.append(s); continue
+		var ids := PackedInt32Array()
+		for l: PackedInt32Array in s.ys:
+			for id in l: if ids.is_empty() or ids[-1] != id: ids.append(id)
+		var n := ids.size() - 1
+		var steep := PackedByteArray()
+		steep.resize(maxi(n, 0))
+		var any := false
+		for i in n:
+			if absf(ys[ids[i + 1]] - ys[ids[i]]) / maxf(0.5, where[ids[i]].distance_to(where[ids[i + 1]])) > STEEP: steep[i] = 1; any = true
+		if not any: out.append(s); continue
+		var wide := steep.duplicate()                                        # (from a little before to a little after; and no bit of slope between two flights)
+		for i in n:
+			for e in [-2, -1, 1, 2]: if i + e >= 0 and i + e < n and steep[i + e] == 1: wide[i] = 1
+		for i in n:
+			if wide[i] == 0:
+				var j := i
+				while j < n and wide[j] == 0: j += 1
+				if i > 0 and wide[i - 1] == 1 and j < n and j - i < 4: for k in range(i, j): wide[k] = 1
+		var a := 0
+		while a < n:
+			var b := a
+			while b < n and wide[b] == wide[a]: b += 1
+			var p := s.duplicate()
+			var part_ := ids.slice(a, b + 1)
+			p.pts = PackedVector2Array()
+			p.ys = []
+			if wide[a] == 1:
+				p.kind = "steps"; p.steps = true; p.gutter = false; p.lamps = 0.0
+				p.paving = lay.kit.streets.steps.paving
+			var cuts: Array = [0]
+			_bends(part_, 0, part_.size() - 1, 0.45 if wide[a] == 1 else 0.12, cuts)
+			for k in cuts.size():
+				p.pts.append(where[part_[cuts[k]]])
+				if k > 0: p.ys.append(part_.slice(cuts[k - 1], cuts[k] + 1))
+			out.append(p)
+			a = b
+	lay.streets.assign(out)
+
+
+## Where a line of points has to bend to keep within so much of them.
+func _bends(ids: PackedInt32Array, a: int, b: int, most: float, into: Array) -> void:
+	var far := 0.0
+	var at := -1
+	for i in range(a + 1, b):
+		var d: float = Geometry2D.get_closest_point_to_segment(where[ids[i]], where[ids[a]], where[ids[b]]).distance_to(where[ids[i]])
+		if d > far: far = d; at = i
+	if far > most:
+		_bends(ids, a, at, most, into)
+		_bends(ids, at, b, most, into)
+	else: into.append(b)
 
 
 func shape() -> void:
 	_make_smooth()
 	_grade()
+	if lay.finished(): _stairs()
 	var n := plan.nx * plan.nz
 	var sum := PackedFloat32Array()
 	var sh := PackedFloat32Array()
@@ -157,8 +234,9 @@ func shape() -> void:
 			var w := 1.0 - smoothstep(0.0, 7.0, d)
 			if w <= 0.0: return
 			var y := _plane(sq, v)
-			sum[k] += w * w * w * 9.0
-			sh[k] += w * w * w * 9.0 * y
+			var say := w * w * w * (0.5 if d > 0.4 and top[k] > 0.8 and plan.ramped() else 9.0)          # (a street that climbs from it has its own way: Stage 2.49)
+			sum[k] += say
+			sh[k] += say * y
 			top[k] = maxf(top[k], w))
 	var quay := not plan.quay.is_empty()
 	for k in n:
@@ -166,12 +244,25 @@ func shape() -> void:
 		var w := top[k] * (smoothstep(plan.quay_w, plan.quay_w + 5.0, plan.qu[k]) if quay and plan.qu[k] < INF else 1.0)            # (never up through the quay)
 		plan.h[k] = lerpf(plan.h[k], sh[k] / sum[k], w)
 		top[k] = w
+	if plan.ramped() and quay:                                # (Stage 2.49: nor a bank behind the quay that nobody could climb)
+		for k in n: if top[k] < 0.93 and plan.qu[k] > plan.quay_w and plan.qu[k] < plan.quay_w + 33.0: plan.h[k] = minf(plan.h[k], plan.DECK + 0.05 + (plan.qu[k] - plan.quay_w) * 0.52 + plan.qpast[k] * 0.5)
 	_make_steps()
 	# the houses: each level with what is before its door
 	for b in plan.buildings:
 		var door: Vector2 = b.sill + b.az * 0.7
 		b.y = surface(door)
-		if b.meta.type == "tower": b.y = clampf(b.y, plan.height(b.c) - 3.2, plan.height(b.c) + 3.2)
+		if b.meta.type == "tower": b.y = clampf(b.y, plan.height(b.c) - 3.2, plan.height(b.c) + 3.2) if not plan.ramped() else clampf(maxf(b.y, 1.32), plan.height(b.c) - 3.2, plan.height(b.c) + 3.2)
+		if plan.ramped() and b.meta.type != "tower" and top[_k(door)] < 0.9:                      # (Stage 2.49: a house stands as high as one can go to it from the street before it, not up on the bank behind)
+			for e in range(1, 15):
+				var q := door + (b.az as Vector2) * float(e)
+				var k := _k(q)
+				if plan.inside[k] != 0: break
+				if top[k] < 0.9: continue
+				b.y = clampf(b.y, surface(q) - 0.1 - e * 0.36, surface(q) + 0.1 + e * 0.36)
+				break
+		if plan.ramped() and quay:                             # (Stage 2.49: a house by the quay stands no higher than one can go up to it)
+			var u := plan.quay_at(door)
+			if float(u[0]) < plan.quay_w + 7.0: b.y = minf(b.y, plan.DECK + 0.05 + maxf(0.0, float(u[0]) - plan.quay_w) * 0.34 + float(u[1]) * 0.5)
 		for tries in 6:                                       # (no floor just at a boundary of the navigation mesh's layers: town_plan.gd)
 			var near := false
 			for lv in b.meta.levels:
@@ -192,6 +283,8 @@ func shape() -> void:
 			var w := 1.0 - smoothstep(0.3, 3.6, d)
 			w2[k] += w * w
 			h2[k] += w * w * b.y)
+	if plan.ramped():                                         # (nor is a street cut for a house that stands far below or above it: its wall holds the bank)
+		for k in n: if top[k] >= 0.6: lid[k] = INF
 	for k in n:
 		if w2[k] > 0.0: plan.h[k] = lerpf(plan.h[k], h2[k] / w2[k], minf(1.0, w2[k]) * (1.0 - top[k]))
 		if tread_h[k] == -INF and plan.h[k] > lid[k]: plan.h[k] = lid[k] if top[k] < 0.6 else minf(plan.h[k], lid[k] + 1.2)          # (a street isn't cut for the house at its corner)
@@ -206,6 +299,18 @@ func shape() -> void:
 			var d := Vector2(maxf(0.0, absf(lx) - b.he.x), maxf(0.0, absf(lz) - b.he.y)).length()
 			var least: float = minf(b.y - 2.5 - maxf(0.0, d - 1.2) * 1.1, maxf(lid[k], b.y - 2.9 if d < 1.0 else -INF))
 			if plan.h[k] < least and not (plan.qu.size() and plan.qu[k] < plan.quay_w + 1.0): plan.h[k] = least)
+	if plan.ramped():                                         # (Stage 2.49: the last word at a door is the door's: no step there that is higher than a step)
+		for b in plan.buildings:
+			var at: Vector2 = b.sill + b.az * 0.8
+			if absf(surface(at) - b.y) < 0.16: continue
+			plan._brush(Rect2(at, Vector2.ZERO).grow(3.2), func(k: int, q: Vector2) -> void:
+				if plan.inside[k] != 0 or tread_h[k] != -INF: return
+				plan.h[k] = lerpf(plan.h[k], b.y - 0.02, 1.0 - smoothstep(1.3, 3.2, q.distance_to(at))))
+	if plan.ramped() and quay:
+		for k in n: if plan.inside[k] == 0 and tread_h[k] == -INF and plan.qu[k] > plan.quay_w and plan.qu[k] < plan.quay_w + 7.0: plan.h[k] = minf(plan.h[k], plan.DECK + 0.05 + maxf(0.0, plan.qu[k] - plan.quay_w - 1.0) * 0.62 + plan.qpast[k] * 0.5)
+	if plan.ramped():
+		for k in n: if tread_h[k] != -INF: plan.h[k] = minf(plan.h[k], float(_lowest[k]) - 0.14)          # (nor earth heaped on a stair by the house beside it)
+		_ease(top, lid)
 	for b in plan.buildings:                                  # out of sight under its own floor, and deep where the next house, higher or lower, begins
 		var own: int = b.n + 1
 		plan._each_near(b, 0.0, func(k: int, lx: float, lz: float) -> void:
@@ -214,8 +319,38 @@ func shape() -> void:
 			for d: int in [1, -1, plan.nx, -plan.nx]: deep = deep or plan.inside[k + d] != own and plan.inside[k + d] != 0
 			var up := 0.03                      # (as far under the floor just inside a wall as the street stands over it outside)
 			for d: int in [1, -1, plan.nx, -plan.nx, plan.nx + 1, plan.nx - 1, 1 - plan.nx, -1 - plan.nx]:         # .. and no higher than the yard, where that lies lower
-				if plan.inside[k + d] == 0: up = maxf(up, minf(plan.h[k + d] - b.y, 1.5) if plan.h[k + d] > b.y else b.y - plan.h[k + d] + 0.02)
+				if plan.inside[k + d] == 0: up = maxf(up, minf(plan.h[k + d] - b.y, 4.5 if plan.ramped() else 1.5) if plan.h[k + d] > b.y else b.y - plan.h[k + d] + 0.02)
+			if plan.ramped(): up = up * 1.12 + 0.03
 			plan.h[k] = b.y - (maxf(1.3, up) if deep else up))
+
+
+## Stage 2.49: no bank so steep between one metre and the next that one is held up at it as if by nothing (over fifty degrees nobody climbs): earth slides from above to below until it lies.
+func _ease(top: PackedFloat32Array, lid: PackedFloat32Array) -> void:
+	const MOST := 0.82
+	var nx := plan.nx
+	var h := plan.h
+	var free := PackedInt32Array()
+	for j in range(3, plan.nz - 3):
+		for i in range(3, nx - 3):
+			var k := j * nx + i
+			if plan.inside[k] == 0 and tread_h[k] == -INF and not (plan.qu.size() and plan.qu[k] < plan.quay_w + 1.0) and h[k] > 0.3: free.append(k)
+	for round_ in 24:
+		var any := false
+		for k in free:
+			for e: Array in [[1, MOST], [nx, MOST], [nx + 1, MOST * 1.3], [nx - 1, MOST * 1.3]]:
+				var o: int = k + int(e[0])
+				if plan.inside[o] != 0 or tread_h[o] != -INF or h[o] < 0.3: continue
+				var d := h[o] - h[k]
+				if absf(d) <= float(e[1]): continue
+				any = true
+				var by := (absf(d) - float(e[1])) * signf(d) * 0.6
+				var mine := 0.001 if top[k] > 0.9 else 1.0            # (the bank, not the street)
+				var its := 0.001 if top[o] > 0.9 else 1.0
+				if plan.qu.size() and plan.qu[o] < plan.quay_w + 1.0: its = 0.0
+				h[k] = minf(h[k] + by * mine / (mine + its), lid[k])
+				h[o] = minf(h[o] - by * its / (mine + its), lid[o])
+		if not any: break
+	plan.h = h
 
 
 ## The open ground between streets and houses drawn even, like earth that has been dug, trodden and rained on for three hundred years.
@@ -240,6 +375,10 @@ func _settle(top: PackedFloat32Array, lid: PackedFloat32Array) -> void:
 	plan.h = h
 
 
+func _k(q: Vector2) -> int:
+	return clampi(int(round((q.y - plan.oz) / plan.S)), 0, plan.nz - 1) * plan.nx + clampi(int(round((q.x - plan.ox) / plan.S)), 0, plan.nx - 1)
+
+
 ## What one stands on out of doors: the ground, or a step.
 func surface(q: Vector2) -> float:
 	var i := int(round((q.x - plan.ox) / plan.S))
@@ -253,6 +392,17 @@ func surface(q: Vector2) -> float:
 	return plan.height(q)
 
 
+## Which way the stair goes that one stands on here.
+func flight(q: Vector2) -> Vector2:
+	for t: Array in treads:
+		var ab: Vector2 = t[1] - t[0]
+		var s := (q - (t[0] as Vector2)).dot(ab) / ab.length_squared()
+		if s >= 0.0 and s <= 1.0 and absf((q - (t[0] as Vector2)).dot(ab.orthogonal().normalized())) <= float(t[2]) + 0.05: return ab.normalized()
+	return Vector2.ZERO
+
+
+var _lowest := {}
+
 func _make_steps() -> void:
 	for s in lay.streets:
 		if not s.steps: continue
@@ -262,6 +412,7 @@ func _make_steps() -> void:
 			var b: Vector2 = s.pts[i + 1]
 			var d := (b - a).normalized()
 			var L := a.distance_to(b)
+			if lay.finished() and L < 4.2: continue                      # (no room for a flight between two bends: one walks up the slope)
 			var lv := plan.height(a + d * 1.6)
 			var from := 1.6
 			var x := 1.6
@@ -270,7 +421,7 @@ func _make_steps() -> void:
 				var up := 0
 				if y - lv > RISE * 0.92: up = 1
 				elif y - lv < -RISE * 0.92: up = -1
-				if up != 0 and x - from > 0.34:
+				if up != 0 and x - from > (0.24 if plan.ramped() else 0.34):
 					treads.append([a + d * from, a + d * x, hw, lv])
 					from = x
 					lv += RISE * up
@@ -283,8 +434,9 @@ func _make_steps() -> void:
 		var d := ab / l
 		plan._brush(Rect2(a, Vector2.ZERO).expand(t[1]).grow(t[2] + 0.7), func(k: int, q: Vector2) -> void:
 			var s := (q - a).dot(d)
-			if s < -0.5 or s > l + 0.5 or absf((q - a).dot(d.orthogonal())) > float(t[2]) + 0.5: return
+			if s < -0.5 or s > l + 0.5 or absf((q - a).dot(d.orthogonal())) > float(t[2]) + (0.8 if plan.ramped() else 0.5): return
 			tread_h[k] = maxf(tread_h[k], t[3])
+			_lowest[k] = minf(_lowest.get(k, INF), t[3])
 			plan.h[k] = minf(plan.h[k], float(t[3]) - 0.14))
 
 
@@ -350,6 +502,9 @@ func maps() -> void:
 		for i in range(0, nx, 4):
 			var q := Vector2(plan.ox + (i + 1.5) / PX, plan.oz + (j + 1.5) / PX)
 			var in_ := plan.within(q)
+			if plan.ramped() and not plan.quay.is_empty():          # (Stage 2.49: the quay is paved to its very ends)
+				var u := plan.quay_at(q)
+				if float(u[0]) < plan.quay_w + 1.0 and float(u[0]) > -5.0 and float(u[1]) < 4.5: in_ = maxf(in_, 1.0)
 			var al := int(255.0 * smoothstep(-9.0, -1.0, in_))
 			var gr := int(255.0 * clampf(float(green[lay.zone_at(q)]) if in_ > -2.0 else (0.9 if green == GREEN else 1.0), 0.0, 1.0))
 			for y in mini(4, nz - j):
