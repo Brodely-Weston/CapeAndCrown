@@ -39,6 +39,7 @@ var _title: Label
 var _subtitle: Label
 var _chart: Control
 var _title_bg: ColorRect
+var _hint: Label
 
 
 func _ready() -> void:
@@ -466,20 +467,26 @@ func _clear_staged() -> void:
 
 
 # ------------------------------------------------------------------ input
-## Stage 1.77: the film can't be skipped or hurried on, so that it keeps time with its music. Esc opens the pause menu,
-## which holds picture and music together; every other key and click does nothing while it runs.
+## Esc opens the pause menu, which holds picture and music together; Space goes straight to the end (Stage 2.45: till the films were known to work they could not be skipped). Every other key and
+## click does nothing while it runs.
 func _input(event: InputEvent) -> void:
+	if Cine.skips(event) and _i >= 0 and not _done and not get_tree().paused:
+		get_viewport().set_input_as_handled()
+		_skip()
+		return
 	if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
 		if _done or not event.is_action_pressed("pause"):
 			get_viewport().set_input_as_handled()
 
 
-## Straight to the end (for tests: --pskip).
+## Straight to the end.
 func _skip() -> void:
 	if _busy and _i >= _shots.size() - 1:
 		return
 	_busy = true
 	_i = _shots.size()
+	_hint.visible = false
+	Music.stop(FADE)
 	_fade(1.0, _finish)
 
 
@@ -551,6 +558,7 @@ func _build_ui() -> void:
 	_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_black)
+	_hint = Cine.hint(root)
 
 
 func _text(parent: Control, size: int) -> Label:

@@ -13,6 +13,7 @@ var hurry := false                 # (tests: every stretch of time is over at on
 var _bars: Array = []
 var _caption: Label
 var _black: ColorRect
+var _hint: Label
 var _said := 0
 
 
@@ -51,9 +52,50 @@ func _init() -> void:
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_black)
 	_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hint = hint(root)
+
+
+## Stage 2.45: Space, in any film or scene: straight to its end.
+static func skips(event: InputEvent) -> bool:
+	return event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE
+
+
+## "Space  Skip", small, in the corner of a picture.
+static func hint(parent: Control) -> Label:
+	var l := Label.new()
+	l.text = "Space  —  skip"
+	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_color_override("font_color", Color(INK, 0.6))
+	l.add_theme_color_override("font_outline_color", SHADOW)
+	l.add_theme_constant_override("outline_size", 4)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	l.offset_right = -24.0
+	l.offset_top = 18.0
+	return l
+
+
+var skipped := false
+
+## All that is left of it happens at once, behind a black picture; what it leads to is as if it had been watched.
+func skip() -> void:
+	if skipped: return
+	skipped = true
+	hurry = true
+	_said += 1
+	_caption.modulate.a = 0.0
+	_hint.visible = false
+	black(true)
 
 
 func _input(event: InputEvent) -> void:
+	if hold_keys and skips(event) and not get_tree().paused:
+		get_viewport().set_input_as_handled()
+		skip()
+		return
 	if not hold_keys or not (event is InputEventKey or event is InputEventMouseButton) or not event.is_pressed(): return
 	for a: String in ["pause", "cancel"]:
 		if allow_pause and InputMap.has_action(a) and event.is_action_pressed(a): return
@@ -85,6 +127,7 @@ func bars(on: bool, secs := 0.6) -> void:
 
 ## A caption, for so many seconds (0: as long as it takes to read).
 func say(text: String, secs := 0.0) -> void:
+	if skipped: return
 	_said += 1
 	var mine := _said
 	if secs <= 0.0: secs = 2.3 + text.length() * 0.052
@@ -95,6 +138,7 @@ func say(text: String, secs := 0.0) -> void:
 
 
 func fade(to: float, secs := 0.7) -> void:
+	if skipped: return                    # (it stays black till whoever plays it is done)
 	var from := _black.modulate.a
 	await over(secs, func(u: float) -> void: _black.modulate.a = lerpf(from, to, u))
 

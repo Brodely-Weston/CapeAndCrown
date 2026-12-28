@@ -352,7 +352,7 @@ func run() -> void:
 	await over(1.4, func(u: float) -> void:
 		_read(u)
 		_look(x, chest, 40.0))
-	_show_letter()
+	if not skipped: _show_letter()                        # (Stage 2.45: he who has seen it all before has read it too)
 	while reading:
 		_read(1.0)
 		await get_tree().process_frame
@@ -365,6 +365,7 @@ func run() -> void:
 func _show_letter() -> void:
 	reading = true
 	bars(false, 0.4)
+	_hint.visible = false
 	var c := CenterContainer.new()
 	add_child(c)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
