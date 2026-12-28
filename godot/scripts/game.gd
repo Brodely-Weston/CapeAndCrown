@@ -233,7 +233,22 @@ const SCENARIOS := [
 ]
 
 
-## Begin a new game in scenario `id` (see SCENARIOS) and travel to it.
+## The ship one starts with in a port that is no scenario of its own: the biggest hull its yard builds with a crew of no more than 80, or else the one with the fewest
+## men. (Not the ships of later years, nor a rowing boat: where that is all there is, one comes in a barca.)
+func _start_ship(p: Dictionary) -> String:
+	var best := ""
+	for s: String in p.get("ships", []):
+		if not World.ships.has(s) or int(World.ships[s].price) <= 0 or World.ships[s].has("later") or World.ships[s].get("hidden", false): continue
+		if best == "": best = s; continue
+		var a: Dictionary = World.ships[s]
+		var b: Dictionary = World.ships[best]
+		var few := int(a.crew_max) <= 80
+		if few != (int(b.crew_max) <= 80): best = s if few else best
+		elif (float(a.tons) > float(b.tons)) if few else (int(a.crew_max) < int(b.crew_max)): best = s
+	return best if best != "" else "barca"
+
+
+## Begin a new game in scenario `id` (see SCENARIOS), or in the port of that id, and travel to it.
 func start_scenario(id: String) -> void:
 	new_game()
 	if id == "story":
@@ -243,16 +258,14 @@ func start_scenario(id: String) -> void:
 	var sc: Array = []
 	for s in SCENARIOS:
 		if s[0] == id: sc = s
-	if sc.is_empty():
-		return
+	if sc.is_empty():                         # (Stage 2.50: any port at all, with the ship its yard has to offer)
+		var any := World.port_by_id(id)
+		if any.is_empty(): return
+		sc = [id, any.name, id, _start_ship(any), any.blurb]
 	var p := World.port_by_id(String(sc[2]))
 	var t: String = sc[3]
 	if not World.ships.has(t) or not (t in p.get("ships", [])):
-		# (a yard that has changed since: the biggest of its hulls with a crew of no more than 80)
-		t = "barca"
-		for s in p.get("ships", []):
-			if World.ships.has(s) and int(World.ships[s].crew_max) <= 80 and float(World.ships[s].tons) > float(World.ships.get(t, {"tons": 0}).tons):
-				t = s
+		t = _start_ship(p)                      # (a yard that has changed since)
 	port_id = String(sc[2])
 	visited = {port_id: true}
 	ship_type = t
