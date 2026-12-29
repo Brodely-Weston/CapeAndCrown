@@ -43,7 +43,8 @@ func _ready() -> void:
 	Inventory.changed.connect(func(): if visible: refresh())
 
 
-func open(id: String, who: String) -> void:
+func open(id: String, who: String, share := 1.0) -> void:
+	Inventory.share = share
 	shop = id
 	_title.text = Inventory.D.shops[id].name
 	_who.text = who
@@ -54,6 +55,7 @@ func open(id: String, who: String) -> void:
 
 func close() -> void:
 	visible = false
+	Inventory.share = 1.0
 
 
 func refresh() -> void:
@@ -90,7 +92,8 @@ func refresh() -> void:
 			l.custom_minimum_size = Vector2(440, 0)
 		var side := UIKit.vbox(h, 2)
 		side.custom_minimum_size = Vector2(120, 0)
-		UIKit.label(side, "%d ducat%s" % [int(it.price), "" if int(it.price) == 1 else "s"], 17, GOLD)
+		UIKit.label(side, "%d ducat%s" % [Inventory.price(id), "" if Inventory.price(id) == 1 else "s"], 17, GOLD)
+		if Inventory.price(id) < int(it.price): UIKit.label(side, "for you (others %d)" % int(it.price), 12, GREEN)
 		UIKit.label(side, "%d left today" % int(s[1]) if int(s[1]) > 0 else "sold out today", 12, Color(INK, 0.7))
 		var have := Inventory.count(id)
 		if have > 0: UIKit.label(side, "you have %d" % have, 12, Color(INK, 0.7))

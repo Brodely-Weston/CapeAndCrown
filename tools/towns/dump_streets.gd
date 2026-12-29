@@ -34,6 +34,6 @@ func _run() -> void:
 	f.store_buffer((p.h as PackedFloat32Array).to_byte_array())
 	f.store_buffer((p.inside as PackedInt32Array).to_byte_array() if p.inside is PackedInt32Array else PackedInt32Array(Array(p.inside)).to_byte_array())
 	f.store_buffer(st.b_)
-	print("STREETS ", p.layout.streets.size(), " streets, ", p.nx, " x ", p.nz)
+	print("STREETS moved ", p.moved, " ", p.layout.streets.size(), " streets, ", p.nx, " x ", p.nz)
 	f.close()
 	quit()

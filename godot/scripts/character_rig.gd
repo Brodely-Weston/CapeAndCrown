@@ -816,6 +816,11 @@ static func face_update(m: Dictionary, delta: float, t: float, mood := "", talki
 	for k in ["happy", "smile", "tall", "tilt", "brow_up", "brow_in", "open"]:
 		was[k] = lerpf(float(was.get(k, x.get(k, 0.0))), x.get(k, 0.0), ease_)
 		x[k] = was[k]
+	if m.has("gape"):                                                    # (Stage 2.54: a yawn: TownPoses)
+		x["open"] = maxf(float(x.open), 0.95 * float(m.gape))
+		x["smile"] = lerpf(float(x.smile), -0.5, m.gape)
+		b = maxf(b, 0.95 * float(m.gape))
+		m.erase("gape")
 	x["blink"] = b * (1.0 - float(x.happy))
 	if talking:
 		x["open"] = clampf(0.12 + 0.6 * absf(sin(t * 11.0)) * (0.6 + 0.4 * sin(t * 3.7)), 0.0, 1.0)

@@ -140,7 +140,7 @@ func _run() -> void:
 	ok(wrong.is_empty(), "every port on them is real")
 	var mapped := {}
 	for s in I.D.shops.charts.stock:
-		for p in I.item(s[0]).effect.chart: mapped[W.port_by_id(p).nation] = true
+		for p in I.item(s[0]).effect.get("chart", []): mapped[W.port_by_id(p).nation] = true
 	ok(not ["Ming", "Ashikaga", "Malacca", "Maori", "Inca", "Aztec", "Motu"].any(func(n): return mapped.has(n)) and mapped.size() < 40, "none shows what Lisbon can't have known: %d nations" % mapped.size())
 	ok(I.buy("charts", "map_guinea", 1) and G.gold == 150000 - 400, "bought")
 	ok(I.why_not_buy("charts", "map_guinea", 1) != "", "one of each: %s" % I.why_not_buy("charts", "map_guinea", 1))
@@ -196,6 +196,7 @@ func _run() -> void:
 				var q: Vector3 = k.global_position + Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16)) * float(dist)
 				if t.town.room_at(q).is_empty() != t.town.room_at(k.global_position).is_empty() or not t.town.plan.walkable(Vector2(q.x, q.z)) and t.town.room_at(q).is_empty(): continue
 				t.player.global_position = q + Vector3(0, 0.05, 0)
+				t.player.face(atan2(q.x - k.global_position.x, q.z - k.global_position.z))          # (Stage 2.55: a door is opened by who looks at it)
 				await process_frame
 				await process_frame
 				if not t._near.is_empty() and t.shop_of(t._near) == s: found = true

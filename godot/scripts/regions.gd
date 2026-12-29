@@ -177,6 +177,31 @@ static func nearest_port(at: Vector2) -> Array:
 	return [best, sqrt(d)]
 
 
+## Stage 2.56: the seas, each with a tune of its own (tools/audio/build_sea_music.py), heard only out of sight of a coast (Music.offshore); by day, by night.
+const SEAS := {
+	"atlantic": {"westering": [1.0, 0.5]}, "mediterranean": {"middle_sea": [1.0, 0.6]}, "north_sea": {"grey_water": [1.0, 0.6]}, "caribbean": {"trade_wind_islands": [1.0, 0.4], "westering": [0.3, 0.2]},
+	"indian": {"monsoon_road": [1.0, 0.6]}, "china": {"south_of_the_five_isles": [1.0, 0.8]}, "java": {"between_the_islands": [1.0, 0.7]}, "south_sea": {"the_star_path": [1.0, 0.9]},
+	"north_pacific": {"black_current": [1.0, 0.8]}, "southern": {"the_empty_quarter_of_the_sea": [1.0, 0.8]}, "arctic": {"ice_blink": [0.8, 0.8], "grey_water": [0.6, 0.3]},
+}
+const NIGHT_SEA := {"stars_over_deep_water": [0.0, 0.9]}
+
+## Which sea that is.
+static func sea_at(at: Vector2) -> String:
+	var lat := World.latitude(at.y)
+	var lon := fposmod(World.longitude(at.x) + 180.0, 360.0) - 180.0
+	if lat < -40.0: return "southern"
+	if lat > 66.0: return "arctic"
+	if lon > -6.0 and lon < 42.0 and lat > 30.0 and lat < 47.5 and not (lon < 0.0 and lat > 43.0): return "mediterranean"
+	if lon > -12.0 and lon < 31.0 and lat > 49.5: return "north_sea"
+	if lon > -98.0 and lon < -60.0 and lat > 8.5 and lat < 30.5: return "caribbean" if not (lon > -84.0 and lat < 9.5 or lat < 17.0 and lon < -92.0 or lat < 12.0 and lon < -84.5) else "south_sea"
+	if lon > -70.0 and lon < 20.0 or lon <= -60.0 and lon > -82.0 and lat > 25.0: return "atlantic"
+	if lon >= 20.0 and lon < 99.0: return "indian"
+	if lon >= 99.0 and lon < 132.0 and lat < 6.0 and lat > -14.0: return "java"
+	if lon >= 99.0 and lon < 123.5 and lat >= 6.0 and lat < 42.0: return "china"
+	if lon >= 99.0 and lon < 116.0 and lat <= -14.0: return "indian"
+	return "north_pacific" if lat > 24.0 else "south_sea"
+
+
 ## The region whose music belongs at a place: a people's coast, or "ocean", "calms" (the doldrums) or "ice".
 static func at_place(at: Vector2) -> String:
 	var lat := World.latitude(at.y)
@@ -211,6 +236,12 @@ static func habitat(at: Vector2, region: String) -> String:
 
 ## {tune: weight} for a region by day or night, the crew's own tunes mixed in.
 static func tunes(region: String, night: bool) -> Dictionary:
+	if region.begins_with("sea:"):                       # (Stage 2.56: "sea:<which>:<the region it is nearest to>": its own before all, and still something of the others)
+		var of_ := tunes(region.get_slice(":", 2), night)
+		for t in of_: of_[t] = float(of_[t]) * 0.45
+		for d: Dictionary in [SEAS.get(region.get_slice(":", 1), {}), NIGHT_SEA]:
+			for t: String in d: of_[t] = maxf(float(of_.get(t, 0.0)), 1.6 * float(d[t][1 if night else 0]))
+		return of_
 	var out := {}
 	var i := 1 if night else 0
 	for t in CREW: out[t] = CREW[t][i]

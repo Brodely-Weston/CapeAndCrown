@@ -134,6 +134,81 @@ func _lay_out() -> void:
 		_add_building(s.type, x, TINTS[hash("%.1v" % s.at) % TINTS.size()])
 		buildings[-1].merge({"zone": s.zone, "street": s.street, "trade": s.trade, "role": s.role, "key": s.role}, true)
 	for b in buildings: if not b.has("zone"): b["zone"] = "civic"
+	_off_the_paving()
+
+
+## Stage 2.53: a house whose corner stood in the street, or in the edge of a square, steps back out of it by as much (if there is room behind): the paving had run on into its walls.
+func _off_the_paving() -> void:
+	const BY := 0.09                                                   # how far clear of it
+	for b in buildings:
+		if b.meta.type in ["tower", "palace", "church"]: continue
+		var was := _crowd(b, b.c)
+		var gone := Vector2.ZERO
+		for round_ in 3:
+			var push := Vector2.ZERO
+			for e: Vector2 in _round(b, gone):
+				var v := _paved(e)
+				if v.length() > push.length(): push = v
+			if push.length() < 0.03 or push.length() > 0.6: break
+			var to := gone + push.normalized() * (push.length() + BY)
+			if to.length() > 0.8 or _crowd(b, b.c + to) > was + 0.01: break
+			gone = to
+		if gone == Vector2.ZERO: continue
+		for k: String in ["c", "step", "sill"]: b[k] = (b[k] as Vector2) + gone
+		b.xf = Transform3D((b.xf as Transform3D).basis, (b.xf as Transform3D).origin + Vector3(gone.x, 0, gone.y))
+		moved += 1
+
+
+var moved := 0
+
+## Points along the foot of its walls.
+static func _round(b: Dictionary, by: Vector2) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	var h: Vector2 = b.he
+	for s: float in [-1.0, 1.0]:
+		var n := maxi(2, int(h.x * 2.0))
+		for i in n + 1: o.append((b.c as Vector2) + by + (b.ax as Vector2) * lerpf(-h.x, h.x, float(i) / n) + (b.az as Vector2) * h.y * s)
+		n = maxi(2, int(h.y * 2.0))
+		for i in range(1, n): o.append((b.c as Vector2) + by + (b.ax as Vector2) * h.x * s + (b.az as Vector2) * lerpf(-h.y, h.y, float(i) / n))
+	return o
+
+
+## The shortest way out of the paving for what stands at q (ZERO: it isn't on any).
+func _paved(q: Vector2) -> Vector2:
+	var out_ := Vector2.ZERO
+	for s: Dictionary in layout.streets:
+		if s.kind == "path": continue
+		var hw: float = float(s.w) * 0.5
+		for i in s.pts.size() - 1:
+			var a: Vector2 = s.pts[i]
+			var ab: Vector2 = s.pts[i + 1] - a
+			var t := (q - a).dot(ab) / maxf(0.0001, ab.length_squared())
+			if t < 0.0 or t > 1.0: continue
+			var v := q - (a + ab * t)
+			var d := v.length()
+			if d < hw and d > 0.3 and hw - d > out_.length(): out_ = v / d * (hw - d)
+	for s: Dictionary in layout.squares:
+		var v := q - (s.c as Vector2)
+		var x := v.dot(s.ax)
+		var z := v.dot(s.az)
+		var dx: float = s.h.x - absf(x)
+		var dz: float = s.h.y - absf(z)
+		if dx <= 0.0 or dz <= 0.0 or minf(dx, dz) < out_.length(): continue
+		out_ = (s.ax as Vector2) * signf(x) * dx if dx < dz else (s.az as Vector2) * signf(z) * dz
+	return out_
+
+
+## How far the houses round it stand into this one, were its middle at c.
+func _crowd(b: Dictionary, c: Vector2) -> float:
+	var most := 0.0
+	for o in buildings:
+		if o.n == b.n or (o.c as Vector2).distance_to(c) > (o.he as Vector2).length() + (b.he as Vector2).length(): continue
+		var least := INF
+		for ax: Vector2 in [b.ax, b.az, o.ax, o.az]:
+			var r: float = absf(ax.dot(b.ax)) * b.he.x + absf(ax.dot(b.az)) * b.he.y + absf(ax.dot(o.ax)) * o.he.x + absf(ax.dot(o.az)) * o.he.y
+			least = minf(least, r - absf(ax.dot((o.c as Vector2) - c)))
+		most = maxf(most, least)
+	return most
 
 
 ## Limewash, mostly, and the ochres and pinks people put in it.
@@ -173,7 +248,7 @@ func _add_building(name: String, x: Transform3D, tint: Color) -> void:
 	elif m.has("solid"):
 		parts.append([-mid, Vector2(m.size[0], m.size[1]) * 0.5 * s])
 		for q in m.solid: parts.append([Vector2(float(q[0]) + float(q[2]), -float(q[1]) - float(q[3])) * 0.5 * s - mid, Vector2(float(q[2]) - float(q[0]), float(q[3]) - float(q[1])) * 0.5 * s])
-		parts.append([Vector2(0.0, -float(m.size[1]) * 0.5) * s - mid, 4.45 * minf(s.x, s.y)])
+		if m.get("type", "") == "church": parts.append([Vector2(0.0, -float(m.size[1]) * 0.5) * s - mid, 4.45 * minf(s.x, s.y)])
 	elif m.has("round"): parts.append([-mid, 4.85 * minf(s.x, s.y)])
 	var front: float = (4.85 if m.has("round") else float(m.size[1]) * 0.5) * s.y
 	var dx := float(m.door[0]) * s.x if m.has("sign") else 0.0          # (Stage 2.52: a door needn't be in the middle of the front)

@@ -52,7 +52,12 @@ func _run() -> void:
 	P.global_position = shop + Vector3(0, 0.15, 0)
 	F.spoken = 0
 	F.aloud = 0
-	for i in 30 * 90: await process_frame
+	for lap in 4:
+		for i in 30 * 60: await process_frame
+		var there := {}
+		var coming := {}
+		for p in F.people: if p.target.has("ring"): (there if p.arrived else coming)[p.target.ring] = (there if p.arrived else coming).get(p.target.ring, 0) + 1
+		print("      · after ", 60 * (lap + 1), " s, there: ", there, "  on their way: ", coming)
 	var groups := {}
 	for p in F.people:
 		if p.arrived and p.target.has("ring"): groups[p.target.ring] = groups.get(p.target.ring, 0) + 1

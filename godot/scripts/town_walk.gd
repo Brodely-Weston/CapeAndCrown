@@ -8,6 +8,7 @@ extends Node3D
 ## (Stage 2.25: every building stands there in full from the first moment, however far off. Until then those past 75 m were
 ## the open world's sealed models, and changed into these as one came nearer; the whole town is only 340,000 triangles.)
 
+const DOOR_LAYER := 8            # Stage 2.55: a shut door: the captain meets it, and who opens it for himself does not
 const EDGE_LAYER := 2            # the unseen fence round the walkable area: people meet it, cameras and feet don't
 const WHOLE_AT := 16.0           # past this a shut building is drawn as one mesh of the very same walls, roof and doors (_whole): nothing to be seen of it
 const NEAR_ROOMS := 20.0
@@ -120,11 +121,28 @@ func _tree_ok(x: float, z: float) -> bool:
 
 
 # ------------------------------------------------------------------ the ground
+## Stage 2.53: under a building the ground is hollowed out, and from the first metre of that hollow it slopes up to the street outside. Where a wall stands a little within its own square of
+## ground (a round tower, a corner cut across two squares) there was a slot along its foot, deep enough to fall into and too narrow to climb out of. Where nothing outside stands
+## higher than the floor the hollow begins a metre further in.
+func _brims() -> void:
+	var nx := plan.nx
+	for b in plan.buildings:
+		plan._each_near(b, 0.0, func(k: int, _lx: float, _lz: float) -> void:
+			if plan.inside[k] != b.n + 1 or plan.h[k] > b.y - 0.02: return
+			var out_ := false
+			for d: int in [1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -1 - nx]:
+				if plan.inside[k + d] == b.n + 1: continue
+				if plan.inside[k + d] != 0 or plan.h[k + d] > b.y + 0.10: return
+				out_ = true
+			if out_: plan.h[k] = b.y - 0.02)
+
+
 func _step_ground() -> float:
 	var t0 := Time.get_ticks_usec()
 	var nx := plan.nx
 	var nz := plan.nz
 	if _k == 0:
+		_brims()
 		var shape := CollisionShape3D.new()
 		var hm := HeightMapShape3D.new()
 		hm.map_width = nx
@@ -134,7 +152,12 @@ func _step_ground() -> float:
 			low = low.duplicate()
 			for j in nz:
 				for i in nx:
-					if plan.floor_.covers(i, j) and plan.floor_.covers(i - 1, j) and plan.floor_.covers(i, j - 1) and plan.floor_.covers(i - 1, j - 1): low[j * nx + i] -= 0.8
+					if not (plan.floor_.covers(i, j) and plan.floor_.covers(i - 1, j) and plan.floor_.covers(i, j - 1) and plan.floor_.covers(i - 1, j - 1)): continue
+					# (Stage 2.53: at its edges only just under it: where it had been so all the way there was a trench along them, by towers and at the quay's ends, that nobody got out of)
+					var deep := true
+					for e: Vector2i in [Vector2i(-2, -2), Vector2i(-1, -2), Vector2i(0, -2), Vector2i(1, -2), Vector2i(-2, -1), Vector2i(1, -1), Vector2i(-2, 0), Vector2i(1, 0), Vector2i(-2, 1), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]:
+						if not plan.floor_.covers(i + e.x, j + e.y): deep = false; break
+					low[j * nx + i] -= 0.8 if deep else 0.05
 			_floor()
 		hm.map_data = low
 		shape.shape = hm
@@ -649,6 +672,22 @@ func _step_buildings() -> float:
 		leaf.position = Vector3(d.x, m.levels[0], (b.front - float(m.get("porch", 0.0))) / at.basis.z.length() - (0.2 if m.has("porch") else 0.16))
 		leaf.rotation.y = 0.0 if d.dir > 0 else PI
 		b.leaves.append([leaf, float(d.dir)])
+	b.ajar = false                    # (Stage 2.55: opened by the captain, and left so)
+	b.shutter = null
+	if not (b.leaves as Array).is_empty():
+		var db := StaticBody3D.new()
+		db.collision_layer = DOOR_LAYER
+		db.collision_mask = 0
+		var ds := CollisionShape3D.new()
+		var dbx := BoxShape3D.new()
+		var sc := at.basis.get_scale()
+		dbx.size = Vector3((float(m.door[1]) + 0.12) * sc.x, (float(m.door[2]) + 0.1) * sc.y, 0.14)
+		ds.shape = dbx
+		db.add_child(ds)
+		add_child(db)
+		var mid := at * Vector3(float(m.door[0]) if m.has("sign") else 0.0, float(m.levels[0]) + float(m.door[2]) * 0.5, (b.leaves[0][0] as Node3D).position.z)
+		db.global_transform = Transform3D(at.basis.orthonormalized(), mid)
+		b.shutter = ds
 	b.sides = []
 	if not (p.sides as Array).is_empty() and plan.layout:           # (Stage 2.26: windows where no other house stands against it)
 		for e: Array in p.sides:
@@ -989,7 +1028,7 @@ func _step_pieces() -> float:
 			mi.add_child(b)
 		var solid := name if TownThings.is_thing(name) else "kit_%s:%s" % [lay.spec.kit, name]
 		if TownSolids.has(solid): _stand(solid, x)
-		else: for b: Array in lay.part(name).boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))))
+		else: for b: Array in lay.part(name).boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))), name)
 	_lanterns_and_signs()
 	_gates()
 	_tufts()
@@ -1037,7 +1076,7 @@ func _solid_decor(name: String, x: Transform3D) -> void:
 func _stand(name: String, x: Transform3D) -> void:
 	var c := Vector2(x.origin.x, x.origin.z)
 	if not plan.ground_rect().has_point(c): return
-	TownSolids.stand(_body, name, x)
+	if not _is_soft(name, x, TownSolids.of(name)): TownSolids.stand(_body, name, x)
 	_faces.append_array(x * TownSolids.faces(name))
 	var r := 0.0
 	for e: Array in TownSolids.of(name): for q: Vector2 in e[1]: r = maxf(r, q.length())
@@ -1048,7 +1087,31 @@ func _stand(name: String, x: Transform3D) -> void:
 			if TownSolids.away(name, x, Vector2(plan.ox + i, plan.oz + j)) < 0.45: _blocked[j * plan.nx + i] = 1
 
 
-func _stand_box(x: Transform3D, b: AABB) -> void:
+## Stage 2.53: what one may walk through (PropKinds): no wall round it, but known, for how it holds one up and what it sounds like.
+var _soft := {}                  # square of four metres -> [[name, its place inverted, outline, slow]]
+func _is_soft(name: String, x: Transform3D, outline: Array) -> bool:
+	if not PropKinds.through(name): return false
+	var inv := x.affine_inverse()
+	for e: Array in outline:
+		var on := {}
+		for q: Vector2 in e[1]:
+			var w := x * Vector3(q.x, 0, q.y)
+			on[Vector2i(floori(w.x / 4.0), floori(w.z / 4.0))] = true
+		var c := x * Vector3(0, 0, 0)
+		on[Vector2i(floori(c.x / 4.0), floori(c.z / 4.0))] = true
+		for k: Vector2i in on: _soft.get_or_add(k, []).append([name, inv, e[1], PropKinds.slow(name)])
+	return true
+
+
+## What soft thing he is in the middle of there: [name, how fast one gets on in it] ([]: none).
+func brush_at(p: Vector3) -> Array:
+	for e: Array in _soft.get(Vector2i(floori(p.x / 4.0), floori(p.z / 4.0)), []):
+		var l: Vector3 = (e[1] as Transform3D) * p
+		if absf(l.y) < 1.5 and Geometry2D.is_point_in_polygon(Vector2(l.x, l.z), e[2]): return [e[0], e[3]]
+	return []
+
+
+func _stand_box(x: Transform3D, b: AABB, name := "") -> void:
 	var c := Vector2(x.origin.x, x.origin.z)
 	if not plan.ground_rect().has_point(c): return
 	var s := x.basis.get_scale()
@@ -1057,7 +1120,9 @@ func _stand_box(x: Transform3D, b: AABB) -> void:
 	bs.size = b.size * s
 	cs.shape = bs
 	cs.transform = Transform3D(x.basis.orthonormalized(), x * b.get_center())
-	_body.add_child(cs)
+	var o := PackedVector2Array([Vector2(b.position.x, b.position.z), Vector2(b.end.x, b.position.z), Vector2(b.end.x, b.end.z), Vector2(b.position.x, b.end.z)])
+	if name == "" or not _is_soft(name, x, [[b.size.y, o]]): _body.add_child(cs)
+	else: cs.free()
 	_faces.append_array(x * _box_faces(b))
 	var r := (Vector2(b.size.x * s.x, b.size.z * s.z) * 0.5).length() + 0.5
 	var inv := x.affine_inverse()
@@ -1087,6 +1152,54 @@ func ground_y(q: Vector2) -> float:
 
 
 var signs := {}                  # key -> [text, big]
+## Stage 2.53: what one treads on there, for the sound of it (scripts/footsteps.gd): "stone", "earth", "wood" or "leaf".
+var _treads_on := PackedByteArray()          # by square metres: 1 paved
+func footing(at: Vector3) -> String:
+	var q := Vector2(at.x, at.z)
+	var n := plan.building_at(q)
+	var br := brush_at(at)
+	if not br.is_empty() and PropKinds.of(br[0]) == "greenery": return "leaf"
+	if n >= 0:
+		var b: Dictionary = plan.buildings[n]
+		var lv: Array = b.meta.levels
+		if at.y > b.y + 1.2 or lv.size() > 1 and at.y > b.y + float(lv[1]) - 0.4: return "wood"
+		return "stone" if b.meta.has("solid") or float(b.meta.get("height", 6.0)) > 5.0 else ("wood" if float(b.meta.get("height", 6.0)) > 3.6 else "earth")
+	for jt in plan.jetties:
+		var pts: Array = jt[0]
+		if q.distance_to(pts[0]) > 90.0: continue
+		for i in pts.size() - 1:
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[i], pts[i + 1])) < float(jt[2]) and (q - (pts[0] as Vector2)).dot(jt[1][0]) > -0.2: return "wood"
+	if not plan.quay.is_empty():
+		var qa := plan.quay_at(q)
+		if qa[0] < plan.quay_w and qa[1] < 0.5: return "stone"
+	if _treads_on.is_empty(): _pave_map()
+	var i := int(round(q.x - plan.ox))
+	var j := int(round(q.y - plan.oz))
+	return "stone" if i >= 0 and j >= 0 and i < plan.nx and j < plan.nz and _treads_on[j * plan.nx + i] == 1 else "earth"
+
+
+func _pave_map() -> void:
+	_treads_on.resize(plan.nx * plan.nz)
+	if plan.layout == null:
+		for k in plan.cover.size(): _treads_on[k] = 1 if plan.cover[k].r * plan.cover[k].a > 0.3 else 0
+		return
+	var soft := ["earth", "sand", "garden", "grass", ""]
+	var lay := func(r: Rect2, inside: Callable) -> void:
+		for j in range(maxi(0, int(r.position.y - plan.oz)), mini(plan.nz, int(r.end.y - plan.oz) + 2)):
+			for i in range(maxi(0, int(r.position.x - plan.ox)), mini(plan.nx, int(r.end.x - plan.ox) + 2)):
+				if inside.call(Vector2(plan.ox + i, plan.oz + j)): _treads_on[j * plan.nx + i] = 1
+	for s: Dictionary in plan.layout.squares:
+		if s.paving in soft: continue
+		var h: Vector2 = s.h
+		lay.call(Rect2(s.c, Vector2.ZERO).grow(h.length()), func(q: Vector2) -> bool: return absf((q - s.c).dot(s.ax)) < h.x + 0.3 and absf((q - s.c).dot(s.az)) < h.y + 0.3)
+	for s: Dictionary in plan.layout.streets:
+		if s.paving in soft: continue
+		var pts: PackedVector2Array = s.pts
+		for n in pts.size() - 1:
+			lay.call(Rect2(pts[n], Vector2.ZERO).expand(pts[n + 1]).grow(float(s.w) * 0.5 + 0.5), func(q: Vector2) -> bool: return q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[n], pts[n + 1])) < float(s.w) * 0.5 + 0.35)
+
+
+
 func _lanterns_and_signs() -> void:
 	# lamp-posts round the squares and along the quay
 	var at: Array = []
@@ -1787,6 +1900,7 @@ func _furnish(b: Dictionary) -> void:
 
 
 ## Doors: opened by whoever comes near (townsfolk call at_door as they walk), closing behind them.
+## Somebody of the town at a door: he opens it for himself, and shuts it behind him.
 func at_door(p: Vector3, reach := 1.9) -> void:
 	var q := Vector2(p.x, p.z)
 	var n := plan.building_at(q)
@@ -1795,7 +1909,41 @@ func at_door(p: Vector3, reach := 1.9) -> void:
 		n = plan.building_at(q + d)
 	if n < 0: return
 	var b: Dictionary = plan.buildings[n]
-	if (b.sill as Vector2).distance_to(q) < reach + float(b.meta.door[1]) * 0.5 and absf(p.y - b.y) < 1.6: b.want = 1.2
+	if (b.sill as Vector2).distance_to(q) < reach + float(b.meta.door[1]) * 0.5 and absf(p.y - b.y) < 1.6:
+		b.want = 1.2
+		b.ajar = false
+
+
+## Stage 2.55: the door the captain has before him ({}: none): one he looks at, within reach.
+func door_before(p: Vector3, facing: float) -> Dictionary:
+	var q := Vector2(p.x, p.z)
+	var ahead := Vector2(-sin(facing), -cos(facing))
+	var best := {}
+	var most := 0.25
+	for d: Vector2 in [Vector2.ZERO, Vector2(1.6, 0), Vector2(-1.6, 0), Vector2(0, 1.6), Vector2(0, -1.6)]:
+		var n := plan.building_at(q + d)
+		if n < 0: continue
+		var b: Dictionary = plan.buildings[n]
+		if (b.leaves as Array).is_empty() or absf(p.y - b.y - float(b.meta.levels[0]) * 0.5) > 1.3: continue
+		var to: Vector2 = (b.sill as Vector2) - (b.az as Vector2) * 0.15 - q
+		if to.length() > 1.5 + float(b.meta.door[1]) * 0.5: continue
+		var s := (to.normalized().dot(ahead) if to.length() > 0.5 else 0.6) - to.length() * 0.1
+		if s > most:
+			most = s
+			best = b
+	return best
+
+
+signal door_moved(b: Dictionary, opening: bool)
+
+
+func door_at(b: Dictionary) -> Vector3:
+	return Vector3(b.sill.x, float(b.y) + float(b.meta.levels[0]) + 1.0, b.sill.y)
+
+
+## Is he within, for the lock's sake: on the house's side of its door.
+func within_door(b: Dictionary, p: Vector3) -> bool:
+	return plan.building_at(Vector2(p.x, p.z)) == int(b.n) and (Vector2(p.x, p.z) - (b.sill as Vector2)).dot(b.az) < -0.05
 
 
 ## A mesh of the same shape in one piece, for shadows.
@@ -1839,14 +1987,20 @@ func _eye_in(b: Dictionary, eye: Vector3) -> bool:
 
 
 func doors(delta: float, p: Vector3, indoors_light: float) -> void:
-	at_door(p, 2.0)
 	var q := Vector2(p.x, p.z)
 	var eye := Vector3(INF, INF, INF)
 	if is_inside_tree() and get_viewport().get_camera_3d(): eye = get_viewport().get_camera_3d().global_position
 	for b in plan.buildings:
 		b.want = maxf(0.0, b.want - delta)
-		var goal := 1.0 if b.want > 0.0 or b.get("stay_open", false) else 0.0
+		if b.ajar and (b.sill as Vector2).distance_to(q) > 26.0: b.ajar = false          # (somebody has shut it)
+		var goal := 1.0 if b.want > 0.0 or b.ajar or b.get("stay_open", false) else 0.0
+		if b.shutter:
+			if goal == 0.0 and b.open > 0.0 and absf((q - (b.sill as Vector2)).dot(b.az) + 0.15) < 0.45 and absf((q - (b.sill as Vector2)).dot(b.ax)) < float(b.meta.door[1]) * 0.6 + 0.3 and absf(p.y - b.y) < 2.0: goal = maxf(b.open, 0.5)          # (he is standing in it)
+			var off: bool = goal > 0.0 or b.open > 0.3
+			if b.shutter.disabled != off: b.shutter.disabled = off
 		if b.open != goal:
+			if b.open == 0.0: door_moved.emit(b, true)
+			elif goal == 0.0 and b.open >= 0.999: door_moved.emit(b, false)
 			b.open = move_toward(b.open, goal, delta * 2.6)
 			var a := smoothstep(0.0, 1.0, b.open) * 1.8
 			for l in b.leaves: l[0].rotation.y = a if l[1] > 0.0 else PI - a

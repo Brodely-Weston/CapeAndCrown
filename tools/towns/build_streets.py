@@ -68,8 +68,8 @@ class Town:
         s.H = []
         for b in s.d['houses']:
             c, ax, az = map(np.array, (b['c'], b['ax'], b['az']))
-            if b['parts']: g = unary_union([Point(*(c + ax * m[0] + az * m[1])).buffer(r) if isinstance(r, float) else poly(c + ax * m[0] + az * m[1], ax, az, r) for m, r in b['parts']]).buffer(-.16)
-            else: g = poly(c, ax, az, np.array(b['he']) - .05 - .14)         # (into the wall, but not through it)
+            if b['parts']: g = unary_union([Point(*(c + ax * m[0] + az * m[1])).buffer(r) if isinstance(r, float) else poly(c + ax * m[0] + az * m[1], ax, az, r) for m, r in b['parts']]).buffer(-.55 if b['kind'] == 'church' else -.16)          # (Stage 2.53: a church's wall stands back between its buttresses: the ground runs in under it)
+            else: g = poly(c, ax, az, np.array(b['he']) - (.6 if 'Arsenale' in b['type'] else .19))         # (into the wall, but not through it)
             s.H.append(g)
         s.built = unary_union(s.H); s.bed = unary_union([g.buffer(.15, join_style=2) for g in s.H])
 
@@ -139,7 +139,7 @@ class Town:
             c, ax, az, hh = q['in']; v = Q - c; a, b = v @ ax, v @ az; out = np.hypot(np.maximum(0, abs(a) - hh[0]), np.maximum(0, abs(b) - hh[1])); w = 1 - smooth(0, 7.0, out); k = w > 0
             y = q['y'] + np.clip(a, -hh[0], hh[0]) * q['g'][0] + np.clip(b, -hh[1], hh[1]) * q['g'][1]; up[k] += (w[k] ** 3) * 9 * y[k]; wt[k] += w[k] ** 3 * 9; level[k] = np.maximum(level[k], 1 - smooth(0, 1.6, out[k]))
         s.dish *= 1 - level
-        way = np.where(wt > 0, up / np.maximum(wt, 1e-9), base.ravel())
+        way = np.where(wt > 0, (up + base.ravel() * 1e-3) / (wt + 1e-3), base.ravel())                # (Stage 2.53: where a street's say is as good as nothing, the ground's own; dividing by next to nothing had left a ring of holes four metres off it, deep enough to be caught in)
         # how far a place is from the nearest edge of the paving: inside it > 0
         P = shapely.points(Q); r = np.zeros(len(Q)); inn = np.zeros(len(Q), bool); shapely.prepare(s.clear); cand = np.where(wt > 0)[0] if s.quay is None else np.arange(len(Q)); inn[cand] = shapely.contains(s.clear, P[cand])
         img = inn.reshape(nz, nx); deep = distance_transform_edt(img) / K; far = distance_transform_edt(~img) / K; s.deep, s.far = deep, far

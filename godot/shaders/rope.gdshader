@@ -1,6 +1,6 @@
 // Running rigging (scripts/ship_ropes.gd). Stage 2.27: a rope's curve, its sway and its turning to face the eye are worked out here; the processor only
 // says where its ends are made fast (`ends`), when they move. One column to a rope: row 0 = one end and the rope's length, row 1 = the other and its radius,
-// row 2 = its own beat. VERTEX.x = which rope, VERTEX.y = how far along (0..1), VERTEX.z = which edge (-1, 1).
+// row 2 = its own beat, and (Stage 2.56) where its belly hangs just now, swinging: ship_ropes.gd _swing. VERTEX.x = which rope, VERTEX.y = how far along (0..1), VERTEX.z = which edge (-1, 1).
 shader_type spatial;
 
 uniform sampler2D ends : filter_nearest, repeat_disable;
@@ -8,12 +8,14 @@ uniform vec3 down = vec3(0.0, -1.0, 0.0);          // in the ship's own space
 uniform vec3 wind_l = vec3(0.0);
 uniform float rope_t = 0.0;
 uniform float swaying = 1.0;
+uniform float swings = 0.0;                         // 1: the bellies are worked out one by one
 
 void vertex() {
 	int i = int(VERTEX.x + 0.5);
 	vec4 A = texelFetch(ends, ivec2(i, 0), 0);
 	vec4 B = texelFetch(ends, ivec2(i, 1), 0);
-	float ph = texelFetch(ends, ivec2(i, 2), 0).x;
+	vec4 own = texelFetch(ends, ivec2(i, 2), 0);
+	float ph = own.x;
 	vec3 a = A.xyz;
 	vec3 b = B.xyz;
 	float d = distance(a, b);
@@ -25,6 +27,7 @@ void vertex() {
 	vec3 across = cross(wind_l, down);
 	float al = length(across);
 	vec3 off = down * sag + wind_l * sag * 0.45 * gust + (al > 0.0001 ? across / al : vec3(0.0)) * sag * sway;
+	if (swings > 0.5) off = own.yzw;
 	vec3 c = (a + b) * 0.5 + off * 2.0;
 	float u = VERTEX.y;
 	float edge = VERTEX.z;

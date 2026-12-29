@@ -16,6 +16,13 @@ var auto_move := Vector2.ZERO  # scripted input (testing)
 var crouch := false            # Stage 2.48: he goes stooping (X, or Ctrl); under a low door or eave he does by himself
 var stoop := 0.0               # how far (CharacterRig.LOW)
 var headroom := Callable()     # (feet, way) -> how high it is there (TownWalk.headroom: roofs aren't solid)
+var climb_ok := Callable()     # (from, to) -> may he climb there (town.gd: not in at a window)
+var steps: Footsteps           # Stage 2.53
+var drag := Callable()         # (at) -> how fast one gets on there: TownWalk.brush_at (Stage 2.53)
+var climbing := {}             # Stage 2.54: {from, top, high, u} while he pulls himself up over an edge
+var _air := 0.0                # seconds off the ground
+var _leapt := false
+const LEAP := 4.35             # m/s upward: about 0.95 m
 var _cap: CapsuleShape3D
 var _cs: CollisionShape3D
 
@@ -30,7 +37,7 @@ func _ready() -> void:
 	add_child(shape)
 	_cap = cap
 	_cs = shape
-	collision_mask = 1 | TownWalk.EDGE_LAYER | Townsfolk.BODY_LAYER   # (Stage 1.80: he bumps into people)
+	collision_mask = 1 | TownWalk.EDGE_LAYER | Townsfolk.BODY_LAYER | TownWalk.DOOR_LAYER   # (Stage 1.80: he bumps into people)
 	floor_snap_length = 0.4
 	floor_max_angle = deg_to_rad(50)
 	wall_min_slide_angle = 0.0                  # (Stage 1.85: met head-on he slides round people, and doesn't stop dead)
@@ -68,6 +75,9 @@ func eye() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if not climbing.is_empty():
+		_climb(delta)
+		return
 	var inp := Vector2.ZERO
 	if input_enabled:
 		inp = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -78,16 +88,34 @@ func _physics_process(delta: float) -> void:
 	var running := Captain.breath(stoop < 0.25 and Input.is_action_pressed("run") and inp.length() > 0.2 and _speed > 0.4, delta)      # (Stage 1.89: as long as he has breath)
 	var dir := Vector3(inp.x, 0, inp.y).rotated(Vector3.UP, camera_yaw)
 	_bend(dir, delta)
-	var target := dir * (RUN if running else WALK * lerpf(1.0, 0.5, stoop))
+	var target := dir * (RUN if running else WALK * lerpf(1.0, 0.5, stoop)) * (float(drag.call(global_position)) if drag.is_valid() else 1.0)
 	var hv := Vector3(velocity.x, 0, velocity.z).lerp(target, minf(1.0, ACCEL * delta))
 	velocity.x = hv.x
 	velocity.z = hv.z
+	var hop := input_enabled and InputMap.has_action("jump") and Input.is_action_just_pressed("jump") or auto_jump
+	auto_jump = false
 	if is_on_floor():
 		velocity.y = -0.5
+		if hop:
+			crouch = false
+			if _up_onto(dir, Climbing.HIGH): return
+			if stoop < 0.3:
+				velocity.y = LEAP
+				_leapt = true
+				if steps: steps.tread(rig, global_position, true, 0.0, true, 0.3)
 	else:
 		velocity.y -= _gravity * delta
+		if _leapt and dir.length() > 0.3 and velocity.y < 1.5 and _up_onto(dir, 1.25): return       # (catching hold of it in the air)
 	var from := global_position
+	var fell := -velocity.y
 	move_and_slide()
+	if is_on_floor():
+		if _air > 0.25:
+			stoop = maxf(stoop, clampf(fell * 0.07, 0.0, 0.5))             # (he gives at the knees)
+			if steps: steps.tread(rig, global_position, true, 0.0, true)
+		_air = 0.0
+		_leapt = false
+	else: _air += delta
 	if is_on_floor() and dir.length() > 0.3 and (is_on_wall() or from.distance_to(global_position) < WALK * delta * 0.02):      # (or held by a lip too low to be a wall)
 		_step_up(dir.normalized())
 	# face the way we walk, animate legs by distance covered
@@ -96,13 +124,50 @@ func _physics_process(delta: float) -> void:
 	if not _seen: rig.node.rotation.y = lerp_angle(rig.node.rotation.y, camera_yaw, minf(1.0, delta * 14.0))
 	elif _speed > 0.2:
 		rig.node.rotation.y = lerp_angle(rig.node.rotation.y, atan2(-flat.x, -flat.z), minf(1.0, delta * 10.0))
-	_phase += CharacterRig.steps(rig, _speed * delta, _speed)
+	var aloft := _air > (0.05 if _leapt else 0.22)
+	var foot := Footsteps.foot(_phase)
+	if not aloft: _phase += CharacterRig.steps(rig, _speed * delta, _speed)
+	if steps and _air == 0.0 and _speed > 0.5 and Footsteps.foot(_phase) != foot: steps.tread(rig, global_position, _speed > WALK + 1.2, 0.0, true, stoop)
 	CharacterRig.on_slope(rig, global_position, delta)
 	var amount := clampf(_speed / WALK, 0.0, 1.0)
 	CharacterRig.walk_pose(rig, _phase, amount, _t, _speed > WALK + 0.5)
+	if aloft: TownPoses.leap(rig, velocity.y / LEAP, _t)
 	CharacterRig.face_update(rig, delta, _t)
 	Limbs.hold(rig, get_world_3d().direct_space_state, (rig.node as Node3D).global_transform)          # (Stage 2.43)
 	CharacterRig.cloth_update(rig)
+
+
+# ------------------------------------------------------------------ Stage 2.54: jumping and climbing
+var auto_jump := false         # (tests)
+
+## Up onto what is before him, if it is something one can get up on. True if he has begun.
+func _up_onto(dir: Vector3, high: float) -> bool:
+	var ahead := dir.normalized() if dir.length() > 0.3 else Vector3(-sin(facing()), 0, -cos(facing()))
+	var e := Climbing.find(get_world_3d().direct_space_state, global_position, ahead, high)
+	if e.is_empty() or climb_ok.is_valid() and not climb_ok.call(global_position, e.top): return false
+	climbing = {"from": global_position, "top": e.top, "high": e.high, "u": 0.0}
+	velocity = Vector3.ZERO
+	_leapt = false
+	_air = 0.0
+	return true
+
+
+func _climb(delta: float) -> void:
+	var c := climbing
+	c.u = minf(1.0, float(c.u) + delta / Climbing.lasts(c.high))
+	global_position = Climbing.along(c.from, c.top, c.u)
+	var to: Vector3 = c.top - c.from
+	if _seen: rig.node.rotation.y = lerp_angle(rig.node.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 14.0))
+	else: rig.node.rotation.y = camera_yaw
+	_speed = 0.0
+	TownPoses.climb(rig, c.u, c.high, global_position.y - (c.from as Vector3).y)
+	CharacterRig.face_update(rig, delta, _t)
+	CharacterRig.cloth_update(rig)
+	if float(c.u) >= 1.0:
+		global_position = c.top + Vector3(0, 0.01, 0)
+		climbing = {}
+		stoop = maxf(stoop, 0.25)
+		if steps: steps.tread(rig, global_position, false, 0.0, true)
 
 
 ## Stage 2.48: as low as it is where he stands and where he is going, or as he was told.

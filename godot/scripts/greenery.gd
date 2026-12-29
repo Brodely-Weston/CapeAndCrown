@@ -2,7 +2,7 @@ class_name Greenery
 extends RefCounted
 ## Stage 2.36: what grows in a town where nobody walks: grass, with daisies and poppies in it, and bushes at the foot of the walls and in the corners of the yards.
 ## All of it in a few small meshes made here, each drawn many times at once (MultiMesh) by squares of the ground, and only near the captain: no pictures, nothing
-## see-through (shaders/greenery.gdshader). Bushes are solid, by their stem and not by their leaves; grass is not. What there is, is what grew in Portugal in 1502: no
+## see-through (shaders/greenery.gdshader). One can push through bushes (Stage 2.53: scripts/prop_kinds.gd; ways are laid round their stems). What there is, is what grew in Portugal in 1502: no
 ## agave, no prickly pear, no geranium in a pot -- those came from over the ocean.
 
 const SQUARE := 24.0
@@ -115,7 +115,7 @@ static func _bushes(town: TownWalk, kit: String, rng: RandomNumberGenerator, put
 		var x := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(q.x, y - 0.02, q.y))
 		put.call(e[0], x, Color.WHITE * rng.randf_range(0.90, 1.10))
 		var r: float = float(e[2]) * s * 0.85
-		town._stand_box(Transform3D(Basis.IDENTITY, x.origin), AABB(Vector3(-r, -0.2, -r), Vector3(r * 2.0, float(e[3]) * s + 0.2, r * 2.0)))
+		town._stand_box(Transform3D(Basis.IDENTITY, x.origin), AABB(Vector3(-r, -0.2, -r), Vector3(r * 2.0, float(e[3]) * s + 0.2, r * 2.0)), "bush")          # (Stage 2.53: one can push through)
 	# along the walls, the sides and the back of a house, where there is still room to pass
 	for b: Dictionary in plan.buildings:
 		if b.role in ["Shipyard", "Timber", "Store"] or not (b.parts as Array).is_empty(): continue

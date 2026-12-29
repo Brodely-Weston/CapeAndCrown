@@ -42,11 +42,13 @@ var _rng := RandomNumberGenerator.new()
 var _at := Vector2.ZERO
 var _ships: Array = []               # ships near by: {p, v (velocity), h, L, B, ours}
 var _ships_t := 0.0
+var _spot_t := 0.0
 var _volley := 0.0
 
 
 func _ready() -> void:
 	_rng.randomize()
+	Combat.fired.connect(func(at: PackedVector3Array, _d: Vector3, _us_: bool): if at.is_empty() or Vector2(at[0].x, at[0].z).distance_to(_at) < 400.0: _volley = 8.0)          # (no bird sits through that)
 	D = JSON.parse_string(FileAccess.get_file_as_string("res://data/wildlife.json"))
 	_spray = _discs(PUFFS, false)
 	_foam = _discs(RINGS, true)
@@ -302,6 +304,12 @@ func _process(delta: float) -> void:
 	else:
 		for s: Dictionary in _ships: s.p += s.v * delta
 		if not _ships.is_empty() and _ships[0].ours: _ships[0].merge(_us(), true)
+	_spot_t -= delta
+	if _spot_t <= 0.0:
+		_spot_t = 1.0
+		_look_for_spots()
+	_mind_men(delta)
+	_volley = maxf(0.0, _volley - delta)
 	_next -= delta
 	if _next <= 0.0:
 		_next = _rng.randf_range(4.0, 9.0) if not ship.docked else 25.0
@@ -321,7 +329,9 @@ func _process(delta: float) -> void:
 			"follow", "soar", "line": _birds(g, delta)
 		var gone: bool = (g.p as Vector2).distance_to(at) > LOST
 		if gone or (float(g.t) > float(g.life) and (g.p as Vector2).distance_to(at) > (180.0 if act != "follow" else 0.0)) or quiet and not g.get("film", false): over.append(g)
-	for g in over: groups.erase(g)
+	for g in over:
+		for m: Dictionary in g.m: if m.has("spot"): (m.spot as Dictionary).who = {}
+		groups.erase(g)
 	_draw_spray(delta)
 	for k: String in _kinds.keys():
 		var K: Dictionary = _kinds[k]
@@ -364,11 +374,217 @@ func _nearest_ship(p: Vector2, reach: float, going := 0.0) -> Dictionary:
 	var best := {}
 	var bd := reach
 	for s: Dictionary in _ships:
-		var d := (s.p as Vector2).distance_to(p)
+		var q := _hers(s, p)
+		var d := Vector2(q.x, maxf(0.0, absf(q.y) - float(s.L) * 0.4)).length()          # (Stage 2.56: from her keel, not from amidships)
 		if d < bd and (s.v as Vector2).length() >= going:
 			bd = d
 			best = s
 	return best
+
+
+# ------------------------------------------------------------------ Stage 2.56: clear of hulls and canvas
+var touched := 0                     # (tests) times something had to be put aside
+
+## A ship's place seen from hers: x to starboard, y ahead.
+static func _hers(s: Dictionary, p: Vector2) -> Vector2:
+	var f := _fwd(s.h)
+	var d := p - (s.p as Vector2)
+	return Vector2(d.dot(Vector2(-f.y, f.x)), d.dot(f))
+
+
+## How broad she is at the waterline, so far from amidships.
+static func _half(s: Dictionary, y: float) -> float:
+	var u := absf(y) / (float(s.L) * 0.5)
+	return 0.0 if u >= 1.0 else float(s.B) * 0.5 * sqrt(1.0 - u * u * u * u)
+
+
+## An animal of that length at p, going that way: where it is if it keeps out of every hull. It is pushed off sideways by the widening bow, as the water is.
+func _outside(p: Vector2, h: float, long: float, thick: float) -> Vector2:
+	for s: Dictionary in _ships:
+		if (s.p as Vector2).distance_squared_to(p) > pow(float(s.L) * 0.5 + long + 4.0, 2.0): continue
+		var f := _fwd(s.h)
+		var r := Vector2(-f.y, f.x)
+		var side := signf(_hers(s, p).x)
+		if side == 0.0: side = 1.0
+		var most := 0.0
+		for k: float in ([-0.42, 0.0, 0.42] if long > 1.2 else [0.0]):
+			var q := _hers(s, p + _fwd(h) * long * k)
+			var w := _half(s, q.y)
+			if w <= 0.0: continue
+			most = maxf(most, w + thick + 0.35 - q.x * side)
+		if most > 0.0:
+			p += r * side * most
+			touched += 1
+	return p
+
+
+## The space her masts, yards and sails take up: [half its breadth, half its length, how high it reaches, how low].
+func _rigged(s: Dictionary) -> Vector4:
+	if s.ours and not _spots.is_empty(): return _rig
+	return Vector4(float(s.B) * 0.95 + 1.0, float(s.L) * 0.46, float(s.L) * 0.72, 3.0)
+
+
+## A bird at p: put where it is clear of every ship's canvas (over it, if that is nearer than round it). Returns whether it was in it.
+func _off_canvas(p: Vector3, margin := 0.9) -> Array:
+	for s: Dictionary in _ships:
+		if (s.p as Vector2).distance_squared_to(Vector2(p.x, p.z)) > pow(float(s.L) + 6.0, 2.0): continue
+		var R := _rigged(s)
+		if p.y > R.z + margin or p.y < R.w - margin: continue
+		var q := _hers(s, Vector2(p.x, p.z))
+		var a := R.x + margin
+		var b := R.y + margin
+		var e := Vector2(q.x / a, q.y / b)
+		var l := e.length()
+		if l >= 1.0: continue
+		touched += 1
+		if (R.z + margin - p.y) < (1.0 - l) * a: return [Vector3(p.x, R.z + margin, p.z), Vector3.UP]
+		e = e / l if l > 0.02 else Vector2.RIGHT
+		var f := _fwd(s.h)
+		var r := Vector2(-f.y, f.x)
+		var at: Vector2 = (s.p as Vector2) + r * e.x * a + f * e.y * b
+		var n := (r * e.x / a + f * e.y / b).normalized()
+		return [Vector3(at.x, p.y, at.y), Vector3(n.x, 0.0, n.y)]
+	return []
+
+
+# ------------------------------------------------------------------ Stage 2.56: birds that come aboard
+const PERCH_SPEED := 14.0            # (7 knots) faster than this they won't sit, or don't stay
+const SITS := {"gull": "gull_sit", "puffin": "puffin_sit", "tern": "", "booby": "", "cormorant": "", "frigatebird": "", "pelican": "", "fish_eagle": ""}          # how each of them is drawn at rest ("": its wings folded)
+var _spots: Array = []               # {on: Node3D, at: where on it, who: the bird there ({} none), man: the sailor, or {}}
+var _rig := Vector4(4, 8, 16, 3)
+var _spots_of: Node = null
+
+## Yards, mastheads, the rim of the crow's nest, the ensign staff; and the shoulders of whoever stands still on deck.
+func _look_for_spots() -> void:
+	var model := ship.get_node_or_null("Model") as Node3D
+	if model == null or model == _spots_of and _spots.size() > 0 and is_instance_valid(_spots[0].on): return
+	_spots_of = model
+	_spots = []
+	var inv := model.global_transform.affine_inverse()
+	var box := AABB()
+	var first := true
+	for n: Node3D in model.find_children("*", "Node3D", true, false):
+		var nm := String(n.name)
+		if n is MeshInstance3D and (nm.begins_with("Sail_") or nm.begins_with("Yard_")):
+			var b: AABB = (inv * n.global_transform) * n.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		if n is MeshInstance3D and nm.begins_with("Yard_"):
+			var a: AABB = n.get_aabb()
+			var c := a.get_center()
+			for k: float in [-0.44, -0.27, 0.27, 0.44]:
+				_spots.append({"on": n, "at": Vector3(a.size.x * k, 0.10, c.z) if a.size.x > a.size.z else Vector3(c.x, 0.10, a.size.z * k), "who": {}, "man": {}})
+		elif nm.begins_with("FlagStaff") or nm.begins_with("EnsignPole"):
+			var a: AABB = n.get_aabb() if n is MeshInstance3D else AABB()
+			if a.size.y > 0.4: _spots.append({"on": n, "at": Vector3(a.get_center().x, a.end.y + 0.02, a.get_center().z), "who": {}, "man": {}})
+	if not first:
+		# (as far as the yards reach when they are braced round, too)
+		var wide := maxf(absf(box.position.x), box.end.x)
+		var long := maxf(absf(box.position.z), box.end.z)
+		_rig = Vector4(maxf(wide, minf(long, float(ship.stats.beam) * 1.2)) + 0.4, long + 0.4, box.end.y + 0.5, maxf(2.0, box.position.y - 0.5))
+	var crew: Node3D = ship.crew
+	if crew == null: return
+	if crew.get("aloft") != null and crew.aloft != null:
+		for top: Dictionary in crew.aloft._tops:
+			for a: float in [0.6, 2.2, 3.9, 5.3]: _spots.append({"on": model, "at": (top.at as Vector3) + Vector3(cos(a) * float(top.r), 1.02, sin(a) * float(top.r)), "who": {}, "man": {}})
+	for m: Dictionary in crew.sailors.slice(0, 14): _spots.append({"on": m.node, "at": Vector3(0.17, 1.46, 0.02), "who": {}, "man": m, "stood": 0.0, "was": Vector3.INF})
+
+
+func _spot_at(s: Dictionary) -> Vector3: return (s.on as Node3D).global_transform * (s.at as Vector3)
+
+
+## Somewhere free to sit ({}: nothing).
+func _free_spot(p: Vector3) -> Dictionary:
+	var best := {}
+	var most := 0.0
+	for s: Dictionary in _spots:
+		if not (s.who as Dictionary).is_empty() or not is_instance_valid(s.on) or not (s.on as Node3D).is_visible_in_tree(): continue
+		if not (s.man as Dictionary).is_empty() and (float(s.stood) < 5.0 or _rng.randf() > 0.35): continue
+		var w := _rng.randf_range(0.4, 1.0) / (12.0 + _spot_at(s).distance_to(p))
+		if w > most:
+			most = w
+			best = s
+	return best
+
+
+## Who stands still, and for how long: a bird does not sit on a man at work.
+func _mind_men(dt: float) -> void:
+	for s: Dictionary in _spots:
+		if (s.man as Dictionary).is_empty() or not is_instance_valid(s.on): continue
+		var at: Vector3 = (s.on as Node3D).position
+		if (s.was as Vector3).distance_squared_to(at) > 0.0004: s.stood = 0.0
+		else: s.stood = float(s.stood) + dt
+		s.was = at
+
+
+func _off(m: Dictionary, call := false) -> void:
+	if m.has("spot"): (m.spot as Dictionary).who = {}
+	m.erase("spot")
+	m.s = ""
+	m.vy = 2.4
+	m.rest = float(_t) + _rng.randf_range(25.0, 70.0)
+	m.next = 0.0
+	if call: _sound(CALLS.gull[_rng.randi() % 4], Vector3(m.p.x, m.y, m.p.y), -6.0)
+
+
+## A bird on its way to its perch, or on it. True while it is about that.
+func _perched(g: Dictionary, m: Dictionary, dt: float) -> bool:
+	if String(m.s) == "" or not m.has("spot"): return false
+	var s: Dictionary = m.spot
+	if not is_instance_valid(s.on) or absf(ship.speed) > PERCH_SPEED * 1.07 or _volley > 0.0 or not (s.man as Dictionary).is_empty() and float(s.stood) < 0.2 or not (s.on as Node3D).is_visible_in_tree():
+		_off(m, _rng.randf() < 0.4)
+		return false
+	var to := _spot_at(s)
+	var p := Vector3(m.p.x, m.y, m.p.y)
+	var level := (s.on as Node3D).global_transform.basis.y
+	if m.s == "land":
+		m.st = float(m.st) + dt
+		# from above and outside, down onto it: first to a place over it, then down
+		var over := to + Vector3(0, 3.0, 0)
+		var flat := Vector2(to.x - p.x, to.z - p.z).length()
+		var goal := to if flat < 2.2 else over + Vector3(0, minf(flat * 0.25, 6.0), 0)
+		var v := clampf(p.distance_to(to) * 0.9, 1.6, 12.0) + absf(ship.speed)
+		var was := p
+		p = p.move_toward(goal, v * dt)
+		var d := p - was
+		m.p = Vector2(p.x, p.z)
+		m.y = p.y
+		m.v = Vector2(d.x, d.z) / maxf(dt, 0.001)
+		if Vector2(d.x, d.z).length() > 0.004: m.h = lerp_angle(float(m.h), _head(Vector2(d.x, d.z)), minf(1.0, dt * 5.0))
+		m.ph = float(m.ph) + dt * (9.0 if flat < 5.0 else 6.5)
+		_put(g.kind, p, m.h, clampf(d.y / maxf(dt, 0.001) * 0.05, -0.3, 0.45) + (0.35 if flat < 3.0 else 0.0), 0.0, m.ph, 0.0, 0.6 if flat < 6.0 else 0.25, -1000.0, 1.15 * float(m.k))
+		if p.distance_to(to) < 0.12:
+			m.s = "sit"
+			m.st = 0.0
+			m.stay = _rng.randf_range(18.0, 95.0)
+			m.faces = _rng.randf_range(-0.7, 0.7)
+			landed += 1
+		elif float(m.st) > 14.0: _off(m)
+		return true
+	# sitting: with the ship, whatever she does; a look round now and then, a shuffle
+	m.st = float(m.st) + dt
+	if float(m.st) > float(m.stay):
+		_off(m, _rng.randf() < 0.5)
+		return false
+	if _rng.randf() < dt * 0.12: m.faces = _rng.randf_range(-1.2, 1.2)
+	m.look_ = lerp_angle(float(m.get("look_", m.faces)), float(m.faces), minf(1.0, dt * 4.0))
+	m.p = Vector2(to.x, to.z)
+	m.y = to.y
+	var w := World.wind_at(to.x, to.z)
+	m.h = w.x + float(m.look_)                                   # (its beak to the wind)
+	var sit: String = SITS.get(g.kind, "")
+	var tilt := level.x * 0.5
+	if sit != "": _put(sit, to + Vector3(0, _seat(sit), 0), m.h, 0.10, -tilt, 0.0, 0.0, 0.0, -1000.0, 1.0)
+	else: _put(g.kind, to + Vector3(0, _seat(g.kind), 0), m.h, 0.55, -tilt, 0.0, 1.0, 0.0, -1000.0, 1.0)
+	return true
+var landed := 0                      # (tests)
+
+
+## How far the middle of that model is over its underside.
+func _seat(k: String) -> float:
+	var K := _kind(k)
+	if not K.has("seat"): K.seat = maxf(0.0, -((K.mm as MultiMesh).mesh.get_aabb().position.y)) * 0.92
+	return K.seat
 
 
 func _level(p: Vector2) -> float: return World.wave_height(p.x, p.y)
@@ -421,11 +637,11 @@ func _pod(g: Dictionary, dt: float) -> void:
 			# about her bow, on both sides and across it, changing places now and then
 			var slot := i + int(float(g.t) / 9.0 + i * 0.37)
 			var side := 1.0 if slot % 2 == 0 else -1.0
-			goal = host.p + f * (float(host.L) * 0.5 + 2.0 + 3.1 * float(slot % 4) - 0.35 * float(host.L) * float(slot % 5 == 4)) + r * side * (float(host.B) * 0.35 + 1.6 + 1.5 * float((slot / 2) % 3))
+			goal = host.p + f * (float(host.L) * 0.5 + 2.0 + 3.1 * float(slot % 4) - 0.35 * float(host.L) * float(slot % 5 == 4)) + r * side * (float(host.B) * 0.5 + 1.2 + L * 0.2 + 1.5 * float((slot / 2) % 3))
 			base = host.v
 		var want := base + ((goal - (m.p as Vector2)) * 0.7).limit_length(maxf(v, 9.0) if not host.is_empty() else v * 0.8)
 		m.v = (m.v as Vector2).lerp(want, minf(1.0, dt * 1.6))
-		m.p = (m.p as Vector2) + (m.v as Vector2) * dt
+		m.p = _outside((m.p as Vector2) + (m.v as Vector2) * dt, m.h, L, L * 0.13)
 		var sp := (m.v as Vector2).length()
 		if sp > 0.5: m.h = lerp_angle(float(m.h), _head(m.v), minf(1.0, dt * 3.0))
 		var lv := _level(m.p)
@@ -485,6 +701,7 @@ func _whales(g: Dictionary, dt: float) -> void:
 		m.v = (m.v as Vector2).lerp(want, minf(1.0, dt * 0.4))
 		m.h = lerp_angle(float(m.h), _head(m.v), minf(1.0, dt * 0.5))
 		m.p = (m.p as Vector2) + _fwd(m.h) * (m.v as Vector2).length() * dt * (0.4 if m.s in ["down", "breach"] else 1.0)
+		if m.s != "under": m.p = _outside(m.p, m.h, L, L * 0.12)
 		var lv := _level(m.p)
 		var y := -L
 		var pitch := 0.0
@@ -494,11 +711,12 @@ func _whales(g: Dictionary, dt: float) -> void:
 			"under":
 				if st > float(m.wait):
 					m.st = 0.0
-					if _rng.randf() < float(e.breach) and near.is_empty():
+					if not near.is_empty(): m.wait = float(m.wait) + 6.0          # (Stage 2.56: not up under a keel)
+					elif _rng.randf() < float(e.breach):
 						m.s = "breach"
 						m.roll = 1.0 if _rng.randf() < 0.5 else -1.0
 						splash(Vector3(m.p.x, lv, m.p.y), L * 0.12, 10)
-					else:
+					elif _nearest_ship(m.p, L * 2.4 + 20.0, 2.0).is_empty() or _rng.randf() < 0.5:
 						m.s = "up"
 						m.n = _rng.randi_range(3, 6)
 						m.blown = 0
@@ -572,6 +790,7 @@ func _sharks(g: Dictionary, dt: float) -> void:
 		if not near.is_empty(): goal = (m.p as Vector2) + ((m.p as Vector2) - (near.p as Vector2)).normalized() * 30.0
 		m.h = lerp_angle(float(m.h), _head(goal - (m.p as Vector2)), minf(1.0, dt * 0.9))
 		m.p = (m.p as Vector2) + _fwd(m.h) * v * minf(1.6, 0.6 + goal.distance_to(m.p) * 0.06) * dt
+		m.p = _outside(m.p, m.h, L, L * 0.12)
 		var lv := _level(m.p)
 		# the fin out, and now and then not
 		var y := lv - L * (0.125 + 0.12 * smoothstep(0.55, 0.9, sin(float(g.t) * 0.13 + i * 2.0)))
@@ -591,6 +810,7 @@ func _drift(g: Dictionary, dt: float) -> void:
 		if not near.is_empty(): goal = (m.p as Vector2) + ((m.p as Vector2) - (near.p as Vector2)).normalized() * 25.0
 		m.h = lerp_angle(float(m.h), _head(goal - (m.p as Vector2)), minf(1.0, dt * 0.5))
 		m.p = (m.p as Vector2) + _fwd(m.h) * float(e.speed) * clampf(goal.distance_to(m.p) * 0.2, 0.5, 1.6 + float(m.down)) * dt
+		m.p = _outside(m.p, m.h, L, L * (0.45 if g.kind in ["manta", "turtle"] else 0.14))
 		m.ph = float(m.ph) + dt * (1.6 if g.kind != "sunfish" else 0.9)
 		var lv := _level(m.p)
 		var y: float = lv - float(e.deep) - 0.12 * L * (0.5 + 0.5 * sin(float(g.t) * 0.35 * float(m.k) + float(m.o.x))) * (0.0 if e.get("side", false) else 1.0) - 3.5 * float(m.down)
@@ -621,6 +841,7 @@ func _shoal(g: Dictionary, dt: float) -> void:
 	var near := _nearest_ship(g.p, 26.0)
 	if not near.is_empty(): g.p = (g.p as Vector2) + ((g.p as Vector2) - (near.p as Vector2)).normalized() * 4.0 * dt
 	g.wide = move_toward(float(g.get("wide", 1.0)), 1.7 if not near.is_empty() else 1.0, dt * 0.5)
+	g.p = _outside(g.p, 0.0, 0.0, 3.0)
 	var lv := _level(g.p)
 	var i := 0
 	for m: Dictionary in g.m:
@@ -677,6 +898,8 @@ func _diver(g: Dictionary, b: Dictionary, dt: float, lv: float) -> void:
 				b.p = p + Vector3(0.0, 0.7, 0.0)
 				if _rng.randf() < 0.3 and (g.p as Vector2).distance_to(_at) < 200.0: _sound(["gannet_0", "gannet_1"][_rng.randi() % 2] if g.diver != "tern" else "tern_%d" % (_rng.randi() % 4), p, -5.0)
 			return
+	var cl := _off_canvas(p)
+	if not cl.is_empty(): p = cl[0]
 	b.p = p
 	var d := p - was
 	if String(b.s) != "dive" and Vector2(d.x, d.z).length() > 0.001: b.h = lerp_angle(float(b.get("h", 0.0)), _head(Vector2(d.x, d.z)), minf(1.0, dt * 6.0))
@@ -711,7 +934,7 @@ func _flyers(g: Dictionary, dt: float) -> void:
 		if m.s == "wait":
 			m.s = "fly"
 			splash(Vector3(m.p.x, lv, m.p.y), 0.22, 2)
-		m.p = (m.p as Vector2) + (m.v as Vector2) * dt
+		m.p = _outside((m.p as Vector2) + (m.v as Vector2) * dt, 0.0, 0.0, 0.4)
 		m.ph = float(m.ph) + dt * 40.0
 		var t := float(m.st) / float(m.T)
 		var y := lv + float(m.vy) * sin(minf(1.0, t) * PI) ** 0.7
@@ -749,7 +972,7 @@ func _heads(g: Dictionary, dt: float) -> void:
 			if World.height_at(q.x, q.y) < -1.2: m.p = q
 		var dive := smoothstep(0.0, 1.5, float(m.st)) if m.s == "gone" else 1.0 - smoothstep(0.0, 2.0, float(m.st))
 		if m.s == "gone" and dive >= 1.0: continue
-		m.p = (m.p as Vector2) + _fwd(g.h) * 0.35 * dt
+		m.p = _outside((m.p as Vector2) + _fwd(g.h) * 0.35 * dt, m.h, L, L * 0.2)
 		m.ph = float(m.ph) + dt * 1.8
 		var lv := _level(m.p)
 		var bob := 0.03 * L * sin(float(m.ph))
@@ -796,6 +1019,19 @@ func _birds(g: Dictionary, dt: float) -> void:
 	var mast: float = clampf(float(ship.length) * 0.75, 9.0, 34.0)
 	var i := 0
 	for m: Dictionary in g.m:
+		if _perched(g, m, dt):
+			i += 1
+			continue
+		if SITS.has(g.kind) and act in ["follow", "soar", "line"] and absf(ship.speed) < PERCH_SPEED and float(m.get("rest", 0.0)) < _t and _t > 6.0 and (m.p as Vector2).distance_to(_at) < 90.0 and _rng.randf() < dt * (0.055 if act == "follow" else 0.03):
+			var sp_ := _free_spot(Vector3(m.p.x, m.y, m.p.y))          # (Stage 2.56: a rest)
+			if not sp_.is_empty():
+				sp_.who = m
+				m.spot = sp_
+				m.s = "land"
+				m.st = 0.0
+				i += 1
+				_put(g.kind, Vector3(m.p.x, m.y, m.p.y), m.h, 0.0, m.roll, m.ph, 0.0, 0.3, -1000.0, 1.15 * float(m.k))
+				continue
 		var goal: Vector2
 		var gy: float
 		var v := 11.0
@@ -808,6 +1044,7 @@ func _birds(g: Dictionary, dt: float) -> void:
 				if float(m.next) <= 0.0 or not m.has("w"):
 					m.next = _rng.randf_range(2.5, 6.5)
 					m.w = Vector3(_rng.randf_range(-15.0, 15.0), _rng.randf_range(0.35, 1.2) * mast, _rng.randf_range(-9.0, 24.0))
+					if absf(m.w.x) < _rig.x + 2.5 and absf(m.w.z) < _rig.y + 2.0 and m.w.y < _rig.z + 1.0: m.w.x = (1.0 if m.w.x > 0.0 else -1.0) * (_rig.x + _rng.randf_range(2.5, 9.0))
 				var F := _fwd(ship.heading)
 				goal = _at - F * float(m.w.z) + Vector2(-F.y, F.x) * float(m.w.x) + _fwd(ship.heading) * ship.speed * 1.2
 				gy = m.w.y
@@ -833,6 +1070,16 @@ func _birds(g: Dictionary, dt: float) -> void:
 		var climb := clampf((gy - float(m.y)) * 0.8, -4.0, 2.6)
 		m.vy = lerpf(float(m.vy), climb, minf(1.0, dt * 2.0))
 		m.y = maxf(0.45, float(m.y) + float(m.vy) * dt)
+		var cv := _off_canvas(Vector3(m.p.x, m.y, m.p.y), 1.0)          # Stage 2.56: round her sails, or over them
+		if not cv.is_empty():
+			m.p = Vector2(cv[0].x, cv[0].z)
+			m.y = cv[0].y
+			if (cv[1] as Vector3).y > 0.5: m.vy = maxf(float(m.vy), 0.5)
+			else:
+				var n_ := Vector2(cv[1].x, cv[1].z)
+				var in_: float = ((m.v as Vector2) - _fwd(ship.heading) * ship.speed).dot(n_)
+				if in_ < 0.0: m.v = (m.v as Vector2) - n_ * in_
+				m.vy = maxf(float(m.vy), 1.6)                             # (and up a little, to see over)
 		var h := _head(m.v)
 		var turn := wrapf(h - float(m.h), -PI, PI)
 		m.h = float(m.h) + turn * minf(1.0, dt * 5.0)

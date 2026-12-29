@@ -13,6 +13,7 @@ const SHADE := {"worn": Color(0.52, 0.36, 0.2), "used": Color(0.36, 0.36, 0.34),
 const WORD := {"worn": "poor", "used": "fair", "sound": "good", "fine": "excellent"}
 
 var port := {}
+var share := 1.0                  # of the price (Stage 2.55: Friends.share)
 var _stage: ShipStage              # Stage 2.46: his own ship, turning, with what he is looking at put on her
 var _under: Label
 var _list: VBoxContainer
@@ -86,7 +87,7 @@ func refresh() -> void:
 		if s.count("") == s.size(): _wrap(UIKit.label(_list, "You have bought everything there was.", 14, INK))
 		for k: String in ["armor", "sail"]:
 			for i in s.size():
-				if s[i] != "" and ShipOutfit.component(s[i]).kind == k: _row(s[i], "Buy for %d" % ShipOutfit.price(s[i]), _buy.bind(i), Game.gold < ShipOutfit.price(s[i]))
+				if s[i] != "" and ShipOutfit.component(s[i]).kind == k: _row(s[i], "Buy for %d" % roundi(ShipOutfit.price(s[i]) * share), _buy.bind(i), Game.gold < ShipOutfit.price(s[i]))
 	var mine: Array = Game.components.keys().filter(func(id: String) -> bool: return not ShipOutfit.component(id).is_empty())
 	if not mine.is_empty():
 		UIKit.label(_list, "In your stores", 16, NAVY)
@@ -138,7 +139,11 @@ func _row(id: String, text: String, cb: Callable, off: bool, n := 1) -> void:
 
 
 func _buy(i: int) -> void:
-	ShipOutfit.buy(port, i)
+	var was := Game.gold
+	if ShipOutfit.buy(port, i) and share < 1.0:
+		var full := was - Game.gold
+		Game.gold += full - roundi(full * share)
+		Economy.player_money_changed.emit()
 	refresh()
 
 

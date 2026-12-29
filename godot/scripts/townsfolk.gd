@@ -213,12 +213,22 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	var m := CharacterRig.spawn(Clothing.look(region, who, dress, own))
 	add_child(m.node)
 	var looks := {"Palace Guard": "stern", "Clerk of the Casa": "cool"}
-	CharacterRig.randomize_face(m, own, looks.get(job.title, ""))
+	# Stage 2.54: what sort of person he is, and with it, more likely than not, the face he has and how he walks
+	var self_ := RandomNumberGenerator.new()
+	self_.seed = own.seed + 77003
+	var nature := Personality.choose(job, m.look.get("old", false), self_)
+	var from_ := str(own.state)
+	var face_: String = looks.get(job.title, Personality.KINDS[nature].face if self_.randf() < 0.7 else "")
+	CharacterRig.randomize_face(m, own, face_)
 	var female: bool = job.sex in ["W", "G"]
 	var first: String = (FIRST_F if female else FIRST)[rng.randi() % (FIRST_F if female else FIRST).size()]
-	CharacterRig.set_gait(m, _gait_of(job, m, own), own)
+	CharacterRig.set_gait(m, Personality.gait(nature, job.role == "child", _gait_of(job, m, own), self_), own)
 	var p := m
+	var kind_: Dictionary = Personality.KINDS[nature]
 	p.merge({
+		"face_from": [from_, face_], "up_till": 0.0, "trade": places.get(job.get("place", ""), {}).get("trade", ""),
+		"nature": nature, "voice": int(kind_.voice) if self_.randf() < 0.55 else self_.randi() % 4, "tempo": float(kind_.tempo) * self_.randf_range(0.93, 1.07), "clk": self_.randf() * 50.0,
+		"hurry": 1.0, "loiter": 0.0, "in_talk": false, "move": {}, "sprang": 0.0,
 		"id": people.size(), "name": "%s %s" % [first, job.get("surname", LAST[rng.randi() % LAST.size()])],
 		"title": job.title, "role": job.role, "key": job.key, "post": job.get("post", job.key), "place": job.get("place", ""), "sex": job.sex,
 		"home": b.home, "bed": b.bed, "night": job.key in NIGHT_KEYS and job.role in ["keeper", "serve"],
@@ -230,7 +240,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"y": 0.0, "d": INF, "from": Vector2.INF, "stand": Vector2.ZERO, "held": 0.0, "held_d": INF, "replans": 0, "back": 0.0, "gave": false,
 		"beside": false, "strayed": false, "give_way": 0.0, "shoved": 0.0, "say_until": 0.0, "says": 0, "heed": 0.0, "pitch": rng.randf_range(0.9, 1.12), "turn": false,
 		"acc": 0.0, "skip": 1, "at": -1, "seen": true,
-		"speed": float(m.gait.pace), "lane": own.randf(),
+		"speed": float(m.gait.pace) * lerpf(1.0, float(kind_.pace), 0.6), "lane": own.randf(),
 	}, true)
 	p.goer = p.tavern_goer
 	# seen from beyond FAR_FROM he is one mesh in one material (CharacterRig.far_mesh); a stevedore has another with his arms round a load
@@ -638,7 +648,11 @@ func _walk_round(p: Dictionary, others: Array, left: float, delta: float) -> Vec
 		p.strayed = true
 		if s.done: _go.call_deferred(p)
 		return Vector3(p.bp.x, pos.y, p.bp.y)
-	if Unstuck.watch(p, delta * speed_mul) and not Unstuck.begin(p, goal):
+	# (Stage 2.54: lower than the way he should be on: up out of it)
+	if float(p.held) > 0.8 and nxt.y > pos.y + Climbing.LOW and _climb_out(p, goal, nxt.y): return pos
+	var fast_ := Unstuck.watch(p, delta * speed_mul)
+	if fast_ and nxt.y > pos.y + 0.25 and _climb_out(p, goal, nxt.y): return pos
+	if fast_ and not Unstuck.begin(p, goal):
 		var way: Array = Array(p.path).slice(int(p.pi), mini(p.path.size(), int(p.pi) + 4)).map(func(v: Vector3) -> Vector2: return Vector2(v.x, v.z))
 		var to: Vector2 = Unstuck.landing(p, way, others, func(q: Vector2) -> bool: return _roomy(q, nxt.y))
 		Unstuck.reset(p)
@@ -865,6 +879,28 @@ func _go(p: Dictionary) -> void:
 		path.append(to)                  # last step onto the bench / into the bed
 	p.path = path
 	p.pi = 1
+	p.hurry = _urgency(p)
+
+
+## Stage 2.54: how pressing it is, what he is on his way to: to work he steps out, and more so with a long way to go; in the evening he strolls; out of the rain he runs.
+func _urgency(p: Dictionary) -> float:
+	var far := 0.0
+	for i in range(1, p.path.size()): far += (p.path[i - 1] as Vector3).distance_to(p.path[i])
+	var h := 1.0
+	match String(p.act):
+		"work":
+			h = 0.98 if p.role in ["dock", "serve", "keeper"] else 1.04
+			if far > 60.0: h = 1.16 if far < 140.0 else 1.30              # (late, or will be)
+			if p.title in ["Palace Guard", "Watchman"]: h = 1.0
+		"church": h = 1.12 if far > 40.0 else 0.96
+		"home", "sleep": h = 1.08 if far > 80.0 else 0.98
+		"tavern": h = 1.10
+		"draw": h = 1.0
+		"shop": h = 0.92
+		"gather": h = 0.90
+	var wet := Weather.rain_amount(Weather.local) if walk != null and p.role != "dock" else 0.0
+	if wet > 0.15: h *= 1.0 + 0.5 * wet
+	return h * rng.randf_range(0.93, 1.08)
 
 
 func _arrive(p: Dictionary, walked := false) -> void:
@@ -911,6 +947,8 @@ func update(delta: float, minutes: float, player_pos: Vector3, room := -1, level
 		_check = (_check + 1) % people.size()
 		var q: Dictionary = people[_check]
 		var act := _activity(q, minutes)
+		if q.act == "door":                                            # (Stage 2.55: he was knocked up; back to bed when it is over)
+			if _t < float(q.up_till) or q.talk_t > 0.0 or q.in_talk or float(q.loiter) > 0.0: continue
 		if act != q.act and q.load.is_empty() and q.haul == "":          # (what a man has on his shoulder he sets down first)
 			_set_activity(q, act, false)
 	drawn = 0
@@ -981,11 +1019,24 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 	if p.arrived and p.haul != "":
 		_haul(p, delta)
 		return
+	if not (p.move as Dictionary).is_empty():
+		_spring(p, delta)
+		return
+	if float(p.loiter) > 0.0 or p.in_talk:                       # Stage 2.54: he stands there for a little, looking after the captain, before he goes back to whatever it was
+		p.loiter = float(p.loiter) - delta
+		if not p.target.pose in ["sleep", "sit"] or not p.arrived:
+			var to := player_pos - node.global_position
+			if Vector2(to.x, to.z).length() < 9.0: node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 2.5))
+		if p.arrived and float(p.loiter) <= 0.0 and not p.target.pose in ["sleep", "sit"]: p.turn = true
+		if p.seen: _pose(p, false, delta)
+		return
 	if p.arrived:
 		# roaming activities pick somewhere new after a while
 		if p.act in ["home", "shop", "play", "gather", "draw"] or (p.act == "work" and p.role in ["dock", "serve"]):
 			p.idle_t -= delta * (2.5 if p.act == "play" else 1.0)
-			if p.idle_t <= 0.0:
+			if p.idle_t <= 0.0 and p.target.has("ring") and _comes_to(p):
+				p.idle_t = 8.0                                  # (Stage 2.54: somebody is on his way over for a word)
+			elif p.idle_t <= 0.0:
 				p.target = _target_for(p, p.act)
 				_go(p)
 				return
@@ -1007,6 +1058,8 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		if p.seen: _pose(p, false, delta)
 		return
 	var pos := node.global_position
+	var was := pos
+	var foot := Footsteps.foot(p.phase)
 	var left: float = SPEED * speed_mul * _pace(p) * delta
 	var y := pos.y
 	var others: Array = _around(p) if p.seen and float(p.d) < MIND else []
@@ -1039,6 +1092,14 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		pos.y = hit.position.y if hit else y
 	else: pos.y = y
+	if steps and p.seen and float(p.d) < Footsteps.NEAR and Footsteps.foot(p.phase) != foot: steps.tread(p, pos, _runs(p) or _pace(p) * SPEED > 2.6, p.d)
+	if p.seen and speed_mul < 2.0 and float(p.d) < MIND and not (p.move as Dictionary).size() > 0:
+		# (Stage 2.54: down from something, or up onto it: not all at once)
+		var by := pos.y - was.y
+		if by < -0.40 or by > 0.40 and by < Climbing.HIGH:
+			p.move = {"kind": "leap" if by < 0.0 else "climb", "from": was, "to": pos + Vector3(0, 0, 0), "high": absf(by), "u": 0.0}
+			pos = was
+		elif _runs(p) and p.load.is_empty(): _skip_over(p, pos, delta)
 	node.global_position = pos
 	if walk:
 		p.at = walk.plan.building_at(Vector2(pos.x, pos.z))
@@ -1046,6 +1107,70 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 	if p.pi >= p.path.size():
 		_arrive(p, true)
 	if p.seen: _walk_show(p, delta)
+
+
+# ------------------------------------------------------------------ Stage 2.54: jumping and climbing
+var steps: Footsteps              # Stage 2.53
+var climbed := 0                  # (tests)
+var leapt := 0
+
+## In the middle of a jump or a climb.
+func _spring(p: Dictionary, delta: float) -> void:
+	var c: Dictionary = p.move
+	var node: Node3D = p.node
+	var from: Vector3 = c.from
+	var to: Vector3 = c.to
+	var up: bool = c.kind == "climb"
+	c.u = minf(1.0, float(c.u) + delta * maxf(1.0, speed_mul * 0.5) / (Climbing.lasts(c.high) * 1.15 if up else 0.36 + 0.12 * from.distance_to(to)))
+	var u: float = c.u
+	node.global_position = Climbing.along(from, to, u) if up else Climbing.arc(from, to, maxf(0.12, 0.35 - 0.15 * float(c.high)), u)
+	p.bp = Vector2(node.global_position.x, node.global_position.z)
+	var way := to - from
+	if Vector2(way.x, way.z).length() > 0.05: node.rotation.y = lerp_angle(node.rotation.y, atan2(-way.x, -way.z), minf(1.0, delta * 9.0))
+	if u >= 1.0:
+		if up: climbed += 1
+		else: leapt += 1
+		p.move = {}
+		Unstuck.reset(p)
+		p.held = 0.0
+		p.strayed = false
+		if steps and p.seen: steps.tread(p, to, not up, p.d)
+		if c.get("afresh", false): _go.call_deferred(p)
+	if p.is_far or not p.seen: return
+	if up: TownPoses.climb(p, u, c.high, node.global_position.y - from.y)
+	else: TownPoses.leap(p, 1.0 - 2.0 * u, _t)
+	_show(p, c.kind, _t, false, delta)
+
+
+## Out of a hole, or over what he is stood against: toward the way he is going, or failing that to whichever side it can be done. `level`: how high the ground he wants is.
+func _climb_out(p: Dictionary, goal: Vector2, level: float) -> bool:
+	var feet: Vector3 = p.node.global_position
+	if not p.load.is_empty(): return false
+	var d := goal - Vector2(feet.x, feet.z)
+	if d.length() < 0.05: d = Vector2(0, -1)
+	var own: int = walk.plan.building_at(Vector2(feet.x, feet.z)) if walk else -1
+	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]:
+		var v := d.rotated(a).normalized()
+		var e := Climbing.find(get_world_3d().direct_space_state, feet, Vector3(v.x, 0, v.y))
+		if e.is_empty() or absf((e.top as Vector3).y - level) > 0.45: continue
+		if walk and walk.plan.building_at(Vector2(e.top.x, e.top.z)) != own: continue
+		p.move = {"kind": "climb", "from": feet, "to": e.top, "high": e.high, "u": 0.0, "afresh": true}
+		return true
+	return false
+
+
+## A child at a run now and then takes a leap at nothing at all.
+func _skip_over(p: Dictionary, pos: Vector3, delta: float) -> void:
+	p.sprang = float(p.sprang) - delta
+	if float(p.sprang) > 0.0 or p.pi >= p.path.size(): return
+	p.sprang = rng.randf_range(2.5, 9.0) / float(p.tempo)
+	var to: Vector3 = p.path[p.pi]
+	var d := Vector3(to.x - pos.x, 0, to.z - pos.z)
+	if d.length() < 2.2 or not _around(p).is_empty(): return
+	var at := pos + d.normalized() * 1.5
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.9, 0), at - Vector3(0, 1.0, 0), 1))
+	if hit.is_empty() or absf(hit.position.y - pos.y) > 0.2 or not _roomy(Vector2(at.x, at.z), pos.y): return
+	p.move = {"kind": "leap", "from": pos, "to": hit.position, "high": 0.0, "u": 0.0}
 
 
 ## Stage 2.48: under a low door or eave he stoops, as far as he must.
@@ -1063,7 +1188,7 @@ func _bend(p: Dictionary, delta: float) -> void:
 func _pace(p: Dictionary) -> float:
 	if float(p.get("stoop", 0.0)) > 0.0: return float(p.speed) * lerpf(1.0, 0.6, p.stoop)
 	if not p.load.is_empty(): return float(p.speed) * 0.85
-	return float(p.speed) * (1.75 if _runs(p) else 1.0)
+	return float(p.speed) * (1.75 if _runs(p) else float(p.hurry))
 
 
 func _runs(p: Dictionary) -> bool:
@@ -1111,14 +1236,20 @@ const TRADE_DOES := {"weaver": ["weave"], "baker": ["knead"], "cobbler": ["sew",
 ## Stage 2.41: what goes through their hands ("wares": the rest, a parcel), and what a cobbler sews at
 const GOODS := {"baker": "loaf", "cobbler": "shoe", "potter": "pot"}
 
+## What takes up room or calls attention: not among people talking together.
+const LARGE := ["dance", "kick", "wave", "stretch", "bounce", "gaze", "lookout", "sulk", "hop"]
+
 ## What he does now that he is there, for the next while.
 func _choose(p: Dictionary) -> String:
 	var some := func(a: Array) -> String: return a[rng.randi() % a.size()]
 	var pose_: String = p.target.pose
 	p.goods = GOODS.get(places.get(p.place, {}).get("trade", ""), "parcel")
 	if p.target.has("craft"): return pose_
+	var mine := Personality.idle(p, rng) if _bears(p) == "" else ""          # Stage 2.54: what comes naturally to him
+	if p.act == "play" and rng.randf() < 0.5: return mine
 	if p.act == "play": return some.call(["toss", "hop", "crouch", "crouch", "", "toss"] if p.sex == "B" else ["toss", "hop", "", "clasp", "crouch"])
-	if p.role == "dock" and p.act == "work" and not p.target.has("ring"): return some.call(["brow", "hips", ""])
+	if p.role == "dock" and p.act == "work" and not p.target.has("ring"): return mine if rng.randf() < 0.5 else some.call(["brow", "hips", ""])
+	if mine != "" and pose_ in ["work", "stand", "keeper"] and not p.title in ["Palace Guard", "Watchman"] and rng.randf() < (0.30 if p.nature == "weary" else 0.14): return mine if not mine in LARGE or p.nature != "stern" else "clasp"
 	match pose_:
 		"work":
 			match p.key:
@@ -1148,8 +1279,11 @@ func _choose(p: Dictionary) -> String:
 				"Foundry": return some.call(["hips", "clasp", "lean"])
 			return some.call(["lean", "write", "clasp", "wares"])
 		"browse": return some.call(["pick", "pick", "think"])
+	if p.target.has("ring") and mine != "" and not mine in LARGE and rng.randf() < 0.55: return mine
 	if p.target.has("ring"): return some.call(["clasp", "hips", "", "think"] if p.sex != "W" else ["clasp", "", "clasp", "hips"])
+	if p.act == "door": return "yawn" if rng.randf() < 0.5 else "clasp"
 	if p.act == "home": return "sweep" if (int(p.id) + int(_t / 50.0)) % (3 if p.sex == "W" else 8) == 0 and p.role != "child" else some.call(["", "clasp", "hips"])
+	if mine != "" and rng.randf() < 0.65: return mine
 	return some.call(["", "hips", "think", "behind", "clasp"])
 
 
@@ -1158,7 +1292,8 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 		_laden_show(p)
 		return
 	_bend(p, delta)
-	var t: float = _t + p.phase * 3.0
+	p.clk = float(p.clk) + delta * (float(p.tempo) if p.arrived and p.talk_t <= 0.0 else 1.0)          # (Stage 2.54: one works fast, another slow)
+	var t: float = p.clk
 	var pose_name: String = p.target.pose if p.arrived else "walk"
 	var key := pose_name
 	p.doing_t = float(p.doing_t) - delta
@@ -1176,7 +1311,7 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 		_:
 			var what: String = p.doing
 			if not p.load.is_empty(): what = ""
-			elif p.talk_t > 0.0 and what != "guard": what = "speak" if talking else ("clasp" if p.role in ["keeper", "post"] else "hips" if int(p.id) % 3 == 0 else "")
+			elif (p.talk_t > 0.0 or float(p.loiter) > 0.0) and what != "guard": what = "speak" if talking else ("clasp" if p.role in ["keeper", "post"] else "hips" if int(p.id) % 3 == 0 else "")
 			elif talking and p.target.has("ring"): what = "speak"
 			key = what
 			if what == "crouch":
@@ -1244,6 +1379,7 @@ func _face(p: Dictionary, t: float, talking: bool, delta: float) -> void:
 		mood = "happy" if c > 0.3 else ("surprised" if c < -0.75 else "smile")
 	elif p.act == "work" and p.role == "dock":
 		mood = "angry" if sin(t * 0.2 + float(p.id)) > 0.85 else ""          # the odd grumble under a heavy crate
+	if mood == "" and p.talk_t <= 0.0: mood = Personality.mood(p, _t)              # Stage 2.54: the look he has when nothing is the matter
 	CharacterRig.face_update(p, delta, t, mood, chat)
 
 
@@ -1268,10 +1404,25 @@ func keeper_present(key: String, post := "") -> bool:
 	return false
 
 
+## Stage 2.55: somebody has knocked: out of bed, or up from his table, and to the door. pos: where he stands behind it, yaw: looking out.
+func rouse(p: Dictionary, pos: Vector3, yaw: float) -> void:
+	p.up_till = _t + 60.0
+	Sleeper.up(p)
+	if p.seat != "":
+		places[p.seat].taken = -1
+		p.seat = ""
+	p.act = "door"
+	p.target = {"pos": pos, "yaw": yaw, "pose": "stand"}
+	p.hurry = 1.15
+	_go(p)
+
+
 ## The captain speaks to somebody: he turns, and answers aloud (as long as there is to say).
 func talk(p: Dictionary, text := "", mood := "") -> void:
 	p["says_it"] = mood
 	p.talk_t = 5.0
+	p.in_talk = not (p.act == "sleep" and p.arrived)
+	p.loiter = 0.0
 	p.says = clampi(1 + text.length() / 45, 1, 3)
 	p.say_until = 0.0
 	if p.act == "sleep" and p.arrived: p.says = 0
@@ -1280,23 +1431,35 @@ func talk(p: Dictionary, text := "", mood := "") -> void:
 ## The captain has closed the conversation.
 func hush() -> void:
 	for p in people:
-		if p.says > 0 or p.talk_t > 0.0:
+		if p.says > 0 or p.talk_t > 0.0 or p.in_talk:
 			p.says = 0
 			p.talk_t = minf(p.talk_t, 0.6)
+			if p.in_talk: p.loiter = float(Personality.of(p).linger) * rng.randf_range(0.8, 1.3)
+			p.in_talk = false
+			if p.act == "door": p.up_till = _t + p.loiter + 0.5
 
 
 # ------------------------------------------------------------------ Stage 1.82: talk
 # People gather by twos, threes and fours at the rings about the town (TownWalk._gatherings), speak in turn and listen to
-# each other. What is heard is the tune of speech, no words (assets/audio/region/talk_*, build_region_sounds.py voices),
+# each other. What is heard is the tune of speech, no words (assets/audio/region/say_*, build_town_sounds.py),
 # from the one who is speaking and only from close by: the town's sound bed has no crowd in it any more.
 
-const VOICES := {"m": 8, "w": 8, "c": 4}
+## Stage 2.53: four voices each for men, women, boys and girls (say_<who>_<voice>_<take>: build_town_sounds.py), everyone keeping his own; and how it is said goes by the mood: takes 0 and 1
+## plainly, 2 asked, 3 called out, 4 a laugh, 5 a grumble.
+const TAKES := {"": [0, 1, 0, 1, 2], "smile": [0, 1, 1, 4], "happy": [4, 1, 3, 0], "surprised": [2, 3, 2], "thoughtful": [0, 2, 1], "worried": [2, 0, 2], "sad": [5, 0, 1], "sly": [4, 1, 0], "stern": [5, 0, 1], "angry": [5, 3, 5]}
 const EARSHOT := 17.0           # metres from the captain within which a conversation is heard
 const AT_ONCE := 2              # how many of them at a time (the nearest)
 var spoken := 0                 # phrases said (tests), and how many of them aloud
 var aloud := 0
 var _voices: Array = []
 var _said := {}
+
+
+## Is anybody on his way to where p stands talking?
+func _comes_to(p: Dictionary) -> bool:
+	for q in people:
+		if not q.arrived and q.target.get("ring", -1) == p.target.ring and not is_same(q, p): return true
+	return false
 
 
 ## A place in a ring where somebody is already waiting or talking; else, now and then, an empty one.
@@ -1315,7 +1478,7 @@ func _join(p: Dictionary, kinds: Array) -> Dictionary:
 		var g: Dictionary = rings[i]
 		var n: int = held.get(i, 0)
 		if n >= 4 or not g.kind in kinds or p.target.get("ring", -1) == i: continue
-		var s: float = [0.6, 6.0, 2.5, 0.8][n] * rng.randf_range(0.3, 1.0) / (1.0 + Vector2(here.x, here.z).distance_to(g.c) / 40.0)
+		var s: float = [0.3, 7.0, 2.5, 0.8][n] * rng.randf_range(0.3, 1.0) / (1.0 + Vector2(here.x, here.z).distance_to(g.c) / 60.0)          # (Stage 2.54: rather over to somebody who stands alone than off to an empty corner)
 		if s > score:
 			score = s
 			best = i
@@ -1337,6 +1500,9 @@ func _converse(delta: float, player_pos: Vector3) -> void:
 			p.says -= 1
 			_say(p, -1.0, true)
 			p.talk_t = maxf(p.talk_t, float(p.say_until) - _t + 1.5)
+	# (Stage 2.53: and the children at their games)
+	for p in _minding:
+		if p.act == "play" and float(p.d) < EARSHOT and _t > float(p.say_until) + 2.0 and rng.randf() < delta * 0.045 * float(p.tempo): _say(p, p.d, true)
 	var near: Array = []
 	for i in rings.size():
 		var g: Dictionary = rings[i]
@@ -1378,14 +1544,14 @@ func _converse(delta: float, player_pos: Vector3) -> void:
 ## One phrase from him. `loud`: to be heard, not only seen.
 func _say(p: Dictionary, _d: float, loud: bool) -> void:
 	spoken += 1
-	var kind: String = {"W": "w", "G": "c", "B": "c"}.get(p.sex, "m")
-	var take: int = rng.randi() % VOICES[kind]
-	var last: Array = _said.get(kind, [])                 # (Stage 1.90: not one of the last few phrases again)
-	while take in last: take = (take + 1) % int(VOICES[kind])
-	last.append(take)
-	if last.size() > int(VOICES[kind]) / 2: last.pop_front()
-	_said[kind] = last
-	var s: AudioStream = load("res://assets/audio/region/talk_%s_%d.ogg" % [kind, take])
+	var kind: String = {"W": "w", "G": "g", "B": "b"}.get(p.sex, "m")
+	var mood: String = p.get("says_it", "") if p.talk_t > 0.0 else (rings[p.target.ring].get("mood", "") if p.arrived and p.target.has("ring") else "happy")
+	if mood == "" or not TAKES.has(mood): mood = Personality.mood(p, _t)
+	var some: Array = TAKES[mood]
+	var take: int = some[rng.randi() % some.size()]
+	if take == int(_said.get(p.id, -1)): take = some[(some.find(take) + 1) % some.size()]        # (not the same again)
+	_said[p.id] = take
+	var s: AudioStream = load("res://assets/audio/region/say_%s_%d_%d.ogg" % [kind, int(p.voice) % 4, take])
 	p.say_until = _t + s.get_length() / float(p.pitch)
 	if not loud or not (p.talk_t > 0.0 or Music.let_ambient()): return        # (while there is a tune, only he who answers the captain is heard)
 	if p.talk_t <= 0.0: Music.ambient(s.get_length())

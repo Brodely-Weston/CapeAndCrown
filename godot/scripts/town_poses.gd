@@ -72,6 +72,7 @@ const FINGERS := {
 	"weave": ["pinch", "pinch"], "twist": ["rope", "rope"], "sew": ["pinch", "pinch"], "mend": ["pinch", "pinch"], "write": ["under", "pinch"], "lean": ["top", "top"], "wipe": ["grip", "grip"], "wares": ["cup", "cup", 0.9, 0.9],
 	"cry": ["cup", "flat"], "pick": ["easy", "pinch"], "think": ["under", "chin"], "hips": ["hip", "hip"], "behind": ["cup", "cup"], "clasp": ["cup", "cup", 0.9, 0.9], "swab": ["grip", "grip", 0.5, 0.5], "lookout": ["easy", "brow"], "repair": ["pinch", "grip"], "coil": ["grip", "rope"], "load": ["side", "side"], "brow": ["hip", "brow"], "speak": ["easy", "wave"],
 	"sweep": ["grip", "grip", 0.5, 0.5], "draw": ["rope", "rope"], "dip": ["side", "side"], "scrub": ["grip", "grip", 1.3, 1.3], "fish": ["grip", "grip", 0.4, 0.4], "guard": ["easy", "grip"], "toss": ["under", "under"], "hop": ["easy", "easy"],
+	"yawn": ["easy", "flat"], "stretch": ["fist", "fist"], "slump": ["easy", "easy"], "fidget": ["pinch", "pinch"], "gaze": ["cup", "cup"], "kick": ["cup", "cup"], "dance": ["fist", "fist"],
 }
 
 
@@ -224,7 +225,7 @@ static func act(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
 	var look := Vector3(-0.05, sin(t * 0.45) * 0.3, 0)
 	var hang_l := Vector3(0.08, 0, 0.12)
 	var hang_r := Vector3(0.08 + talk * 0.3, 0, -0.12)
-	if what in ["behind", "hips"] and p.look.wear.get("over", {}).get("id", "") in CharacterRig.CLOAKS: what = "clasp"
+	if what in ["behind", "hips", "gaze", "kick"] and p.look.wear.get("over", {}).get("id", "") in CharacterRig.CLOAKS: what = "clasp"
 	match what:
 		"hammer", "mallet":
 			var c := fposmod(t * 1.15, 1.0)
@@ -442,6 +443,58 @@ static func act(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
 			hand(p, "R", at + Vector3(0.08, -0.03, 0))
 			var it := hold(p, "ball", "Torso", Vector3.ZERO)
 			it.global_transform = (p.node as Node3D).global_transform * Transform3D(Basis.IDENTITY, at + Vector3(0, 0.05 + y, 0))
+		# ---- Stage 2.54: what people do with themselves by what sort of people they are (scripts/personality.gd)
+		"yawn":                                                           # a hand to his mouth, the head going back, and then for a while only heavy lids
+			var c := fposmod(t * 0.13, 1.0)
+			var y := smoothstep(0.0, 0.14, c) * (1.0 - smoothstep(0.30, 0.42, c))
+			CharacterRig.stand_pose(p, t * 0.7, hang_l, hang_r, 0.15, 0.2, Vector3(-0.08 + 0.12 * y, 0, 0), Vector3(-0.16 + 0.36 * y, 0.10 * sin(t * 0.3), 0.05), 0.02)
+			hand(p, "R", Vector3(0.24, 0.72, -0.02).lerp(at_face(p, Vector3(0.02, 0.035, -0.155)), y), Vector3(0.8, -1.0, 0.1))
+			if y > 0.4: p["gape"] = y
+		"stretch":                                                        # both arms up over his head, and down again
+			var c := fposmod(t * 0.11, 1.0)
+			var y := smoothstep(0.05, 0.25, c) * (1.0 - smoothstep(0.45, 0.62, c))
+			CharacterRig.stand_pose(p, t, Vector3(0.08 + 2.75 * y, 0, 0.12 + 0.18 * y), Vector3(0.08 + 2.75 * y, 0, -0.12 - 0.18 * y), 0.2 + 0.35 * y, 0.2 + 0.35 * y, Vector3(0.13 * y, 0.12 * sin(t * 1.3) * y, 0.06 * sin(t * 0.9) * y), Vector3(0.16 * y, 0, 0))
+		"slump":                                                          # everything hanging: head, shoulders, arms
+			var s := sin(t * 0.5)
+			CharacterRig.stand_pose(p, t * 0.6, Vector3(0.20 + 0.03 * s, 0, 0.06), Vector3(0.20 - 0.03 * s, 0, -0.06), 0.05, 0.05, Vector3(-0.17 - 0.02 * s, 0, 0.02 * s), Vector3(-0.27, 0.16 * sin(t * 0.21), 0.04), 0.03)
+		"sulk":                                                           # .. and arms folded over it, looking at the ground
+			_folded(p, t, Vector3(-0.14, 0, 0), Vector3(-0.34, 0.25 * sin(t * 0.17), 0))
+		"crossed":
+			_folded(p, t, Vector3(0.03, 0, 0), Vector3(0.0, 0.40 * sin(t * 0.27), 0))
+		"lean_back":                                                      # arms folded, weight back on his heels, the head on one side
+			_folded(p, t, Vector3(0.09, 0.08 * sin(t * 0.3), 0), Vector3(0.05, 0.22, 0.12))
+		"fidget":                                                         # his fingers at each other, a look this way, a look that way
+			var s := sin(t * 3.1)
+			var dart := signf(sin(t * 0.43)) * smoothstep(0.2, 0.6, absf(sin(t * 0.43)))
+			CharacterRig.stand_pose(p, t * 1.4, hang_l, hang_r, 0.4, 0.4, Vector3(-0.07, 0.10 * dart, 0), Vector3(-0.10, 0.55 * dart, 0))
+			hand(p, "L", Vector3(-0.030 + 0.015 * s, 0.98 + 0.010 * s, -0.235))
+			hand(p, "R", Vector3(0.030 + 0.015 * s, 0.985 - 0.012 * s, -0.250))
+		"gaze":                                                           # looking up at the gulls and the clouds
+			CharacterRig.stand_pose(p, t * 0.8, hang_l, hang_r, 0.15, 0.15, Vector3(0.05, 0.12 * sin(t * 0.2), 0), Vector3(0.30 + 0.05 * sin(t * 0.33), 0.55 * sin(t * 0.17), 0.05))
+			hand(p, "L", Vector3(-0.05, 0.93, 0.19 + _broad(p)), Vector3(0.8, -0.4, 0.8))
+			hand(p, "R", Vector3(0.05, 0.95, 0.20 + _broad(p)), Vector3(0.8, -0.4, 0.8))
+		"wave":                                                           # to somebody across the street, and then he looks after him
+			var c := fposmod(t * 0.16, 1.0)
+			var y := smoothstep(0.0, 0.08, c) * (1.0 - smoothstep(0.34, 0.44, c))
+			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.2, 0.2, Vector3(0.02 * y, -0.08 * y, -0.04 * y), Vector3(0.06 * y, 0.25 * sin(t * 0.4), 0))
+			hand(p, "R", Vector3(0.24, 0.76, -0.03).lerp(Vector3(0.44 + 0.08 * sin(t * 7.5), 1.62, -0.14), y), Vector3(1.0, -0.9, 0.2))
+			if y > 0.5: CharacterRig.hand(p, "R", "flat")
+		"dance":                                                          # to a tune in his own head: from foot to foot, the elbows going with it
+			var b := t * 3.4
+			var s := sin(b)
+			CharacterRig.stand_pose(p, t, Vector3(0.55 + 0.25 * s, 0, 0.32), Vector3(0.55 - 0.25 * s, 0, -0.32), 1.25, 1.25, Vector3(-0.03, 0.17 * s, 0.05 * s), Vector3(0.05, -0.12 * s, 0.07 * sin(b * 0.5)), 0.018 + 0.022 * absf(cos(b)))
+			(p.parts.Hips as Node3D).rotation.z += 0.055 * s
+			(p.parts.Hips as Node3D).position.x += 0.028 * s
+		"bounce":                                                         # he can't stand still: up on his toes and down again
+			var b := absf(sin(t * 3.0)) * (0.45 + 0.55 * smoothstep(-0.2, 0.3, sin(t * 0.7)))
+			CharacterRig.stand_pose(p, t, Vector3(0.12 + 0.20 * b, 0, 0.16), Vector3(0.12 + 0.20 * b, 0, -0.16), 0.4 + 0.3 * b, 0.4 + 0.3 * b, Vector3(-0.02, 0.10 * sin(t * 1.1), 0), Vector3(0.05, 0.40 * sin(t * 0.9), 0), 0.03 * (1.0 - b))
+			(p.parts.Hips as Node3D).position.y += 0.030 * b
+		"kick":                                                           # hands behind him, kicking at a stone that isn't there
+			var c := fposmod(t * 0.42, 1.0)
+			var k := sin(clampf((c - 0.1) / 0.45, 0.0, 1.0) * PI)
+			CharacterRig.pose(p, hang_l, hang_r, 0.0, 0.50 * k - 0.05, Vector3(-0.06, 0.10 * sin(t * 0.4), 0), Vector3(-0.30, 0.15 * sin(t * 0.4), 0), 0.0, -0.05, -0.30 * k - 0.05)
+			hand(p, "L", Vector3(-0.05, 0.93, 0.19 + _broad(p)), Vector3(0.8, -0.4, 0.8))
+			hand(p, "R", Vector3(0.05, 0.95, 0.20 + _broad(p)), Vector3(0.8, -0.4, 0.8))
 		"hop":
 			var h := absf(sin(t * 4.2))
 			CharacterRig.pose(p, Vector3(0.3 + 0.6 * h, 0, -0.35 - 0.3 * h), Vector3(0.3 + 0.6 * h, 0, 0.35 + 0.3 * h), 0.25, 0.9, Vector3(-0.04, 0, 0), Vector3(0.05, 0.3 * sin(t), 0), 0.0, -0.4 * (1.0 - h) - 0.15, -1.5, 0.6, 0.6)
@@ -449,6 +502,43 @@ static func act(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
 		_:
 			CharacterRig.stand_pose(p, t, hang_l, hang_r, 0.2, 0.2 + talk, Vector3(0, sin(t * 0.3) * 0.1, 0), look)
 	fingers(p, what)
+
+
+static func _broad(p: Dictionary) -> float: return maxf(0.0, float(p.girth.z) - 0.14)
+
+
+## Standing with his arms folded on his chest.
+static func _folded(p: Dictionary, t: float, torso: Vector3, head: Vector3) -> void:
+	CharacterRig.stand_pose(p, t, Vector3(0.4, 0, 0.1), Vector3(0.4, 0, -0.1), 1.6, 1.6, torso, head)
+	var br := 0.006 * sin(t * 1.5)
+	var out := maxf(0.0, float(p.girth.z) - 0.14) if p.has("girth") else 0.0
+	hand(p, "L", Vector3(0.050, 1.13 + br, -0.215 - out), Vector3(1.0, -0.75, -0.15))
+	hand(p, "R", Vector3(-0.045, 1.185 + br, -0.245 - out), Vector3(1.0, -0.65, -0.15))
+	CharacterRig.hand(p, "LR", "cup")
+
+
+# ------------------------------------------------------------------ Stage 2.54: jumping and climbing (the captain: player.gd; townsfolk.gd)
+## In the air. up: 1 going up .. -1 coming down; `near` the ground his legs reach for it.
+static func leap(p: Dictionary, up: float, t: float) -> void:
+	var a := clampf(up, -1.0, 1.0)
+	var tuck := 1.0 - absf(a) * 0.55
+	CharacterRig.pose(p, Vector3(0.55 + 0.45 * a, 0, 0.45 - 0.15 * a), Vector3(0.55 + 0.45 * a, 0, -0.45 + 0.15 * a), 0.80 * tuck, 0.15 * tuck, Vector3(-0.12, 0, 0), Vector3(0.04 + 0.08 * a, 0, 0), 0.0, -0.95 * tuck, -0.95 * tuck, 0.75, 0.75, false)
+
+
+## Up over an edge that stands `high` metres above where he was. u: 0 his hands on it .. 1 standing on it; at: how far up his feet are (metres).
+static func climb(p: Dictionary, u: float, high: float, at: float) -> void:
+	var edge := high - at                                                  # where the edge is now, from his feet
+	var push := smoothstep(0.35, 0.75, u)
+	var over := smoothstep(0.55, 1.0, u)
+	var knee := sin(clampf(u, 0.0, 1.0) * PI)
+	var leg := smoothstep(0.30, 0.62, u) * (1.0 - over)                    # the left knee comes up onto it, the right leg follows
+	CharacterRig.pose(p, Vector3(0.6 * (1.0 - over), 0, 0.2), Vector3(0.6 * (1.0 - over), 0, -0.2), 1.45 * leg + 0.30 * knee * (1.0 - push), 0.55 * sin(clampf((u - 0.55) / 0.45, 0.0, 1.0) * PI) - 0.12 * knee,
+		Vector3(-0.15 * knee - 0.42 * push * (1.0 - over), 0.06 * sin(u * 9.0) * (1.0 - over), 0), Vector3(0.22 * knee, 0, 0), 0.0, -1.75 * leg - 0.5 * knee * (1.0 - push), -0.75 * knee, 0.6 * (1.0 - over) + 0.15, 0.6 * (1.0 - over) + 0.15, u >= 0.97)
+	if u < 0.86:
+		var y := clampf(edge + 0.03, 0.35, 1.95)
+		hand(p, "L", Vector3(-0.21, y, -0.40 + 0.20 * push), Vector3(0.9, -0.5 + push, 0.4))
+		hand(p, "R", Vector3(0.21, y, -0.40 + 0.20 * push), Vector3(0.9, -0.5 + push, 0.4))
+		CharacterRig.hand(p, "LR", "flat")
 
 
 static func arms_r(p: Dictionary, a: Vector3, elbow: float) -> void:

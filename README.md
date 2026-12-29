@@ -13,6 +13,44 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.57 — Sterns.**
+  - *22 ships have a new stern*, from what is known of ships about 1502. The flat "stern panel" is Iberian and late: the oldest picture of it is Basque, about 1475, and in Duarte
+    d'Armas' harbours of 1509 every Portuguese ship has one. So the ships of Portugal and Castile keep theirs, as do the marciliana and the ships of China, Korea and Japan.
+  - *The round tuck* (great ship, carraque, bark, crayer, balinger, hulk, nef, herring buss, barque, nave latina, caramoussal): under the water her planks curve in to the sternpost,
+    and only above the wing transom is she flat, like the Mataró model, Master W.A.'s carracks and the ships in Barbari's Venice of 1500.
+  - *No transom at all* (galley, bastarda, great galley, galiot, fusta, bergantim, tarida, felucca, fragata, caique): a full, rounded stern on a sternpost. The sambuk is
+    sharp at both ends: square sterns came to the Arabian Sea after the Portuguese. (`STERN` in `tools/blender/build_ship_hd.py`.)
+  - *Ships in their own paint again.* 31 ships had been given another's colours when many were built at once, the great ship and the carraque among them. All are repainted as described.
+- **2.56 — At sea: beasts, birds, ropes and music.**
+  - *Nothing swims through a hull*: dolphins, whales, sharks, turtles and seals keep outside the ship's waterline, and a whale does not come up under her.
+  - *Birds go round the sails or over them*, and below 7 knots gulls, terns, boobies, cormorants and others come and sit on the yards, the flagstaffs, the rim of the crow's nest and the
+    shoulders of sailors who stand still. Above 7 knots, at a gunshot, or when the man moves, they are off.
+  - *Ropes swing* (`scripts/ship_ropes.gd`, on the captain's own ship): every slack rope is a weight on a line that lags as she rolls or a yard swings, blows to leeward,
+    and shivers when it comes taut.
+  - *Eleven tunes for the open sea* (`tools/audio/build_sea_music.py`), heard only under way and well off a coast: the Atlantic, the Mediterranean, the North Sea, the Caribbean, the Indian Ocean,
+    the China Seas, the Java Sea, the South Sea, the North Pacific, the southern latitudes, and one for any sea by night.
+- **2.55 — Doors and good neighbours.**
+  - *Doors* open and shut to **F**, and to the townspeople who go through them; a shut one keeps the captain out. At night homes and shops are locked; the tavern, the inn, the church and
+    his own house are not. **F** at a locked door knocks: whoever is in gets up, comes to the door and says what he thinks of it.
+  - *Reputation* (`scripts/friends.gd`): the first talk of a day counts for a little, a present for more, and one that person is fond of for a good deal (one present a day). Whoever is on good
+    terms with him lets him in at night, with something to eat or a small gift; shopkeepers among them take 7% off (12% for a dear friend) and serve him after dark.
+  - *The Social page* of the belongings (**P**): everyone he knows, how they stand, their portrait, character, where to find them and what they like.
+  - *40 presents*: jewels, cloth, books, toys, instruments, spices, sweets and wines of the time, sold by the market, the cloth merchant, the money changer, the smith, the potter and
+    others. A lot of most trade goods can be opened from the hold to give away. Muslims decline wine and pork, and children decline wine and blades.
+- **2.54 — Townsfolk.**
+  - *Eleven kinds of people* (`scripts/personality.gd`), from cheerful to listless: each leans toward certain walks, looks, gestures, working speed and voice, and is kept from none.
+    Twelve new gestures, among them yawning, stretching, folded arms, waving, dancing on the spot and kicking at a stone.
+  - *Jumping and climbing*: **Space** jumps, or climbs what is up to 1.75 m high. Townspeople caught in a hole climb out of it, hop down from ledges, and children leap as they run.
+  - *After a talk they linger* some seconds before going back to what they were doing, whoever stands alone waits for a neighbour on his way over, and they walk faster to work, slower for a stroll, and hurry in the rain.
+- **2.53 — Underfoot.**
+  - *The small craters are gone*: a rounding fault left a ring of holes up to 0.9 m deep beside the streets of every built town. All 57 have been laid again. The
+    biggest hole, 11 m long and up to 2 m deep behind Lisbon's storehouse, had another cause: the plan took that house for a church and left out the ground for an apse.
+    The narrow slits along the walls of churches and arsenals are closed too.
+  - *Houses keep off the paving*: whatever stood in the edge of a street steps back by up to 0.8 m (147 houses in Lisbon).
+  - *Footsteps* (`scripts/footsteps.gd`), shod or barefoot, on stone, earth, boards or through leaves, walking or running. Never more than seven at once, and each makes the next quieter.
+  - *Voices*: four each for men, women, boys and girls, each with six ways of speaking chosen by mood.
+  - *Props by kind* (`scripts/prop_kinds.gd`): one table of sixteen kinds says which can be walked through: hedges, flower beds, pots, bushes, hanging cloth and hens.
+  - *The gunfoundry shows your ship* beside its wares: her slots, guns and shot. What you buy goes into the slot you choose, or the first empty one.
 - **2.52 — Italy, the Adriatic and the Greek islands.**
   - *29 more towns to walk in*, from their finished plans, 56 in all now: Naples, Genoa, Palermo, Livorno, Civitavecchia, Marseille, Ancona, Messina, Ajaccio,
     Taranto, Syracuse and Brindisi (Italian houses); Venice, Ragusa, Cattaro, Sebenico, Spalato, Zara and Senj (Venetian ones); Rhodes, Candia, Chios, Famagusta,

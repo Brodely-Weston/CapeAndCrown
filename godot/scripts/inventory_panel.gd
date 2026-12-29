@@ -13,6 +13,10 @@ const RED := Color(0.62, 0.16, 0.1)
 const GREEN := Color(0.15, 0.42, 0.18)
 const SIDE := 82.0
 
+var _title: Label
+var _pages: Array = []
+var _cols: HBoxContainer
+var _people: PeoplePage          # Stage 2.55
 var _purse: Label
 var _view: CaptainView
 var _wear: GridContainer
@@ -43,12 +47,23 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	v.add_child(head)
-	UIKit.label(head, "The captain's belongings", 26, NAVY).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title = UIKit.label(head, "The captain's belongings", 26, NAVY)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i in 2:                                                # (Stage 2.55: and the people he knows)
+		var b := UIKit.button(head, ["Belongings", "Social"][i], func(): turn_to(i == 1), 36.0)
+		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_color_override("font_disabled_color", Color(1.0, 0.86, 0.45))
+		b.focus_mode = Control.FOCUS_NONE
+		_pages.append(b)
 	_purse = UIKit.label(head, "", 16, GOLD)
 	for b: Array in [["Journal  (J)", func(): open_journal.emit()], ["Close  (P)", close]]: UIKit.button(head, b[0], b[1], 36.0).add_theme_font_size_override("font_size", 16)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 20)
 	v.add_child(cols)
+	_cols = cols
+	_people = PeoplePage.new()
+	_people.visible = false
+	v.add_child(_people)
 	# himself
 	var me := UIKit.vbox(cols, 6)
 	_view = CaptainView.new(Vector2(292, 312))
@@ -106,6 +121,15 @@ func _wrapped(parent: Node, px: int, col: Color) -> Label:
 	return l
 
 
+## His things, or the people he knows.
+func turn_to(people: bool) -> void:
+	_people.visible = people
+	_cols.visible = not people
+	_title.text = "People the captain knows" if people else "The captain's belongings"
+	for i in 2: (_pages[i] as Button).disabled = (i == 1) == people
+	if people: _people.refresh()
+
+
 func toggle() -> void:
 	if visible: close()
 	else: open()
@@ -118,6 +142,7 @@ func open() -> void:
 	_cat = ""
 	_sure = false
 	_said.text = ""
+	turn_to(false)
 	_view.open()
 	refresh()
 	_view.take_pictures(Game.clothes, func(): if visible: refresh())
@@ -127,6 +152,7 @@ func close() -> void:
 	if not visible: return
 	visible = false
 	_view.close()
+	_people._drop()
 
 
 static func _empty(n: Node) -> void:

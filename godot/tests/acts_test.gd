@@ -2,7 +2,7 @@ extends SceneTree
 ## Stage 2.46: everything that townsfolk and sailors do with their hands, on people of several builds and in what is worn in several countries: how deep an arm goes into trunk or head (mm), how far a hand that
 ## has hold of something is from it, and whether what is held goes through the ground.
 ##   godot --headless --path godot -s tests/acts_test.gd [-- acts with commas between]
-const ACTS := ["", "hammer", "low", "saw", "knead", "throw_pot", "weave", "twist", "sew", "mend", "write", "lean", "wipe", "wares", "cry", "pick", "think", "hips", "clasp", "behind", "brow", "speak", "sweep", "draw", "dip", "scrub", "fish", "guard", "toss", "hop",
+const ACTS := ["", "hammer", "low", "saw", "knead", "throw_pot", "weave", "twist", "sew", "mend", "write", "lean", "wipe", "wares", "cry", "pick", "think", "hips", "clasp", "behind", "brow", "speak", "yawn", "stretch", "slump", "sulk", "crossed", "lean_back", "fidget", "gaze", "wave", "dance", "bounce", "kick", "sweep", "draw", "dip", "scrub", "fish", "guard", "toss", "hop",
 	"swab", "haul", "lookout", "repair", "coil", "load", "walk", "sit:", "sit:drink", "sit:pray", "bear:basket", "bear:washing", "bear:jar", "bear:halberd", "bear:tray"]
 ## Whose hands are on it, and which thing it is
 const HELD := {"hammer": ["R"], "low": ["R"], "saw": ["R"], "knead": ["L", "R"], "throw_pot": ["L", "R"], "weave": ["L", "R"], "twist": ["L", "R"], "sew": ["L"], "mend": ["L"], "write": ["L", "R"], "wipe": ["L", "R"], "wares": ["L", "R"], "sweep": ["L", "R"],

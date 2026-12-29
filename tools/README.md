@@ -373,3 +373,10 @@ Run it again if the terrain changes. The second makes the huts, lookout, jetty a
 ## `wildlife/build_wildlife.py` and `audio/build_wildlife_sounds.py` — sea animals and birds (Stage 2.39)
 One function per kind, 59 of them, each a few hundred triangles with vertex colours and no texture; `python3 tools/wildlife/build_wildlife.py [kind ...]` writes `godot/assets/wildlife/<kind>.glb`. The UVs say how a point swims or flaps
 (`godot/shaders/wildlife.gdshader`). Where, when and how each is met is in `godot/data/wildlife.json`. The sounds are those `build_region_sounds.py` had not made already.
+
+## audio/build_town_sounds.py, audio/build_sea_music.py (Stages 2.53, 2.56)
+`python tools/audio/build_town_sounds.py [voices|steps|doors]` writes the townspeople's voices (`say_*`), footsteps (`step_*`) and doors (`door_*`) to `godot/assets/audio/region/`.
+`python tools/audio/build_sea_music.py [name ...]` writes the tunes of the open sea to `godot/assets/audio/music/`; where each is heard is `SEAS` in `godot/scripts/regions.gd`.
+
+## items/build_gift_icons.py (Stage 2.55)
+The pictures of presents, made like the rest of the captain's things: `python tools/items/build_gift_icons.py [id ...]`.

@@ -12,6 +12,16 @@ const GREEN := Color(0.15, 0.42, 0.18)
 const RED := Color(0.62, 0.16, 0.1)
 
 var port := {}
+var side: VBoxContainer          # Stage 2.53: where the ship he commands is shown beside the wares (null: above them)
+var slot := -1                   # the slot of hers he has chosen: what he buys goes there
+var word := ""                   # what became of the last thing he bought
+
+
+## What he asks of this captain (Stage 2.55: less, of a friend).
+var share := 1.0
+func _cost(id: String) -> int: return roundi(Guns.price(id) * share)
+func _mend(id: String) -> int: return roundi(Guns.mend_cost(id) * share)
+func _shot(id: String, n: int) -> int: return maxi(1, roundi(n * int(Guns.shot(id).price) * share))
 
 
 func _init() -> void:
@@ -47,6 +57,13 @@ func refresh() -> void:
 	var room := Guns.room(Game.ship_type)
 	var have := Guns.count(ShipFittings.of(-1))
 	var slots := ShipFittings.slots(Game.ship_type, "cannon")
+	if slot >= (ShipFittings.of(-1).cannon as Array).size(): slot = -1
+	if side:
+		for c in side.get_children():
+			side.remove_child(c)
+			c.queue_free()
+		_rack(side, 2)
+	else: _rack(self, 5)
 	var top := HBoxContainer.new()
 	add_child(top)
 	var l := _label(top, 14, INK)
@@ -82,8 +99,81 @@ func refresh() -> void:
 			var n := _label(row, 14, INK)
 			n.text = "%s   (%d set%s)" % [ShipFittings.component(id).name, int(Game.components[id]), "" if int(Game.components[id]) == 1 else "s"]
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			if not sold.is_empty() and Guns.state(Guns.parts(id)[0]) != "pristine": _button(row, "Restore for %d" % Guns.mend_cost(id), func(): mend_guns(id), Game.gold < Guns.mend_cost(id))
+			if not sold.is_empty() and Guns.state(Guns.parts(id)[0]) != "pristine": _button(row, "Restore for %d" % _mend(id), func(): mend_guns(id), Game.gold < _mend(id))
+			if room > 0:
+				var to := _slot_for(id)
+				_button(row, "Put aboard" if to >= 0 else "No room aboard", func(): put_aboard(id), to < 0, "Into %s slot %d of the %s." % ["the chosen" if to == slot else "empty", to + 1, String(Game.ship_name) if Game.ship_name != "" else "ship"] if to >= 0 else "No slot is empty, or she would have more guns than she may carry. Choose a slot of hers to change what is in it.")
 			if not sold.is_empty(): _button(row, "Sell for %d" % Guns.worth(id), func(): sell_guns(id))
+
+
+# ------------------------------------------------------------------ Stage 2.53: his ship, while he buys
+## Her cannon slots as tiles, what shot she has, and where the next thing bought will go.
+func _rack(parent: Control, columns: int) -> void:
+	var type: String = Game.ship_type
+	var f := ShipFittings.of(-1)
+	var room := Guns.room(type)
+	_label(parent, 16, NAVY).text = "%s (%s)" % [Game.ship_name, World.ships[type].name] if Game.ship_name != "" else "Your %s" % String(World.ships[type].name).to_lower()
+	if room == 0:
+		_label(parent, 13, INK).text = "She was not built to carry guns."
+		return
+	var a: Array = f.cannon
+	_label(parent, 13, GOLD).text = "%d of %d guns  ·  %d of %d slots" % [Guns.count(f), room, a.size() - a.count(""), a.size()]
+	var g := GridContainer.new()
+	g.columns = columns
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 5)
+	parent.add_child(g)
+	var empty: int = a.find("")
+	for n in a.size():
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(134, 50)
+		b.clip_text = true
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.toggle_mode = true
+		b.button_pressed = n == slot
+		b.add_theme_font_size_override("font_size", 12)
+		b.text = String(ShipFittings.component(a[n]).name) if a[n] != "" else ("empty: next" if slot < 0 and n == empty else "empty")
+		var pic := Guns.component_icon(a[n]) if a[n] != "" else null
+		if pic:
+			b.icon = pic
+			b.expand_icon = true
+			b.add_theme_constant_override("icon_max_width", 42)
+		b.tooltip_text = preload("res://scripts/fittings_panel.gd")._describe(a[n]) if a[n] != "" else "An empty cannon slot."
+		preload("res://scripts/fittings_panel.gd")._dress(b, a[n] != "", n == slot)
+		b.pressed.connect(func(): slot = -1 if slot == n else n; word = ""; refresh())
+		g.add_child(b)
+	var l := _label(parent, 13, INK)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 270.0
+	var why := ShipFittings.why_not(-1)
+	l.text = why if why != "" else "The next guns you buy go into slot %d%s." % [slot + 1, ", and what is in it into your stores" if a[slot] != "" else ""] if slot >= 0 else ("The next guns you buy go into slot %d. Choose another if you like." % (empty + 1) if empty >= 0 else "Every slot is full. Choose one to change what is in it; else what you buy goes into your stores.")
+	if slot >= 0 and a[slot] != "" and why == "": _button(parent, "Take out the %s" % String(ShipFittings.component(a[slot]).name).to_lower(), func(): ShipFittings.unfit(-1, "cannon", slot); refresh())
+	var shot: Array = Guns.shots().filter(func(id: String) -> bool: return int(Game.shot.get(id, 0)) > 0)
+	var s := _label(parent, 13, NAVY)
+	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	s.custom_minimum_size.x = 270.0
+	s.text = "Shot aboard: " + (", ".join(shot.map(func(id: String) -> String: return "%d %s" % [int(Game.shot[id]), String(Guns.shot(id).name).to_lower()])) if not shot.is_empty() else "none")
+	if word != "":
+		var w := _label(parent, 13, GREEN)
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.custom_minimum_size.x = 270.0
+		w.text = word
+
+
+## Where that set would go: the slot he has chosen, or the first empty one (-1: nowhere).
+func _slot_for(id: String) -> int:
+	if ShipFittings.why_not(-1) != "": return -1
+	var to: int = slot if slot >= 0 else (ShipFittings.of(-1).cannon as Array).find("")
+	return to if to >= 0 and ShipFittings.guns_over(-1, to, id) <= 0 else -1
+
+
+func put_aboard(id: String) -> bool:
+	var to := _slot_for(id)
+	if to < 0 or not ShipFittings.fit(-1, "cannon", to, id): return false
+	word = "%s: aboard, in slot %d." % [ShipFittings.component(id).name, to + 1]
+	slot = -1
+	refresh()
+	return true
 
 
 func _pic(parent: Node, tex: Texture2D, size: Vector2) -> void:
@@ -119,7 +209,7 @@ func _shot_row(id: String) -> void:
 	_label(side, 12, INK).text = "you have %d" % int(Game.shot.get(id, 0))
 	var buys := HBoxContainer.new()
 	side.add_child(buys)
-	for n: int in [20, 100]: _button(buys, "%d for %d" % [n, n * int(s.price)], func(): buy_shot(id, n), Game.gold < n * int(s.price))
+	for n: int in [20, 100]: _button(buys, "%d for %d" % [n, _shot(id, n)], func(): buy_shot(id, n), Game.gold < _shot(id, n))
 
 
 ## Remembered between one look and the next: how big a set he has chosen of each gun.
@@ -157,8 +247,8 @@ func _gun_row(k: String, room: int) -> void:
 		var made := Guns.key(k, metals[cast.selected])
 		_sizes[k] = n
 		_metal_of[k] = metals[cast.selected]
-		b.text = "Buy for %d" % Guns.price(Guns.set_id(made, n))
-		b.disabled = Game.gold < Guns.price(Guns.set_id(made, n))
+		b.text = "Buy for %d" % _cost(Guns.set_id(made, n))
+		b.disabled = Game.gold < _cost(Guns.set_id(made, n))
 		pic.texture = Guns.picture(made)
 		(words[1] as Label).text = Guns.figures(made)
 		var does := Guns.make_effects(made)
@@ -185,7 +275,7 @@ func _old_row(i: int, id: String) -> void:
 	add_child(row)
 	_pic(row, Guns.component_icon(id), Vector2(96, 72))
 	_words(row, ShipFittings.component(id).name, [[Guns.figures(k), GREEN], ["%s: %s.  Fires %s." % [Guns.make_text(k), Guns.make_effects(k), Guns.takes(k)], GOLD], [Guns.data().states[Guns.state(k)].blurb[Guns.plain(k)], INK]])
-	_button(row, "Buy for %d" % Guns.price(id), func(): buy_old(i), Game.gold < Guns.price(id)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_button(row, "Buy for %d" % _cost(id), func(): buy_old(i), Game.gold < _cost(id)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 ## A set aboard that could be made as new again.
@@ -196,32 +286,31 @@ func _mend_row(slot: int, id: String) -> void:
 	add_child(row)
 	_pic(row, Guns.component_icon(id), Vector2(60, 40))
 	_words(row, ShipFittings.component(id).name, [["%s: %s." % [Guns.make_text(k), Guns.make_effects(k)], GOLD]])
-	_button(row, "Restore for %d" % Guns.mend_cost(id), func(): mend_guns(id, slot), Game.gold < Guns.mend_cost(id)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_button(row, "Restore for %d" % _mend(id), func(): mend_guns(id, slot), Game.gold < _mend(id)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
-## Paid for, and into the stores; straight into an empty slot of the ship he is in, if they go there.
+## Paid for, and into the stores; straight into the ship he is in, if they go there: the slot he chose, or an empty one.
 func _have(id: String, cost: int) -> void:
 	Game.gold -= cost
 	ShipFittings.store(id)
-	var at: int = (ShipFittings.of(-1).cannon as Array).find("")
-	if at >= 0: ShipFittings.fit(-1, "cannon", at, id)
+	if not put_aboard(id): word = "%s: into your stores, for want of room aboard." % ShipFittings.component(id).name
 	Economy.player_money_changed.emit()
 	refresh()
 
 
 func buy_old(i: int) -> bool:
 	var old := old_guns()
-	if i >= old.size() or old[i] == "" or Game.gold < Guns.price(old[i]): return false
+	if i >= old.size() or old[i] == "" or Game.gold < _cost(old[i]): return false
 	var month := Game.day / 30
 	var had: Array = Game.old_guns.get(String(port.id), [-1, []])
 	Game.old_guns[String(port.id)] = [month, (had[1] if int(had[0]) == month else []) + [i]]
-	_have(old[i], Guns.price(old[i]))
+	_have(old[i], _cost(old[i]))
 	return true
 
 
 ## One set made as new: out of the stores (slot < 0), or in a slot of the ship he is in.
 func mend_guns(id: String, slot := -1) -> bool:
-	var cost := Guns.mend_cost(id)
+	var cost := _mend(id)
 	var aboard: Array = ShipFittings.of(-1).cannon
 	if Guns.parts(id)[1] == 0 or cost <= 0 or Game.gold < cost or Guns.sold_at(port).is_empty(): return false
 	if slot < 0:
@@ -243,10 +332,11 @@ static func _sentence(s: String) -> String:
 
 
 func buy_shot(id: String, n: int) -> bool:
-	var cost := n * int(Guns.shot(id).price)
+	var cost := _shot(id, n)
 	if Game.gold < cost or not id in Guns.shot_at(port): return false
 	Game.gold -= cost
 	Game.shot[id] = int(Game.shot.get(id, 0)) + n
+	word = "%d %s: aboard." % [n, String(Guns.shot(id).name).to_lower()]
 	Economy.player_money_changed.emit()
 	refresh()
 	return true
@@ -255,9 +345,9 @@ func buy_shot(id: String, n: int) -> bool:
 ## Into the fleet's stores; and straight into an empty slot of the ship he is in, if they go there.
 func buy_guns(k: String, n: int) -> bool:
 	var id := Guns.set_id(k, n)
-	if Guns.gun(k).is_empty() or Game.gold < Guns.price(id) or not Guns.base(k) in Guns.sold_at(port): return false
+	if Guns.gun(k).is_empty() or Game.gold < _cost(id) or not Guns.base(k) in Guns.sold_at(port): return false
 	if Guns.state(k) != "pristine" or not Guns.metal(k) in Guns.metals_at(port, k): return false
-	_have(id, Guns.price(id))
+	_have(id, _cost(id))
 	return true
 
 

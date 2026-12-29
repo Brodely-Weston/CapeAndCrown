@@ -125,15 +125,23 @@ func place():
 
 func region() -> String:
 	var at = place()
-	return "home" if at == null else Regions.at_place(at)
+	if at == null: return "home"
+	return "sea:%s:%s" % [Regions.sea_at(at), Regions.at_place(at)] if offshore(at) else Regions.at_place(at)
+
+
+## Stage 2.56: out on the open sea (the tunes of the seas are for there and nowhere else): under way, with no coast near.
+const OFFSHORE := 1500.0         # metres
+func offshore(at: Vector2) -> bool:
+	var s := get_tree().current_scene
+	return s != null and s.scene_file_path.ends_with("main.tscn") and not s.ship.docked and s.cine_focus == null and World.coast_distance(at.x, at.y) > OFFSHORE
 
 
 ## Carried across the world with a tune playing that isn't heard there: let it go and begin afresh.
 func _watch_jump() -> void:
 	var at = place()
 	if at != null and _at != null and Vector2(World.wrap_dx(at.x - _at.x), at.y - _at.y).length() > JUMP and get_tree().current_scene.get("cine_focus") == null:
-		if _player.playing and not Regions.tunes(Regions.at_place(at), Game.period() == "Night").has(_last):
-			_play(pick(Regions.at_place(at), Game.period() == "Night"))      # (a quick change, one into the other)
+		if _player.playing and not Regions.tunes(region(), Game.period() == "Night").has(_last):
+			_play(pick(region(), Game.period() == "Night"))      # (a quick change, one into the other)
 	if at != null:
 		_at = at
 

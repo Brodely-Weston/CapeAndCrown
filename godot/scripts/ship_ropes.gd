@@ -8,7 +8,13 @@ extends MeshInstance3D
 ## Stage 2.27: the ribbons are shaped by shaders/rope.gdshader; only where the ends are made fast is worked out here, and only when a yard, a sail or
 ## whatever else carries them has moved (every rope of every ship near by was built anew each frame).
 
+## Stage 2.56: and on the ship one sails they swing: the belly of every slack rope is a weight on a line as long as its sag lets it be, that lags behind when she rolls, pitches or a
+## yard is braced round, is carried off downwind, fetches up when the rope comes taut (and then the rope shivers), and swings itself out (_swing).
+
 const SEG := 8
+const FREE := 0.05            # metres of sag from which a rope swings
+const DAMP := 0.55            # how fast it comes to rest (1/s)
+const AIR := 4.4              # what a full wind weighs against a rope, beside its own weight of 9.8
 const HEMP := Color(0.46, 0.37, 0.24)
 
 var _ropes: Array = []        # {a: Node3D, b: Node3D, rest: float, r: float, phase: float}
@@ -91,6 +97,75 @@ static func _ribbons(n: int) -> ArrayMesh:
 	return m
 
 
+# ------------------------------------------------------------------ Stage 2.56: swinging
+var swing := false                       # on the captain's own ship (scripts/ship.gd)
+var _s := PackedVector3Array()           # where each belly is from the middle of its rope, along the world's axes
+var _v := PackedVector3Array()
+var _mid := PackedVector3Array()         # the middles, from the ship's own place, as they were
+var _shiver := PackedFloat32Array()
+var moved := 0.0                         # (tests) how far the bellies are from where they would hang, on the whole
+
+func _swing(delta: float) -> void:
+	var n := _ropes.size()
+	var dt := minf(delta, 0.034)
+	var B := global_basis
+	var inv := B.inverse()
+	var fresh := _s.size() != n
+	if fresh:
+		_s.resize(n); _v.resize(n); _mid.resize(n); _shiver.resize(n)
+	moved = 0.0
+	for i in n:
+		var rp: Dictionary = _ropes[i]
+		var a: Vector3 = B * (rp.la as Vector3)
+		var b: Vector3 = B * (rp.lb as Vector3)
+		var ab := b - a
+		var d := ab.length()
+		var rest: float = rp.rest
+		var sag := minf(sqrt(maxf(0.0, 3.0 * d * (rest - d) / 8.0)), rest * 0.3) + d * 0.004
+		var mid := (a + b) * 0.5
+		var gust := 0.6 + 0.4 * sin(_t * 0.7 + float(rp.phase) * 0.3)
+		var pull := Vector3(0, -9.8, 0) + wind_dir * AIR * gust
+		var along := ab / maxf(d, 0.001)
+		pull -= along * pull.dot(along)                         # (it hangs between its ends, not along itself)
+		var hang := pull.normalized() * sag
+		if fresh or sag < FREE:
+			if not fresh and _shiver[i] > 0.001:
+				var q := along.cross(Vector3.UP)
+				hang += (q.normalized() if q.length() > 0.1 else Vector3.RIGHT) * _shiver[i] * sin(_t * (38.0 + 9.0 * float(rp.phase)))
+				_shiver[i] = _shiver[i] * maxf(0.0, 1.0 - 3.2 * dt)
+			_s[i] = hang
+			_v[i] = Vector3.ZERO
+			_mid[i] = mid
+		else:
+			var by := mid - _mid[i]                             # the rope has gone on by so much: its belly has not
+			_mid[i] = mid
+			if by.length() > 1.5: by = Vector3.ZERO
+			var v: Vector3 = _v[i] + pull * dt
+			v *= maxf(0.0, 1.0 - DAMP * dt)
+			var s: Vector3 = _s[i] - by + v * dt
+			s -= along * s.dot(along)
+			v -= along * v.dot(along)
+			var l := s.length()
+			if l > sag:
+				var out := s / l
+				var hit := v.dot(out)
+				if hit > 0.0:
+					v -= out * hit * 1.12                       # (fetched up short; it gives a little back)
+					if hit > 1.1: _shiver[i] = minf(0.05, hit * 0.012)
+				s = out * sag
+				v += -by / maxf(dt, 0.001) * 0.10
+			_s[i] = s
+			_v[i] = v.limit_length(9.0)
+			moved += s.distance_to(hang)
+			if _shiver[i] > 0.001:
+				s += along.cross(s).normalized() * _shiver[i] * sin(_t * (30.0 + 7.0 * float(rp.phase)))
+				_shiver[i] = _shiver[i] * maxf(0.0, 1.0 - 3.2 * dt)
+			hang = s
+		var o := inv * hang
+		_img.set_pixel(i, 2, Color(float(rp.phase), o.x, o.y, o.z))
+	_tex.update(_img)
+
+
 func colour(c: Color) -> void: _mat.set_shader_parameter("albedo", c)
 
 
@@ -112,6 +187,9 @@ func _process(delta: float) -> void:
 	var inv := global_basis.inverse()
 	_mat.set_shader_parameter("down", inv * Vector3.DOWN)
 	if static_mode: return
+	if swing and is_visible_in_tree() and _tex and delta > 0.0:
+		_mat.set_shader_parameter("swings", 1.0)
+		_swing(delta)
 	_mat.set_shader_parameter("wind_l", inv * wind_dir)
 	_mat.set_shader_parameter("rope_t", _t)
 
@@ -127,6 +205,8 @@ func rebuild() -> void:
 		var rp: Dictionary = _ropes[i]
 		var a: Vector3 = inv * (rp.a as Node3D).global_position
 		var b: Vector3 = inv * (rp.b as Node3D).global_position
+		rp.la = a
+		rp.lb = b
 		_img.set_pixel(i, 0, Color(a.x, a.y, a.z, rp.rest))
 		_img.set_pixel(i, 1, Color(b.x, b.y, b.z, rp.r))
 		if i == 0: box = AABB(a, Vector3.ZERO)

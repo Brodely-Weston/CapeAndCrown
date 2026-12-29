@@ -39,13 +39,23 @@ func _run() -> void:
 		for t in R.TUNES[r]: used["music/" + t] = true
 	for t in R.CREW: used["music/" + t] = true
 	used["music/" + music.THEME] = true
+	for d in R.SEAS.values() + [R.NIGHT_SEA]:                    # (Stage 2.56)
+		for t in d: used["music/" + t] = true
+	for c in load("res://scripts/wildlife.gd").CALLS.values(): for t in c: used["region/" + t] = true
+	for t in ["splash_0", "splash_1", "splash_big"]: used["region/" + t] = true
 	for r in R.SHORE: used["region/shore_" + R.SHORE[r]] = true
 	for c in R.CALLS:
 		for s in c.s: used["region/" + s] = true
 	for b in ["woods_day", "woods_night", "jungle_day", "jungle_night", "palm_shore", "dry_wind", "ice_wind", "harbour", "tavern"]: used["region/" + b] = true
 	var TF = load("res://scripts/townsfolk.gd")
-	for v in TF.VOICES:
-		for i in TF.VOICES[v]: used["region/talk_%s_%d" % [v, i]] = true
+	for v: String in ["m", "w", "b", "g"]:                      # (Stage 2.53)
+		for n in 4:
+			for i in 6: used["region/say_%s_%d_%d" % [v, n, i]] = true
+	for v: String in ["shoe", "bare"]:
+		for on: String in ["stone", "earth", "wood", "leaf"]:
+			for how: String in ["walk", "run"]:
+				for i in 4: used["region/step_%s_%s_%s_%d" % [v, on, how, i]] = true
+	for v: String in ["open", "shut", "locked", "knock"]: used["region/door_" + v] = true
 	var CA = load("res://scripts/crew_audio.gd")          # (Stage 1.90: life aboard, and more waves)
 	for d in [CA.SHIP, CA.CREW]:
 		for k in d:

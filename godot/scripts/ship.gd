@@ -244,6 +244,7 @@ func _bind_model(model: Node3D) -> void:
 	_ropes = ShipRopes.new()
 	model.add_child(_ropes)
 	_ropes.setup(model)
+	_ropes.swing = true                                              # (Stage 2.56)
 	_flag_poles.clear()
 	for fp: Node3D in model.find_children("FlagPole*", "", true, false):
 		_flag_poles.append(fp)

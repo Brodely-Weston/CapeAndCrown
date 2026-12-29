@@ -137,7 +137,7 @@ func new_game() -> void:
 	Inventory.new_game()
 	Captain.new_game()
 	Quests.new_game()
-	for o in [Skills, Renown, Loot, Lairs, Captains]: o.new_game()          # Stage 2.39
+	for o in [Skills, Renown, Loot, Lairs, Captains, Friends]: o.new_game()          # Stage 2.39
 
 
 ## Test scenarios (Stage 1.35): a new game begun docked in another capital, with a ship of the local yard and her full
@@ -292,8 +292,12 @@ const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 ## The day and month, e.g. "14 Mar" (the game begins on 1 March: World.START_DAY_OF_YEAR; no leap years). No year:
 ## the game stays in 1502 until the story moves the date on (GUIDE.md, design notes); the seasons go round meanwhile.
-func date_text() -> String:
-	var d := (World.START_DAY_OF_YEAR + day) % 365
+func date_text() -> String: return date_of(day)
+
+
+## The date so many days after the game began.
+func date_of(n: int) -> String:
+	var d := (World.START_DAY_OF_YEAR + n) % 365
 	var m := 0
 	while d >= int(MONTH_DAYS[m]):
 		d -= int(MONTH_DAYS[m])

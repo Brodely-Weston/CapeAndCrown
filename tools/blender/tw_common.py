@@ -3,7 +3,7 @@ import bpy, math, os, tempfile
 import numpy as np
 from mathutils import Vector, Matrix
 
-TEXDIR = os.path.join(tempfile.gettempdir(), 'capeandcrown_tex')
+TEXDIR = os.path.join(tempfile.gettempdir(), 'capeandcrown_tex', str(os.getpid()))          # (Stage 2.57: one for each run: built side by side, ships had been given each other's paint)
 os.makedirs(TEXDIR, exist_ok=True)
 rng = np.random.default_rng(1502)
 

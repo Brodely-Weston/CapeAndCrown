@@ -44,6 +44,10 @@ const BUILDINGS := {
 @onready var sun: DirectionalLight3D = $Sun
 @onready var env: Environment = $WorldEnvironment.environment
 
+var visits: TownVisits           # Stage 2.55: doors, and good neighbours
+var gifts: CanvasLayer
+var _door := {}
+var steps_: Footsteps
 var town: TownWalk
 var folk: Townsfolk
 var ships: Array = []          # {node, phase}
@@ -191,6 +195,17 @@ func _begin() -> void:
 	add_child(shores)
 	if _debug.has("weather"):
 		Weather.force(int(_debug.weather))
+	steps_ = Footsteps.new()                                       # Stage 2.53
+	add_child(steps_)
+	steps_.surface = town.footing
+	player.steps = steps_
+	player.drag = func(at: Vector3) -> float:
+		var e: Array = town.brush_at(at)
+		return 1.0 if e.is_empty() else float(e[1])
+	folk.steps = steps_
+	player.climb_ok = func(from: Vector3, to: Vector3) -> bool:          # (in at no window, and through no roof)
+		var n := town.plan.building_at(Vector2(to.x, to.z))
+		return n < 0 or n == town.plan.building_at(Vector2(from.x, from.z))
 	hud.banner(_port.name)
 	if _arrived_by == "start" and not _debug.has("hidehud"):
 		# a new game begins in the captain's own house in Lisbon (Stage 1.87)
@@ -242,6 +257,11 @@ func _begin() -> void:
 	inventory.open_clothes.connect(func():
 		inventory.close()
 		wardrobe.open())
+	visits = TownVisits.new(self)
+	add_child(visits)
+	gifts = preload("res://scripts/gift_panel.gd").new()
+	add_child(gifts)
+	Friends.told.connect(_told)
 	Captain.told.connect(_told)
 	for b in town.plan.buildings:
 		if b.role == "Captain" and not b.fit.beds.is_empty(): _bed_at = b.at * (b.fit.beds[0].pos as Vector3)
@@ -272,7 +292,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "record": [KEY_U], "map": [KEY_M], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "crouch": [KEY_X, KEY_CTRL], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
+		"run": [KEY_SHIFT], "interact": [KEY_F], "clothes": [KEY_O], "journal": [KEY_J], "record": [KEY_U], "map": [KEY_M], "belongings": [KEY_P], "help": [KEY_H], "camera_reset": [KEY_C], "crouch": [KEY_X, KEY_CTRL], "jump": [KEY_SPACE], "first_person": [KEY_V], "cancel": [KEY_ESCAPE]
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -394,6 +414,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if own.visible:
 			if event.is_action_pressed("cancel") or event.is_action_pressed("interact"): own.close()
 			return
+	if gifts.visible:
+		if event.is_action_pressed("cancel"): gifts.close()
+		return
 	if event.is_action_pressed("map") and not shop.visible and not wardrobe.visible:
 		_open_map()
 		return
@@ -487,6 +510,8 @@ func _interact() -> void:
 	if hud.dialog_open():
 		hud.hide_dialog()
 		folk.hush()
+	elif not _door.is_empty():
+		visits.use(_door)
 	elif _near_is_keeper and not Quests.scene_with(_near.key).is_empty():
 		Quests.note("talk", {"who": _near.key})
 		_scene(_near, Quests.scene_with(_near.key), "start")
@@ -494,6 +519,7 @@ func _interact() -> void:
 		var q: Dictionary = Quests.business(Game.port_id, _near.key).filter(func(o: Dictionary) -> bool: return Quests.step(o).has("says"))[0]
 		_say(_near, Quests.step(q).says, [[Quests.step(q).answer, _hand_to.bind(_near, q)], ["Not yet.", _good_day]] if Quests.why_not_hand(q, Game.port_id) == "" else [["Not all of it.", func() -> void: _say(_near, Quests.step(q).short, [["I'll see to it.", _good_day]])]])
 	elif not _near.is_empty():
+		Friends.talked(_near)
 		var said: String = about(_near.get("post", _near.key), _near.key).line if _near_is_keeper else folk.line(_near, Game.minutes)
 		_say(_near, said, _talk_of(_near))
 		Quests.note("talk", {"who": _near.key if _near_is_keeper else String(_near.title)})
@@ -605,8 +631,13 @@ func _show_mark(inside: String) -> void:
 
 ## Stage 1.89: the shop somebody keeps, if he is at it ("" if none): data/items.json.
 func shop_of(p: Dictionary) -> String:
-	if p.act != "work" or not p.arrived: return ""
-	if p.role == "keeper": return {"Market": "market", "Apothecary": "apothecary", "Chartmaker": "charts"}.get(p.key, "")
+	return shop_kind(p) if p.act == "work" and p.arrived else ""
+
+
+## .. and what he sells, whether he is at it or not.
+func shop_kind(p: Dictionary) -> String:
+	if p.role == "keeper": return {"Market": "market", "Apothecary": "apothecary", "Chartmaker": "charts", "Bank": "jewels"}.get(p.key, "")
+	if p.role == "post" and p.key == "Trade" and p.trade in ["mercer", "smith", "potter", "chandler"]: return p.trade          # Stage 2.55
 	if p.title == "Baker": return "bakery"
 	if p.role == "post" and p.key == "Market": return ["larder", "fish"][int(String(p.place).get_slice("_", 2)) % 2]
 	return ""
@@ -618,6 +649,17 @@ const MEAL := {"Tavern": 3, "Inn": 3}
 
 ## What the captain may say to somebody.
 func _talk_of(p: Dictionary) -> Array:
+	var out := _business(p)
+	if not out.is_empty() and out[-1][1] == Callable(self, "_good_day"): out.pop_back()
+	out.append_array(visits.after_hours(p))
+	if prologue == null:                                        # Stage 2.55
+		out.append(["I have something for you.", visits._present.bind(p)])
+		var r := Friends.of(p)
+		if not r.is_empty() and float(r.pts) >= 4.0 and (r.likes as Array).size() < 4: out.append(["What are you fond of?", func(): _say(p, Friends.ask(p), _talk_of(p))])
+	return out + [["Good day to you.", _good_day]]
+
+
+func _business(p: Dictionary) -> Array:
 	if _near_is_keeper and p.key == "Tavern": return _tavern_talk(p)
 	if _near_is_keeper and p.key == "Shipyard":
 		var out: Array = [["Show me your ships.", _counter.bind(p, "yard", 0)], ["Have you armour, or sails?", _counter.bind(p, "yard", 1)]]
@@ -646,14 +688,20 @@ func _bounty(p: Dictionary) -> void:
 ## Stage 2.44: ships, armour and sails, or guns and shot: which side of his house he is asked for.
 func _counter(p: Dictionary, what: String, tab: int) -> void:
 	_good_day()
+	yard.share = Friends.share(p)
 	yard.open(what, _port, about(p.post, p.key).name, "%s — %s" % [p.name, p.title])
 	yard._tabs.current_tab = tab
 
 
 ## He has changed his ship in the yard: she is brought round to the quay in place of the old one.
 func _take_ship(id: String) -> void:
+	var was := Game.gold
 	var said := ShipTrade.take(id)
 	if said.is_empty(): return
+	var off_ := roundi(maxi(0, was - Game.gold) * (1.0 - yard.share))          # (Stage 2.55: a friend's price)
+	if off_ > 0:
+		Game.gold += off_
+		Economy.player_money_changed.emit()
 	for i in range(ships.size() - 1, -1, -1): if ships[i].node == ship: ships.remove_at(i)
 	ship.queue_free()
 	exit_zone.queue_free()
@@ -666,7 +714,7 @@ func _take_ship(id: String) -> void:
 		var off := Vector2(s.node.position.x - ship.position.x, s.node.position.z - ship.position.z)
 		var long := float(World.ships.get(s.get("type", ""), {}).get("length", 20.0))
 		s.node.visible = absf(off.dot(way)) >= (float(World.ships[id].length) + long) * 0.5 + 2.0 or absf(off.dot(town.ship_at.n)) >= 12.0
-	hud.banner("%s\nShe lies at the quay." % said[0])
+	hud.banner("%s\nShe lies at the quay.%s" % [said[0], "  %d ducats off, for a friend." % off_ if off_ > 0 else ""])
 
 
 func _open_map() -> void:
@@ -683,19 +731,25 @@ func _yard() -> void:
 
 func _shop(p: Dictionary, s: String) -> void:
 	_good_day()
-	shop.open(s, "%s — %s" % [p.name, p.title])
+	shop.open(s, "%s — %s" % [p.name, p.title], Friends.share(p))
 
 
 ## A meal and a bed, at the tavern or the inn.
 func _lodging(p: Dictionary) -> Array:
-	return [["Something hot, and a cup of wine.  (%d ducats)" % MEAL[p.key], _dine.bind(p)], ["%s  (%d ducats, and breakfast)" % [_night_text(), BED[p.key]], _sleep.bind(BED[p.key], p.key)]]
+	var bed := _asks(BED[p.key], p)
+	return [["Something hot, and a cup of wine.  (%d ducats)" % _asks(MEAL[p.key], p), _dine.bind(p)], ["%s  (%d ducats, and breakfast)" % [_night_text(), bed], _sleep.bind(bed, p.key)]]
+
+
+## (Stage 2.55: a ducat less for somebody he likes)
+func _asks(n: int, p: Dictionary) -> int: return n - 1 if Friends.good(p) else n
 
 
 func _dine(p: Dictionary) -> void:
-	if Game.gold < int(MEAL[p.key]):
+	var meal := _asks(MEAL[p.key], p)
+	if Game.gold < meal:
 		_say(p, "[stern] On credit? No, Captain.", _talk_of(p))
 		return
-	Game.gold -= int(MEAL[p.key])
+	Game.gold -= meal
 	Economy.player_money_changed.emit()
 	Game.pass_time(30.0)
 	Captain.dine()
@@ -811,7 +865,7 @@ func _process(delta: float) -> void:
 	player.camera_yaw = cam_rig.yaw
 	if _farewell and not hud.dialog_open() and not _leaving: _to_the_world()
 	Captain.where = "ashore"
-	player.input_enabled = not hud.dialog_open() and not record.visible and not _asleep and not shop.visible and not shipyard.visible and not yard.visible and not fittings.visible and not big_map.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible
+	player.input_enabled = not hud.dialog_open() and not record.visible and not _asleep and not shop.visible and not shipyard.visible and not yard.visible and not fittings.visible and not big_map.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible and not gifts.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_of_player(p)
@@ -827,6 +881,7 @@ func _process(delta: float) -> void:
 			Quests.note("enter", {"place": _room.b.role})
 	_level = _room.level if inside != "" else 0
 	town.tend(p)
+	if player.auto_move != Vector2.ZERO: town.at_door(p, 2.0)                                   # (a walk by itself, in a test or a scene: nobody to press F)
 	town.doors(delta, p if prologue == null else Vector3(0, -1000, 0), _indoors_light)          # (nobody has opened it yet)
 	cam_rig.indoors = inside != ""
 	if inside != "":
@@ -862,7 +917,18 @@ func _process(delta: float) -> void:
 	_at_board = p.distance_to(_board_at) < 1.5 and not _near_is_keeper
 	_at_bed = _near.is_empty() and p.distance_to(_bed_at) < 1.9
 	if _at_board and not _near.is_empty() and p.distance_to(_near.node.global_position) > 1.2: _near = {}      # (the board before somebody who only stands by)
-	if not _near.is_empty():
+	# Stage 2.55: a door, if it is that he looks at, and not at somebody
+	_door = town.door_before(p, player.facing()) if prologue == null else {}
+	if not _door.is_empty() and visits.prompt(_door) == "": _door = {}
+	if not _door.is_empty() and (not _near.is_empty() or _at_board or _at_exit):
+		var ahead := Vector2(-sin(player.facing()), -cos(player.facing()))
+		var other: Vector3 = _near.node.global_position if not _near.is_empty() else (_board_at if _at_board else exit_zone.global_position)
+		var to_o := Vector2(other.x - p.x, other.z - p.z)
+		var to_d: Vector2 = (_door.sill as Vector2) - Vector2(p.x, p.z)
+		if to_o.normalized().dot(ahead) - to_o.length() * 0.12 > to_d.normalized().dot(ahead) - to_d.length() * 0.12: _door = {}
+	if not _door.is_empty():
+		hud.set_prompt(visits.prompt(_door))
+	elif not _near.is_empty():
 		hud.set_prompt(("F  —  Buy from %s (%s)" if shop_of(_near) != "" else "F  —  Talk to %s (%s)") % [_near.name, _near.title])
 	elif _at_bed:
 		hud.set_prompt("F  —  Sleep      O  —  Change your clothes")

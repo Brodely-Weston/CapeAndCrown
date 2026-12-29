@@ -459,6 +459,15 @@ HD = {
         fenders=(), cat=(.895, .868), catk=2.2, anchor=5.4, hawse=.962, hawsez=3.35, bitts=11.6,
         wounds=[(1, 1, 10, 12, -8.0, -6.4), (1, -1, 18, 20, 3.4, 4.9), (1, -1, 2, 4, 9.0, 11.0), (1, 1, 18, 20, 12.2, 13.8), (2, 1, 2, 4, -4.0, -1.6), (2, -1, 10, 12, -10.8, -8.8), (2, 1, 10, 12, 8.6, 10.6), (2, -1, 18, 20, -14.0, -12.2), (2, -1, 30, 31, 2.75, 4.05), (1, 1, 30, 31, -6.10, -4.90), (2, 1, 30, 31, 8.65, 9.95)], deckwounds=[(2, -3.6, 3.6, .55, .85), (2, 2.4, -7.0, .45, .75)]),
 }
+# ---- Stage 2.57: the sterns that were not flat about 1502, where all had been given one. The flat "stern panel" is an Iberian thing of the late fifteenth century: the oldest picture of it is Basque, about 1475, and
+# in Duarte d'Armas' drawings of Portugal's harbours in 1509 it is everywhere; so the ships of Portugal and Castile keep theirs, as do the marciliana, a flat-floored lagoon trader with a square stern, and the Chinese and Japanese, whose sterns are flat transoms by their build. But:
+#  tuck    (how high, as a share of her side, and how far forward, as a share of her length): the round tuck of the carracks and of the North (the Mataro ship, Master W.A., Barbari's Venice of 1500; the Mary Rose as she was
+#          first built): below the wing transom her planks curve in and run home to the sternpost, and only above it she is flat
+#  sharp   galleys and their kin, and the ships of the Arabian Sea before the Portuguese came: no transom at all. Her planks come round to a sternpost: a galley's blunt and full, a sambuk's fine.
+#          (R. Castro, Stern Configurations, shiplib.org 2020; for the dhows Archaeology 50.3, 1997, and the Qatar Digital Library's list of ships: the square stern came in after the Portuguese.)
+TUCK = dict(tuck_=(.60, .20)); GAL = dict(sharp=4.6, stern_w=.05, rake=.045, rake2=.045, rocker=.10)
+STERN = {**{k: TUCK for k in ('bark', 'crayer', 'balinger', 'hulk', 'nef', 'buss', 'barque', 'naveLatina', 'caramoussal')}, 'greatShip': dict(tuck_=(.52, .20)), 'carraque': dict(tuck_=(.52, .20)),
+         **{k: GAL for k in ('galley', 'galiot', 'fusta', 'bergantim', 'feluca', 'tarida', 'galeaGrossa', 'bastarda', 'fragata', 'caique')}, 'sambuk': dict(sharp=2.5, stern_w=.05, rake2=.085)}
 KIND = dict(t='tar', o='oak', p='paint', q='paint2', W='wale', b='bottom')
 TH = .10                       # her side is this thick
 
@@ -531,7 +540,8 @@ class Lines(BS.Hull):
 
 class Ship(Later):
     def __init__(s, key):
-        s.key, s.hd = key, dict(HD[key]); s.what = [m[2] if len(m) > 2 else '' for m in s.hd['mounts']]; s.lidded = [w != '' for w in s.what]; s.hd['mounts'] = [m[:2] for m in s.hd['mounts']]; s.sp = dict(BS.SPECS.get(key, {}), **s.hd.get('spec', {})); s.H = Lines(s.sp); s.L, s.B = s.H.L, s.H.B; s.bow_ = s.hd.get('bow'); s.H.cor = s.hd.get('corsia', (0, 0))[1]
+        s.key, s.hd = key, dict(HD[key]); s.what = [m[2] if len(m) > 2 else '' for m in s.hd['mounts']]; s.lidded = [w != '' for w in s.what]; s.hd['mounts'] = [m[:2] for m in s.hd['mounts']]; s.sp = dict(BS.SPECS.get(key, {}), **s.hd.get('spec', {})); s.sp.update(STERN.get(key, {})); s.H = Lines(s.sp); s.tuck()
+        s.H = Lines(s.sp); s.L, s.B = s.H.L, s.H.B; s.bow_ = s.hd.get('bow'); s.H.cor = s.hd.get('corsia', (0, 0))[1]
         if s.bow_: b = s.bow_; b['z'] = s.H.S(1) + .06; s.H.plat = (b['y'] - b['len'], b['z'] + b.get('up', 0.0)); s.H.dais = (s.H.plat[0] - b['dais'][0], s.H.plat[1] + b['dais'][1]) if 'dais' in b else None
         bpy.ops.wm.read_factory_settings(use_empty=True)
         s.trim = Trim(s.hd.get('palette')); ti, tn = s.trim.paint(); sa, sn = spar_tex()
@@ -540,6 +550,10 @@ class Ship(Later):
         s.ROPE, s.IRON, s.SPAR, s.DARK, s.GLASS, s.CANVAS, s.GOLD = range(1, 8); s.WHITE = 8; s.M += [material('ShieldWhite', (.80, .765, .67), rough=1)] if s.hd.get('pavis') else []; s.root = empty(key, (0, 0, 0)); s.hull, s.props = HB(s.trim), HB(s.trim); s.whole = {1: HB(s.trim), 2: HB(s.trim)}; s.broken = {1: HB(s.trim), 2: HB(s.trim)}; s.rng = random.Random(1502)
         s.NS = len(s.hd['strakes']); s.sill = s.NS - s.hd.get('open', 2); s.lap = s.hd.get('lap', 0.0); s.tiers = s.hd.get('tiers') or ({'low': s.hd['low']} if s.hd.get('low') else {}); s.headj = s.hd['head']['j'] if 'head' in s.hd else s.sill; s.heads = {}; s.H.headf = s.headz if 'head' in s.hd else None; s.lids = [HB(s.trim) for _ in s.hd['mounts']]
 
+    def tuck(s):
+        """tuck_, in shares of her size, into metres."""
+        if 'tuck_' in s.sp: f, l = s.sp['tuck_']; z0, z1 = s.H.W(0), s.H.S(0); s.sp['tuck'] = (z0 + (z1 - z0) * f, l)
+
     # ------------------------------------------------------------------ her side
     def stations(s, a, b):
         """Where the planking is bent: every 28 cm, closer at the bow, and at the edges of every port and wound. The same for all of it, so no two planks part."""
@@ -547,7 +561,7 @@ class Ship(Later):
             H = s.H; cut = sorted({round(H.t_of(q), 6) for d, y in (s.hd['mounts'] if 'tiers' not in s.hd else ()) for q in (y - s.hd['port'], y + s.hd['port'])} | {round(H.t_of(w[k]), 6) for w in s.hd['wounds'] for k in (4, 5)} | {H.te - .012, H.te - .004} | ({H.ts + .008} if H.frise else set()) | ({H.te2 - .012, H.te2 - .004} if H.rise2 else set())); t = 0.0; T = list(cut)
             while t < 1.0:
                 if all(abs(t - c) > .005 for c in cut): T.append(t)
-                t += s.hd.get('step', .0225) if t < .80 else (.0125 if t < .93 else .007)
+                t += (.0035 if t < .03 else .008) if s.sp.get('sharp', 0) > 3 and t < .12 else .010 if 'tuck_' in s.sp and t < .20 else s.hd.get('step', .0225) if t < .80 else (.0125 if t < .93 else .007)
             s.T = sorted(T)
         return [a] + [t for t in s.T if a + .0005 < t < b - .0005] + [b]
 
@@ -997,7 +1011,7 @@ class Ship(Later):
             a, b = zd - .02 + (zt - zd) * k / 3, zd - .02 + (zt - zd) * (k + 1) / 3 + .02 * (k == 2); x, y = H.raw(0, a).x - TH * .5, H.raw(0, b).x - TH * .5; hb.face([pt(a, -x, -TH), pt(a, x, -TH), pt(b, y, -TH), pt(b, -y, -TH)], (0, 1, .1), [s.trim.uv('oak', k * 5 + 2, X / 5 + .2 * k, v) for X, v in ((-x, 0), (x, 0), (y, 1), (-y, 1))])
         fine = H.raw(0, zt).x < .3
         for sd in (1, -1) if not fine else ():                                                # fashion pieces up the corners
-            hb.sweep([pt(z, H.raw(0, z).x * sd + .012 * sd, .012) for z in [zk + .1 + (zt - zk - .06) * i / 16 for i in range(17)]], [(-.09, -.045), (.035, -.045), (.05, -.02), (.05, .045), (-.02, .045), (-.09, .02)], 'timber', side=(sd, 0, 0), seed=1)
+            hb.sweep([pt(z, H.raw(0, z).x * sd + .012 * sd, .012) for z0 in [s.sp['tuck'][0] - .10 if 'tuck_' in s.sp else zk + .1] for z in [z0 + (zt + .04 - z0) * i / 16 for i in range(17)]], [(-.09, -.045), (.035, -.045), (.05, -.02), (.05, .045), (-.02, .045), (-.09, .02)], 'timber', side=(sd, 0, 0), seed=1)
         x = H.raw(0, zt).x; fine or hb.sweep([pt(zt + .06 + .10 * math.cos(i / 12 * math.pi - math.pi / 2), -x - .02 + (2 * x + .04) * i / 12, -.02) for i in range(13)], [(-.085, -.05), (.085, -.05), (.10, -.02), (.085, .03), (-.085, .03), (-.10, -.02)], 'timber', side=(0, 1, 0), seed=1)          # the taffrail, a shallow arch
         for i in range(12 if not fine else 0):
             f = lambda q: -x + 2 * x * q / 12; g = lambda q: zt + .02 + .10 * math.cos(q / 12 * math.pi - math.pi / 2)
@@ -1006,7 +1020,7 @@ class Ship(Later):
         if 'gallery' in s.hd: s.galleries(); zz = H.main_deck(0) + H.rise + .86; q = pt(zz, 0, .02); hb.box(tuple(q), (.74, .06, 1.62), 'timber', (.1, 0, 0), .02, 1); hb.box((0, q.y - .035, zz - .02), (.58, .03, 1.50), 'light', (.1, 0, 0), .01, 2); [hb.box((-.06, q.y - .055 - e * .1, zz + e), (.42, .012, .05), m=s.IRON, rot=(.1, 0, 0), bev=.003) for e in (-.5, .5)]
         if s.hd.get('sphere'): s.sphere(pt)
         if s.hd.get('badge'): s.badge(pt)
-        for z, sx, y, wide in [] if s.hd.get('nolights') else [(z, sx, pt(z, 0).y, H.raw(0, z).x > 1.12) for z in ([H.S(0) - .02] if not H.aftw else [H.S(0) + max(.5, H.rise - H.bul) * .62]) + ([H.main_deck(0) + H.rise + 1.12] if H.rise2 else []) for lw in [min(.66 if not H.rise2 else 1.15, H.raw(0, z).x * .5)] for sx in ((-lw, lw) if not H.rise2 or 'gallery' in s.hd else (-lw, 0, lw) if z > H.S(0) else (-lw, lw))]:                                                                # two small stern lights with shutters
+        for z, sx, y, wide in [] if s.hd.get('nolights') or fine else [(z, sx, pt(z, 0).y, H.raw(0, z).x > 1.12) for z in ([H.S(0) - .02] if not H.aftw else [H.S(0) + max(.5, H.rise - H.bul) * .62]) + ([H.main_deck(0) + H.rise + 1.12] if H.rise2 else []) for lw in [min(.66 if not H.rise2 else 1.15, H.raw(0, z).x * .5)] for sx in ((-lw, lw) if not H.rise2 or 'gallery' in s.hd else (-lw, 0, lw) if z > H.S(0) else (-lw, lw))]:                                                                # two small stern lights with shutters
             s.light(V(sx, y, z), .30, .26, (.1, 0, 0))
             for q in ((-1, 1) if wide else ()): hb.box((sx + q * .315, y - .035, z), (.20, .025, .34), 'light', (.1, 0, 0), .008, q + 1)
         if s.hd.get('crenel'):
@@ -1080,7 +1094,7 @@ class Ship(Later):
         n0 = len(path); d = (path[-1] - path[-2]).normalized(); a = math.atan2(d.z, abs(d.y)); f = 1 if d.y >= 0 else -1; p = path[-1]; path = list(path); n = max(3, round(l / .12)); k = 12 if abs(turn) > 2 else n; n = max(n, k)
         for i in range(n): a += turn / n; p = p + V(0, f * math.cos(a), math.sin(a)) * l / n; path.append(p)
         sc = [1.0] * n0 + [1 - .42 * (i + 1) / n for i in range(n)]
-        s.hull.sweep(path, [(-w, -.10), (w, -.10), (w, .05), (w * .5, .12), (-w * .5, .12), (-w, .05)], 'timber', seed=1, sc=sc); s.heads = getattr(s, 'heads', []) + [(path[-1], (path[-1] - path[-2]).normalized(), f)]
+        s.hull.sweep(path, [(-w, -.10), (w, -.10), (w, .05), (w * .5, .12), (-w * .5, .12), (-w, .05)], 'timber', seed=1, sc=sc); s.tips = getattr(s, 'tips', []) + [(path[-1], (path[-1] - path[-2]).normalized(), f)]
         if end == 'ball': s.hull.lathe([(0, -.10), (.07, -.07), (.10, 0), (.07, .07), (0, .10)], path[-1], (1, 0, 0), 12, kind='timber', hard=2)
 
     def jar(s):
@@ -1090,12 +1104,12 @@ class Ship(Later):
 
     def naga(s):
         """A carved serpent's head on her stem: jaws, crest, an eye of shell; and tassels hung from the ends."""
-        hb = s.hull; (p, d, f) = s.heads[0]; k = s.hd['naga']; fw = V(0, f * 1.0, .10).normalized(); up = V(0, -.10 * f, 1).normalized(); c = p + d * .05
+        hb = s.hull; (p, d, f) = s.tips[0]; k = s.hd['naga']; fw = V(0, f * 1.0, .10).normalized(); up = V(0, -.10 * f, 1).normalized(); c = p + d * .05
         hb.plate([(a * k, b * k) for a, b in ((-.20, -.12), (.10, -.14), (.46, -.02), (.56, .10), (.44, .14), (.36, .06), (.16, .08), (.20, .16), (.46, .24), (.58, .36), (.44, .42), (.20, .40), (.04, .48), (-.02, .66), (-.10, .46), (-.24, .56), (-.22, .30), (-.34, .16))], .15 * k, c, fw, up, 'paint', seed=1)
         for sd in (1, -1):
             hb.lathe([(.055 * k, -.01), (.055 * k, .012), (0, .03)], c + (fw * .20 + up * .31) * k + V(sd * .078 * k, 0, 0), (sd, 0, 0), 12, m=s.WHITE if len(s.M) > 8 and s.hd.get('pavis') else s.GOLD, hard=.6); hb.lathe([(.026 * k, .024), (0, .044)], c + (fw * .21 + up * .31) * k + V(sd * .078 * k, 0, 0), (sd, 0, 0), 8, m=s.DARK)
             hb.tube([c + (fw * a + up * b) * k + V(sd * .085 * k, 0, 0) for a, b in ((-.26, .02), (-.05, .0), (.18, .03), (.40, .10))], .018 * k, 6, m=s.GOLD)
-        for (q, e, g) in s.heads:                                                              # tassels of dyed fibre
+        for (q, e, g) in s.tips:                                                              # tassels of dyed fibre
             for i in range(3): t = q - e * (.12 + .17 * i) + V(0, -.04 * g, -.03); hb.lathe([(.012, 0), (.045, -.04), (.060, -.20), (.050, -.34), (0, -.36)][::-1], t + V((i - 1) * .02, -.05 * g, 0), (0, 0, 1), 8, kind='paint2' if 'paint2' in s.trim.rows and i % 2 else 'paint', hard=2)
 
     def outrigger(s):
