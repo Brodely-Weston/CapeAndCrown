@@ -13,6 +13,19 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.52 — Italy, the Adriatic and the Greek islands.**
+  - *29 more towns to walk in*, from their finished plans, 56 in all now: Naples, Genoa, Palermo, Livorno, Civitavecchia, Marseille, Ancona, Messina, Ajaccio,
+    Taranto, Syracuse and Brindisi (Italian houses); Venice, Ragusa, Cattaro, Sebenico, Spalato, Zara and Senj (Venetian ones); Rhodes, Candia, Chios, Famagusta,
+    Corfu, La Canea, Monemvasia, Nauplia, Birgu and Zante (Greek ones). Each has its own signs, keepers and gossip of 1502, and is what one sees from the ship too.
+  - *Three peoples' buildings from inside*: `tools/towns/kits/walk_kit.py` makes the houses of a culture fit to be walked in: foundations that reach down a slope,
+    windows in the sides and the back wherever no neighbour stands against them, a place for the signboard and the bracket, and the light models for the sea.
+  - *Venice has its canals*: the Canal Grande and two smaller ones, open water with banks of cut stone, gondolas along them, and arched bridges of stone
+    and brick to cross by (`scripts/town_canals.gd`).
+  - *A brush for the quays* (`scripts/quay_brush.gd`), as the streets have had since 2.37: the traced shoreline is smoothed, and along it the wall is laid stone by
+    stone (or board by board), weed at the waterline, with coping, mooring rings, stairs at the ends and closed corners. All ports have it, from the sea
+    and on foot; in Iberia the line of the quay itself is left as it was.
+  - *Castles* at Naples, Taranto, Brindisi, Syracuse, Corfu, Famagusta, Birgu, Zante, Nauplia and Monemvasia, a great tower by the harbour of ten others. A town
+    wall ends at the water's edge (Zara's had gone on across the sea to the next island).
 - **2.51 — Loose ends in Iberia.**
   - *Lagos* is a port town, not a capital (it became the seat of the Algarve only later in the century): smaller market, fewer officers for hire, no
     trophies to hand in, and its yard builds up to the caravela redonda; carracks and galleons come from Lisbon. The royal fleet still patrols from it

@@ -14,6 +14,9 @@ const STONE := {"top": Color(0.57, 0.54, 0.48), "face": Color(0.52, 0.49, 0.45),
 const TIMBER := {"top": Color(0.475, 0.365, 0.245), "face": Color(0.33, 0.24, 0.16), "edge": Color(0.355, 0.26, 0.17)}
 
 
+static func material() -> Material: return ToonMaterials.make(Color(1, 1, 1), true, false)
+
+
 ## The shoreline near a town, as runs of [point, seaward normal, t], from `t0` to `t1` metres along the coast from
 ## the shore point nearest `shore` (t > 0 toward `side`). The trace walks along the coast-distance contour (`at`
 ## metres off the coastline, negative = in the water), so the quay bends with the shore however it lies. It stops
@@ -94,35 +97,13 @@ static func quay(run: Array, width: float, style: Dictionary, timber := false) -
 		var c: Vector2 = bk[i + 1]
 		var d: Vector2 = bk[i]
 		_quad(st, _v(a, TOP), _v(b, TOP), _v(c, TOP), _v(d, TOP), style.top)
-		_quad(st, _v(b, TOP), _v(a, TOP), _v(a, FOOT), _v(b, FOOT), style.face)
-		# a coping course along the edge
 		var na: Vector2 = run[i][1]
 		var nb: Vector2 = run[i + 1][1]
-		_quad(st, _v(a, TOP + 0.18), _v(b, TOP + 0.18), _v(b - nb * 0.9, TOP + 0.18), _v(a - na * 0.9, TOP + 0.18), style.edge)
-		_quad(st, _v(b, TOP + 0.18), _v(a, TOP + 0.18), _v(a, TOP), _v(b, TOP), style.edge)
 		var seg := b - a
 		if seg.length() > 0.01:
 			var mid := (a + b) * 0.5 - (na + nb).normalized() * 1.2
 			World.add_obstacle(mid, seg, seg.length() * 0.5 + 0.4, 2.4)
-	# ends
-	for e: int in [0, n - 1]:
-		var a: Vector2 = fr[e]
-		var d: Vector2 = bk[e]
-		if e == 0:
-			_quad(st, _v(a, TOP), _v(d, TOP), _v(d, FOOT), _v(a, FOOT), style.face)
-		else:
-			_quad(st, _v(d, TOP), _v(a, TOP), _v(a, FOOT), _v(d, FOOT), style.face)
-	if timber:
-		# piles along the face every few metres
-		var acc := 0.0
-		for i in n - 1:
-			var a: Vector2 = fr[i]
-			var b: Vector2 = fr[i + 1]
-			var nr: Vector2 = run[i][1]
-			acc += a.distance_to(b)
-			if acc >= 3.2:
-				acc = 0.0
-				_post(st, a + nr * 0.25, 0.22, FOOT, TOP + 0.5, style.face)
+	QuayBrush.quay(st, run, width, style, timber)               # (Stage 2.52: its face, coping, corners, rings and stairs)
 	return _mesh(st)
 
 
@@ -144,6 +125,8 @@ static func jetty(start: Vector2, dir: Vector2, length: float, width: float, sty
 			d = d.rotated(bend / steps)
 	var hw := width * 0.5
 	var foot := FOOT if not timber else top - 0.5
+	var left: Array = []
+	var right: Array = []
 	for i in steps:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
@@ -152,12 +135,11 @@ static func jetty(start: Vector2, dir: Vector2, length: float, width: float, sty
 		var lb: Vector2 = b + Vector2(-dirs[i + 1].y, dirs[i + 1].x) * hw
 		var rb: Vector2 = b - Vector2(-dirs[i + 1].y, dirs[i + 1].x) * hw
 		_quad(st, _v(ra, top), _v(rb, top), _v(lb, top), _v(la, top), style.top)
-		_quad(st, _v(lb, top), _v(la, top), _v(la, foot), _v(lb, foot), style.face)
-		_quad(st, _v(ra, top), _v(rb, top), _v(rb, foot), _v(ra, foot), style.face)
-		if not timber:
-			_quad(st, _v(la, top + 0.18), _v(lb, top + 0.18), _v(lb.lerp(rb, 0.12), top + 0.18), _v(la.lerp(ra, 0.12), top + 0.18), style.edge)
-			_quad(st, _v(rb, top + 0.18), _v(ra, top + 0.18), _v(ra.lerp(la, 0.12), top + 0.18), _v(rb.lerp(lb, 0.12), top + 0.18), style.edge)
-		elif i % 1 == 0:
+		if i == 0: left.append(la); right.append(ra)
+		left.append(lb); right.append(rb)
+		if timber:
+			_quad(st, _v(lb, top), _v(la, top), _v(la, foot), _v(lb, foot), style.face)
+			_quad(st, _v(ra, top), _v(rb, top), _v(rb, foot), _v(ra, foot), style.face)
 			for s: Vector2 in [la, ra]:
 				_post(st, s, 0.22, FOOT, top + 0.1, style.face)
 		World.add_obstacle((a + b) * 0.5, b - a, a.distance_to(b) * 0.5 + 0.4, hw + 0.6)
@@ -166,7 +148,19 @@ static func jetty(start: Vector2, dir: Vector2, length: float, width: float, sty
 	var ed: Vector2 = dirs[-1]
 	var el := e + Vector2(-ed.y, ed.x) * hw
 	var er := e - Vector2(-ed.y, ed.x) * hw
-	_quad(st, _v(el, top), _v(er, top), _v(er, foot), _v(el, foot), style.face)
+	if timber: _quad(st, _v(el, top), _v(er, top), _v(er, foot), _v(el, foot), style.face)
+	else:                                                       # (Stage 2.52: of the same stones as the quay)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%.0v" % start)
+		var c1 := Color(0.60, 0.565, 0.50)
+		var c2 := Color(0.64, 0.61, 0.55)
+		var in_ := minf(0.8, hw * 0.24)
+		for e_: Array in [[left, 1.0], [right, -1.0], [[el, er], 1.0]]:
+			var l: Array = e_[0]
+			var sg: float = e_[1]
+			if (((l[1] as Vector2) - l[0]).orthogonal() * sg).dot((l[0] as Vector2) - (start if l.size() > 2 else e - ed)) < 0.0: sg = -sg
+			QuayBrush.face(st, l, sg, c1, rng, false)
+			QuayBrush.coping(st, l, sg, in_, c2, rng, false)
 	if timber:
 		_post(st, e, 0.3, FOOT, top + 0.1, style.face)
 	return [_mesh(st), e, ed]
@@ -292,7 +286,7 @@ static func _mesh(st: SurfaceTool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var m := st.commit()
 	mi.mesh = m
-	mi.material_override = ToonMaterials.make(Color(1, 1, 1), true, false)
+	mi.material_override = material()
 	# re-centre on its geometry so the town view distance culls it by where it really is
 	var aabb := m.get_aabb()
 	var c := aabb.get_center()

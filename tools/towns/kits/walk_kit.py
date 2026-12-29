@@ -1,0 +1,245 @@
+"""Stage 2.52: makes a culture's buildings (assets/towns/cultures/<culture>.glb, build_kits.py) ready to be walked in and to be seen from the sea.
+    python tools/towns/kits/walk_kit.py italy venetia aegean
+-> godot/data/kits/<culture>.json           which kit it is, its street kinds, signs and the small pieces it borrows of Iberia's
+   godot/data/kits/<culture>_models.json    its buildings as the walking code wants them (town_plan.gd, town_rooms.gd, town_signs.gd); found out from the models themselves:
+       porch   how far the wall with the door stands back from the front of its measure     feet    what of its measure it really stands on, as rectangles
+       wins    its windows, storey by storey: [wall, along it]                              sign    where a board and a bracket have a flat bit of wall
+   godot/assets/towns/cultures/<culture>_walk.glb   what they need besides: foundations (<building>_Foot), windows for a side without a neighbour (_SideL, _SideR, _SideB: the back)
+   godot/assets/towns/sea_<culture>.glb     every building without what cannot be seen from outside, for the open world (as tools/blender/build_sea_kit.py makes Iberia's)
+Run it again after build_kits.py."""
+import os, sys, json, struct, math, ctypes
+import numpy as np
+from scipy import ndimage as nd
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import check_kits as CK
+from mesh import write_glb, Mesh
+G = os.path.join(HERE, '..', '..', '..', 'godot'); J = lambda *q: json.load(open(os.path.join(G, 'data', *q), encoding='utf8'))
+PANES = ('Window', 'Glaze', 'Lattice', 'Paper', 'Louver')
+GLASS = ('Window', 'Glaze', 'Shutter', 'Lattice', 'LacquerGreen', 'Paper', 'Dark', 'Louver')
+CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
+
+
+def glb(path):
+    """{object: [(material, points[n,3,3], normals, uvs)]}, y up."""
+    b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); B = b[28 + n:]; out = {}
+    def acc(i):
+        a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; t = np.dtype(CT[a['componentType']]); c = NC[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride', t.itemsize * c)
+        raw = np.frombuffer(B, np.uint8, st * (a['count'] - 1) + t.itemsize * c, o); x = np.lib.stride_tricks.as_strided(raw, (a['count'], t.itemsize * c), (st, 1)).copy().view(t); return x.astype(float) / (127 if a.get('normalized') else 1)
+    for nd_ in g['nodes']:
+        if 'mesh' not in nd_: continue
+        l = out.setdefault(nd_['name'], [])
+        for p in g['meshes'][nd_['mesh']]['primitives']:
+            i = acc(p['indices']).astype(int).ravel(); a = p['attributes']; l.append((g['materials'][p['material']]['name'], acc(a['POSITION'])[i].reshape(-1, 3, 3), acc(a['NORMAL'])[i][:, :3].reshape(-1, 3, 3), acc(a['TEXCOORD_0'])[i].reshape(-1, 3, 2)))
+    return out
+
+
+def boxes(m):
+    """A picture of yes and no as few rectangles (greedy)."""
+    m = m.copy(); out = []
+    while m.any():
+        best = None
+        for j0 in np.unique(np.nonzero(m)[0]):
+            row = np.ones(m.shape[1], bool)
+            for j1 in range(j0, m.shape[0]):
+                row &= m[j1]
+                if not row.any(): break
+                e = np.flatnonzero(np.diff(np.r_[0, row.astype(int), 0])); k = np.argmax(e[1::2] - e[::2]); a = (e[1::2] - e[::2])[k] * (j1 - j0 + 1)
+                if best is None or a > best[0]: best = (a, j0, j1 + 1, e[2 * k], e[2 * k + 1])
+        a, j0, j1, i0, i1 = best
+        if a < 6: break
+        out.append((j0, j1, i0, i1)); m[j0:j1, i0:i1] = False
+        if len(out) > 9: break
+    return out
+
+
+def feet(m, T):
+    """What of its measure a building stands on. (T: its lowest storey's triangles.)"""
+    w, d = m['size']; c = .25; nx, nz = int(round(w / c)), int(round(d / c)); on = np.zeros((nz, nx), bool)
+    lo = T[(T[:, :, 1].min(1) < .9)]; X = (lo[:, :, 0] + w / 2) / c; Z = (-lo[:, :, 2] + d / 2) / c                         # (rows along y of the plan: from its front backward)
+    import cv2
+    im = np.zeros((nz, nx), np.uint8)
+    for a, b in zip(X, Z):
+        cv2.fillPoly(im, [np.round(np.stack([a, b], 1) - .5).astype(np.int32)], 1)
+        cv2.polylines(im, [np.round(np.stack([a, b], 1) - .5).astype(np.int32)], True, 1)
+    im = nd.binary_fill_holes(nd.binary_closing(np.pad(im, 3), iterations=2)[3:-3, 3:-3])
+    if im.mean() > .93: return None
+    return [[round(i0 * c - w / 2, 2), round(j0 * c - d / 2, 2), round(i1 * c - w / 2, 2), round(j1 * c - d / 2, 2)] for j0, j1, i0, i1 in boxes(im)]
+
+
+def windows(m, parts):
+    """[[wall, along] ...] for each storey, along the walls of its rooms (0 the front, 1 +x, 2 the back, 3 -x; along: x, or -y as the rooms have it)."""
+    x0, y0, x1, y1 = m['inner']; out = []
+    for k, lv in enumerate(m['levels']):
+        l = []; P = [t for mt, t, _, _ in parts[k] if any(g in mt for g in PANES)]
+        if P:
+            T = np.concatenate(P); c = T.mean(1); hi = T[:, :, 1].max(1); ok = (hi > lv + .9) & (c[:, 1] < lv + 3.0) & (np.ptp(T[:, :, 1], 1) > .3); c = c[ok]
+            for w, near, al in ((0, np.abs(-c[:, 2] - y0), c[:, 0]), (2, np.abs(-c[:, 2] - y1), c[:, 0]), (1, np.abs(c[:, 0] - x1), c[:, 2]), (3, np.abs(c[:, 0] - x0), c[:, 2])):
+                a = np.sort(al[near < .7])
+                while len(a): g = a[a < a[0] + 1.4]; l.append([w, round(float((g[0] + g[-1]) / 2), 2)]); a = a[a >= a[0] + 1.4]
+        out.append(l)
+    return out
+
+
+def front_depth(m, tris):
+    """How far each spot of the front stands out (metres of -y from the middle of the building; -inf: nothing), and whether it is a window: every 10 cm, from below."""
+    w = m['size'][0] + 1.0; h = min(m.get('ridge', 9), 9.0); c = .1; nx, nz = int(w / c), int(h / c); D = np.full((nz, nx), -99.); W = np.zeros((nz, nx), bool)
+    for mt, T in tris:
+        gl = any(g in mt for g in GLASS)
+        for t in T:
+            x = (t[:, 0] + w / 2) / c - .5; z = t[:, 1] / c - .5; y = t[:, 2]
+            i0, i1, j0, j1 = max(0, math.ceil(x.min())), min(nx - 1, math.floor(x.max())), max(0, math.ceil(z.min())), min(nz - 1, math.floor(z.max()))
+            if i1 < i0 or j1 < j0: continue
+            ar = (x[1] - x[0]) * (z[2] - z[0]) - (x[2] - x[0]) * (z[1] - z[0])
+            if abs(ar) < 1e-9: continue
+            I, K = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1)); e1 = ((x[2] - x[1]) * (K - z[1]) - (z[2] - z[1]) * (I - x[1])) / ar; e2 = ((x[0] - x[2]) * (K - z[2]) - (z[0] - z[2]) * (I - x[2])) / ar; e3 = 1 - e1 - e2; ok = (e1 > -1e-6) & (e2 > -1e-6) & (e3 > -1e-6)
+            Y = e1 * y[0] + e2 * y[1] + e3 * y[2]; s = D[j0:j1 + 1, i0:i1 + 1]; q = ok & (Y > s); s[q] = Y[q]; W[j0:j1 + 1, i0:i1 + 1][q] = gl
+    return D, W, w, c
+
+
+def sign(m, tris):
+    """Where a board 0.44 high has a flat bit of wall over the door, or as near as may be; and a bracket. -> {'board': {width: [x, height, out]}, 'bracket': [x, height, out]}"""
+    D, W, w, c = front_depth(m, tris); dx, dw, dh = m['door'][:3]; lv = m['levels'][0]; out = {'board': {}}; face = m['size'][1] / 2
+    for size, wide in (('S', 1.8), ('M', 2.6), ('L', 3.8), ('XL', 5.2)):
+        n = int(wide / c / 2); best = None
+        if 2 * n * c > m['size'][0]: n = int(m['size'][0] / c / 2) - 1
+        for k in range(int((lv + min(dh, 3.2) + .3) / c), min(D.shape[0] - 3, int((lv + 6.2) / c))):
+            for x in np.arange(-2.4, 2.41, .3) if m['size'][0] > 5 else (0.,):
+                i = int((dx + x + w / 2) / c)
+                if i - n < 5 or i + n > D.shape[1] - 5: continue
+                s = D[k - 2:k + 3, i - n:i + n]; most = s.max()
+                if s.min() < -50 or most < face - 3.2: continue
+                gap = most - np.median(s); cost = 3 * gap + 1.5 * (most - s.min() > .5) + W[k - 3:k + 4, i - n:i + n].mean() * 4 + abs(x) * .35 + (k * c - lv - min(dh, 3.2)) * .4
+                if best is None or cost < best[0]: best = (cost, round(dx + float(x), 2), round(k * c, 2), round(float(most) + .03, 2))
+        if best and best[0] < 3.2: out['board'][size] = list(best[1:])
+    can = []
+    for k in range(int((lv + 2.9) / c), min(D.shape[0] - 3, int((lv + 5.0) / c))):
+        for i in range(8, D.shape[1] - 8):
+            x = i * c - w / 2
+            if abs(x) > m['size'][0] / 2 - .3: continue
+            s = D[k - 6:k + 2, i - 1:i + 2]
+            if s.min() < face - 3.2 or np.ptp(s) > .12 or W[k - 6:k + 2, i - 2:i + 3].any(): continue
+            over = D[max(0, k - 9):k + 3, i - 3:i + 4].max() - s.max()
+            cost = abs(abs(x - dx) - dw / 2 - .9) * .5 + (k * c - lv - 3.2) * .3 + max(0, over) * 3
+            can.append((cost, round(x, 2), round(k * c, 2), round(float(s.max()), 2)))
+    can.sort()
+    if can: out['bracket'] = list(can[0][1:]); out['brackets'] = {}                     # (and one clear of the board, for each width of that)
+    for size, wide in (('S', 1.8), ('M', 2.6), ('L', 3.8), ('XL', 5.2)):
+        b = out['board'].get(size)
+        q = next((e for e in can if not b or abs(e[1] - b[0]) > wide / 2 + .35 or e[2] - 1.2 > b[1] + .3 or e[2] + .2 < b[1] - .3), None)
+        if can and q: out['brackets'][size] = list(q[1:])
+    return out
+
+
+def seen(T):
+    """Which triangles show from outside: from the ship (low) and from a height."""
+    T = np.ascontiguousarray(T.astype(np.float32)); n = len(T); most = 5000000; who = np.zeros(most, np.int32); back = np.zeros(most, np.uint8); Z = np.zeros(most, np.float32); s = np.zeros(n); p = CK.p; span = float((T.max((0, 1)) - T.min((0, 1))).max()); px = max(.03, span / 900)
+    for az, el in [(a * 22.5, e) for e in (2, 22, 48) for a in range(16)] + [(5, 88)]:
+        a, e = math.radians(az), math.radians(el); d = np.array([math.sin(a) * math.cos(e), -math.sin(e), math.cos(a) * math.cos(e)], np.float32); W = ctypes.c_int(); H = ctypes.c_int(); og = np.zeros(2, np.float32); k = CK.L.view(p(T, CK.F), n, p(d, CK.F), px, .0, most, ctypes.byref(W), ctypes.byref(H), p(who, CK.I), p(back, CK.B8), p(Z, CK.F), p(og, CK.F))
+        if k: q = who[:k]; s = np.maximum(s, np.bincount(q[q >= 0], minlength=n) * px * px)
+    return s
+
+
+def light(parts):
+    """A building's Mesh for the sea: only what shows, without the small mouldings."""
+    mt = []; P = []; N = []; U = []
+    for l in parts:
+        for m, t, n, u in l: mt += [m] * len(t); P.append(t); N.append(n); U.append(u)
+    P, N, U = map(np.concatenate, (P, N, U)); mt = np.array(mt); s = seen(P); part = CK.K.parts(P.astype(np.float32)); ext = {}
+    for k in np.unique(part): q = P[part == k].reshape(-1, 3); ext[k] = np.sort(np.ptp(q, 0))
+    small = np.array([ext[k][2] < .5 or ext[k][1] < .11 for k in part]); keep = (s > .012) & ~small & ~((N[:, :, 1].mean(1) < -.7))
+    m = Mesh(); up = lambda a: np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1).reshape(-1, 3)
+    for k in np.unique(mt[keep]): q = keep & (mt == k); m.t[str(k)] = ([up(P[q])], [up(N[q])], [U[q].reshape(-1, 2)])
+    return m, len(P), int(keep.sum())
+
+
+STONE = ('Rubble', 'Fieldstone', 'Ashlar', 'Sandstone', 'Ablaq', 'WhiteStone', 'Granite', 'Brick', 'BrickPink', 'Limewash', 'Trim', 'Slab')
+
+
+def quadbox(m, x0, y0, x1, y1, z0, z1, mat, top=False):
+    k = 3.0
+    for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+        L = math.dist(a, b); m.poly([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], mat, [(0, z0 / k), (L / k, z0 / k), (L / k, z1 / k), (0, z1 / k)])
+    if top: m.poly([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], mat, [(x0 / k, y0 / k), (x1 / k, y0 / k), (x1 / k, y1 / k), (x0 / k, y1 / k)])
+
+
+def foot(m, parts):
+    """Its foundations, three metres down: on a slope the ground beside it lies lower than its floor."""
+    area = {}
+    for mt, t, _, _ in parts[0]:
+        q = t[(t[:, :, 1].min(1) < .35) & (np.ptp(t[:, :, 1], 1) > .2)]
+        if len(q) and mt in STONE: area[mt] = area.get(mt, 0) + float(np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1).sum())
+    mat = max(area, key=area.get) if area else 'Rubble'; me = Mesh(); w, d = m['size']; lo = min(float(t[:, :, 1].min()) for _, t, _, _ in parts[0])
+    for x0, y0, x1, y1 in m.get('feet') or [[-w / 2, -d / 2, w / 2, d / 2]]:
+        i = .13 if 'feet' in m else .02
+        if x1 - x0 > .9 and y1 - y0 > .9: quadbox(me, x0 + i, y0 + i, x1 - i, y1 - i, -3.0, max(.02, min(.12, m['levels'][0] - .03)) if 'feet' in m else .0, mat, True)
+    return me
+
+
+def sides(m, parts):
+    """Windows for the bare side walls of a house that has no neighbour there: its own front windows, storey by storey, a little flatter."""
+    out = {}
+    if not m['party'] or m['type'] != 'house': return out
+    w, d = m['size']; got = []                                        # [(sill's storey, [(material, tris, normals, uvs)] about the window's middle)]
+    for k, lv in enumerate(m['levels']):
+        xs = [q[1] for q in m['wins'][k] if q[0] == 0]
+        if not xs or k >= len(parts): continue
+        x = min(xs, key=abs); l = []
+        for mt, t, n, u in parts[k]:
+            c = t.mean(1); big = np.ptp(t, 1).max(1); f = -m['front']                          # (y up; the front is at +z)
+            ok = (np.abs(t[:, :, 0] - x).max(1) < 1.25) & (t[:, :, 1].min(1) > lv + .55) & (t[:, :, 1].max(1) < lv + 2.75) & (c[:, 2] > f - .26) & (c[:, 2] < f + .5) & (np.abs(n[:, :, 0].mean(1)) < 2) & (big < 2.3) & ~np.isin(mt, STONE[:9] + ('Limewash', 'Ochre', 'PinkWash', 'BlueWash', 'RedWash', 'Floorboards', 'TileFloor'))
+            if ok.any(): q = t[ok].copy(); q[:, :, 0] -= x; q[:, :, 2] = (q[:, :, 2] - (f - .16)) * .45 + .012; l.append((mt, q, n[ok], u[ok]))
+        if l: got.append((k, l))
+    if not got: return out
+    for e, sg in (('L', -1), ('R', 1), ('B', 0)):                                   # (B: the back)
+        me = Mesh(); up = lambda a: np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1).reshape(-1, 3)
+        for k, l in got:
+            if not sg:
+                n_ = max(1, int((w - .6) / 2.6))
+                for i in range(n_ if k else 0):
+                    X = -w / 2 + w * (i + .5) / n_
+                    for mt, t, n, u in l: T = np.stack([X - t[:, :, 0], t[:, :, 1], -(d / 2 + t[:, :, 2])], 2); N = np.stack([-n[:, :, 0], n[:, :, 1], -n[:, :, 2]], 2); a = me.t.setdefault(mt, ([], [], [])); a[0].append(up(T)); a[1].append(up(N)); a[2].append(u.reshape(-1, 2))
+                continue
+            for z in ((-d / 4, d / 4) if k else (0.,)):                       # (none where the stairs go up at the back)
+                if z < 0 and len(m['stairs']) and z - .7 < -m['stairs'][0][1] and k < len(m['levels']) - 1: z = -m['stairs'][0][1] + 1.0
+                for mt, t, n, u in l:
+                    T = np.stack([sg * (w / 2 + t[:, :, 2]), t[:, :, 1], -sg * t[:, :, 0] + z], 2); N = np.stack([sg * n[:, :, 2], n[:, :, 1], -sg * n[:, :, 0]], 2); a = me.t.setdefault(mt, ([], [], [])); a[0].append(up(T)); a[1].append(up(N)); a[2].append(u.reshape(-1, 2))
+        if not me.empty(): out[e] = me
+    return out
+
+
+STREETS = {'bridge': {'paving': 'slab', 'gutter': False, 'order': 0, 'lamps': 0.0, 'front': False}}
+TRADES = {'residential': 'residential'}
+
+
+def do(key):
+    D = J('town_kits', key + '.json'); src = glb(os.path.join(G, 'assets', 'towns', 'cultures', key + '.glb')); ib = J('kits', 'iberia.json'); im = J('kits', 'iberia_models.json')['pieces']; B = {}; sea = {}; more = []; tot = [0, 0]
+    for n, m in D['buildings'].items():
+        if m['type'] == 'gate' or m['type'] == 'tower' and m['group'] == 'defence': continue                                                                  # (the town's wall has its own: town_walls.gd)
+        m = {k: v for k, v in m.items() if k not in ('tris', 'box', 'enter', 'zones')}; parts = [src.get('%s_L%d' % (n, k), []) for k in range(len(m['levels']))]; roof = src.get(n + '_Roof', []); door = src.get(n + '_Door', [])
+        while '%s_L%d' % (n, len(parts)) in src: parts.append(src['%s_L%d' % (n, len(parts))])
+        back = m['size'][1] / 2 + m['front']
+        if back > .02: m['porch'] = round(back, 3)
+        low = np.concatenate([t for _, t, _, _ in parts[0]]); f = feet(m, low)
+        if f: m['feet'] = f
+        m['wins'] = windows(m, parts); m['sign'] = sign(m, [(mt, t) for l in parts + [roof] for mt, t, _, _ in l]); m['party'] = m['size'][0] < 9.6 and m['group'] in ('residential', 'commercial', 'fishery', 'industrial') and not m.get('open')
+        if not door: m['doorless'] = True
+        if len(parts) > len(m['levels']): m['over'] = len(parts) - len(m['levels'])                                    # (storeys one cannot go up to)
+        B[n] = m; me, a, b = light(parts + [roof, door]); ft = foot(m, parts); more.append((n + '_Foot', ft)); sea['Sea_' + n] = me
+        for q, v in ft.t.items(): x = me.t.setdefault(q, ([], [], [])); [x[i].extend(v[i]) for i in range(3)]
+        for e, v in sides(m, parts).items():
+            more.append(('%s_Side%s' % (n, e), v)); sm = Mesh(); keep = {k_: q for k_, q in v.t.items() if any(g in k_ for g in GLASS) or k_ in ('Wood', 'Trim', 'TrimWhite')}; sm.t = {k_: tuple(list(x) for x in q) for k_, q in keep.items()}; sea['Sea_%s_Side%s' % (n, e)] = sm
+        tot[0] += a; tot[1] += b
+    K = {'_doc': 'Stage 2.52: written by tools/towns/kits/walk_kit.py. The culture\'s own houses; the small pieces of the street (signs, infill, crane) are Iberia\'s, and what stands about comes from data/town_things.',
+         'nations': D['nations'], 'models': D['model'], 'meta': 'res://data/kits/%s_models.json' % key, 'piece_models': ib['models'], 'more': 'res://assets/towns/cultures/%s_walk.glb' % key, 'font': ib['font'], 'uses': {'crane': ['quay_crane'], 'nets': ['net_rack'], 'baskets': ['fish_baskets'], 'jars': ['jars_group']},
+         'streets': {**ib['streets'], **STREETS}, 'zones': {z: {'colour': ib['zones'][z]['colour'], 'over': ib['zones'][z].get('over', '')} for z in ib['zones']}, 'signs': {**ib['signs'], 'Cathedral': ib['signs']['Church'], 'Basilica': ib['signs']['Church'], 'Arsenal': ib['signs']['Shipyard'], 'Store': None, 'Foundry': ib['signs'].get('smith')}}
+    K['signs'] = {k: v for k, v in K['signs'].items() if v}
+    json.dump(K, open(os.path.join(G, 'data', 'kits', key + '.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    with open(os.path.join(G, 'data', 'kits', key + '_models.json'), 'w', encoding='utf8') as f: f.write('{"_doc":"walk_kit.py",\n"buildings":{\n' + ',\n'.join('%s:%s' % (json.dumps(k), json.dumps(v, separators=(',', ':'), ensure_ascii=False)) for k, v in B.items()) + '\n},\n"pieces":' + json.dumps(im, separators=(',', ':')) + '}\n')
+    write_glb(os.path.join(G, 'assets', 'towns', 'cultures', key + '_walk.glb'), {'more': more})
+    write_glb(os.path.join(G, 'assets', 'towns', 'sea_%s.glb' % key), {'sea': list(sea.items())}, 'cultures/textures/')
+    print('%-10s %d buildings; for the sea %d of %d triangles, %d kB' % (key, len(B), tot[1], tot[0], os.path.getsize(os.path.join(G, 'assets', 'towns', 'sea_%s.glb' % key)) // 1024))
+    for n, m in B.items(): print('   %-26s porch %.2f %s wins %s sign %s' % (n, m.get('porch', 0), 'feet %d' % len(m['feet']) if 'feet' in m else '', [len(w) for w in m['wins']], m['sign']))
+
+
+if __name__ == '__main__':
+    for k in sys.argv[1:]: do(k)

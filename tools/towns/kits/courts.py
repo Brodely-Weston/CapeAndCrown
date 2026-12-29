@@ -30,6 +30,7 @@ def range_(b, x0, y0, x1, y1, z, fl, fh, W, face, first=False, gate=None, W0=Non
         court = sd == face; lo = mid if court else 0.0; Lc = L - 2 * lo; n = max(1, int((Lc - 0.8) / (2.6 if court else 3.0))); xs = [lo + Lc * (i + 0.5) / n for i in range(n)]
         for i, x in enumerate(xs):
             if gate and k == 0 and sd in gate[0] and abs(x - L / 2) < gate[1] / 2 + 0.9: continue
+            if court and k == 0 and first and i == min(range(0, n, 2), key=lambda e: abs(xs[e] - L / 2)): q['holes'].append((x, 0.02, dw, dh, ax)); q['set'].append((x, 0.02, lambda mm, a=ax: ring(mm, dw, dh, a, 0.1, 0.04, trim if trim in MATS else 'Wood'))); continue                # (one door of the range with the stairs stands open)
             if court and k == 0 and i % 2 == 0: q['holes'].append((x, 0.02, dw, dh, ax)); q['set'].append((x, 0.02, lambda mm, a=ax: (ring(mm, dw, dh, a, 0.1, 0.04, trim if trim in MATS else 'Wood'), pane(mm, dw, dh, a, T * 0.5, 'Door' if dk not in ('paper', 'panel') else 'Paper'), bars(mm, dw, dh, T * 0.5 - 0.03, 4, 5, 0.03, 'WoodDark') if dk in ('paper', 'panel') else None)))
             elif win and (court or out and sd in 'frbl'):
                 if not court and (b.x('corner_towers') or b.x('corner_drums')) and (min(x, L - x) < 5.2 if sd == ('b' if face == 'f' else 'f') else face in 'fb' and (x if (sd == 'r') == (face == 'b') else L - x) < 5.2): continue        # (a corner tower stands there)

@@ -41,6 +41,8 @@ func _init(w: TownWalk) -> void:
 			var k := j * nx + i
 			if plan.mask[k] == 0 or plan.inside[k] != 0 or walk._blocked[k] != 0: continue
 			if plan.streets.b_[(j * TownStreets.PX * nx + i) * TownStreets.PX * 4 + 2] > 117: continue          # (less than 0.35 m from a wall)
+			if plan.canals and plan.canals.parapet(Vector2(plan.ox + i, plan.oz + j)): continue
+			if plan.canals and (plan.canals.near[k] < TownCanals.KERB + 0.6 or plan.canals.bridge(Vector2(plan.ox + i, plan.oz + j)) != null): cost[k] = 1; continue          # (along a canal and over its bridges)
 			cost[k] = 1 if plan.cover[k].g > 0.5 or (quay and plan.qu[k] < plan.quay_w + 2.0) else 3
 			if cost[k] == 3:
 				for s in gardens:

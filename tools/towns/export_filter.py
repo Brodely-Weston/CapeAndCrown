@@ -4,12 +4,21 @@ whenever a town is opened:
 
     python3 tools/towns/export_filter.py          (tests/town_things_test.gd says when it is out of date)
 """
-import glob, json, os, re
+import glob, json, os, re, struct
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot')
 J = lambda *p: json.load(open(os.path.join(G, 'data', *p), encoding='utf8'))
 used = {v['plan'] for v in J('town_layouts.json').values() if isinstance(v, dict) and 'plan' in v}
 files = {f for c in used for f in J('town_things', c + '.json')['files']}
-out = ['tests/*', 'assets/towns/cultures/*', 'data/town_kits/*']
+out = ['tests/*', 'data/town_kits/*']
+def pictures(p):                                                    # what textures a .glb asks for
+    b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return {os.path.basename(i['uri']) for i in json.loads(b[20:20 + n]).get('images', []) if 'uri' in i}
+C = os.path.join(G, 'assets', 'towns', 'cultures'); kept = set()     # (Stage 2.52: the buildings of the peoples whose towns can be walked in: data/kits)
+kits = {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(G, 'data', 'kits', '*.json'))}
+for f in sorted(glob.glob(os.path.join(C, '*.glb'))):
+    n = os.path.basename(f)
+    if n[:-4].replace('_walk', '') in kits & used: kept |= pictures(f)
+    else: out.append('assets/towns/cultures/' + n)
+out += ['assets/towns/cultures/textures/' + os.path.basename(f) for f in sorted(glob.glob(os.path.join(C, 'textures', '*.webp'))) if os.path.basename(f) not in kept]
 for c in sorted(os.path.basename(f)[:-5] for f in glob.glob(os.path.join(G, 'data', 'town_plans', '*.json'))):
     if c not in used: out.append('data/town_plans/%s.json' % c)
 for c in sorted(os.path.basename(f)[:-5] for f in glob.glob(os.path.join(G, 'data', 'town_things', '*.json'))):

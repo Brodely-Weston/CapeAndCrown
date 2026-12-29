@@ -197,6 +197,10 @@ func _bends(ids: PackedInt32Array, a: int, b: int, most: float, into: Array) -> 
 	else: into.append(b)
 
 
+## Where one steps up to a building: at its door, or (Stage 2.52) at the front of the loggia before that.
+static func _before(b: Dictionary) -> Vector2: return b.step if b.meta.has("sign") and b.meta.type != "tower" else b.sill
+
+
 func shape() -> void:
 	_make_smooth()
 	_grade()
@@ -249,7 +253,7 @@ func shape() -> void:
 	_make_steps()
 	# the houses: each level with what is before its door
 	for b in plan.buildings:
-		var door: Vector2 = b.sill + b.az * 0.7
+		var door: Vector2 = _before(b) + b.az * 0.7
 		b.y = surface(door)
 		if b.meta.type == "tower": b.y = clampf(b.y, plan.height(b.c) - 3.2, plan.height(b.c) + 3.2) if not plan.ramped() else clampf(maxf(b.y, 1.32), plan.height(b.c) - 3.2, plan.height(b.c) + 3.2)
 		if plan.ramped() and b.meta.type != "tower" and top[_k(door)] < 0.9:                      # (Stage 2.49: a house stands as high as one can go to it from the street before it, not up on the bank behind)
@@ -301,7 +305,7 @@ func shape() -> void:
 			if plan.h[k] < least and not (plan.qu.size() and plan.qu[k] < plan.quay_w + 1.0): plan.h[k] = least)
 	if plan.ramped():                                         # (Stage 2.49: the last word at a door is the door's: no step there that is higher than a step)
 		for b in plan.buildings:
-			var at: Vector2 = b.sill + b.az * 0.8
+			var at: Vector2 = _before(b) + b.az * 0.8
 			if absf(surface(at) - b.y) < 0.16: continue
 			plan._brush(Rect2(at, Vector2.ZERO).grow(3.2), func(k: int, q: Vector2) -> void:
 				if plan.inside[k] != 0 or tread_h[k] != -INF: return
@@ -322,6 +326,7 @@ func shape() -> void:
 				if plan.inside[k + d] == 0: up = maxf(up, minf(plan.h[k + d] - b.y, 4.5 if plan.ramped() else 1.5) if plan.h[k + d] > b.y else b.y - plan.h[k + d] + 0.02)
 			if plan.ramped(): up = up * 1.12 + 0.03
 			plan.h[k] = b.y - (maxf(1.3, up) if deep else up))
+	if plan.canals: plan.canals.dig()
 
 
 ## Stage 2.49: no bank so steep between one metre and the next that one is held up at it as if by nothing (over fifty degrees nobody climbs): earth slides from above to below until it lies.

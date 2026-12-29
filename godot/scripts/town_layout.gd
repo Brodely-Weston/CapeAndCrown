@@ -125,6 +125,7 @@ func lay(plan_: TownPlan, port: String) -> void:
 	out = plan.out
 	side = plan.side
 	rng.seed = hash(port + " streets")
+	if finished(): plan.canals = TownCanals.of(plan, spec)
 	_grid()
 	for s: Array in spec.squares:
 		var o: Dictionary = s[6]
@@ -138,6 +139,7 @@ func lay(plan_: TownPlan, port: String) -> void:
 		var b := at(s[4], s[5])
 		squares.append({"name": s[0], "paving": s[1], "c": (a + b) * 0.5, "ax": side, "az": -out, "h": Vector2(absf(s[4] - s[2]), absf(s[5] - s[3])) * 0.5, "opt": o})
 	for s: Array in spec.streets:
+		if s[1] == "bridge" and plan.canals: continue                    # (they are built, not laid: town_canals.gd)
 		var k: Dictionary = kit.streets[s[1]]
 		streets.append({"name": s[0], "kind": s[1], "w": float(s[2]), "pts": _dense((s[3] as Array).map(func(p: Array) -> Vector2: return at(p[0], p[1]))), "paving": k.paving, "gutter": k.gutter, "steps": k.get("steps", false), "order": k.order, "front": k.get("front", true), "lamps": k.lamps})
 	if finished(): _approaches()
@@ -175,7 +177,8 @@ func _approaches() -> void:
 		var az := dir(b[3])
 		var p := _print(b[0], at(b[1], b[2]) + az * float(meta(b[0]).size[1]) * 0.5, az)
 		house.append([p[0], az, p[1]])
-		if b[5] != "": from.append([(p[0] as Vector2) + az * (p[1] as Vector2).y, az, 6.0 if b[5] == "Church" else (5.0 if b[5] in ["Council", "Guild", "Hospital", "Palace"] else 3.2)])
+		var dm := meta(b[0])
+		if b[5] != "": from.append([(p[0] as Vector2) + az * (p[1] as Vector2).y + (Vector2(az.y, -az.x) * float(dm.door[0]) if dm.has("sign") else Vector2.ZERO), az, 6.0 if b[5] == "Church" else (5.0 if b[5] in ["Council", "Guild", "Hospital", "Palace"] else 3.2)])
 	for g: Array in plan.gates: from.append([(g[0] as Vector2) - (g[1] as Vector2) * 1.2, -(g[1] as Vector2), 4.6])
 	for e: Array in from:
 		var q: Vector2 = (e[0] as Vector2) + (e[1] as Vector2) * 0.4
@@ -204,6 +207,10 @@ func _approaches() -> void:
 		streets.append({"name": "", "kind": "lane", "w": e[2], "pts": PackedVector2Array([q, best]), "paving": kind.paving, "gutter": false, "steps": false, "order": 3, "front": false, "lamps": 0.0, "way_in": true})
 
 
+## What the plans of other peoples call a house, and what it is to the game (Stage 2.52).
+const ROLES := {"Cathedral": "Church", "Basilica": "Church", "Arsenal": "Shipyard", "Smith": "", "Mill": "", "Craft": ""}
+
+
 ## Stage 2.34: a plan with every building in its place: they are stood there, and what the plan leaves open -- pots by the doors, goods in the street,
 ## what is in the yards -- is chosen by the zone.
 func _lay_finished() -> void:
@@ -212,9 +219,9 @@ func _lay_finished() -> void:
 		var front := at(b[1], b[2]) + az * float(meta(b[0]).size[1]) * 0.5
 		var p := _print(b[0], front, az)
 		if _hits(p[0], Vector2(az.y, -az.x), p[1] - Vector2(0.35, 0.35)): log_.append("%s at %.1v stands in something" % [b[0], Vector2(b[1], b[2])])
-		var role: String = b[5]
+		var role: String = ROLES.get(b[5], b[5])
 		if role == "Shipyard" and float(b[2]) > 70.0 and (spec.buildings as Array).any(func(o: Array) -> bool: return o[5] == "Shipyard" and float(o[2]) <= 70.0): role = "Timber"                       # (no ship was built that far from the water: it is where the wood is kept)
-		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, b[6], _nearest_street(front))
+		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, b[6] if b[5] != "Smith" else "smith", _nearest_street(front))
 	for p: Array in spec.pieces:
 		var name := any(p[0])
 		if name == "": log_.append("nothing for " + str(p[0])); continue
@@ -306,7 +313,7 @@ func _tidy() -> void:
 					tidied.gone = int(tidied.get("gone", 0)) + 1
 	for i in gone:
 		_fill_rect(was[i], sites[i].ax, sites[i].az, sites[i].h, 0)
-		_fill_rect((sites[i].front as Vector2) + sites[i].az * 1.0, sites[i].ax, sites[i].az, Vector2(0.75, 0.9), 0)
+		_fill_rect((sites[i].front as Vector2) + sites[i].door + sites[i].az * 1.0, sites[i].ax, sites[i].az, Vector2(0.75, 0.9), 0)
 		_stands[sites[i].stand] = [Vector2(1e6, 1e6), Vector2.RIGHT, Vector2.ZERO]
 	if not gone.is_empty():
 		var keep: Array = range(n).filter(func(i: int) -> bool: return not i in gone)
@@ -321,7 +328,7 @@ func _tidy() -> void:
 		_fill_rect(was[i], sites[i].ax, sites[i].az, sites[i].h, 0)
 	for s in sites:
 		_fill_rect(s.c, s.ax, s.az, s.h, 1)
-		_fill_rect((s.front as Vector2) + s.az * 1.0, s.ax, s.az, Vector2(0.75, 0.9), 5)
+		_fill_rect((s.front as Vector2) + s.door + s.az * 1.0, s.ax, s.az, Vector2(0.75, 0.9), 5)
 		_stands[s.stand] = [s.c, s.ax, s.h]
 	# ---- the slits
 	for i in n:
@@ -376,6 +383,7 @@ static func _room(a: Dictionary, b: Dictionary) -> float:
 
 ## With bare walls at its sides, made to stand in a row. (The halls and workshops have buttresses and windows there.)
 static func _plain(s: Dictionary) -> bool:
+	if TownPlan.meta().buildings[s.type].get("party", false): return true          # (Stage 2.52: a culture's own)
 	return String(s.type).begins_with("Row_") or String(s.type).begins_with("Shop_")
 
 
@@ -427,6 +435,11 @@ func _grid() -> void:
 				var out_ := 0 if plan.inside_outline(q) and World.height_at(q.x + plan.origin.x, q.y + plan.origin.y) > 0.55 else 3
 				for b in mini(4, _nz - j):
 					for a in mini(4, _nx - i): _occ[(j + b) * _nx + i + a] = out_
+	if plan.canals:                                                     # (Stage 2.52: the canals, the flags along them and the feet of their bridges)
+		for j in _nz:
+			for i in _nx:
+				if _occ[j * _nx + i] == 0 and plan.canals.edge(Vector2(_x0 + (i + 0.5) * CELL, _z0 + (j + 0.5) * CELL)) < TownCanals.KERB + 0.3: _occ[j * _nx + i] = 3
+		for b: Dictionary in plan.canals.bridges: _fill_line(PackedVector2Array([b.a - b.dir * 2.5, b.b + b.dir * 2.5]), float(b.hw) + 0.3, 2)
 	for i in plan.quay.size() - 1:                                      # the quay and what is before it
 		var a: Vector2 = plan.quay[i][0]
 		var b: Vector2 = plan.quay[i + 1][0]
@@ -514,7 +527,7 @@ func _print(type: String, front: Vector2, az: Vector2) -> Array:
 	var x0 := -w * 0.5
 	var x1 := w * 0.5
 	var back := d
-	if m.type == "church":                                               # (its bell tower beside it, its apse behind)
+	if m.has("solid"):                                                  # (its bell tower beside it, its apse behind)
 		x1 = maxf(x1, float(m.solid[0][2]))
 		back = d * 0.5 + float(m.inner[3]) + 0.5
 	return [front - az * back * 0.5 + ax * (x0 + x1) * 0.5, Vector2((x1 - x0) * 0.5, back * 0.5)]
@@ -525,8 +538,9 @@ func _put_building(type: String, front: Vector2, az: Vector2, zone: String, role
 	var ax := Vector2(az.y, -az.x)
 	_fill_rect(p[0], ax, az, p[1], 1)
 	_stands.append([p[0], ax, p[1]])
-	_fill_rect(front + az * 1.0, ax, az, Vector2(0.75, 0.9), 5)
-	sites.append({"type": type, "role": role, "zone": zone, "trade": trade, "front": front, "at": front - az * float(meta(type).size[1]) * 0.5, "ax": ax, "az": az, "street": street, "c": p[0], "h": p[1], "stand": _stands.size() - 1})
+	var door := ax * float(meta(type).door[0]) if meta(type).has("sign") else Vector2.ZERO
+	_fill_rect(front + door + az * 1.0, ax, az, Vector2(0.75, 0.9), 5)
+	sites.append({"door": door, "type": type, "role": role, "zone": zone, "trade": trade, "front": front, "at": front - az * float(meta(type).size[1]) * 0.5, "ax": ax, "az": az, "street": street, "c": p[0], "h": p[1], "stand": _stands.size() - 1})
 
 
 func _site(s: Array) -> void:

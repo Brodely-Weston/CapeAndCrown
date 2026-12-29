@@ -31,12 +31,15 @@ for b in CUL['iberia']['B'].values():
     if b['name'] in MADE: b['model'], b['w'], b['d'] = MADE[b['name']]
     else: b['model'] = b['name'][7:]; b['w'], b['d'] = _ib[b['model']]['size']
 # Stage 2.49: what one knows a town by. A castle: a court within a wall, a tower at each corner and the keep at the back of it (where it stands, its width and depth, the size of the keep).
-CASTLES = {'tavira': (59, 106, 27, 26, 1.5), 'ceuta': (-46, 95, 27, 26, 1.5), 'sines': (45, 60, 20, 19, 1.1), 'asilah': (-18, 60, 24, 23, 1.3), 'elmina': (-60, 30, 27, 26, 1.4)}
+CASTLES = {'tavira': (59, 106, 27, 26, 1.5), 'ceuta': (-46, 95, 27, 26, 1.5), 'sines': (45, 60, 20, 19, 1.1), 'asilah': (-18, 60, 24, 23, 1.3), 'elmina': (-60, 30, 27, 26, 1.4),
+           # (Stage 2.52: Naples' Castel Nuovo, the castles of Taranto, Brindisi and Syracuse, Corfu's Old Fortress, Famagusta's citadel, Saint Angelo over Birgu, and those of Zante, Nauplia and Monemvasia)
+           'naples': (-75, 45, 31, 30, 1.7), 'taranto': (45, 45, 24, 23, 1.3), 'brindisi': (-45, 50, 24, 23, 1.3), 'syracuse': (40, 45, 24, 23, 1.3), 'corfu': (70, 45, 27, 26, 1.4), 'famagusta': (60, 35, 25, 24, 1.3), 'malta': (45, 50, 24, 23, 1.2), 'zante': (20, 75, 21, 20, 1.1), 'nauplia': (-35, 70, 21, 20, 1.1), 'monemvasia': (30, 70, 20, 19, 1.0)}
 # The round tower over the harbour: Seville's gilded one, the fort of Funchal, Santo Domingo's on the Ozama.
-HARBOUR_TOWERS = {'seville': (-120, 14), 'funchal': (-62, 8)} | {k: (-70, 9) for k in ('malaga', 'valencia', 'palma', 'laspalmas', 'barcelona', 'cartagena', 'lacoruna', 'bilbao', 'santacruz', 'cagliari', 'santo_domingo')}
+HARBOUR_TOWERS = {'seville': (-120, 14), 'funchal': (-62, 8)} | {k: (-70, 9) for k in ('malaga', 'valencia', 'palma', 'laspalmas', 'barcelona', 'cartagena', 'lacoruna', 'bilbao', 'santacruz', 'cagliari', 'santo_domingo', 'genoa', 'livorno', 'messina', 'palermo', 'marseille', 'civitavecchia', 'rhodes', 'chios', 'candia', 'chania')}
 CANALS = {'venice': 3, 'ayutthaya': 3, 'amsterdam': 2, 'nan_madol': 9, 'leluh': 4}
 TRADES = {'commercial': ['mercer', 'potter', 'baker', 'cobbler', 'weaver', 'mercer'], 'industrial': ['smith', 'cooper', 'chandler', 'potter'], 'fishery': ['fisher', 'fisher', '', 'chandler'], 'residential': ['', '', '', '', 'weaver'], 'civic': ['']}
 CONT = {'ming', 'joseon', 'japan', 'ryukyu', 'vietnam'}              # (cities laid out by the compass and the rule)
+WITHOUT = {'rhodes': [(-147, 188)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
 UNWALLED = {'venice'}                                                # (the lagoon was wall enough)
 FENCE = {'millet': 'reed', 'mud': 'mud'}
 
@@ -62,7 +65,7 @@ class Town:
         s.zw['civic'] = s.zw['civic'] + [(b, max(1, w // 3)) for b, w in s.zw['residential']]
         for z in s.zw:
             if not s.zw[z]: s.zw[z] = s.zw['residential']
-        s.squares = []; s.streets = []; s.canals = []; s.placed = []; s.hash = collections.defaultdict(list); s.fences = []; s.walls = []; s.pieces = []; s.quayp = []; s.meets = []; s.reserve = []; s.names_used = collections.Counter()
+        s.squares = []; s.streets = []; s.canals = []; s.banks = []; s.waters = Polygon(); s.placed = []; s.hash = collections.defaultdict(list); s.fences = []; s.walls = []; s.pieces = []; s.quayp = []; s.meets = []; s.reserve = []; s.names_used = collections.Counter()
         s.ground()
 
     def may(s, b):
@@ -587,7 +590,8 @@ class Town:
         n = CANALS.get(s.pid, 0)
         if not n or s.kind in ('grid', 'strand'): return
         mt, mu = s.market; T = s.TT[s.town]; a, b = np.quantile(T, 0.04), np.quantile(T, 0.96); ds = s.umax - s.umin; L = []
-        if s.pid == 'venice': L = [('Canal Grande', 13.0, [(a * 0.55, s.umin - 6), (a * 0.60, s.umin + ds * .30), (a * 0.18, s.umin + ds * .48), (b * 0.22, s.umin + ds * .42), (b * .48, s.umin + ds * .62), (b * .30, s.umax + 8)]), ('Rio di San Marco', 5.0, [(b * .62, s.umin - 6), (b * .58, s.umin + ds * .3), (b * .66, s.umin + ds * .6), (b * .60, s.umax + 8)]), ('Rio de Canaregio', 6.0, [(a * .95, s.umin + ds * .62), (a * .45, s.umin + ds * .68), (a * .10, s.umin + ds * .74), (b * .12, s.umin + ds * .82)])]
+        # (Stage 2.52: from the sea and back to the sea, one running into another, as water that is to stay clean has to; the Rio di San Marco just past the end of the quay)
+        if s.pid == 'venice': L = [('Canal Grande', 13.0, [(-122, -98), (-104, -40), (-104, 12), (-78, 40), (-30, 52), (8, 44), (52, 50), (76, 74), (74, 94), (90, 110), (112, 100)]), ('Rio di San Marco', 5.0, [(117, -34), (113, 20), (110, 45), (117, 70), (111, 103)]), ('Rio di Canaregio', 6.0, [(-104, -10), (-122, 20), (-112, 62), (-70, 84), (-10, 88), (40, 92), (74, 92)])]
         elif n: L = [('Canal' + (' ' + 'I' * (k + 1) if n > 1 else ''), 7.0, [(a + (b - a) * (k + 1) / (n + 1) + 4 * math.sin(k * 2), s.umin - 6), (a + (b - a) * (k + 1) / (n + 1) + 3, s.umin + ds * .5), (a + (b - a) * (k + 1) / (n + 1) - 2, s.umax + 6)]) for k in range(n)]
         for nm, w, p in L:
             if s.pid != 'venice':                                                 # (not through the market)
@@ -595,14 +599,34 @@ class Town:
             q = p
             for _ in range(3): q = [q[0]] + [v for e, f in zip(q, q[1:]) for v in ((e[0] * .75 + f[0] * .25, e[1] * .75 + f[1] * .25), (e[0] * .25 + f[0] * .75, e[1] * .25 + f[1] * .75))] + [q[-1]]
             l = LineString(q).simplify(0.4); s.canals.append([nm, w, [[round(x, 1), round(y, 1)] for x, y in l.coords]]); s.claim(l.buffer(w / 2, cap_style=2), 'canal')
+        s.waters = unary_union([LineString(p).buffer(w / 2, cap_style=1 if s.pid == 'venice' else 2) for _, w, p in s.canals])
+        if s.c.get('open'):                                                       # (its banks: where they part water and land)
+            [s.town.__iand__(~s.raster(LineString(p).buffer(w / 2 + 0.6))) for _, w, p in s.canals]; land = lambda x, y: max(s.height(x + a, y + b) for a in (-3, 0, 3) for b in (-3, 0, 3)) > 0.75
+            for r in [r for g in (s.waters.geoms if s.waters.geom_type.startswith('Multi') else [s.waters]) for r in [g.exterior, *g.interiors]]:
+                P = list(LineString(r.coords).simplify(0.12).segmentize(2.0).coords); ok = [land(*p) for p in P]; k = next((i for i in range(len(P)) if not ok[i]), 0); P = P[k:-1] + P[:k + 1]; ok = ok[k:-1] + ok[:k + 1]; run = []
+                for p, o in list(zip(P, ok)) + [(None, False)]:
+                    if o: run.append([round(p[0], 2), round(p[1], 2)])
+                    else:
+                        if len(run) > 2: s.banks.append(run)
+                        run = []
 
     def bridge(s):
         """The banks of the canals tied together: what the ways make of a town cut in pieces."""
         for nm, w, p in s.canals:
-            l = LineString(p); n = max(2, int(l.length / 48))
+            l = LineString(p); n = max(2, int(l.length / (6 if s.c.get('open') else 48))); last = -99
             for k in range(1, n):
-                x = l.length * k / n; a, b = l.interpolate(x - 1), l.interpolate(x + 1); v = (b.x - a.x, b.y - a.y); q = math.hypot(*v); nn = (-v[1] / q, v[0] / q); m = l.interpolate(x); e = w / 2 + 7; pts = [(m.x - nn[0] * e, m.y - nn[1] * e), (m.x + nn[0] * e, m.y + nn[1] * e)]
-                if all(s.inside(*z) for z in pts) and not any(s.reserve[i][1] == 'house' and s.reserve[i][0].distance(LineString(pts)) < 2 for i in s.near(LineString(pts).buffer(3))): s.streets.append([{'venice': 'Ponte'}.get(s.pid, 'Bridge') + ' %d' % (len([1 for g in s.streets if g[1] == 'bridge']) + 1), 'bridge', 3.4, [[round(c, 1) for c in z] for z in pts]]); s.claim(LineString(pts).buffer(1.7, cap_style=2), 'street')
+                x = l.length * k / n
+                if x - last < (40 if s.c.get('open') else 0): continue
+                a, b = l.interpolate(x - 1), l.interpolate(x + 1); v = (b.x - a.x, b.y - a.y); q = math.hypot(*v); nn = (-v[1] / q, v[0] / q); m = l.interpolate(x); e = w / 2 + (7 if not s.c.get('open') else 6 if w > 8 else 3.6); pts = [(m.x - nn[0] * e, m.y - nn[1] * e), (m.x + nn[0] * e, m.y + nn[1] * e)]
+                if all(s.inside(*z) for z in pts) and (not s.c.get('open') or LineString(pts).intersection(s.waters).length < w * 1.3) and not any(s.reserve[i][1] == 'house' and s.reserve[i][0].distance(LineString(pts)) < 2 for i in s.near(LineString(pts).buffer(3))): last = x; s.streets.append([s.bridgename(w), 'bridge', 3.4, [[round(c, 1) for c in z] for z in pts]]); s.claim(LineString(pts).buffer(1.7, cap_style=2), 'street')
+        if s.pid == 'venice':                                                       # (the great one is where the Grand Canal turns)
+            b = [g for g in s.streets if g[1] == 'bridge' and math.dist(*g[3]) > 20]
+            if b: g = min(b, key=lambda g: abs(g[3][0][0] - 45)); g[0] = 'Ponte di Rialto'
+
+    def bridgename(s, w):
+        n = len([1 for g in s.streets if g[1] == 'bridge'])
+        if s.pid != 'venice': return 'Bridge %d' % (n + 1)
+        return ['Ponte della Paglia', 'Ponte dei Greci', 'Ponte San Polo', 'Ponte dei Frari', 'Ponte delle Guglie', 'Ponte San Barnaba', 'Ponte dei Pugni', 'Ponte dei Carmini', 'Ponte del Diavolo', 'Ponte dei Barcaroli', 'Ponte San Lorenzo', 'Ponte della Tana', 'Ponte dei Tre Archi', 'Ponte San Zulian'][n % 14]
 
     def organic(s):
         s.begin(); s.canals_(); s.landmarks(); s.squares2(); s.graph(); s.bridge(); s.c.get('open') and s.quayways(); s.links(); s.grow(s.o.get('block', 19) * 0.92, s.o.get('dead', 0.12)); s.services(); s.fill(s.o.get('detached')); s.lesser()
@@ -878,6 +902,7 @@ class Town:
         """The town wall as the open world has it, its gates where the streets go out."""
         if not s.stone or s.pid in UNWALLED: return
         w = LineString([(p[0], p[1]) for p in s.g['walls']]).simplify(0.6); gate = next((b for b in s.B.values() if b['role'] == 'Gate'), None); tower = next((b for b in s.B.values() if b['role'] == 'Tower' and b['group'] == 'defence'), None)
+        if s.c.get('open'): gate = tower = None                                    # (Stage 2.52: a town to be walked in has them of its wall: town_walls.gd)
         kind = {'ming': 'brick', 'joseon': 'stone', 'maghreb': 'mud', 'arabia': 'mud', 'burma': 'brick', 'vietnam': 'brick', 'lowlands': 'brick', 'hanse': 'brick', 'bengal': 'brick', 'japan': 'earth', 'rus': 'log'}.get(s.key, 'stone'); gates = []
         s.gatepts = []
         ends = [(math.dist(e, c), e, st) for st in s.streets for e in (st[3][0], st[3][-1]) for c in [w.interpolate(w.project(Point(e))).coords[0]] if math.dist(e, c) < 17]
@@ -904,8 +929,15 @@ class Town:
         l = w
         for g in gates: l = l.difference(Point(g).buffer((gate['w'] if gate else 8) / 2 - 0.3))
         for p in (l.geoms if l.geom_type.startswith('Multi') else [l]):
-            dry = [[round(x, 1), round(y, 1)] for x, y in p.segmentize(3.0).coords if s.height(x, y) > 0.4]; p = LineString(dry).simplify(0.4) if len(dry) > 1 else LineString()
-            if p.length > 2: s.walls.append([kind, [[round(x, 1), round(y, 1)] for x, y in p.coords], False])
+            runs = [[]]; wet = 0
+            for x, y in p.segmentize(3.0).coords:                                     # (Stage 2.52: it ends at the water's edge; it doesn't go on across to the next island)
+                if s.height(x, y) > 0.4: runs[-1].append((x, y)); wet = 0
+                else:
+                    wet += 1
+                    if wet == 5 and runs[-1]: runs.append([])
+            for dry in runs:
+                q = LineString(dry).simplify(0.4) if len(dry) > 1 else LineString()
+                if q.length > (14 if len(runs) > 1 else 2) and q.distance(s.outline) < 25: s.walls.append([kind, [[round(x, 1), round(y, 1)] for x, y in q.coords], False])
 
     # ------------------------------------------------------------------ what stands about, and where people meet
     def dress(s):
@@ -946,7 +978,7 @@ class Town:
 
     # ------------------------------------------------------------------ and what it comes to
     def run(s):
-        s.rowside = []; s.districts(); getattr(s, s.kind)(); s.stonewall(); s.thin(CAP); s.dress(); return s.plan()
+        s.rowside = []; s.districts(); getattr(s, s.kind)(); s.stonewall(); s.thin(CAP); s.placed = [p for p in s.placed if p[5] or not any(math.dist(q, (p[1], p[2])) < 3 for q in WITHOUT.get(s.pid, []))]; s.dress(); return s.plan()
 
     def thin(s, most):
         """Within town walls: the dwellings furthest from the middle make way for gardens and orchards, as many towns had them, until no more than `most` are left."""
@@ -966,14 +998,14 @@ class Town:
         o = {}
         if getattr(s, 'towers', None): o['towers'] = s.towers
         if getattr(s, 'keep', None):
-            o['castle'] = s.keep[:6]; s.squares.append(['Castillo' if s.g['nation'] in ('Castile', 'Aragon') else 'Castelo', 'earth'] + s.keep[:4] + [{'role': 'castle', 'tilt': 0.03}]); s.streets.append(['Porta do Castelo', 'street', 4.4, s.gateway])
+            o['castle'] = s.keep[:6]; s.squares.append(['Castillo' if s.key == 'iberia' and s.g['nation'] in ('Castile', 'Aragon') else {'Venice': 'Castello', 'Genoa': 'Castello', 'France': 'Castello', 'Hospitallers': 'Castello'}.get(s.g['nation'], 'Castelo') if s.key == 'iberia' or s.g['nation'] != 'Aragon' else 'Castello', 'earth'] + s.keep[:4] + [{'role': 'castle', 'tilt': 0.03}]); s.streets.append(['Porta do Castelo' if s.key == 'iberia' else 'Via del Castello', 'street', 4.4, s.gateway])
         return o
 
     def plan(s):
         cult = s.c; ib = s.key == 'iberia'; nm = lambda n: CUL['iberia']['B'][n].get('model', n) if ib else n
         deg = lambda f: {0: 's', 90: 'w', 180: 'n', 270: 'e'}.get(f, f)
         used = collections.Counter(p[4] for p in s.placed); uq = s.unique()
-        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': s.streets, 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + p[1:] for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]} | uq
+        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': s.streets, 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + p[1:] for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, **({'banks': s.banks} if s.banks else {}), 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]} | uq
 
 
 def nd_mean(s, j):

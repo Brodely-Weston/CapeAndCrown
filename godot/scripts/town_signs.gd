@@ -35,6 +35,12 @@ static func places(b: Dictionary, wide: float) -> Dictionary:
 	var z: float = b.front / s
 	var w: float = m.size[0]
 	var door_top: float = m.door[2]
+	if m.has("sign"):                      # (Stage 2.52: where the walls of a culture's house have room for them: tools/towns/kits/walk_kit.py)
+		var g: Dictionary = m.sign
+		var size := "S" if wide < 2.2 else "M" if wide < 3.2 else "L" if wide < 4.5 else "XL"
+		var bd: Array = g.board.get(size, [])
+		var br: Array = (g.get("brackets", {}) as Dictionary).get(size, [])
+		return {"board": bd[1] if bd.size() else -1.0, "bx": bd[0] if bd.size() else 0.0, "out": bd[2] if bd.size() else z, "x": br[0] if br.size() else INF, "bracket": br[1] if br.size() else 0.0, "bout": br[2] if br.size() else z}
 	match String(m.type):
 		"church": return {"board": 5.35, "out": z + 0.04, "x": -2.6, "bracket": 4.6}
 		"chapel": return {"board": -1.0, "out": z + 0.04, "x": -2.6, "bracket": 3.7}
@@ -58,7 +64,7 @@ static func hang(b: Dictionary, text: String, kit: Dictionary, parts: Dictionary
 		var mi := MeshInstance3D.new()
 		mi.name = "Sign"
 		mi.mesh = parts[name]
-		mi.position = Vector3(0, at.board, at.out)
+		mi.position = Vector3(at.get("bx", 0.0), at.board, at.out)
 		b.node.add_child(mi)
 		var l := letters(text, float(size[0]) - 0.34, float(size[1]) - 0.12, font)
 		l.name = "Letters"
@@ -68,7 +74,7 @@ static func hang(b: Dictionary, text: String, kit: Dictionary, parts: Dictionary
 		var br := MeshInstance3D.new()
 		br.name = "Bracket"
 		br.mesh = parts.sign_bracket
-		br.position = Vector3(at.x, at.bracket, at.out)
+		br.position = Vector3(at.x, at.bracket, at.get("bout", at.out))
 		b.node.add_child(br)
 		var mk := MeshInstance3D.new()
 		mk.name = "Mark"

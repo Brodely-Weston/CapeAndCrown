@@ -160,23 +160,27 @@ func _add_building(name: String, x: Transform3D, tint: Color) -> void:
 	var s := Vector2(x.basis.x.length(), x.basis.z.length())
 	# its footprint: the walls round the rooms, and any solid part beside them (a church's tower)
 	var r := Rect2(-float(m.size[0]) * 0.5, -float(m.size[1]) * 0.5, m.size[0], m.size[1])
-	r = r.merge(Rect2(m.inner[0] - 0.4, -float(m.inner[3]) - 0.4, float(m.inner[2]) - float(m.inner[0]) + 0.8, float(m.inner[3]) - float(m.inner[1]) + 0.8))
-	if m.type == "church":
+	if not m.has("sign"): r = r.merge(Rect2(m.inner[0] - 0.4, -float(m.inner[3]) - 0.4,          # (a culture kit's size is all of it: Stage 2.52)
+		 float(m.inner[2]) - float(m.inner[0]) + 0.8, float(m.inner[3]) - float(m.inner[1]) + 0.8))
+	if m.has("solid"):
 		for q in m.solid: r = r.merge(Rect2(q[0], -float(q[3]), float(q[2]) - float(q[0]), float(q[3]) - float(q[1])))
 	var mid := r.get_center() * s
 	# (Stage 2.35: and what of that it really stands on; the ground is cut away under this and nowhere else. A church is a nave, a tower beside it and a round
 	# apse; the corners between them are open ground.) Of its own measure from the middle: [middle, half size], or [middle, radius]
 	var parts: Array = []
-	if m.type == "church":
+	if m.has("feet"):                                       # (Stage 2.52: as measured from its model)
+		for q: Array in m.feet: parts.append([Vector2(float(q[0]) + float(q[2]), -float(q[1]) - float(q[3])) * 0.5 * s - mid, Vector2(float(q[2]) - float(q[0]), float(q[3]) - float(q[1])) * 0.5 * s])
+	elif m.has("solid"):
 		parts.append([-mid, Vector2(m.size[0], m.size[1]) * 0.5 * s])
 		for q in m.solid: parts.append([Vector2(float(q[0]) + float(q[2]), -float(q[1]) - float(q[3])) * 0.5 * s - mid, Vector2(float(q[2]) - float(q[0]), float(q[3]) - float(q[1])) * 0.5 * s])
 		parts.append([Vector2(0.0, -float(m.size[1]) * 0.5) * s - mid, 4.45 * minf(s.x, s.y)])
 	elif m.has("round"): parts.append([-mid, 4.85 * minf(s.x, s.y)])
 	var front: float = (4.85 if m.has("round") else float(m.size[1]) * 0.5) * s.y
+	var dx := float(m.door[0]) * s.x if m.has("sign") else 0.0          # (Stage 2.52: a door needn't be in the middle of the front)
 	buildings.append({"key": "", "type": name, "meta": m, "xf": x, "y": 0.0, "tint": tint, "c": c + ax * mid.x + az * mid.y, "ax": ax, "az": az,
-		"he": r.size * 0.5 * s, "role": "", "trade": "", "front": front, "step": c + az * front, "off": -mid.x, "n": buildings.size(), "parts": parts,
+		"he": r.size * 0.5 * s, "role": "", "trade": "", "front": front, "step": c + ax * dx + az * front, "off": dx - mid.x, "n": buildings.size(), "parts": parts,
 		# (where the door itself is: a palace's stands back behind its loggia)
-		"sill": c + az * (front - float(m.get("porch", 0.0)) * s.y)})
+		"sill": c + ax * dx + az * (front - float(m.get("porch", 0.0)) * s.y)})
 
 
 func _inward(c: Vector2) -> Vector2:
@@ -359,6 +363,7 @@ func lay_terrain() -> void:
 		for i in nx:
 			h[o + i] = part[a + i] * w0 + part[a + nx + i] * w1 + part[a + nx * 2 + i] * w2 + part[a + nx * 3 + i] * w3
 	h0 = h.duplicate()
+	if canals: canals.prepare()
 	inside.resize(nx * nz)
 	for b in buildings:
 		_each_near(b, 0.0, func(k: int, x: float, z: float) -> void: if stands_on(b, x, z): inside[k] = b.n + 1)
@@ -371,9 +376,13 @@ static func _weights(t: float, into: PackedFloat32Array, at: int) -> void:
 	into[at + 3] = 0.5 * (-t * t + t * t * t)
 
 
+var canals: TownCanals                 # Stage 2.52: (null: none)
 var floor_: TownFloor                  # Stage 2.37: its ground as built beforehand (null: none, and it is made of the plan's square metres)
 
 func height(q: Vector2) -> float:
+	if canals:
+		var y := canals.height(q)
+		if y > -INF: return y
 	if floor_ and floor_.has(q) and building_at(q) < 0: return floor_.height(q)
 	return _sample(h, q)
 
@@ -566,6 +575,7 @@ func make_mask() -> void:
 		_each_near(b, 0.0, func(k: int, _lx: float, _lz: float) -> void: mask[k] = 1)
 	if beach: _to_the_towers()
 	if ramped(): _to_the_jetties()
+	if canals: canals.mask()
 	_no_islands()
 	for j in nz:
 		for i in nx:

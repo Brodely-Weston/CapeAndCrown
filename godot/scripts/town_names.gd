@@ -21,6 +21,8 @@ static func of(port: String, key: String, role: String) -> Dictionary:
 ## Stage 2.49: what is the same in all the towns of one crown: the signs in its own tongue ("@Portugal" in the file). Lagos has all its own.
 static func _land(port: String) -> Dictionary:
 	if port == "lagos" or port == "lisbon": return {}
+	var as_: String = _data().get(port, {}).get("land", "")                # (Stage 2.52: where the crown is one and the tongue another: Sicily under Aragon, Naples under France)
+	if as_ != "": return _data().get(as_, {})
 	for p: Dictionary in World.ports: if p.id == port: return _data().get("@" + String(p.nation), {})
 	return {}
 
@@ -37,11 +39,11 @@ static func work(port: String, role: String) -> String:
 
 
 static func clerk(port: String) -> String:
-	return _data().get(port, {}).get("clerk", "Clerk")
+	return _data().get(port, {}).get("clerk", _land(port).get("clerk", "Clerk"))
 
 
 const REALMS := {"Portugal": "Kingdom of Portugal", "Castile": "Crown of Castile", "Aragon": "Crown of Aragon", "France": "Kingdom of France", "England": "Kingdom of England", "Scotland": "Kingdom of Scotland", "Denmark": "Kingdom of Denmark",
-	"Norway": "Kingdom of Norway", "Sweden": "Kingdom of Sweden", "Venice": "Republic of Venice", "Genoa": "Republic of Genoa", "Florence": "Republic of Florence", "Ragusa": "Republic of Ragusa", "Hanse": "The Hanse", "Ottoman": "Ottoman Empire", "Mamluk": "Mamluk Sultanate"}
+	"Norway": "Kingdom of Norway", "Sweden": "Kingdom of Sweden", "Venice": "Republic of Venice", "Genoa": "Republic of Genoa", "Florence": "Republic of Florence", "Ragusa": "Republic of Ragusa", "Hanse": "The Hanse", "Papal States": "Papal States", "Hospitallers": "Knights of Saint John", "Hungary": "Kingdom of Hungary", "Ottoman": "Ottoman Empire", "Mamluk": "Mamluk Sultanate"}
 
 static func realm(nation: String) -> String:
 	return REALMS.get(nation, nation)

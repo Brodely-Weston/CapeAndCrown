@@ -60,7 +60,7 @@ static func holes(town: Node) -> Array:
 			var q := Vector2(plan.ox + i, plan.oz + j)
 			if plan.within(q) < 1.0: continue
 			var by_quay: bool = plan.qu.size() > 0 and plan.qu[k] < plan.quay_w + 1.5
-			if by_quay: continue
+			if by_quay or (plan.canals and plan.canals.near[k] < 2.5): continue
 			if plan.h[k] < 0.3 and not plan.quay.is_empty():
 				var u: Array = plan.quay_at(q)
 				if u[1] > 0.0 or u[0] < plan.quay_w + 1.5: continue          # (the strand beside the quay)

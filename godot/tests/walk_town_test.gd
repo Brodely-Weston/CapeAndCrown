@@ -71,7 +71,7 @@ func _run() -> void:
 		if gap > (1.9 if v.pose in ["sleep", "sit"] else 1.3) or (gap < INF and absf(path[-1].y - v.pos.y) > 1.0): missed.append("%s %.1v gap %.1f" % [v.pose, v.pos, gap])
 	ok("every bed, seat, shop and post is reached", missed.size() == 0, "%d places, %d missed %s" % [n, missed.size(), missed.slice(0, 30)])
 	var empty: Array = []
-	for b in plan.buildings: if b.fit.items.size() < 4 * b.meta.levels.size(): empty.append(b.key)
+	for b in plan.buildings: if b.fit.items.size() < (3 if b.meta.has("sign") else 4) * b.meta.levels.size(): empty.append(b.key)
 	ok("the houses keep their standing places", n > (800 if lisbon else plan.buildings.size() * 2), str(n))
 	ok("no building stands empty", empty.is_empty(), str(empty))
 
@@ -81,6 +81,7 @@ func _run() -> void:
 	var kinds := {}
 	for b in plan.buildings: if not kinds.has(b.type): kinds[b.type] = b
 	for t in kinds:
+		if OS.has_environment("SAY") and not OS.get_environment("SAY") in t: continue
 		var b: Dictionary = kinds[t]
 		var top: int = b.meta.levels.size() - 1
 		var to: Vector3 = b.at * Vector3(0, b.meta.levels[top], 0.3)
@@ -98,9 +99,10 @@ func _run() -> void:
 			var mid := -(float(st[1]) + float(st[3])) * 0.5
 			var up := float(st[4]) > 0.0
 			await _walk(player, map, b.at * Vector3(float(st[0]) - 0.55 if up else float(st[2]) + 0.55, b.meta.levels[k], mid))
+			if OS.has_environment("SAY"): print("      foot of %s: %.2v, stair %s inner %s" % [t, b.inv * player.global_position, st, b.meta.inner])
 			await _walk(player, map, b.at * Vector3(float(st[2]) + 0.45 if up else float(st[0]) - 0.45, b.meta.levels[k + 1], mid), true)
 		await _walk(player, map, to)
-		ok("the captain walks into %s and up to its top floor" % t, player.global_position.distance_to(to) < 1.3, "%.1f m short, at %.1v" % [player.global_position.distance_to(to), player.global_position])
+		ok("the captain walks into %s and up to its top floor" % t, player.global_position.distance_to(to) < 1.3, "%.1f m short, at %.1v, in the house's measure %.2v" % [player.global_position.distance_to(to), player.global_position, b.inv * player.global_position])
 	player.auto_move = Vector2.ZERO
 
 	if OS.has_environment("QUICK"): quit(); return

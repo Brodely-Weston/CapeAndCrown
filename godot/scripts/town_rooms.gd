@@ -40,7 +40,8 @@ static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours 
 	r.m = b.meta
 	r.out = {"items": [], "beds": [], "spots": [], "seats": [], "serve": [], "work": [], "keeper": {}}
 	match String(b.meta.type):
-		"church": r._church()
+		"church" when b.meta.has("solid"): r._church()
+		"church": r._any_church()
 		"warehouse": r._shed(b.role)
 		"tower": r._guard()
 		"palace": r._palace()
@@ -68,10 +69,12 @@ const FOR := {
 	"candle_stand": [["light"]], "rope_coils": [["quay"]], "bales": [["goods"]], "plant": [["pots"]]}
 
 
+const RAW := ["timber", "planks", "sailcloth", "sawhorse", "pitch"]          # (Stage 2.52: a stack of planks is the same anywhere)
+
 ## The piece to use where the lists say `name`: one of the culture's own that serves the same purpose, stands the same way and takes no more room; Lisbon's
 ## itself among them where it belongs; "" if this people has nothing of the kind.
 func _own(name: String) -> String:
-	if things == null or not FOR.has(name): return name if things == null or ours else ""
+	if things == null or not FOR.has(name): return name if things == null or ours or name in RAW else ""
 	var key := things.culture + name
 	if not _alike.has(key):
 		var p: Dictionary = pieces[name]
@@ -101,7 +104,9 @@ func _open(level: int) -> void:
 	_x0 = m.inner[0]; _x1 = m.inner[2]
 	_z0 = -float(m.inner[3]); _z1 = -float(m.inner[1])
 	_wins.clear()
-	if m.type == "house":
+	if m.has("wins"):                      # (Stage 2.52: as they are in the model)
+		for q: Array in (m.wins[level] if level < (m.wins as Array).size() else []): _wins.append(q)
+	elif m.type == "house":
 		var w: float = m.size[0]
 		var d: float = m.size[1]
 		for q in maxi(1, int(w / 3.3)):
@@ -112,7 +117,7 @@ func _open(level: int) -> void:
 			_wins.append([1, -o]); _wins.append([3, -o])
 	if level == 0:
 		var dw: float = m.door[1]
-		_take(-dw / 2 - 0.35, dw / 2 + 0.35, _z1 - 1.7, _z1)
+		if not m.has("open"): _take(door_x() - dw / 2 - 0.35, door_x() + dw / 2 + 0.35, _z1 - 1.7, _z1)
 	# the stairs from below and the stairs up, and the floor along the front of them
 	var front := _z0
 	for k in [level - 1, level]:
@@ -122,7 +127,15 @@ func _open(level: int) -> void:
 			front = maxf(front, -float(s[1]))
 	if front > _z0:
 		_take(_x0, _x1, _z0, front + 0.75)
-		if level == 0: _take(-0.45, 0.45, front, _z1)
+		if level == 0: _take(door_x() - 0.45, door_x() + 0.45, front, _z1)
+		elif not ours and _x1 - _x0 > 3.6 and _x1 - _x0 < 5.6:          # (Stage 2.52: and a way down a narrow room, with beds along one side of it only)
+			var lane := _x0 + 2.25 if rng.randf() < 0.5 else _x1 - 3.05
+			_take(lane, lane + 0.8, front, _z1)
+	elif level == 0 and not ours and not m.has("open"): _take(door_x() - 0.45, door_x() + 0.45, minf(0.0, _z1 - 3.0), _z1)          # (and in from the door)
+
+
+## Where along the front the door is.
+func door_x() -> float: return float(m.door[0]) if m.has("sign") else 0.0
 
 
 func _take(x0: float, x1: float, z0: float, z1: float) -> void:
@@ -305,6 +318,14 @@ func _house(b: Dictionary) -> void:
 	_open(0)
 	var more := int(((_x1 - _x0) * (_z1 - _z0) - 30.0) / 7.0)         # a big room wants more in it
 	match String(b.role):
+		"Shipyard" when m.has("open"): _open_shed(); return
+		"Shipyard", "Timber":
+			for n in ["timber", "planks", "planks", "rope_coils", "sailcloth", "table_side", "barrels"]: wall_piece(n)
+			_corner("pitch"); _corner("crate"); spots(2, "work")
+		"Store":
+			for n in ["bales", "crates", "barrels", "sacks", "casks", "rope_coils", "bales", "crates", "sacks", "sailcloth", "barrels", "crates"]: wall_piece(n)
+			for k in 3: _corner("crate")
+			spots(2, "work")
 		"Palace":
 			wall_piece("arms_royal", [2]); _counter("desk"); wall_piece("arms", [1, 3]); wall_piece("bench_wall", [0, 1, 3]); wall_piece("bench_wall", [0, 1, 3]); floor_piece("candle_stand", 0.1); _some(["cupboard", "chest", "globe", "chair"], 3)
 			_mark("work", -1.2, _z1 - 0.6, Vector2(0, -1), "stand"); _mark("work", 1.2, _z1 - 0.6, Vector2(0, -1), "stand")
@@ -599,6 +620,82 @@ func _chapel() -> void:
 			for e: float in [-0.7, 0.7]: _mark("seats", s * 1.75 + e, -1.85 + k * 1.75, Vector2(0, -1), "sit")
 	_put("candle_stand", -2.2, _z0 + 1.3, 0.0); _put("candle_stand", 2.2, _z0 + 1.3, 0.0); _put("saint", _x0 + 0.02, -1.4, PI / 2); _put("saint", _x1 - 0.02, -1.4, -PI / 2); _put("font", -2.6, _z1 - 0.9, 0.0)
 	_mark("spots", 0.0, _z0 + 2.2, Vector2(0, 1), "stand"); _mark("spots", 2.4, _z1 - 0.8, Vector2(0, -1), "stand")
+
+
+## Stage 2.52: a church of any shape: its altar at the end of the nave, a way up the middle from the door, benches either side as far as they go.
+func _any_church() -> void:
+	_open(0)
+	var mid := (_x0 + _x1) * 0.5
+	var wide := _x1 - _x0
+	var of := func(lisbon: String, use: String, has: String) -> String:          # this people's own, if they have such a thing
+		var l: Array = things.all(use).filter(func(n: String) -> bool: return n.get_slice(":", 2).contains(has) and float(things.info_[n].h) < float(m.height) - 0.4 and float(things.info_[n].w) < wide - 1.3) if things and not ours else []
+		return l[0] if not l.is_empty() else lisbon
+	var name: String = of.call("altar" if wide > 5.8 and float(m.height) > 5.4 else "table_side", "altar", "")
+	var altar: Dictionary = piece(name)
+	_take(door_x() - 0.6, door_x() + 0.6, _z1 - 2.4, _z1)
+	if absf(door_x() - mid) > 1.0: _take(minf(door_x(), mid) - 0.5, maxf(door_x(), mid) + 0.5, _z1 - 2.4, _z1 - 1.2)
+	_take(mid - 0.6, mid + 0.6, _z0 + 2.6, _z1)
+	if altar.kind == "free": _put(name, mid, _z0 + 0.4 + float(altar.d) * 0.5, 0.0)
+	else: _put(name, mid, _z0 + 0.02, 0.0)
+	_take(mid - float(altar.w) * 0.5, mid + float(altar.w) * 0.5, _z0, _z0 + float(altar.d) + 1.6)
+	var pew_: String = of.call("pew", "worship", "pew")
+	var pew: Dictionary = piece(pew_)
+	var side_ := wide * 0.5 - 0.65
+	var z := _z0 + float(altar.d) + 3.4
+	while z < _z1 - 3.0 and side_ > float(pew.w) + 0.1:
+		for s in [-1.0, 1.0]:
+			var x: float = mid + s * minf(0.7 + float(pew.w) * 0.5, 0.65 + side_ * 0.5)
+			var r := Rect2(x - float(pew.w) * 0.5, z - 0.5, float(pew.w), 1.0)
+			if not _clear(r): continue
+			_taken.append(r)
+			_put(pew_, x, z, 0.0)
+			for e in [-0.6, 0.6]: _mark("seats", x + e, z + 0.05, Vector2(0, -1), "sit")
+		z += 2.3 if _z1 - _z0 > 14.0 else 1.9
+	var light: String = of.call("candle_stand", "light", "candlestick")
+	if wide > 5.0:
+		for s in [-1.0, 1.0]:
+			var q := Vector2(mid + s * minf(wide * 0.5 - 0.5, float(altar.w) * 0.5 + 0.7), _z0 + float(altar.d) + 0.6)
+			_put(light, q.x, q.y, 0.0); _take(q.x - 0.3, q.x + 0.3, q.y - 0.3, q.y + 0.3)
+	wall_piece("saint", [1, 3]); wall_piece("saint", [1, 3])
+	if out.seats.is_empty(): wall_piece("bench_wall", [1, 3])
+	_corner("font") if of.call("font", "worship", "font") == "font" else _nook(of.call("font", "worship", "font"))
+	if wide > 6.0: _nook(of.call("font", "worship", "statue")) if of.call("", "worship", "statue") != "" else false
+	_mark("keeper", mid, _z0 + float(altar.d) + 1.1, Vector2(0, 1), "keeper")
+
+
+## A given thing, in a corner or by a side wall.
+func _nook(name: String) -> bool:
+	var p: Dictionary = piece(name)
+	var hw := float(p.w) * 0.5 + 0.1
+	var hd := float(p.d) * 0.5 + 0.1
+	for q: Vector2 in [Vector2(_x0 + hw, _z1 - hd), Vector2(_x1 - hw, _z1 - hd), Vector2(_x0 + hw, _z0 + hd), Vector2(_x1 - hw, _z0 + hd), Vector2(_x1 - hw, 0), Vector2(_x0 + hw, 0)]:
+		var r := Rect2(q.x - hw, q.y - hd, hw * 2, hd * 2)
+		if not _clear(r): continue
+		_taken.append(r)
+		_put(name, q.x, q.y, 0.0)
+		return true
+	return false
+
+
+## A shed that stands open to the water: a ship's frame if there is room, timber along its walls.
+func _open_shed() -> void:
+	_open(0)
+	var hf: Dictionary = pieces.hull_frame
+	var mid := (_x0 + _x1) * 0.5
+	if _z1 - _z0 > float(hf.w) + 3.0 and _x1 - _x0 > float(hf.d) + 3.4:
+		var z := (_z0 + _z1) * 0.5
+		_put("hull_frame", mid, z, 0.0 if float(hf.w) < float(hf.d) else PI / 2)
+		var l := maxf(float(hf.w), float(hf.d)) * 0.5
+		var w := minf(float(hf.w), float(hf.d)) * 0.5
+		_take(mid - w - 0.2, mid + w + 0.2, z - l - 0.2, z + l + 0.2)
+		for s in [-1.0, 1.0]: for e in [-0.5, 0.5]: _mark("work", mid + s * (w + 0.55), z + e * l, Vector2(-s, 0), "work"); _take(mid + s * (w + 0.55) - 0.4, mid + s * (w + 0.55) + 0.4, z + e * l - 0.4, z + e * l + 0.4)
+	for n: String in ["timber", "planks", "timber", "planks", "rope_coils", "sailcloth", "barrels", "crate", "table_side"]:
+		wall_piece(n, [1, 2, 3])
+	floor_piece("sawhorse", 0.5); _corner("pitch")
+	_corner("barrel")
+	spots(1, "work")
+	if not out.work.is_empty() and out.keeper.is_empty(): spots(1); if not out.spots.is_empty(): out.keeper = (out.spots.pop_back() as Dictionary).merged({"pose": "keeper"}, true)
+	spots(1)
 
 
 func _church() -> void:

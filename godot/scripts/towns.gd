@@ -677,6 +677,7 @@ func _build_port(p: Dictionary, full := true) -> void:
 		else:
 			runs = Harbours.shore_runs(shore, side, float(qspec[0]), float(qspec[1]), 5.0)
 	var qstyle: Dictionary = Harbours.TIMBER if String(qspec[3]) == "timber" else Harbours.STONE
+	if not _laid_before(p.id): runs = runs.map(func(r: Array) -> Array: return QuayBrush.even(r))
 	var quay_pts: Array = []
 	for run in runs:
 		_put(Harbours.quay(run, float(qspec[2]), qstyle, String(qspec[3]) == "timber"))
@@ -1495,6 +1496,11 @@ func _add_house(groups: Dictionary, tints: Dictionary, style: Dictionary, rng: R
 
 
 # ------------------------------------------------------------------ the capitals' harbours (Stage 1.29)
+## Stage 2.52: the towns of Iberia had their streets laid to the quay as it was traced: theirs stays where it is.
+func _laid_before(pid: String) -> bool:
+	return TownLayout.has(pid) and String(TownLayout._all[pid].get("plan", "iberia")) == "iberia"
+
+
 func _harbour_works(p: Dictionary, hb: Dictionary, shore: Vector2, out: Vector2, side: Vector2, pier_end: Vector2,
 		quay_pts: Array, rng: RandomNumberGenerator, place: Callable, style: Dictionary) -> void:
 	# a point on the shoreline (and its seaward normal) t metres along from the pier

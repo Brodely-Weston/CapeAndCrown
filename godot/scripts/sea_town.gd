@@ -39,13 +39,9 @@ static func note(town: TownWalk) -> Dictionary:
 		var x: Transform3D = b.xf
 		x.origin.y = b.y
 		put.call(name, x, b.tint)
-		for e in 2:
-			var side_ := "%s_Side%s" % [name, "LR"[e]]
-			if Props.mesh(side_) == null: continue
-			var open := false                    # (as TownWalk has it: windows where no other house stands against it)
-			for y: float in [-0.36, 0.0, 0.36]:
-				open = open or plan.layout.occ(b.c + b.ax * (b.he.x + 0.6) * (-1.0 if e == 0 else 1.0) + b.az * b.he.y * 2.0 * y) != 1
-			if open: put.call(side_, x, b.tint)
+		for e: Array in [["L", Vector2(-1, 0)], ["R", Vector2(1, 0)], ["B", Vector2(0, -1)]]:
+			var side_ := "%s_Side%s" % [name, e[0]]
+			if Props.mesh(side_) != null and TownWalk.side_open(plan, b, e[1]): put.call(side_, x, b.tint)      # (windows where no other house stands against it)
 	var n := plan.buildings.size()
 	for it in plan.bp.items:                     # the walls, and the mills on the hill
 		if TownPlan.meta().buildings.has(it[0]) or it[0] == "Cargo": continue
@@ -69,7 +65,7 @@ static func note(town: TownWalk) -> Dictionary:
 		put.call("Sea_" + p[0], p[1].transform, Color(1, 1, 1))
 		pieces += 1
 	# the ground, every few metres; under the quay's deck and before it, out of sight
-	var step := 3
+	var step := 3 if plan.canals == null else 2
 	var w := (plan.nx - 1) / step + 1
 	var d := (plan.nz - 1) / step + 1
 	var h := PackedFloat32Array()
@@ -95,7 +91,7 @@ static func note(town: TownWalk) -> Dictionary:
 		if run.size() > 1: lanes.append([run, ln[1], ln[2]])
 	return {"pid": plan.pid, "kit": kit, "origin": o, "items": items, "count": n, "pieces": pieces, "ox": plan.ox, "oz": plan.oz, "w": w, "d": d, "step": step, "h": h,
 		"lanes": lanes, "north": plan.bp.ground[3], "turn": atan2(plan.side.y, plan.side.x), "outline": plan.outline, "map_a": _half(plan.streets.map_a.get_image(), true), "map_b": _half(plan.streets.map_b.get_image(), false),
-		"map_rect": plan.streets.rect()}
+		"map_rect": plan.streets.rect(), "canals": plan.canals.mesh(false) if plan.canals else null}
 
 
 ## A map at a metre to the pixel; distances (metres, -4 .. 4) as bytes.
@@ -137,6 +133,12 @@ static func raise(pid: String, into: Node3D, terrain_mat: Material) -> Array:
 				into.add_child(mi)
 				sails.append(mi)
 	_ground(d, into, terrain_mat)
+	if d.get("canals") != null:
+		var mi := MeshInstance3D.new()
+		mi.mesh = d.canals
+		mi.material_override = Harbours.material()
+		mi.position = at
+		into.add_child(mi)
 	return sails
 
 

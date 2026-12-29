@@ -95,7 +95,8 @@ func _step_terrain() -> float:
 		var r := plan.ground_rect()
 		r.position += plan.origin
 		var core := r.grow(-8.5)
-		terrain.dig = func(x: float, z: float) -> float: return 3.5 if core.has_point(Vector2(x, z)) else 0.0
+		var deep := 3.5 if plan.canals == null else 9.0                 # (clear of the canals' beds)
+		terrain.dig = func(x: float, z: float) -> float: return deep if core.has_point(Vector2(x, z)) else 0.0
 		terrain.tree_ok = _tree_ok
 		world.add_child(terrain)
 		terrain._mat.set_shader_parameter("world_offset", plan.origin)
@@ -140,6 +141,7 @@ func _step_ground() -> float:
 		shape.position = Vector3(plan.ox + (nx - 1) * 0.5, 0, plan.oz + (nz - 1) * 0.5)
 		_body.add_child(shape)
 		_decks()
+		_canals()
 		_treads()
 		_fence()
 		_water()
@@ -336,6 +338,32 @@ func _treads() -> void:
 	_faces.append_array(st[1])
 
 
+## Stage 2.52: the banks of its canals and the bridges over them.
+func _canals() -> void:
+	if plan.canals == null: return
+	var mi := MeshInstance3D.new()
+	mi.name = "Canals"
+	mi.mesh = plan.canals.mesh()
+	mi.material_override = Harbours.material()
+	add_child(mi)
+	var boat: Array = plan.layout.things.by.get("boat", []) if plan.layout.things else []
+	boat = boat.filter(func(n: String) -> bool: return "gondola" in n) + boat
+	if not boat.is_empty():
+		var i_ := TownThings.info(boat[0])
+		for x: Transform3D in plan.canals.moorings(i_.d, i_.w):
+			var g := MeshInstance3D.new()
+			g.mesh = TownThings.mesh(boat[0])
+			g.transform = x
+			g.visibility_range_end = 260.0
+			add_child(g)
+	var f := plan.canals.faces(0.0)
+	_add_faces(f[0])
+	_add_faces(f[1], true)
+	f = plan.canals.faces(1.0)
+	_faces.append_array(f[0])
+	_faces.append_array(f[1])
+
+
 ## What is walked on but isn't ground: the quay's deck and the jetties, with a short slope up onto each.
 func _decks() -> void:
 	_add_faces(_deck_faces(0.0))
@@ -441,6 +469,8 @@ func _load_parts() -> void:
 	for t: String in TownPlan.meta().buildings:
 		var kit: String = TownPlan.meta().buildings[t].get("kit", "")
 		if kit != "" and (plan.layout == null or plan.layout.spec.kit != kit): continue
+		var more := kit + "+"                    # (Stage 2.52: a culture's foundations and side windows)
+		if kit != "" and not files.has(more) and TownLayout.kit_of(kit).has("more"): files[more] = load(TownLayout.kit_of(kit).more).instantiate()
 		if not files.has(kit): files[kit] = load(TownLayout.kit_of(kit).models if kit != "" else "res://assets/towns/walk_buildings.glb").instantiate()
 		var s: Node = files[kit]
 		var m: Dictionary = TownPlan.meta().buildings[t]
@@ -448,7 +478,8 @@ func _load_parts() -> void:
 		var f: PackedVector3Array = p.faces
 		for k in (m.levels as Array).size():
 			var mi := s.find_child("%s_L%d" % [t, k], true, false) as MeshInstance3D
-			p.levels.append(_toon(mi))
+			var ft: MeshInstance3D = files[more].find_child(t + "_Foot", true, false) if k == 0 and files.has(more) else null
+			p.levels.append(_toon(mi) if ft == null else _joined(_toon(mi), _toon(ft)))
 			f.append_array(_solid(mi.mesh.get_faces(), m, k))
 		# (for finding the way, a flight is a closed box with a link from its foot to its head: too narrow and steep for
 		# the navigation mesh to run up it reliably)
@@ -460,13 +491,17 @@ func _load_parts() -> void:
 			plain.append_array(_box_faces(AABB(Vector3(float(s_[0]) + 0.35, y0, -float(s_[3])), Vector3(float(s_[2]) - float(s_[0]) - 0.7, float(m.levels[k + 1]) - y0 - 0.02, float(s_[3]) - float(s_[1])))).slice(12))
 		p.faces = f
 		p.plan = plain
+		p.proud = _proud(plain, m) if m.has("sign") else PackedVector2Array()
 		var roof := s.find_child(t + "_Roof", true, false) as MeshInstance3D
 		if roof: p.roof = _toon(roof)
-		p.door = _toon(s.find_child(t + "_Door", true, false))
+		var dm := s.find_child(t + "_Door", true, false) as MeshInstance3D
+		if dm and m.has("sign"): p.door = _leaf(_toon(dm), m)
+		elif dm: p.door = _toon(dm)
 		p.sides = []
-		for e: String in ["L", "R"]:
+		for e: String in ["L", "R", "B"]:
 			var sm := s.find_child("%s_Side%s" % [t, e], true, false) as MeshInstance3D
-			if sm: p.sides.append(_toon(sm))
+			if sm == null and files.has(more): sm = files[more].find_child("%s_Side%s" % [t, e], true, false) as MeshInstance3D
+			if sm: p.sides.append([_toon(sm), {"L": Vector2(-1, 0), "R": Vector2(1, 0), "B": Vector2(0, -1)}[e]])
 		p.whole = _whole(p, m)
 		_parts[t] = p
 	for f in files.values(): f.free()
@@ -479,6 +514,25 @@ func _load_parts() -> void:
 	for n: String in TownPlan.meta().furniture: _furn[n] = _toon(s.find_child(n, true, false))
 	s.free()
 	_furn_kept = _furn
+
+
+## Stage 2.52: a culture kit has its door where it stands in the house: here it is a leaf that hangs from its edge.
+static func _leaf(mesh: Mesh, m: Dictionary) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	var x := Transform3D(Basis(), -Vector3(m.doors[0].x, m.levels[0], TownPlan.wall_face(m) - (0.2 if m.has("porch") else 0.16)))
+	for i in mesh.get_surface_count():
+		var st := SurfaceTool.new()
+		st.append_from(mesh, i, x)
+		st.commit(out)
+		out.surface_set_material(i, mesh.surface_get_material(i))
+	return out
+
+
+static func _joined(a: ArrayMesh, b: ArrayMesh) -> ArrayMesh:
+	for i in b.get_surface_count():
+		a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.surface_get_arrays(i))
+		a.surface_set_material(a.get_surface_count() - 1, b.surface_get_material(i))
+	return a
 
 
 ## A building of this type with its doors shut, all in one: a surface for each material, instead of some for every storey, the roof and each leaf.
@@ -495,7 +549,7 @@ static func _whole(p: Dictionary, m: Dictionary) -> ArrayMesh:
 			(by[k] as SurfaceTool).append_from(mesh, i, x)
 	for l: Mesh in p.levels: add.call(l, Transform3D())
 	if p.roof: add.call(p.roof, Transform3D())
-	for d in m.doors: add.call(p.door, Transform3D(Basis(Vector3.UP, 0.0 if d.dir > 0 else PI), Vector3(d.x, m.levels[0], TownPlan.wall_face(m) - (0.2 if m.has("porch") else 0.16))))
+	if p.door: for d in m.doors: add.call(p.door, Transform3D(Basis(Vector3.UP, 0.0 if d.dir > 0 else PI), Vector3(d.x, m.levels[0], TownPlan.wall_face(m) - (0.2 if m.has("porch") else 0.16))))
 	var out := ArrayMesh.new()
 	for k: String in by:
 		(by[k] as SurfaceTool).commit(out)
@@ -504,6 +558,32 @@ static func _whole(p: Dictionary, m: Dictionary) -> ArrayMesh:
 
 
 ## A storey's faces without its stairs' treads (a slope is walked on instead).
+## Stage 2.52: where a house has something at the height of a man out before its walls (a shop's counter, a porch's posts, a stair up the side): a point every few decimetres,
+## in its own measure, so that people's ways go round it.
+func _proud(faces: PackedVector3Array, m: Dictionary) -> PackedVector2Array:
+	var seen := {}
+	var hx := float(m.size[0]) * 0.5 + 0.12
+	var hz := float(m.size[1]) * 0.5 + 0.12
+	var door := float(m.door[0])
+	var way_ := float(m.door[1]) * 0.5 + 0.35
+	for i in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		if minf(a.y, minf(b.y, c.y)) > 1.85 or maxf(a.y, maxf(b.y, c.y)) < 0.4: continue
+		if maxf(absf(a.x), maxf(absf(b.x), absf(c.x))) < hx and maxf(absf(a.z), maxf(absf(b.z), absf(c.z))) < hz: continue
+		var n := clampi(int(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 0.3) + 1, 1, 24)
+		for u in n + 1:
+			for w in n + 1 - u:
+				var p := a + (b - a) * (float(u) / n) + (c - a) * (float(w) / n)
+				if p.y < 0.4 or p.y > 1.85 or (absf(p.x) < hx and absf(p.z) < hz): continue
+				if p.z > 0.0 and absf(p.x - door) < way_: continue
+				seen[Vector2i(roundi(p.x / 0.3), roundi(p.z / 0.3))] = true
+	var out := PackedVector2Array()
+	for e: Vector2i in seen: out.append(Vector2(e) * 0.3)
+	return out
+
+
 func _solid(faces: PackedVector3Array, m: Dictionary, level: int) -> PackedVector3Array:
 	var boxes: Array = []
 	if level < (m.stairs as Array).size():
@@ -535,6 +615,7 @@ func _stair_slope(f: PackedVector3Array, m: Dictionary, k: int) -> void:
 	# closed in beneath, so nobody walks through them
 	for z in [za, zb]:
 		f.append_array([Vector3(foot, y0, z), Vector3(head, y0, z), Vector3(head, y1, z), Vector3(foot, y0, z), Vector3(head, y1, z), Vector3(head, y0, z)])
+	if k > 0 and m.stairs[k - 1] == s: return              # (Stage 2.52: straight over the flight below, whose head is here: one comes out under this one's upper end)
 	f.append_array([Vector3(xb, y0, za), Vector3(xb, y0, zb), Vector3(xb, y1 - 0.02, zb), Vector3(xb, y0, za), Vector3(xb, y1 - 0.02, zb), Vector3(xb, y0, zb)])
 	f.append_array([Vector3(xb, y0, za), Vector3(xb, y1 - 0.02, zb), Vector3(xb, y1 - 0.02, za), Vector3(xb, y0, za), Vector3(xb, y1 - 0.02, za), Vector3(xb, y1 - 0.02, zb)])
 
@@ -563,18 +644,15 @@ func _step_buildings() -> float:
 	b.want = 0.0
 	for k in p.levels.size(): b.levels.append(_piece(node, p.levels[k], b.tint))
 	b.roof = _piece(node, p.roof, b.tint) if p.roof else null
-	for d in m.doors:
+	for d in (m.doors if p.door else []):
 		var leaf := _piece(node, p.door, b.tint)
 		leaf.position = Vector3(d.x, m.levels[0], (b.front - float(m.get("porch", 0.0))) / at.basis.z.length() - (0.2 if m.has("porch") else 0.16))
 		leaf.rotation.y = 0.0 if d.dir > 0 else PI
 		b.leaves.append([leaf, float(d.dir)])
 	b.sides = []
 	if not (p.sides as Array).is_empty() and plan.layout:           # (Stage 2.26: windows where no other house stands against it)
-		for e in 2:
-			var open := false
-			for y: float in [-0.36, 0.0, 0.36]:
-				open = open or plan.layout.occ(b.c + b.ax * (b.he.x + 0.6) * (-1.0 if e == 0 else 1.0) + b.az * b.he.y * 2.0 * y) != 1
-			if open: b.sides.append(_piece(node, p.sides[e], b.tint))
+		for e: Array in p.sides:
+			if side_open(plan, b, e[1]): b.sides.append(_piece(node, e[0], b.tint))
 	b.whole = _piece(node, p.whole, b.tint)
 	b.whole.visible = false
 	# Stage 2.26, for the sake of three hundred houses: its shadow is cast by one plain mesh of the same shape, not by every moulding apart; and what
@@ -585,10 +663,14 @@ func _step_buildings() -> float:
 	sh.mesh = p.shade
 	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	node.add_child(sh)
-	if m.type in ["house", "warehouse", "church"]:
+	if m.type in ["house", "warehouse", "church"] and not m.has("open"):
 		var oc := OccluderInstance3D.new()
 		var bx := BoxOccluder3D.new()
 		bx.size = Vector3(float(m.size[0]) - 0.5, float(m.get("height", 3.0)) + 0.8, float(m.size[1]) - 0.7)
+		if m.has("sign"):                      # (Stage 2.52: no more than its rooms: it may have an arcade before it, or stand open)
+			bx.size.x = float(m.inner[2]) - float(m.inner[0])
+			bx.size.z = float(m.inner[3]) - float(m.inner[1])
+			oc.position = Vector3(float(m.inner[0]) + float(m.inner[2]), 0, -float(m.inner[1]) - float(m.inner[3])) * 0.5
 		oc.occluder = bx
 		oc.position.y = bx.size.y * 0.5 - 1.0
 		node.add_child(oc)
@@ -597,14 +679,22 @@ func _step_buildings() -> float:
 	var f: PackedVector3Array = p.faces.duplicate()
 	var hw: float = m.door[1] * 0.5 + 0.25
 	var z: float = b.front / at.basis.z.length()
-	var x0 := -hw
-	var x1 := hw
-	if m.has("porch"):                       # all along a loggia
+	var dx := float(m.door[0]) if m.has("sign") else 0.0
+	var x0 := dx - hw
+	var x1 := dx + hw
+	if m.has("hall_x"):                       # all along a loggia
 		x0 = m.hall_x
 		x1 = m.inner[2]
 		z -= 0.1
+	var z2 := 0.5 + (float(m.get("porch", 0.0)) if m.has("sign") else 0.0)
 	_quad(f, Vector3(x0, -0.06, z + 1.0), Vector3(x1, -0.06, z + 1.0), Vector3(x1, m.levels[0], z + 0.16), Vector3(x0, m.levels[0], z + 0.16))
-	_quad(f, Vector3(x0, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z - 0.5), Vector3(x0, m.levels[0], z - 0.5))
+	_quad(f, Vector3(x0, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z - z2), Vector3(x0, m.levels[0], z - z2))
+	if m.has("sign"):                         # (Stage 2.52: and down at either side of it, so that nobody who cuts the corner catches his foot)
+		var up: float = m.levels[0]
+		for e: Array in [[x0, -0.7], [x1, 0.7]]:
+			var ox: float = float(e[0]) + float(e[1])
+			_quad(f, Vector3(e[0], up, z + 0.16), Vector3(e[0], up, z - 0.05), Vector3(ox, -0.06, z - 0.05), Vector3(ox, -0.06, z + 0.55))
+			_quad(f, Vector3(e[0], up, z + 0.16), Vector3(e[0], -0.06, z + 1.0), Vector3(lerpf(e[0], ox, 0.5), -0.06, z + 0.80), Vector3(ox, -0.06, z + 0.55))
 	if at.basis.get_scale().is_equal_approx(Vector3.ONE):            # (Stage 2.26: one shape for all of a type)
 		if not p.has("shape"):
 			p.shape = ConcavePolygonShape3D.new()
@@ -630,6 +720,11 @@ func _step_buildings() -> float:
 		ln.start_position = at * Vector3(lo if up else hi, m.levels[k], mid)
 		ln.end_position = at * Vector3(hi if up else lo, m.levels[k + 1], mid)
 		add_child(ln)
+	for e: Vector2 in p.get("proud", PackedVector2Array()):
+		var w: Vector3 = at * Vector3(e.x, 0.0, e.y)
+		var i0 := int(round(w.x - plan.ox))
+		var j0 := int(round(w.z - plan.oz))
+		if i0 >= 0 and j0 >= 0 and i0 < plan.nx and j0 < plan.nz and Vector2(plan.ox + i0, plan.oz + j0).distance_to(Vector2(w.x, w.z)) < 0.6 and plan.inside[j0 * plan.nx + i0] == 0: _blocked[j0 * plan.nx + i0] = 1
 	b.fit = TownRooms.furnish(b, hash(pid + b.key), plan.layout.things if plan.layout else null, plan.layout != null and plan.layout.spec.kit == "iberia")
 	b.room = null
 	for it in b.fit.items:
@@ -638,6 +733,14 @@ func _step_buildings() -> float:
 	_k += 1
 	_clock("buildings", t0)
 	return 0.99 * _k / plan.buildings.size()
+
+
+## Is there nobody's house against this side of it? (which: (-1, 0) its left, (1, 0) its right, (0, -1) its back.)
+static func side_open(plan_: TownPlan, b: Dictionary, which: Vector2) -> bool:
+	for y: float in [-0.36, 0.0, 0.36]:
+		var q: Vector2 = b.c + (b.ax * (b.he.x + 0.6) * which.x + b.az * b.he.y * 2.0 * y if which.x != 0.0 else b.az * (b.he.y + 0.6) * which.y + b.ax * b.he.x * 2.0 * y)
+		if plan_.layout.occ(q) != 1: return true
+	return false
 
 
 func _piece(parent: Node3D, mesh: Mesh, tint: Color) -> MeshInstance3D:
@@ -729,7 +832,7 @@ func kit_mesh(name: String) -> Mesh:
 	if _kit_meshes.is_empty(): _kit_meshes = _kit_kept.get_or_add(plan.layout.spec.kit, {})
 	if TownThings.is_thing(name): return TownThings.mesh(name)
 	if not _kit_meshes.has(name):
-		var s: Node = load(plan.layout.kit.models).instantiate()
+		var s: Node = load(plan.layout.kit.get("piece_models", plan.layout.kit.models)).instantiate()
 		for n: String in plan.layout.kit.parts.pieces:
 			var mi := s.find_child(n, true, false) as MeshInstance3D
 			if mi: _kit_meshes[n] = _toon(mi)
@@ -1001,9 +1104,12 @@ func _lanterns_and_signs() -> void:
 		if public or b.n % 2 == 0 or m.type == "tower":
 			var lan := MeshInstance3D.new()
 			lan.mesh = _furn.lantern
-			lan.position = Vector3(-hw - 0.75, 0.25, z + 0.06)
+			var lx := (float(m.door[0]) if m.has("sign") else 0.0)
+			lx += (-hw - 0.75) * (1.0 if lx - hw - 1.0 > -float(m.size[0]) * 0.5 else -1.0)
+			lan.position = Vector3(lx, 0.25, z + 0.06)
+			if m.get("open", 0) != 0: lan.free(); continue
 			b.node.add_child(lan)
-			_lamp(b.node, Vector3(-hw - 0.75, 2.3, z + 0.9), 9.0)
+			_lamp(b.node, Vector3(lx, 2.3, z + 0.9), 9.0)
 
 
 ## Stage 2.49: a thing as an upright box: [middle, x axis, half size, bottom, top]; those that stand in the town already; and is a new one in the way of a house, of its door or its sign, or of another?
@@ -1077,7 +1183,7 @@ func _street_lamps() -> Array:
 			while run < L - 3.0:
 				for e: float in [0.0, 1.5, -1.5, 3.0, -3.0]:
 					var q: Vector2 = a + d * (run + e) + d.orthogonal() * sgn * (s.w * 0.5 - 0.45)
-					if not _lamp_ok(q) or plan.buildings.any(func(b: Dictionary) -> bool: return (b.step as Vector2).distance_to(q) < 1.9 + (1.2 if String(b.type).begins_with("Shop") else 0.0)): continue
+					if not _lamp_ok(q) or plan.buildings.any(func(b: Dictionary) -> bool: return (b.step as Vector2).distance_to(q) < 1.9 + (1.2 if String(b.type).begins_with("Shop") else 0.0) or _hides_sign(b, q)): continue
 					if out.any(func(o: Vector2) -> bool: return o.distance_to(q) < 9.0): continue
 					out.append(q)
 					break
@@ -1085,6 +1191,19 @@ func _street_lamps() -> Array:
 				run += float(s.lamps)
 			run -= L
 	return out
+
+
+## Stage 2.52: would a lamp-post at q stand before the board or the bracket of this house? (Where a culture's houses have them: beside the door, not over it.)
+func _hides_sign(b: Dictionary, q: Vector2) -> bool:
+	if not b.meta.has("sign") or b.role == "" and b.trade == "": return false
+	var v := q - (b.c as Vector2)
+	var z: float = v.dot(b.az) - float(b.he.y)
+	if z < -0.5 or z > 4.0: return false
+	var x: float = v.dot(b.ax)
+	var g: Dictionary = b.meta.sign
+	for e: Array in [[g.board.get("L", []), 1.9], [g.get("bracket", []), 0.9]]:
+		if (e[0] as Array).size() and absf(x - float(e[0][0])) < float(e[1]) + z * 0.25: return true
+	return false
 
 
 func _lamp(parent: Node3D, at: Vector3, reach: float) -> void:
@@ -1507,7 +1626,7 @@ func room_at(p: Vector3) -> Dictionary:
 		if l.y > float(b.meta.levels[k]) - 0.9: lv = k
 	var i: Array = b.meta.inners[lv] if b.meta.has("inners") else b.meta.inner
 	if l.x < i[0] or l.x > i[2] or -l.z < i[1] - 0.15 or -l.z > i[3] or l.y < -0.5 or l.y > float(b.meta.height) + 0.5: return {}
-	if b.meta.type == "church" and -l.z > 11.4 and Vector2(l.x, -l.z - 12.0).length() > 4.1: return {}       # (Stage 2.25: beside its round apse is out in the street)
+	if b.meta.has("solid") and -l.z > 11.4 and Vector2(l.x, -l.z - 12.0).length() > 4.1: return {}       # (Stage 2.25: beside its round apse is out in the street)
 	return {"b": b, "level": lv}
 
 
@@ -1522,7 +1641,7 @@ func room_of_player(p: Vector3) -> Dictionary:
 
 ## Under a palace's loggia or in the gallery over it: open to the square, so seen from there.
 func in_loggia(b: Dictionary, p: Vector3) -> bool:
-	if not b.meta.has("porch"): return false
+	if not b.meta.has("hall_x"): return false
 	var l: Vector3 = b.inv * p
 	return l.x > float(b.meta.hall_x) and l.z > float(b.front) - float(b.meta.porch) and l.y < 8.0
 

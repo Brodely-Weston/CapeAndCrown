@@ -17,7 +17,7 @@ The game opens on the start menu: **Continue** (newest save), **New Game**, **Lo
 
 In town: **WASD** walk · **Shift** run · **X** (or **Ctrl**) stoop and stand up again (under a low door he does it by himself) · **F** talk to anyone nearby / board your ship (at the quay) · **M** the whole town on a map · **J** journal (several errands at once: *Follow this one* chooses which has the gold mark) · **P** belongings · **O** clothes · mouse drag to look, wheel to zoom · **V** (or the wheel all the way in) through his own eyes, the mouse turning his head · **C** reset camera · **H** help. The clock runs in town: a day lasts 24 real minutes. At sea, under way, days pass 8 times faster (a day in 3 real minutes; **Settings → Gameplay → Time at sea** sets 4x–12x), so an ocean crossing takes about the weeks it did in 1502.
 
-In the towns one can walk in (Lisbon and the Iberian ones) ships, armour and sails are bought of the master shipwright in the shipyard, guns and shot of the gunfounder (*Guns* on the map); elsewhere on the port screen. Armour and sails come in four conditions, a new lot every eight days.
+In the towns one can walk in (Iberia, Italy, the Adriatic, the Greek islands) ships, armour and sails are bought of the master shipwright in the shipyard, guns and shot of the gunfounder (*Guns* on the map); elsewhere on the port screen. Armour and sails come in four conditions, a new lot every eight days.
 
 ## Making a test build (export)
 Everything is set up in `godot/export_presets.cfg` (Windows and Linux, x86_64, each a single executable with the game
@@ -52,7 +52,7 @@ godot/            Godot 4 project (open godot/project.godot)
   assets/towns/   walk_buildings.glb, walk_furniture.glb — hollow buildings and furniture for towns on foot (generated —
                   see tools/); lisbon.glb and lisbon_town_*.png are the old hand-made Ribeira, no longer used
                   kit_iberia.glb — houses and street furniture for the towns of a culture, sea_iberia.glb the same as seen from the sea; ground/ — paving
-                  cultures/<culture>.glb — buildings for the towns of every other culture, by type (not in use yet, see tools/)
+                  cultures/<culture>.glb — buildings for the towns of every other culture, by type (in use: those with a <culture>_walk.glb; see tools/)
   assets/wildlife/ sea animals and birds (generated: tools/wildlife/)
   assets/textures terrain, ocean and foam textures (generated)
   data/           game data: ports, goods, ships, discoveries, officers, terrain heightmap; sea_towns/ — walkable towns noted down
@@ -73,7 +73,7 @@ tools/            content generators (Blender model script, terrain builder)
   commissions are to give it too. The thresholds for a third and fourth ship besides the flagship (300 and 1200) are guesses made for that.
 - **Not yet:** nobody lives in the pirates' lairs and one can't go ashore there; captains can't be talked to in person.
 
-- **The other towns on foot.** Lagos was the first to be made from its finished plan (Stage 2.34); the other 26 Iberian towns followed in Stage 2.49. How to open the next is in `tools/README.md`, "Opening a town that has a finished plan". Plans of 422 ports in `godot/data/town_plans/`, buildings of 58 cultures in `godot/assets/towns/cultures/` with their measures in `godot/data/town_kits/`, things in `godot/data/town_things/`. Only those of open towns are in builds (`tools/towns/export_filter.py`). A town is open when `godot/data/town_layouts.json` and `TOWN_SCENES` in `game.gd` have it. All ports by culture, with a suggested order, are in the sheet "Cape & Crown ports by culture".
+- **The other towns on foot.** Lagos was the first to be made from its finished plan (Stage 2.34); the other 26 Iberian towns followed in Stage 2.49, and Italy, the Adriatic and the Greek islands (29) in Stage 2.52. How to open the next is in `tools/README.md`, "Opening a town that has a finished plan". Plans of 422 ports in `godot/data/town_plans/`, buildings of 58 cultures in `godot/assets/towns/cultures/` with their measures in `godot/data/town_kits/`, things in `godot/data/town_things/`. Only those of open towns are in builds (`tools/towns/export_filter.py`). A town is open when `godot/data/town_layouts.json` and `TOWN_SCENES` in `game.gd` have it. All ports by culture, with a suggested order, are in the sheet "Cape & Crown ports by culture".
   What was learned from them:
   - **A town on a slope** (`TownPlan.ramped()`, every finished layout): the land behind the quay is cut back until one can walk up it; streets steeper than 0.40 become steps as the town is built (`town_streets.gd`, `_stairs`); a house stands no higher than one can get to from the street before it; where the ground beside it falls more than three metres it gets a plinth (`town_walk.gd`, `_plinths`); no bank is steeper than about forty degrees (`_ease`). Porto is the hardest test of all this.
   - **What a town is known by** (`CASTLES`, `HARBOUR_TOWERS` in `tools/towns/build_layouts.py`): a castle is a court within a wall with four towers, an open gate and a keep (`castle` in the plan, `town_walls.gd`, `_landmarks`); the round tower over the harbour is `towers`. Particular great churches, the Giralda or the Torre del Oro in their own shapes, are not made: the towns have the kit's church and round tower.

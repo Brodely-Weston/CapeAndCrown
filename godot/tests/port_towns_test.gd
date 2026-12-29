@@ -131,7 +131,11 @@ func _run() -> void:
 		var missing: Array = []
 		for b in plan.buildings:
 			var k := "%s %.1f %.1f %.1f" % [("Sea_" + b.type) if b.meta.has("kit") else b.type, b.xf.origin.x, b.y, b.xf.origin.z]
-			if not have.has(k): missing.append(k)
+			if have.has(k): continue
+			var n: String = ("Sea_" + b.type) if b.meta.has("kit") else String(b.type)          # (or it only rounds the other way)
+			var gap := INF
+			for x: Transform3D in (d.items[n][0] if d.items.has(n) else []): gap = minf(gap, x.origin.distance_to(Vector3(b.xf.origin.x, b.y, b.xf.origin.z)))
+			if gap > 0.03: missing.append("%s (%.2f)" % [k, gap])
 		ok(pid + " from the sea is the town one walks in (else run tools/towns/bake_sea_town.gd)", missing.is_empty() and d.count == plan.buildings.size(), "%d buildings; not the same: %s" % [plan.buildings.size(), missing.slice(0, 4)])
 		Pr.add_kit(d.kit)
 		var none: Array = (d.items as Dictionary).keys().filter(func(n: String) -> bool: return Pr.mesh(n) == null)

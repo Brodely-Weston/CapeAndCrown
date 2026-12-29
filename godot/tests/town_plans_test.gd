@@ -42,7 +42,8 @@ func _init() -> void:
 		if not plans.has(id): fail("no plan for " + id)
 	for id in plans: if not ports.has(id): fail("a plan for no port: " + id)
 	walk.sort()
-	var open_: Array = (read("res://data/town_plans/iberia.json") as Dictionary).keys() + ["lisbon"]          # (Stage 2.49: all of Iberia)
+	var open_: Array = ["lisbon"]
+	for c: String in ["iberia", "italy", "venetia", "aegean"]: open_ += (read("res://data/town_plans/%s.json" % c) as Dictionary).keys()          # (Stages 2.49 and 2.52)
 	open_.sort()
 	walk.sort()
 	if walk != open_: fail("walkable: %s" % [walk])                          # (and no other, until it is asked for)
