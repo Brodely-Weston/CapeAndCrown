@@ -13,6 +13,17 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.58 — Northern Europe.**
+  - *70 more towns to walk in*, 127 in all now: England, Wales and Ireland (14, from London to Galway, with Calais), Scotland (5), France's Channel coast and Brittany (3), the Low Countries (4),
+    the Hanse, Prussia, Livonia and Pomerania (15), Norway, Denmark and Sweden with Finland, Iceland and the Faroes (24), Muscovy (5). Each has its own church, taverner, market
+    cries and gossip of 1502, its signs in its own tongue, and is what one sees from the ship too.
+  - *Seven peoples' buildings from inside*: English timber frames, Scottish crow-steps, French half-timber and slate, Brabant and Hanse brick gables, Norse log houses under turf, stave
+    churches, Russian izbas. Their porch stairs go on below the ground where that falls away, and people go up and down them (`treads`, `tools/towns/kits/walk_kit.py`).
+  - *Amsterdam's Singel*: a ring of water round the old town with seven bridges.
+  - *30 castles*, among them the Tower of London, Edinburgh, Tre Kronor at Stockholm, Kalmar, Akershus, Bergenhus, Viborg and Ivangorod, besides the Teutonic Order's houses at Koenigsberg and
+    Riga; towers by the harbour of eight others; and walls now round Conwy, Waterford and Newcastle.
+  - *Town walls of brick* in the Low Countries, the Hanse towns, Copenhagen and Malmoe (`Props.brick`); Visby and Reval keep theirs of limestone.
+  - *Canals cut through higher ground* no longer run dry over the hill beneath them.
 - **2.57 — Sterns.**
   - *22 ships have a new stern*, from what is known of ships about 1502. The flat "stern panel" is Iberian and late: the oldest picture of it is Basque, about 1475, and in Duarte
     d'Armas' harbours of 1509 every Portuguese ship has one. So the ships of Portugal and Castile keep theirs, as do the marciliana and the ships of China, Korea and Japan.

@@ -47,9 +47,10 @@ func _run() -> void:
 				rooms += 1
 				if not tos.any(func(to: Vector3) -> bool:
 					var p: PackedVector3Array = way.call(map, from, to)
-					return not p.is_empty() and p[-1].distance_to(to) <= 1.0): missed.append("%s L%d" % [b.key, k])
+					return not p.is_empty() and p[-1].distance_to(to) <= 1.0): missed.append("%s L%d (%s) %.0f %.0f" % [b.key, k, b.type, plan.layout.tu(b.c).x, plan.layout.tu(b.c).y])
 		var log_: Array = plan.layout.log_
 		print("TRY %-16s %3d houses %3d storeys %3d people | %2d in one another, %2d left out, %2d not reached | keepers %d | %.1f s %s %s" % [pid, plan.buildings.size(), rooms, s.folk.people.size(),
 			log_.filter(func(l: String) -> bool: return l.contains("stands in")).size(), log_.filter(func(l: String) -> bool: return not l.contains("stands in")).size(), missed.size(),
-			s.folk.keeper_places.size(), ms / 1000.0, missed.slice(0, 4) if missed else "", "NO SHIP'S PLACE" if from == Vector3.ZERO else ""])
+			s.folk.keeper_places.size(), ms / 1000.0, missed.slice(0, 12) if missed else "", "NO SHIP'S PLACE" if from == Vector3.ZERO else ""])
+		for l: String in log_: print("TRY      ", l)
 	quit()

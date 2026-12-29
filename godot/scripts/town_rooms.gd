@@ -322,7 +322,7 @@ func _house(b: Dictionary) -> void:
 		"Shipyard", "Timber":
 			for n in ["timber", "planks", "planks", "rope_coils", "sailcloth", "table_side", "barrels"]: wall_piece(n)
 			_corner("pitch"); _corner("crate"); spots(2, "work")
-		"Store":
+		"Store", "Crane", "Salt", "Saltworks", "Ropewalk":
 			for n in ["bales", "crates", "barrels", "sacks", "casks", "rope_coils", "bales", "crates", "sacks", "sailcloth", "barrels", "crates"]: wall_piece(n)
 			for k in 3: _corner("crate")
 			spots(2, "work")
@@ -330,6 +330,11 @@ func _house(b: Dictionary) -> void:
 			wall_piece("arms_royal", [2]); _counter("desk"); wall_piece("arms", [1, 3]); wall_piece("bench_wall", [0, 1, 3]); wall_piece("bench_wall", [0, 1, 3]); floor_piece("candle_stand", 0.1); _some(["cupboard", "chest", "globe", "chair"], 3)
 			_mark("work", -1.2, _z1 - 0.6, Vector2(0, -1), "stand"); _mark("work", 1.2, _z1 - 0.6, Vector2(0, -1), "stand")
 			_rug("rug")
+		"Castle":                                  # Stage 2.58: a house of the Teutonic knights: the hall
+			wall_piece("arms", [2]); wall_piece("hearth", [1, 3, 2], 40); table_group("table_long"); table_group("table_long"); wall_piece("arms", [1, 3]); wall_piece("bench_wall", [0, 1, 3])
+			wall_piece("bench_wall", [0, 1, 3]); wall_piece("crucifix"); wall_piece("chest"); wall_piece("shelf_books"); wall_piece("hanging"); spots(3)
+		"Rack": return
+		"Belfry": _some(["chest", "candle_stand"], 2)
 		"Guild":
 			_counter("counter_goods"); wall_piece("desk"); _work_at("desk"); wall_piece("shelf_books"); wall_piece("bales"); wall_piece("crates"); _some(["globe", "ledger_stand", "sacks", "chest", "shelf_books", "barrels"], 4); wall_piece("arms_royal")
 		"Tavern":

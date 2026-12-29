@@ -345,6 +345,7 @@ def body(b, x0, y0, x1, y1, z0, fl, fh, spec, lv0=0, stairs=True, first=True):
         if first and lv0 == 0: b.meta['levels'][k:k + 1] = [round(zf, 3)]
         if stairs and k < fl - 1:
             iw = ix1 - ix0; run = min(max(2.6, hh * 1.02), iw - 0.9); n = max(9, int(round(hh / 0.21))); xs = ix0 + 0.75 if iw - run > 1.5 else ix0 + 0.45; ys = iy1 - 0.95
+            if b.x('corner_towers') or b.x('corner_drums'): xs = max(xs, min(-b.w / 2 + 2.6 * 1.8 + 0.85, ix1 - run - 0.9))          # (Stage 2.58: clear of the tower that fills the corner)
             for i in range(n - 1): m.box((xs + run * (i + 0.5) / n, iy1 - 0.475, zf + hh * (i + 1) / n - 0.06), (run / n + 0.05, 0.95, 0.12), 'Boards', None, 'Y')
             for e in (0.03, 0.92): m.box((xs + run / 2, iy1 - e, zf + hh / 2 - 0.12), (math.hypot(run, hh) - 0.3, 0.06, 0.26), 'Wood', (0, -math.atan2(hh, run), 0), 'xX')
             b.meta['stairs'].append([round(v, 3) for v in (xs, ys, xs + run, iy1)] + [1])

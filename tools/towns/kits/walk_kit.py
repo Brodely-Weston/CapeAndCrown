@@ -172,7 +172,25 @@ def foot(m, parts):
     for x0, y0, x1, y1 in m.get('feet') or [[-w / 2, -d / 2, w / 2, d / 2]]:
         i = .13 if 'feet' in m else .02
         if x1 - x0 > .9 and y1 - y0 > .9: quadbox(me, x0 + i, y0 + i, x1 - i, y1 - i, -3.0, max(.02, min(.12, m['levels'][0] - .03)) if 'feet' in m else .0, mat, True)
+    if m.get('aside') or m.get('ladder'): treads(m, parts, me)
     return me
+
+
+def treads(m, parts, me):
+    """Stage 2.58: a stair up to a porch goes on below the ground: where that falls away beside the house there is a step more, or two."""
+    up = lambda a: np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1).reshape(-1, 3); f = -m['front'] - .1; at = []; own = lambda t: (np.abs(t.mean(1)[:, 0] - m['door'][0]) > .8) | (not m.get('aside'))                 # (not the old steps before the door, under the porch)
+    for lo, hi in ((.08, .21), (.33, .47)):
+        c = [t.mean(1) for _, t, _, _ in parts[0]]; q = [a[(t[:, :, 1].min(1) > lo) & (t[:, :, 1].max(1) < hi) & (t[:, :, 2].min(1) > f) & (np.ptp(t[:, :, 1], 1) < .01) & (np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) > .15) & own(t)] for a, (_, t, _, _) in zip(c, parts[0])]; q = [a for a in q if len(a)]
+        if not q: return
+        q = np.concatenate(q); at.append((q.min(0) + q.max(0)) / 2)
+    d = at[0] - at[1]
+    if abs(d[1] + .25) > .06 or np.hypot(d[0], d[2]) > .7: return
+    for mt, t, n, u in parts[0]:
+        ok = (t[:, :, 1].min(1) > .08) & (t[:, :, 1].max(1) < .21) & (t[:, :, 2].min(1) > f) & own(t)
+        for k in range(1, 5):
+            if ok.any(): a = me.t.setdefault(mt, ([], [], [])); a[0].append(up(t[ok] + d * k)); a[1].append(up(n[ok])); a[2].append(u[ok].reshape(-1, 2))
+    # what one walks on: a slope through the middles of the treads, from the lowest of these to the porch [its middle line's two ends (x, y up, z to the front), half its width]
+    n = (m['levels'][0] - .17) / .25; w = .62; a = at[0] + d * 4.5; b = at[0] - d * n; a[1] = .17 - .25 * 4.5; b[1] = m['levels'][0]; m['treads'] = [round(float(v), 3) for v in (*a, *b, w)]
 
 
 def sides(m, parts):

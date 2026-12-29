@@ -51,6 +51,7 @@ static func meta() -> Dictionary:
 			var kit := f.trim_suffix("_models.json")
 			var b: Dictionary = TownLayout.kit_of(kit).parts.buildings
 			for k: String in b: _meta.buildings[k] = (b[k] as Dictionary).merged({"kit": kit})
+		for k: String in ["Tower", "Tower_Square"]: _meta.buildings[k + "_Brick"] = _meta.buildings[k]          # (Stage 2.58: Props.brick)
 	return _meta
 
 
@@ -118,7 +119,7 @@ func read(blueprint: Dictionary) -> void:
 
 ## What a town laid out by zones keeps of the open world's: its defences, its palace, the quay's cargo and the mills outside.
 static func _stands(name: String) -> bool:
-	return name in ["Wall", "Tower", "Tower_Square", "Palace", "Castle_Keep"] or name.begins_with("Windmill")
+	return name.trim_suffix("_Brick") in ["Wall", "Tower", "Tower_Square", "Palace", "Castle_Keep"] or name.begins_with("Windmill")
 
 
 func _lay_out() -> void:

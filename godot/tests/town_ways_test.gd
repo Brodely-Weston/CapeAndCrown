@@ -178,7 +178,7 @@ func _run() -> void:
 	var ledges: Array = []
 	var spots: Array = []
 	for t: Array in trips:
-		if String(t[0]).begins_with("quay -") or t[0] in ["gate", "Castelo", "Castillo"]: continue
+		if String(t[0]).begins_with("quay -") or t[0] == "gate" or lay.squares.any(func(x): return x.name == t[0] and x.opt.get("role", "") == "castle"): continue
 		for i in range(1, t[1].size()):
 			if String(t[0]).begins_with("jetty") and (i < 2 or i > t[1].size() - 2): continue          # (the way there is not a straight one)
 			var a: Vector2 = t[1][i - 1]
@@ -243,6 +243,7 @@ func _run() -> void:
 		for k in b.meta.levels.size():
 			var tos: Array = (b.fit.spots + b.fit.work + ([b.fit.keeper] if not b.fit.keeper.is_empty() else [])).filter(func(v): return absf(v.pos.y - b.meta.levels[k]) < 0.1).map(func(v): return b.at * v.pos)
 			for x: float in [0.0, -1.5, 1.5]: tos.append(b.at * Vector3(x, b.meta.levels[k], 0.3))
+			if b.meta.type == "court": tos.append(b.at * Vector3(0, b.meta.levels[k], -(float(b.meta.inner[1]) + 2.0)))          # (the middle of that is its court: its rooms are at the back)
 			rooms += 1
 			if not tos.any(func(to: Vector3) -> bool:
 				var p: PackedVector3Array = way.call(map, ship, to)

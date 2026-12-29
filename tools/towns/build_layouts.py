@@ -34,12 +34,23 @@ for b in CUL['iberia']['B'].values():
 CASTLES = {'tavira': (59, 106, 27, 26, 1.5), 'ceuta': (-46, 95, 27, 26, 1.5), 'sines': (45, 60, 20, 19, 1.1), 'asilah': (-18, 60, 24, 23, 1.3), 'elmina': (-60, 30, 27, 26, 1.4),
            # (Stage 2.52: Naples' Castel Nuovo, the castles of Taranto, Brindisi and Syracuse, Corfu's Old Fortress, Famagusta's citadel, Saint Angelo over Birgu, and those of Zante, Nauplia and Monemvasia)
            'naples': (-75, 45, 31, 30, 1.7), 'taranto': (45, 45, 24, 23, 1.3), 'brindisi': (-45, 50, 24, 23, 1.3), 'syracuse': (40, 45, 24, 23, 1.3), 'corfu': (70, 45, 27, 26, 1.4), 'famagusta': (60, 35, 25, 24, 1.3), 'malta': (45, 50, 24, 23, 1.2), 'zante': (20, 75, 21, 20, 1.1), 'nauplia': (-35, 70, 21, 20, 1.1), 'monemvasia': (30, 70, 20, 19, 1.0)}
+# Stage 2.58, the North, as they stood in 1502: the Tower of London; Dublin, Bristol, Southampton and Newcastle castles, Conwy's; Edinburgh's on its rock; Brest, Dieppe and Saint-Malo; the Steen of Antwerp;
+# the ducal castle of Stettin, those of the Order at Riga, Reval, Pernau, Windau and Memel (Koenigsberg's is a building of its own); Copenhagen, Malmoe, Tre Kronor, Kalmar, Viborg, Aabo; Akershus, Bergenhus, Toensberg, Vardoehus; Ivangorod.
+CASTLES |= {'london': (-80, 35, 32, 31, 1.7), 'dublin': (-55, 70, 26, 25, 1.4), 'bristol': (-65, 60, 25, 24, 1.4), 'southampton': (45, 70, 23, 22, 1.2), 'conwy': (-35, 35, 22, 21, 1.1), 'newcastle': (25, 45, 20, 19, 1.1), 'calais': (60, 70, 24, 23, 1.2),
+            'edinburgh': (60, 130, 29, 28, 1.6), 'ayr': (35, 40, 20, 19, 1.0), 'kirkwall': (-20, 55, 20, 19, 1.0), 'brest': (-30, 35, 23, 22, 1.2), 'dieppe': (65, 75, 24, 23, 1.2), 'saint_malo': (-60, 60, 24, 23, 1.3), 'antwerp': (50, 25, 26, 25, 1.4),
+            'stettin': (-40, 90, 26, 25, 1.3), 'reval': (45, 110, 26, 25, 1.4), 'pernau': (-30, 35, 20, 19, 1.0), 'windau': (25, 35, 20, 19, 1.0), 'memel': (-25, 35, 20, 19, 1.0),
+            'copenhagen': (70, 35, 29, 28, 1.6), 'malmo': (-75, 50, 26, 25, 1.4), 'stockholm': (55, 45, 30, 29, 1.7), 'kalmar': (-75, 45, 27, 26, 1.5), 'viborg': (60, 45, 26, 25, 1.5), 'abo': (-70, 45, 26, 25, 1.4),
+            'oslo': (75, 45, 27, 26, 1.4), 'bergen': (-75, 40, 26, 25, 1.4), 'tonsberg': (20, 70, 20, 19, 1.0), 'vardo': (-25, 40, 20, 19, 1.0), 'ivangorod': (50, 60, 28, 27, 1.5)}
 # The round tower over the harbour: Seville's gilded one, the fort of Funchal, Santo Domingo's on the Ozama.
 HARBOUR_TOWERS = {'seville': (-120, 14), 'funchal': (-62, 8)} | {k: (-70, 9) for k in ('malaga', 'valencia', 'palma', 'laspalmas', 'barcelona', 'cartagena', 'lacoruna', 'bilbao', 'santacruz', 'cagliari', 'santo_domingo', 'genoa', 'livorno', 'messina', 'palermo', 'marseille', 'civitavecchia', 'rhodes', 'chios', 'candia', 'chania')}
+HARBOUR_TOWERS |= {'southampton': (-60, 9), 'waterford': (28, 8), 'calais': (-60, 9), 'visby': (55, 9), 'hull': (62, 9), 'dieppe': (-60, 9), 'stralsund': (60, 9), 'galway': (-65, 9)}          # (God's House Tower, Reginald's, the Rysbank, the powder tower of Visby ...)
+WAY_IN = {'England': ('Castle Bailey', 'Castle Gate'), 'Scotland': ('Castle Close', 'Castle Gait'), 'France': ('Cour du Château', 'Rue du Château'), 'Netherlands': ('Steenplein', 'Steenstraat'), 'Pomerania': ('Schlosshof', 'Schlossstraße'), 'Livonia': ('Burghof', 'Burgstraße'),
+          'Teutonic Order': ('Burghof', 'Burgstraße'), 'Denmark': ('Slotsgården', 'Slotsgade'), 'Norway': ('Borggården', 'Slottsgaten'), 'Sweden': ('Borggården', 'Slottsgatan'), 'Muscovy': ('Kremlin', 'Krepostnaya Ulitsa')}
 CANALS = {'venice': 3, 'ayutthaya': 3, 'amsterdam': 2, 'nan_madol': 9, 'leluh': 4}
 TRADES = {'commercial': ['mercer', 'potter', 'baker', 'cobbler', 'weaver', 'mercer'], 'industrial': ['smith', 'cooper', 'chandler', 'potter'], 'fishery': ['fisher', 'fisher', '', 'chandler'], 'residential': ['', '', '', '', 'weaver'], 'civic': ['']}
 CONT = {'ming', 'joseon', 'japan', 'ryukyu', 'vietnam'}              # (cities laid out by the compass and the rule)
-WITHOUT = {'rhodes': [(-147, 188)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
+TOWERLESS = {'riga': [(153, 94), (-52, 148)], 'stockholm': [(-73, 184), (-83, 135), (92, 162)], 'amsterdam': [(6, 133)]}       # (Stage 2.58) where a wall has no tower: the ground beside it is too steep to come to its door
+WITHOUT = {'rhodes': [(-147, 188)], 'edinburgh': [(-43, 25), (112, 75)], 'calais': [(-33, 17.5)], 'kholmogory': [(39, 100), (-55, 81)], 'ivangorod': [(12, 54), (63, 110)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
 UNWALLED = {'venice'}                                                # (the lagoon was wall enough)
 FENCE = {'millet': 'reed', 'mud': 'mud'}
 
@@ -592,9 +603,10 @@ class Town:
         mt, mu = s.market; T = s.TT[s.town]; a, b = np.quantile(T, 0.04), np.quantile(T, 0.96); ds = s.umax - s.umin; L = []
         # (Stage 2.52: from the sea and back to the sea, one running into another, as water that is to stay clean has to; the Rio di San Marco just past the end of the quay)
         if s.pid == 'venice': L = [('Canal Grande', 13.0, [(-122, -98), (-104, -40), (-104, 12), (-78, 40), (-30, 52), (8, 44), (52, 50), (76, 74), (74, 94), (90, 110), (112, 100)]), ('Rio di San Marco', 5.0, [(117, -34), (113, 20), (110, 45), (117, 70), (111, 103)]), ('Rio di Canaregio', 6.0, [(-104, -10), (-122, 20), (-112, 62), (-70, 84), (-10, 88), (40, 92), (74, 92)])]
+        elif s.pid == 'amsterdam': L = [('Singel', 7.0, [(-46, -78), (-54, -46), (-60, -22), (-62, 24), (-48, 64), (-14, 86), (24, 92), (52, 80), (68, 46), (68, 6), (60, -20), (53, -44)])]          # (Stage 2.58: a ring of water round the old town, in from the harbour and out again)
         elif n: L = [('Canal' + (' ' + 'I' * (k + 1) if n > 1 else ''), 7.0, [(a + (b - a) * (k + 1) / (n + 1) + 4 * math.sin(k * 2), s.umin - 6), (a + (b - a) * (k + 1) / (n + 1) + 3, s.umin + ds * .5), (a + (b - a) * (k + 1) / (n + 1) - 2, s.umax + 6)]) for k in range(n)]
         for nm, w, p in L:
-            if s.pid != 'venice':                                                 # (not through the market)
+            if s.pid not in ('venice', 'amsterdam'):                                                 # (not through the market)
                 e = (34 if p[1][0] >= mt else -34) if abs(p[1][0] - mt) < 32 else 0; p = [(x + e, y) for x, y in p]
             q = p
             for _ in range(3): q = [q[0]] + [v for e, f in zip(q, q[1:]) for v in ((e[0] * .75 + f[0] * .25, e[1] * .75 + f[1] * .25), (e[0] * .25 + f[0] * .75, e[1] * .25 + f[1] * .75))] + [q[-1]]
@@ -995,17 +1007,18 @@ class Town:
         s.gone = [(p[1], p[2]) for p in away]; s.log.append('%d dwellings by the wall left as gardens' % len(away))
 
     def unique(s):
-        o = {}
+        o = {'brick': 1} if s.key in ('hanse', 'lowlands') and s.pid not in ('visby', 'reval') or s.pid in ('copenhagen', 'malmo') else {}          # (Stage 2.58: town walls of brick: town_walls.gd)
         if getattr(s, 'towers', None): o['towers'] = s.towers
+        if s.pid in TOWERLESS: o['towerless'] = TOWERLESS[s.pid]
         if getattr(s, 'keep', None):
-            o['castle'] = s.keep[:6]; s.squares.append(['Castillo' if s.key == 'iberia' and s.g['nation'] in ('Castile', 'Aragon') else {'Venice': 'Castello', 'Genoa': 'Castello', 'France': 'Castello', 'Hospitallers': 'Castello'}.get(s.g['nation'], 'Castelo') if s.key == 'iberia' or s.g['nation'] != 'Aragon' else 'Castello', 'earth'] + s.keep[:4] + [{'role': 'castle', 'tilt': 0.03}]); s.streets.append(['Porta do Castelo' if s.key == 'iberia' else 'Via del Castello', 'street', 4.4, s.gateway])
+            o['castle'] = s.keep[:6]; s.squares.append([WAY_IN[s.g['nation']][0] if s.g['nation'] in WAY_IN and s.key not in ('iberia', 'italy') else 'Castillo' if s.key == 'iberia' and s.g['nation'] in ('Castile', 'Aragon') else {'Venice': 'Castello', 'Genoa': 'Castello', 'France': 'Castello', 'Hospitallers': 'Castello'}.get(s.g['nation'], 'Castelo') if s.key == 'iberia' or s.g['nation'] != 'Aragon' else 'Castello', 'earth'] + s.keep[:4] + [{'role': 'castle', 'tilt': 0.03}]); s.streets.append(['Porta do Castelo' if s.key == 'iberia' else WAY_IN.get(s.g['nation'], ('Castello', 'Via del Castello'))[1], 'street', 4.4, s.gateway])
         return o
 
     def plan(s):
         cult = s.c; ib = s.key == 'iberia'; nm = lambda n: CUL['iberia']['B'][n].get('model', n) if ib else n
         deg = lambda f: {0: 's', 90: 'w', 180: 'n', 270: 'e'}.get(f, f)
         used = collections.Counter(p[4] for p in s.placed); uq = s.unique()
-        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': s.streets, 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + p[1:] for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, **({'banks': s.banks} if s.banks else {}), 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]} | uq
+        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': [[*q[:3], [e for i, e in enumerate(q[3]) if not i or e != q[3][i - 1]]] for q in s.streets], 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + p[1:] for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, **({'banks': s.banks} if s.banks else {}), 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]} | uq
 
 
 def nd_mean(s, j):

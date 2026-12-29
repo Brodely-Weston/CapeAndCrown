@@ -43,7 +43,8 @@ static func clerk(port: String) -> String:
 
 
 const REALMS := {"Portugal": "Kingdom of Portugal", "Castile": "Crown of Castile", "Aragon": "Crown of Aragon", "France": "Kingdom of France", "England": "Kingdom of England", "Scotland": "Kingdom of Scotland", "Denmark": "Kingdom of Denmark",
-	"Norway": "Kingdom of Norway", "Sweden": "Kingdom of Sweden", "Venice": "Republic of Venice", "Genoa": "Republic of Genoa", "Florence": "Republic of Florence", "Ragusa": "Republic of Ragusa", "Hanse": "The Hanse", "Papal States": "Papal States", "Hospitallers": "Knights of Saint John", "Hungary": "Kingdom of Hungary", "Ottoman": "Ottoman Empire", "Mamluk": "Mamluk Sultanate"}
+	"Norway": "Kingdom of Norway", "Sweden": "Kingdom of Sweden", "Venice": "Republic of Venice", "Genoa": "Republic of Genoa", "Florence": "Republic of Florence", "Ragusa": "Republic of Ragusa", "Hanse": "The Hanse", "Papal States": "Papal States", "Hospitallers": "Knights of Saint John", "Hungary": "Kingdom of Hungary", "Ottoman": "Ottoman Empire", "Mamluk": "Mamluk Sultanate",
+	"Netherlands": "Burgundian Netherlands", "Poland": "Kingdom of Poland", "Lithuania": "Grand Duchy of Lithuania", "Teutonic Order": "Teutonic Order", "Livonia": "Livonian Order", "Pomerania": "Duchy of Pomerania", "Muscovy": "Grand Duchy of Muscovy"}
 
 static func realm(nation: String) -> String:
 	return REALMS.get(nation, nation)

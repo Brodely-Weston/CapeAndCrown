@@ -43,6 +43,51 @@ static func _load() -> void:
 		_offsets[n] = mi.transform
 		_boxes[n] = mi.transform * mi.mesh.get_aabb()
 	scene.free()
+	for n: String in ["Wall", "Tower", "Tower_Square"]: _in_brick(n)
+
+
+## Stage 2.58: the town walls of the Hanse and the Low Countries, the same pieces laid in brick ("Wall_Brick", "Tower_Brick", "Tower_Square_Brick").
+const BRICK := "res://assets/towns/cultures/textures/brickdark"
+
+static func _in_brick(n: String) -> void:
+	var raw := (_meshes[n] as ArrayMesh).duplicate() as ArrayMesh
+	for i in raw.get_surface_count(): raw.surface_set_material(i, _src[n][i])
+	var m := brick(raw)
+	var src: Array = []
+	for i in m.get_surface_count():
+		src.append(m.surface_get_material(i))
+		m.surface_set_material(i, ToonMaterials.convert_material(src[i]))
+	var nm := n + "_Brick"
+	_meshes[nm] = m
+	_src[nm] = src
+	_names[m] = nm
+	_offsets[nm] = _offsets[n]
+	_boxes[nm] = _boxes[n]
+
+
+## A mesh (with its materials as imported) laid in brick where it was of stone.
+static func brick(from: Mesh) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	for i in from.get_surface_count():
+		var a := from.surface_get_arrays(i)
+		var was: Material = from.surface_get_material(i)
+		if was.resource_name in ["Stone", "Paving"]:
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			for k in uv.size(): uv[k] *= 1.75
+			a[Mesh.ARRAY_TEX_UV] = uv
+			if _brick == null:
+				_brick = StandardMaterial3D.new()
+				_brick.resource_name = "BrickDark"
+				_brick.albedo_texture = load(BRICK + ".webp")
+				_brick.normal_enabled = true
+				_brick.normal_texture = load(BRICK + "_n.webp")
+				_brick.normal_scale = 0.7
+			was = _brick
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		m.surface_set_material(i, was)
+	return m
+
+static var _brick: StandardMaterial3D
 
 
 ## Stage 2.29: a culture's town kit as it is seen from the sea (assets/towns/sea_<kit>.glb), among the props as "Sea_<name>". Its

@@ -15,14 +15,16 @@ static func items(plan: TownPlan, spec: Dictionary) -> Array:
 	plan.gates.clear()
 	var runs: Array = (spec.get("walls", []) as Array).map(func(w: Array) -> PackedVector2Array: return plan._spec_line(w[1]))
 	_landmarks(plan, spec, walls, towers)
+	var of := "_Brick" if spec.get("brick", false) else ""                          # (Stage 2.58)
 	var solid := walls.duplicate()
 	walls.clear()
 	var great: Array = (spec.get("towers", []) as Array).map(func(t: Array) -> Transform3D: return _stand(plan, plan._spec_line([[t[1], t[2]]])[0], 0.0, Vector3.ONE, 4.0, 0.4))
-	var more: Array = ([["Wall", solid, [], "solid"]] if solid.size() else []) + ([["Tower", great, []]] if great.size() else [])
-	if runs.is_empty(): return more + ([["Tower_Square", towers, []]] if towers.size() else [])
+	var more: Array = ([["Wall" + of, solid, [], "solid"]] if solid.size() else []) + ([["Tower" + of, great, []]] if great.size() else [])
+	if runs.is_empty(): return more + ([["Tower_Square" + of, towers, []]] if towers.size() else [])
 	var house := _houses(plan, spec)
 	var mid := Vector2.ZERO
 	for q in plan._spec_line(spec.outline): mid += q / float((spec.outline as Array).size())
+	var bare: PackedVector2Array = plan._spec_line(spec.get("towerless", []))         # (Stage 2.58: where a tower's door could not be come to)
 	for i in runs.size():
 		var line: PackedVector2Array = runs[i]
 		var L := _length(line)
@@ -33,6 +35,7 @@ static func items(plan: TownPlan, spec: Dictionary) -> Array:
 			else: for k in n + 1: stops.append(TOWER * 0.5 + (L - TOWER) * k / n)
 		var stood: Array = []
 		for s: float in stops:
+			if Array(bare).any(func(q: Vector2) -> bool: return q.distance_to(_at(line, s)) < 12.0): continue
 			for off: float in [0.0, 4.0, -4.0, 8.0, -8.0]:
 				if (s == stops[0] and off < 0.0) or (s == stops[-1] and off > 0.0): continue
 				var at := _at(line, s + off)
@@ -50,7 +53,7 @@ static func items(plan: TownPlan, spec: Dictionary) -> Array:
 				walls.append(_wall(plan, a, line[0]))
 				var o := (line[0] - a).orthogonal().normalized()
 				plan.gates.append([(a + line[0]) * 0.5, o if o.dot(a - mid) > 0.0 else -o])
-	return [["Wall", walls, []], ["Tower_Square", towers, []]] + more
+	return [["Wall" + of, walls, []], ["Tower_Square" + of, towers, []]] + more
 
 
 ## Stage 2.49: a castle (`castle`: [t, u, t, u, which way its gate looks, how great the keep is]): a court, a tower at each corner, a wall between them, an open
@@ -138,7 +141,7 @@ static func _stand(plan: TownPlan, q: Vector2, turn: float, size_: Vector3, reac
 
 
 ## Stage 2.49: a castle's walls in stone of one measure however long or short a piece of them is (a model drawn out or pressed together has bricks like planks).
-static func stone(pieces: Array) -> MeshInstance3D:
+static func stone(pieces: Array, name := "Wall") -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var box := func(x: Transform3D, lo: Vector3, hi: Vector3) -> void:
@@ -153,7 +156,7 @@ static func stone(pieces: Array) -> MeshInstance3D:
 			for i: int in [0, 2, 1, 0, 3, 2]:
 				var p: Vector3 = q[i]
 				st.set_normal((x.basis * n).normalized())
-				st.set_uv((Vector2(p.dot(a.abs()), -p.y) if absf(n.y) < 0.5 else Vector2(p.x, p.z)) * 0.3)
+				st.set_uv((Vector2(p.dot(a.abs()), -p.y) if absf(n.y) < 0.5 else Vector2(p.x, p.z)) * (0.3 if name == "Wall" else 0.526))
 				st.add_vertex(x * p)
 	for x: Transform3D in pieces:
 		var s := x.basis.get_scale()
@@ -170,7 +173,7 @@ static func stone(pieces: Array) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "CastleWalls"
 	mi.mesh = st.commit()
-	mi.material_override = Props.mesh("Wall").surface_get_material(0)
+	mi.material_override = Props.mesh(name).surface_get_material(0)
 	return mi
 
 

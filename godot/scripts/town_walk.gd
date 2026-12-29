@@ -96,7 +96,7 @@ func _step_terrain() -> float:
 		var r := plan.ground_rect()
 		r.position += plan.origin
 		var core := r.grow(-8.5)
-		var deep := 3.5 if plan.canals == null else 9.0                 # (clear of the canals' beds)
+		var deep := 3.5 if plan.canals == null else 14.0                # (clear of the canals' beds, also where one cuts through a rise: Amsterdam)
 		terrain.dig = func(x: float, z: float) -> float: return deep if core.has_point(Vector2(x, z)) else 0.0
 		terrain.tree_ok = _tree_ok
 		world.add_child(terrain)
@@ -483,7 +483,7 @@ static func _toon(src: MeshInstance3D) -> Mesh:
 
 
 func _load_parts() -> void:
-	var own: String = plan.layout.spec.kit if plan.layout else ""
+	var own: String = plan.layout.spec.kit + (" brick" if plan.layout.spec.get("brick", false) else "") if plan.layout else ""
 	if _parts_kept.has(own):
 		_parts = _parts_kept[own]
 		_furn = _furn_kept
@@ -497,6 +497,16 @@ func _load_parts() -> void:
 		if not files.has(kit): files[kit] = load(TownLayout.kit_of(kit).models if kit != "" else "res://assets/towns/walk_buildings.glb").instantiate()
 		var s: Node = files[kit]
 		var m: Dictionary = TownPlan.meta().buildings[t]
+		if t.ends_with("_Brick"):                # (Stage 2.58: a tower of stone, laid in brick)
+			if plan.layout == null or not plan.layout.spec.get("brick", false): continue
+			for mi: MeshInstance3D in s.find_children(t.trim_suffix("_Brick") + "_*", "MeshInstance3D", true, false):
+				var twin := MeshInstance3D.new()
+				twin.name = String(mi.name).replace(t.trim_suffix("_Brick"), t)
+				if t == "Tower_Brick" and String(mi.name).begins_with("Tower_Square"): continue
+				twin.mesh = Props.brick(mi.mesh)
+				twin.transform = mi.transform
+				s.add_child(twin)
+				twin.owner = s if s.owner == null else s.owner
 		var p := {"levels": [], "roof": null, "door": null, "faces": PackedVector3Array()}
 		var f: PackedVector3Array = p.faces
 		for k in (m.levels as Array).size():
@@ -504,6 +514,7 @@ func _load_parts() -> void:
 			var ft: MeshInstance3D = files[more].find_child(t + "_Foot", true, false) if k == 0 and files.has(more) else null
 			p.levels.append(_toon(mi) if ft == null else _joined(_toon(mi), _toon(ft)))
 			f.append_array(_solid(mi.mesh.get_faces(), m, k))
+			if ft != null and m.has("treads"): f.append_array(ft.mesh.get_faces())          # (Stage 2.58: the steps up to a porch go on below)
 		# (for finding the way, a flight is a closed box with a link from its foot to its head: too narrow and steep for
 		# the navigation mesh to run up it reliably)
 		var plain := f.duplicate()
@@ -512,6 +523,12 @@ func _load_parts() -> void:
 			var s_: Array = m.stairs[k]
 			var y0: float = m.levels[k]
 			plain.append_array(_box_faces(AABB(Vector3(float(s_[0]) + 0.35, y0, -float(s_[3])), Vector3(float(s_[2]) - float(s_[0]) - 0.7, float(m.levels[k + 1]) - y0 - 0.02, float(s_[3]) - float(s_[1])))).slice(12))
+		if m.has("treads"):                      # (Stage 2.58: and up to the porch: tools/towns/kits/walk_kit.py)
+			var r: Array = m.treads
+			var a_ := Vector3(r[0], r[1], r[2])
+			var b_ := Vector3(r[3], r[4], r[5])
+			var side_ := (b_ - a_).cross(Vector3.UP).normalized() * float(r[6])
+			for g: PackedVector3Array in [f, plain]: _quad(g, a_ - side_, a_ + side_, b_ + side_, b_ - side_)
 		p.faces = f
 		p.plan = plain
 		p.proud = _proud(plain, m) if m.has("sign") else PackedVector2Array()
@@ -759,6 +776,21 @@ func _step_buildings() -> float:
 		ln.start_position = at * Vector3(lo if up else hi, m.levels[k], mid)
 		ln.end_position = at * Vector3(hi if up else lo, m.levels[k + 1], mid)
 		add_child(ln)
+	if m.has("treads"):                          # (Stage 2.58: from the ground, wherever that is beside this house, up to its porch)
+		var a_ := at * Vector3(m.treads[0], m.treads[1], m.treads[2])
+		var b_ := at * Vector3(m.treads[3], m.treads[4], m.treads[5])
+		var foot_ := a_
+		for i in 40:
+			var q := b_.lerp(a_, i / 39.0)
+			if q.y <= ground_y(Vector2(q.x, q.z)) + 0.05:
+				foot_ = q
+				break
+		var flat_ := Vector3(a_.x - b_.x, 0.0, a_.z - b_.z).normalized()
+		var ln := NavigationLink3D.new()
+		ln.start_position = foot_ + flat_ * 0.45
+		ln.start_position.y = ground_y(Vector2(ln.start_position.x, ln.start_position.z))
+		ln.end_position = b_ - flat_ * 0.35
+		add_child(ln)
 	for e: Vector2 in p.get("proud", PackedVector2Array()):
 		var w: Vector3 = at * Vector3(e.x, 0.0, e.y)
 		var i0 := int(round(w.x - plan.ox))
@@ -842,7 +874,7 @@ func _step_decor() -> float:
 			if it.size() > 3 and at_.basis.y.length() < 0.9: pass                                                # (the piece over its gate: nobody's way)
 			elif it.size() > 3: _stand_box(at_, AABB(Vector3(-6, -1.5, -1.2), Vector3(12, 10.5, 2.4)))          # (a castle's wall: town_walls.gd)
 			else: _solid_decor(it[0], at_)
-		if not own.is_empty(): world.add_child(TownWalls.stone(own))
+		if not own.is_empty(): world.add_child(TownWalls.stone(own, "Wall_Brick" if plan.layout and plan.layout.spec.get("brick", false) else "Wall"))
 	for name: String in lists:
 		if lists[name].is_empty(): continue
 		if Decor.SIZE.has(name): world.add_child(Decor.multimesh(name, lists[name]))
@@ -1056,7 +1088,8 @@ func _tufts() -> void:
 
 
 func _solid_decor(name: String, x: Transform3D) -> void:
-	if name == "Wall" or name == "Windmill_Sails" or name == "Bush": return
+	if name.begins_with("Wall") or name == "Windmill_Sails" or name == "Bush": return
+	name = name.trim_suffix("_Brick")
 	if TownSolids.has("decor:" + name):
 		_stand("decor:" + name, x)
 		return

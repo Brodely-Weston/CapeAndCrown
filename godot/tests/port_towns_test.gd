@@ -3,7 +3,7 @@ extends SceneTree
 ## ground between one and the next; nothing hanging over the ground, dug deep into it or built where it is too steep; no tree in a house; and
 ## the towns that can be walked in (Lisbon, Lagos) the same from the sea as ashore. Any names given after -- are the only ports looked at.
 
-const WALLS := ["Wall", "Tower", "Tower_Square"]
+const WALLS := ["Wall", "Tower", "Tower_Square", "Wall_Brick", "Tower_Brick", "Tower_Square_Brick"]
 var bad := 0
 var W: Node
 var Pr: GDScript

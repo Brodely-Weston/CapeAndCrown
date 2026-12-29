@@ -220,6 +220,7 @@ func _lay_finished() -> void:
 		var p := _print(b[0], front, az)
 		if _hits(p[0], Vector2(az.y, -az.x), p[1] - Vector2(0.35, 0.35)): log_.append("%s at %.1v stands in something" % [b[0], Vector2(b[1], b[2])])
 		var role: String = ROLES.get(b[5], b[5])
+		if role == "" and meta(b[0]).has("doorless"): role = "Rack"          # (Stage 2.58: nobody's home: racks for drying fish, a net shed)
 		if role == "Shipyard" and float(b[2]) > 70.0 and (spec.buildings as Array).any(func(o: Array) -> bool: return o[5] == "Shipyard" and float(o[2]) <= 70.0): role = "Timber"                       # (no ship was built that far from the water: it is where the wood is kept)
 		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, b[6] if b[5] != "Smith" else "smith", _nearest_street(front))
 	for p: Array in spec.pieces:

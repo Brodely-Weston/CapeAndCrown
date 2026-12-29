@@ -92,7 +92,7 @@ the kit's zones or the terrain there. `tests/port_towns_test.gd` says when the t
 Paints `godot/assets/towns/ground/streets.webp` and `streets_n.webp`: five layers one under another (cobbles, slabs, flags, earth, grass), imported as texture arrays (keep their `.import` files). Run: `python tools/towns/build_ground.py`
 
 ### Opening a town that has a finished plan (Stage 2.34; Lagos was the first)
-For ports whose people have a town kit in `godot/data/kits/` (so far `iberia`, `italy`, `venetia`, `aegean`: 56 ports).
+For ports whose people have a town kit in `godot/data/kits/` (so far `iberia`, `italy`, `venetia`, `aegean`, `britain`, `scotland`, `france`, `lowlands`, `hanse`, `nordic`, `rus`: 126 ports).
 0. **A people without a kit there** (Stage 2.52): `python tools/towns/kits/build_kits.py <culture>`, then `python tools/towns/kits/walk_kit.py <culture>`: its houses made fit to be walked in (`godot/data/kits/<culture>.json` and `_models.json`, `assets/towns/cultures/<culture>_walk.glb` with foundations and side windows, `assets/towns/sea_<culture>.glb`). Open the project once so that they are imported. Then the outlines of its things (`dump_solids.gd -- iberia italy ... <culture>`, `build_solids.py`: all the cultures in use in one go).
 1. **Look at the plan.** `python tools/towns/draw_plans.py out.jpg 1 <port>`. Too large, a wall missing, wrong names? Put it right in `towns/cultures/<region>.py`, `by_port`: `open=1` (always, for a town to be walked in: no house may stand even with a corner in the next), `walled=1` (a wall round it, with gates), `pattern`, `districts`. Then `python tools/towns/build_layouts.py <port>`.
    *What one bumps into* (Stage 2.36) is a thing's true outline, not its box: after changing a kit, the furniture or the things of a people, run `dump_solids.gd` and `build_solids.py` (below). Without it new things have their boxes.
@@ -103,6 +103,8 @@ For ports whose people have a town kit in `godot/data/kits/` (so far `iberia`, `
    *Look at it* (Stage 2.49): `godot --path godot -s ../tools/towns/fly_town.gd -- OUTDIR <port>` flies over it and takes pictures from above, from four sides, along the quay and low over the streets (`--only=top,quay`; `--at=t,u,height,distance,turn` for one place).
 5. **From the sea:** `bake_sea_town.gd -- <port>`. **For builds:** `python tools/towns/export_filter.py`.
 6. **Test:** `PORT=<port>` with `town_zones_test` and `town_ways_test --fixed-fps 60` (two minutes each, more for a capital; Stage 2.49: the captain walks every street from end to end, over every square, along the quay and out on every landing stage, from the quay to every street, and says where and by what he is held up; does the land meet the quay, is there a ledge across a street, is every floor of every house reached), and `walk_town_test --fixed-fps 30` (ten: every bed and seat reached, the captain up every stair, a whole day of its people); `port_towns_test`, `town_plans_test` (add the port to the list of those open).
+
+**Castles, harbour towers, brick walls** (Stages 2.49, 2.58): `CASTLES`, `HARBOUR_TOWERS` and `brick` in `build_layouts.py`.
 
 **Canals** (Stage 2.52): `canals`, `banks` and the streets of kind `bridge` of a plan (`build_layouts.py`: `canals_`, `bridge`) are dug, walled and built by `godot/scripts/town_canals.gd`. **Quays** are drawn along their line by `godot/scripts/quay_brush.gd`.
 
