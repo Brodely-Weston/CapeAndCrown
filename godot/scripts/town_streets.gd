@@ -502,7 +502,7 @@ func maps() -> void:
 		for i in range(0, nx, 4):
 			var q := Vector2(plan.ox + (i + 1.5) / PX, plan.oz + (j + 1.5) / PX)
 			var in_ := plan.within(q)
-			if plan.ramped() and not plan.quay.is_empty():          # (Stage 2.49: the quay is paved to its very ends)
+			if not plan.quay.is_empty():                            # (Stage 2.49: the quay is paved to its very ends; Lisbon's too: 2.51)
 				var u := plan.quay_at(q)
 				if float(u[0]) < plan.quay_w + 1.0 and float(u[0]) > -5.0 and float(u[1]) < 4.5: in_ = maxf(in_, 1.0)
 			var al := int(255.0 * smoothstep(-9.0, -1.0, in_))

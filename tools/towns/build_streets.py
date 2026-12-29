@@ -162,7 +162,9 @@ class Town:
             q_ = np.array(s.d['quay']); a_ = q_[:, :2] + q_[:, 2:4] * .1; sea = Polygon(np.r_[a_, (a_ + q_[:, 2:4] * 7)[::-1]]).buffer(0); shapely.prepare(sea)          # (Stage 2.49: before the wall there is water, not a green bank)
             wet = (shapely.contains(sea, P).reshape(nz, nx) | (pq < 6) & (maximum_filter(base, int(3 * K) | 1) < .5)) & (pq > 0); top = np.where(wet, np.minimum(top, np.maximum(-1.2, D - 4.5 * np.maximum(0, pq - .1))), top)
         # (where the old ground goes on, at the edge of town, the two are one)
-        s.zone(); edge = distance_transform_edt(s.onf) / K; s.top = lin + (top - lin) * smooth(0, 2.5, edge); s.gx, s.gz = gx, gz
+        s.zone(); edge = distance_transform_edt(s.onf) / K; own = smooth(0, 2.5, edge)
+        if s.quay is not None: own = np.where(s.onf, np.maximum(own, 1 - smooth(0, .9, pq)), own)          # (Stage 2.51: but the quay's paving keeps its height to the last stone: Seville's sank under the planks where the town ended close behind it)
+        s.top = lin + (top - lin) * own; s.gx, s.gz = gx, gz
         s.base = base
         for t in s.d['treads']:                                                # well under the steps, and never over them at their sides
             a, b = np.array(t[:2]), np.array(t[2:4]); l = np.linalg.norm(b - a); u = (b - a) / l; m = (a + b) / 2; r = l / 2 + t[4] + 1

@@ -412,12 +412,10 @@
    "bergantim",
    "lightCaravel",
    "barinel",
-   "caravelaRedonda",
-   "nau",
-   "galleon"
+   "caravelaRedonda"
   ],
-  "big": true,
-  "kind": "capital",
+  "big": false,
+  "kind": "port",
   "radius": 140,
   "town": [
    16995.0,

@@ -13,6 +13,17 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.51 — Loose ends in Iberia.**
+  - *Lagos* is a port town, not a capital (it became the seat of the Algarve only later in the century): smaller market, fewer officers for hire, no
+    trophies to hand in, and its yard builds up to the caravela redonda; carracks and galleons come from Lisbon. The royal fleet still patrols from it
+    (`NAVAL_BASES`), as the first errand leads there.
+  - *Lagos, a steep corner* above the Rua da Praia that held people up: the ground is laid by the rules of the other 26 towns now, and ways no longer go
+    straight up a bank anywhere.
+  - *Lisbon's river front*: the unseen edge across the strand of the Ribeira das Naus is down by the water, and the ways along every quay and landing
+    stage keep off the brink, where they had led one along the unseen edge with a shoulder against it (`TownWalk._within_edge`, `_deck_faces`).
+  - *Bare planks on the quay*: where a town ends close behind its quay, the paving sank under the timber deck. Seen at Seville, found at 18 other towns and at the
+    western end of Lisbon's.
+  - *Sines*: its shop was never shut. The test set the captain down under the house across the narrow lane; it now starts him before the door.
 - **2.50 — New Game: every port, by nation.** The starting ports drop down from the nation that rules them (one nation open at a time), capitals first, then
   port towns, then villages, with the size after each name for testing. All 423 ports can be started from now, not only the 74 test scenarios: those keep
   their own ship, and any other port gives the biggest ship its yard builds with a crew of 80 or fewer (`Game._start_ship`). The box above finds a nation

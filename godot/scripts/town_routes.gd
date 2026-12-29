@@ -46,12 +46,12 @@ func _init(w: TownWalk) -> void:
 				for s in gardens:
 					var v: Vector2 = Vector2(plan.ox + i, plan.oz + j) - s.c
 					if absf(v.dot(s.ax)) < s.h.x and absf(v.dot(s.az)) < s.h.y: cost[k] = 2
-	if plan.ramped():                                         # (nor straight up a steep bank: Stage 2.49)
-		for k in range(nx + 1, nx * nz - nx - 1):
-			if cost[k] == 0: continue
-			for d: int in [1, -1, nx, -nx]: if plan.inside[k + d] != 0 and plan.h[k] - plan.h[k + d] > 1.0 and plan.h[k] > float(plan.buildings[plan.inside[k + d] - 1].y) + 0.3: cost[k] = 0; break          # (nor along a house that stands deep in the hill: the ground falls off to its wall)
-			if cost[k] != 2 and cost[k] != 3: continue
-			for d: int in [1, -1, nx, -nx]: if plan.inside[k + d] == 0 and absf(plan.h[k + d] - plan.h[k]) > 0.68: cost[k] = 0; break
+	# (nor straight up a steep bank: Stage 2.49; in Lisbon and Lagos too: 2.51)
+	for k in range(nx + 1, nx * nz - nx - 1):
+		if cost[k] == 0: continue
+		for d: int in [1, -1, nx, -nx]: if plan.inside[k + d] != 0 and plan.h[k] - plan.h[k + d] > 1.0 and plan.h[k] > float(plan.buildings[plan.inside[k + d] - 1].y) + 0.3: cost[k] = 0; break          # (nor along a house that stands deep in the hill: the ground falls off to its wall)
+		if cost[k] != 2 and cost[k] != 3: continue
+		for d: int in [1, -1, nx, -nx]: if plan.inside[k + d] == 0 and absf(plan.h[k + d] - plan.h[k]) > 0.68: cost[k] = 0; break
 	if plan.layout.finished():
 		if not plan.streets.treads.is_empty():                # (beside a stair, not half on it: Stage 2.49)
 			var on := {}
@@ -64,7 +64,7 @@ func _init(w: TownWalk) -> void:
 				for d: int in [1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -1 - nx]:
 					var k := k0 + d
 					if k > 0 and k < nx * nz and not on.has(k) and absf(float(on[k0]) - plan.h[k]) > (0.20 if absi(d) == 1 or absi(d) == nx else 0.29) * (2.0 if absf(way_.dot(Vector2(k % nx - k0 % nx, k / nx - k0 / nx).normalized())) > 0.6 else 1.0): cost[k] = 0
-		_let_out()
+	_let_out()
 	# room to either side: two sweeps
 	for k in nx * nz: room[k] = 0 if cost[k] == 0 else 5
 	for j in range(1, nz - 1):

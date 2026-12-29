@@ -86,6 +86,9 @@ func _run() -> void:
 		var to: Vector3 = b.at * Vector3(0, b.meta.levels[top], 0.3)
 		for v in b.fit.spots + b.fit.work: if absf(v.pos.y - b.meta.levels[top]) < 0.1: to = b.at * v.pos
 		var start: Vector2 = b.step + b.az * 3.0
+		for d: float in [3.0, 2.4, 1.8, 1.2, 0.6]:          # (Stage 2.51: before his door, not under the house on the other side of a narrow lane)
+			start = b.step + b.az * d
+			if plan.building_at(start) < 0 and plan.walkable(start) and s.town.free_at(start): break
 		s.town.tend(Vector3(start.x, 0, start.y), true)
 		await physics_frame
 		player.global_position = Vector3(start.x, s.town.ground_y(start) + 0.2, start.y)
@@ -129,7 +132,7 @@ func _run() -> void:
 			var q := Vector2(p.x, p.z)
 			var near := false
 			for d: Vector2 in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]: near = near or plan.walkable(q + d)
-			if not near or p.y < (0.6 if plan.ramped() else 0.9): lost[i] = "%.1v" % p
+			if not near or p.y < 0.6: lost[i] = "%.1v" % p
 	Input.action_release("run")
 	ok("nobody gets out of the town or into the water", lost.is_empty(), "%d runners; out: %s" % [runners.size(), lost.values().slice(0, 8)])
 	for c in runners: c.queue_free()

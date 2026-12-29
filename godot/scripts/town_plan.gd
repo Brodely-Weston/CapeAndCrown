@@ -455,7 +455,7 @@ func _quay_field() -> void:
 				qpast[k] = absf(t - tc) * len_ if (first and t < 0.0) or (last and t > 1.0) else 0.0)
 
 
-## (Lagos keeps the ground it was opened with: "ramp": false in data/town_layouts.json.)
+## ("ramp": false in data/town_layouts.json would keep a town to the older rules, as Lisbon is; Lagos was until Stage 2.51.)
 func ramped() -> bool:
 	return layout != null and layout.finished() and layout.spec.get("ramp", true)
 
@@ -549,23 +549,23 @@ func _each_near(b: Dictionary, grow: float, f: Callable) -> void:
 
 ## Where one may walk. The rim of the laid ground is then sunk a little, to slip under the terrain round it unseen.
 func make_mask() -> void:
-	var beach := ramped()                                  # (Stage 2.49: the strand before a town belongs to it, and the ground behind its quay: no edge of the town short of the water)
+	var beach := layout != null                                  # (Stage 2.49: the strand before a town belongs to it, and the ground behind its quay: no edge of the town short of the water; Stage 2.51: in Lisbon and Lagos too)
+	var low := 1.15 if not beach else 0.75 if ramped() else 0.35          # (Lisbon's shipyard lies on a flat strand)
 	mask.resize(nx * nz)
 	for j in nz:
 		for i in nx:
 			var q := Vector2(ox + i * S, oz + j * S)
 			var k := j * nx + i
 			if i < 6 or j < 6 or i >= nx - 6 or j >= nz - 6: continue
-			if h[k] > (0.75 if beach else 1.15) and (inside_outline(q) or beach and _strand(q)): mask[k] = 1
+			if h[k] > low and (inside_outline(q) or beach and _strand(q)): mask[k] = 1
 	if not quay.is_empty():
 		for k in nx * nz:
-			if qu[k] < quay_w + 1.0: mask[k] = 1 if (qu[k] > 0.75 and qpast[k] < 0.01 or ramped() and qpast[k] > 0.6 and h[k] > 0.7 and _strand(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))) and (ramped() or inside_outline(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))) else 0          # (and, Stage 2.49, the strand at either end of it)
+			if qu[k] < quay_w + 1.0: mask[k] = 1 if (qu[k] > 0.75 and qpast[k] < 0.01 or beach and qpast[k] > 0.6 and h[k] > low - 0.05 and _strand(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))) and (beach or inside_outline(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))) else 0          # (and, Stage 2.49, the strand at either end of it)
 	for jt in jetties: _mask_jetty(jt)
 	for b in buildings:
 		_each_near(b, 0.0, func(k: int, _lx: float, _lz: float) -> void: mask[k] = 1)
-	if ramped():
-		_to_the_towers()
-		_to_the_jetties()
+	if beach: _to_the_towers()
+	if ramped(): _to_the_jetties()
 	_no_islands()
 	for j in nz:
 		for i in nx:

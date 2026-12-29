@@ -178,8 +178,8 @@ func _step_ground() -> float:
 			if plan.floor_ and plan.floor_.covers(i0 + i, j0 + j): continue
 			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
 			var k := (j0 + j) * nx + i0 + i
-			if plan.mask[k] + plan.mask[k + 1] + plan.mask[k + nx] + plan.mask[k + nx + 1] < (4 if plan.ramped() else 1): continue          # (Stage 2.49: no way is planned beyond where the captain can go)
-			if plan.ramped() and minf(minf(h[k], h[k + 1]), minf(h[k + nx], h[k + nx + 1])) < 0.2: continue                   # (nor under a landing stage)
+			if plan.mask[k] + plan.mask[k + 1] + plan.mask[k + nx] + plan.mask[k + nx + 1] < (4 if plan.layout else 1): continue          # (Stage 2.49: no way is planned beyond where the captain can go)
+			if plan.layout and minf(minf(h[k], h[k + 1]), minf(h[k + nx], h[k + nx + 1])) < 0.2: continue                   # (nor under a landing stage)
 			if plan.inside[k] and plan.inside[k + 1] and plan.inside[k + nx] and plan.inside[k + nx + 1]: continue
 			_faces.append_array([v[a], v[a + 1], v[a + w], v[a + 1], v[a + w + 1], v[a + w]])
 	if not deep and not idx.is_empty():
@@ -214,7 +214,7 @@ func _floor() -> void:
 		add_child(mi)
 		var faces := f.tiles[i].get_faces()
 		_add_faces(faces)
-		_faces.append_array(faces)
+		_faces.append_array(_within_edge(faces))
 	for i in f.edging.size():
 		var mi := MeshInstance3D.new()
 		mi.name = "Edging_%d" % i
@@ -224,6 +224,28 @@ func _floor() -> void:
 		mi.visibility_range_end = 130.0
 		mi.visibility_range_end_margin = 10.0
 		add_child(mi)
+
+
+## Stage 2.51: of the built ground, what lies within the edge of the town. (The ways were laid to the very brink of the quay, three quarters of a metre past where the captain can go, and led one
+## along the unseen edge there with a shoulder against it.)
+func _within_edge(faces: PackedVector3Array) -> PackedVector3Array:
+	if faces.is_empty(): return faces
+	var a := Vector2i(1 << 20, 1 << 20)
+	var b := -a
+	for p in faces:
+		a = Vector2i(mini(a.x, int(p.x - plan.ox)), mini(a.y, int(p.z - plan.oz)))
+		b = Vector2i(maxi(b.x, int(p.x - plan.ox) + 1), maxi(b.y, int(p.z - plan.oz) + 1))
+	var whole := true
+	for j in range(maxi(0, a.y), mini(plan.nz, b.y + 1)):
+		for i in range(maxi(0, a.x), mini(plan.nx, b.x + 1)):
+			if plan.mask[j * plan.nx + i] == 0: whole = false; break
+		if not whole: break
+	if whole: return faces
+	var out := PackedVector3Array()
+	for i in range(0, faces.size(), 3):
+		if plan.walkable(Vector2(faces[i].x, faces[i].z)) and plan.walkable(Vector2(faces[i + 1].x, faces[i + 1].z)) and plan.walkable(Vector2(faces[i + 2].x, faces[i + 2].z)):
+			out.append(faces[i]); out.append(faces[i + 1]); out.append(faces[i + 2])
+	return out
 
 
 var _gmat: ShaderMaterial
@@ -316,6 +338,12 @@ func _treads() -> void:
 
 ## What is walked on but isn't ground: the quay's deck and the jetties, with a short slope up onto each.
 func _decks() -> void:
+	_add_faces(_deck_faces(0.0))
+	_faces.append_array(_deck_faces(0.75))
+
+
+## (in: how far within its edge. Stage 2.51: the ways over it keep as far from the brink as the captain has to: TownPlan.make_mask)
+func _deck_faces(in_: float) -> PackedVector3Array:
 	var f := PackedVector3Array()
 	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void: _quad(f, a, b, c, d)
 	for i in plan.quay.size() - 1:
@@ -323,23 +351,22 @@ func _decks() -> void:
 		var b: Vector2 = plan.quay[i + 1][0]
 		var na: Vector2 = plan.quay[i][1]
 		var nb: Vector2 = plan.quay[i + 1][1]
-		quad.call(_v3(a + na, plan.DECK), _v3(b + nb, plan.DECK), _v3(b - nb * plan.quay_w, plan.DECK), _v3(a - na * plan.quay_w, plan.DECK))
+		quad.call(_v3(a + na * (1.0 if in_ == 0.0 else -in_), plan.DECK), _v3(b + nb * (1.0 if in_ == 0.0 else -in_), plan.DECK), _v3(b - nb * plan.quay_w, plan.DECK), _v3(a - na * plan.quay_w, plan.DECK))
 	for jt in plan.jetties:
 		var pts: Array = jt[0]
 		var dirs: Array = jt[1]
-		var hw: float = jt[2]
+		var hw: float = float(jt[2]) - in_
 		var y: float = jt[3]
 		var d0: Vector2 = dirs[0]
 		var s0 := Vector2(-d0.y, d0.x) * hw
-		var foot: Vector2 = pts[0] - d0 * 1.6
+		var foot: Vector2 = pts[0] - d0 * (1.6 + in_ * 2.0)
 		quad.call(_v3(foot - s0, plan.DECK - 0.02), _v3(foot + s0, plan.DECK - 0.02), _v3(pts[0] + s0 - d0 * 0.3, y), _v3(pts[0] - s0 - d0 * 0.3, y))
 		quad.call(_v3(pts[0] - s0 - d0 * 0.3, y), _v3(pts[0] + s0 - d0 * 0.3, y), _v3(pts[0] + s0, y), _v3(pts[0] - s0, y))
 		for i in pts.size() - 1:
 			var sa := Vector2(-dirs[i].y, dirs[i].x) * hw
 			var sb := Vector2(-dirs[i + 1].y, dirs[i + 1].x) * hw
 			quad.call(_v3(pts[i] - sa, y), _v3(pts[i] + sa, y), _v3(pts[i + 1] + sb, y), _v3(pts[i + 1] - sb, y))
-	_add_faces(f)
-	_faces.append_array(f)
+	return f
 
 
 static func _v3(p: Vector2, y: float) -> Vector3:

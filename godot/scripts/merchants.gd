@@ -3838,7 +3838,7 @@ func _new_patrol(pid: String, kind := "", reinforce := false) -> Dictionary:
 ## Stage 1.38: guard fleets were kept by the naval powers at their capitals and chief naval bases -- not by every
 ## trading town. (Before, every town and city kept one: half the ships at sea were patrols.)
 const NO_NAVY := ["kilwa", "mombasa", "malindi", "mogadishu", "zeila", "butuan", "hitu"]       # capitals that kept no war fleet at sea
-const NAVAL_BASES := ["malaga", "cartagena", "palma", "ceuta", "tavira", "plymouth", "dieppe", "marseille", "messina",
+const NAVAL_BASES := ["lagos", "malaga", "cartagena", "palma", "ceuta", "tavira", "plymouth", "dieppe", "marseille", "messina",
 	"corfu", "candia", "famagusta", "gallipoli", "diu", "goa"]
 func _patrol_ports() -> Array:
 	var out: Array = []
