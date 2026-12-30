@@ -518,6 +518,7 @@ def mosque(b):
         if st == 'sofia': P = [(i * (w / 2 - 1.7), j * (d / 2 - 1.7)) for i in (-1, 1) for j in (-1, 1)][:3]
         for x, y in P: zz = max(zz, minaret(b, m, x, y, mn, h, W))
     b.zr = zz; b.meta.update(height=H, levels=[.05], type='mosque', ridge=round(zz, 2))
+    if big and st not in ('dome', 'sofia'): b.meta['pillars'] = [[round(x0 + L * i / 4, 2), round(y0 + (y1 - y0) * j / 3, 2)] for i in (1, 2, 3) for j in (1, 2)]               # (Stage 2.64)
     if not ct:
         q = front[len(front) // 2]
         with b.door.at(0, y0, .02): pane(b.door, q[2], q[3], q[4], T * .5, 'Door')

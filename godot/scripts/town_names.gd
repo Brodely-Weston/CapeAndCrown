@@ -15,7 +15,16 @@ static func of(port: String, key: String, role: String) -> Dictionary:
 	var d := _data()
 	var own: Dictionary = d.get(port, {})
 	var land := _land(port)
-	return (d[""].get(role, {}) as Dictionary).merged(land.get(role, {}), true).merged(land.get(key, {}), true).merged(own.get(role, {}), true).merged(own.get(key, {}), true)
+	var out: Dictionary = (d[""].get(role, {}) as Dictionary).duplicate()
+	for l: Dictionary in _under(land): out = out.merged(l.get(role, {}), true).merged(l.get(key, {}), true)
+	return out.merged(own.get(role, {}), true).merged(own.get(key, {}), true)
+
+
+## Stage 2.64: a land, and before it what it shares with others (`under`: "@arabic", "@islam"), the most general first.
+static func _under(land: Dictionary) -> Array:
+	var out: Array = [land]
+	while (out[0] as Dictionary).has("under"): out.push_front(_data()[out[0].under])
+	return out
 
 
 ## Stage 2.49: what is the same in all the towns of one crown: the signs in its own tongue ("@Portugal" in the file). Lagos has all its own.
@@ -29,22 +38,39 @@ static func _land(port: String) -> Dictionary:
 
 ## What somebody of this title says, or somebody who is doing this ("" if the town has nothing of its own for it). which: his number, to choose by.
 static func line(port: String, what: String, which := 0) -> String:
-	var l: Variant = _data().get(port, {}).get("lines", {}).get(what, _land(port).get("lines", {}).get(what, ""))
-	return l[posmod(which, (l as Array).size())] if l is Array else l
+	var all: Array = [_data().get(port, {})]
+	var land := _under(_land(port))
+	land.reverse()
+	all.append_array(land)
+	if not port in ["lagos", "lisbon"] and not is_same(_land(port), _data().get("@Portugal")): all.append(_data()[""])          # (Stage 2.64: what anybody might say; the Portuguese have theirs in scripts/townsfolk.gd)
+	for d: Dictionary in all:
+		var l: Variant = d.get("lines", {}).get(what, "")
+		if l is Array: return l[posmod(which, (l as Array).size())]
+		if l != "": return l
+	return ""
 
 
 ## Where he works, as he would say it ("" if nothing particular).
 static func work(port: String, role: String) -> String:
-	return _data().get(port, {}).get("work", {}).get(role, "")
+	var own: String = _data().get(port, {}).get("work", {}).get(role, "")
+	var land := _under(_land(port))
+	land.reverse()
+	for l: Dictionary in land: if own == "": own = l.get("work", {}).get(role, "")
+	return own
 
 
 static func clerk(port: String) -> String:
-	return _data().get(port, {}).get("clerk", _land(port).get("clerk", "Clerk"))
+	var c: String = _data().get(port, {}).get("clerk", "")
+	var land := _under(_land(port))
+	land.reverse()
+	for l: Dictionary in land: if c == "": c = l.get("clerk", "")
+	return c if c != "" else "Clerk"
 
 
 const REALMS := {"Portugal": "Kingdom of Portugal", "Castile": "Crown of Castile", "Aragon": "Crown of Aragon", "France": "Kingdom of France", "England": "Kingdom of England", "Scotland": "Kingdom of Scotland", "Denmark": "Kingdom of Denmark",
 	"Norway": "Kingdom of Norway", "Sweden": "Kingdom of Sweden", "Venice": "Republic of Venice", "Genoa": "Republic of Genoa", "Florence": "Republic of Florence", "Ragusa": "Republic of Ragusa", "Hanse": "The Hanse", "Papal States": "Papal States", "Hospitallers": "Knights of Saint John", "Hungary": "Kingdom of Hungary", "Ottoman": "Ottoman Empire", "Mamluk": "Mamluk Sultanate",
-	"Netherlands": "Burgundian Netherlands", "Poland": "Kingdom of Poland", "Lithuania": "Grand Duchy of Lithuania", "Teutonic Order": "Teutonic Order", "Livonia": "Livonian Order", "Pomerania": "Duchy of Pomerania", "Muscovy": "Grand Duchy of Muscovy"}
+	"Netherlands": "Burgundian Netherlands", "Poland": "Kingdom of Poland", "Lithuania": "Grand Duchy of Lithuania", "Teutonic Order": "Teutonic Order", "Livonia": "Livonian Order", "Pomerania": "Duchy of Pomerania", "Muscovy": "Grand Duchy of Muscovy",
+	"Crimea": "Crimean Khanate", "Morocco": "Kingdom of Fez", "Tlemcen": "Kingdom of Tlemcen", "Hafsid": "Kingdom of Tunis", "Tahirid": "Tahirid Sultanate", "Hormuz": "Kingdom of Hormuz", "Jabrid": "Jabrid Emirate", "Kathiri": "Kathiri Sultanate", "Mahra": "Mahra Sultanate", "Mushasha": "Emirate of the Mushasha", "Samma": "Samma Sultanate of Sindh"}
 
 static func realm(nation: String) -> String:
 	return REALMS.get(nation, nation)

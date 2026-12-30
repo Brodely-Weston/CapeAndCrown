@@ -102,7 +102,7 @@ func _run() -> void:
 	hits = []
 	for i in things.size():
 		for j in i:
-			if (things[i][5] + things[j][5]).contains("orange_tree") and (things[i][5] + things[j][5]).contains("tree_bed"): continue        # (it grows there)
+			if (things[i][5] + things[j][5]).contains("tree_bed") and things[i][0].distance_to(things[j][0]) < 0.5: continue        # (it grows there)
 			if things[i][0].distance_to(things[j][0]) < 12.0:
 				var d = depth(things[i], things[j])
 				if d > 0.12: hits.append("%s / %s %.2f" % [things[i][5], things[j][5], d])

@@ -578,3 +578,69 @@ static func seated(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
 			hand(p, "L", Vector3(-0.025, 0.80, -0.24))
 			hand(p, "R", Vector3(0.025, 0.80, -0.24))
 			CharacterRig.hand(p, "LR", "flat")
+
+
+# ------------------------------------------------------------------ Stage 2.64: on the floor
+## Sitting on a carpet or a cushion with his legs crossed before him (what: "drink" from a small bowl, "talk" with his hands ...). His seat is where he stands.
+static func on_floor(p: Dictionary, what: String, t: float, talk := 0.0) -> void:
+	var P: Dictionary = p.parts
+	var g: float = p.g
+	var sway := sin(t * 0.31 + float(p.get("id", 0))) * 0.03
+	CharacterRig.pose(p, Vector3(0.35, 0, 0.25), Vector3(0.35, 0, -0.25), 0.0, 0.0, Vector3(-0.07 + 0.012 * sin(t * 1.5), sway, 0), Vector3(-0.02 + sin(t * 0.7) * 0.04, sin(t * 0.4 + float(p.get("id", 0))) * 0.28, 0), 0.0, -1.0, -1.0, 1.0, 1.0, false)
+	P.Hips.position = Vector3(0, 0.115 * g - (p.rest.LegR as Vector3).y, 0.05)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var s: String = "LR"[i]
+		var first := i == 0                                                   # (one shin before the other)
+		(P["Leg" + s] as Node3D).basis = Basis(Vector3.UP, -side * (0.92 if first else 0.86)) * Basis(Vector3.RIGHT, 1.50) * Basis(Vector3.UP, -side * 1.25)
+		(P["Shin" + s] as Node3D).rotation = Vector3(-2.18 if first else -2.36, 0, 0)
+		(P["Foot" + s] as Node3D).rotation = Vector3(-0.85, 0, 0)
+	var lap := func(s: String, x: float, y: float, z: float) -> void: hand(p, s, Vector3(x, y, z), Vector3(1.0, -0.35, 0.2))
+	var gest := maxf(0.0, sin(t * 2.3)) * talk
+	lap.call("L", -0.20 * g, 0.26 * g, -0.27 * g)
+	lap.call("R", 0.20 * g, (0.26 + 0.16 * gest) * g, (-0.27 - 0.06 * gest) * g)
+	CharacterRig.hand(p, "LR", "cup")
+	if what == "drink":
+		var c := fposmod(t * 0.07, 1.0)
+		var up := smoothstep(0.0, 0.10, c) * (1.0 - smoothstep(0.20, 0.30, c))
+		hand(p, "R", Vector3(0.15, 0.34, -0.33).lerp(at_face(p, Vector3(0.030, -0.010, -0.175)), up), Vector3(0.6, -1.0, 0.0))
+		(P.Head as Node3D).rotation.x += 0.20 * up
+		level(p, "bowl", "ForeR", grip(p), -0.02, Vector3(-0.8 * smoothstep(0.7, 1.0, up), 0, 0))
+		CharacterRig.hand(p, "R", "cup")
+
+
+## The prayer of the mosque, all of a row together: [how long (seconds), what]. at: seconds since it began.
+const PRAYER := [[14.0, "listen"], [9.0, "stand"], [3.5, "bow"], [2.0, "upright"], [4.0, "down"], [2.5, "knees"], [4.0, "down"], [9.0, "stand"], [3.5, "bow"], [2.0, "upright"], [4.0, "down"], [2.5, "knees"], [4.0, "down"], [9.0, "knees"]]
+
+static func at_prayer(at: float) -> String:
+	var all := 0.0
+	for e: Array in PRAYER: all += e[0]
+	var u := fposmod(at, all)
+	for e: Array in PRAYER:
+		if u < float(e[0]): return e[1]
+		u -= float(e[0])
+	return "listen"
+
+
+static func pray(p: Dictionary, what: String, t: float) -> void:
+	var g: float = p.g
+	match what:
+		"listen": on_floor(p, "", t)
+		"stand":
+			_folded(p, t, Vector3(-0.03, 0, 0), Vector3(-0.22, 0, 0))
+		"upright": CharacterRig.stand_pose(p, t, Vector3(0.05, 0, 0.10), Vector3(0.05, 0, -0.10), 0.12, 0.12, Vector3.ZERO, Vector3(-0.15, 0, 0))
+		"bow":
+			CharacterRig.pose(p, Vector3(1.2, 0, 0.1), Vector3(1.2, 0, -0.1), 0.24, 0.24, Vector3(-1.40, 0, 0), Vector3(0.30, 0, 0), 0.0, -0.06, -0.06)
+			(p.parts.Hips as Node3D).position.z += 0.13 * g
+			for s: String in ["L", "R"]: hand(p, s, Vector3((-0.13 if s == "L" else 0.13) * g, 0.50 * g, -0.13 * g), Vector3(1.0, 0.2, 0.3))
+			CharacterRig.hand(p, "LR", "flat")
+		"knees", "down":
+			var low := what == "down"
+			CharacterRig.pose(p, Vector3(0.4, 0, 0.1), Vector3(0.4, 0, -0.1), 0.66 if low else 1.38, 0.66 if low else 1.38, Vector3(-2.10 if low else -0.03, 0, 0), Vector3(0.42 if low else -0.20, 0, 0), 0.0, -2.20 if low else -2.80, -2.20 if low else -2.80, 0.6, 0.6)
+			for s: String in ["L", "R"]:
+				(p.parts["Foot" + s] as Node3D).rotation = Vector3(-1.1, 0, 0)
+				var x := -1.0 if s == "L" else 1.0
+				if low: hand(p, s, Vector3(0.23 * x * g, 0.03, (p.parts.Hips as Node3D).position.z - 0.62 * g), Vector3(1.0, 0.8, 0.6))
+				else: hand(p, s, Vector3(0.11 * x * g, 0.33 * g, -0.30 * g), Vector3(1.0, -0.3, 0.3))
+			CharacterRig.hand(p, "LR", "flat", 1.5 if low else 1.4)
+

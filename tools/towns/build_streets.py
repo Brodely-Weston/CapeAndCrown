@@ -265,7 +265,7 @@ class Town:
         if fr is None: return Q, np.zeros(len(Q))
         if fr[0] == 'flat': a = fr[2]; v = Q - fr[1]; u = np.array([math.cos(a), math.sin(a)]); return np.c_[v[:, 1] * u[0] - v[:, 0] * u[1], v @ u], np.full(len(Q), a)
         if fr[0] == 'street':
-            e = s.streets[fr[1]]; k, dist, side, a, y, ang, over = e.near(Q, 60.); o = np.unwrap(np.arctan2(e.t[:, 1], e.t[:, 0])); return np.c_[side, a], np.interp(a, e.at, o)
+            e = s.streets[fr[1]]; k, dist, side, a, y, ang, over = e.near(Q, 60.); far = len(a) < len(Q); k, dist, side, a, y, ang, over = e.near(Q, 600.) if far else (k, dist, side, a, y, ang, over); o = np.unwrap(np.arctan2(e.t[:, 1], e.t[:, 0])); return np.c_[side, a], np.interp(a, e.at, o)
         L = s.back if fr[0] == 'back' else LineString(np.array(s.d['quay'])[:, :2]); at = shapely.line_locate_point(L, shapely.points(Q)); X = np.arange(0, L.length + .5, .5); p = shapely.line_interpolate_point(L, X); p = np.c_[shapely.get_x(p), shapely.get_y(p)]; t = np.gradient(p, axis=0); o = np.unwrap(np.arctan2(t[:, 1], t[:, 0])); o = gaussian_filter(o, 6, mode='nearest'); a = np.interp(at, X, o)
         v = Q - np.c_[np.interp(at, X, p[:, 0]), np.interp(at, X, p[:, 1])]; return np.c_[v[:, 1] * np.cos(a) - v[:, 0] * np.sin(a), at], a
 

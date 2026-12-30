@@ -17,6 +17,8 @@ const LAST := ["Pires", "Eanes", "Fernandes", "Gonçalves", "Lopes", "Martins", 
 const FIRST_F := ["Maria", "Inês", "Catarina", "Isabel", "Beatriz", "Leonor", "Joana", "Brites", "Filipa", "Guiomar", "Violante",
 	"Margarida", "Constança", "Branca", "Teresa", "Mécia", "Clara", "Ana", "Antónia", "Helena"]
 const TOWN_TITLES := ["Townsman", "Cooper", "Rope-maker", "Sailmaker", "Carpenter", "Fisherman", "Water-carrier", "Mason"]
+const MUSLIM_TITLES := ["Townsman", "Porter", "Rope-maker", "Sailmaker", "Carpenter", "Fisherman", "Water-carrier", "Mason", "Student", "Pedlar"]          # (Stage 2.64)
+const MUSLIM_WOMEN := ["Townswoman", "Laundress", "Seamstress", "Spinner", "Water-carrier", "Midwife"]
 const WOMEN_TITLES := ["Townswoman", "Laundress", "Seamstress", "Fishwife", "Baker", "Spinner", "Water-seller"]
 ## character model per kind: [root name in crew.glb, part prefix]. Sailors are men only (here: the stevedores).
 const SPEED := 1.6
@@ -78,7 +80,7 @@ func setup(data: Dictionary, p_nav: RID, p_titles: Dictionary) -> void:
 	handy = data.get("handy", {})
 	if life:
 		for d: Dictionary in life.decks:
-			if not d.ring.is_empty(): rings.append(d.ring)
+			if not d.ring.is_empty(): _add_ring(d.ring)
 	_reach()
 	_assign()
 	_stock()
@@ -124,18 +126,18 @@ func _assign() -> void:
 	for k in keys: free[k] = (homes[k].beds as Array).duplicate()
 	var heads := {}                             # home -> the surname of whoever came first
 	var settle := func(job: Dictionary, key: String) -> void:
-		if not heads.has(key): heads[key] = LAST[rng.randi() % LAST.size()]
+		if not heads.has(key): heads[key] = _names("last", LAST)[rng.randi() % _names("last", LAST).size()]
 		job["surname"] = heads[key]
 		_coming.append([job, {"home": key, "bed": free[key].pop_front()}])
 	# jobs, and who does them in Lisbon c. 1502 (sex: M man, W woman, S sailor-dressed man, N noble)
 	var jobs: Array = []
 	for key in ["Palace", "Shipyard", "Foundry", "Guild", "Market", "Tavern", "Inn", "Church", "Outfitter", "Bank", "Apothecary", "Chartmaker", "Council", "Hospital", "Store"]:
 		if keeper_places.has(key):
-			var sex := "N" if key == "Palace" else ("W" if key in ["Market", "Inn"] else "M")
+			var sex := "N" if key == "Palace" else ("W" if key in ["Market", "Inn"] and not muslim() else "M")
 			jobs.append({"role": "keeper", "key": key, "place": key + "_Keeper", "title": titles.get(key, "Keeper"), "sex": sex, "live": key})
 	for key: String in _more_keepers():                      # (Stage 2.34: a second tavern, a second inn)
 		var role: String = keeper_places[key].role
-		jobs.append({"role": "keeper", "key": role, "post": key, "place": key + "_Keeper", "title": titles.get(role, "Keeper"), "sex": "M" if role == "Inn" else "W", "live": key})
+		jobs.append({"role": "keeper", "key": role, "post": key, "place": key + "_Keeper", "title": titles.get(role, "Keeper"), "sex": "M" if role in ["Inn", "Church"] or muslim() else "W", "live": key})
 	var place_names := places.keys()
 	place_names.sort()
 	var vendor := 0
@@ -149,23 +151,24 @@ func _assign() -> void:
 			"Guild": jobs.append({"role": "post", "key": "Guild", "place": nm, "title": "Clerk of the Casa" if walk == null or walk.pid == "lisbon" else TownNames.clerk(walk.pid), "sex": "M"})
 			"Guard": jobs.append({"role": "post", "key": "Guard", "place": nm, "title": "Watchman", "sex": "M"})
 			"Store", "Timber": jobs.append({"role": "post", "key": pl.key, "place": nm, "title": "Warehouseman" if pl.key == "Store" else "Sawyer", "sex": "M"})
+			_ when pl.get("title", "") == "Watchman": jobs.append({"role": "post", "key": "Guard", "place": nm, "title": "Watchman", "sex": "M"})
 			"Trade":
-				var w: bool = pl.trade == "weaver" or (pl.trade == "baker" and rng.randf() < 0.5)
-				jobs.append({"role": "post", "key": "Trade", "place": nm, "title": TownRooms.TRADE_TITLE[pl.trade], "sex": "W" if w else "M", "live": pl.home})
+				var w: bool = (pl.trade == "weaver" or (pl.trade == "baker" and rng.randf() < 0.5)) and not muslim()
+				jobs.append({"role": "post", "key": "Trade", "place": nm, "title": "Joiner" if muslim() and pl.trade == "cooper" else TownRooms.TRADE_TITLE[pl.trade], "sex": "W" if w else "M", "live": pl.home})
 			"Market":
-				var w := vendor % 3 != 2
+				var w := vendor % 3 != 2 if not muslim() else vendor % 4 == 2
 				jobs.append({"role": "post", "key": "Market", "place": nm, "title": "Market Woman" if w else "Market Vendor", "sex": "W" if w else "M"})
 				vendor += 1
-	for i in 2 * keeper_places.keys().filter(func(k: String) -> bool: return k.begins_with("Tavern")).size(): jobs.append({"role": "serve", "key": "Tavern", "title": "Serving Girl", "sex": "W"})
+	for i in 2 * keeper_places.keys().filter(func(k: String) -> bool: return k.begins_with("Tavern")).size(): jobs.append({"role": "serve", "key": "Tavern", "title": "Serving Girl" if not muslim() else "Serving Man", "sex": "W" if not muslim() else "M"})
 	for i in int(_census("dock", 10)):
 		jobs.append({"role": "dock", "key": "Quay", "title": "Stevedore", "sex": "S"})
 	var city: bool = walk != null and walk.plan.layout != null
 	# (Stage 2.36: and some whose work is in the streets, by the water and at the wells, however many workshops there are: these had taken up all who lived here)
 	var all_: int = maxi(int(_census("adults", ADULTS_CITY if city else ADULTS)), jobs.size() + clampi(jobs.size() / 5, 6, 34))
 	while jobs.size() < all_:
-		var w := rng.randf() < 0.62
+		var w := rng.randf() < (0.62 if not muslim() else 0.34)
 		jobs.append({"role": "shopper", "key": "", "sex": "W" if w else "M",
-			"title": (WOMEN_TITLES[rng.randi() % WOMEN_TITLES.size()] if w else TOWN_TITLES[rng.randi() % TOWN_TITLES.size()])})
+			"title": (WOMEN_TITLES[rng.randi() % WOMEN_TITLES.size()] if w else TOWN_TITLES[rng.randi() % TOWN_TITLES.size()]) if not muslim() else (MUSLIM_WOMEN[rng.randi() % MUSLIM_WOMEN.size()] if w else MUSLIM_TITLES[rng.randi() % MUSLIM_TITLES.size()])})
 	var hands: Array = []                                     # (Stage 2.62: and the captain's own people, who live aboard)
 	for i in (life.hands() if life else 0): hands.append({"role": "crew", "key": "Ship", "title": "Seaman" if i > 0 else "Boatswain", "sex": "S"})
 	# those whose work is where they live move in first; then somebody into every house, then a second, a third
@@ -191,6 +194,33 @@ func _assign() -> void:
 			children += 1
 
 
+## Stage 2.64: do the people of this town pray toward Mecca?
+func muslim() -> bool:
+	return walk != null and walk.plan.layout != null and walk.plan.layout.kit.get("faith", "") == "islam"
+
+
+const FAITHFUL := ["levant", "maghreb", "arabia"]
+
+func _dress_there(job: Dictionary, was: String) -> String:
+	if job.title in ["Palace Guard", "Watchman"]: return "guard_east"
+	if job.role == "keeper" and job.key == "Church": return "imam"
+	if job.role == "keeper" and job.key in ["Guild", "Bank", "Council", "Store", "Hospital", "Apothecary", "Chartmaker", "Palace"]: return "rich"
+	return "" if was in ["noble"] else was
+
+
+static var _people_names := {}
+
+## Stage 2.64: what people are called here (data/people_names.json; `ours`: Portugal's). which: "m", "f", "last"; from: a stranger's part of the world.
+func _names(which: String, ours: Array, from := "") -> Array:
+	if walk == null or walk.pid == "lisbon": return ours
+	if _people_names.is_empty(): _people_names = JSON.parse_string(FileAccess.get_file_as_string("res://data/people_names.json"))
+	var N := _people_names
+	var key := ""
+	if from != "": key = N.regions.get(from, "")
+	else: key = N.ports.get(walk.pid, N.nations.get(World.port_by_id(walk.pid).get("nation", ""), ""))
+	return N[key][which] if key != "" else ours
+
+
 func _more_keepers() -> Array:
 	var l: Array = keeper_places.keys().filter(func(k: String) -> bool: return keeper_places[k].get("role", k) != k)
 	l.sort()
@@ -199,7 +229,7 @@ func _more_keepers() -> Array:
 
 func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	# (Stage 1.83) Lisbon's own people, and a few of the many who came there: Genoese and Flemings, Moors, and Africans
-	var region := "iberia"
+	var region: String = "iberia" if job.role == "crew" else _census("region", "iberia")          # (Stage 2.64: whoever keeps a shop or plies a trade is of the town as well: they had all been dressed in Iberia)
 	var roll := rng.randf()
 	if job.role in ["shopper", "dock"]: region = "guinea" if roll < 0.07 else ("maghreb" if roll < 0.11 else ("north" if roll < 0.16 else ("italy" if roll < 0.20 else "iberia")))
 	var from: Array = _census("from", [])                 # (Stage 2.34: [[people, share]...], the rest its own)
@@ -210,7 +240,8 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 			if roll < 0.0: region = e[0]; break
 	var who: String = {"W": "woman", "B": "boy", "G": "girl"}.get(job.sex, "man")
 	var dress: String = {"N": "noble", "S": "sailor"}.get(job.sex, "")
-	if job.title in ["Palace Guard", "Watchman"]: dress = "guard"
+	if muslim() and region in FAITHFUL: dress = _dress_there(job, dress)
+	elif job.title in ["Palace Guard", "Watchman"]: dress = "guard"
 	elif job.role == "keeper" and job.key == "Church": dress = "monk"
 	elif job.role == "keeper" and job.key == "Hospital": dress = "monk"
 	elif job.role == "keeper" and job.key in ["Guild", "Bank", "Council", "Store"]: dress = "rich"
@@ -229,7 +260,12 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	var face_: String = looks.get(job.title, Personality.KINDS[nature].face if self_.randf() < 0.7 else "")
 	CharacterRig.randomize_face(m, own, face_)
 	var female: bool = job.sex in ["W", "G"]
-	var first: String = (FIRST_F if female else FIRST)[rng.randi() % (FIRST_F if female else FIRST).size()]
+	var strange: String = region if region != _census("region", "iberia") or walk == null or walk.pid == "lisbon" else ""          # (a stranger has a name from where he comes from: Stage 2.64)
+	var firsts := _names("f" if female else "m", FIRST_F if female else FIRST, strange)
+	var first: String = firsts[rng.randi() % firsts.size()]
+	if strange != "" and not walk == null and walk.pid != "lisbon":
+		var lasts := _names("last", LAST, strange)
+		job["surname"] = lasts[own.randi() % lasts.size()]
 	CharacterRig.set_gait(m, Personality.gait(nature, job.role == "child", _gait_of(job, m, own), self_), own)
 	var p := m
 	var kind_: Dictionary = Personality.KINDS[nature]
@@ -237,7 +273,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"face_from": [from_, face_], "up_till": 0.0, "trade": places.get(job.get("place", ""), {}).get("trade", ""),
 		"nature": nature, "voice": int(kind_.voice) if self_.randf() < 0.55 else self_.randi() % 4, "tempo": float(kind_.tempo) * self_.randf_range(0.93, 1.07), "clk": self_.randf() * 50.0,
 		"hurry": 1.0, "loiter": 0.0, "in_talk": false, "move": {}, "sprang": 0.0,
-		"id": people.size(), "name": "%s %s" % [first, job.get("surname", LAST[rng.randi() % LAST.size()])],
+		"id": people.size(), "name": "%s %s" % [first, job.get("surname", _names("last", LAST)[rng.randi() % _names("last", LAST).size()])],
 		"title": job.title, "role": job.role, "key": job.key, "post": job.get("post", job.key), "place": job.get("place", ""), "sex": job.sex,
 		"home": b.home, "bed": b.bed, "night": job.key in NIGHT_KEYS and job.role in ["keeper", "serve"],
 		"jitter": rng.randf_range(-25.0, 25.0), "tavern_goer": rng.randf() < 0.4 and job.sex in ["M", "S"] and job.role != "keeper",
@@ -305,12 +341,13 @@ func _activity(p: Dictionary, minutes: float) -> String:
 	elif p.role == "shopper":
 		if t < 510.0: return "draw" if _fetches(p) else "home"
 		if t < 690.0: return "shop"
-		if t < 780.0: return "church"
+		if t < 780.0: return "church" if not muslim() or p.sex != "W" and (p.look as Dictionary).get("region", "") in FAITHFUL or not (p.look as Dictionary).get("region", "") in FAITHFUL else "shop"
 		if t < 840.0: return "home"
 		if t < 1050.0: return "shop"
 	elif t < work_end:
 		# (Stage 2.29: who has a stall or a workshop leaves it now and then for a word with the neighbours: in a town of trades there were
 		# hardly any others about to stand and talk)
+		if p.role in ["post", "dock"] and p.sex != "W" and t > 722.0 and t < 765.0 and int(p.id) % 4 == 1 and muslim() and (p.look as Dictionary).get("region", "") in FAITHFUL: return "church"          # (Stage 2.64: the noon prayer)
 		if p.role == "post" and p.key in ["Trade", "Market"] and t > 510.0 and (int(t / 25.0) + int(p.id)) % 5 == 0: return "gather"
 		return "work"
 	if p.tavern_goer and t < 1290.0: return "tavern"
@@ -523,6 +560,7 @@ func _place_for(p: Dictionary, act: String) -> Dictionary:
 			var free: Array = []
 			for nm in places:
 				if places[nm].key == "Trade": continue
+				if act == "church" and muslim() and places[nm].get("others", false) == ((p.look as Dictionary).get("region", "") in FAITHFUL): continue          # (each to his own)
 				for pre in prefixes:
 					if String(nm).begins_with(pre) and places[nm].taken == -1:
 						free.append(nm)
@@ -566,13 +604,19 @@ func _at_ease(p: Dictionary) -> Dictionary:
 	return to if not to.is_empty() else (p.target if not p.target.is_empty() else _pick(dock_points, p))
 
 
+## Stage 2.64: a circle on a deck, whose places know whose they are: without that all who came had been given the first of them, and stood in one another.
+func _add_ring(ring: Dictionary) -> void:
+	for v: Dictionary in ring.spots: v["ring"] = rings.size()
+	rings.append(ring)
+
+
 ## The captain has changed ships: his hands go over to the new one, and whoever was aboard one that had to make room is ashore.
 func move_aboard(was: Array, now: Dictionary, gone: Array) -> void:
 	for d: Dictionary in life.decks:
 		if not d in was and not gone.any(func(s: Dictionary) -> bool: return s.node == d.ship): continue
 		life.shut(d)
 		for b: Dictionary in d.berths: if not b.load.is_empty(): (b.load.node as Node3D).visible = false
-	if not now.is_empty() and not now.ring.is_empty(): rings.append(now.ring)
+	if not now.is_empty() and not now.ring.is_empty(): _add_ring(now.ring)
 	for p in people:
 		if p.role == "crew" or int(p.deck) >= 0 and life.decks[p.deck].shut or int(p.target.get("deck", -1)) >= 0 and life.decks[p.target.deck].shut:
 			p.deck = -1
@@ -1433,6 +1477,14 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 	match pose_name:
 		"sleep":
 			Sleeper.pose(p, t + float(p.id))              # (Stage 2.44: on the bed, his head on the pillow)
+		"sit" when p.target.get("how", "") == "prayer":                  # Stage 2.64: in the mosque: all together
+			var what_ := TownPoses.at_prayer(_t) if p.act == "church" else "listen"
+			key = "pray " + what_
+			TownPoses.pray(p, what_, t)
+		"sit" when p.target.get("how", "") == "floor":
+			key = "floor"
+			var part: String = "drink" if p.act == "tavern" and int(p.id) % 3 != 0 else ""
+			TownPoses.on_floor(p, part, t, 1.0 if talking else (0.5 if p.act in ["tavern", "gather", "home"] and sin(t * 0.21 + float(p.id)) > 0.3 else 0.0))
 		"sit":
 			TownPoses.seated(p, "drink" if p.act == "tavern" or p.target.get("seated", "") == "drink" else ("pray" if p.act == "church" else ""), t, 1.0 if talking else (0.5 if p.act in ["tavern", "gather", "crew"] and sin(t * 0.21 + float(p.id)) > 0.3 else 0.0))
 		"walk":
@@ -1721,16 +1773,29 @@ func home_label(key: String) -> String:
 	return "Home of the %s household" % surname
 
 
-func line(p: Dictionary, minutes: float) -> String:
-	if walk != null and walk.pid != "lisbon":              # Stage 2.34: what is said only in this town
-		var what: String = p.title if p.act == "work" and p.role == "post" else ("play" if p.role == "child" and p.act == "play" else ("talk" if p.target.has("ring") and p.arrived and p.act in ["gather", "shop"] else ("shop" if p.act == "shop" and not (p.sex == "W" and int(p.id) % 2 == 0) else (p.role if p.act == "work" else ""))))
-		var own := TownNames.line(walk.pid, what, int(p.id)) if what != "" else ""
-		if own != "": return own
-	var h := minutes / 60.0
+## Where he works, as he would say it.
+func _his_work(p: Dictionary) -> String:
 	var work_place := {"Palace": "the palace", "Shipyard": "the shipyard", "Foundry": "the gunfoundry", "Guild": "the Casa da Índia", "Market": "the market",
 		"Tavern": "the tavern", "Inn": "the inn", "Church": "the Sé", "Outfitter": "the outfitter's", "Bank": "the money changer's", "Apothecary": "the apothecary's", "Chartmaker": "the chartmaker's", "Quay": "the quay", "Guard": "the walls", "Store": "the warehouse", "Timber": "the timber shed", "Trade": "the workshop", "": "the market"}
 	var wp: String = work_place.get(p.key, "work")
 	if walk != null and walk.pid != "lisbon": wp = TownNames.work(walk.pid, p.key) if TownNames.work(walk.pid, p.key) != "" else {"Guild": "the customs house", "Church": "the church"}.get(p.key, wp)
+	return wp
+
+
+func line(p: Dictionary, minutes: float) -> String:
+	if walk != null and walk.pid != "lisbon":              # Stage 2.34: what is said only in this town
+		var what: String = p.title if p.act == "work" and p.role == "post" else ("play" if p.role == "child" and p.act == "play" else ("talk" if p.target.has("ring") and p.arrived and p.act in ["gather", "shop"] else ("shop" if p.act == "shop" and not (p.sex == "W" and int(p.id) % 2 == 0) else (p.role if p.act == "work" else ""))))
+		var h_ := minutes / 60.0
+		if what == "" and p.role != "crew" and (int(p.deck) < 0 or not p.act in ["gather", "shop"]):                                          # (Stage 2.64: and whatever else he is about)
+			match String(p.act):
+				"home", "draw", "door": what = "child_home" if p.role == "child" else ("home_early" if h_ < 12.0 and h_ > 4.0 else "home_late")
+				"shop": what = "shop_w"
+				"gather", "church", "tavern": what = p.act
+		if what == "talk" and int(p.id) % 2 == 0 and muslim() and TownNames.line(walk.pid, "gather", 0) != "" and p.act == "gather" and int(p.id) % 5 == 0: what = "gather"
+		var own := TownNames.line(walk.pid, what, int(p.id) / (2 if what == "shop_w" else 1)) if what != "" else ""
+		if own != "": return own.replace("%w", _his_work(p))
+	var h := minutes / 60.0
+	var wp := _his_work(p)
 	if p.role == "crew":                                   # Stage 2.62
 		return ["[smile] All quiet aboard, Captain. She rides easy, and so do we.", "[happy] A line over the side, a drop in the mug, and nobody shouting for the topsail. I could get used to it, Captain.",
 			"[sly] Don't tell the boatswain, Captain, but I'm two reais up at dice.", "[calm] We'll be ready when you are, Captain. Take your time ashore. Please.",

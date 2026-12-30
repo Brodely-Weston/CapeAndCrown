@@ -16,7 +16,7 @@ def yard_wall(m, w, d, h, W, gate=2.4, cap=None, T=0.35, gx=0.0, back=True):
                 if cap: gable(m, a - 0.05, -0.05, c + 0.05, T + 0.05, h, 0.5, 0.18, cap, W, 'x', verge=0.05) if cap in B.RIDGE else m.box(((a + c) / 2, T / 2, h + 0.06), (c - a - (.16 if side else 0), T + 0.16, 0.12), cap)
 
 
-def range_(b, x0, y0, x1, y1, z, fl, fh, W, face, first=False, gate=None, W0=None, out=True, roof=True, axis=None, win=None, mid=0.0, bare=''):
+def range_(b, x0, y0, x1, y1, z, fl, fh, W, face, first=False, gate=None, W0=None, out=True, roof=True, axis=None, win=None, mid=0.0, bare='', way=False):
     """One wing of a court. face: the side ('f', 'r', 'b', 'l') that looks into the court."""
     g = b.k.get; T = thick(W); win = win or g('win', 'small'); win = None if win == 'none' else win; trim = g('trim', 'Wood'); dk = g('door', 'plain'); ax = 'round' if dk in ('arch', 'studded') else 'ogee' if dk == 'gothic' else ''; fr = g('frame')
     dw, dh = (1.1, min(2.15, fh - 0.4)); fs = g('fstyle', 'upright')
@@ -30,7 +30,7 @@ def range_(b, x0, y0, x1, y1, z, fl, fh, W, face, first=False, gate=None, W0=Non
         court = sd == face; lo = mid if court else 0.0; Lc = L - 2 * lo; n = max(1, int((Lc - 0.8) / (2.6 if court else 3.0))); xs = [lo + Lc * (i + 0.5) / n for i in range(n)]
         for i, x in enumerate(xs):
             if gate and k == 0 and sd in gate[0] and abs(x - L / 2) < gate[1] / 2 + 0.9: continue
-            if court and k == 0 and first and i == min(range(0, n, 2), key=lambda e: abs(xs[e] - L / 2)): q['holes'].append((x, 0.02, dw, dh, ax)); q['set'].append((x, 0.02, lambda mm, a=ax: ring(mm, dw, dh, a, 0.1, 0.04, trim if trim in MATS else 'Wood'))); continue                # (one door of the range with the stairs stands open)
+            if court and k == 0 and (first or way) and i == min(range(0, n, 2), key=lambda e: abs(xs[e] - L / 2)): q['holes'].append((x, 0.02, dw, dh, ax)); q['set'].append((x, 0.02, lambda mm, a=ax: ring(mm, dw, dh, a, 0.1, 0.04, trim if trim in MATS else 'Wood'))); continue                # (one door of the range with the stairs stands open)
             if court and k == 0 and i % 2 == 0: q['holes'].append((x, 0.02, dw, dh, ax)); q['set'].append((x, 0.02, lambda mm, a=ax: (ring(mm, dw, dh, a, 0.1, 0.04, trim if trim in MATS else 'Wood'), pane(mm, dw, dh, a, T * 0.5, 'Door' if dk not in ('paper', 'panel') else 'Paper'), bars(mm, dw, dh, T * 0.5 - 0.03, 4, 5, 0.03, 'WoodDark') if dk in ('paper', 'panel') else None)))
             elif win and (court or out and sd in 'frbl'):
                 if not court and (b.x('corner_towers') or b.x('corner_drums')) and (min(x, L - x) < 5.2 if sd == ('b' if face == 'f' else 'f') else face in 'fb' and (x if (sd == 'r') == (face == 'b') else L - x) < 5.2): continue        # (a corner tower stands there)
@@ -63,7 +63,14 @@ def court(b):
     r = max(2.9, min(6.2, min(w, d) * (0.27 if c == 1 or c is True else c))); r = min(r, (min(w, y1 - y0) - 3.0) / 2) if min(w, d) > 9.5 else max(2.6, min(w, d) * 0.33); m.box((0, 0, bh / 2 - .25), (w, d, bh + .5), bm, None, 'z'); gk = g('arch') if g('arch') in B.RISE else 'round' if g('win') not in ('lattice', 'paper', 'shoji', 'none', 'slit', 'wood') or g('door') in ('arch', 'studded') else ''; gk = 'pointed' if g('arch') == 'portal' else 'horseshoe' if g('arch') == 'horseshoe' else gk
     gw = min(3.2, w * 0.2) if w > 16 else 1.5; gh = min(fh - 0.35, gw * 1.35 if gk else 2.4); gh = max(gh, min(2.2, fh - .35)); outw = g('win') if fl > 1 or g('group') else g('win')
     four = w > 2 * r + 2.6 and y1 - y0 > 2 * r + 2.2; md = r if four else 0.0; range_(b, x0, y1 - r, x1, y1, bh, fl, fh, W, 'f', True, mid=md); range_(b, x0, y0, x1, y0 + r, bh, fl, fh, W, 'b', gate=('fb', gw, gh, gk), mid=md)
-    if four: [range_(b, *(q), bh, fl, fh, W, f, bare='fb') for q, f in (((x0, y0 + r - .02, x0 + r, y1 - r + .02), 'r'), ((x1 - r, y0 + r - .02, x1, y1 - r + .02), 'l'))]
+    if four: [range_(b, *(q), bh, fl, fh, W, f, bare='fb', way=bool(g('ways_in'))) for q, f in (((x0, y0 + r - .02, x0 + r, y1 - r + .02), 'r'), ((x1 - r, y0 + r - .02, x1, y1 - r + .02), 'l'))]
+    if g('ways_in'):                                                                   # (Stage 2.64: its other wings are gone into as well: [what one has inside, where along it one comes in, from which side])
+        T = thick(W); rooms = [[x0 + T, y0 + T, x1 - T, y0 + r - T, 'gate', 0.0]]
+        if four:
+            L = y1 - y0 - 2 * r + .04; n = max(1, int((L - .8) / 2.6)); i = min(range(0, n, 2), key=lambda e: abs(L * (e + .5) / n - L / 2)); c = L * (i + .5) / n; ym = (y0 + y1) / 2
+            rooms += [[x0 + T, y0 + r + .02, x0 + r - T, y1 - r - .02, 'r', ym + abs(c - L / 2)], [x1 - r + T, y0 + r + .02, x1 - T, y1 - r - .02, 'l', ym + abs(c - L / 2)]]
+        L = x1 - x0; Lc = L - 2 * md; n = max(1, int((Lc - .8) / 2.6)); xs = [md + Lc * (i + .5) / n for i in range(n)]; b.meta['way'] = round(x0 + min((xs[i] for i in range(0, n, 2)), key=lambda e: abs(e - L / 2)), 3)            # (and where one comes into the main one)
+        b.meta['rooms'] = [[round(v, 3) if not isinstance(v, str) else v for v in q] for q in rooms]
     m.box((0, (y0 + y1) / 2, bh + .01), (w - 2 * r, y1 - y0 - 2 * r, .05), 'Slab' if W in B.STONE | {'Limewash', 'Ochre', 'PinkWash'} else 'Earth', None, 'z'); ix0, ix1, iy0, iy1 = x0 + r, x1 - r, y0 + r, y1 - r
     if lg and ix1 - ix0 > 4:
         a = min(1.8, (ix1 - ix0) * .2); k = gk if gk else '' if g('lintel') else 'round'; mt = W if W not in ('BrickGrey', 'Boards', 'Daub') else 'wood'

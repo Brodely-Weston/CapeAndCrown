@@ -149,7 +149,7 @@ func _greet(p: Dictionary, b: Dictionary) -> void:
 		s._say(p, hello if late else "[happy] Captain! Come in, come in.", _host(p, b))
 	else:
 		var cross: String = {"lively": "[surprised] Who's there? Captain! Is there a ship on fire?", "cheerful": "[surprised] Bless me, a caller! It's the middle of the night, Captain. Has something happened?", "gentle": "[worried] Is somebody hurt? No? Then it will surely keep till morning, Captain.", "shy": "[worried] Who's there? We… we're all abed, sir.",
-			"nervous": "[worried] What is it? Is it fire? Is it the Moors?", "sly": "[sly] At this hour it's either trouble or money. Which are you, Captain?", "dreamy": "[thoughtful] I was dreaming there was a knocking…", "proud": "[angry] Do you know at whose door you are beating, sir, and at what hour?"}.get(p.nature, "[angry] Do you know what o'clock it is? Decent people are asleep!")
+			"nervous": "[worried] What is it? Is it fire? Is it %s?" % ("the Franks" if s.folk.muslim() else "the Moors"), "sly": "[sly] At this hour it's either trouble or money. Which are you, Captain?", "dreamy": "[thoughtful] I was dreaming there was a knocking…", "proud": "[angry] Do you know at whose door you are beating, sir, and at what hour?"}.get(p.nature, "[angry] Do you know what o'clock it is? Decent people are asleep!")
 		s._say(p, cross if late else "[thoughtful] Yes? What is it, Captain?", [["I've brought you something.", _present.bind(p, b)], ["May I come in?", func():
 			s._say(p, "[stern] I hardly know you, Captain. Come back by daylight.", [["Forgive me. Good night.", s._good_day]])], ["Forgive me. Good night.", s._good_day]])
 

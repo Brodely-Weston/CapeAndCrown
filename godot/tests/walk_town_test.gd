@@ -52,6 +52,7 @@ func _run() -> void:
 			for v in b.fit.spots + b.fit.work + ([b.fit.keeper] if not b.fit.keeper.is_empty() else []) + b.fit.seats:
 				if absf(v.pos.y - b.meta.levels[k]) < 0.1: tos.append(b.at * v.pos)
 			for x: float in [0.0, -1.5, 1.5]: tos.append(b.at * Vector3(x, b.meta.levels[k], 0.3))
+			if b.role in ["Fountain", "Rack"]: continue
 			rooms += 1
 			var got := false
 			for to: Vector3 in tos:
@@ -71,7 +72,7 @@ func _run() -> void:
 		if gap > (1.9 if v.pose in ["sleep", "sit"] else 1.3) or (gap < INF and absf(path[-1].y - v.pos.y) > 1.0): missed.append("%s %.1v gap %.1f" % [v.pose, v.pos, gap])
 	ok("every bed, seat, shop and post is reached", missed.size() == 0, "%d places, %d missed %s" % [n, missed.size(), missed.slice(0, 30)])
 	var empty: Array = []
-	for b in plan.buildings: if b.fit.items.size() < (3 if b.meta.has("sign") else 4) * b.meta.levels.size(): empty.append(b.key)
+	for b in plan.buildings: if not b.role in ["Fountain", "Rack"] and b.fit.items.size() < (3 if b.meta.has("sign") else 4) * b.meta.levels.size(): empty.append(b.key)
 	ok("the houses keep their standing places", n > (800 if lisbon else plan.buildings.size() * 2), str(n))
 	ok("no building stands empty", empty.is_empty(), str(empty))
 
@@ -168,6 +169,7 @@ func _run() -> void:
 		if frames % 300 == 0:
 			for p in F.people:
 				var at: Vector3 = p.node.global_position
+				if int(p.get("deck", -1)) >= 0: continue                    # (Stage 2.62: aboard one of the ships)
 				if at.y < 0.8 or not plan.ground_rect().has_point(Vector2(at.x, at.z)): away += 1
 		if frames % 3600 == 0: print("      %s: %d drawn, %d trips, %d stuck" % [G.clock_text(), F.drawn, F.trips, F.teleports])
 		await process_frame

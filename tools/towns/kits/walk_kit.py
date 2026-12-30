@@ -225,6 +225,29 @@ def sides(m, parts):
     return out
 
 
+def tree_bed(rim, cap, high=.34, sides=8, fill='Soil', R=.9):
+    """Stage 2.64: a people's own ring round a tree by the street (Iberia's, square and of cut stone, is in its kit): a rim of `rim` under a coping of `cap`, `sides` corners, `high` metres over the ground (and going down into it)."""
+    m = Mesh(); r0 = R - .2; k = 1 / math.cos(math.pi / sides) if sides == 4 else 1.0; at = lambda r, i: (r * k * math.cos((i + .5) * 2 * math.pi / sides), r * k * math.sin((i + .5) * 2 * math.pi / sides)); c = .09
+    for i in range(sides):
+        a, b, A, B_ = at(R - .03, i), at(R - .03, i + 1), at(R, i), at(R, i + 1); e, f = at(r0, i), at(r0, i + 1); L = math.dist(a, b); u = i * L
+        m.poly([(*a, -.4), (*b, -.4), (*b, high - c), (*a, high - c)], rim, [((u) / 1.2, -.4 / 1.2), ((u + L) / 1.2, -.4 / 1.2), ((u + L) / 1.2, (high - c) / 1.2), (u / 1.2, (high - c) / 1.2)])
+        m.poly([(*A, high - c), (*B_, high - c), (*B_, high), (*A, high)], cap, [(u / 2, 0), ((u + L) / 2, 0), ((u + L) / 2, c / 2), (u / 2, c / 2)])
+        m.poly([(*A, high), (*B_, high), (*f, high), (*e, high)], cap, [(A[0] / 2, A[1] / 2), (B_[0] / 2, B_[1] / 2), (f[0] / 2, f[1] / 2), (e[0] / 2, e[1] / 2)])
+        m.poly([(*f, high - .16), (*e, high - .16), (*e, high), (*f, high)], cap, [(0, 0), (L / 2, 0), (L / 2, .08), (0, .08)])
+        m.poly([(*B_, high - c), (*A, high - c), (*a, high - c), (*b, high - c)], cap, [(0, 0), (L / 2, 0), (L / 2, .02), (0, .02)])
+    m.poly([(*at(r0, i), high - .14) for i in range(sides)], fill, [(at(r0, i)[0] / 3, at(r0, i)[1] / 3) for i in range(sides)])
+    return m, [[-R, -R, R, R, high]]
+
+
+# Stage 2.64: what else there is to say of a people. beds: their ring round a tree; roles: what a building of the plan is to the game, over town_layout.gd ROLES; floor: they sit on carpets and cushions, and not at tables;
+# faith: whose houses of prayer; paving: over Iberia's; no_icon: of what no mark hangs out
+MUSLIM = {'floor': True, 'faith': 'islam', 'roles': {'Mosque': 'Church', 'Mosque_Small': 'Chapel', 'Church': 'Chapel', 'Basilica': 'Church'}}
+OWN = {
+    'maghreb': dict(MUSLIM, uses={'fountain': ['fountain_small']}, bed=dict(rim='BlueTile', cap='Limewash', sides=8), paving={'main': 'slab', 'street': 'cobble', 'lane': 'cobble'}),
+    'ottoman': dict(MUSLIM, uses={'fountain': ['fountain_small']}, bed=dict(rim='Rubble', cap='WhiteStone', sides=12, high=.4), paving={'main': 'slab', 'street': 'cobble', 'lane': 'cobble'}),
+    'mashriq': dict(MUSLIM, uses={'fountain': ['fountain_small']}, bed=dict(rim='AblaqRed', cap='Sandstone', sides=4, high=.36), paving={'main': 'slab', 'street': 'flag', 'lane': 'earth'}),
+    'arabia': dict(MUSLIM, uses={'fountain': ['fountain_small']}, bed=dict(rim='MudBrick', cap='Mud', sides=12, high=.28), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
+}
 STREETS = {'bridge': {'paving': 'slab', 'gutter': False, 'order': 0, 'lamps': 0.0, 'front': False}}
 TRADES = {'residential': 'residential'}
 
@@ -236,11 +259,14 @@ def do(key):
         m = {k: v for k, v in m.items() if k not in ('tris', 'box', 'enter', 'zones')}; parts = [src.get('%s_L%d' % (n, k), []) for k in range(len(m['levels']))]; roof = src.get(n + '_Roof', []); door = src.get(n + '_Door', [])
         while '%s_L%d' % (n, len(parts)) in src: parts.append(src['%s_L%d' % (n, len(parts))])
         back = m['size'][1] / 2 + m['front']
+        if m['role'] == 'Fountain': m.pop('solid', None); m['inner'] = [-.5, m['front'] - .9, .5, m['front'] - .3]; m['door'] = m['door'] or [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.64: one stands before it)
         if back > .02: m['porch'] = round(back, 3)
         low = np.concatenate([t for _, t, _, _ in parts[0]]); f = feet(m, low)
         if f: m['feet'] = f
         m['wins'] = windows(m, parts); m['sign'] = sign(m, [(mt, t) for l in parts + [roof] for mt, t, _, _ in l]); m['party'] = m['size'][0] < 9.6 and m['group'] in ('residential', 'commercial', 'fishery', 'industrial') and not m.get('open')
-        if not door: m['doorless'] = True
+        if not door:
+            m['doorless'] = True
+            if D['buildings'][n].get('enter') and m['group'] in ('commercial', 'industrial'): m['open_front'] = True          # (Stage 2.64: a shop of the bazaar, a smithy: open to the street, and somebody's all the same)
         if len(parts) > len(m['levels']): m['over'] = len(parts) - len(m['levels'])                                    # (storeys one cannot go up to)
         B[n] = m; me, a, b = light(parts + [roof, door]); ft = foot(m, parts); more.append((n + '_Foot', ft)); sea['Sea_' + n] = me
         for q, v in ft.t.items(): x = me.t.setdefault(q, ([], [], [])); [x[i].extend(v[i]) for i in range(3)]
@@ -250,6 +276,11 @@ def do(key):
     K = {'_doc': 'Stage 2.52: written by tools/towns/kits/walk_kit.py. The culture\'s own houses; the small pieces of the street (signs, infill, crane) are Iberia\'s, and what stands about comes from data/town_things.',
          'nations': D['nations'], 'models': D['model'], 'meta': 'res://data/kits/%s_models.json' % key, 'piece_models': ib['models'], 'more': 'res://assets/towns/cultures/%s_walk.glb' % key, 'font': ib['font'], 'uses': {'crane': ['quay_crane'], 'nets': ['net_rack'], 'baskets': ['fish_baskets'], 'jars': ['jars_group']},
          'streets': {**ib['streets'], **STREETS}, 'zones': {z: {'colour': ib['zones'][z]['colour'], 'over': ib['zones'][z].get('over', '')} for z in ib['zones']}, 'signs': {**ib['signs'], 'Cathedral': ib['signs']['Church'], 'Basilica': ib['signs']['Church'], 'Arsenal': ib['signs']['Shipyard'], 'Store': None, 'Foundry': ib['signs'].get('smith')}}
+    own = OWN.get(key, {})
+    if own:
+        bed, box_ = tree_bed(**own['bed']); more.append(('tree_bed', bed)); im = dict(im, tree_bed=dict(im['tree_bed'], boxes=box_)); K['own_pieces'] = ['tree_bed']; K.update({k: own[k] for k in ('floor', 'faith', 'roles') if k in own}); K['uses'] = dict(K['uses'], **own.get('uses', {}))
+        K['streets'] = {k: dict(v, paving=own['paving'].get(k, v['paving']), **({'gutter': False} if own['paving'].get(k) == 'earth' else {})) for k, v in K['streets'].items()}
+        if own.get('faith') == 'islam': K['signs'].update(Church=None, Chapel=None, Cathedral=None, Basilica=None, Tavern=['L', 'red', 'jug'], Hospital=['XL', 'blue', 'mortar'])
     K['signs'] = {k: v for k, v in K['signs'].items() if v}
     json.dump(K, open(os.path.join(G, 'data', 'kits', key + '.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     with open(os.path.join(G, 'data', 'kits', key + '_models.json'), 'w', encoding='utf8') as f: f.write('{"_doc":"walk_kit.py",\n"buildings":{\n' + ',\n'.join('%s:%s' % (json.dumps(k), json.dumps(v, separators=(',', ':'), ensure_ascii=False)) for k, v in B.items()) + '\n},\n"pieces":' + json.dumps(im, separators=(',', ':')) + '}\n')

@@ -796,9 +796,10 @@ func _step_buildings() -> float:
 		var i0 := int(round(w.x - plan.ox))
 		var j0 := int(round(w.z - plan.oz))
 		if i0 >= 0 and j0 >= 0 and i0 < plan.nx and j0 < plan.nz and Vector2(plan.ox + i0, plan.oz + j0).distance_to(Vector2(w.x, w.z)) < 0.6 and plan.inside[j0 * plan.nx + i0] == 0: _blocked[j0 * plan.nx + i0] = 1
-	b.fit = TownRooms.furnish(b, hash(pid + b.key), plan.layout.things if plan.layout else null, plan.layout != null and plan.layout.spec.kit == "iberia")
+	b.fit = TownRooms.furnish(b, hash(pid + b.key), plan.layout.things if plan.layout else null, plan.layout != null and plan.layout.spec.kit == "iberia", plan.layout.kit if plan.layout else {})
 	b.room = null
 	for it in b.fit.items:
+		if it[0] == "chain": continue
 		var fm: Dictionary = TownPlan.furn(it[0])
 		if fm.solid: _faces.append_array(at * (Transform3D(Basis(Vector3.UP, it[2]), it[1]) * (TownSolids.faces(_room_name(it[0])) if TownSolids.has(_room_name(it[0])) else _box_faces(_box_of(fm, 1.0)))))
 	_k += 1
@@ -908,6 +909,10 @@ func kit_mesh(name: String) -> Mesh:
 			var mi := s.find_child(n, true, false) as MeshInstance3D
 			if mi: _kit_meshes[n] = _toon(mi)
 		s.free()
+		if plan.layout.kit.has("own_pieces"):                      # (Stage 2.64: and what a people makes its own way: the ring round a tree)
+			s = load(plan.layout.kit.more).instantiate()
+			for n: String in plan.layout.kit.own_pieces: _kit_meshes[n] = _toon(s.find_child(n, true, false))
+			s.free()
 	return _kit_meshes[name]
 
 
@@ -1470,7 +1475,7 @@ var _board: Material
 # ------------------------------------------------------------------ places for people
 func _place(b: Dictionary, v: Dictionary) -> Dictionary:
 	var at: Transform3D = b.at
-	return {"pos": at * (v.pos as Vector3), "yaw": atan2(b.az.x, b.az.y) + float(v.yaw), "pose": v.pose}.merged({"title": v.title} if v.has("title") else ({"w": v.w, "cover": v.cover} if v.has("cover") else {}))
+	return {"pos": at * (v.pos as Vector3), "yaw": atan2(b.az.x, b.az.y) + float(v.yaw), "pose": v.pose}.merged({"how": v.how} if v.has("how") else {}).merged({"title": v.title} if v.has("title") else ({"w": v.w, "cover": v.cover} if v.has("cover") else {}))
 
 
 func _step_places() -> float:
@@ -1486,7 +1491,7 @@ func _step_places() -> float:
 	for b in plan.buildings:
 		var fit: Dictionary = b.fit
 		var spots: Array = fit.spots.map(func(v): return _place(b, v))
-		var is_home: bool = b.role == "" and b.meta.type == "house"
+		var is_home: bool = b.role == "" and b.meta.type in ["house", "court"]
 		if is_home or (b.role in ["Palace", "Guild", "Tavern", "Outfitter", "Bank", "Apothecary", "Chartmaker"] and not fit.beds.is_empty()):
 			var down: Array = fit.seats.map(func(v): return _place(b, v)) if is_home else []
 			homes[b.key] = {"beds": fit.beds.map(func(v): return _place(b, v)), "spots": spots + down, "residents": [], "role": b.role, "trade": b.trade}
@@ -1499,7 +1504,7 @@ func _step_places() -> float:
 				places["%s_Patron_%02d" % [b.role, k + (100 * String(b.key).trim_prefix(b.role).to_int() if b.key != b.role else 0)]] = _place(b, v).merged({"key": b.role, "taken": -1})
 				k += 1
 		if b.role == "Chapel":
-			for v in fit.seats: places["Church_Patron_%d" % (200 + places.size())] = _place(b, v).merged({"key": "Church", "taken": -1})
+			for v in fit.seats: places["Church_Patron_%d" % (200 + places.size())] = _place(b, v).merged({"key": "Church", "taken": -1}).merged({"others": true} if b.meta.type == "church" and plan.layout and plan.layout.kit.get("faith", "") == "islam" else {})          # (Stage 2.64: a church in a Muslim town: for those who go to one)
 		if b.role == "Tavern": serve += (fit.serve if not fit.serve.is_empty() else fit.spots).map(func(v): return _place(b, v))
 		var k2 := 0
 		for v in fit.work:
@@ -1574,20 +1579,41 @@ const USES := {
 	"staves": ["staves", "mallet", [[0.0, 1.35, 0.0]]],
 	"bench_stone": ["bench", "sit", [[-0.45, 0.02, PI], [0.45, 0.02, PI]]], "bench_wood": ["bench", "sit", [[-0.42, 0.02, PI], [0.42, 0.02, PI]]]}
 
+## Stage 2.64: the same for what is a people's own (scripts/town_things.gd), from what it is for and its size: its wells, benches and net racks had stood there and nobody came to them.
+static func _use_of(name: String) -> Array:
+	var t := TownThings.info(name)
+	var front := -float(t.min[1])                                            # (how far it reaches forward)
+	var back := front - float(t.d)
+	var mid := float(t.min[0]) + float(t.w) * 0.5
+	match String(t["for"][0]):
+		"well": return ["well", "draw", [[mid, front + 0.42, 0.0], [mid + float(t.w) * 0.5 + 0.42, (front + back) * 0.5, PI / 2]]]
+		"fountain": return ["well", "dip", [[mid - 0.5, front + 0.40, 0.0], [mid + 0.5, front + 0.40, 0.0]]] if t.kind == "free" else []
+		"net_rack": return ["net", "mend", [[mid - float(t.w) * 0.25, front + 0.42, 0.0], [mid + float(t.w) * 0.25, front + 0.42, 0.0]]]
+		"timber", "planks": return ["timber", "mallet", [[mid + 0.4, front + 0.5, 0.0]]]
+		"bench": return ["bench", "sit", (t.get("seats", []) as Array).map(func(v: Array) -> Array: return [v[0], -float(v[1]) + 0.02, PI, float(v[2]) - 0.49])]
+	return []
+
+
 func _handy() -> Dictionary:
 	var out := {}
 	if plan.layout == null: return out
 	for e: Array in pieces:
-		if not USES.has(e[0]): continue
+		if not USES.has(e[0]) and not TownThings.is_thing(e[0]): continue
 		var x: Transform3D = (e[1] as Node3D).transform
-		var use: Array = USES[e[0]]
+		var use: Array = USES[e[0]] if USES.has(e[0]) else _use_of(e[0])
+		if use.is_empty(): continue
 		for v: Array in use[2]:
 			var at := x * Vector3(v[0], 0, v[1])
 			var q := _flat(at)
 			var side: Vector3 = x.basis.orthonormalized() * Vector3(sin(v[2]), 0, cos(v[2]))              # (his back to this)
 			var stand := q if use[0] != "bench" else q - Vector2(side.x, side.z) * 0.7
 			if not plan.walkable(stand) or plan.building_at(stand) >= 0 or absf(ground_y(stand) - x.origin.y) > 0.4: continue
-			out.get_or_add(use[0], []).append({"pos": _v3(q, x.origin.y if use[0] == "bench" else ground_y(q)), "yaw": atan2(side.x, side.z), "pose": use[1], "craft": use[0]})
+			out.get_or_add(use[0], []).append({"pos": _v3(q, x.origin.y + (float(v[3]) if v.size() > 3 else 0.0) if use[0] == "bench" else ground_y(q)), "yaw": atan2(side.x, side.z), "pose": use[1], "craft": use[0]})
+	for b: Dictionary in plan.buildings:                              # (Stage 2.64: a fountain that is a building of its own)
+		if b.role != "Fountain": continue
+		for e: float in [-0.75, 0.75]:
+			var q: Vector2 = b.front_at + b.az * 0.62 + b.ax * e if b.has("front_at") else b.c + b.az * (float((b.he as Vector2).y) + 0.62) + b.ax * e
+			if plan.walkable(q) and free_at(q + b.az * 0.5): out.get_or_add("well", []).append({"pos": _v3(q, ground_y(q)), "yaw": atan2(b.az.x, b.az.y), "pose": "dip", "craft": "well"})
 	# a line in the water, from the edge of the quay
 	for i in range(3, plan.quay.size() - 3, 5):
 		var n: Vector2 = plan.quay[i][1]
@@ -1611,7 +1637,7 @@ func _gatherings(others: Array) -> Array:
 	for i in range(4, plan.quay.size() - 4, 5):
 		if absf(plan.quay[i][2]) < 110.0: at.append([plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (plan.quay_w - 2.6), "quay"])
 	for b in plan.buildings:
-		if b.meta.type != "house" and not b.role in ["Church", "Palace"] and b.role == "": continue
+		if not b.meta.type in ["house", "court"] and not b.role in ["Church", "Palace"] and b.role == "": continue
 		if b.role == "" and int(b.n) % (4 if plan.layout == null else 9) != 0: continue
 		var along := Vector2(b.az.y, -b.az.x)
 		for s: float in [3.6, -3.6]: at.append([b.step + b.az * 2.6 + along * s, "street"])
@@ -1781,10 +1807,16 @@ func room_at(p: Vector3) -> Dictionary:
 	var lv := 0
 	for k in (b.meta.levels as Array).size():
 		if l.y > float(b.meta.levels[k]) - 0.9: lv = k
-	var i: Array = b.meta.inners[lv] if b.meta.has("inners") else b.meta.inner
+	var i: Array = _room_of(b, l) if lv == 0 and b.meta.has("rooms") else b.meta.inners[lv] if b.meta.has("inners") else b.meta.inner
 	if l.x < i[0] or l.x > i[2] or -l.z < i[1] - 0.15 or -l.z > i[3] or l.y < -0.5 or l.y > float(b.meta.height) + 0.5: return {}
 	if b.meta.has("solid") and -l.z > 11.4 and Vector2(l.x, -l.z - 12.0).length() > 4.1: return {}       # (Stage 2.25: beside its round apse is out in the street)
 	return {"b": b, "level": lv}
+
+
+## Stage 2.64: of a house round a court, the wing that is (at l, in the house's own measure), or else the main room.
+static func _room_of(b: Dictionary, l: Vector3) -> Array:
+	for w: Array in b.meta.rooms: if l.x >= w[0] and l.x <= w[2] and -l.z >= w[1] and -l.z <= w[3]: return w
+	return b.meta.inner
 
 
 ## Stage 2.25: the room the captain himself is in. He is in when he has come through the doorway into the room, and out again when he is
@@ -1792,7 +1824,7 @@ func room_at(p: Vector3) -> Dictionary:
 func room_of_player(p: Vector3) -> Dictionary:
 	var r := room_at(p)
 	if r.is_empty() or r.b.n == _in or r.level > 0: return r
-	var i: Array = r.b.meta.inners[0] if r.b.meta.has("inners") else r.b.meta.inner
+	var i: Array = _room_of(r.b, r.b.inv * p) if r.b.meta.has("rooms") else r.b.meta.inners[0] if r.b.meta.has("inners") else r.b.meta.inner
 	return r if -(r.b.inv * p as Vector3).z > float(i[1]) + 0.28 else {}
 
 
@@ -1908,9 +1940,9 @@ func _furnish(b: Dictionary) -> void:
 		floors.append(fl)
 		var o := OmniLight3D.new()
 		o.light_color = Color(1.0, 0.8, 0.56)
-		o.omni_range = 16.0 if b.meta.type in ["church", "warehouse"] or b.meta.get("hall", false) else (12.0 if b.meta.type == "chapel" else 8.5)
+		o.omni_range = 16.0 if b.meta.type in ["church", "warehouse", "mosque"] or b.meta.get("hall", false) else (12.0 if b.meta.type == "chapel" else 8.5)
 		o.omni_attenuation = 0.7
-		o.position = Vector3(0, float(b.meta.levels[k]) + (5.0 if b.meta.type == "church" else (3.6 if b.meta.type == "chapel" else 2.4)), 0)
+		o.position = Vector3(0, float(b.meta.levels[k]) + (5.0 if b.meta.type == "church" else 3.4 if b.meta.type == "mosque" else (3.6 if b.meta.type == "chapel" else 2.4)), 0)
 		if b.meta.has("inners"):
 			var i: Array = b.meta.inners[k]
 			o.omni_range = 19.0
@@ -1919,6 +1951,14 @@ func _furnish(b: Dictionary) -> void:
 		fl.add_child(o)
 		lights.append(o)
 	for it in b.fit.items:
+		if it[0] == "chain":                    # (Stage 2.64: what a mosque's lamps hang by, as long as it has to be)
+			var c := MeshInstance3D.new()
+			c.mesh = _chain()
+			c.position = it[1] + Vector3(0, float(it[3]) * 0.5, 0)
+			c.scale.y = float(it[3])
+			c.visibility_range_end = 45.0
+			floors[0].add_child(c)
+			continue
 		var fm: Dictionary = TownPlan.furn(it[0])
 		var lv := 0
 		for k in floors.size():
@@ -1941,6 +1981,23 @@ func _furnish(b: Dictionary) -> void:
 	b.room = {"node": node, "floors": floors, "lights": lights}
 	if b.n == _in:
 		for j in floors.size(): floors[j].visible = j <= _in_level
+
+
+static var _chain_: Mesh
+
+static func _chain() -> Mesh:
+	if _chain_ == null:
+		var c := CylinderMesh.new()
+		c.height = 1.0
+		c.top_radius = 0.012
+		c.bottom_radius = 0.012
+		c.radial_segments = 4
+		c.rings = 0
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color(0.30, 0.25, 0.16)
+		c.material = mt
+		_chain_ = c
+	return _chain_
 
 
 ## Doors: opened by whoever comes near (townsfolk call at_door as they walk), closing behind them.

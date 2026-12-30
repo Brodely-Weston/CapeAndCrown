@@ -63,7 +63,7 @@ func _run() -> void:
 		if p.arrived and p.target.has("ring"): groups[p.target.ring] = groups.get(p.target.ring, 0) + 1
 	# (Stage 2.29: the captain goes where they are: nobody speaks who is out of his sight)
 	var most := -1
-	for g: int in groups: if most < 0 or groups[g] > groups[most]: most = g
+	for g: int in groups: if not F.rings[g].kind in ["own", "deck", "quay"] and (most < 0 or groups[g] > groups[most]): most = g
 	if most >= 0:
 		var at: Vector2 = F.rings[most].c
 		P.global_position = Vector3(at.x + 4.0, F.rings[most].spots[0].pos.y + 0.15, at.y)

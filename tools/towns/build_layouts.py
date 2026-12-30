@@ -41,10 +41,14 @@ CASTLES |= {'london': (-80, 35, 32, 31, 1.7), 'dublin': (-55, 70, 26, 25, 1.4), 
             'stettin': (-40, 90, 26, 25, 1.3), 'reval': (45, 110, 26, 25, 1.4), 'pernau': (-30, 35, 20, 19, 1.0), 'windau': (25, 35, 20, 19, 1.0), 'memel': (-25, 35, 20, 19, 1.0),
             'copenhagen': (70, 35, 29, 28, 1.6), 'malmo': (-75, 50, 26, 25, 1.4), 'stockholm': (55, 45, 30, 29, 1.7), 'kalmar': (-75, 45, 27, 26, 1.5), 'viborg': (60, 45, 26, 25, 1.5), 'abo': (-70, 45, 26, 25, 1.4),
             'oslo': (75, 45, 27, 26, 1.4), 'bergen': (-75, 40, 26, 25, 1.4), 'tonsberg': (20, 70, 20, 19, 1.0), 'vardo': (-25, 40, 20, 19, 1.0), 'ivangorod': (50, 60, 28, 27, 1.5)}
+# Stage 2.64, the Ottoman coasts: Yedikule, the Heptapyrgion of Salonica, the walls the Genoese left at Kaffa and Azak, the citadels of Trebizond, Sinop, Smyrna, Antalya, Varna, Valona and Gallipoli, Modon, Lepanto, Mytilene, the red castle of Karystos, Durazzo, Oezue, Goezleve
+CASTLES |= {'constantinople': (-95, 60, 29, 28, 1.6), 'salonica': (55, 105, 27, 26, 1.4), 'kaffa': (-60, 60, 27, 26, 1.4), 'trebizond': (50, 80, 26, 25, 1.4), 'sinop': (-55, 60, 25, 24, 1.3), 'smyrna': (-45, 85, 25, 24, 1.3), 'antalya': (60, 70, 25, 24, 1.3), 'varna': (-60, 60, 24, 23, 1.2), 'valona': (55, 70, 24, 23, 1.2), 
+            'azak': (-60, 60, 26, 25, 1.4), 'gozleve': (55, 60, 24, 23, 1.2), 'modon': (30, 35, 21, 20, 1.1), 'lepanto': (-25, 65, 21, 20, 1.1), 'mytilene': (30, 45, 21, 20, 1.2), 'karystos': (-25, 65, 20, 19, 1.1), 'durazzo': (-30, 40, 21, 20, 1.1), 'ozu': (25, 40, 20, 19, 1.1)}
 # The round tower over the harbour: Seville's gilded one, the fort of Funchal, Santo Domingo's on the Ozama.
 HARBOUR_TOWERS = {'seville': (-120, 14), 'funchal': (-62, 8)} | {k: (-70, 9) for k in ('malaga', 'valencia', 'palma', 'laspalmas', 'barcelona', 'cartagena', 'lacoruna', 'bilbao', 'santacruz', 'cagliari', 'santo_domingo', 'genoa', 'livorno', 'messina', 'palermo', 'marseille', 'civitavecchia', 'rhodes', 'chios', 'candia', 'chania')}
 HARBOUR_TOWERS |= {'southampton': (-60, 9), 'waterford': (28, 8), 'calais': (-60, 9), 'visby': (55, 9), 'hull': (62, 9), 'dieppe': (-60, 9), 'stralsund': (60, 9), 'galway': (-65, 9)}          # (God's House Tower, Reginald's, the Rysbank, the powder tower of Visby ...)
-WAY_IN = {'England': ('Castle Bailey', 'Castle Gate'), 'Scotland': ('Castle Close', 'Castle Gait'), 'France': ('Cour du Château', 'Rue du Château'), 'Netherlands': ('Steenplein', 'Steenstraat'), 'Pomerania': ('Schlosshof', 'Schlossstraße'), 'Livonia': ('Burghof', 'Burgstraße'),
+HARBOUR_TOWERS |= {k: (-65, 9) for k in ('kaffa', 'salonica', 'antalya', 'smyrna', 'algiers', 'tunis', 'tripoli', 'alexandria', 'beirut', 'tripoli_syria', 'aden')} | {'oran': (62, 9), 'safi': (60, 9), 'jeddah': (62, 9), 'muscat': (60, 9)}
+WAY_IN = {'Ottoman': ('Kale İçi', 'Kale Yolu'), 'Crimea': ('Kale İçi', 'Kale Yolu'), 'England': ('Castle Bailey', 'Castle Gate'), 'Scotland': ('Castle Close', 'Castle Gait'), 'France': ('Cour du Château', 'Rue du Château'), 'Netherlands': ('Steenplein', 'Steenstraat'), 'Pomerania': ('Schlosshof', 'Schlossstraße'), 'Livonia': ('Burghof', 'Burgstraße'),
           'Teutonic Order': ('Burghof', 'Burgstraße'), 'Denmark': ('Slotsgården', 'Slotsgade'), 'Norway': ('Borggården', 'Slottsgaten'), 'Sweden': ('Borggården', 'Slottsgatan'), 'Muscovy': ('Kremlin', 'Krepostnaya Ulitsa')}
 CANALS = {'venice': 3, 'ayutthaya': 3, 'amsterdam': 2, 'nan_madol': 9, 'leluh': 4}
 TRADES = {'commercial': ['mercer', 'potter', 'baker', 'cobbler', 'weaver', 'mercer'], 'industrial': ['smith', 'cooper', 'chandler', 'potter'], 'fishery': ['fisher', 'fisher', '', 'chandler'], 'residential': ['', '', '', '', 'weaver'], 'civic': ['']}
@@ -72,7 +76,11 @@ class Town:
                 c.update(o)
         s.kind, s.o = c['pattern']; s.o = dict(s.o); s.wid = s.o.get('widths', (6.0, 4.6, 3.2)); s.log = []
         s.B = {k: b for k, b in c['B'].items() if s.may(b)}
-        s.zw = {z: [(b, b['zones'][z]) for b in s.B.values() if b['zones'].get(z)] for z in cultures.ZONES.values()}
+        s.zw = {z: [(b, b['zones'][z]) for b in s.B.values() if b['zones'].get(z) and not b['kw'].get('quarter')] for z in cultures.ZONES.values()}
+        s.qw_ = {}                                                                    # (Stage 2.64: a quarter with houses of its own, by the district's name)
+        for b in s.B.values():
+            for z, w in b['zones'].items():
+                if b['kw'].get('quarter'): s.qw_.setdefault(b['kw']['quarter'], []).append((b, w))
         s.zw['civic'] = s.zw['civic'] + [(b, max(1, w // 3)) for b, w in s.zw['residential']]
         for z in s.zw:
             if not s.zw[z]: s.zw[z] = s.zw['residential']
@@ -396,6 +404,7 @@ class Town:
         if not z: z = gz[b['group']]
         if s.c.get('open') and b['role'] == 'Shipyard': return [(k * s.R * 0.45, s.umin) for k in (0.8 * s.mir, -0.8 * s.mir, 0.55 * s.mir, -0.55 * s.mir, 0.1)]        # (Stage 2.49: by the water, not on the hill)
         if z == 'market': return [s.market]
+        if z == 'quarter': return [(q[2], q[3]) for q in s.zones if q[1] == b['kw']['quarter']] or [s.market]
         if z == 'quay': return [(k * s.R * 0.45, s.umin) for k in (0.35 * s.mir, -0.4 * s.mir, 0.75 * s.mir, -0.8 * s.mir, 0.1)]
         if z == 'edge':
             c = np.argwhere(s.town & (s.dist_in < 14) & (s.UU > s.umin + 0.4 * (s.umax - s.umin))); c = c if len(c) else np.argwhere(s.town); k = [c[s.np.randint(len(c))] for _ in range(6)]; return [(s.T[q[1]], s.U[q[0]]) for q in k]
@@ -489,8 +498,8 @@ class Town:
                 if s.big(b, t, b['role'], 3.0): continue
             if not s.site(b, t, b['role'], sl) and not s.big(b, t, b['role'], 2.5): s.log.append('no room for ' + b['name'])
 
-    def pick(s, z, last='', wmax=99.0):
-        L = [(b, w) for b, w in s.zw[z] if b['w'] <= wmax and (b['name'] != last or len(s.zw[z]) < 3) and not b['kw'].get('water')]
+    def pick(s, z, last='', wmax=99.0, quarter=''):
+        A = s.qw_.get(quarter) or s.zw[z]; L = [(b, w) for b, w in A if b['w'] <= wmax and (b['name'] != last or len(A) < 3) and not b['kw'].get('water')]
         if not L: return None
         r = s.r.random() * sum(w for _, w in L)
         for b, w in L:
@@ -506,7 +515,7 @@ class Town:
             if left <= 0: left = s.r.randint(*run)
             done = False
             for tr in range(4):
-                b = s.pick(z, last, L - x + 1.2) if tr < 3 else min((q for q, _ in s.zw[z] if not q['kw'].get('water')), key=lambda q: q['w'], default=None)
+                b = s.pick(z, last, L - x + 1.2, s.zones[zi][1]) if tr < 3 else min((q for q, _ in s.zw[z] if not q['kw'].get('water')), key=lambda q: q['w'], default=None)
                 if b is None: continue
                 w, d = b['w'], b['d']
                 if x + w > L + 1.0: continue

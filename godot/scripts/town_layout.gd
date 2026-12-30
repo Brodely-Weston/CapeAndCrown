@@ -179,7 +179,7 @@ func _approaches() -> void:
 		var p := _print(b[0], at(b[1], b[2]) + az * float(meta(b[0]).size[1]) * 0.5, az)
 		house.append([p[0], az, p[1]])
 		var dm := meta(b[0])
-		if b[5] != "": from.append([(p[0] as Vector2) + az * (p[1] as Vector2).y + (Vector2(az.y, -az.x) * float(dm.door[0]) if dm.has("sign") else Vector2.ZERO), az, 6.0 if b[5] == "Church" else (5.0 if b[5] in ["Council", "Guild", "Hospital", "Palace"] else 3.2)])
+		if b[5] != "": from.append([(p[0] as Vector2) + az * (p[1] as Vector2).y + (Vector2(az.y, -az.x) * float(dm.door[0]) if dm.has("sign") else Vector2.ZERO), az, 6.0 if b[5] in ["Church", "Mosque", "Basilica"] else (5.0 if b[5] in ["Council", "Guild", "Hospital", "Palace"] else 3.2)])
 	for g: Array in plan.gates: from.append([(g[0] as Vector2) - (g[1] as Vector2) * 1.2, -(g[1] as Vector2), 4.6])
 	for e: Array in from:
 		var q: Vector2 = (e[0] as Vector2) + (e[1] as Vector2) * 0.4
@@ -215,13 +215,23 @@ const ROLES := {"Cathedral": "Church", "Basilica": "Church", "Arsenal": "Shipyar
 ## Stage 2.34: a plan with every building in its place: they are stood there, and what the plan leaves open -- pots by the doors, goods in the street,
 ## what is in the yards -- is chosen by the zone.
 func _lay_finished() -> void:
-	for b: Array in spec.buildings:
+	var all_: Array = spec.buildings
+	var kit_roles: Dictionary = kit.get("roles", {})
+	if not kit_roles.is_empty():                                     # (Stage 2.64: the greatest house of prayer goes before the others; a village's one mosque is its Friday mosque)
+		all_ = all_.filter(func(b: Array) -> bool: return b[5] == "Basilica") + all_.filter(func(b: Array) -> bool: return b[5] != "Basilica")
+		if not all_.any(func(b: Array) -> bool: return kit_roles.get(b[5], b[5]) == "Church"):
+			for i in all_.size():
+				if all_[i][5] != "Mosque_Small": continue
+				all_[i] = (all_[i] as Array).duplicate()
+				all_[i][5] = "Mosque"
+				break
+	for b: Array in all_:
 		var az := dir(b[3])
 		var front := at(b[1], b[2]) + az * float(meta(b[0]).size[1]) * 0.5
 		var p := _print(b[0], front, az)
 		if _hits(p[0], Vector2(az.y, -az.x), p[1] - Vector2(0.35, 0.35)): log_.append("%s at %.1v stands in something" % [b[0], Vector2(b[1], b[2])])
-		var role: String = ROLES.get(b[5], b[5])
-		if role == "" and meta(b[0]).has("doorless"): role = "Rack"          # (Stage 2.58: nobody's home: racks for drying fish, a net shed)
+		var role: String = kit.get("roles", {}).get(b[5], ROLES.get(b[5], b[5]))
+		if role == "" and meta(b[0]).has("doorless") and not meta(b[0]).has("open_front"): role = "Rack"          # (Stage 2.58: nobody's home: racks for drying fish, a net shed)
 		if role == "Shipyard" and float(b[2]) > 70.0 and (spec.buildings as Array).any(func(o: Array) -> bool: return o[5] == "Shipyard" and float(o[2]) <= 70.0): role = "Timber"                       # (no ship was built that far from the water: it is where the wood is kept)
 		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, b[6] if b[5] != "Smith" else "smith", _nearest_street(front))
 	for p: Array in spec.pieces:

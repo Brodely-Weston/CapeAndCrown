@@ -793,7 +793,7 @@ func _shop(p: Dictionary, s: String) -> void:
 ## A meal and a bed, at the tavern or the inn.
 func _lodging(p: Dictionary) -> Array:
 	var bed := _asks(BED[p.key], p)
-	return [["Something hot, and a cup of wine.  (%d ducats)" % _asks(MEAL[p.key], p), _dine.bind(p)], ["%s  (%d ducats, and breakfast)" % [_night_text(), bed], _sleep.bind(bed, p.key)]]
+	return [["%s.  (%d ducats)" % [about(p.get("post", p.key), p.key).get("meal", "Something hot, and a cup of wine"), _asks(MEAL[p.key], p)], _dine.bind(p)], ["%s  (%d ducats, and breakfast)" % [_night_text(), bed], _sleep.bind(bed, p.key)]]
 
 
 ## (Stage 2.55: a ducat less for somebody he likes)

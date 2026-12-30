@@ -13,6 +13,16 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.64 — The lands of Islam.**
+  - *46 more towns to walk in*, 173 in all now: the Maghreb (7, Algiers and Tunis among them), Egypt, Syria and the Red Sea (8, from Alexandria to Suakin), the Ottoman coasts and the Crimea (18, with
+    Constantinople), South Arabia, Oman, the Gulf and the mouth of the Indus (13, with Aden and Hormuz). Each has its own mosque, market cries and gossip of 1502, and is what one sees from the ship too.
+  - *Four peoples' buildings from inside*: houses about a court whose wings are gone into one by one (kitchen, bedrooms, the best room opposite the gate), khans, hammams, bedestens, holy men's tombs. `meta.rooms`, `meta.way`: `tools/towns/kits/courts.py`.
+  - *They sit on the floor*: cushions round a low tray on a carpet, divans along the walls, bedding on the ground (`TownRooms._floor_house`, `TownPoses.on_floor`). How a people lives is in its kit: `floor`, `faith`, `roles`, `own_pieces` (`OWN` in `walk_kit.py`).
+  - *Mosques*: niche toward Mecca, pulpit, lamps, rows of mats. At noon those who can come and pray together, standing, bowing, kneeling (`TownPoses.PRAYER`). An imam keeps it. Alexandria has a Coptic church, Kaffa a Genoese one, for those who go to one.
+  - *Kaffa keeps a Genoese quarter*: tall shuttered houses, a towered church and a citadel (`quarter` in `tools/towns/cultures/islam.py`).
+  - *Rings round street trees of their own*: tiled in the Maghreb, banded stone in Egypt, rubble under white stone with the Ottomans, mud brick in Arabia. 18 castles on the Ottoman coasts, 15 harbour towers.
+  - *Wells, benches, net racks and timber* of every people are used now, not only Iberia's; and four of the crew no longer stand in one another on a small deck (`_add_ring`).
+  - *In all towns*: people have names of their own country (`data/people_names.json`), shopkeepers and craftsmen dress as the rest of the town does, and nobody in London says "Bom dia" any more (`data/town_names.json`: `""`, `under`). Test: `islam_test`.
 - **2.63 — Figureheads, gear, and ships from the bottom of the sea.**
   - *Figureheads and special equipment have models and pictures*, and are to be seen on the ship: a lion, Saint Barbara, a swan, a triton and a falcon at the head of her stem (or laid along under the bowsprit
     where the forecastle hangs out), a bronze ram at the waterline, sheerlegs, shot, grapnels, a surgeon's chest and a brick hearth on her deck, nets above her rail, and a belt of oak against the ice.

@@ -41,8 +41,10 @@ func _run() -> void:
 		var rooms := 0
 		var missed: Array = []
 		for b in plan.buildings:
+			if b.role in ["Fountain", "Rack"]: continue          # (Stage 2.64: nobody goes into those)
 			for k in b.meta.levels.size():
 				var tos: Array = (b.fit.spots + b.fit.work + ([b.fit.keeper] if not b.fit.keeper.is_empty() else [])).filter(func(v): return absf(v.pos.y - b.meta.levels[k]) < 0.1).map(func(v): return b.at * v.pos)
+				for v: Dictionary in b.fit.beds: if v.pos.y > b.meta.levels[k] and v.pos.y < b.meta.levels[k] + 1.0: tos.append(b.at * (Vector3(v.pos.x, b.meta.levels[k], v.pos.z) + Vector3(sin(v.yaw), 0, cos(v.yaw)) * 0.4))          # (Stage 2.64: or to the foot of a bed)
 				for x: float in [0.0, -1.5, 1.5]: tos.append(b.at * Vector3(x, b.meta.levels[k], 0.3))
 				rooms += 1
 				if not tos.any(func(to: Vector3) -> bool:

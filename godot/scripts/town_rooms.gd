@@ -31,22 +31,30 @@ var _x0 := 0.0; var _x1 := 0.0; var _z0 := 0.0; var _z1 := 0.0
 
 
 ## `things_`: what the culture has of its own (Stage 2.34); `ours`: Lisbon's furniture will do as well (in the towns of Portugal and Spain).
-static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours := true) -> Dictionary:
+## `ways_`: the people's kit, for how they live (Stage 2.64: `floor`: on carpets and cushions; `faith`).
+static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours := true, ways_ := {}) -> Dictionary:
 	var r := TownRooms.new()
 	r.rng.seed = seed_
 	r.things = things_
 	r.ours = ours
+	r.ways = ways_
 	r.pieces = TownPlan.meta().furniture
 	r.m = b.meta
 	r.out = {"items": [], "beds": [], "spots": [], "seats": [], "serve": [], "work": [], "keeper": {}}
 	match String(b.meta.type):
 		"church" when b.meta.has("solid"): r._church()
 		"church": r._any_church()
+		"mosque": r._mosque()
+		_ when b.role == "Bath": r._bath()
+		_ when b.role == "Tomb": r._tomb()
+		_ when b.role == "Fountain": pass
 		"warehouse": r._shed(b.role)
 		"tower": r._guard()
 		"palace": r._palace()
 		"chapel": r._chapel()
+		_ when r.ways.get("floor", false) and things_ != null and not b.role in ["Shipyard", "Timber", "Store", "Rack", "Crane", "Salt", "Foundry"]: r._floor_house(b)
 		_: r._house(b)
+	for v: Dictionary in r.out.seats: if r.ways.get("floor", false) and not v.has("how") and things_ != null: v["how"] = ""
 	return r.out
 
 
@@ -74,6 +82,7 @@ const RAW := ["timber", "planks", "sailcloth", "sawhorse", "pitch"]          # (
 ## The piece to use where the lists say `name`: one of the culture's own that serves the same purpose, stands the same way and takes no more room; Lisbon's
 ## itself among them where it belongs; "" if this people has nothing of the kind.
 func _own(name: String) -> String:
+	if TownThings.is_thing(name): return name
 	if things == null or not FOR.has(name): return name if things == null or ours or name in RAW else ""
 	var key := things.culture + name
 	if not _alike.has(key):
@@ -117,9 +126,18 @@ func _open(level: int) -> void:
 			_wins.append([1, -o]); _wins.append([3, -o])
 	if level == 0:
 		var dw: float = m.door[1]
-		if not m.has("open"): _take(door_x() - dw / 2 - 0.35, door_x() + dw / 2 + 0.35, _z1 - 1.7, _z1)
+		if m.has("way"): _take(float(m.way) - 0.75, float(m.way) + 0.75, _z1 - 1.3, _z1)                  # (Stage 2.64: in from the court)
+		elif not m.has("open"): _take(door_x() - dw / 2 - 0.35, door_x() + dw / 2 + 0.35, _z1 - 1.7, _z1)
 	# the stairs from below and the stairs up, and the floor along the front of them
 	var front := _z0
+	if m.has("way"):                         # (Stage 2.64: beside a court the rooms are long and shallow: only the stairs themselves, their foot and their head are kept clear)
+		for k in [level - 1, level]:
+			if k < 0 or k >= (m.stairs as Array).size(): continue
+			var s: Array = m.stairs[k]
+			_take(_x0, float(s[2]) + (0.95 if k == level - 1 else 0.08), -float(s[3]), -float(s[1]) + 0.05)
+			if k == level: _take(_x0, _x0 + 1.05, -float(s[1]), minf(-float(s[1]) + 0.9, _z1)); _take(_x0 + 0.5, maxf(float(m.way), _x0 + 1.0) if level == 0 else float(s[2]) + 0.95, -float(s[1]), -float(s[1]) + 0.72)
+			if k == level - 1: _take(float(s[2]) + 0.05, float(s[2]) + 0.95, -float(s[1]), -float(s[1]) + 0.72)
+		return
 	for k in [level - 1, level]:
 		if k >= 0 and k < (m.stairs as Array).size():
 			var s: Array = m.stairs[k]
@@ -127,11 +145,11 @@ func _open(level: int) -> void:
 			front = maxf(front, -float(s[1]))
 	if front > _z0:
 		_take(_x0, _x1, _z0, front + 0.75)
-		if level == 0: _take(door_x() - 0.45, door_x() + 0.45, front, _z1)
+		if level == 0: _take((float(m.way) if m.has("way") else door_x()) - 0.45, (float(m.way) if m.has("way") else door_x()) + 0.45, front, _z1)
 		elif not ours and _x1 - _x0 > 3.6 and _x1 - _x0 < 5.6:          # (Stage 2.52: and a way down a narrow room, with beds along one side of it only)
 			var lane := _x0 + 2.25 if rng.randf() < 0.5 else _x1 - 3.05
 			_take(lane, lane + 0.8, front, _z1)
-	elif level == 0 and not ours and not m.has("open"): _take(door_x() - 0.45, door_x() + 0.45, minf(0.0, _z1 - 3.0), _z1)          # (and in from the door)
+	elif level == 0 and not ours and not m.has("open") and not m.has("way"): _take(door_x() - 0.45, door_x() + 0.45, minf(0.0, _z1 - 3.0), _z1)          # (and in from the door)
 
 
 ## Where along the front the door is.
@@ -256,7 +274,9 @@ func table_group(asked := "table", seats := true) -> bool:
 
 
 func bed(name: String) -> bool:
-	var at := wall_piece(name, [0, 1, 3, 0], 40)
+	var walls := [0, 1, 3, 0]
+	if m.has("way"): walls = ([1, 3] if _z1 - _z0 < 3.4 and _x1 - _x0 > _z1 - _z0 else [0, 2]) if minf(_z1 - _z0, _x1 - _x0) < 3.4 else [0, 1, 2, 3]          # (Stage 2.64: along a narrow room, not across it)
+	var at := wall_piece(name, walls, 40)
 	if at.is_empty(): return false
 	var into := Vector2(sin(at[1]), cos(at[1]))
 	var own := piece(last_)
@@ -629,6 +649,7 @@ func _chapel() -> void:
 
 ## Stage 2.52: a church of any shape: its altar at the end of the nave, a way up the middle from the door, benches either side as far as they go.
 func _any_church() -> void:
+	if ways.get("floor", false): ours = true; things = null          # (Stage 2.64: a church among those who sit on carpets has its pews all the same)
 	_open(0)
 	var mid := (_x0 + _x1) * 0.5
 	var wide := _x1 - _x0
@@ -662,7 +683,12 @@ func _any_church() -> void:
 			var q := Vector2(mid + s * minf(wide * 0.5 - 0.5, float(altar.w) * 0.5 + 0.7), _z0 + float(altar.d) + 0.6)
 			_put(light, q.x, q.y, 0.0); _take(q.x - 0.3, q.x + 0.3, q.y - 0.3, q.y + 0.3)
 	wall_piece("saint", [1, 3]); wall_piece("saint", [1, 3])
-	if out.seats.is_empty(): wall_piece("bench_wall", [1, 3])
+	if out.seats.is_empty():
+		for k in 4 if ways.get("floor", false) else 1:
+			var at := wall_piece("bench_wall", [1, 3])
+			if at.is_empty() or not ways.get("floor", false): continue
+			var into := Vector2(sin(at[1]), cos(at[1]))
+			for e: float in [-0.4, 0.4]: _mark("seats", at[0].x + into.x * 0.3 + into.y * e, at[0].y + into.y * 0.3 - into.x * e, into, "sit")
 	_corner("font") if of.call("font", "worship", "font") == "font" else _nook(of.call("font", "worship", "font"))
 	if wide > 6.0: _nook(of.call("font", "worship", "statue")) if of.call("", "worship", "statue") != "" else false
 	_mark("keeper", mid, _z0 + float(altar.d) + 1.1, Vector2(0, 1), "keeper")
@@ -715,3 +741,304 @@ func _church() -> void:
 	for q in [Vector2(-2.6, -9.4), Vector2(2.6, -9.4), Vector2(-4.6, 2.0), Vector2(4.6, 2.0)]: _put("candle_stand", q.x, q.y, 0.0)
 	_put("saint", _x0 + 0.02, -0.4, PI / 2); _put("saint", _x1 - 0.02, -0.4, -PI / 2); _put("bench_wall", _x0 + 0.02, 6.6, PI / 2); _put("bench_wall", _x1 - 0.02, 6.6, -PI / 2)
 	_mark("keeper", 0, -9.6, Vector2(0, 1), "keeper")
+
+
+# ------------------------------------------------------------------ Stage 2.64: those who live on the floor
+var ways := {}
+const HOUSE_THINGS := ["chest", "round_chest", "basket_store", "wall_niche", "pot_shelf", "water_jars", "quern", "mortar", "grain_mortar", "food_basket", "grain_sacks", "spindle", "ewer_basin", "clay_lamp", "oil_lamp", "kitchen_board", "iznik_shelf", "waterskins", "saddle", "brazier"]
+const HOUSE_WALLS := ["wall_cloth", "pegs_house", "pegs_kitchen", "wall_lantern", "icon_corner_greek", "lattice_screen"]
+const KITCHEN := ["hooded_hearth", "tagine_stove", "clay_stove"]
+const FLOOR_TRADE := {
+	"weaver": ["treadle_loom", "pit_loom", "carpet_loom", "spindle", "cloth_shelf", "basket_store"], "baker": ["tannur", "kitchen_board", "grain_sacks", "food_basket", "quern", "grain_sacks"], "cobbler": ["slippers", "cloth_shelf", "chest", "hides_heap"],
+	"smith": ["forge", "coppersmith", "water_jars", "chest"], "cooper": ["joiner", "chest", "round_chest"], "potter": ["wheel_for_pots", "pot_shelf", "water_jars", "goods_jars", "pot_shelf"], "fisher": ["net_making", "oars", "food_basket", "rope_coils", "basket_store"],
+	"chandler": ["rope_coils", "goods_jars", "goods_bales", "chest", "rope_coils"], "mercer": ["cloth_shelf", "goods_bales", "cloth_shelf", "chest", "carpet_loom"]}
+
+
+## One of its things by name (the first of these that this people has; "" if none).
+func _has(names: Array) -> String:
+	for n: String in names:
+		var full := TownThings.PRE + things.culture + ":" + n
+		if things.info_.has(full): return full
+	return ""
+
+
+func _one_of(names: Array) -> String:
+	var l: Array = names.filter(func(n: String) -> bool: return things.info_.has(TownThings.PRE + things.culture + ":" + n))
+	return TownThings.PRE + things.culture + ":" + String(l[rng.randi() % l.size()]) if not l.is_empty() else ""
+
+
+## It is put where such a thing goes: against a wall, on it, in a corner. Whether there was room.
+func _set_down(name: String, walls := [0, 1, 2, 3]) -> bool:
+	if name == "": return false
+	match String(piece(name).kind):
+		"wall", "hang": return not wall_piece(name, walls).is_empty()
+		"free": return _corner(name)
+		"rug": _rug(name); return true
+	return false
+
+
+func _several(list: Array, n: int) -> void:
+	var l := list.duplicate()
+	while n > 0 and not l.is_empty(): if _set_down(_has([l.pop_at(rng.randi() % l.size())])): n -= 1
+
+
+## A carpet with a low table on it, and cushions round that for two or four. Whether there was room.
+func sit_round(most := 4, bare := false) -> bool:
+	var low := _one_of(["tray_table", "inlaid_table", "drinks_tray", "floor_cloth", "tray_table"])
+	if low == "": return false
+	for t in 60:
+		var n := most if t < 30 else 2
+		var tr := rng.randf() < 0.5
+		var h := Vector2(1.22, 1.22) if n > 2 else (Vector2(0.62, 1.22) if tr else Vector2(1.22, 0.62))
+		if _x1 - _x0 < h.x * 2.0 or _z1 - _z0 < h.y * 2.0: continue
+		var c := Vector2(rng.randf_range(_x0 + h.x, _x1 - h.x), rng.randf_range(_z0 + h.y, _z1 - h.y))
+		var r := Rect2(c - h, h * 2.0)
+		if not _clear(r): continue
+		_taken.append(r)
+		if not bare: _put(_one_of(["carpet", "kilim", "reed_mat", "berber_rug", "carpet"]), c.x, c.y, PI / 2 if tr else 0.0)
+		_put(low, c.x, c.y, 0.0, 0.018)
+		var out_: float = maxf(float(piece(low).w), float(piece(low).d)) * 0.5 + 0.50
+		if String(piece(low).kind) == "rug": out_ = 0.86
+		for k in 4:
+			var u: Vector2 = [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)][k]
+			if n == 2 and (absf(u.x) > 0.5) == tr: continue
+			_cushion(c + u * out_, -u)
+		return true
+	return false
+
+
+func _cushion(q: Vector2, face: Vector2) -> void:
+	var name := _one_of(["cushion", "floor_cushion", "cushion"])
+	var yaw := atan2(face.x, face.y)
+	_put(name, q.x, q.y, yaw, 0.02)
+	out.seats.append({"pos": Vector3(q.x, _y + float(piece(name).h) + 0.005, q.y), "yaw": atan2(-face.x, -face.y), "pose": "sit", "how": "floor"})
+
+
+## A divan along a wall, and those who sit on it, their feet drawn up.
+func divan(walls := [0, 1, 2, 3], name := "") -> bool:
+	if name == "": name = _has(["divan"])
+	if name == "": return false
+	var at := wall_piece(name, walls, 40)
+	if at.is_empty(): return false
+	var into := Vector2(sin(at[1]), cos(at[1]))
+	var along := Vector2(into.y, -into.x)
+	for v: Array in piece(name).get("seats", []):
+		var q: Vector2 = at[0] + along * float(v[0]) - into * float(v[1])
+		out.seats.append({"pos": Vector3(q.x, _y + float(v[2]), q.y), "yaw": atan2(-into.x, -into.y), "pose": "sit", "how": "floor"})
+	var free: Vector2 = at[0] + into * (float(piece(name).d) + 0.35)              # (room to come to it)
+	_take(free.x - 0.4, free.x + 0.4, free.y - 0.35, free.y + 0.35)
+	return true
+
+
+func _floor_beds(n: int) -> void:
+	for k in n: bed(_one_of(["floor_bed", "floor_bed_blue", "strung_bed", "floor_bed"]))
+
+
+## Large rooms want more in them than one carpet: more company, and carpets where nobody sits.
+func _more_of_it() -> void:
+	var n := int(((_x1 - _x0) * (_z1 - _z0) - 14.0) / 11.0)
+	for k in clampi(n, 0, 7):
+		match k % 4:
+			0: if not sit_round(4): divan()
+			1: divan(); _set_down(_one_of(["candle_stand", "brazier", "chest", "round_chest"]))
+			2: _set_down(_one_of(["wall_cloth", "wall_lantern", "lattice_screen"])); _loose_rug()
+			3: _set_down(_one_of(["round_chest", "goods_jars", "ewer_basin", "basket_store"])); sit_round(2)
+
+
+## A carpet where there is nothing else.
+func _loose_rug() -> void:
+	var name := _one_of(["carpet", "kilim", "serai_carpet", "berber_rug", "carpet"])
+	var h := Vector2(float(piece(name).w), float(piece(name).d)) * 0.5
+	for t in 30:
+		var q := Vector2(rng.randf_range(_x0 + h.x, _x1 - h.x), rng.randf_range(_z0 + h.y, _z1 - h.y)) if _x1 - _x0 > h.x * 2.0 and _z1 - _z0 > h.y * 2.0 else Vector2.INF
+		if q == Vector2.INF: return
+		var r := Rect2(q - h, h * 2.0)
+		if out.items.any(func(e: Array) -> bool: return absf(e[1].y - _y) < 0.1 and String(piece(e[0]).kind if e[0] != "chain" else "") == "rug" and r.grow(0.9).has_point(Vector2(e[1].x, e[1].z))) or not _clear(r): continue
+		_put(name, q.x, q.y, 0.0)
+		return
+
+
+func _by_the_counter() -> void: _counter(_has(["counter"]))
+
+
+func _floor_house(b: Dictionary) -> void:
+	var top: int = (m.levels as Array).size() - 1
+	var more: Array = m.get("rooms", [])
+	_open(0)
+	var big := int(((_x1 - _x0) * (_z1 - _z0) - 24.0) / 8.0)
+	match String(b.role):
+		"Tavern":
+			_by_the_counter(); _set_down(_has(["sherbet_jars"])); _set_down(_has(KITCHEN))
+			_request_board()
+			sit_round(4); sit_round(4); divan(); sit_round(4); divan(); sit_round(2)
+			_several(["lute", "kettle_drums", "chess", "brazier", "wall_lantern", "wall_cloth"], 4); spots(3, "serve")
+		"Inn":
+			_by_the_counter(); _set_down(_has(KITCHEN)); sit_round(4); divan(); sit_round(4); divan(); _several(["chest", "water_jars", "brazier", "saddlebags", "wall_lantern", "wall_cloth"], 4)
+		"Outfitter":
+			_by_the_counter(); for n in ["cloth_shelf", "slippers", "cloth_shelf", "chest", "goods_bales", "wall_cloth", "wall_lantern"]: _set_down(_has([n]))
+		"Apothecary":
+			_by_the_counter(); for n in ["spice_shelf", "spice_shelf", "book_shelf", "mortar", "water_jars", "goods_jars", "pegs_kitchen", "wall_lantern"]: _set_down(_has([n]))
+		"Bank":
+			_counter(_has(["scribe"])); divan(); for n in ["chest", "chest", "book_shelf", "wall_cloth", "jeweller", "brazier"]: _set_down(_has([n])); 
+			sit_round(4)
+		"Guild":
+			_by_the_counter(); _set_down(_has(["scribe"])); _work_at("scribe"); divan(); for n in ["goods_bales", "pepper_store", "book_shelf", "goods_jars", "grain_sacks", "chest", "frankincense", "goods_bales", "wall_cloth", "wall_lantern"]: _set_down(_has([n]))
+			spots(1, "work")
+		"Council":
+			_counter(_has(["scribe"])); divan([2, 1, 3], _has(["governors_cushions", "takht"])); for k in 3: divan()
+			for n in ["wall_cloth", "wall_cloth", "horsetail_standards", "arms_rack", "book_shelf", "candle_stand", "brazier"]: _set_down(_has([n]))
+			_rug(_has(["serai_carpet", "carpet"])); _rug(_has(["carpet"])); spots(2, "work")
+		"Hospital":
+			_by_the_counter(); _floor_beds(6); for n in ["spice_shelf", "water_jars", "ewer_basin", "mortar", "ewer_basin", "chest", "wall_lantern", "brazier"]: _set_down(_has([n]))
+			spots(2, "work")
+		"Chartmaker":
+			_counter(_has(["scribe"])); for n in ["book_shelf", "book_shelf", "chest", "wall_cloth", "wall_lantern"]: _set_down(_has([n]))
+			sit_round(4)
+		"Castle":
+			divan([2, 1, 3], _has(["governors_cushions", "takht"])); for n in ["arms_rack", "arms_rack", "recurved_bows", "gun", "stone_balls", "chest", "wall_cloth", "brazier"]: _set_down(_has([n]))
+			sit_round(4); divan(); spots(2)
+		_:
+			if b.trade != "":
+				var l: Array = FLOOR_TRADE[b.trade]
+				var first := _has(l)
+				var at := wall_piece(first, [1, 2, 3], 40) if piece(first).kind == "wall" else floor_piece(first, 0.75, 60)
+				if not at.is_empty() and piece(first).kind == "wall": _stand_by(at, piece(last_))
+				elif not at.is_empty():
+					var q: Vector2 = at[0] + Vector2(0, float(piece(first).d) * 0.5 + 0.35)
+					_take(q.x - 0.45, q.x + 0.45, q.y - 0.3, q.y + 0.5); _mark("work", q.x, q.y, Vector2(0, -1), "work")
+				if top == 0 and more.is_empty(): _floor_beds(2)
+				_several(l.slice(1), l.size() - 1)
+				if more.is_empty(): sit_round(4)
+				_several(HOUSE_THINGS, 2 + big)
+			else:
+				if not more.is_empty():                                       # (a house round a court: the best room is the one opposite the gate)
+					divan(); sit_round(4); _several(["chest", "round_chest", "wall_niche", "book_shelf", "lute", "chess", "brazier"], 2 + maxi(0, big)); _set_down(_has(["wall_cloth"]))
+				else:
+					_set_down(_has(KITCHEN)); if top == 0: _floor_beds(rng.randi_range(2, 3))
+					sit_round(4)
+					if big > 1: divan()
+					_several(HOUSE_THINGS, rng.randi_range(3, 5) + maxi(0, big))
+			for k in rng.randi_range(1, 2): _set_down(_one_of(HOUSE_WALLS))
+	if b.role in ["Tavern", "Inn", "Bank", "Guild", "Council", "Castle", "Chartmaker"] or b.role == "" and big > 2: _more_of_it()
+	spots(2)
+	for i in more.size(): _wing(b, more[i], i)
+	for lv in range(1, top + 1):
+		_open(lv)
+		if b.role == "Inn": _floor_beds(4); _several(["chest", "ewer_basin", "saddlebags", "wall_lantern", "round_chest"], 3)
+		else:
+			_floor_beds(rng.randi_range(2, 3)); if rng.randf() < 0.5: sit_round(2)
+			_several(["chest", "round_chest", "ewer_basin", "wall_niche", "basket_store", "spindle", "cloth_shelf", "cradle"], rng.randi_range(2, 4)); _set_down(_one_of(["wall_cloth", "pegs_house"]))
+			_loose_rug(); _loose_rug()
+		spots(1)
+
+
+## One of the other wings about a court, gone into from there: [x0, y0, x1, y1, which way its door is ("gate": the way in goes through it), how far from the middle].
+func _wing(b: Dictionary, w: Array, i: int) -> void:
+	var z0 := -float(w[3])
+	var z1 := -float(w[1])
+	var doors: Array = []
+	if w[4] == "gate":
+		var g: float = float(m.door[1]) * 0.5 + 0.35
+		doors.append(Rect2(-g, z0, g * 2.0, z1 - z0))
+	else:
+		var mid := (z0 + z1) * 0.5
+		for sg: float in ([-1.0, 1.0] if float(w[5]) > 0.05 else [1.0]): doors.append(Rect2(float(w[2]) - 0.95 if w[4] == "r" else float(w[0]), mid + sg * float(w[5]) - 0.75, 0.95, 1.5))
+	var was := m.stairs as Array
+	m = m.merged({"stairs": []}, true)
+	_room(0, w[0], w[2], z0, z1, doors)
+	m = m.merged({"stairs": was}, true)
+	match String(b.role):
+		"Inn":
+			if w[4] == "gate": _several(["saddlebags", "goods_bales", "goods_jars", "saddle", "grain_sacks", "goods_bales", "water_jars", "wall_lantern"], 6)
+			elif i == 1: sit_round(4); sit_round(4); divan(); _several(["brazier", "chess", "lute", "wall_cloth"], 2)
+			else: _floor_beds(4); _several(["chest", "ewer_basin", "saddlebags"], 2)
+		"Guild", "Bank": _several(["goods_bales", "pepper_store", "goods_jars", "grain_sacks", "chest", "round_chest", "frankincense", "sugar_loaves", "goods_bales", "chest"], 7); (_several(["scribe"], 1) if w[4] != "gate" else null)
+		"Council", "Castle":
+			if w[4] == "gate": _several(["arms_rack", "arms_rack", "stone_balls", "gun", "bench_masonry", "wall_lantern"], 5); _mark("work", float(m.door[1]) * 0.5 + 0.7, z1 - 0.7, Vector2(-1, 0), "stand"); out.work[-1]["title"] = "Watchman"
+			elif i == 1: divan(); divan(); _several(["book_shelf", "scribe", "chest", "brazier", "wall_cloth"], 4)
+			else: _floor_beds(4); _several(["arms_rack", "chest", "ewer_basin"], 3)
+		"Hospital":
+			if w[4] == "gate": divan(); _several(["water_jars", "bench_masonry"], 2)
+			else: _floor_beds(5); _several(["ewer_basin", "water_jars", "chest"], 2)
+		_:
+			if w[4] == "gate": _several(["bench_masonry", "water_jars", "grain_sacks", "saddlebags", "firewood", "basket_store", "goods_jars"], 3)
+			elif i == 1: _set_down(_has(KITCHEN)); _several(["tannur", "quern", "pot_shelf", "water_jars", "kitchen_board", "food_basket", "mortar", "grain_mortar", "grain_sacks"], 5); _set_down(_has(["pegs_kitchen"]))
+			else: _floor_beds(3); _several(["chest", "cradle", "round_chest", "basket_store", "ewer_basin"], 2); _set_down(_has(["pegs_house", "wall_cloth"]))
+	if w[4] != "gate" and not b.role in ["Hospital", "Guild", "Bank"]: _more_of_it()
+	elif w[4] != "gate": _loose_rug()
+	spots(1)
+
+
+## A mosque: its niche in the wall toward Mecca, the pulpit to the right of that, and rows of mats before it with somebody's place on each.
+func _mosque() -> void:
+	_open(0)
+	var mid := (_x0 + _x1) * 0.5
+	var wide := _x1 - _x0
+	var deep := _z1 - _z0
+	var high: float = float(m.height)
+	for q: Array in m.get("pillars", []): _take(float(q[0]) - 0.34, float(q[0]) + 0.34, -float(q[1]) - 0.34, -float(q[1]) + 0.34)
+	_put(_has(["mihrab"]), mid, _z0 + 0.02, 0.0); _take(mid - 0.8, mid + 0.8, _z0, _z0 + 0.35)
+	var lamps := _has(["glass_lamps", "mosque_lamps"])
+	if wide > 6.5:
+		_put(_has(["minbar"]), mid + 1.75, _z0 + 0.02, 0.0); _take(mid + 1.15, mid + 2.35, _z0, _z0 + 2.65)
+		for s: float in [-1.0, 1.0]:
+			var x: float = mid + (-1.35 if s < 0.0 else 2.75)
+			_put(_has(["candle_stand"]), x, _z0 + 0.5, 0.0); _take(x - 0.25, x + 0.25, _z0 + 0.25, _z0 + 0.75)
+	_put(_has(["quran_stand"]), mid - 1.9, _z0 + 1.0, 0.0); _take(mid - 2.25, mid - 1.55, _z0 + 0.7, _z0 + 1.3)
+	_put(_has(["incense"]), mid - 2.6, _z0 + 0.45, 0.0); _take(mid - 2.8, mid - 2.4, _z0 + 0.25, _z0 + 0.65)
+	# the rows
+	var step := 1.36
+	var z := _z0 + (3.6 if deep > 7.0 else 2.4)
+	var row := 0
+	var fine := _has(["serai_carpet", "carpet"]) if things.culture == "ottoman" else _has(["reed_mat"])
+	var most := 52 if wide > 15.0 else 18
+	while z < _z1 - 0.95:
+		var n := int((wide - 0.3) / 2.06)
+		for i in n: _put(fine, mid + (i - (n - 1) * 0.5) * 2.06, z, 0.0)
+		var k := int((wide - 0.7) / 1.02)
+		for i in k:
+			var x := mid + (i - (k - 1) * 0.5) * 1.02
+			if out.seats.size() >= most or absf(x - door_x()) < 0.55 and z > _z1 - 2.6: continue
+			if not _clear(Rect2(x - 0.36, z - 0.5, 0.72, 1.0)): continue
+			if row < 2 and things.culture != "ottoman" or (i + row) % 3 == 0: _put(_has(["prayer_rug"]), x, z, 0.0, 0.012)
+			out.seats.append({"pos": Vector3(x, _y + 0.03, z + 0.18), "yaw": 0.0, "pose": "sit", "how": "prayer"})
+		z += step
+		row += 1
+	# lamps on their chains, over the rows
+	var hang := minf(3.0, high - 1.0)
+	for e: float in ([-0.27, 0.27] if wide > 12.0 else [0.0]):
+		for f: float in ([0.36, 0.72] if deep > 11.0 else [0.55]):
+			var at_ := Vector2(mid + e * wide, _z0 + f * deep)
+			_put(lamps, at_.x, at_.y, 0.0, hang)
+			if high - hang > 1.2: out.items.append(["chain", Vector3(at_.x, _y + hang + 0.75, at_.y), 0.0, high - hang - 0.70])
+	_mark("keeper", mid + (0.0 if wide < 6.5 else -0.55), _z0 + 1.25, Vector2(0, 1), "keeper")
+	if out.seats.size() > 8: spots(1)
+
+
+## The bath: benches round the walls, basins by them, towels; and in the middle of a large one the warm stone.
+func _bath() -> void:
+	_open(0)
+	var of := func(l: Array) -> String: return _has(l) if things else ""
+	if things == null or not ways.get("floor", false):
+		for n in ["bench_wall", "bench_wall", "bench_wall", "washstand", "washstand", "washstand", "barrel", "barrel", "jars", "stool", "stool"]: (_corner(n) if pieces[n].kind == "free" else wall_piece(n))
+		wall_piece("hearth", [1, 2, 3], 40); wall_piece("lantern"); spots(3)
+		return
+	var l: Array = [["bench_masonry", "zellij_bench"], ["ewer_basin"], ["bench_masonry", "zellij_bench"], ["ewer_basin"], ["water_jars"], ["bench_masonry"], ["ewer_basin"], ["low_stool"], ["ewer_basin"], ["low_stool"], ["wall_cloth"], ["wall_cloth"], ["wall_lantern"], ["wall_lantern"]]
+	var f: String = of.call(["fountain"])
+	if f != "" and float(piece(f).w) < (_x1 - _x0) - 4.0: floor_piece(f, 1.3, 60)
+	for e: Array in l: _set_down(of.call(e))
+	divan(); spots(4)
+
+
+## A holy man's tomb under its dome: the grave, lights about it, a stand for the book, mats for who comes to sit by him.
+func _tomb() -> void:
+	_open(0)
+	if things == null: return
+	var g := _has(["grave"])
+	if g == "": return
+	var mid := (_x0 + _x1) * 0.5
+	var z := _z0 + (_z1 - _z0) * 0.42
+	_put(g, mid, z, 0.0); _take(mid - 0.6, mid + 0.6, z - 1.15, z + 1.15)
+	for s: float in [-1.0, 1.0]: _put(_has(["candle_stand"]), mid + s * 0.85, z - 0.8, 0.0); _take(mid + s * 0.85 - 0.25, mid + s * 0.85 + 0.25, z - 1.05, z - 0.55)
+	_set_down(_has(["quran_stand"])); _set_down(_has(["wall_cloth"])); _put(_has(["reed_mat"]), mid, _z1 - 0.9, 0.0)
+	spots(1)
