@@ -349,6 +349,16 @@ func _draw_map() -> void:
 			if area.has_point(wq):
 				_map.draw_line(wq + Vector2(-6, -6), wq + Vector2(6, 6), Color(0.9, 0.2, 0.15), 3.0)
 				_map.draw_line(wq + Vector2(-6, 6), wq + Vector2(6, -6), Color(0.9, 0.2, 0.15), 3.0)
+	for w: Dictionary in Game.wrecks:                 # Stage 2.63: and those he knows of, on the bottom, in a harbour or at a yard
+		if not w.known or w.own or w.state == "tow": continue
+		for off: float in _copies():
+			var kq := to_screen((w.pos as Vector2) + Vector2(off, 0.0))
+			if not area.has_point(kq): continue
+			_map.draw_line(kq + Vector2(-5, -5), kq + Vector2(5, 5), Color(0.42, 0.28, 0.10), 2.5)
+			_map.draw_line(kq + Vector2(-5, 5), kq + Vector2(5, -5), Color(0.42, 0.28, 0.10), 2.5)
+			if String(w.given) != "":
+				_map.draw_string_outline(font, kq + Vector2(8, 4), String(w.given), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0.05, 0.08, 0.14))
+				_map.draw_string(font, kq + Vector2(8, 4), String(w.given), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.92, 0.86, 0.70))
 	_draw_destination(area)
 	# our ship
 	if ship and is_instance_valid(ship):

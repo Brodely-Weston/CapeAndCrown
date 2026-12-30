@@ -71,6 +71,8 @@ func _rumors() -> void:
 	var b := UIKit.button(row, "Ask the %s for rumours" % h.keeper, _ask, 34.0)
 	b.add_theme_font_size_override("font_size", 15)
 	UIKit.label(row, "%d more to be had" % left[0] if int(left[0]) > 0 else "new ones in %s" % _days(left[1]), 13, INK).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var w := UIKit.button(row, "Ask after wrecks", func(): _said = Wrecks.hearsay(port); _said = _said if _said != "" else "Wrecks? None that anybody here hasn't told you of already."; refresh(), 34.0)          # Stage 2.63
+	w.add_theme_font_size_override("font_size", 15)
 	if _said != "": _note("“%s”" % _said, NAVY)
 	for q: Dictionary in Quests.open_rumors(port):
 		_paper(q, q.text, [["Look into it", _take.bind(q), Quests.why_not(q)], ["Leave it", func(): Quests.decline(q), ""]])

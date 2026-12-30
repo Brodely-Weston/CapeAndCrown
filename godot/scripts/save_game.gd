@@ -48,8 +48,8 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 	var d := {
 		"version": VERSION, "saved_at": Time.get_unix_time_from_system(), "label": label, "play_time": Game.play_time,
 		"scene": scene_state.get("scene", "sea"), "state": scene_state,
-		"game": {"ship_type": Game.ship_type, "ship_build": Game.ship_build, "ship_name": Game.ship_name, "yard": Game.yard, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
-			"wreck": wreck, "port_id": Game.port_id, "berth": Game.berth, "visited": Game.visited.keys(), "charted": Game.charted.keys(), "minutes": Game.minutes, "day": Game.day,
+		"game": {"ship_type": Game.ship_type, "ship_build": Game.ship_build, "ship_name": Game.ship_name, "ship_relic": Game.ship_relic, "yard": Game.yard, "ship_hp": Game.ship_hp, "crew_mix": Game.crew_mix, "crew_taken": Game.crew_taken,
+			"wreck": wreck, "wrecks": Wrecks.save_state(), "port_id": Game.port_id, "berth": Game.berth, "visited": Game.visited.keys(), "charted": Game.charted.keys(), "minutes": Game.minutes, "day": Game.day,
 			"gold": Game.gold, "cargo": Game.cargo, "arrears": Game.arrears, "unpaid": Game.unpaid, "unpaid_since": Game.unpaid_since, "promised": Game.promised,
 			"fittings": ShipFittings.of(-1), "components": Game.components, "old_guns": Game.old_guns, "yard_sold": Game.yard_sold, "officers": Game.officers, "destination": Game.destination, "shot": Game.shot, "shot_kind": Combat.shot_kind, "rig": Merchants.player.rig_state if is_instance_valid(Merchants.player) else 1.0, "clothes": Clothing.save_state()},
 		"economy": Economy.save_state(),
@@ -74,6 +74,7 @@ static func load_slot(slot: int) -> bool:
 	Game.ship_type = String(g.get("ship_type", ""))
 	Game.ship_build = g.get("ship_build", {})
 	Game.ship_name = String(g.get("ship_name", ""))
+	Game.ship_relic = String(g.get("ship_relic", ""))
 	Game.yard = g.get("yard", [])
 	Game.ship_hp = float(g.get("ship_hp", -1.0))
 	Game.crew_mix = _ints(g.get("crew_mix", {}))
@@ -129,6 +130,7 @@ static func load_slot(slot: int) -> bool:
 	Quests.load_state(d.get("quests", {}))
 	Game.play_time = float(d.get("play_time", 0.0))
 	Game.wreck = {}
+	Wrecks.load_state(g.get("wrecks", []))
 	var w: Dictionary = g.get("wreck", {})
 	if not w.is_empty():
 		Game.wreck = w.duplicate()

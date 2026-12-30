@@ -17,6 +17,12 @@ static func modal_open(tree: SceneTree) -> bool:
 	return false
 
 
+## Stage 2.59: whether the wheel is not for the camera now: a menu is open, or somebody is being talked to (`talking`), or any window of the HUD lies under the mouse.
+static func wheel_taken(from: Node, event: InputEvent, talking := false) -> bool:
+	if not event is InputEventMouseButton or not (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN): return false
+	return talking or modal_open(from.get_tree()) or from.get_viewport().gui_get_hovered_control() is ScrollContainer
+
+
 static func panel(min_w := 520.0) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()

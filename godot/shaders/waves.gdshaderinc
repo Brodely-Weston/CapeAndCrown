@@ -40,6 +40,15 @@ vec3 sea_at(vec2 p) {
 	return vec3(d, s.z);
 }
 
+// near the shore: waves that come in square to it, and break (their foam is in ocean.gdshader). w: their size
+vec4 shore_wave(vec2 p, float d) {
+	if (d >= 380.0 || d <= 6.0) { return vec4(0.0); }
+	float amp = 0.6 * (1.0 + storm) * smoothstep(380.0, 140.0, d) * smoothstep(6.0, 45.0, d) * (0.65 + 0.35 * sin(p.x * 0.011 + p.y * 0.007 + shore_phase.y));
+	float f = d * SHORE_K + shore_phase.x;
+	vec2 g = vec2(coast_dist(p + vec2(8.0, 0.0)) - d, coast_dist(p + vec2(0.0, 8.0)) - d) / 8.0;
+	return vec4(amp * sin(f), g * (amp * SHORE_K * cos(f)), amp);
+}
+
 // x: height; y, z: its slope along x and z; w: the size of the waves here (swell and wind sea). short_: how much of the wind sea is drawn (far off,
 // the ocean's grid is too coarse to carry it, and it would only shimmer)
 vec4 waves(vec2 p, float short_) {
@@ -72,13 +81,6 @@ vec4 waves(vec2 p, float short_) {
 			h.yz -= DIR[i] * (a * k * s * (1.0 + 4.0 * b * c));
 		}
 	}
-	if (d < 380.0 && d > 6.0) {
-		// near the shore: waves that come in square to it, and break (their foam is in ocean.gdshader)
-		float amp = 0.6 * (1.0 + storm) * smoothstep(380.0, 140.0, d) * smoothstep(6.0, 45.0, d) * (0.65 + 0.35 * sin(p.x * 0.011 + p.y * 0.007 + shore_phase.y));
-		float f = d * SHORE_K + shore_phase.x;
-		h.x += amp * sin(f);
-		vec2 g = vec2(coast_dist(p + vec2(8.0, 0.0)) - d, coast_dist(p + vec2(0.0, 8.0)) - d) / 8.0;
-		h.yz += g * (amp * SHORE_K * cos(f));
-	}
+	h += shore_wave(p, d).xyz;
 	return vec4(h, al + as);
 }

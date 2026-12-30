@@ -5,7 +5,7 @@ class_name ShipFittings
 ## `fittings` in the ship's own dictionary for the rest of the fleet. Components owned but not fitted lie in the fleet's
 ## stores (Game.components). They are fitted and taken out only in port. A lost ship takes hers with her.
 ##
-## Guns (Stage 1.93) are the first real ones: scripts/guns.gd. The others so far (Stage 1.74: figureheads and special equipment) are PLACEHOLDERS: they carry the numbers they
+## Guns (Stage 1.93) are the first real ones: scripts/guns.gd. The others so far (Stage 1.74: figureheads and special equipment) have models and pictures since Stage 2.63 (ShipGear), and the salvage tackle does what it says (Wrecks); for the rest they are PLACEHOLDERS: they carry the numbers they
 ## are meant to have ("effects"), which are shown, but nothing in the game reads them yet. A new game puts one of each in
 ## the stores (stock_placeholders), as there is nowhere to buy them.
 ## Ships are named as in the Fleet autoload: -1 is the flagship, 0.. the ships of Fleet.ships.

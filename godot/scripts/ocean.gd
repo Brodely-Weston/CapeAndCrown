@@ -28,6 +28,7 @@ func _ready() -> void:
 			add_child(b)
 	m.set_shader_parameter("ripple_normal", load("res://assets/textures/ocean_normal.png"))
 	m.set_shader_parameter("foam_tex", load("res://assets/textures/foam_noise.png"))
+	m.set_shader_parameter("hull_shape", HullShape.texture())
 	World.set_wave_maps(m)
 	World.set_wave_maps(Wake.material())
 
@@ -62,6 +63,8 @@ func set_hulls(hulls: Array) -> void:
 	var a := PackedVector4Array()
 	var b := PackedVector2Array()
 	var c := PackedVector4Array()
+	var d := PackedVector4Array()
+	d.resize(8)
 	a.resize(8)
 	b.resize(8)
 	c.resize(8)
@@ -70,11 +73,13 @@ func set_hulls(hulls: Array) -> void:
 		a[i] = hulls[i][0] - Vector4(global_position.x, global_position.z, 0.0, 0.0)
 		b[i] = hulls[i][1]
 		c[i] = hulls[i][2]
+		d[i] = hulls[i][3]
 	var m: ShaderMaterial = material_override
 	m.set_shader_parameter("hull_n", n)
 	m.set_shader_parameter("hull_a", a)
 	m.set_shader_parameter("hull_b", b)
 	m.set_shader_parameter("hull_c", c)
+	m.set_shader_parameter("hull_d", d)
 
 
 func _map(u: float) -> float:

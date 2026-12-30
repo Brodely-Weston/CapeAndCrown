@@ -13,6 +13,32 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.63 — Figureheads, gear, and ships from the bottom of the sea.**
+  - *Figureheads and special equipment have models and pictures*, and are to be seen on the ship: a lion, Saint Barbara, a swan, a triton and a falcon at the head of her stem (or laid along under the bowsprit
+    where the forecastle hangs out), a bronze ram at the waterline, sheerlegs, shot, grapnels, a surgeon's chest and a brick hearth on her deck, nets above her rail, and a belt of oak against the ice.
+    What stands on deck keeps clear of guns, ladders and gangways, and the crew walk round it. Models: `tools/build_gear_models.py`; places: `scripts/ship_gear.gd`, `data/stems.json`.
+  - *Wrecks can be raised.* Some 45 ships lie off the coasts in a new game; those that sink in shallow water are added, the captain's own among them. A ship with **salvage tackle** that is no smaller than the
+    wreck (small, medium, large, massive: under 60 tons, under 150, under 500, and above) comes slowly alongside, F, and has her up in a quarter of a minute. She is towed on a rope, costs a good part of the ship's
+    speed, and doesn't count towards the fleet. Taverns know of wrecks near by; a lookout sees a mast in the water; both mark the chart.
+  - *In port* she is moored out in the roads, and stays, or is taken in tow again (Harbour); leaving, ship, rope and wreck are warped out to where all of it lies in open water.
+  - *A shipyard makes a ship of her again* for 40 to 60% of the price of a new hull and about half the days: ashore by talking to its master, elsewhere on the Harbour page. It must build hulls of her size, takes one
+    wreck at a time, gives her back as she was built, and there must be a place for her in the fleet.
+  - *Three ships there is only one of* are the first of their kind: the Santa Maria off Hispaniola, the São Rafael off Mombasa, the Grace Dieu in the Solent. More can be added in `data/wrecks.json`.
+    The other special equipment still only shows its figures. Tests: `wrecks_test`.
+- **2.62 — Life on the quays.**
+  - *The ships at a town's quay are lived in.* Gangplanks go up to them (with steps down to the deck where the bulwark is high); stevedores carry crates, kegs and sacks aboard and ashore and set them down there;
+    townspeople go aboard for a talk or a look about, and home again. Towns that had no ships of their own at the quay have one or two in for the day, of the sorts sold there.
+  - *The captain's own hands* take their ease about his ship while he is ashore: with mugs round a crate, a line over the side, mending, stretching, leaning at the rail, or down on the quay for a word. They can be talked to.
+  - *What people hold, they hold.* Every prop was tried in the hands of four builds: baskets are carried by the handle, washing in both arms, trays on the hands instead of through them; mallets no longer go through a hat;
+    a fishing rod goes by the hip; cloth, rag and net hang in folds. `scripts/dock_life.gd`, `data/gangways.json` (`tools/ships/build_gangways.gd`), `scripts/town_poses.gd`. Test: `dock_life_test`.
+- **2.61 — Streets in order.** Trees beside a street or on paving stand in a bed of earth with a kerb. Stalls, barrels and the rest stand along the edges of the streets and square to them, and none at a crossing.
+  Streets that end, end in a curve, and corners are rounded, in all 127 towns (`tools/towns/build_streets.py`, `scripts/town_layout.gd` `_in_order`). Test: `street_order_test`.
+- **2.60 — Sails and guns.** Sails give way to the masts and shrouds before them, and slack ropes bow out round full canvas, in the shader for the most part: by themselves they had crossed in 868 places on
+  83 ships, now in 47, none of them deeper than a hand (`scripts/sail_clear.gd`). The galleon's stern gallery follows the curve of her stern, and her bow guns run out through their ports. Tests: `sail_clear_test`, `gunport_test`.
+- **2.59 — The sea and the menus.**
+  - No more gap between a hull and the waves: the sea is cut out exactly inside the planks (`data/hull_shapes.res`). No stripes along distant coasts. Dolphins, whales and sharks leave wakes.
+  - Ten sea-birds' calls, far apart and never the same twice running. The wheel doesn't zoom while a menu is open or somebody is being talked to.
+  - Provisions sell by 5, 10 and all. A yard's ship can be added to the fleet instead of being traded for (free, while the ships are being tried).
 - **2.58 — Northern Europe.**
   - *70 more towns to walk in*, 127 in all now: England, Wales and Ireland (14, from London to Galway, with Calais), Scotland (5), France's Channel coast and Brittany (3), the Low Countries (4),
     the Hanse, Prussia, Livonia and Pomerania (15), Norway, Denmark and Sweden with Finland, Iceland and the Faroes (24), Muscovy (5). Each has its own church, taverner, market

@@ -20,7 +20,24 @@ var _astar: AStarGrid2D
 
 
 ## guns: what stands in her gun mounts (ShipGuns; null if she has none): nobody walks where a gun is.
-static func of(type_id: String, guns: ShipGuns = null) -> DeckSpace:
+static func of(type_id: String, guns: ShipGuns = null, stands: Array = []) -> DeckSpace:
+	if not stands.is_empty():                         # (Stage 2.63: [[place, half its size], ...]: what else stands on her deck: ShipGear.stands)
+		var k := "%s %s %s" % [type_id, guns.layout() if guns != null and guns.count() > 0 else "", stands]
+		if not _kept.has(k):
+			var bare := of(type_id, guns)
+			var g := DeckSpace.new()
+			for p in ["x0", "z0", "cell", "nx", "nz", "ladders"]: g.set(p, bare.get(p))
+			g.grid = bare.grid.duplicate()
+			g.roof = bare.roof
+			for s: Array in stands:
+				for j in g.nz:
+					for i in g.nx:
+						var q := g.point(Vector2i(i, j)) - (s[0] as Vector2)
+						if absf(q.x) < (s[1] as Vector2).x + 0.12 and absf(q.y) < (s[1] as Vector2).y + 0.12: g.grid[j * g.nx + i] = 0
+			g._whole()
+			g._count()
+			_kept[k] = g
+		return _kept[k]
 	if guns != null and guns.count() > 0:
 		var key := type_id + guns.layout()
 		if not _kept.has(key):

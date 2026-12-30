@@ -1,0 +1,15 @@
+{
+ "_doc": "Stage 2.63: ships on the bottom (scripts/wrecks.gd). old = how many nameless wrecks a new game lays off the coasts of the world. named = ships there is only one of, to be had only by raising and restoring them: near = the port off whose coast she lies; from, to = how far off, in metres; type = the hull; build = what she is built of (data/materials.json); found = what is said when she comes up; blurb = what is told of her; share = her restoration as a share of the price of a new hull (the ordinary wreck: 0.40 to 0.60, by how badly she is hurt); goods = what the yard must have for her besides ducats, out of the hold; relic = true keeps the mark on her for good (what comes of that is for a later stage). More of them can be added here at any time.",
+ "old": 42,
+ "named": {
+  "santa_maria": {"name": "Santa Maria", "type": "nau", "near": "santo_domingo", "from": 500, "to": 1400, "build": {}, "share": 0.55, "relic": true, "goods": {},
+   "blurb": "The Admiral's own ship. She drove onto a bank on the night of Christmas 1492, with a boy at the helm.",
+   "found": "Her name is still to be read on the transom: SANTA MARIA."},
+  "sao_rafael": {"name": "São Rafael", "type": "nau", "near": "mombasa", "from": 500, "to": 1400, "build": {}, "share": 0.55, "relic": true, "goods": {},
+   "blurb": "Paulo da Gama's ship. Too few were left alive to work three hulls home from India, and she was run onto a shoal and set alight in January 1499.",
+   "found": "Under the soot on her bow there is an archangel, and he is hardly singed."},
+  "grace_dieu": {"name": "Grace Dieu", "type": "greatShip", "near": "southampton", "from": 400, "to": 1300, "build": {}, "share": 0.60, "relic": true, "goods": {},
+   "blurb": "King Henry's giant, built to frighten the Genoese. Lightning found her at her moorings in 1439.",
+   "found": "Three skins of oak, clenched together: nobody has built like this for sixty years."}
+ }
+}

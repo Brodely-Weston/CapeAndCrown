@@ -55,6 +55,7 @@ func reset_view(facing := 0.0) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if UIKit.modal_open(get_tree()):
 		return          # a menu or the port screen is up: its scrolling and dragging aren't for the camera
+	if UIKit.wheel_taken(self, event, busy): return
 	if first_person:
 		if event is InputEventMouseMotion and not busy and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)):
 			yaw = wrapf(yaw - event.relative.x * 0.0026, -PI, PI)

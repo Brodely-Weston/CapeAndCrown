@@ -24,6 +24,24 @@ uniform int hull_n = 0;
 uniform vec4 hull_a[8];
 uniform vec2 hull_b[8];
 uniform vec4 hull_c[8];
+// Stage 2.59: just how broad she is there, at the height the water stands at (scripts/hull_shape.gd): hull_d = which hull in the picture, half her
+// length, its lowest and highest height. The oval above is only for holding the sea down now: it stood off a hull that narrows toward the water, and
+// from above one saw a dry gap all round her.
+uniform vec4 hull_d[8];
+uniform sampler2D hull_shape : filter_linear, repeat_disable;
+
+// how far p (at the height y) is outside her planks: less than 0, inside her
+float off_hull(int i, vec2 p, float y, float up) {
+	float h = y - (hull_c[i].x - hull_c[i].y * (p.x - hull_a[i].x) - hull_c[i].z * (p.y - hull_a[i].y)) + hull_c[i].w;         // height above her own waterline
+	vec2 dd = p - hull_a[i].xy - hull_c[i].yz * h;
+	vec2 f = hull_a[i].zw;
+	float along = -dot(dd, f) / hull_d[i].y;
+	if (abs(along) > 1.0) { return 100.0; }
+	float k = clamp((h + up - hull_d[i].z) / (hull_d[i].w - hull_d[i].z), 0.0, 1.0);
+	vec2 n = vec2(textureSize(hull_shape, 0));
+	float w = textureLod(hull_shape, vec2(((along * 0.5 + 0.5) * (n.x - 1.0) + 0.5) / n.x, (hull_d[i].x * 12.0 + k * 11.0 + 0.5) / n.y), 0.0).r;
+	return w < 0.02 ? 100.0 : abs(dd.x * f.y - dd.y * f.x) - w;
+}
 
 // is p within `grow` metres of the circle round her?
 bool near_hull(int i, vec2 p, float grow) {
@@ -72,6 +90,15 @@ void vertex() {
 	}
 	VERTEX.y += w.x;
 	sea_pos = VERTEX;
+	// Stage 2.59: the waves that come in square to a coast are all in step along it: from afar their light and dark lay round every shore like the lines
+	// on a chart. Farther off than one can tell a wave from the next, they are left out of the shading (they are still there).
+	float cd = coast_dist(p);
+	if (cd < 380.0) {
+		vec4 sw = shore_wave(p, cd);
+		float afar = 0.35 + 0.65 * smoothstep(60.0, 320.0, length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz));
+		w.xyz -= sw.xyz * afar;
+		w.w += sw.w * 0.5;
+	}
 	wave_h = w.x;
 	wave_amp = w.w;
 	wave_n = normalize(vec3(-w.y, 1.0, -w.z));
@@ -101,11 +128,16 @@ vec2 rings(vec2 p, float t) {
 void fragment() {
 	vec2 p = sea_pos.xz;
 	for (int i = 0; i < hull_n; i++) {
-		if (!near_hull(i, p, 1.0)) { continue; }
+		if (!near_hull(i, p, 2.0)) { continue; }
 		vec2 hr = hull_at(i, p, 0.0);
-		if (hr.x < 1.0) { discard; }                           // inside her hull: dry
+		if (hull_d[i].x < 0.0) {
+			if (hr.x < 1.0) { discard; }
+			continue;
+		}
+		float off = off_hull(i, p, sea_pos.y, 0.0);
+		if (off < -0.04) { discard; }                          // inside her hull: dry
 		// right alongside, nothing above her rail (between the ocean's vertices a crest could still poke up)
-		if (sea_pos.y > hr.y - 0.1 && hull_at(i, p, 0.8).x < 1.0) { discard; }
+		if (sea_pos.y > hr.y - 0.1 && off < 0.8) { discard; }
 	}
 	vec2 huv = map_uv(p);
 	bool on_map = huv.x >= 0.0 && huv.y >= 0.0 && huv.x <= 1.0 && huv.y <= 1.0;
@@ -135,8 +167,8 @@ void fragment() {
 	// what lies beneath (refracted), and how much water we look through
 	float surf = -VERTEX.z;
 	float thick = max(0.0, linear_depth(texture(depth_tex, SCREEN_UV).r, SCREEN_UV, INV_PROJECTION_MATRIX) - surf);
-	vec3 body = mix(shallow_color.rgb, mid_color.rgb, smoothstep(0.6, 6.0, vdepth));
-	body = mix(body, deep_color.rgb, smoothstep(6.0, 13.0, vdepth));
+	vec3 body = mix(shallow_color.rgb, mid_color.rgb, smoothstep(0.4, 8.0, vdepth));
+	body = mix(body, deep_color.rgb, smoothstep(5.0, 19.0, vdepth));
 	// open water is far less clear than sandy shallows
 	float murk = 1.0 + 5.0 * smoothstep(3.0, 11.0, vdepth);
 	vec3 col = body;
@@ -159,7 +191,7 @@ void fragment() {
 	col *= mix(0.9, 1.07, smoothstep(0.82, 0.97, dl));
 	// the shape of the sea: troughs darker, crests and the faces toward the light brighter (it reads even under cloud)
 	float rel_h = wave_h / (wave_amp + 0.15);
-	col *= mix(0.78, 1.12, smoothstep(-0.9, 0.9, rel_h)) * mix(0.9, 1.08, clamp(dl * 0.5 + 0.5, 0.0, 1.0));
+	col *= mix(mix(0.78, 1.12, smoothstep(-0.9, 0.9, rel_h)), 0.97, 0.7 * smoothstep(350.0, 1400.0, cam_dist)) * mix(0.9, 1.08, clamp(dl * 0.5 + 0.5, 0.0, 1.0));
 	vec3 V = mat3(INV_VIEW_MATRIX) * (-VERTEX / cam_dist);
 	col += shallow_color.rgb * 0.18 * smoothstep(0.2, 1.2, wave_h) * clamp(0.5 - 0.5 * dot(V, sun), 0.0, 1.0);
 	float nv = 1.0 - clamp(dot(n, V), 0.0, 1.0);

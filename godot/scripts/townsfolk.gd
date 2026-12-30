@@ -42,6 +42,7 @@ var serve_points: Array = []
 var play_points: Array = []
 var rings: Array = []           # Stage 1.82: where people stop to talk (TownWalk._gatherings)
 var _t := 0.0
+var life: DockLife               # Stage 2.62: the ships at the quay, and the ways aboard them (null: none)
 var _check := 0
 var teleports := 0              # people who couldn't find a path (debug)
 var trips := 0
@@ -75,6 +76,9 @@ func setup(data: Dictionary, p_nav: RID, p_titles: Dictionary) -> void:
 	play_points = data.play
 	rings = data.get("gather", [])
 	handy = data.get("handy", {})
+	if life:
+		for d: Dictionary in life.decks:
+			if not d.ring.is_empty(): rings.append(d.ring)
 	_reach()
 	_assign()
 	_stock()
@@ -162,6 +166,8 @@ func _assign() -> void:
 		var w := rng.randf() < 0.62
 		jobs.append({"role": "shopper", "key": "", "sex": "W" if w else "M",
 			"title": (WOMEN_TITLES[rng.randi() % WOMEN_TITLES.size()] if w else TOWN_TITLES[rng.randi() % TOWN_TITLES.size()])})
+	var hands: Array = []                                     # (Stage 2.62: and the captain's own people, who live aboard)
+	for i in (life.hands() if life else 0): hands.append({"role": "crew", "key": "Ship", "title": "Seaman" if i > 0 else "Boatswain", "sex": "S"})
 	# those whose work is where they live move in first; then somebody into every house, then a second, a third
 	var rest: Array = []
 	for j in jobs:
@@ -172,6 +178,8 @@ func _assign() -> void:
 			if rest.is_empty(): break
 			var n: int = (homes[k].beds as Array).size() - (free[k] as Array).size()
 			if n <= round_ and not (free[k] as Array).is_empty(): settle.call(rest.pop_front(), k)
+	if not hands.is_empty() and not homes.has("_ship"): homes["_ship"] = {"beds": [], "spots": [], "residents": [], "role": "", "trade": ""}
+	for j: Dictionary in hands: _coming.append([j, {"home": "_ship", "bed": {}}])
 	# children in the beds left over
 	var children := 0
 	for k in keys:
@@ -235,7 +243,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"jitter": rng.randf_range(-25.0, 25.0), "tavern_goer": rng.randf() < 0.4 and job.sex in ["M", "S"] and job.role != "keeper",
 		"act": "", "target": {}, "path": PackedVector3Array(), "pi": 0, "arrived": true, "idle_t": 0.0,
 		"wait": 0.0, "tries": 0, "seat": "", "talk_t": 0.0, "phase": rng.randf() * TAU,
-		"load": {}, "berth": {}, "haul": "", "haul_t": 0.0, "doing": "", "doing_t": 0.0, "key_was": "", "mix": 0.0, "fetched": false,
+		"deck": -1, "lift": 0.0, "off_at": 0, "on_at": 1000000, "last_deck": -1, "load": {}, "berth": {}, "haul": "", "haul_t": 0.0, "doing": "", "doing_t": 0.0, "key_was": "", "mix": 0.0, "fetched": false,
 		"bp": Vector2.ZERO, "br": 0.2 if job.role == "child" else (0.3 if job.role == "dock" else BodySpace.R), "bw": 1.0, "bpush": 0.0,
 		"y": 0.0, "d": INF, "from": Vector2.INF, "stand": Vector2.ZERO, "held": 0.0, "held_d": INF, "replans": 0, "back": 0.0, "gave": false,
 		"beside": false, "strayed": false, "give_way": 0.0, "shoved": 0.0, "say_until": 0.0, "says": 0, "heed": 0.0, "pitch": rng.randf_range(0.9, 1.12), "turn": false,
@@ -284,6 +292,7 @@ func _activity(p: Dictionary, minutes: float) -> String:
 		if t >= 240.0 and t < 630.0: return "sleep"          # 04:00–10:30
 		if t >= 630.0 and t < 690.0: return "home"
 		return "work"
+	if p.role == "crew": return "crew"
 	if p.role == "child":
 		if t < 390.0 or t >= 1260.0: return "sleep"          # 21:00–06:30
 		if t < 480.0 or (t >= 720.0 and t < 810.0) or t >= 1080.0: return "home"
@@ -347,6 +356,8 @@ func _stock() -> void:
 		var before := (v.pos as Vector3) - Vector3(sin(v.yaw), 0, cos(v.yaw)) * 0.62
 		if not walk.free_at(Vector2(before.x, before.z)): continue
 		berths.append({"place": v, "ground": Transform3D(Basis(Vector3.UP, v.yaw), before), "load": {}, "want": -1})
+	if life:                                                  # (Stage 2.62: as many again on the decks of the ships)
+		for d: Dictionary in life.decks: berths.append_array(d.berths)
 	var own := RandomNumberGenerator.new()
 	own.seed = seed_() + 236
 	for i in mini(men * 2, berths.size() / 2):
@@ -390,14 +401,18 @@ func _dock_place(p: Dictionary) -> Dictionary:
 	var here: Vector3 = p.node.global_position
 	var full: bool = p.load.is_empty()
 	if full and rng.randf() < 0.14:
-		var q := _join(p, ["quay"])
+		var q := _join(p, ["quay", "deck"])
 		if not q.is_empty(): return q
 	var best := {}
 	var score := -INF
 	for b: Dictionary in berths:
 		if int(b.want) >= 0 or b.load.is_empty() == full: continue
+		var on: int = b.get("deck", -1)
+		if on >= 0 and life.decks[on].shut: continue
 		var d := here.distance_to(b.place.pos)
 		var s: float = -d if full else -absf(d - 24.0)           # (the nearest of the loads; and some way with it)
+		if full: s += 9.0 if on != int(p.last_deck) else 0.0
+		elif (on >= 0) != (int(p.last_deck) >= 0): s += 22.0          # (Stage 2.62: what lay on the quay goes aboard, and what was aboard comes ashore)
 		s += rng.randf() * 12.0
 		if s > score:
 			score = s
@@ -427,6 +442,7 @@ func _haul(p: Dictionary, delta: float) -> void:
 		_show(p, "haul", _t + p.phase * 3.0, false, delta)
 	if float(p.haul_t) < 1.0: return
 	p.haul = ""
+	p.last_deck = int(p.berth.get("deck", -1))
 	if up:
 		p.load = l
 		p.berth.load = {}
@@ -477,13 +493,17 @@ func _place_for(p: Dictionary, act: String) -> Dictionary:
 			var w: Dictionary = _pick(handy.well, p, false) if p.fetched and handy.has("well") else {}
 			if not w.is_empty(): return w
 			return _pick(h.spots, p) if not h.spots.is_empty() else p.bed
+		"crew": return _at_ease(p)
 		"gather":
+			if life and rng.randf() < 0.16:                          # (Stage 2.62: aboard one of the ships, for a look about)
+				var v := _pick(_decks_free("looks"), p, false)
+				if not v.is_empty(): return v
 			if p.role == "post" and rng.randf() < 0.3:               # (a line in the water, if he has nobody to talk to)
 				var f := _pick(handy.get("fish", []), p, false)
 				if not f.is_empty(): return f
 			var s := _bench(p, 0.14)
 			if not s.is_empty(): return s
-			var r := _join(p, ["square", "street", "quay", "garden"])
+			var r := _join(p, ["square", "street", "quay", "garden", "deck"])
 			return r if not r.is_empty() else _pick(shop_points, p)
 		"shop":
 			if rng.randf() < 0.42:
@@ -493,7 +513,7 @@ func _place_for(p: Dictionary, act: String) -> Dictionary:
 			if not s.is_empty(): return s
 			# between one stall and the next, a word with somebody
 			if rng.randf() < 0.55:
-				var r := _join(p, ["square", "street", "quay", "garden"])
+				var r := _join(p, ["square", "street", "quay", "garden", "deck"])
 				if not r.is_empty(): return r
 			return _pick(shop_points, p)
 		"play":
@@ -521,6 +541,42 @@ func _place_for(p: Dictionary, act: String) -> Dictionary:
 			p.tavern_goer = false
 			if not h.spots.is_empty(): return _pick(h.spots, p)
 	return p.bed
+
+
+## Stage 2.62: all the places of that sort on the ships at the quay.
+func _decks_free(what: String, own := false) -> Array:
+	var out: Array = []
+	for d: Dictionary in life.decks: if not d.shut and d.own == own: out.append_array(d[what])
+	return out
+
+
+## One of the captain's hands, with nothing to do: round the crate, by the rail, with the others; or down on the quay for a while.
+func _at_ease(p: Dictionary) -> Dictionary:
+	var ashore: bool = int(p.deck) < 0
+	if not ashore and int(p.id) % 3 != 0 and rng.randf() < 0.22:
+		var q := _join(p, ["quay"])
+		if not q.is_empty(): return q
+	if rng.randf() < 0.35:
+		var q := _join(p, ["own"])
+		if not q.is_empty(): return q
+	var idle := _decks_free("idle", true)
+	var to := _pick(idle.filter(func(v: Dictionary) -> bool: return v.pose == "sit"), p, false) if rng.randf() < 0.45 else {}
+	if to.is_empty(): to = _pick(idle + _decks_free("looks", true), p, false)
+	if to.is_empty(): to = _join(p, ["own", "quay"])
+	return to if not to.is_empty() else (p.target if not p.target.is_empty() else _pick(dock_points, p))
+
+
+## The captain has changed ships: his hands go over to the new one, and whoever was aboard one that had to make room is ashore.
+func move_aboard(was: Array, now: Dictionary, gone: Array) -> void:
+	for d: Dictionary in life.decks:
+		if not d in was and not gone.any(func(s: Dictionary) -> bool: return s.node == d.ship): continue
+		life.shut(d)
+		for b: Dictionary in d.berths: if not b.load.is_empty(): (b.load.node as Node3D).visible = false
+	if not now.is_empty() and not now.ring.is_empty(): rings.append(now.ring)
+	for p in people:
+		if p.role == "crew" or int(p.deck) >= 0 and life.decks[p.deck].shut or int(p.target.get("deck", -1)) >= 0 and life.decks[p.target.deck].shut:
+			p.deck = -1
+			_set_activity(p, p.act, true)
 
 
 ## One of these places that nobody else has, or is on his way to.
@@ -569,13 +625,14 @@ func _gather(player_pos: Vector3) -> void:
 		p.bp = Vector2(at.x, at.z)
 		p.y = at.y
 		_minding.append(p)
+		if int(p.deck) >= 0: continue                                 # (aboard: a deck is not the quay, and its places are set well apart)
 		var c := Vector2i(((p.bp as Vector2) / CELL).floor())
 		if _cells.has(c): _cells[c].append(p)
 		else: _cells[c] = [p]
 	# (Stage 2.36: and the loads on the ground, to be gone round)
 	for i in berths.size():
 		var b: Dictionary = berths[i]
-		if b.load.is_empty(): continue
+		if b.load.is_empty() or b.has("deck"): continue
 		var o: Vector3 = b.ground.origin
 		if o.distance_squared_to(player_pos) > MIND * MIND: continue
 		if not b.has("thing"): b["thing"] = {"bp": Vector2(o.x, o.z), "br": 0.24, "bw": 0.0, "y": o.y, "id": 100000 + i, "arrived": true, "held": 0.0}
@@ -727,7 +784,7 @@ func _make_way(delta: float) -> void:
 	for p: Dictionary in _minding: p.was = p.bp
 	var pair: Array = [null, null]
 	for p: Dictionary in _minding + [_cap]:
-		if float(p.get("thin", 0.0)) > 0.0: continue
+		if float(p.get("thin", 0.0)) > 0.0 or int(p.get("deck", -1)) >= 0: continue
 		var at: Vector2 = p.bp
 		var c := Vector2i((at / CELL).floor())
 		for j in range(-1, 2):
@@ -760,7 +817,7 @@ func _stand_at(p: Dictionary, q: Vector2, y: float) -> void:
 
 ## Pushed off his spot, he goes back to it when there is room again. True while he is about it.
 func _back_to_spot(p: Dictionary, delta: float) -> bool:
-	if float(p.bw) == 0.0: return false
+	if float(p.bw) == 0.0 or int(p.deck) >= 0: return false
 	p.give_way = float(p.give_way) - delta
 	if float(p.give_way) > 0.0:
 		p.phase += CharacterRig.steps(p, float(p.shoved) * delta, p.shoved)
@@ -860,6 +917,27 @@ func _go(p: Dictionary) -> void:
 		p.path = PackedVector3Array()
 		return
 	_routed = Engine.get_process_frames()
+	# (Stage 2.62: from the deck of one of the ships, or to one: by her gangplank)
+	var k_from: int = p.deck if life and int(p.deck) >= 0 and not life.decks[p.deck].shut else -1
+	var k_to: int = p.target.get("deck", -1)
+	var head := PackedVector3Array()
+	var tail := PackedVector3Array()
+	p.off_at = 0
+	p.on_at = 1000000
+	if k_from >= 0:
+		from.y -= float(p.lift)
+		if k_to == k_from:
+			p.path = life.across(k_from, from, to, true)
+			p.pi = 1 if p.path.size() > 1 else 0
+			p.off_at = 1000000
+			p.tries = 0
+			p.hurry = 0.85
+			return
+		head = life.off(k_from, from)
+		from = life.decks[k_from].foot
+	if k_to >= 0:
+		tail = life.on(k_to, to)
+		to = tail[0]
 	if NavigationServer3D.map_get_iteration_id(nav_map) > 0:
 		path = walk.route(nav_map, from, to, float(p.lane)) if walk else TownWalk.way(nav_map, from, to)          # (Stage 2.26: by the streets)
 	if path.size() < 2:
@@ -877,8 +955,15 @@ func _go(p: Dictionary) -> void:
 	trips += 1
 	if path[path.size() - 1].distance_to(to) > 0.05:
 		path.append(to)                  # last step onto the bench / into the bed
+	if not head.is_empty() or not tail.is_empty():
+		p.off_at = head.size() if not head.is_empty() else 0
+		path = head + path.slice(1)
+		if not tail.is_empty():
+			p.on_at = path.size() - 1
+			path = path + tail.slice(1)
+			if head.is_empty(): path = PackedVector3Array([from]) + path; p.on_at += 1
 	p.path = path
-	p.pi = 1
+	p.pi = 1 if head.is_empty() else 0
 	p.hurry = _urgency(p)
 
 
@@ -906,6 +991,7 @@ func _urgency(p: Dictionary) -> float:
 func _arrive(p: Dictionary, walked := false) -> void:
 	var node: Node3D = p.node
 	p.arrived = true
+	p.deck = p.target.get("deck", -1)
 	p.tries = 0
 	p.replans = 0
 	p.path = PackedVector3Array()
@@ -936,6 +1022,7 @@ func _arrive(p: Dictionary, walked := false) -> void:
 	p.idle_t = rng.randf_range(8.0, 25.0)
 	if p.target.has("craft"): p.idle_t = rng.randf_range(25.0, 70.0) if p.act != "draw" else 14.0
 	if p.target.has("ring"): p.idle_t = rng.randf_range(40.0, 95.0)
+	if int(p.deck) >= 0 and p.role != "dock": p.idle_t = rng.randf_range(60.0, 150.0)
 
 
 ## Call every frame with the clock, the captain's position, and the building and storey he is in (-1: out of doors).
@@ -963,7 +1050,16 @@ func update(delta: float, minutes: float, player_pos: Vector3, room := -1, level
 		p.acc = 0.0
 		_see(p, player_pos, room, level)
 		if p.seen: drawn += 1
+		if float(p.lift) != 0.0: p.node.global_position.y -= float(p.lift)
+		p.lift = 0.0
 		_step(p, d, player_pos)
+	if life:                                                          # (Stage 2.62: those aboard rise and fall with her)
+		for p in people:
+			if int(p.deck) < 0: continue
+			var up: float = life.decks[p.deck].dy
+			if up != float(p.lift):
+				p.node.global_position.y += up - float(p.lift)
+				p.lift = up
 	_make_way(delta)
 	_be_solid(player_pos)
 	_converse(delta, player_pos)
@@ -1032,7 +1128,7 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		return
 	if p.arrived:
 		# roaming activities pick somewhere new after a while
-		if p.act in ["home", "shop", "play", "gather", "draw"] or (p.act == "work" and p.role in ["dock", "serve"]):
+		if p.act in ["home", "shop", "play", "gather", "draw", "crew"] or (p.act == "work" and p.role in ["dock", "serve"]):
 			p.idle_t -= delta * (2.5 if p.act == "play" else 1.0)
 			if p.idle_t <= 0.0 and p.target.has("ring") and _comes_to(p):
 				p.idle_t = 8.0                                  # (Stage 2.54: somebody is on his way over for a word)
@@ -1062,8 +1158,23 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 	var foot := Footsteps.foot(p.phase)
 	var left: float = SPEED * speed_mul * _pace(p) * delta
 	var y := pos.y
-	var others: Array = _around(p) if p.seen and float(p.d) < MIND else []
-	if not others.is_empty() or p.strayed and p.seen:
+	var gate: bool = int(p.pi) == int(p.on_at) + 1 and int(p.deck) < 0 or int(p.deck) >= 0 and int(p.off_at) < 1000000 and int(p.pi) == int(p.off_at) - 3 and int(p.off_at) > 2
+	if gate and not p.get("let", false):                             # (Stage 2.62: one way at a time on a gangplank)
+		var up: bool = int(p.deck) < 0
+		if not life.may_pass(int(p.target.deck) if up else int(p.deck), p, up):
+			if up:
+				var by: Vector3 = life.decks[p.target.deck].wait
+				if pos.distance_to(by) > 0.15: node.global_position = pos.move_toward(by, left)
+			if p.seen: _pose(p, false, delta)
+			return
+		p.let = true
+		if up:
+			p.deck = p.target.deck
+			p.strayed = false
+	elif not gate: p.let = false
+	var aboard: bool = int(p.deck) >= 0
+	var others: Array = _around(p) if p.seen and float(p.d) < MIND and not aboard else []
+	if not others.is_empty() or p.strayed and p.seen and not aboard:
 		pos = _walk_round(p, others, left, delta)
 		y = pos.y
 		left = 0.0
@@ -1075,6 +1186,21 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 		var nxt: Vector3 = p.path[p.pi]
 		var to := Vector3(nxt.x - pos.x, 0.0, nxt.z - pos.z)
 		var dist := to.length()
+		if aboard and absf(nxt.y - y) > dist * 1.2:                    # (Stage 2.62: up a ladder, or down it: rung by rung)
+			var rungs := absf(nxt.y - y) * 2.0
+			if rungs > left:
+				y = lerpf(y, nxt.y, left / rungs)
+				pos += to * (left / rungs)
+				if dist > 0.01: node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 6.0))
+				left = 0.0
+				continue
+			left -= rungs
+			dist = 0.0
+			pos.x = nxt.x
+			pos.z = nxt.z
+			y = nxt.y
+			p.pi += 1
+			continue
 		if dist <= left:
 			y = nxt.y
 			pos.x = nxt.x
@@ -1086,14 +1212,17 @@ func _step(p: Dictionary, delta: float, player_pos: Vector3) -> void:
 			pos += to / dist * left
 			node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 6.0))
 			left = 0.0
-	if p.seen or (_n / 8 + int(p.id)) % 4 == 0:
+	if aboard:
+		pos.y = y
+		if int(p.pi) >= int(p.off_at) and int(p.off_at) > 0 and int(p.on_at) + 1 > int(p.pi): p.deck = -1           # (ashore again)
+	elif p.seen or (_n / 8 + int(p.id)) % 4 == 0:
 		# feet on the real floor (the navigation mesh floats a little above it)
 		var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, pos.y + 0.9, pos.z), Vector3(pos.x, pos.y - 1.2, pos.z), 1)
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		pos.y = hit.position.y if hit else y
 	else: pos.y = y
 	if steps and p.seen and float(p.d) < Footsteps.NEAR and Footsteps.foot(p.phase) != foot: steps.tread(p, pos, _runs(p) or _pace(p) * SPEED > 2.6, p.d)
-	if p.seen and speed_mul < 2.0 and float(p.d) < MIND and not (p.move as Dictionary).size() > 0:
+	if p.seen and speed_mul < 2.0 and float(p.d) < MIND and not aboard and not (p.move as Dictionary).size() > 0:
 		# (Stage 2.54: down from something, or up onto it: not all at once)
 		var by := pos.y - was.y
 		if by < -0.40 or by > 0.40 and by < Climbing.HIGH:
@@ -1245,6 +1374,7 @@ func _choose(p: Dictionary) -> String:
 	var pose_: String = p.target.pose
 	p.goods = GOODS.get(places.get(p.place, {}).get("trade", ""), "parcel")
 	if p.target.has("craft"): return pose_
+	if p.target.has("does"): return some.call(p.target.does)             # (Stage 2.62: aboard)
 	var mine := Personality.idle(p, rng) if _bears(p) == "" else ""          # Stage 2.54: what comes naturally to him
 	if p.act == "play" and rng.randf() < 0.5: return mine
 	if p.act == "play": return some.call(["toss", "hop", "crouch", "crouch", "", "toss"] if p.sex == "B" else ["toss", "hop", "", "clasp", "crouch"])
@@ -1304,7 +1434,7 @@ func _pose(p: Dictionary, talking: bool, delta: float) -> void:
 		"sleep":
 			Sleeper.pose(p, t + float(p.id))              # (Stage 2.44: on the bed, his head on the pillow)
 		"sit":
-			TownPoses.seated(p, "drink" if p.act == "tavern" else ("pray" if p.act == "church" else ""), t, 1.0 if talking else (0.5 if p.act in ["tavern", "gather"] and sin(t * 0.21 + float(p.id)) > 0.3 else 0.0))
+			TownPoses.seated(p, "drink" if p.act == "tavern" or p.target.get("seated", "") == "drink" else ("pray" if p.act == "church" else ""), t, 1.0 if talking else (0.5 if p.act in ["tavern", "gather", "crew"] and sin(t * 0.21 + float(p.id)) > 0.3 else 0.0))
 		"walk":
 			CharacterRig.walk_pose(p, p.phase, 0.0, t)
 			_bear(p, t)
@@ -1601,6 +1731,12 @@ func line(p: Dictionary, minutes: float) -> String:
 		"Tavern": "the tavern", "Inn": "the inn", "Church": "the Sé", "Outfitter": "the outfitter's", "Bank": "the money changer's", "Apothecary": "the apothecary's", "Chartmaker": "the chartmaker's", "Quay": "the quay", "Guard": "the walls", "Store": "the warehouse", "Timber": "the timber shed", "Trade": "the workshop", "": "the market"}
 	var wp: String = work_place.get(p.key, "work")
 	if walk != null and walk.pid != "lisbon": wp = TownNames.work(walk.pid, p.key) if TownNames.work(walk.pid, p.key) != "" else {"Guild": "the customs house", "Church": "the church"}.get(p.key, wp)
+	if p.role == "crew":                                   # Stage 2.62
+		return ["[smile] All quiet aboard, Captain. She rides easy, and so do we.", "[happy] A line over the side, a drop in the mug, and nobody shouting for the topsail. I could get used to it, Captain.",
+			"[sly] Don't tell the boatswain, Captain, but I'm two reais up at dice.", "[calm] We'll be ready when you are, Captain. Take your time ashore. Please.",
+			"[thoughtful] I've patched that jacket so often there's more patch than jacket. It'll do for one more voyage.", "[happy] Good ground underfoot, Captain! It keeps moving when I stop, though."][int(p.id) % 6]
+	if int(p.deck) >= 0 and p.act in ["gather", "shop"] and int(p.id) % 2 == 0:
+		return ["[happy] The master lets us come aboard for the breeze, Captain. And for the news.", "[surprised] Have you seen how they sleep in these things, Captain? Like herrings in a cask."][int(p.id) % 4 / 2]
 	if p.role == "child":
 		match p.act:
 			"play": return ["[surprised] Are you a real sea captain? Have you seen a sea serpent?", "[happy] Catch me if you can!",

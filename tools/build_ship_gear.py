@@ -52,4 +52,6 @@ def patched(c, seed):
 
 for n, c, h in (('planks', planks(), True), ('wale', wale(), True), ('rider', rider(), True), ('bamboo', bamboo(), False)): save(c, n); save(aged(c, len(n) * 11, h), n + '_worn')
 for n, c in (('canvas', canvas()), ('matting', matting())): save(c, n); save(patched(c, len(n)), n + '_worn')
+# (Stage 2.63) netting: one mesh of it, on the slant, repeating
+a = np.minimum(abs((X + Y) % 1 - .5), abs((X - Y) % 1 - .5)); k = np.clip((.5 - np.maximum(abs((X + Y) % 1 - .5), abs((X - Y) % 1 - .5))) * -40 + 3.2, 0, 1); im = np.zeros((S, S, 4)); im[..., :3] = 1; im[..., 3] = k; Image.fromarray((im * 255).astype(np.uint8)).resize((64, 64), Image.LANCZOS).save(os.path.join(OUT, 'net.png'))
 print('gear', len(os.listdir(OUT)))

@@ -164,6 +164,7 @@ func lay(plan_: TownPlan, port: String) -> void:
 	_by_the_doors()
 	_yards()
 	_groves()
+	_in_order()
 	_overhead()
 	for m: Array in spec.meet: meets.append([at(m[0], m[1]), float(m[2]), m[3]])
 
@@ -231,6 +232,7 @@ func _lay_finished() -> void:
 	_by_the_doors()
 	_yards()
 	_groves()
+	_in_order()
 	_overhead()
 	for m: Array in spec.meet: meets.append([at(m[0], m[1]), float(m[2]), m[3]])
 
@@ -671,6 +673,7 @@ func _piece(name: String, q: Vector2, az: Vector2, with := "", by_hand := false,
 		if by_hand: log_.append("%s at %.1v: something is in the way" % [name, tu(q)])
 		return false
 	_fill_rect(c, ax, az, hc[0] + Vector2.ONE * (-0.1 if by_hand else 0.12), 4)
+	_own[pieces.size()] = _stands.size()
 	_stands.append([c, ax, hc[0] + Vector2.ONE * (0.25 if leans(name) else -0.05)])
 	pieces.append([name, q, az])
 	if with != "": pieces.append([with, q, az])
@@ -767,6 +770,179 @@ func _groves() -> void:
 				var wide: float = float(part(name).size[0]) * 0.5
 				if put.any(func(e: Array) -> bool: return (e[0] as Vector2).distance_to(q) < (float(e[1]) + wide) * (1.25 if round_ == 0 else 1.1) + 1.5): continue
 				if _piece(name, q, Vector2.from_angle(own.randf() * TAU)): put.append([q, wide])
+
+
+# ------------------------------------------------------------------ Stage 2.59: the streets kept clear
+## Everything that stands about was put where there was room, by whoever put it there: and so a tree could come up through the paving, and a cart stand across a street, or at a crossing,
+## any way round. Now all of it is gone over once more: what is on a street or by one stands at its edge, lengthways along it (a bench with its back to the houses), nothing stands where
+## streets meet, and a tree by a street, or on the paving of a square, stands in a bed of its own. On open ground a tree grows out of the grass as before.
+const BY := 1.9                          # metres from its edge within which a thing is said to be along a street
+const CROSSING := 2.6                    # clear of where streets meet, besides half the breadth of the other
+const STAYS := ["infill", "infill_gate", "laundry", "street_arch", "door_awning", "tree_bed", "ship_on_stocks", "pergola"]
+var ordered := {"turned": 0, "moved": 0, "gone": 0, "beds": 0}          # (tests)
+var _own := {}                           # which of _stands is a piece's
+var _near := {}                          # squares of 8 m -> the pieces of street in them: [street, a, b]
+var _meet: Array = []                    # where streets meet: [place, how far to keep off]
+
+
+func _by_street() -> void:
+	_near.clear()
+	_meet.clear()
+	for i in streets.size():
+		var s: Dictionary = streets[i]
+		for n in s.pts.size() - 1:
+			var a: Vector2 = s.pts[n]
+			var b: Vector2 = s.pts[n + 1]
+			var r := Rect2(a, Vector2.ZERO).expand(b).grow(s.w * 0.5 + BY + 3.0)
+			for y in range(floori(r.position.y / 8.0), floori(r.end.y / 8.0) + 1):
+				for x in range(floori(r.position.x / 8.0), floori(r.end.x / 8.0) + 1): _near.get_or_add(Vector2i(x, y), []).append([i, a, b])
+	for i in streets.size():
+		for e: Vector2 in [streets[i].pts[0], streets[i].pts[-1]]:
+			for q: Array in _near.get(Vector2i(floori(e.x / 8.0), floori(e.y / 8.0)), []):
+				if q[0] == i: continue
+				var at_: Vector2 = Geometry2D.get_closest_point_to_segment(e, q[1], q[2])
+				var w: float = streets[q[0]].w
+				if at_.distance_to(e) < w * 0.5 + 1.2:
+					_meet.append([at_, maxf(w, streets[i].w) * 0.5 + CROSSING])
+					break
+
+
+## The street nearest to a place: [how far outside its edge (less than 0: on it), along it, away from its middle, the street, the place on its middle line]; [] if there is none near.
+func street_by(q: Vector2) -> Array:
+	var best := []
+	for e: Array in _near.get(Vector2i(floori(q.x / 8.0), floori(q.y / 8.0)), []):
+		var m := Geometry2D.get_closest_point_to_segment(q, e[1], e[2])
+		var d: float = m.distance_to(q) - float(streets[e[0]].w) * 0.5
+		if best.is_empty() or d < best[0]:
+			var along: Vector2 = (e[2] - e[1]).normalized()
+			var off := along.orthogonal() * (1.0 if (q - m).dot(along.orthogonal()) >= 0.0 else -1.0)
+			best = [d, along, off, streets[e[0]], m]
+	return best
+
+
+func on_paving(q: Vector2) -> bool:
+	for s in squares:
+		if s.opt.get("soft", false) or s.paving in ["earth", "garden"]: continue
+		var d: Vector2 = q - s.c
+		if absf(d.dot(s.ax)) < s.h.x + 0.3 and absf(d.dot(s.az)) < s.h.y + 0.3: return true
+	return false
+
+
+func is_tree(name: String) -> bool:
+	if TownThings.is_thing(name): return "tree" in TownThings.info(name)["for"] or "grove" in TownThings.info(name)["for"]
+	return name.contains("tree") and name != "tree_bed"
+
+
+## A tree that comes with a bed or a tub.
+func _bedded(name: String) -> bool:
+	for b: Array in part(name).boxes: if float(b[4]) < 0.6 and float(b[2]) - float(b[0]) > 1.0: return true
+	return false
+
+
+## Room for it there, whatever it stood in before.
+func _room_at(c: Vector2, ax: Vector2, h: Vector2, me: int) -> bool:
+	var az := ax.orthogonal()
+	for x: float in [-1.0, 0.0, 1.0]:
+		for y: float in [-1.0, 0.0, 1.0]:
+			if occ(c + ax * h.x * x + az * h.y * y) in [1, 3, 5]: return false
+	for i in _stands.size():
+		if i == me: continue
+		var o: Array = _stands[i]
+		var d: Vector2 = (o[0] as Vector2) - c
+		if d.length_squared() > 900.0: continue
+		var bx: Vector2 = o[1]
+		var bh: Vector2 = o[2]
+		var apart := false
+		for u: Vector2 in [ax, az, bx, bx.orthogonal()]:
+			if absf(d.dot(u)) > absf(u.dot(ax)) * h.x + absf(u.dot(az)) * h.y + absf(u.dot(bx)) * bh.x + absf(u.dot(bx.orthogonal())) * bh.y - 0.05: apart = true; break
+		if not apart: return false
+	return true
+
+
+func _in_order() -> void:
+	_by_street()
+	var beds: Array = []
+	var gone := {}
+	var bed: bool = kit.parts.pieces.has("tree_bed")
+	for i in pieces.size():
+		var p: Array = pieces[i]
+		var name: String = p[0]
+		if name in STAYS or is_stall(name): continue
+		var hc := _half(name)
+		var az: Vector2 = p[2]
+		var ax := Vector2(az.y, -az.x)
+		var me: int = _own.get(i, -1)
+		if is_tree(name):
+			if pieces.any(func(o: Array) -> bool: return o[0] == "tree_bed" and (o[1] as Vector2).distance_to(p[1]) < 0.3): continue
+			var q: Vector2 = p[1]
+			var s := street_by(q)
+			var paved := on_paving(q)
+			if s.is_empty() and not paved or not paved and float(s[0]) > BY + 0.75: continue          # (streets of steps are made a good metre wider when the town is built)
+			var tub := _bedded(name)
+			var put := Vector2.INF
+			var turn: Vector2 = s[1] if not s.is_empty() else side
+			var tries: Array = [q]
+			if not s.is_empty() and float(s[0]) < 1.05:
+				tries.clear()                                               # out of the street, or failing that along it a little way
+				for k: float in [0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5]:
+					var e := street_by((s[4] as Vector2) + (s[2] as Vector2) * (float((s[3] as Dictionary).w) * 0.5 + 1.05) + (s[1] as Vector2) * k)
+					if not e.is_empty() and float(e[0]) > 0.95: tries.append((e[4] as Vector2) + (e[2] as Vector2) * (float((e[3] as Dictionary).w) * 0.5 + float(e[0])))
+			for t: Vector2 in tries:
+				if _meet.any(func(m: Array) -> bool: return (m[0] as Vector2).distance_to(t) < float(m[1]) + 0.4): continue
+				if _room_at(t, turn, Vector2(0.92, 0.92), me):
+					put = t
+					break
+			if put == Vector2.INF:
+				if not paved and float(s[0]) > BY: continue
+				gone[i] = true
+				continue
+			if put.distance_to(q) > 0.05: ordered.moved += 1
+			p[1] = put
+			if me >= 0: _stands[me] = [put, turn, Vector2(0.95, 0.95)]
+			if not tub and bed: beds.append(["tree_bed", put, turn])
+			elif tub: p[2] = turn
+			continue
+		if name.contains("well") or name.contains("fountain") or name in ["pelourinho_stone", "cruzeiro", "kiln", "lavadouro", "haystack"]: continue
+		var c: Vector2 = (p[1] as Vector2) + ax * hc[1].x + az * hc[1].y
+		var s := street_by(c)
+		if s.is_empty() or on_paving(c): continue
+		var reach: float = absf((s[2] as Vector2).dot(ax)) * hc[0].x + absf((s[2] as Vector2).dot(az)) * hc[0].y          # (how far it reaches toward the street)
+		if float(s[0]) - reach > 0.5: continue
+		var w: float = (s[3] as Dictionary).w
+		var along: Vector2 = s[1]
+		var off: Vector2 = s[2]
+		var skew := minf(absf(az.dot(along)), absf(az.dot(off))) > 0.2
+		var far := _meet.all(func(m: Array) -> bool: return (m[0] as Vector2).distance_to(c) > float(m[1]) + maxf(hc[0].x, hc[0].y) * 0.7)
+		var deep := minf(hc[0].x, hc[0].y)
+		if not skew and far and (float(s[0]) + reach > -0.75 or float(s[0]) - reach >= 0.0) and reach < deep + 0.2 and w * 0.5 + float(s[0]) - reach > 0.8: continue          # (as it should be: at the edge, along it)
+		# along the edge: outside it, if there is room, else just inside
+		var az2: Vector2 = -off if hc[0].x >= hc[0].y else along * (1.0 if az.dot(along) >= 0.0 else -1.0)
+		var ax2 := Vector2(az2.y, -az2.x)
+		var done := false
+		for at_: float in [w * 0.5 + deep + 0.12, w * 0.5 - deep - 0.10]:
+			if at_ < w * 0.5 and (w < 4.6 or at_ - deep < 1.3): continue
+			for k: float in [0.0, 1.6, -1.6, 3.2, -3.2, 5.0, -5.0, 7.0, -7.0]:
+				var e := street_by((s[4] as Vector2) + along * k + off * at_)
+				if e.is_empty() or absf(float(e[0]) - (at_ - w * 0.5)) > 0.25 or absf((e[1] as Vector2).dot(along)) < 0.96: continue
+				var c2: Vector2 = (s[4] as Vector2) + along * k + off * at_
+				if _meet.any(func(m: Array) -> bool: return (m[0] as Vector2).distance_to(c2) < float(m[1]) + maxf(hc[0].x, hc[0].y) * 0.7): continue
+				if not _room_at(c2, ax2, hc[0] - Vector2.ONE * 0.04, me): continue
+				p[1] = c2 - ax2 * hc[1].x - az2 * hc[1].y
+				p[2] = az2
+				if me >= 0: _stands[me] = [c2, ax2, hc[0] + Vector2.ONE * (0.25 if leans(name) else -0.05)]
+				ordered.moved += 1
+				if skew: ordered.turned += 1
+				done = true
+				break
+			if done: break
+		if not done: gone[i] = true
+	ordered.gone = gone.size()
+	ordered.beds = beds.size()
+	for i in gone: if _own.has(i): _stands[_own[i]] = [Vector2(1e6, 1e6), Vector2.RIGHT, Vector2.ZERO]
+	var keep: Array = []
+	for i in pieces.size(): if not gone.has(i): keep.append(pieces[i])
+	pieces = keep
+	pieces.append_array(beds)
 
 
 ## Washing lines across the lanes where people live: from an upper window to the one over the way.

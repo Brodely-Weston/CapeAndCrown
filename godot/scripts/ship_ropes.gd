@@ -68,7 +68,7 @@ func setup(model: Node3D, still := false) -> void:
 					_movers.append(n)
 					_stood.append(Transform3D())
 				n = n.get_parent()
-	_img = Image.create_empty(_ropes.size(), 3, false, Image.FORMAT_RGBAF)
+	_img = Image.create_empty(_ropes.size(), 4, false, Image.FORMAT_RGBAF)
 	for i in _ropes.size(): _img.set_pixel(i, 2, Color(float(_ropes[i].phase), 0, 0, 0))
 	_mat.set_shader_parameter("swaying", 0.0 if static_mode else 1.0)
 	mesh = _ribbons(_ropes.size())
@@ -166,6 +166,62 @@ func _swing(delta: float) -> void:
 	_tex.update(_img)
 
 
+# ------------------------------------------------------------------ Stage 2.59: giving way to the canvas
+const AT := [0.2, 0.35, 0.5, 0.65, 0.8]
+const A_TIME := 5                        # so many ropes looked at in a frame, one after another: by and by all of them
+var sails: Array = []                    # the ship's own (scripts/ship.gd _sails)
+var _cloth := {}                         # sail -> SailCloth
+var _next := 0
+var _want := PackedVector3Array()        # how far each rope's belly has to stand off
+var _off := PackedVector3Array()
+
+## A rope that runs where the canvas is lies against it, as a slack rope does: bowed out on its own side.
+func _give_way(delta: float) -> void:
+	var n := _ropes.size()
+	if _want.size() != n:
+		_want.resize(n)
+		_off.resize(n)
+	var inv := global_transform.affine_inverse()
+	for j in mini(A_TIME, n):
+		_next = (_next + 1) % n
+		var rp: Dictionary = _ropes[_next]
+		var push := Vector3.ZERO
+		for s: Dictionary in sails:
+			if not is_instance_valid(s.sail) or s.mat == null: continue
+			var node: MeshInstance3D = s.sail
+			if node.scale.y < 0.3: continue
+			var x := node.global_transform.affine_inverse() * global_transform
+			var a: Vector3 = x * (rp.la as Vector3)
+			var b: Vector3 = x * (rp.lb as Vector3)
+			if not (s.aabb as AABB).grow(0.7).intersects_segment(a, b): continue
+			if not _cloth.has(node): _cloth[node] = SailCloth.of(node, s.square)
+			var c: SailCloth = _cloth[node]
+			var ax := 2 if s.square else 0
+			var u := 0 if s.square else 2
+			var sag: Vector3 = x.basis * (_s[_next] if _s.size() == n else Vector3.DOWN * 0.1)
+			var over := []
+			var side := 0.0
+			for t: float in AT:
+				var p := a.lerp(b, t) + sag * 4.0 * t * (1.0 - t)
+				var y := c.belly(Vector2(p[u], p.y))
+				if y == INF: continue
+				over.append([t, p[ax] - y])
+				side += p[ax] - y
+			if over.is_empty(): continue
+			side = 1.0 if side > 0.0 else -1.0
+			var most := 0.0
+			for o: Array in over: most = maxf(most, (float(rp.r) + 0.07 - o[1] * side) / (4.0 * o[0] * (1.0 - o[0])))
+			if most > 0.0: push += node.global_transform.basis.orthonormalized()[ax] * side * minf(most, 1.1)
+		_want[_next] = inv.basis * push
+	var changed := false
+	for i in n:
+		if _off[i].distance_squared_to(_want[i]) > 0.0001:
+			_off[i] = _off[i].lerp(_want[i], minf(1.0, delta * 4.0))
+			_img.set_pixel(i, 3, Color(_off[i].x, _off[i].y, _off[i].z, 0.0))
+			changed = true
+	if changed and not swing: _tex.update(_img)
+
+
 func colour(c: Color) -> void: _mat.set_shader_parameter("albedo", c)
 
 
@@ -189,6 +245,7 @@ func _process(delta: float) -> void:
 	if static_mode: return
 	if swing and is_visible_in_tree() and _tex and delta > 0.0:
 		_mat.set_shader_parameter("swings", 1.0)
+		if not sails.is_empty(): _give_way(delta)
 		_swing(delta)
 	_mat.set_shader_parameter("wind_l", inv * wind_dir)
 	_mat.set_shader_parameter("rope_t", _t)

@@ -43,7 +43,7 @@ func _init() -> void:
 	for id in plans: if not ports.has(id): fail("a plan for no port: " + id)
 	walk.sort()
 	var open_: Array = ["lisbon"]
-	for c: String in ["iberia", "italy", "venetia", "aegean"]: open_ += (read("res://data/town_plans/%s.json" % c) as Dictionary).keys()          # (Stages 2.49 and 2.52)
+	for c: String in ["iberia", "italy", "venetia", "aegean", "britain", "scotland", "france", "lowlands", "hanse", "nordic", "rus"]: open_ += (read("res://data/town_plans/%s.json" % c) as Dictionary).keys()          # (Stages 2.49 and 2.52)
 	open_.sort()
 	walk.sort()
 	if walk != open_: fail("walkable: %s" % [walk])                          # (and no other, until it is asked for)

@@ -371,6 +371,31 @@ func _refresh_yard() -> void:
 			Game.gold -= sum
 			for s: Dictionary in hurt: s.hp = s.max_hp
 			Economy.player_money_changed.emit(), Game.gold < sum)
+	_wreck_rows()
+
+
+## Stage 2.63: the wrecks in this harbour: to leave here, to take in tow again, and, where there is a yard and he hasn't to go ashore to talk to its master, to be made ships again.
+func _wreck_rows() -> void:
+	for w: Dictionary in Wrecks.in_port(_port.id):
+		_label(_yard, 15, NAVY).text = "In the harbour: %s, a %s ship." % [Wrecks.text(w), Wrecks.size_name(w.type)]
+		if w.has("goes"): _big(_yard, "She sails with you, in tow  —  leave her here after all", func(): w.erase("goes"); _refresh(), false)
+		else: _big(_yard, "Take her in tow when you sail  (she stays here otherwise)", func():
+			var no := Wrecks.take_out(w)
+			_refresh()
+			if no != "": _label(_yard, 14, RED).text = no, false)
+		if in_person(_port.id):
+			_label(_yard, 13, GOLD).text = "The master shipwright ashore can tell you what it would take to restore her." if Wrecks.yard_rank(_port.id) >= 0 else "There is no shipyard in this port."
+			continue
+		var q := Wrecks.quote(w)
+		var why := Wrecks.why_not_restore(w)
+		_big(_yard, "Have her restored  —  %s ducats, %d days  (a new one: %s)" % [_thousands(int(q.ducats)), int(q.days), _thousands(int(q["new"]))], func(): Wrecks.restore(w); _refresh(), why != "")
+		if why != "": _label(_yard, 13, RED).text = why
+	for w: Dictionary in Wrecks.at_yard(_port.id):
+		var no := Wrecks.why_not_fetch(w)
+		var what := "the %s" % w.given if String(w.given) != "" else "your %s" % String(World.ships[w.type].name).to_lower()
+		if Wrecks.is_ready(w): _big(_yard, "%s is ready for sea  —  into your fleet with her" % (what.left(1).to_upper() + what.substr(1)), func(): Wrecks.fetch(w); _refresh(), no != "")
+		else: _label(_yard, 14, INK).text = "On the slip: what was %s. %s" % [Wrecks.text(w), no]
+		if Wrecks.is_ready(w) and no != "": _label(_yard, 13, RED).text = no
 
 
 func _big(parent: Node, text: String, cb: Callable, off: bool) -> void:
@@ -500,7 +525,10 @@ func _refresh_provisions() -> void:
 		var have := int(floor(Economy.carried(g) + 0.001))
 		var sb := HBoxContainer.new()
 		grid.add_child(sb)
-		_button(sb, "−1", func(): _sell(g, 1), have < 1)
+		have = mini(have, Economy.sellable(g))
+		for k: int in [1, 5, 10]:
+			_button(sb, "−%d" % k, func(): _sell(g, k), have < k, "%d ducats" % Economy.quote_sell(pid, g, k))
+		_button(sb, "All", func(): _sell(g, have), have <= 0, "%d units for %d ducats" % [have, Economy.quote_sell(pid, g, have)])
 	var any_short := false
 	for days: int in PROVISION_DAYS:
 		var need_f := Economy.provision_need("food", float(days), ship.crew_mix)

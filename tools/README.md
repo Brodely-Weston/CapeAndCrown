@@ -110,6 +110,10 @@ For ports whose people have a town kit in `godot/data/kits/` (so far `iberia`, `
 
 **True outlines** (Stage 2.36): `godot --headless --path godot -s ../tools/towns/dump_solids.gd -- iberia` (the people whose things), then `python tools/towns/build_solids.py` -> `godot/data/town_solids.json`: the outline of every piece, prop and thing between ankle and chest, which people and the walkable map go by.
 
+**After a ship's model changes** (Stages 2.59, 2.62, 2.63): `godot --headless --path godot -s ../tools/ships/build_decks.gd`, then `build_gangways.gd` (where one comes aboard from a quay, and her stem, for figureheads) and `hull_shapes.gd` (where the sea is cut out inside her) the same way.
+
+**Figureheads and gear** (Stage 2.63): `python tools/build_gear_models.py [name]` (numpy, scikit-image, trimesh, fast-simplification), import, then `godot --path godot -s tests/gear_pictures.gd -- --only=new` for their pictures.
+
 **Does a kit flicker?** `godot --headless --path godot -s ../tools/towns/dump_faces.gd -- lagos`, then `python tools/towns/check_flicker.py /tmp/dump_lagos`: faces of the buildings that lie in one another and can be seen, by building and material. (`build_walkable.py` and `build_town_kit.py` set apart what lies in one plane within an object; between a storey and the roof over it one has to see to it oneself.) After either, run `build_sea_kit.py` and bake the open towns again.
 
 ### Laying out another town by hand

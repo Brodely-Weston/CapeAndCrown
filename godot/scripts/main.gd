@@ -29,6 +29,7 @@ var _veg := -1.0
 var gunfx: CombatFX
 var _hit_msg_t := 0.0
 var _wreck_node: Node3D
+var wrecks: WreckView            # Stage 2.63
 var cine_focus = null           # Vector3 while the prologue's camera is away from the ship: terrain and weather follow it
 var prologue: CanvasLayer
 var boarding: Node3D            # Stage 1.31: boarding fights (scripts/boarding.gd)
@@ -242,6 +243,10 @@ func _ready() -> void:
 		World.wind_base = ship.heading + float(_debug.wind)
 	_make_lantern()
 	_place_wreck()
+	wrecks = WreckView.new()
+	wrecks.name = "Wrecks"
+	add_child(wrecks)
+	wrecks.setup(self, ship)
 	Weather.focus = Vector2(ship.position.x, ship.position.z)
 	if _debug.has("weather"):
 		Weather.force(int(_debug.weather))
@@ -546,6 +551,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		ship.sail = maxi(0, ship.sail - 1)
 	elif event.is_action_pressed("interact") and not _near_port.is_empty():
 		_enter_port(_near_port)
+	elif event.is_action_pressed("interact") and wrecks.act(): return
 	elif event.is_action_pressed("oars"):
 		if ship.toggle_oars():
 			hud.message("Oars out — row, row!" if ship.rowing else "Oars shipped.")
@@ -699,6 +705,7 @@ func _process(delta: float) -> void:
 	elif not _debug.has("steer") and not helmsman.on:
 		ship.turn_input = 0.0 if officers.visible or record.visible or captains_panel.visible or port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
+	rig.no_zoom = world_map.visible or cine_focus != null
 	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
 		rig.set_first_person(false)               # ashore, in a cutscene or abandoning ship: back to the orbit view
@@ -730,7 +737,8 @@ func _process(delta: float) -> void:
 		_near_port = World.port_alongside(Vector2(ship.position.x, ship.position.z), ship.heading, ship.length)          # (Stage 2.40: anywhere along the quay)
 	_tend_helm(delta)
 	var afoot: String = ship.crew.walk.prompt() if off_helm() else ""
-	hud.set_prompt(afoot if afoot != "" else (("F  —  Dock at %s" % _near_port.name) if not _near_port.is_empty() else boarding.prompt()))
+	hud.set_prompt(afoot if afoot != "" else (("F  —  Dock at %s" % _near_port.name) if not _near_port.is_empty() else (wrecks.prompt() if wrecks.prompt() != "" else boarding.prompt())))
+	wrecks.update(delta)
 	hud.set_helm(helmsman.status() if helmsman.on else "")
 	hud.set_weather("%s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	# Stage 1.59: the sea clock runs while she is under way (docked, the port's slower day)
@@ -767,6 +775,9 @@ func _enter_port(p: Dictionary) -> void:
 				hud.message("%d unpaid hand%s left the ship at %s." % [before - ship.crew_count, "" if before - ship.crew_count == 1 else "s", p.name])
 	if ship.hp < ship.max_hp - 0.5: hud.message("Her hull is at %d of %d. The shipwright can mend her: Harbour." % [int(ship.hp), int(ship.max_hp)])
 	Game.port_id = p.id
+	if not Wrecks.in_tow().is_empty():                                  # Stage 2.63
+		hud.message("The harbour's boats take %s in charge, and moor her out in the roads. She may lie here as long as you please.%s" % [Wrecks.text(Wrecks.in_tow()), "  The shipyard here has a slip that would hold her." if Wrecks.yard_rank(p.id) >= Wrecks.rank(Wrecks.in_tow().type) else ""])
+		wrecks.arrive(p)
 	if Game.visit(p.id):
 		hud.message("%s is marked on your chart." % p.name)
 		Skills.new_port(p)
@@ -787,6 +798,7 @@ func _on_set_sail() -> void:
 		hud.message("Cast off. Raise sail with W, or press R to row clear of the harbour.")
 	else:
 		hud.message("Cast off. Raise sail with W — the crew needs a moment to set it.")
+	wrecks.leave(_current_port)
 
 
 func _on_go_ashore() -> void:
@@ -1002,6 +1014,7 @@ func _rescue() -> void:
 	var p := _nearest_settlement()
 	Game.wreck = {"type": ship.type_id, "build": Game.ship_build, "given": Game.ship_name, "pos": Vector2(ship.position.x, ship.position.z), "heading": ship.heading, "port": p.id,
 		"cargo": Game.cargo.duplicate(), "fittings": ShipFittings.of(-1)}      # her hold and her components go down with her (kept for salvage in a later stage)
+	Wrecks.lost_own(Game.wreck)
 	hud.show_wreck(false)
 	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
 		_place_wreck()
@@ -1010,6 +1023,7 @@ func _rescue() -> void:
 		Game.ship_type = "rowboat"
 		Game.ship_build = {}
 		Game.ship_name = ""
+		Game.ship_relic = ""
 		Game.fittings = {}
 		ship.configure("rowboat")
 		Game.cargo = {}
@@ -1043,6 +1057,7 @@ func lose_ship(text: String) -> void:
 		Game.ship_type = "rowboat"
 		Game.ship_build = {}
 		Game.ship_name = ""
+		Game.ship_relic = ""
 		Game.fittings = {}
 		ship.configure("rowboat")
 		Game.cargo = {}

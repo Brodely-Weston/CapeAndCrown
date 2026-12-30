@@ -17,7 +17,7 @@ const RINGS := 48
 const G := 9.8
 const FLIES := ["gull", "tern", "gannet", "booby", "albatross", "petrel", "shearwater", "frigatebird", "tropicbird", "pelican", "cormorant", "fish_eagle", "puffin", "puffin_sit", "gull_sit", "great_auk", "eider"]
 const FISHY := ["blue_shark", "white_shark", "hammerhead", "whale_shark", "basking_shark", "tuna", "dorado", "salmon", "shoal_silver", "shoal_dark", "shoal_reef", "sunfish", "flying_fish"]
-const CALLS := {"gull": ["gull_0", "gull_2", "gull_4", "gull_6"], "tern": ["tern_0", "tern_1", "tern_2", "tern_3"], "albatross": ["albatross"], "petrel": ["petrel"], "eagle": ["eagle", "eagle_1"],
+const CALLS := {"gull": ["seabird_0", "seabird_1", "seabird_2", "seabird_3", "seabird_5", "seabird_6", "seabird_9"], "tern": ["tern_0", "tern_1", "tern_2", "tern_3"], "albatross": ["albatross"], "petrel": ["petrel"], "eagle": ["eagle", "eagle_1"],
 	"seal": ["seal_0", "seal_1", "seal_2"], "walrus": ["walrus_0", "walrus_1"], "auk": ["auk_0", "auk_1"], "gannet": ["gannet_0", "gannet_1"], "penguin": ["penguin_0", "penguin_1"]}
 
 var ship: Node3D
@@ -108,6 +108,37 @@ func _kind(k: String) -> Dictionary:
 	return _kinds[k]
 
 
+# ------------------------------------------------------------------ their wakes
+const WAKES := 14                    # at most so many at a time, the nearest
+const WAKE_FAR := 260.0
+var _wakes: Array = []               # [Wake, whose, when last used]
+
+
+## Stage 2.59: the white water behind a back that is out of the sea, as a ship has it (scripts/wake.gd). high: how far his middle is over the water.
+func _trail(m: Dictionary, high: float, speed: float, L: float, dt: float) -> void:
+	var far := (m.p as Vector2).distance_to(_at)
+	var out := 1.0 - smoothstep(0.13 * L, 0.24 * L, -high) if high < 0.12 * L else 0.0          # (none while he is in the air)
+	var w: Wake = m.get("wake")
+	if w != null and (not is_instance_valid(w) or not is_same(m, w.get_meta("whose", {}))): w = null
+	if w == null:
+		if out <= 0.0 or far > WAKE_FAR: return
+		for q: Array in _wakes: if _t - float(q[2]) > Wake.LIFETIME + 0.5: w = q[0]
+		if w == null:
+			if _wakes.size() >= WAKES: return
+			w = Wake.new()
+			w.top_level = true
+			w.step = 0.2
+			add_child(w)
+			_wakes.append([w, m, _t])
+		w.set_meta("whose", m)
+		m.wake = w
+	for q: Array in _wakes: if q[0] == w: q[2] = _t if out > 0.0 else q[2]
+	w.spread = clampf(L * 0.09, 0.32, 1.1)
+	w.brief = 0.55 if L < 5.0 else 0.0
+	var f := _fwd(m.h)
+	w.trail(m.p, Vector3(f.x, 0.0, f.y), speed, L * (0.55 if L > 5.0 else 0.2), L * 0.36, dt, out * clampf(speed / 6.0, 0.62, 1.0) if far < WAKE_FAR else 0.0)
+
+
 # ------------------------------------------------------------------ drawing
 var _origin := Vector3.ZERO
 
@@ -143,7 +174,7 @@ func _blow(p: Vector3, h: float, slant := 0.0, heading := 0.0) -> void:
 
 
 func _sound(id: String, p: Vector3, db := 0.0, pitch := 1.0) -> void:
-	if _t - float(_heard.get(id, -100.0)) < 0.6: return
+	if _t - float(_heard.get(id, -100.0)) < (40.0 if id.begins_with("seabird") else 0.6): return          # (Stage 2.59: the same cry again so soon sounds like a machine)
 	for a: AudioStreamPlayer3D in _players:
 		if a.playing: continue
 		var path := "res://assets/audio/region/%s.ogg" % id
@@ -332,6 +363,8 @@ func _process(delta: float) -> void:
 	for g in over:
 		for m: Dictionary in g.m: if m.has("spot"): (m.spot as Dictionary).who = {}
 		groups.erase(g)
+	for q: Array in _wakes:                                          # (whose maker is gone: it fades by itself)
+		if _t - float(q[2]) > 0.3 and _t - float(q[2]) < Wake.LIFETIME + 0.5: (q[0] as Wake).trail(Vector2.ZERO, Vector3.FORWARD, 0.0, 0.0, 0.0, 0.0, 0.0)
 	_draw_spray(delta)
 	for k: String in _kinds.keys():
 		var K: Dictionary = _kinds[k]
@@ -524,7 +557,7 @@ func _off(m: Dictionary, call := false) -> void:
 	m.vy = 2.4
 	m.rest = float(_t) + _rng.randf_range(25.0, 70.0)
 	m.next = 0.0
-	if call: _sound(CALLS.gull[_rng.randi() % 4], Vector3(m.p.x, m.y, m.p.y), -6.0)
+	if call: _sound(CALLS.gull[_rng.randi() % CALLS.gull.size()], Vector3(m.p.x, m.y, m.p.y), -6.0)
 
 
 ## A bird on its way to its perch, or on it. True while it is about that.
@@ -681,6 +714,7 @@ func _pod(g: Dictionary, dt: float) -> void:
 					m.vy = sqrt(2.0 * G * _rng.randf_range(0.45, 0.95) * clampf(L * 0.9, 0.5, 3.2))
 					splash(Vector3(m.p.x, lv, m.p.y), clampf(L * 0.22, 0.2, 1.4), 4)
 		_put(g.kind, Vector3(m.p.x, y, m.p.y), m.h, pitch, roll, m.ph, 1.0, 0.12, lv, m.k)
+		if L > 1.0: _trail(m, y - lv, sp, L, dt)
 		i += 1
 
 
@@ -766,6 +800,7 @@ func _whales(g: Dictionary, dt: float) -> void:
 					m.fell = false
 					m.wait = _rng.randf_range(4.0, 20.0)
 		if m.s != "under": _put(g.kind, Vector3(m.p.x, y, m.p.y), m.h, pitch, roll, m.ph, swim, 0.12, lv)
+		_trail(m, y - lv if String(m.s) in ["up", "down"] else -L, (m.v as Vector2).length(), L, dt)
 
 
 # ------------------------------------------------------------------ sharks, and whatever drifts along by itself
@@ -795,6 +830,7 @@ func _sharks(g: Dictionary, dt: float) -> void:
 		# the fin out, and now and then not
 		var y := lv - L * (0.125 + 0.12 * smoothstep(0.55, 0.9, sin(float(g.t) * 0.13 + i * 2.0)))
 		_put(g.kind, Vector3(m.p.x, y, m.p.y), m.h, 0.0, 0.0, m.ph, 1.0, 0.0, lv, m.k)
+		_trail(m, y - lv, v * (0.5 if slow else 1.0), L, dt)
 		i += 1
 
 

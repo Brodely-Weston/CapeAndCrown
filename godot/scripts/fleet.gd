@@ -185,7 +185,7 @@ func take_command(i: int) -> bool:
 	if not is_near(s) or (s.has("owned") and s.has("captain") and s.owned == s.captain.id):          # (Stage 2.39: she is his own ship)
 		return false
 	var old_type: String = Game.ship_type
-	var old := {"type": old_type, "build": Game.ship_build, "given": Game.ship_name, "hp": float(pl.hp), "max_hp": float(pl.max_hp), "mix": Game.crew_mix.duplicate(),
+	var old := {"type": old_type, "build": Game.ship_build, "given": Game.ship_name, "relic": Game.ship_relic, "hp": float(pl.hp), "max_hp": float(pl.max_hp), "mix": Game.crew_mix.duplicate(),
 		"cargo": Game.cargo.duplicate(), "fittings": ShipFittings.of(-1), "pos": Vector2(pl.position.x, pl.position.z), "heading": float(pl.heading)}
 	var new_pos: Vector2 = s.pos
 	var new_heading: float = s.heading
@@ -193,6 +193,7 @@ func take_command(i: int) -> bool:
 	Game.ship_type = s.type
 	Game.ship_build = s.get("build", {})
 	Game.ship_name = s.get("given", "")
+	Game.ship_relic = String(s.get("relic", ""))
 	Game.ship_hp = float(s.hp)
 	Game.crew_mix = (s.mix as Dictionary).duplicate()
 	Game.cargo = (s.cargo as Dictionary).duplicate()
@@ -209,6 +210,7 @@ func take_command(i: int) -> bool:
 	var o: Dictionary = Merchants._new_ship(old.type)
 	o.build = old.build
 	o.given = old.given
+	if old.relic != "": o.relic = old.relic
 	o.fittings = old.fittings
 	Shipwright.fit_out(o)
 	o.hp = old.hp
@@ -331,7 +333,7 @@ func save_state() -> Array:
 		if s.state == "sinking": continue
 		var p: Vector2 = s.pos
 		out.append({"type": s.type, "build": s.get("build", {}), "given": s.get("given", ""), "hp": float(s.hp), "mix": s.mix, "cargo": s.cargo, "fittings": s.fittings, "pos": [p.x, p.y], "heading": float(s.heading)})
-		for k in ["captain", "owned"]: if s.has(k): out[-1][k] = s[k]
+		for k in ["captain", "owned", "relic"]: if s.has(k): out[-1][k] = s[k]
 		if s.has("away"): out[-1].away = Captains.snapshot(s)
 	return out
 
@@ -355,6 +357,7 @@ func load_state(arr: Array) -> void:
 		for k in dm: m[k] = int(dm[k])
 		s.mix = m
 		s.fittings = d.get("fittings", {})
+		if d.has("relic"): s.relic = d.relic
 		if d.has("owned"): s.owned = d.owned
 		if d.has("captain"):
 			s.captain = d.captain

@@ -545,6 +545,13 @@ func _draw_minimap() -> void:
 		var eq: Vector2 = to_px.call(ship.position.x + World.wrap_dx(e.pos.x - ship.position.x), e.pos.y)
 		if Rect2(Vector2.ZERO, s).has_point(eq):
 			_minimap.draw_arc(eq, maxf(8.0, float(e.radius) * s.x / MINIMAP_SPAN), 0.0, TAU, 24, Color(1.0, 0.85, 0.3), 2.0)
+	for w: Dictionary in Game.wrecks:                 # Stage 2.63: those he knows of
+		if not w.known or w.own or not w.state in ["down", "port"]: continue
+		var kq: Vector2 = to_px.call(ship.position.x + World.wrap_dx(w.pos.x - ship.position.x), w.pos.y)
+		if not Rect2(Vector2.ZERO, s).has_point(kq): continue
+		var kc := Color(0.86, 0.72, 0.45)
+		_minimap.draw_line(kq + Vector2(-4, -4), kq + Vector2(4, 4), kc, 2.0)
+		_minimap.draw_line(kq + Vector2(-4, 4), kq + Vector2(4, -4), kc, 2.0)
 	# where our old ship foundered
 	if not Game.wreck.is_empty():
 		var wp: Vector2 = Game.wreck.pos

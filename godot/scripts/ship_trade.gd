@@ -11,6 +11,7 @@ static func take(id: String) -> Array:
 	Game.ship_type = id
 	Game.ship_build = {}
 	Game.ship_name = ""
+	Game.ship_relic = ""
 	Game.ship_hp = -1.0
 	Game.crew_mix = CrewTypes.make_mix(int(World.ships[id].crew_max), "start")
 	Game.fittings = ShipFittings.shape(id, {})
@@ -18,6 +19,31 @@ static func take(id: String) -> Array:
 	Game.ship_hp = ShipFittings.hull(id, Game.ship_build, Game.fittings)
 	said.push_front("Now commanding: %s (%s)" % [World.ships[id].name, World.ship_class_name(id)])
 	return said
+
+
+## Stage 2.59: another hull besides the one he has: she sails with his fleet, with hands enough to work her and stores for three weeks. "" when she is his, or why not.
+static func join(id: String, port: Dictionary) -> String:
+	var no := why_not_join(id)
+	if no != "": return no
+	var s: Dictionary = Merchants._new_ship(id)
+	s.build = {}
+	s.given = ""
+	s.fittings = {}
+	s.mix = {"novice": ceili(float(World.ships[id].crew_max) * Ship.CREW_TO_SAIL)}
+	if World.ships[id].has("later"):               # (lent to be tried, as in take(): with her guns and all her people)
+		s.guns_new = true
+		s.fittings = Guns.fit_out({"type": id, "uid": 1502, "guns_new": true})
+		s.mix = CrewTypes.make_mix(int(World.ships[id].crew_max), "start")
+	if port.has("dock"): s.pos = Vector2(port.dock[0], port.dock[1])
+	Shipwright.fit_out(s)
+	Fleet.add_ship(s, {"food": float(Economy.provision_need("food", 21.0, s.mix, {})), "water": float(Economy.provision_need("water", 21.0, s.mix, {}))})
+	return ""
+
+
+static func why_not_join(id: String) -> String:
+	if not World.ships.has(id): return "There is no such ship."
+	if Fleet.ships.size() >= Renown.fleet_limit(): return "You have %d ship%s besides your flagship: with your name as it stands, no more captains will follow you." % [Fleet.ships.size(), "" if Fleet.ships.size() == 1 else "s"]
+	return ""
 
 
 ## ... and what was lent with her stays with her when she is given up: her guns, and food and water beyond what the hands of any other ship will want.

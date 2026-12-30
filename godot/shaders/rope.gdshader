@@ -27,7 +27,7 @@ void vertex() {
 	vec3 across = cross(wind_l, down);
 	float al = length(across);
 	vec3 off = down * sag + wind_l * sag * 0.45 * gust + (al > 0.0001 ? across / al : vec3(0.0)) * sag * sway;
-	if (swings > 0.5) off = own.yzw;
+	if (swings > 0.5) off = own.yzw + texelFetch(ends, ivec2(i, 3), 0).xyz;          // (row 3, Stage 2.59: how far it stands off from the canvas it lies against)
 	vec3 c = (a + b) * 0.5 + off * 2.0;
 	float u = VERTEX.y;
 	float edge = VERTEX.z;

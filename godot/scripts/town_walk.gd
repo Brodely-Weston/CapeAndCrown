@@ -981,11 +981,15 @@ func _step_pieces() -> float:
 		if q[0] == "quay_crane" or q_[0] == "crane": at_ = edge - n * (1.9 if plan.ramped() else 2.6)
 		if plan.jetties.any(func(j: Array) -> bool: return (j[0][0] as Vector2).distance_to(at_) < 6.5): continue
 		all.append([q[0], at_, n])
+	var beds := all.filter(func(p: Array) -> bool: return p[0] == "tree_bed")           # (Stage 2.61: these first: where one can't lie, its tree isn't planted)
+	all = beds + all.filter(func(p: Array) -> bool: return p[0] != "tree_bed")
+	var no_bed: Array = []
 	for p: Array in all:
 		var name: String = p[0]
 		var q: Vector2 = p[1]
 		var az: Vector2 = p[2]
 		var ax := Vector2(az.y, -az.x)
+		if not no_bed.is_empty() and lay.is_tree(name) and no_bed.any(func(o: Vector2) -> bool: return o.distance_to(q) < 0.3): continue
 		var hc: Array = lay._half(name)
 		var c: Vector2 = q + ax * hc[1].x + az * hc[1].y
 		var basis := Basis(Vector3(ax.x, 0, ax.y), Vector3.UP, Vector3(az.x, 0, az.y))
@@ -1001,6 +1005,10 @@ func _step_pieces() -> float:
 				for k in 24:
 					var q2 := q + Vector2.from_angle(k * TAU / 8.0) * (0.5 + 0.5 * (k / 8))
 					var c2 := q2 + ax * foot.get_center().x + az * foot.get_center().y
+					var by := lay.street_by(c2)
+					if not by.is_empty() and float(by[0]) < r * 0.7 and not name.begins_with("tree_bed"): continue          # (Stage 2.59: not out into the street)
+					if lay.is_tree(name) and (lay.on_paving(q2) or not lay.street_by(q2).is_empty() and float(lay.street_by(q2)[0]) <= lay.BY): continue          # (one that grows in the open stays there)
+					if name == "tree_bed" or lay.is_tree(name) and all.any(func(o: Array) -> bool: return o[0] == "tree_bed" and (o[1] as Vector2).distance_to(p[1]) < 0.3): continue          # (a tree and its bed stay together)
 					if not free_at(c2) or stood.any(func(o: Array) -> bool: return (o[0] as Vector2).distance_to(c2) < float(o[1]) + r): continue
 					if [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)].any(func(e: Vector2) -> bool: return not free_at(c2 + ax * foot.size.x * 0.5 * e.x + az * foot.size.y * 0.5 * e.y)): continue
 					var g2 := _lie(foot, q2, ax, az)
@@ -1008,8 +1016,10 @@ func _step_pieces() -> float:
 						best_ = float(g2[1]) + float(g2[2])
 						g = g2
 						q = q2
-			if maxf(foot.size.x, foot.size.y) >= 0.75 and (float(g[1]) > 0.45 or float(g[2]) > 0.45 or float(g[5]) - float(g[3]) > 1.3):          # (across the edge of a terrace, and no room for it by there: not at all)
+			if name == "tree_bed" and float(g[1]) < 0.75 and float(g[2]) < 0.75: pass                         # (built up on the low side: its footing)
+			elif maxf(foot.size.x, foot.size.y) >= 0.75 and (float(g[1]) > 0.45 or float(g[2]) > 0.45 or float(g[5]) - float(g[3]) > 1.3):          # (across the edge of a terrace, and no room for it by there: not at all)
 				left_out += 1
+				if name == "tree_bed": no_bed.append(p[1])
 				continue
 			var low: bool = lay.leans(name) or name in ["barrels_pyramid", "kitchen_garden", "crates_group", "sawpit", "sacks_group", "haystack", "haystack_small"] or (float(lay.part(name).size[2]) < 1.4 and not name.contains("well") and not name.contains("fountain") and not name.contains("trough"))
 			if maxf(foot.size.x, foot.size.y) < 0.75: on = float(g[3]) - 0.02                                  # (a tree, by its trunk; not by the ground under all of its crown)
@@ -1030,6 +1040,7 @@ func _step_pieces() -> float:
 			if _in_the_way(box, 0.5 if name.begins_with("infill") else 0.11, name):
 				left_out += 1
 				if name.contains("infill"): _unshut.append(q)
+				if name == "tree_bed": no_bed.append(p[1])
 				continue
 			_boxes.append([box, name])
 		var mi := MeshInstance3D.new()
@@ -1295,7 +1306,7 @@ func _in_the_way(box: Array, much: float, name := "") -> bool:
 		if (b.c as Vector2).distance_to(box[0]) < 25.0 and _depth(box, [b.c, b.ax, b.he, b.y - 1.0, b.y + float(b.meta.get("height", 3.0))]) > much: return true
 	for d: Array in _doorways: if (d[0] as Vector2).distance_to(box[0]) < 15.0 and _depth(d, box) > 0.04: return true
 	for o: Array in _boxes:
-		if (o[0][0] as Vector2).distance_to(box[0]) > 12.0 or (name + String(o[1])).contains("orange_tree") and (name + String(o[1])).contains("tree_bed"): continue
+		if (o[0][0] as Vector2).distance_to(box[0]) > 12.0 or (name + String(o[1])).contains("tree") and (name + String(o[1])).contains("tree_bed") and (o[0][0] as Vector2).distance_to(box[0]) < 0.6: continue
 		if _depth(o[0], box) > (0.11 if name != "" else 0.01): return true
 	return false
 

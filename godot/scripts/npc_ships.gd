@@ -420,7 +420,9 @@ func _make_ship(type_id: String, nation: String) -> Dictionary:
 				mat.set_shader_parameter("use_texture", false)
 				mat.set_shader_parameter("albedo", Color(0.93, 0.89, 0.80))
 		var off_node := piv.find_child("SideOffset_" + n, false, false) as Node3D
-		sails.append({"pivot": piv, "sail": sm, "yard": piv.find_child("Yard_" + n, false, false), "square": square,
+		var lim_node := piv.find_child("BraceLimit_" + n, false, false) as Node3D
+		sails.append({"pivot": piv, "sail": sm, "yard": piv.find_child("Yard_" + n, false, false), "square": square, "name": n, "aabb": sm.get_aabb(), "limit": lim_node.position.x if lim_node else (0.55 if square else 1.05),
+			"shrouds": [model.find_child("Shrouds_%s_L" % n, true, false), model.find_child("Shrouds_%s_R" % n, true, false)],
 			"sprit": n == "SqSprit", "mat": mat, "offset": off_node.position.x if off_node else 0.0, "side": 1.0, "fill": 1.0})
 	# colours
 	if not FLAGS.has(nation) and nation != "Portugal":
@@ -541,10 +543,10 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 		var target := 1.0
 		if sl.square:
 			target = 1.0 - smoothstep(1.85, 2.55, ar) * 1.7
-			piv.rotation.y = lerp_angle(piv.rotation.y, clampf(rel * 0.55, -0.35 if sl.sprit else -0.55, 0.35 if sl.sprit else 0.55), minf(1.0, delta * 1.2))
+			piv.rotation.y = lerp_angle(piv.rotation.y, clampf(rel * 0.55, -float(sl.limit), float(sl.limit)), minf(1.0, delta * 1.2))
 		else:
 			target = belly * lerpf(0.9, 0.15, smoothstep(2.45, 2.9, ar))
-			piv.rotation.y = lerp_angle(piv.rotation.y, belly * lerpf(0.12, 1.05, 1.0 - ar / PI), minf(1.0, delta * 1.5))
+			piv.rotation.y = lerp_angle(piv.rotation.y, belly * lerpf(0.12, minf(float(sl.limit), 1.05), 1.0 - ar / PI), minf(1.0, delta * 1.5))
 		if not sailing:
 			target *= 0.3
 		sl.fill = move_toward(float(sl.fill), target, delta * 0.9)
@@ -556,6 +558,15 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 			sm.position.x = float(sl.offset) * float(sl.side)
 			if sl.yard:
 				(sl.yard as Node3D).position.x = float(sl.offset) * float(sl.side)
+	if away < ROPE_DIST and sailing:                                      # (Stage 2.59: her canvas and her rigging clear of each other, as on the player's ship)
+		var gone := {}
+		for sl in s.sails:
+			if sl.square or sl.shrouds[0] == null or sl.shrouds[1] == null: continue
+			sl.shrouds[0].visible = float(sl.side) > -0.3
+			sl.shrouds[1].visible = float(sl.side) < 0.3
+			for e: Array in [[0, "L"], [1, "R"]]: if not sl.shrouds[e[0]].visible: gone[String(sl.name) + e[1]] = true
+		var all := SailClear.lines(s.model, s.path)
+		for sl in s.sails: SailClear.mind(sl, s.model, all, gone)
 	# her wake (Stage 2.27)
 	var foam: Wake = s.get("wake")
 	if foam or (away < WAKE_DIST and sailing and settle <= 0.0):

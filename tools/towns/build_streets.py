@@ -101,6 +101,13 @@ class Town:
                 if far is None: continue
                 r = Polygon([p - n - t * .1, p + n - t * .1, p + n + t * (far + .8), p - n + t * (far + .8)]).difference(s.bed)
                 w[0] = w[0].union(r); s.joined += 1
+        # Stage 2.59: a brush leaves a round end: where a street stops, with no other paving before it, it is rounded off
+        rest = unary_union([r[0] for r in flat] + [o[0] for o in ways] + [s.steps] + ([s.quay] if s.quay is not None else [])); s.ends = 0
+        for w in [w for w in ways if w[2][0] == 'street']:
+            e = s.streets[w[2][1]]
+            for p, t in ((e.q[0], -e.t[0]), (e.q[-1], e.t[-1])):
+                if rest.contains(Point(p + t * .45)) or s.steps.distance(Point(p)) < .5: continue
+                w[0] = w[0].union(Point(p).buffer(e.hw, 12).difference(s.bed)); s.ends += 1
         if len(Q):                                                            # the way along behind the quay
             back = LineString(Q[:, :2] - Q[:, 2:4] * (d['quay_w'] + 1.7)); ways.append([back.buffer(3.0, cap_style=2), COBBLE, ('back',)]); s.back = back
         # where a street opens into a square the paving goes on to it without a gap
@@ -112,6 +119,19 @@ class Town:
         for g in getattr(left, 'geoms', [left]):
             if g.is_empty: continue
             k = max(range(1 if s.quay else 0, len(s.R)), key=lambda k: g.buffer(.02).intersection(s.R[k][0]).area); s.R[k][0] = s.R[k][0].union(g.buffer(.005))
+        # Stage 2.59: and where two run into each other the corner between them is drawn round, as is any corner that stands out by itself (not one that ends at a house, on stairs or on the quay)
+        firm = unary_union([s.bed, s.steps] + ([s.quay] if s.quay is not None else [])); whole = unary_union([r[0] for r in s.R]); ALL = whole.union(firm); shapely.prepare(whole)
+        more = ALL.buffer(1.3, 6).buffer(-1.3, 6).difference(ALL.buffer(.004)); s.round = 0
+        for g in getattr(more, 'geoms', [more]):
+            if g.is_empty or g.area < .02 or g.area > 9 or whole.distance(g) > .02: continue
+            g = g.buffer(.006); k = max(range(1 if s.quay else 0, len(s.R)), key=lambda k: g.buffer(.02).intersection(s.R[k][0]).area)
+            if g.buffer(.02).intersection(s.R[k][0]).area > 0: s.R[k][0] = s.R[k][0].union(g.difference(firm)); s.round += 1
+        ALL = unary_union([r[0] for r in s.R]).union(firm.buffer(.01)); less = ALL.difference(ALL.buffer(-1.0, 6).buffer(1.004, 6))
+        cut = [g for g in getattr(less, 'geoms', [less]) if .02 < g.area < 3]
+        if cut:
+            cut = unary_union(cut).difference(firm.buffer(.25)); shapely.prepare(cut)
+            for r in s.R[1 if s.quay else 0:]:
+                if cut.intersects(r[0]): r[0] = r[0].difference(cut)
         s.paved = unary_union([r[0] for r in s.R]); s.clear = s.paved.buffer(0)
         narrow = s.built.union(s.steps); s.R = [[shapely.set_precision(g.difference(narrow).buffer(0), .001), l, fr] for g, l, fr in s.R]; s.soft = unary_union(s.soft) if s.soft else Polygon()
         s.R = [r for r in s.R if not r[0].is_empty]; s.hard = unary_union([r[0] for r in s.R]).buffer(.002).buffer(-.002)

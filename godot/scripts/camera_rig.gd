@@ -12,6 +12,7 @@ var dist := 70.0
 var _cur_dist := 70.0
 var _follow := 0.0
 var focus_offset := Vector3(0, 7, 0)   # point on the ship to look at (ship-local)
+var no_zoom := false             # Stage 2.59: (main.gd) the World Map, a cutscene or a talk is on
 var first_person := false
 var aiming := false                     # the guns have the mouse (scripts/battle_view.gd)
 var fp_yaw := 0.0                       # head turned from the bow (radians, + to port)
@@ -77,6 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if aiming: return
 	if UIKit.modal_open(get_tree()):
 		return          # a menu or the port screen is up: its scrolling and dragging aren't for the camera
+	if UIKit.wheel_taken(self, event, no_zoom): return
 	if first_person:
 		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:          # (on his feet: MouseLook)
 			fp_yaw = wrapf(fp_yaw - event.relative.x * 0.0026, -PI, PI)

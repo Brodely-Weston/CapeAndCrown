@@ -161,6 +161,7 @@ static func icon(id: String) -> Texture2D:
 
 ## The picture of any component there is one of: a set of guns.
 static func component_icon(id: String) -> Texture2D:
+	if id.begins_with("fig_") or id.begins_with("eq_"): return icon("gear_" + id)          # (Stage 2.63: figureheads and special equipment)
 	var p := parts(id)
 	if id.begins_with("fit:"): return icon("gear_%s_%s" % [id.get_slice(":", 1), id.get_slice(":", 2)])          # (Stage 2.46: armour and sails: tests/gear_pictures.gd)
 	return picture(p[0]) if p[1] > 0 else null

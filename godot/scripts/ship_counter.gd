@@ -4,6 +4,7 @@ extends VBoxContainer
 ## and in the shipyard of a town one can walk in (scripts/yard_panel.gd).
 
 signal selected(id: String)
+signal joined(id: String)            # Stage 2.59: ... or taken besides the one he has
 
 const INK := Color(0.17, 0.12, 0.07)
 const NAVY := Color(0.09, 0.2, 0.32)
@@ -18,6 +19,9 @@ var _ship_info: Label
 var _ship_pic: TextureRect        # (Stage 1.92) the hull being looked at: her picture, name, figures, and the button to take her
 var _ship_name: Label
 var _ship_take: Button
+var _ship_join: Button
+var _said: Label
+var _port := {}
 var _looking_at := ""
 
 
@@ -61,6 +65,14 @@ func _init() -> void:
 	_ship_take.add_theme_font_size_override("font_size", 16)
 	_ship_take.pressed.connect(func(): if _looking_at != "": select(_looking_at))
 	one.add_child(_ship_take)
+	_ship_join = Button.new()
+	_ship_join.custom_minimum_size = Vector2(0, 40)
+	_ship_join.add_theme_font_size_override("font_size", 16)
+	_ship_join.pressed.connect(join)
+	one.add_child(_ship_join)
+	_said = _label(one, 13, GREEN)
+	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_said.custom_minimum_size = Vector2(352, 0)
 
 
 func _label(parent: Node, size_: int, col: Color) -> Label:
@@ -89,8 +101,10 @@ func build(port: Dictionary) -> void:
 	for c in _ship_rows.get_children():
 		c.queue_free()
 	_ship_buttons.clear()
+	_port = port
+	_said.text = ""
 	var here: Array = port.get("ships", [])
-	_yard_head.text = "The shipyard of %s builds these hulls. Look them over; any of them may be tried (free for now, while testing)." % port.name
+	_yard_head.text = "The shipyard of %s builds these hulls. Look them over; any of them may be taken in place of your own ship, or besides it (free for now, while testing)." % port.name
 	var s := _ship_rows
 	var chosen := StyleBoxFlat.new()
 	chosen.bg_color = NAVY
@@ -177,8 +191,21 @@ func look_at_ship(id: String) -> void:
 	var told := World.ship_summary(id)
 	_ship_info.text = "%s\n%d m long, %.1f in the beam, %d tons\n%s" % ["Class: " + World.ship_class_name(id) + ("  ·  " + String(st.origin) if st.has("origin") else ""), int(st.length), float(st.beam), int(st.tons), told.substr(told.find("\n") + 1)]
 	if st.has("later"): _ship_info.text += "\nA ship of a later day (%d), to be had at Lisbon only while she is tried: free, with her guns, shot, crew and stores." % int(st.later)
-	_ship_take.text = "This is the ship you have" if yours else ("Take the %s" % st.name if fits else "Your cargo won't fit in her hold")
+	_ship_take.text = "This is the ship you have" if yours else ("Trade in your %s for her" % String(World.ships[Game.ship_type].name).to_lower() if fits else "Your cargo won't fit in her hold")
 	_ship_take.disabled = yours or not fits
+	var no := ShipTrade.why_not_join(id)
+	_ship_join.text = "Add her to your fleet   (%d of %d ships)" % [Fleet.ships.size(), Renown.fleet_limit()]
+	_ship_join.disabled = no != ""
+	_ship_join.tooltip_text = no if no != "" else "She sails with you besides your %s." % String(World.ships[Game.ship_type].name).to_lower()
+
+
+func join() -> void:
+	var id := _looking_at
+	var no := ShipTrade.join(id, _port)
+	_said.text = no if no != "" else "The %s is yours, and lies in the roads with %d hands aboard: she sails with your fleet (G at sea: move crew and cargo, or shift your flag to her)." % [String(World.ships[id].name).to_lower(), CrewTypes.count(Fleet.ships[-1].mix)]
+	_said.add_theme_color_override("font_color", GREEN if no == "" else RED)
+	if no == "": joined.emit(id)
+	refresh()
 
 
 func select(id: String) -> void:

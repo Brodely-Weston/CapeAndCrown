@@ -15,6 +15,11 @@ var _t := 0.0
 var _ox := 0.0                         # the node's place (the points are metres from it)
 var _oz := 0.0
 var _arr := ArrayMesh.new()
+var spread := 1.4                      # Stage 2.59: metres a second it widens to either side (a dolphin's less than a ship's)
+var step := STEP
+var brief := 0.0                       # 0: it lasts LIFETIME; 1: a quarter of that
+
+static var _index := {}                # how many rows -> their triangles (always the same: Stage 2.59)
 
 static var _mat: ShaderMaterial
 static var _origin := Vector2.ZERO
@@ -50,9 +55,11 @@ func _process(delta: float) -> void:
 
 
 ## She is here now, going so fast.
-func trail(at: Vector2, f: Vector3, speed: float, length: float, beam: float, delta: float) -> void:
+## strength (Stage 2.59: whales and dolphins, scripts/wildlife.gd): how much of a wake she makes just now, 0 when she is under water; left out, by her speed.
+func trail(at: Vector2, f: Vector3, speed: float, length: float, beam: float, delta: float, strength := -1.0) -> void:
 	_t += delta
 	var under_way := absf(speed) > 1.0
+	if strength >= 0.0: under_way = strength > 0.02 or not _pts.is_empty() and float(_pts[0].s) > 0.0
 	if _pts.is_empty() and not under_way:
 		visible = false
 		return
@@ -61,8 +68,9 @@ func trail(at: Vector2, f: Vector3, speed: float, length: float, beam: float, de
 	while not _pts.is_empty() and World.time - float(_pts[-1].t) > LIFETIME:
 		_pts.pop_back()
 		changed = true
-	var strength := minf(1.0, clampf(absf(speed) / 18.0, 0.15, 1.0) * 1.4)
-	if _t > STEP and under_way:
+	if strength < 0.0: strength = minf(1.0, clampf(absf(speed) / 18.0, 0.15, 1.0) * 1.4)
+	elif _pts.is_empty() or float(_pts[0].s) == 0.0 and stern.distance_to(_pts[0].p) > 2.5: strength = 0.0          # (it begins from nothing, and isn't drawn on from where she went down)
+	if _t > step and under_way:
 		_t = 0.0
 		var v := 0.0
 		if not _pts.is_empty():
@@ -94,7 +102,6 @@ func _rebuild() -> void:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
 	var total := (n + 1) * ACROSS
 	for a in [verts, norms, uv, uv2, cols]: a.resize(total)
 	var box := Rect2()
@@ -105,16 +112,21 @@ func _rebuild() -> void:
 		var side := Vector3(-(q.d as Vector2).y, 0.0, (q.d as Vector2).x)
 		box = box.expand(p)
 		var u2 := Vector2(q.t, q.w)
-		var c := Color(1.0 if i == 0 else 0.0, 0.0, 0.0, q.s)
+		var c := Color(1.0 if i == 0 else 0.0, spread / 4.0, brief, q.s)
 		for e in ACROSS:
 			verts[k] = Vector3(p.x, 0.0, p.y)
 			norms[k] = side
 			uv[k] = Vector2(float(e) / (ACROSS - 1), q.v)
 			uv2[k] = u2
 			cols[k] = c
-			if i > 0 and e > 0:
-				idx.append_array([k - ACROSS - 1, k - 1, k, k - ACROSS - 1, k, k - ACROSS])
 			k += 1
+	if not _index.has(n):
+		var idx := PackedInt32Array()
+		for i in range(1, n + 1):
+			for e in range(1, ACROSS):
+				var c := i * ACROSS + e
+				idx.append_array([c - ACROSS - 1, c - 1, c, c - ACROSS - 1, c, c - ACROSS])
+		_index[n] = idx
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -122,7 +134,7 @@ func _rebuild() -> void:
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_TEX_UV2] = uv2
 	arr[Mesh.ARRAY_COLOR] = cols
-	arr[Mesh.ARRAY_INDEX] = idx
+	arr[Mesh.ARRAY_INDEX] = _index[n]
 	_arr.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	if mesh == null: mesh = _arr
 	box = box.grow(LIFETIME * 1.4 + 12.0)

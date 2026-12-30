@@ -111,17 +111,29 @@ static func mesh(name: String) -> ArrayMesh:
 			_ball(s, Vector3(0, 0, 0), 0.10, LINEN.lightened(0.2), 0.42, 1.5)
 			_ball(s, Vector3(-0.13, -0.02, 0.03), 0.065, LINEN, 0.6, 1.2)
 			_ball(s, Vector3(0.13, -0.02, -0.02), 0.065, LINEN, 0.6, 1.2)
-		"rag":
-			_box(s, Vector3(0, -0.07, 0), Vector3(0.10, 0.15, 0.012), LINEN)
-			_box(s, Vector3(0.02, -0.05, 0.015), Vector3(0.08, 0.12, 0.012), LINEN.darkened(0.08))
+		"rag":                                      # (Stage 2.62: crumpled in the hand, its corners hanging; it and the cloth had been stiff boards)
+			_ball(s, Vector3(0, -0.01, 0), 0.050, LINEN, 0.7, 1.1)
+			_drape(s, 0.11, 0.13, 0.016, LINEN.darkened(0.06), Vector3(0.01, -0.01, 0.012))
+			_drape(s, 0.09, 0.10, 0.014, LINEN, Vector3(-0.02, -0.01, -0.012))
 		"cloth":                                    # (a length of it, over both hands)
-			_box(s, Vector3(0, -0.13, 0), Vector3(0.40, 0.30, 0.008), Color(0.55, 0.22, 0.20))
-			_tube(s, [Vector3(-0.20, 0.018, 0), Vector3(0.20, 0.018, 0)], 0.014, Color(0.62, 0.27, 0.23), 6)
-		"cord":
-			_tube(s, [Vector3(-0.30, -0.10, 0), Vector3(-0.17, -0.01, 0), Vector3(0, 0, 0), Vector3(0.17, -0.01, 0), Vector3(0.30, -0.10, 0)], 0.016, HEMP, 6)
-		"netting":
-			for i in 7: _tube(s, [Vector3(-0.21 + i * 0.07, 0.0, 0), Vector3(-0.19 + i * 0.063, -0.34, 0)], 0.0035, HEMP.darkened(0.1), 3)
-			for i in 6: _tube(s, [Vector3(-0.21, -i * 0.065, 0), Vector3(0.21, -i * 0.065, 0)], 0.0035, HEMP.darkened(0.1), 3)
+			_drape(s, 0.40, 0.31, 0.022, Color(0.55, 0.22, 0.20), Vector3(0, 0.012, 0))
+			_drape(s, 0.38, 0.16, 0.018, Color(0.62, 0.27, 0.23), Vector3(0, 0.014, 0.024))
+			_tube(s, [Vector3(-0.20, 0.010, 0.010), Vector3(-0.07, 0.018, 0.014), Vector3(0.07, 0.010, 0.010), Vector3(0.20, 0.016, 0.012)], 0.016, Color(0.62, 0.27, 0.23), 6)
+		"thread":                                   # (a sewing needle)
+			_tube(s, [Vector3(0, 0, 0.02), Vector3(0, 0, -0.055)], 0.0028, IRON.lightened(0.45), 4, 0.001)
+		"cord":                                     # (between both hands, its ends hanging)
+			_tube(s, [Vector3(-0.215, -0.22, 0.01), Vector3(-0.21, -0.14, 0), Vector3(-0.185, -0.03, 0), Vector3(-0.14, 0.004, 0), Vector3(-0.05, -0.012, 0), Vector3(0.05, -0.012, 0), Vector3(0.14, 0.004, 0), Vector3(0.185, -0.03, 0), Vector3(0.21, -0.16, 0), Vector3(0.212, -0.27, 0.01)], 0.009, HEMP, 5)
+			_tube(s, [Vector3(-0.13, 0.010, 0.006), Vector3(-0.04, -0.008, -0.008), Vector3(0.04, -0.010, 0.008), Vector3(0.13, 0.010, -0.006)], 0.008, HEMP.darkened(0.12), 5)
+		"netting":                                  # (Stage 2.62: hanging in folds, its meshes on the slant)
+			var at := func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.42 * (1.0 - 0.28 * v), -v * 0.40, 0.030 * v * sin(u * 13.0 + v))
+			for i in range(-5, 8):
+				for e: int in [-1, 1]:
+					var p: Array = []
+					for k in 6:
+						var u := (i + 0.5 if e > 0 else 7.0 - i - 0.5) / 7.0 + e * k * 0.143
+						if u >= -0.001 and u <= 1.001: p.append(at.call(u, k / 5.0))
+					if p.size() > 1: _tube(s, p, 0.0022, HEMP.darkened(0.1), 3)
+			_tube(s, [at.call(0.0, 0.0), at.call(0.5, 0.0), at.call(1.0, 0.0)], 0.006, HEMP, 4)
 		"shoe":
 			_ball(s, Vector3(0, 0.0, -0.05), 0.075, Color(0.33, 0.20, 0.12), 0.55, 0.55)
 			_ball(s, Vector3(0, 0.012, 0.05), 0.06, Color(0.36, 0.22, 0.13), 0.85, 0.65)
@@ -221,6 +233,23 @@ static func _tube(s: SurfaceTool, path: Array, r: float, col: Color, sides := 6,
 			_tri(s, a + u * ra, b + u * rb, b + v * rb, u, u, v, col)
 			if i == 0 and r > 0.02: _tri(s, a, a + u * ra, a + v * ra, -d, -d, -d, col)
 			if i == path.size() - 2 and r > 0.02: _tri(s, b, b + v * rb, b + u * rb, d, d, d, col)
+
+
+## Cloth hanging from the line y = 0, in folds; to be seen from both sides.
+static func _drape(s: SurfaceTool, wide: float, long: float, fold: float, col: Color, at := Vector3.ZERO) -> void:
+	var pt := func(i: int, k: int) -> Vector3:
+		var u := i / 10.0 - 0.5
+		var v := k / 4.0
+		return at + Vector3(u * wide * (1.0 - 0.10 * v), -v * long * (1.0 + 0.07 * sin(u * 9.0 + 1.0)), fold * v * sin(u * 15.0 + v * 1.2) + fold * 0.3)
+	for i in 10:
+		for k in 4:
+			var q: Array = [pt.call(i, k), pt.call(i + 1, k), pt.call(i + 1, k + 1), pt.call(i, k + 1)]
+			var n: Vector3 = ((q[1] as Vector3) - q[0]).cross((q[3] as Vector3) - q[0]).normalized()
+			var o: Vector3 = n * 0.003
+			_tri(s, q[0] - o, q[1] - o, q[2] - o, -n, -n, -n, col)
+			_tri(s, q[0] - o, q[2] - o, q[3] - o, -n, -n, -n, col)
+			_tri(s, q[0] + o, q[2] + o, q[1] + o, n, n, n, col)
+			_tri(s, q[0] + o, q[3] + o, q[2] + o, n, n, n, col)
 
 
 ## A handle over the top.

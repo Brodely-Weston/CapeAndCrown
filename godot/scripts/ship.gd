@@ -38,6 +38,7 @@ var crew_mix: Dictionary = {}  # who they are: crew type id -> hands (data/crew_
 var crew_sail := 1.0          # how quickly sail is set or furled (crew skill)
 var crew_turn := 1.0          # how smartly she is put about (crew skill)
 var rig_state := 1.0         # her sails and rigging: 1 whole, less as shot tears them (Combat, Stage 1.93)
+var tow_drag := 1.0           # Stage 2.63: what is left of her way with a wreck behind her (Wrecks.drag)
 var crew_speed := 1.0         # speed multiplier from how well she is manned (crew_effect)
 var crew_reload := 1.0        # gun reload time multiplier from manning and skill
 var undermanned := false      # fewer than CREW_TO_SAIL of her complement: she cannot make sail or row
@@ -135,7 +136,7 @@ static func gunwale(type_id: String, model: Node3D) -> float:
 static func rail_plane(node: Node3D, gun: float) -> Vector4:
 	var g0 := node.global_transform * Vector3(0.0, gun, 0.0)
 	var n := node.global_transform.basis.y.normalized()
-	return Vector4(g0.y, n.x / n.y, n.z / n.y, 0.0)
+	return Vector4(g0.y, n.x / n.y, n.z / n.y, gun)
 
 
 ## The glb for a ship type (data/ships.json "model"): the caravel's own, or one from assets/models/ships/.
@@ -150,6 +151,7 @@ func configure(id: String) -> void:
 	if Game.ship_type != id:                    # (another ship than the one he had, and nobody has said what she is built of)
 		Game.ship_build = {}
 		Game.ship_name = ""
+		Game.ship_relic = ""
 	stats = Shipwright.stats(id, Game.ship_build)
 	length = float(stats.length)
 	beam = float(stats.beam)
@@ -212,7 +214,7 @@ func show_guns() -> void:
 	var model := get_node_or_null("Model") as Node3D
 	if model == null: return
 	var guns := ShipGuns.arm(model, ShipFittings.of(-1), "player")
-	if guns and crew: crew.space = DeckSpace.of(type_id, guns)
+	if crew: crew.space = DeckSpace.of(type_id, guns, ShipGear.stands(model))
 
 
 func _bind_model(model: Node3D) -> void:
@@ -222,20 +224,7 @@ func _bind_model(model: Node3D) -> void:
 	_flag_yaw.clear()
 	_lines.clear()
 	_shrouds.clear()
-	# standing rigging and masts the sail cloth must stay clear of (Line_<n>_<radius mm>_<group>_A/_B)
-	var ends := {}
-	for e: Node3D in model.find_children("Line_*", "", true, false):
-		var parts := String(e.name).split("_")
-		if parts.size() < 5:
-			continue
-		var key := "_".join(parts.slice(0, 4))
-		var d: Dictionary = ends.get(key, {"r": float(parts[2]) / 1000.0, "group": parts[3]})
-		d[parts[4]] = model.to_local(e.global_position)
-		ends[key] = d
-	for key in ends:
-		var d: Dictionary = ends[key]
-		if d.has("A") and d.has("B"):
-			_lines.append(d)
+	_lines = SailClear.lines(model)          # standing rigging and masts the sail cloth must stay clear of
 	for sh: Node3D in model.find_children("Shrouds_*", "", true, false):
 		_shrouds[String(sh.name).substr(8)] = sh                      # "Main_L"
 	for piv: Node3D in model.find_children("Pivot_*", "", true, false): _bind_sail(piv)
@@ -244,6 +233,7 @@ func _bind_model(model: Node3D) -> void:
 	_ropes = ShipRopes.new()
 	model.add_child(_ropes)
 	_ropes.setup(model)
+	_ropes.sails = _sails
 	_ropes.swing = true                                              # (Stage 2.56)
 	_flag_poles.clear()
 	for fp: Node3D in model.find_children("FlagPole*", "", true, false):
@@ -294,7 +284,9 @@ func show_gear() -> void:
 	var model := get_node_or_null("Model") as Node3D
 	if model == null: return
 	ShipGear.show(model, type_id, Game.ship_build, ShipFittings.of(-1))
+	if crew: crew.space = DeckSpace.of(type_id, ShipGuns.on(model), ShipGear.stands(model))
 	_sails = _sails.filter(func(s: Dictionary) -> bool: return is_instance_valid(s.pivot))
+	if _ropes: _ropes.sails = _sails
 	for piv: Node3D in ShipGear.sails(model):
 		if not _sails.any(func(s: Dictionary) -> bool: return s.pivot == piv): _bind_sail(piv)
 
@@ -475,7 +467,7 @@ func _move(delta: float, w: Vector2) -> void:
 		stamina = maxf(0.0, stamina - delta / float(stats.oar_endurance))
 	elif oar_speed > 0.0:
 		stamina = minf(1.0, stamina + delta / (float(stats.oar_endurance) * 0.6))
-	var target := (maxf(v_sail, v_oar) + 0.25 * minf(v_sail, v_oar)) * crew_speed
+	var target := (maxf(v_sail, v_oar) + 0.25 * minf(v_sail, v_oar)) * crew_speed * tow_drag
 	# heavy seas on the bow knock the way off her; running before them costs nothing
 	var sw := _swell
 	var head := maxf(0.0, -(forward().x * sw.x + forward().z * sw.y))
@@ -493,7 +485,7 @@ func _move(delta: float, w: Vector2) -> void:
 	var authority := clampf(absf(speed) / (0.35 * maxf(max_speed, oar_speed)), 0.15, 1.0)   # (a rowboat has no sail)
 	if rowing:
 		authority = maxf(authority, 0.8) * 1.25
-	var target_rate := rudder * float(stats.turn) * crew_turn * 0.45 * authority
+	var target_rate := rudder * float(stats.turn) * crew_turn * 0.45 * authority * lerpf(0.55, 1.0, tow_drag)
 	var inertia := 1.5 / (1.0 + float(stats.tons) / 120.0)   # heavy hulls are slow to start (and stop) turning
 	if rowing:
 		inertia *= 1.6
@@ -600,13 +592,15 @@ static func masks(type: String, model: Node3D, node: Node3D, f: Vector3, len_: f
 		_dry[type] = list
 	var d: Array = _dry[type]
 	if d.is_empty():
-		return [[Vector4(node.position.x, node.position.z, f.x, f.z), Vector2(len_ * HULL_MASK.x, beam_ * HULL_MASK.y), rail_plane(node, gun)]]
+		return [[Vector4(node.position.x, node.position.z, f.x, f.z), Vector2(len_ * HULL_MASK.x, beam_ * HULL_MASK.y), rail_plane(node, gun), HullShape.of(type)]]
 	var out: Array = []
 	for h: Array in d:
 		var c := node.global_transform * (h[0] as Vector3)
 		var plane := rail_plane(node, (h[0] as Vector3).y)
 		plane.x = c.y
-		out.append([Vector4(c.x, c.z, f.x, f.z), Vector2(h[1], h[2]), plane])
+		var q := HullShape.of(type, out.size())
+		plane.w = q.w
+		out.append([Vector4(c.x, c.z, f.x, f.z), Vector2(h[1], h[2]), plane, q])
 	return out
 
 
@@ -659,8 +653,10 @@ func _update_rigging(delta: float) -> void:
 			node.position.x = ox
 			if s.yard:
 				(s.yard as Node3D).position.x = ox
-		_push_caps(s, to_model)
 	_cast_off_shrouds(to_model)
+	var gone := {}
+	for k: String in _shrouds: if not (_shrouds[k] as Node3D).visible: gone[k.replace("_", "")] = true
+	for s in _sails: SailClear.mind(s, model, _lines, gone)
 	if _ropes:
 		_ropes.wind_dir = Vector3(-sin(w.x), 0.0, -cos(w.x)) * strength
 	if _rudder:
@@ -685,62 +681,6 @@ static func _tell(s: Dictionary, what: String, v: float) -> void:
 	if absf(v - float(s.get(what + "_told", INF))) < 0.003: return
 	s[what + "_told"] = v
 	(s.mat as ShaderMaterial).set_shader_parameter(what, v)
-
-
-## Hand the sail shader the shrouds, stays and masts near this sail, in the sail's own space, so the cloth is
-## pushed around them rather than letting them show through.
-func _push_caps(s: Dictionary, to_model: Transform3D) -> void:
-	var node: MeshInstance3D = s.sail
-	if s.mat == null:
-		return
-	# (Stage 2.27: only once her yard has swung or her sail been taken in, or a shroud been cast off)
-	var cut := 0
-	var bit := 1
-	for sh: Node3D in _shrouds.values():
-		if sh.visible: cut += bit
-		bit *= 2
-	var stands := Vector4((s.pivot as Node3D).rotation.y, node.scale.y, node.position.x, cut)
-	var had: Vector4 = s.get("stood", Vector4.INF)
-	if absf(stands.x - had.x) < 0.002 and absf(stands.y - had.y) < 0.002 and absf(stands.z - had.z) < 0.005 and stands.w == had.w: return
-	s.stood = stands
-	var model_to_sail: Transform3D = node.global_transform.affine_inverse() * ($Model as Node3D).global_transform
-	var bb: AABB = s.aabb
-	var centre := bb.get_center()
-	# (Stage 2.36: only what the canvas can touch, filled to either side; it used to be all that passed within half her length of its middle)
-	var room := bb
-	var ax := 2 if s.square else 0
-	var deep := maxf(absf(bb.position[ax]), absf(bb.end[ax]))
-	room.position[ax] = -deep
-	room.size[ax] = deep * 2.0
-	var picked: Array = []
-	for ln in _lines:
-		var grp: String = ln.group
-		if _shrouds.has(grp.substr(0, grp.length() - 1) + "_" + grp.right(1)):
-			var shm: Node3D = _shrouds[grp.substr(0, grp.length() - 1) + "_" + grp.right(1)]
-			if not shm.visible:
-				continue
-		var a: Vector3 = model_to_sail * (ln.A as Vector3)
-		var b: Vector3 = model_to_sail * (ln.B as Vector3)
-		var ab := b - a
-		var h := clampf((centre - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
-		var dist := (a + ab * h).distance_to(centre)
-		if room.grow(float(ln.r) + 0.4).intersects_segment(a, b):
-			picked.append([dist, a, b, float(ln.r) + 0.06])
-	picked.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
-	var ca := PackedVector4Array()
-	var cb := PackedVector4Array()
-	ca.resize(16)
-	cb.resize(16)
-	var n := mini(16, picked.size())
-	for i in n:
-		var pa: Vector3 = picked[i][1]
-		var pb: Vector3 = picked[i][2]
-		ca[i] = Vector4(pa.x, pa.y, pa.z, picked[i][3])
-		cb[i] = Vector4(pb.x, pb.y, pb.z, 0.0)
-	var m: ShaderMaterial = s.mat
-	m.set_shader_parameter("cap_a", ca)
-	m.set_shader_parameter("cap_b", cb)
-	m.set_shader_parameter("cap_count", n)
 
 
 ## Lateen rigs: the shrouds on the side the sail lies are cast off, so the yard and sail swing clear of them.

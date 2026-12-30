@@ -14,6 +14,8 @@ const TOWN_LOUD := {"capital": 1.0, "port": 0.8, "village": 0.35}
 const BED_DB := -3.0
 const KIND_REST := 100.0         # seconds before a kind of sound is as likely again as it was...
 const KIND_LEAST := 30.0         # ...and before it is heard again at all, if there is anything else
+const SEABIRDS := 10             # Stage 2.59: calls of gulls (tools/audio/build_seabirds.py), one now and then under way, none again till the others have been heard
+const SEABIRD_WAIT := Vector2(40.0, 110.0)
 const SHORE_MUSIC_WAIT := Vector2(45.0, 130.0)
 
 var camera: Camera3D
@@ -32,6 +34,8 @@ var _beds := {}                  # name -> AudioStreamPlayer
 var _look := 0.0
 var _call := 4.0
 var _music := 12.0
+var _bird := 18.0
+var _birds_left: Array = []
 var _heard := {}                 # kind (its first take) and take -> when it was last heard (seconds)
 var _t := 0.0
 var _duck := 1.0                 # 0 while there is a tune
@@ -127,6 +131,10 @@ func _process(delta: float) -> void:
 		_call = _rng.randf_range(6.0, 21.0)
 		var c := pick_call() if Music.let_ambient() else {}
 		if not c.is_empty(): _sound(c)
+	_bird -= delta
+	if _bird <= 0.0:
+		_bird = _rng.randf_range(SEABIRD_WAIT.x, SEABIRD_WAIT.y)
+		if hour_kind(Game.minutes) != "n" and World.storm < 0.6 and not indoors and Music.let_ambient(): seabird()
 	_music -= delta
 	if _music <= 0.0:
 		_music = _rng.randf_range(SHORE_MUSIC_WAIT.x, SHORE_MUSIC_WAIT.y)
@@ -207,6 +215,27 @@ func _sound(c: Dictionary) -> void:
 	add_child(p)
 	p.global_position = to
 	p.play()
+
+
+## One of the ten, from somewhere about the masts or off across the water.
+func seabird() -> String:
+	if _birds_left.is_empty():
+		_birds_left = range(SEABIRDS)
+		_birds_left.shuffle()
+		if _birds_left[-1] == _heard.get("seabird", -1): _birds_left.push_front(_birds_left.pop_back())
+	var k: int = _birds_left.pop_back()
+	_heard["seabird"] = k
+	_heard["*gull_0"] = _t                          # (and the shore's own gulls hold their peace awhile)
+	var id := "seabird_%d" % k
+	var p := _player3d(id)
+	Music.ambient(p.stream.get_length())
+	var a := _rng.randf() * TAU
+	p.volume_db = _rng.randf_range(-15.0, -9.0)
+	p.pitch_scale = _rng.randf_range(0.94, 1.06)
+	add_child(p)
+	p.global_position = camera.global_position + Vector3(cos(a), 0.0, sin(a)) * _rng.randf_range(16.0, 50.0) + Vector3(0.0, _rng.randf_range(5.0, 20.0), 0.0)
+	p.play()
+	return id
 
 
 func _player3d(id: String) -> AudioStreamPlayer3D:

@@ -32,6 +32,8 @@ static func worn_by(f: Dictionary) -> Dictionary:
 			var what := id.get_slice(":", 1)
 			var st := ShipOutfit.state_of(id)
 			if not out.has(what) or RANK.find(st) > RANK.find(out[what]): out[what] = st
+	for k: String in ["figurehead", "special"]:                         # (Stage 2.63)
+		for id: String in f.get(k, []): if id != "": out[id] = "sound"
 	return out
 
 
@@ -40,6 +42,7 @@ static func show(model: Node3D, type: String, build: Dictionary, f: Dictionary) 
 	var has := worn_by(f)
 	var was: Dictionary = model.get_meta("gear", {})
 	if has == was and not has.has("matting"): return
+	if was.keys().any(func(k: String) -> bool: return k.begins_with("eq_")): model.remove_meta("gear_stands")
 	var old := model.get_node_or_null("RigGear")
 	if old:
 		model.remove_child(old)
@@ -59,6 +62,10 @@ static func show(model: Node3D, type: String, build: Dictionary, f: Dictionary) 
 	g.name = "RigGear"                                       # (Limbs: nothing of it is in anybody's way)
 	model.add_child(g)
 	var lift := 0.055 if has.has("doubling") else 0.0
+	model.remove_meta("gear_stands")
+	for what: String in has:
+		if what.begins_with("fig_"): _figurehead(model, g, type, what)
+		elif what.begins_with("eq_"): _special(model, g, type, what, lift)
 	for what: String in ["doubling", "wales", "riders", "bamboo"]:
 		if not has.has(what): continue
 		var m := laid(type, what, lift if what != "doubling" else 0.0)
@@ -77,12 +84,251 @@ static func sails(model: Node3D) -> Array:
 	return model.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Pivot_SqGear"))
 
 
+# ------------------------------------------------------------------ Stage 2.63: figureheads and special equipment (models: tools/build_gear_models.py)
+const MODELS := "res://assets/models/gear/"
+## Of what stands on her deck: how much of it is fore and aft, and how much athwart, halved; and which way it is turned (its own +z to the side, or its +x).
+const STAND := {"eq_salvage": [1.18, 0.86, true], "eq_iron_shot": [0.54, 0.34, false], "eq_grapnels": [0.52, 0.36, false], "eq_surgeon": [0.58, 0.32, false], "eq_hearth": [0.58, 0.44, false]}
+
+static var _stems := {}
+
+
+static func piece(id: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	if not _made.has(id):
+		var sc := (load(MODELS + id + ".glb") as PackedScene).instantiate()
+		_made[id] = (sc.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		sc.free()
+	mi.mesh = _made[id]
+	if not _mats.has("piece"): _mats["piece"] = ToonMaterials.make(Color.WHITE, true, true)
+	mi.material_override = _mats.piece
+	mi.name = "RigGear_" + id
+	return mi
+
+
+## How far forward she reaches at that height (INF: not so high).
+static func stem(type: String, y: float) -> float:
+	if _stems.is_empty(): _stems = JSON.parse_string(FileAccess.get_file_as_string("res://data/stems.json"))
+	var a: Array = _stems.get(type, [])
+	var i := int(y / 0.1)
+	return lerpf(a[i], a[i + 1], y / 0.1 - i) if y >= 0.0 and i < a.size() - 1 else INF
+
+
+## [how high, how far forward, how large, how far it leans]: as far forward on her stem as it can be, its head clear of her forecastle and under her bowsprit; where the forecastle hangs far out
+## over the stem it is laid along under the spar.
+static func figure_at(model: Node3D, type: String) -> Array:
+	var full := clampf(float(World.ships[type].beam) * 0.20, 0.42, 1.55)
+	var spar: Array = _lines(model, "sprit")
+	var s := side(type)
+	var high := 8.8
+	if not s.is_empty() and spar.is_empty(): high = float(s.rail[mini(3, s.rail.size() - 1)]) * 0.01 + 2.2          # (not up a post, or a yard's crutch)
+	var best := []
+	var least := INF
+	for part: float in [1.0, 0.8, 0.64, 0.5]:
+		var size := full * part
+		for lean: float in [0.0, 0.3, 0.6, 0.85]:
+			for k in range(4, 88):
+				var y := k * 0.1
+				var z := stem(type, y)
+				if z == INF or y > high: break
+				if y - 0.55 * size < 0.35: continue
+				var score := z - y * 0.35 + lean * 1.2 + (1.0 - part) * 3.0          # (far forward, and high)
+				if score >= least: continue
+				var way := Vector2(cos(lean + 0.24), -sin(lean + 0.24))              # (up it, and forward)
+				var ok := true
+				for h: float in [0.3, 0.55, 0.8, 1.05]:
+					var at := Vector2(y, z) + way * h * size
+					var hull := stem(type, at.x)
+					if not spar.is_empty():
+						var a: Vector3 = spar[0][0]
+						var b: Vector3 = spar[0][1]
+						var u := clampf((at.y - a.z) / (b.z - a.z), 0.0, 1.0) if absf(b.z - a.z) > 0.1 else 0.0
+						var under := lerpf(a.y, b.y, u) - at.x
+						if at.y < a.z + 0.3 and under < float(spar[0][2]) + 0.17 * size: ok = false; break
+						if hull != INF and absf(lerpf(a.y, b.y, clampf((hull - a.z) / minf(-0.1, b.z - a.z), 0.0, 1.0)) - at.x) < float(spar[0][2]) + 0.25: hull = INF          # (that is the spar itself)
+					if hull != INF and hull < at.y + 0.04 * size: ok = false; break
+				if not ok: continue
+				least = score
+				best = [y, z, size, lean]
+	return best
+
+
+static func _figurehead(model: Node3D, g: Node3D, type: String, id: String) -> void:
+	var at := figure_at(model, type)
+	if at.is_empty(): return
+	var mi := piece(id)
+	g.add_child(mi)
+	mi.scale = Vector3.ONE * float(at[2])
+	mi.position = Vector3(0, at[0], float(at[1]) + 0.05 * float(at[2]))
+	mi.rotation.x = -float(at[3])
+
+
+static func stands(model: Node3D) -> Array: return model.get_meta("gear_stands", []) if model != null else []
+
+
+static func _special(model: Node3D, g: Node3D, type: String, id: String, lift: float) -> void:
+	match id:
+		"eq_ram":
+			var z := stem(type, 0.2)
+			if z == INF: return
+			var mi := piece(id)
+			g.add_child(mi)
+			var k := clampf(float(World.ships[type].beam) * 0.20, 0.8, 1.7)
+			mi.scale = Vector3.ONE * k
+			mi.position = Vector3(0, 0.12, z + 0.42 * k)
+		"eq_ice":
+			var m := laid(type, "ice", lift)
+			if m == null: return
+			var mi := MeshInstance3D.new()
+			mi.name = "RigGear_ice"
+			mi.mesh = m
+			mi.material_override = material("ice", "sound").duplicate()
+			(mi.material_override as ShaderMaterial).set_shader_parameter("albedo", Color(0.80, 0.86, 0.90))
+			g.add_child(mi)
+		"eq_nets": _nets(model, g, type)
+		_:
+			var spot := _deck_spot(model, type, id)
+			if spot.is_empty(): return
+			var mi := piece(id)
+			g.add_child(mi)
+			mi.scale = Vector3.ONE * float(spot[4])
+			mi.position = spot[0]
+			mi.rotation.y = spot[1]
+			model.set_meta("gear_stands", stands(model) + [[spot[2], spot[3]]])
+
+
+## A place on her deck for it, against her side, out of the way of guns, ladders and those who work her: [where, how turned, the middle of it, half its size, how large]; [] if there is none.
+static func _deck_spot(model: Node3D, type: String, id: String) -> Array:
+	var D := DeckSpace.of(type, ShipGuns.on(model), stands(model))
+	var kind: Array = STAND[id]
+	var keep: Array = []
+	for n: Node3D in model.find_children("Crew_*", "", true, false) + model.find_children("Ladder_*", "", true, false) + model.find_children("Station_*", "", true, false):
+		var p := n.position
+		var q: Node = n.get_parent()
+		while q != model and q is Node3D:
+			p = (q as Node3D).transform * p
+			q = q.get_parent()
+		keep.append(Vector2(p.x, p.z))
+	var ways: Dictionary = DockLife.ways(type)
+	for s: String in ways:
+		if not (ways[s] as Array).is_empty(): keep.append(Vector2(ways[s][0][1], ways[s][0][0]))
+	var long := float(World.ships[type].length)
+	var all := D.within_reach([D.nearest(Vector2(0, 0), 2, long * 0.4)]).count(1)
+	for size: float in [1.0, 0.86, 0.72]:
+		var hz: float = float(kind[0]) * size
+		var hx: float = float(kind[1]) * size
+		var best := []
+		var score := INF
+		for j in D.nz:
+			var z := D.z0 + j * D.cell
+			for e: float in [1.0, -1.0]:
+				# the outermost place along here where all of it is on deck
+				for i in range(int(9.0 / D.cell), -1, -1):
+					var x := e * i * D.cell
+					if D.at(Vector2(x, z)) != 2: continue
+					var ok := true
+					for u: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+						for v: float in [-1.0, 0.0, 0.7]:
+							if D.at(Vector2(x + e * hx * v * (0.75 if kind[2] else 1.0), z + hz * u)) == 0 or D.over(Vector2(x, z + hz * u)) == 2: ok = false
+					if not ok: continue
+					var c := Vector2(x, z)
+					var s := absf(z) / long * 2.0 + absf(D.nearest(c + Vector2(e * (hx + 0.3), 0), 2, 0.3).x - x) * 0.0
+					if D.at(Vector2(x + e * (hx + 0.35), z)) == 2: s += 2.0                   # (not in the middle of the deck)
+					for k: Vector2 in keep:
+						var d := (k - c).abs() - Vector2(hx, hz)
+						if maxf(d.x, d.y) < 0.35: s += 3.0
+					if s < score:
+						score = s
+						best = [c, e]
+					break
+		if best.is_empty() or score > 4.9 and size > 0.75: continue
+		var c: Vector2 = best[0]
+		var after := DeckSpace.of(type, ShipGuns.on(model), stands(model) + [[c, Vector2(hx, hz)]])
+		if after.within_reach([after.nearest(Vector2(0, 0), 2, long * 0.4)]).count(1) < all * 0.62: continue
+		var y := deck_y(model, c)
+		return [Vector3(c.x, y, c.y), (0.0 if best[1] > 0.0 else PI) if kind[2] else best[1] * PI * 0.5, c, Vector2(hx, hz), size]
+	return []
+
+
+static func deck_y(model: Node3D, at: Vector2) -> float:
+	var near := INF
+	var y := 1.0
+	var dp := model.find_child("DeckProfile", true, false)
+	if dp:
+		for c: Node3D in dp.get_children():
+			var p: Vector3 = (dp as Node3D).transform * c.position
+			if absf(p.z - at.y) < near:
+				near = absf(p.z - at.y)
+				y = p.y
+	return y
+
+
+## Netting on stanchions above her rail, all along the waist.
+static func _nets(_model: Node3D, g: Node3D, type: String) -> void:
+	var s := side(type)
+	if s.is_empty(): return
+	var high := 1.15 if float(World.ships[type].tons) > 200.0 else 0.95
+	var net := SurfaceTool.new()
+	net.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rods := SurfaceTool.new()
+	rods.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := int(s.n[0])
+	var dz := float(_sides.dz)
+	var step := maxi(1, int(0.5 / dz))
+	for e: float in [-1.0, 1.0]:
+		var run: Array = []
+		for i in range(0, n, step):
+			var z := float(s.z) + i * dz
+			var y := float(s.rail[i]) * 0.01
+			var x := breadth(type, z, y - 0.22)
+			var ok := x > 0.5 and y < float(s.mid) + 0.55 and y > 0.4 and i > n * 0.10 and i < n * 0.92
+			if ok: run.append(Vector3(e * (x + 0.02), y, z))
+			if (not ok or i + step >= n) and run.size() > 2:
+				var along := 0.0
+				for k in run.size():
+					var a: Vector3 = run[k]
+					if k % 4 == 0 or k == run.size() - 1: HandProps._tube(rods, [a - Vector3(0, 0.15, 0), a + Vector3(e * 0.10, high + 0.05, 0)], 0.028, HandProps.WOOD, 6)
+					if k == run.size() - 1: break
+					var b: Vector3 = run[k + 1]
+					var up := Vector3(e * 0.10, high, 0)
+					var u1 := along + a.distance_to(b)
+					var sag := [0.05 * sin(k % 4 / 4.0 * PI), 0.05 * sin((k % 4 + 1) / 4.0 * PI)]
+					HandProps._tube(rods, [a + up - Vector3(0, sag[0], 0), b + up - Vector3(0, sag[1], 0)], 0.018, HandProps.HEMP, 5)
+					for t: Array in [[a, 0.0, along], [b, 0.0, u1], [b + up - Vector3(0, sag[1], 0), high, u1], [a, 0.0, along], [b + up - Vector3(0, sag[1], 0), high, u1], [a + up - Vector3(0, sag[0], 0), high, along]]:
+						net.set_uv(Vector2(t[2], t[1]) / 0.16)
+						net.set_normal(Vector3(e, 0.2, 0).normalized())
+						net.add_vertex(t[0])
+					along = u1
+				run = []
+			elif not ok: run = []
+	var mi := MeshInstance3D.new()
+	mi.name = "RigGear_nets"
+	mi.mesh = rods.commit()
+	mi.material_override = HandProps._material()
+	g.add_child(mi)
+	var mn := MeshInstance3D.new()
+	mn.name = "RigGear_netting"
+	mn.mesh = net.commit()
+	if not _mats.has("net"):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(LOOKS + "net.png")
+		m.albedo_color = Color(0.62, 0.52, 0.36)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.42
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 1.0
+		_mats["net"] = m
+	mn.material_override = _mats.net
+	mn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mn.visibility_range_end = 160.0
+	g.add_child(mn)
+
+
 # ------------------------------------------------------------------ armour
 static func material(what: String, state: String) -> ShaderMaterial:
 	var key := what + state
 	if not _mats.has(key):
 		var m := ToonMaterials.make(TINT[state], false, true)
-		m.set_shader_parameter("albedo_texture", load(LOOKS + {"doubling": "planks", "wales": "wale", "riders": "rider", "bamboo": "bamboo"}[what] + ("_worn" if state == "worn" else "") + ".png"))
+		m.set_shader_parameter("albedo_texture", load(LOOKS + {"ice": "planks", "doubling": "planks", "wales": "wale", "riders": "rider", "bamboo": "bamboo"}[what] + ("_worn" if state == "worn" else "") + ".png"))
 		m.set_shader_parameter("use_texture", true)
 		if state == "fine": m.set_shader_parameter("specular_amount", 0.35)
 		_mats[key] = m
@@ -140,6 +386,16 @@ static func laid(type: String, what: String, lift := 0.0) -> ArrayMesh:
 					out.append([t, 0.0, -0.28 + up * 0.2])
 					return out
 				_run(st, type, s, e, z0, z1, 0.25, rows, Vector2(0.5, 1.0), 0.0)
+			"ice":                                             # (Stage 2.63: a belt of oak along the waterline, thickest where she meets the floe)
+				var rows := func(z: float) -> Array:
+					var u := clampf((z - z0) / (z1 - z0), 0.0, 1.0)
+					var t := minf(lerpf(1.55, 1.05, smoothstep(0.0, 0.35, u)), top(type, z) - 0.05)
+					var th := lerpf(0.105, 0.065, smoothstep(0.0, 0.3, u)) * lerpf(0.15, 1.0, smoothstep(0.0, 0.05, u))
+					var out: Array = [[-0.29, 0.0, -0.29]]
+					for k in 13: out.append([minf(-0.28 + k * 0.16, t - 0.02), th, -0.28 + k * 0.16])
+					out.append([t, 0.0, 1.66])
+					return out
+				_run(st, type, s, e, z0, z1, 0.25, rows, Vector2(0.5, 1.0), lift)
 			"wales":                                           # three great strakes, sheering with her rail
 				for q: float in [0.20, 0.52, 0.84]:
 					var rows := func(z: float) -> Array:

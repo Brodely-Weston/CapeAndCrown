@@ -6,6 +6,7 @@ signal officers_changed        # somebody has been signed on, or paid off (Offic
 
 var ship_type := ""            # the player's current ship type ("" = default)
 var ship_build: Dictionary = {}  # what she is built of, where that isn't the ordinary: part -> material (Shipwright, Stage 2.12)
+var ship_relic := ""           # Stage 2.63: which of the ships there is only one of she is (data/wrecks.json), if any
 var ship_name := ""            # the name he gave her ("" = none: she goes by her type)
 var yard: Array = []            # ships on order (Shipwright.order)
 var ship_hp := -1.0            # the player's hull durability, carried between scenes (-1 = undamaged)
@@ -13,6 +14,7 @@ var crew_taken: Dictionary = {}  # "port:day" -> {crew type: hands signed on the
 var crew_mix: Dictionary = {}  # the player's crew by type (data/crew_types.json); empty = not set yet (a full complement)
 var officers: Dictionary = {}  # his officers: berth -> who has it (Officers, Stage 2.38)
 var destination := ""          # the port whoever has the helm is to make for ("" = none: scripts/helmsman.gd)
+var wrecks: Array = []         # Stage 2.63: every ship on the bottom that may be raised, in tow, in a harbour or at a yard (scripts/wrecks.gd)
 var wreck: Dictionary = {}     # the player's foundered ship, left where she sank: {type, pos, heading, port}
 var berth: Array = []          # Stage 2.40: [port, x, z]: where along that port's quay the ship was moored last
 var port_id := "lisbon"        # the port the player is in or last visited
@@ -106,6 +108,7 @@ func new_game() -> void:
 	ship_hp = -1.0
 	ship_build = {}
 	ship_name = ""
+	ship_relic = ""
 	yard = []
 	crew_mix = {"novice": START_CREW}         # ...and a handful of lads he grew up with
 	crew_taken = {}
@@ -122,6 +125,7 @@ func new_game() -> void:
 	Combat.shot_kind = "lead"
 	Clothing.new_game()
 	wreck = {}
+	Wrecks.new_game()
 	port_id = "lisbon"
 	berth = []
 	visited = {"lisbon": true}
@@ -271,6 +275,7 @@ func start_scenario(id: String) -> void:
 	ship_type = t
 	ship_build = {}
 	ship_name = ""
+	ship_relic = ""
 	yard = []
 	crew_mix = {"experienced": int(World.ships[t].crew_max)}
 	officers = {}

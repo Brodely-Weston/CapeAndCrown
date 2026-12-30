@@ -161,6 +161,10 @@ func _wake_folk() -> float:
 		for k in BUILDINGS: titles[k] = about(k, k).keeper
 		if about("Store", "Store").has("keeper"): titles["Store"] = about("Store", "Store").keeper
 		folk.walk = town
+		life = DockLife.new()
+		add_child(life)
+		life.setup(town, ships, ship)
+		folk.life = life
 		town.prune()
 		folk.setup(town.folk_data, get_world_3d().navigation_map, titles)
 	return folk.spawn_some(Game.minutes)
@@ -326,8 +330,10 @@ func _ship_model(type_id: String) -> Node3D:
 
 ## The player's ship alongside the quay, and the other ships in port where the open world has them.
 var _moored := 0
+var _berthed: Array = []         # Stage 2.62: those of the open world, and whoever else is in for the day (DockLife.guests)
+var life: DockLife
 func _moor_ships() -> float:
-	var list: Array = town.plan.bp.moored
+	var list: Array = _berthed
 	if ship == null:
 		var type_id := Game.ship_type if Game.ship_type != "" else "barca"
 		var st: Dictionary = Shipwright.stats(type_id if World.ships.has(type_id) else "lightCaravel", Game.ship_build)
@@ -350,12 +356,21 @@ func _moor_ships() -> float:
 		var e: Vector2 = w.p - w.n * 1.6
 		exit_zone.transform = Transform3D(Basis(Vector3(w.along.x, 0, w.along.y) * 5.0, Vector3.UP * 3.0, Vector3(-w.along.y, 0, w.along.x) * 2.4), Vector3(e.x, 1.6, e.y))
 		add_child(exit_zone)
+		if life == null:
+			var lie: Array = [[Vector2(ship.position.x, ship.position.z), float(World.ships[type_id].length) if World.ships.has(type_id) else 20.0]]
+			for m: Dictionary in town.plan.bp.moored:
+				var to := DockLife.alongside(town.plan, town.plan.loc(m.pos), m.heading, World.ships[m.type])
+				_berthed.append({"type": m.type, "nation": m.nation, "at": to, "heading": m.heading})
+				lie.append([to, float(World.ships[m.type].length)])
+			for m: Dictionary in DockLife.guests(town.plan, World.port_by_id(town.pid), lie): _berthed.append({"type": m.type, "nation": m.nation, "at": m.pos, "heading": m.heading})
 		return 0.1
 	var k := _moored
-	if k >= list.size(): return 1.0
+	if k >= list.size():
+		_raised_wrecks()
+		return 1.0
 	_moored += 1
 	var m: Dictionary = list[k]
-	var at: Vector2 = town.plan.loc(m.pos)
+	var at: Vector2 = m.at
 	# (Stage 2.20) a very long ship of ours needs the berth next to hers as well: whoever lay there has shifted
 	var off: Vector2 = at - Vector2(ship.position.x, ship.position.z)
 	var way: Vector2 = town.ship_at.along
@@ -365,6 +380,20 @@ func _moor_ships() -> float:
 	add_child(s)
 	ships.append({"node": s, "phase": randf() * TAU, "y": s.position.y, "type": m.type})
 	return 0.99 * (k + 1) / list.size()
+
+
+## Stage 2.63: what he has raised and brought in, lying out in the roads.
+func _raised_wrecks() -> void:
+	var n: Vector2 = town.ship_at.n
+	var along: Vector2 = town.ship_at.along
+	var i := 0
+	for w: Dictionary in Wrecks.in_port(town.pid):
+		var at: Vector2 = town.ship_at.p + n * (46.0 + i * 16.0) + along * (18.0 - i * 30.0)
+		var node := WreckView.hulk(w.type, w.build, float(w.hurt))
+		add_child(node)
+		node.position = Vector3(at.x, -0.3 - WreckView.depth(w.type, false), at.y)
+		node.rotation = Vector3(-0.03, ship.rotation.y + 0.15, 0.07)
+		i += 1
 
 
 func _signs() -> void:
@@ -664,6 +693,8 @@ func _business(p: Dictionary) -> Array:
 	if _near_is_keeper and p.key == "Shipyard":
 		var out: Array = [["Show me your ships.", _counter.bind(p, "yard", 0)], ["Have you armour, or sails?", _counter.bind(p, "yard", 1)]]
 		if Shipwright.builds_at(Game.port_id): out.insert(0 if Shipwright.ready_at(Game.port_id) > 0 else 2, ["I want a ship built." if Shipwright.ready_at(Game.port_id) == 0 else "I've come for my ship.", _yard])
+		for w: Dictionary in Wrecks.at_yard(Game.port_id): out.insert(0 if Wrecks.is_ready(w) else out.size(), ["Is she ready?" if not Wrecks.is_ready(w) else "I've come for the ship you were restoring.", _restored.bind(p, w)])
+		for w: Dictionary in Wrecks.in_port(Game.port_id): out.append(["I have %s lying in the harbour." % Wrecks.text(w), _restore.bind(p, w)])
 		return out + [["Good day to you.", _good_day]]
 	if _near_is_keeper and p.key == "Foundry": return [["Show me your guns.", _counter.bind(p, "guns", 2)], ["Good day to you.", _good_day]]
 	if _near_is_keeper and p.key == "Inn": return _lodging(p) + [["Good day to you.", _good_day]]
@@ -673,6 +704,29 @@ func _business(p: Dictionary) -> Array:
 	var s := shop_of(p)
 	if s != "": return [["Show me what you have.", _shop.bind(p, s)], ["Good day to you.", _good_day]]
 	return []
+
+
+## Stage 2.63: a wreck in the harbour, and whether he can make a ship of her again.
+func _restore(p: Dictionary, w: Dictionary) -> void:
+	var q := Wrecks.quote(w)
+	var why := Wrecks.why_not_restore(w)
+	if why != "" and why != "Not enough ducats.":
+		_say(p, "[thoughtful] I've had a look at her from the slip. %s" % why, _talk_of(p))
+		return
+	var n: Dictionary = Wrecks.data().named.get(w.key, {})
+	_say(p, "%sHer keel is sound, and so are half her frames. %d ducats and %d days, Captain, and she'll swim. A new one of her kind would be %d." % ["[surprised] Do you know what you have there? %s " % n.blurb if n.has("blurb") else "[calm] ", int(q.ducats), int(q.days), int(q["new"])],
+		[["Do it.  (%d ducats)" % int(q.ducats), func():
+			var done := Wrecks.restore(w)
+			_say(p, "[happy] We'll have her on the slip by the next tide. Come back in %d days." % int(q.days) if done else "[sad] And with what would you pay me, Captain?", _talk_of(p))], ["Let me think about it.", func(): _say(p, "[calm] She won't get any wetter.", _talk_of(p))]])
+
+
+func _restored(p: Dictionary, w: Dictionary) -> void:
+	var no := Wrecks.why_not_fetch(w)
+	if no != "":
+		_say(p, "[calm] %s" % no, _talk_of(p))
+		return
+	var s := Wrecks.fetch(w)
+	_say(p, "[happy] There she lies, Captain, and you'd never think it of her. %s She is yours, with hands enough aboard to work her." % ("The %s, as she was." % s.given if String(s.get("given", "")) != "" else "As good as new, and I've seen new ones that were worse."), _talk_of(p))
 
 
 ## Stage 2.39: battle trophies, handed in where they are paid for.
@@ -708,12 +762,14 @@ func _take_ship(id: String) -> void:
 	ship = null
 	_moor_ships()
 	hud.minimap.ship_pos = Vector2(ship.position.x, ship.position.z)
+	var was_own: Array = life.decks.filter(func(d: Dictionary) -> bool: return d.own and not d.shut)
 	var way: Vector2 = town.ship_at.along                    # (a long one wants the next berth too: whoever lay there has shifted)
 	for s in ships:
 		if s.node == ship: continue
 		var off := Vector2(s.node.position.x - ship.position.x, s.node.position.z - ship.position.z)
 		var long := float(World.ships.get(s.get("type", ""), {}).get("length", 20.0))
 		s.node.visible = absf(off.dot(way)) >= (float(World.ships[id].length) + long) * 0.5 + 2.0 or absf(off.dot(town.ship_at.n)) >= 12.0
+	folk.move_aboard(was_own, life.add(ships.filter(func(s: Dictionary) -> bool: return s.node == ship)[0], ship), ships.filter(func(s: Dictionary) -> bool: return not s.node.visible))
 	hud.banner("%s\nShe lies at the quay.%s" % [said[0], "  %d ducats off, for a friend." % off_ if off_ > 0 else ""])
 
 
@@ -788,6 +844,9 @@ func _tavern_talk(p: Dictionary) -> Array:
 	var open := Quests.open_rumors(Game.port_id)
 	if not open.is_empty(): out.append(["That matter you told me of…  (%s)" % open[0].title, _offer.bind(p, open[0])])
 	out.append(["What's on the board?", _to_the_board])
+	out.append(["Do you know of any wrecks hereabouts?", func():                 # Stage 2.63
+		var a := Wrecks.hearsay(Game.port_id)
+		_say(p, "[sly] " + a if a != "" else "[thoughtful] None but those I've told you of, Captain. Ask me again when there has been a gale.", _tavern_talk(p))])
 	out.append_array(_lodging(p))
 	out.append(["What have you that I can carry off?", _shop.bind(p, "tavern")])
 	out.append(["Good day to you.", _good_day])
@@ -952,6 +1011,7 @@ func _process(delta: float) -> void:
 		var n: Node3D = s.node
 		n.position.y = float(s.y) + sin(_t * 0.7 + float(s.phase)) * 0.06
 		n.rotation.z = sin(_t * 0.55 + float(s.phase)) * 0.012
+	if life: life.update(p)
 	_apply_time()
 	_debug_tick()
 

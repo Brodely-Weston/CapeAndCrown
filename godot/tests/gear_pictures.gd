@@ -4,6 +4,7 @@ extends SceneTree
 const SIZE := Vector2i(256, 176)
 const ON := {"wales": "nau", "doubling": "nau", "riders": "nau", "bamboo": "fuchuan", "bonnet": "barca", "spritsail": "caravelaRedonda", "topsail": "barca", "matting": "fuchuan"}
 
+## Stage 2.63: and those of the figureheads and the special equipment (gear_<id>.png), by themselves, but for what is part of the ship. -- --only=new: only these
 func _initialize() -> void: _run.call_deferred()
 
 func _run() -> void:
@@ -25,7 +26,8 @@ func _run() -> void:
 	sea.mesh = pm
 	sea.material_override = TM.make(Color(0.20, 0.42, 0.50))
 	v.add_child(sea)
-	for what: String in SO.data().goods:
+	await _pieces(v, cam, sea, SH, TM, SG)
+	for what: String in (SO.data().goods if not "--only=new" in OS.get_cmdline_user_args() else {}):
 		for state: String in SO.data().states:
 			var kind: String = SO.data().goods[what].kind
 			var m: Node3D = load(SH.model_path(ON[what])).instantiate()
@@ -60,3 +62,49 @@ func _run() -> void:
 			m.free()
 	print("GEAR PICTURES done")
 	quit()
+
+
+func _pieces(v: SubViewport, cam: Camera3D, sea: Node3D, SH: GDScript, TM: GDScript, SG: GDScript) -> void:
+	for id: String in load("res://scripts/ship_fittings.gd").data().components:
+		var n := Node3D.new()
+		v.add_child(n)
+		var aboard := id in ["eq_nets", "eq_ice"]
+		sea.visible = aboard
+		v.transparent_bg = not aboard
+		var env := cam.environment
+		if not aboard:
+			var e := Environment.new()
+			e.background_mode = Environment.BG_CLEAR_COLOR
+			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			e.ambient_light_color = Color.WHITE
+			e.ambient_light_energy = 0.55
+			cam.environment = e
+		if aboard:
+			var m: Node3D = load(SH.model_path("nau")).instantiate()
+			n.add_child(m)
+			TM.apply(m)
+			SG.show(m, "nau", {}, {"special": [id]})
+			if id == "eq_nets":
+				cam.position = Vector3(11.5, 5.4, -7.0)
+				cam.look_at(Vector3(3.6, 2.5, -0.6))
+			else:
+				cam.position = Vector3(12.5, 3.2, -19.0)
+				cam.look_at(Vector3(2.4, 1.3, -8.6))
+		else:
+			var p: MeshInstance3D = SG.piece(id)
+			n.add_child(p)
+			var b := p.get_aabb()
+			var way := {"eq_salvage": Vector3(0.9, 0.35, -1.0), "eq_ram": Vector3(1.0, 0.45, -0.9), "fig_barbara": Vector3(-0.30, 0.10, -1.0), "fig_triton": Vector3(-0.9, 0.05, -0.9)}.get(id, Vector3(0.62, 0.22 if id.begins_with("fig") else 0.5, -1.0)) as Vector3
+			cam.position = b.get_center() + way.normalized() * maxf(b.size.y * 1.25, Vector2(b.size.x, b.size.z).length() * 0.95) / tan(deg_to_rad(cam.fov * 0.5)) * 0.56
+			cam.look_at(b.get_center())
+		for k in 3: await process_frame
+		v.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var im := v.get_texture().get_image()
+		im.convert(Image.FORMAT_RGB8 if aboard else Image.FORMAT_RGBA8)
+		im.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
+		im.save_png("res://assets/items/gear_%s.png" % id)
+		cam.environment = env
+		n.free()
+	sea.visible = true
+	v.transparent_bg = false
