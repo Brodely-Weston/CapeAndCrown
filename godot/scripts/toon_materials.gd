@@ -47,6 +47,7 @@ static func apply(root: Node) -> void:
 		for i in mesh.get_surface_count():
 			mi.set_surface_override_material(i, convert_material(mesh.surface_get_material(i)))
 		_dress_flag(mi)
+	SailLacing.lace(root)                       # (Stage 2.65)
 
 
 ## Portuguese flags of c. 1500 (tools/flags/build_flags.py): the king's arms at the main masthead, the Cross of

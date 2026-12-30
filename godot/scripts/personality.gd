@@ -27,6 +27,18 @@ const KINDS := {
 	"dreamy": {"word": "Dreamy", "face": "sleepy", "gaits": ["stroll", "stroll", "graceful"], "child": ["skip", "easy"], "moods": {"thoughtful": 5, "smile": 2, "": 3, "sad": 1}, "does": ["think", "gaze", "gaze", "clasp"], "child_does": ["gaze", "crouch", "hop"],
 		"tempo": 0.84, "pace": 0.86, "linger": 6.0, "voice": 2, "says": "thoughtful", "likes": ["book", "curio", "music"]},
 }
+## Stage 2.65: when he gets up and goes to bed: how likely early, as most do, or late.
+const HOURS := {"cheerful": {"early": 3, "usual": 5, "late": 2}, "lively": {"early": 1.5, "usual": 5, "late": 4}, "gentle": {"early": 4, "usual": 5, "late": 1}, "shy": {"early": 3.5, "usual": 5, "late": 1.5}, "grumpy": {"early": 3.5, "usual": 5, "late": 1.5}, "weary": {"early": 0.8, "usual": 4, "late": 5.2}, "proud": {"early": 1.5, "usual": 5, "late": 3.5}, "nervous": {"early": 3, "usual": 5, "late": 2}, "stern": {"early": 6, "usual": 4, "late": 0.5}, "sly": {"early": 1, "usual": 4, "late": 5}, "dreamy": {"early": 1, "usual": 4, "late": 5}}
+
+
+## [how much later than most he rises, and how much later he goes to bed], in minutes.
+static func hours(kind: String, rng: RandomNumberGenerator) -> Array:
+	match pick(HOURS.get(kind, HOURS.gentle), rng.randf()):
+		"early": return [rng.randf_range(-125.0, -45.0), rng.randf_range(-110.0, -30.0)]
+		"late": return [rng.randf_range(60.0, 185.0), rng.randf_range(70.0, 230.0)]
+	return [rng.randf_range(-25.0, 30.0), rng.randf_range(-25.0, 45.0)]
+
+
 ## How likely each is, by what somebody is.
 const SHARE := {
 	"child": {"cheerful": 4, "lively": 4, "gentle": 1, "shy": 2, "grumpy": 1, "weary": 0.6, "proud": 0.6, "nervous": 1, "stern": 0.2, "sly": 1.5, "dreamy": 1.6},
@@ -41,7 +53,7 @@ const MOOD_FOR := 17.0          # seconds he keeps one look
 
 ## Which he is (rng: his own).
 static func choose(job: Dictionary, old: bool, rng: RandomNumberGenerator) -> String:
-	var s: Dictionary = SHARE["child" if job.role == "child" else "guard" if job.title in ["Palace Guard", "Watchman"] else "keeper" if job.role == "keeper" else "dock" if job.role == "dock" else "old" if old else ""]
+	var s: Dictionary = SHARE["child" if job.role == "child" else "guard" if job.title in ["Palace Guard", "Watchman", "Night Watchman"] else "keeper" if job.role == "keeper" else "dock" if job.role == "dock" else "old" if old else ""]
 	return pick(s, rng.randf())
 
 

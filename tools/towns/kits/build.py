@@ -364,6 +364,7 @@ def posts(m, xs, y, z0, z1, mat, t=0.16, br=True, round_=False):
 
 
 FLIGHTS = []
+RAMPS = []                                                                          # (Stage 2.65: the stone steps of a platform: walked up as a slope)
 def flight(m, x, y, z, n, run, w, mt='Boards', side='Wood', foot=0.0):
     """A ladder stair up to z: n treads, the top one at y, each `run` before the next, between two boards (Stage 2.47: the treads had hung in the air)."""
     if z > .6: FLIGHTS.append([x, round(y + run / 2, 2), round(z, 2), round(y - run * (n - 1) - run / 2, 2), foot])

@@ -544,7 +544,7 @@ static func _square(model: Node3D, name: String, at: Vector3, w0: float, w1: flo
 			var full := sin(PI * u) * sin(PI * minf(1.0, v * 0.92 + 0.02))
 			var rise := 0.10 * h * sin(PI * u) * v * v              # (the foot cut hollow)
 			st.set_uv(Vector2(u, v) * 0.36)
-			st.set_uv2(Vector2(full, v * (1.0 if i > 0 and i < NX else 0.4)))
+			st.set_uv2(Vector2(full, 1.0 - v * (1.0 if i > 0 and i < NX else 0.4)))
 			st.set_normal(Vector3(cos(PI * u) * -0.45, 0.35 * cos(PI * v), -1.0).normalized())
 			st.add_vertex(Vector3((u - 0.5) * w, -v * h + rise, -0.17 * minf(h, w0) * full - 0.02))
 	for j in NY:

@@ -80,7 +80,8 @@ static func _to_contour(p: Vector2, at: float) -> Vector2:
 
 
 ## A quay along a shore run: a deck `width` metres deep behind a wall face standing just off the waterline.
-static func quay(run: Array, width: float, style: Dictionary, timber := false) -> MeshInstance3D:
+static func quay(run: Array, width: float, style: Dictionary, timber := false, dips := []) -> MeshInstance3D:
+	if not dips.is_empty(): run = _finer(run)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := run.size()
@@ -96,7 +97,8 @@ static func quay(run: Array, width: float, style: Dictionary, timber := false) -
 		var b: Vector2 = fr[i + 1]
 		var c: Vector2 = bk[i + 1]
 		var d: Vector2 = bk[i]
-		_quad(st, _v(a, TOP), _v(b, TOP), _v(c, TOP), _v(d, TOP), style.top)
+		if dips.is_empty(): _quad(st, _v(a, TOP), _v(b, TOP), _v(c, TOP), _v(d, TOP), style.top)
+		else: for k in 8: _quad(st, _v(a.lerp(d, k / 8.0), TOP - 0.06), _v(b.lerp(c, k / 8.0), TOP - 0.06), _v(b.lerp(c, (k + 1) / 8.0), TOP - 0.06), _v(a.lerp(d, (k + 1) / 8.0), TOP - 0.06), style.top)          # (a little under the paving that is laid over it ashore)
 		var na: Vector2 = run[i][1]
 		var nb: Vector2 = run[i + 1][1]
 		var seg := b - a
@@ -104,7 +106,43 @@ static func quay(run: Array, width: float, style: Dictionary, timber := false) -
 			var mid := (a + b) * 0.5 - (na + nb).normalized() * 1.2
 			World.add_obstacle(mid, seg, seg.length() * 0.5 + 0.4, 2.4)
 	QuayBrush.quay(st, run, width, style, timber)               # (Stage 2.52: its face, coping, corners, rings and stairs)
-	return _mesh(st)
+	var mi := _mesh(st)
+	if not dips.is_empty(): _bend(mi, run, dips)
+	return mi
+
+
+## Stage 2.65: a stretch of the quay lies lower (QuayWorks.dips): the run in short steps, and what was built along it bent down.
+static func _finer(run: Array) -> Array:
+	var out: Array = []
+	for i in run.size() - 1:
+		for k in 5: out.append([(run[i][0] as Vector2).lerp(run[i + 1][0], k / 5.0), (run[i][1] as Vector2).lerp(run[i + 1][1], k / 5.0).normalized(), lerpf(run[i][2], run[i + 1][2], k / 5.0)])
+	out.append(run[-1])
+	return out
+
+
+static func _bend(mi: MeshInstance3D, run: Array, dips: Array) -> void:
+	var arr := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		if v[i].y < -0.6: continue
+		var q := Vector2(v[i].x + mi.position.x, v[i].z + mi.position.z)
+		var best := 0
+		var bd := INF
+		for k in run.size():
+			var d := (run[k][0] as Vector2).distance_squared_to(q)
+			if d < bd:
+				bd = d
+				best = k
+		var off := q - (run[best][0] as Vector2)
+		var t: float = float(run[best][2])
+		if best > 0 and best < run.size() - 1:
+			var ab: Vector2 = (run[best + 1][0] as Vector2) - run[best - 1][0]
+			t += off.dot(ab) / maxf(0.01, ab.length_squared()) * (float(run[best + 1][2]) - float(run[best - 1][2]))
+		v[i].y -= QuayWorks.dip_at(dips, t, -off.dot(run[best][1])) * clampf((v[i].y + 0.6) / 2.2, 0.0, 1.0)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.mesh = m
 
 
 ## A mole or jetty from `start` heading `dir`, `length` long and `width` wide; `bend` turns it (radians over its

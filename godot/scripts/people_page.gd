@@ -154,7 +154,7 @@ static func where(r: Dictionary, He: String) -> String:
 		"Bank": "at the money changer's", "Apothecary": "at the apothecary's", "Chartmaker": "at the chartmaker's", "Quay": "on the quay", "Guard": "on the walls", "Store": "at the warehouse", "Timber": "at the timber shed", "Trade": "in the workshop", "Hospital": "at the hospital", "Council": "at the council house"}.get(r.key, "")
 	var eve := ", and at the tavern of an evening" if r.goer else ""
 	if at == "": return "%s is about the market and the streets by day%s." % [He, eve]
-	if r.key in ["Tavern", "Inn"]: return "%s is %s from noon till the small hours." % [He, at]
+	if r.key in ["Tavern", "Inn"]: return "%s is %s %s." % [He, at, "by night" if String(r.get("title", "")).begins_with("Night") else "by day"]
 	return "%s is %s by day%s." % [He, at, eve]
 
 

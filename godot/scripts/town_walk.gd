@@ -114,7 +114,7 @@ func _tree_ok(x: float, z: float) -> bool:
 	var i := int((q.x - plan.ox) / plan.S)
 	var j := int((q.y - plan.oz) / plan.S)
 	var c := plan.cover[j * plan.nx + i]
-	if c.g > 0.55 or (not plan.quay.is_empty() and plan.quay_at(q)[0] < plan.quay_w + 3.0): return false
+	if c.g > 0.55 or (not plan.quay.is_empty() and plan.quay_at(q)[0] < plan.quay_w + 6.0): return false
 	if absf(plan.raised(q)) > 0.35: return false
 	_trees.append(q)
 	return true
@@ -164,6 +164,7 @@ func _step_ground() -> float:
 		shape.position = Vector3(plan.ox + (nx - 1) * 0.5, 0, plan.oz + (nz - 1) * 0.5)
 		_body.add_child(shape)
 		_decks()
+		if plan.wooden: add_child(QuayWorks.boards(plan))
 		_canals()
 		_treads()
 		_fence()
@@ -402,7 +403,17 @@ func _deck_faces(in_: float) -> PackedVector3Array:
 		var b: Vector2 = plan.quay[i + 1][0]
 		var na: Vector2 = plan.quay[i][1]
 		var nb: Vector2 = plan.quay[i + 1][1]
+		if not plan.dips.is_empty() and minf(a.distance_to(plan.shore), b.distance_to(plan.shore)) < 24.0:          # (Stage 2.65: where it is lowered, in small pieces)
+			for k in 4:
+				for m in 7:
+					var p: Array = []
+					for e: Array in [[k, m], [k + 1, m], [k + 1, m + 1], [k, m + 1]]:
+						var w: Vector2 = a.lerp(b, e[0] / 4.0) + na.lerp(nb, e[0] / 4.0).normalized() * lerpf(1.0 if in_ == 0.0 else -in_, -plan.quay_w, e[1] / 7.0)
+						p.append(_v3(w, plan.deck(w)))
+					quad.call(p[0], p[1], p[2], p[3])
+			continue
 		quad.call(_v3(a + na * (1.0 if in_ == 0.0 else -in_), plan.DECK), _v3(b + nb * (1.0 if in_ == 0.0 else -in_), plan.DECK), _v3(b - nb * plan.quay_w, plan.DECK), _v3(a - na * plan.quay_w, plan.DECK))
+	for d: Dictionary in plan.piers: for v: Array in QuayWorks.faces(d, 0.0 if in_ == 0.0 else 0.5): quad.call(v[0], v[1], v[2], v[3])
 	for jt in plan.jetties:
 		var pts: Array = jt[0]
 		var dirs: Array = jt[1]
@@ -743,14 +754,19 @@ func _step_buildings() -> float:
 		x1 = m.inner[2]
 		z -= 0.1
 	var z2 := 0.5 + (float(m.get("porch", 0.0)) if m.has("sign") else 0.0)
-	_quad(f, Vector3(x0, -0.06, z + 1.0), Vector3(x1, -0.06, z + 1.0), Vector3(x1, m.levels[0], z + 0.16), Vector3(x0, m.levels[0], z + 0.16))
-	_quad(f, Vector3(x0, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z + 0.16), Vector3(x1, m.levels[0], z - z2), Vector3(x0, m.levels[0], z - z2))
+	var sill: float = m.get("sill", m.levels[0])                     # (Stage 2.65: a temple whose hall stands high within its court has its gate on the ground)
+	_quad(f, Vector3(x0, -0.06, z + 1.0), Vector3(x1, -0.06, z + 1.0), Vector3(x1, sill, z + 0.16), Vector3(x0, sill, z + 0.16))
+	_quad(f, Vector3(x0, sill, z + 0.16), Vector3(x1, sill, z + 0.16), Vector3(x1, sill, z - z2), Vector3(x0, sill, z - z2))
 	if m.has("sign"):                         # (Stage 2.52: and down at either side of it, so that nobody who cuts the corner catches his foot)
-		var up: float = m.levels[0]
+		var up: float = sill
 		for e: Array in [[x0, -0.7], [x1, 0.7]]:
 			var ox: float = float(e[0]) + float(e[1])
 			_quad(f, Vector3(e[0], up, z + 0.16), Vector3(e[0], up, z - 0.05), Vector3(ox, -0.06, z - 0.05), Vector3(ox, -0.06, z + 0.55))
 			_quad(f, Vector3(e[0], up, z + 0.16), Vector3(e[0], -0.06, z + 1.0), Vector3(lerpf(e[0], ox, 0.5), -0.06, z + 0.80), Vector3(ox, -0.06, z + 0.55))
+	for e: Array in m.get("ramps", []):       # (Stage 2.65: and up the steps of a temple's platform)
+		var a0 := float(e[0]) - float(e[1])
+		var a1 := float(e[0]) + float(e[1])
+		_quad(f, Vector3(a0, e[3], -float(e[2])), Vector3(a1, e[3], -float(e[2])), Vector3(a1, e[5], -float(e[4])), Vector3(a0, e[5], -float(e[4])))
 	if at.basis.get_scale().is_equal_approx(Vector3.ONE):            # (Stage 2.26: one shape for all of a type)
 		if not p.has("shape"):
 			p.shape = ConcavePolygonShape3D.new()
@@ -776,6 +792,12 @@ func _step_buildings() -> float:
 		ln.start_position = at * Vector3(lo if up else hi, m.levels[k], mid)
 		ln.end_position = at * Vector3(hi if up else lo, m.levels[k + 1], mid)
 		add_child(ln)
+	for e: Array in m.get("ramps", []):          # (Stage 2.65: a seam of the walking map may run right along the top of the steps)
+		var rl := NavigationLink3D.new()
+		var way_ := signf(float(e[4]) - float(e[2]))
+		rl.start_position = at * Vector3(e[0], e[3], -float(e[2]) + 0.3 * way_)
+		rl.end_position = at * Vector3(e[0], e[5], -float(e[4]) - 0.5 * way_)
+		add_child(rl)
 	if m.has("treads"):                          # (Stage 2.58: from the ground, wherever that is beside this house, up to its porch)
 		var a_ := at * Vector3(m.treads[0], m.treads[1], m.treads[2])
 		var b_ := at * Vector3(m.treads[3], m.treads[4], m.treads[5])
@@ -796,7 +818,7 @@ func _step_buildings() -> float:
 		var i0 := int(round(w.x - plan.ox))
 		var j0 := int(round(w.z - plan.oz))
 		if i0 >= 0 and j0 >= 0 and i0 < plan.nx and j0 < plan.nz and Vector2(plan.ox + i0, plan.oz + j0).distance_to(Vector2(w.x, w.z)) < 0.6 and plan.inside[j0 * plan.nx + i0] == 0: _blocked[j0 * plan.nx + i0] = 1
-	b.fit = TownRooms.furnish(b, hash(pid + b.key), plan.layout.things if plan.layout else null, plan.layout != null and plan.layout.spec.kit == "iberia", plan.layout.kit if plan.layout else {})
+	b.fit = TownRooms.furnish(b, hash(pid + b.key), plan.layout.things if plan.layout else null, plan.layout != null and plan.layout.spec.kit == "iberia", (plan.layout.kit as Dictionary).merged({"faith_here": faith()}) if plan.layout else {})
 	b.room = null
 	for it in b.fit.items:
 		if it[0] == "chain": continue
@@ -985,6 +1007,7 @@ func _step_pieces() -> float:
 		var at_: Vector2 = edge - n * ((h[0] as Vector2).y + 0.9) - n * (h[1] as Vector2).y
 		if q[0] == "quay_crane" or q_[0] == "crane": at_ = edge - n * (1.9 if plan.ramped() else 2.6)
 		if plan.jetties.any(func(j: Array) -> bool: return (j[0][0] as Vector2).distance_to(at_) < 6.5): continue
+		if plan.piers.any(func(d: Dictionary) -> bool: return (d.c as Vector2).distance_to(at_) < 5.5): continue          # (Stage 2.65: the way to the stairs is kept clear)
 		all.append([q[0], at_, n])
 	var beds := all.filter(func(p: Array) -> bool: return p[0] == "tree_bed")           # (Stage 2.61: these first: where one can't lie, its tree isn't planted)
 	all = beds + all.filter(func(p: Array) -> bool: return p[0] != "tree_bed")
@@ -1189,9 +1212,11 @@ func free_at(q: Vector2) -> bool:
 
 
 func ground_y(q: Vector2) -> float:
+	var pier := plan.pier_at(q)
+	if not pier.is_empty(): return QuayWorks.height(pier, q)
 	if not plan.quay.is_empty():
 		var qa := plan.quay_at(q)
-		if qa[0] < plan.quay_w and qa[1] < 0.5: return plan.DECK
+		if qa[0] < plan.quay_w and qa[1] < 0.5: return plan.deck(q)
 	for jt in plan.jetties:                                   # (Stage 2.49: out on a landing stage one stands on its boards, not on the bed of the river)
 		var pts: Array = jt[0]
 		if q.distance_to(pts[0]) > 90.0: continue
@@ -1213,6 +1238,8 @@ func footing(at: Vector3) -> String:
 		var lv: Array = b.meta.levels
 		if at.y > b.y + 1.2 or lv.size() > 1 and at.y > b.y + float(lv[1]) - 0.4: return "wood"
 		return "stone" if b.meta.has("solid") or float(b.meta.get("height", 6.0)) > 5.0 else ("wood" if float(b.meta.get("height", 6.0)) > 3.6 else "earth")
+	var pier := plan.pier_at(q)
+	if not pier.is_empty(): return "wood" if pier.timber else "stone"
 	for jt in plan.jetties:
 		var pts: Array = jt[0]
 		if q.distance_to(pts[0]) > 90.0: continue
@@ -1220,7 +1247,7 @@ func footing(at: Vector3) -> String:
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[i], pts[i + 1])) < float(jt[2]) and (q - (pts[0] as Vector2)).dot(jt[1][0]) > -0.2: return "wood"
 	if not plan.quay.is_empty():
 		var qa := plan.quay_at(q)
-		if qa[0] < plan.quay_w and qa[1] < 0.5: return "stone"
+		if qa[0] < plan.quay_w and qa[1] < 0.5: return "wood" if plan.wooden else "stone"
 	if _treads_on.is_empty(): _pave_map()
 	var i := int(round(q.x - plan.ox))
 	var j := int(round(q.y - plan.oz))
@@ -1492,7 +1519,7 @@ func _step_places() -> float:
 		var fit: Dictionary = b.fit
 		var spots: Array = fit.spots.map(func(v): return _place(b, v))
 		var is_home: bool = b.role == "" and b.meta.type in ["house", "court"]
-		if is_home or (b.role in ["Palace", "Guild", "Tavern", "Outfitter", "Bank", "Apothecary", "Chartmaker"] and not fit.beds.is_empty()):
+		if is_home or (b.role in ["Palace", "Guild", "Tavern", "Inn", "Outfitter", "Bank", "Apothecary", "Chartmaker"] and not fit.beds.is_empty()):
 			var down: Array = fit.seats.map(func(v): return _place(b, v)) if is_home else []
 			homes[b.key] = {"beds": fit.beds.map(func(v): return _place(b, v)), "spots": spots + down, "residents": [], "role": b.role, "trade": b.trade}
 		if b.key == "Store" and fit.keeper.is_empty() and not fit.work.is_empty() and pid != "lisbon" and TownNames.of(pid, b.key, "Store").has("keeper"):
@@ -1504,7 +1531,7 @@ func _step_places() -> float:
 				places["%s_Patron_%02d" % [b.role, k + (100 * String(b.key).trim_prefix(b.role).to_int() if b.key != b.role else 0)]] = _place(b, v).merged({"key": b.role, "taken": -1})
 				k += 1
 		if b.role == "Chapel":
-			for v in fit.seats: places["Church_Patron_%d" % (200 + places.size())] = _place(b, v).merged({"key": "Church", "taken": -1}).merged({"others": true} if b.meta.type == "church" and plan.layout and plan.layout.kit.get("faith", "") == "islam" else {})          # (Stage 2.64: a church in a Muslim town: for those who go to one)
+			for v in fit.seats: places["Church_Patron_%d" % (200 + places.size())] = _place(b, v).merged({"key": "Church", "taken": -1}).merged({"others": true} if _other_faith(b) else {})          # (Stage 2.64: a church in a Muslim town: for those who go to one)
 		if b.role == "Tavern": serve += (fit.serve if not fit.serve.is_empty() else fit.spots).map(func(v): return _place(b, v))
 		var k2 := 0
 		for v in fit.work:
@@ -1543,7 +1570,11 @@ func _step_places() -> float:
 		var t: float = plan.quay[i][2]
 		if absf(t) > 110.0 or i % 3 != 0: continue
 		var q: Vector2 = plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (2.4 if i % 2 else 5.0)
-		if free_at(q): dock.append({"pos": _v3(q, plan.DECK), "yaw": atan2(-plan.quay[i][1].x, -plan.quay[i][1].y), "pose": "idle"})
+		if free_at(q): dock.append({"pos": _v3(q, plan.deck(q)), "yaw": atan2(-plan.quay[i][1].x, -plan.quay[i][1].y), "pose": "idle"})
+	for d: Dictionary in plan.piers:                          # (Stage 2.65: out on the piers too)
+		for e: float in [-0.62, 0.62]:
+			var q: Vector2 = (d.c as Vector2) + (d.along as Vector2) * float(d.half) * e + (d.n as Vector2) * (float(d.out) + 1.0)
+			if free_at(q): dock.append({"pos": _v3(q, ground_y(q)), "yaw": atan2(-d.n.x, -d.n.y), "pose": "idle"})
 	var gather := _gatherings(shop + play + dock)
 	if shop.is_empty(): shop = dock.duplicate()
 	if play.is_empty(): play = shop.duplicate()
@@ -1563,9 +1594,9 @@ func berths() -> Array:
 			if absf(plan.quay[i][2]) > 110.0 or row > plan.quay_w - 1.5: continue
 			var n: Vector2 = plan.quay[i][1]
 			var q: Vector2 = plan.quay[i][0] - n * row
-			if not free_at(q) or not free_at(q + n * 0.7) or not free_at(q - n * 0.7) or q.distance_to(plan.shore) < 5.0: continue
+			if not free_at(q) or not free_at(q + n * 0.7) or not free_at(q - n * 0.7) or q.distance_to(plan.shore) < 5.0 or at_stairs(q, 3.2): continue
 			if out.any(func(v: Dictionary) -> bool: return _flat(v.pos).distance_to(q) < 3.2): continue
-			out.append({"pos": _v3(q, plan.DECK), "yaw": atan2(-n.x, -n.y), "pose": "idle"})
+			out.append({"pos": _v3(q, plan.deck(q)), "yaw": atan2(-n.x, -n.y), "pose": "idle"})
 	return out
 
 
@@ -1618,8 +1649,11 @@ func _handy() -> Dictionary:
 	for i in range(3, plan.quay.size() - 3, 5):
 		var n: Vector2 = plan.quay[i][1]
 		var q: Vector2 = plan.quay[i][0] - n * 0.95
-		if absf(plan.quay[i][2]) < 14.0 or not plan.walkable(q) or not free_at(q - n * 0.8): continue
-		out.get_or_add("fish", []).append({"pos": _v3(q, plan.DECK), "yaw": atan2(-n.x, -n.y), "pose": "fish", "craft": "fish"})
+		if absf(plan.quay[i][2]) < 14.0 or at_stairs(q, 4.0) or not plan.walkable(q) or not free_at(q - n * 0.8): continue
+		out.get_or_add("fish", []).append({"pos": _v3(q, plan.deck(q)), "yaw": atan2(-n.x, -n.y), "pose": "fish", "craft": "fish"})
+	for d: Dictionary in plan.piers:
+		var q: Vector2 = (d.c as Vector2) + (d.along as Vector2) * (float(d.half) - 0.75) + (d.n as Vector2) * (float(d.out) + 1.2)
+		if plan.walkable(q): out.get_or_add("fish", []).append({"pos": _v3(q, ground_y(q)), "yaw": atan2(-d.along.x, -d.along.y), "pose": "fish", "craft": "fish"})
 	return out
 
 
@@ -1649,7 +1683,7 @@ func _gatherings(others: Array) -> Array:
 		if out.any(func(g): return (g.c as Vector2).distance_to(c) < 7.0): continue
 		if others.any(func(v): return _flat(v.pos).distance_to(c) < 1.7 and absf(v.pos.y - ground_y(c)) < 2.0): continue
 		if plan.buildings.any(func(b): return (b.step as Vector2).distance_to(c) < 2.8): continue
-		if not plan.quay.is_empty() and c.distance_to(plan.shore) < 9.0: continue
+		if not plan.quay.is_empty() and (c.distance_to(plan.shore) < 9.0 or at_stairs(c, 4.0)): continue
 		var turn := out.size() * 0.7
 		var spots: Array = []
 		for i in 4:
@@ -1667,17 +1701,66 @@ static func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 
+## Stage 2.65: whose the greatest house of prayer is here (townsfolk.gd), and whether this one is of others.
+func faith() -> String:
+	if plan.layout == null: return ""
+	var k: Dictionary = plan.layout.kit
+	return k.get("faith_by", {}).get(plan.bp.port.nation, k.get("faith", ""))
+
+
+func _other_faith(b: Dictionary) -> bool:
+	var f := faith()
+	if f == "": return false
+	if b.meta.type == "church": return true
+	return (String(b.meta.get("role", "")) in ["Mosque", "Mosque_Small"]) != (f == "islam")
+
+
+## Before the stairs down to a pier.
+func at_stairs(q: Vector2, r: float) -> bool: return plan.piers.any(func(d: Dictionary) -> bool: return (d.c as Vector2).distance_to(q) < r)
+
+
+## Stage 2.65: from out on the water inward: where the quay, or a pier, begins (INF: neither, within so many metres).
+func brink(from: Vector2, in_: Vector2, most: float) -> Vector2:
+	for k in int(most / 0.05):
+		var q := from + in_ * k * 0.05
+		if not plan.pier_at(q).is_empty(): return q
+		if plan.quay.is_empty(): continue
+		var u := plan.quay_at(q)
+		if u[1] < 0.3 and float(u[0]) > -0.09 and float(u[0]) < 2.0: return q
+	return Vector2.INF
+
+
 ## The player's berth: the clear length of quay before the middle of the town.
 func _berth() -> void:
 	var best := 0
 	for i in plan.quay.size():
 		if absf(plan.quay[i][2]) < absf(plan.quay[best][2]): best = i
+	var type_id := Game.ship_type if Game.ship_type != "" else "barca"
+	var st: Dictionary = World.ships.get(type_id, World.ships.lightCaravel)
+	if QuayWorks.low(type_id):                              # (Stage 2.65: a low hull lies at the pier, a tall one at the quay, clear of it)
+		for d: Dictionary in plan.piers:
+			var face: Vector2 = (d.c as Vector2) + (d.n as Vector2) * (float(d.out) + QuayWorks.DEEP - 1.0)
+			if not DockLife.clear_water(plan, face + (d.n as Vector2) * (1.5 + float(st.beam) * 0.5), d.along, d.n, st): continue
+			var mid: Vector2 = (d.c as Vector2) + (d.n as Vector2) * (float(d.out) + QuayWorks.DEEP * 0.5)
+			var at := mid + (d.along as Vector2) * (float(d.half) - 2.0)
+			if not free_at(at): at = mid
+			ship_at = {"p": face, "n": d.n, "along": d.along, "spawn": _v3(at, ground_y(at)), "face": atan2(d.n.x, d.n.y), "pier": d}
+			return
+	elif not plan.piers.is_empty():
+		var bd := INF
+		for i in range(1, plan.quay.size() - 1):
+			var t: float = plan.quay[i][2]
+			var half_ := float(st.length) * 0.5
+			if absf(t) >= bd or minf(absf(t - float(plan.quay[0][2])), absf(t - float(plan.quay[-1][2]))) < half_ * 0.7: continue
+			if plan.piers.any(func(d: Dictionary) -> bool: return absf(((plan.quay[i][0] as Vector2) - (d.c as Vector2)).dot(d.along)) < half_ + float(d.half) + 2.5 and (plan.quay[i][0] as Vector2).distance_to(d.c) < 90.0): continue
+			if plan.jetties.any(func(j: Array) -> bool: return (j[0][0] as Vector2).distance_to(plan.quay[i][0]) < half_ + float(j[2]) + 3.0): continue
+			bd = absf(t)
+			best = i
 	var p: Vector2 = plan.quay[best][0] if not plan.quay.is_empty() else plan.shore
 	var n: Vector2 = plan.quay[best][1] if not plan.quay.is_empty() else plan.out
 	var along := Vector2(-n.y, n.x)
 	# one comes ashore clear of her rigging, a little past her bow or stern
-	var type_id := Game.ship_type if Game.ship_type != "" else "barca"
-	var past := float(World.ships.get(type_id, World.ships.lightCaravel).length) * 0.5 + 7.0
+	var past := float(st.length) * 0.5 + 7.0
 	var spawn := p - n * 5.0
 	for t: float in [past, -past, past + 3.0, -past - 3.0, past + 6.0, -past - 6.0, 0.0]:
 		if free_at(p - n * 5.0 + along * t): spawn = p - n * 5.0 + along * t; break

@@ -17,7 +17,7 @@ def one(spec, rows=False):
     
     first = spec; was = None
     for turn in range(8):
-        build.FLIGHTS.clear(); b = build.Building(spec, rows); kinds.KINDS[spec['kind']](b)
+        build.FLIGHTS.clear(); build.RAMPS.clear(); b = build.Building(spec, rows); kinds.KINDS[spec['kind']](b)
         if not enterable(b.meta, spec['kind'], spec): break                                   # (a granary keeps its painted hatch)
         doorway.open_way(b, spec['kind'])
         r = doorway.room(b); k = 'fh' if spec['kind'] == 'house' else 'h'; now = b.k.get(k, spec['kw'].get(k, 2.5 if k == 'fh' else None))
@@ -26,6 +26,7 @@ def one(spec, rows=False):
         was = r
         by = min(.6, doorway.LEAST - r + .01); spec = dict(spec, kw=dict(spec['kw'], **{k: [now[0] + by] + list(now[1:]) if isinstance(now, (list, tuple)) else round(now + by, 3)})) # (Stage 2.48: too low to get in, even stooping: built again a little higher)
     if build.FLIGHTS and 'porch' not in spec['kw'].get('x', ()) and b.meta.get('sill', (b.meta.get('levels') or [0])[0]) > .6: b.meta['ladder'] = build.FLIGHTS[0]                          # (treads with air between them: walked up as a slope)
+    if build.RAMPS: b.meta['ramps'] = list(build.RAMPS)
     mend.whole([m for _, m in b.objects() if not m.empty()]); b.meta.setdefault('ridge', round(float(getattr(b, 'zr', b.meta['height'])), 2))
     if enterable(b.meta, first['kind'] if first else spec['kind'], spec):
         h = doorway.headmap(b); b.meta['enter'] = True

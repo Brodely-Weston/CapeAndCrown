@@ -35,6 +35,20 @@ static func guests(plan: TownPlan, port: Dictionary, taken: Array) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(port.id)) + int(Game.day / 5.0)
 	var want := GUESTS - (taken.size() - 1)
+	for d: Dictionary in plan.piers:                                             # (Stage 2.65: the small ones at the piers)
+		if out.size() >= want: break
+		var small: Array = kinds.filter(func(t: String) -> bool: return QuayWorks.low(t))
+		if small.is_empty(): break
+		var type: String = small[rng.randi() % small.size()]
+		var st: Dictionary = World.ships[type]
+		var at: Vector2 = (d.c as Vector2) + (d.n as Vector2) * (float(d.out) + QuayWorks.DEEP + 0.5 + float(st.beam) * 0.5)
+		if taken.any(func(v: Array) -> bool: return (v[0] as Vector2).distance_to(at) < (float(v[1]) + float(st.length)) * 0.5 + 5.0): continue
+		var way: Vector2 = (d.along as Vector2) * (1.0 if rng.randf() < 0.5 else -1.0)
+		if not clear_water(plan, at, way, d.n, st): continue
+		taken.append([at, float(st.length)])
+		out.append({"type": type, "nation": port.nation, "pos": at, "heading": atan2(-way.x, -way.y)})
+	if plan.dips.is_empty(): kinds = kinds.filter(func(t: String) -> bool: return not QuayWorks.too_low(t))
+	if kinds.is_empty(): return out
 	var order: Array = range(1, plan.quay.size() - 1)
 	order.sort_custom(func(a: int, b: int) -> bool: return absf(plan.quay[a][2]) < absf(plan.quay[b][2]))
 	for i: int in order:
@@ -60,6 +74,9 @@ static func clear_water(plan: TownPlan, at: Vector2, way: Vector2, n: Vector2, s
 			var q := at + way * u * float(st.length) + n * v * float(st.beam) * (0.7 if absf(u) > 0.5 else 1.0)
 			if World.height_at(q.x - off.x, q.y - off.y) > -0.35: return false
 			if plan.quay_at(q)[1] > 0.6: return false                 # (over the stones)
+			for d: Dictionary in plan.piers:                          # (Stage 2.65)
+				var l := QuayWorks._of(d, q)
+				if absf(l.x) < float(d.half) + 1.2 and l.y < float(d.out) + QuayWorks.DEEP + 0.25 and l.y > -4.0: return false
 			for jt in plan.jetties:
 				for k in (jt[0] as Array).size() - 1:
 					if Geometry2D.get_closest_point_to_segment(q, jt[0][k], jt[0][k + 1]).distance_to(q) < 4.5: return false
@@ -148,7 +165,12 @@ func _find_way(d: Dictionary, w: Dictionary) -> bool:
 	var plan := town.plan
 	var e: Array = plan.quay_at(Vector2(x.origin.x, x.origin.z)) if not plan.quay.is_empty() else []
 	var n: Vector2 = town.ship_at.n
-	if not e.is_empty():
+	var pier := {}
+	for v: Dictionary in plan.piers:
+		var l := QuayWorks._of(v, Vector2(x.origin.x, x.origin.z))
+		if absf(l.x) < float(v.half) and l.y > float(v.out) and l.y < float(v.out) + 14.0: pier = v
+	if not pier.is_empty(): n = pier.n
+	elif not e.is_empty():
 		var near := INF
 		for q: Array in plan.quay:
 			var far := (q[0] as Vector2).distance_to(Vector2(x.origin.x, x.origin.z))
@@ -171,6 +193,28 @@ func _find_way(d: Dictionary, w: Dictionary) -> bool:
 				break
 		if gap < 0.0: continue
 		var edge := hull + out * gap
+		# (Stage 2.65: over the edge of the quay or the pier: where her rail is hardly higher than that, or lower, the plank lies from the very edge, and is not led down through the stones)
+		var rim := town.brink(hull, out, gap + 1.5)
+		if rim != Vector2.INF:
+			var top := (QuayWorks.LOW + 0.03) if not pier.is_empty() else plan.deck(rim + out * 1.0) + COPING + 0.03
+			if head.y < top + 0.30:
+				if head.y < top - 0.62 and pier.is_empty(): continue
+				var to := rim + out * (1.55 if pier.is_empty() else 1.0)
+				if not town.free_at(to): to += out * 0.5
+				if not town.free_at(to) or not town.free_at(to + out * 0.5): continue
+				d.foot = Vector3(to.x, town.ground_y(to) + 0.04, to.y)
+				d.lip = Vector3(rim.x + out.x * 0.12, top + 0.03, rim.y + out.y * 0.12)
+				d.steep = false
+				d.flat = not pier.is_empty()
+				var by := to + out * 0.6 + out.rotated(PI * 0.5) * 0.9
+				if not town.free_at(by): by = to + out * 0.6
+				d.wait = Vector3(by.x, town.ground_y(by), by.y)
+				d.out = out
+				d.inner = inner
+				d.rail = Vector3(float(g[3]) - sgn * 0.12, float(g[4]) + 0.05, g[0])
+				d.head = head
+				d.sgn = sgn
+				return true
 		var rise := absf(head.y - town.ground_y(edge + out * 0.8))
 		# (on the coping of the quay, a hand higher than its stones, and from there by a short board; from a tall ship it comes down to the stones themselves, clear over the coping)
 		var over: float = gap + absf(float(g[5]) - float(g[3])) + 0.1
@@ -223,7 +267,7 @@ func _build(d: Dictionary) -> void:
 	body.add_child(cs)
 	mi.add_child(body)
 	_lay(d)
-	if not d.steep:                                                  # (the short board up to the coping)
+	if not d.steep and not d.get("flat", false):                     # (the short board up to the coping)
 		var b := SurfaceTool.new()
 		b.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var l: float = (d.lip as Vector3).distance_to(d.foot)
@@ -454,6 +498,7 @@ func update(eye: Vector3) -> void:
 
 ## The captain has another ship, or hers has had to make room: nobody goes aboard any more.
 func shut(d: Dictionary) -> void:
+	if d.shut: return
 	d.shut = true
 	if is_instance_valid(d.plank): d.plank.queue_free()
 	d.plank = null

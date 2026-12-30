@@ -32,6 +32,9 @@ var mask := PackedByteArray()    # 1 = may be walked on
 var quay: Array = []             # [point, seaward normal, t]
 var quay_w := 0.0
 var jetties: Array = []          # [[centre line points], [directions], half width, deck height, t]
+var piers: Array = []            # Stage 2.65: QuayWorks: what small ships lie at; `dips`: where the quay itself is lowered; `wooden`: of boards
+var dips: Array = []
+var wooden := false
 var outline := PackedVector2Array()
 var market := Vector2.ZERO
 var market_r := 0.0
@@ -85,6 +88,9 @@ func read(blueprint: Dictionary) -> void:
 		market = loc(g.market[0])
 		market_r = g.market[1]
 	for j in g.jetties: jetties.append(_jetty(j))
+	dips = g.get("dips", [])
+	wooden = g.get("wooden", false)
+	for d: Dictionary in g.get("piers", []): piers.append(d.merged({"c": loc(d.c)}, true))
 	var types: Dictionary = meta().buildings
 	var laid := TownLayout.has(pid)
 	var done: bool = laid and TownLayout.spec_of(pid).has("outline")
@@ -389,6 +395,7 @@ func size_grid() -> void:
 	for q in quay: r = r.expand((q[0] as Vector2) + (q[1] as Vector2) * 3.0)
 	for j in jetties:
 		for q in j[0]: r = r.expand(q)
+	for d: Dictionary in piers: r = r.expand((d.c as Vector2) + (d.n as Vector2) * 9.0)
 	for b in buildings: r = r.expand(b.c)
 	r = r.grow(MARGIN)
 	ox = floorf(r.position.x)
@@ -507,6 +514,29 @@ func quay_at(q: Vector2) -> Array:
 			past = 0.0
 			if (i == 0 and t < 0.0) or (i == quay.size() - 2 and t > 1.0): past = absf(t - tc) * ab.length()
 	return [u, past]
+
+
+## Stage 2.65: how far the quay is lowered there (QuayWorks.dips), and how high its deck is.
+func lowered(q: Vector2) -> float:
+	if dips.is_empty() or q.distance_squared_to(shore) > 900.0: return 0.0
+	var best := 0
+	for i in quay.size(): if (quay[i][0] as Vector2).distance_squared_to(q) < (quay[best][0] as Vector2).distance_squared_to(q): best = i
+	var t: float = quay[best][2]
+	var off: Vector2 = q - quay[best][0]
+	var u := -off.dot(quay[best][1])
+	if best > 0 and best < quay.size() - 1:
+		var ab: Vector2 = (quay[best + 1][0] as Vector2) - quay[best - 1][0]
+		t += off.dot(ab) / maxf(0.01, ab.length_squared()) * (float(quay[best + 1][2]) - float(quay[best - 1][2]))
+	return QuayWorks.dip_at(dips, t, u)
+
+
+func deck(q: Vector2) -> float: return DECK - lowered(q)
+
+
+## The pier under this place ({}: none), within its edges by so much.
+func pier_at(q: Vector2, in_ := 0.0) -> Dictionary:
+	for d: Dictionary in piers: if QuayWorks.on(d, q, in_): return d
+	return {}
 
 
 ## quay_at() for every ground sample near the quay (elsewhere u is INF).
@@ -647,6 +677,12 @@ func make_mask() -> void:
 		for k in nx * nz:
 			if qu[k] < quay_w + 1.0: mask[k] = 1 if (qu[k] > 0.75 and qpast[k] < 0.01 or beach and qpast[k] > 0.6 and h[k] > low - 0.05 and _strand(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))) and (beach or inside_outline(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))) else 0          # (and, Stage 2.49, the strand at either end of it)
 	for jt in jetties: _mask_jetty(jt)
+	for d: Dictionary in piers:                                  # (Stage 2.65)
+		var r := Rect2(d.c, Vector2.ZERO).grow(float(d.half) + 14.0)
+		for j in range(maxi(0, int((r.position.y - oz) / S)), mini(nz, int((r.end.y - oz) / S) + 1)):
+			for i in range(maxi(0, int((r.position.x - ox) / S)), mini(nx, int((r.end.x - ox) / S) + 1)):
+				var q := Vector2(ox + i * S, oz + j * S)
+				if QuayWorks.on(d, q, 0.55) or absf((q - (d.c as Vector2)).dot(d.along)) < QuayWorks.STAIR - 0.45 and absf((q - (d.c as Vector2)).dot(d.n)) < 1.6: mask[j * nx + i] = 1
 	for b in buildings:
 		_each_near(b, 0.0, func(k: int, _lx: float, _lz: float) -> void: mask[k] = 1)
 	if beach: _to_the_towers()
@@ -778,6 +814,8 @@ func paint() -> void:
 	if streets:
 		streets.maps()
 		floor_ = TownFloor.of(pid, streets.sign_())          # (Stage 2.37)
+		QuayWorks.fit(self)
+		if not dips.is_empty(): for k in nx * nz: if qu[k] < 8.0: h[k] -= lowered(Vector2(ox + (k % nx) * S, oz + (k / nx) * S))
 		return
 	var a: Array = bp.ground
 	var worn: Vector2 = loc(a[2][0])
@@ -943,6 +981,7 @@ func _foundry() -> void:
 		for b in buildings: if b.key == "Store2": best = b
 	elif layout != null:                                      # (and in the other Iberian towns, Stage 2.49)
 		for b in buildings:
+			if b.meta.has("open") or b.meta.has("doorless") and not b.meta.has("open_front"): continue          # (Stage 2.65: nor in a dyer's yard)
 			if b.trade == "smith" and (best.is_empty() or (b.c as Vector2).distance_to(yard_) < (best.c as Vector2).distance_to(yard_)): best = b
 	if best.is_empty(): return
 	best.role = "Foundry"

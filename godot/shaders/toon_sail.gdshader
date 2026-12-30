@@ -15,6 +15,7 @@ uniform vec3 billow_axis = vec3(1.0, 0.0, 0.0);
 uniform vec4 cap_a[16];          // xyz = capsule start, w = radius
 uniform vec4 cap_b[16];          // xyz = its end, w = which side of the canvas it stands on (1: the side it bellies to, -1: the other)
 uniform int cap_count = 0;
+uniform vec4 pins[4];             // Stage 2.65: where ropes are made fast to it (xyz; w: 1 if there is one): there it does not flap
 uniform float cap_flat = 0.4;    // how far apart the corners of the cloth are
 uniform vec2 cap_head = vec2(0.0, 1.0);   // a square sail's head: how high it is, and how deep the sail
 // Stage 1.94: shot holes and rents. wear_map: how badly torn the sail must be (tear, 0..1) for the cloth to be gone at each point (white: never).
@@ -38,6 +39,16 @@ void vertex() {
 	// belly: scale the built shape along the billow axis
 	float s = dot(v, A);
 	v += A * s * (fill - 1.0);
+	// Stage 2.65: how free it is to flap. (The models' second UV map comes in upside down, as glTF has it: until now the head of a sail and its corners, which are laced and made fast,
+	// had flapped the most and its middle the least, and they swung clear of yard and sheets.)
+	float slack = 1.0 - UV2.y;
+	for (int i = 0; i < 4; i++) { slack *= mix(1.0, smoothstep(0.0, 1.1, distance(VERTEX, pins[i].xyz)), pins[i].w); }
+	// and the head of a square sail lies along its yard, however full the rest of it is
+	if (abs(A.z) > 0.5 && cap_head.y > 1.5) {
+		float up = smoothstep(0.90, 1.0, 1.0 - (cap_head.x - VERTEX.y) / cap_head.y);
+		v.z = mix(v.z, -0.02, up);
+		v.y += 0.05 * up;
+	}
 	vec3 n = NORMAL;
 	float np = dot(n, A);
 	n = normalize(A * np + (n - A * np) * fill);
@@ -52,7 +63,7 @@ void vertex() {
 	float t = mod(TIME, 3600.0) + phase;          // (the same clock as scripts/sail_cloth.gd)
 	float sp = 1.6 + wind * 2.4;
 	float ra = (0.03 + 0.05 * wind) * UV2.x * abs(fill);
-	float fa = flutter * (0.05 + 0.32 * UV2.y);
+	float fa = flutter * 0.37 * slack;
 	float a1 = pu * 0.9 + pw * 0.6 - t * sp;
 	float a2 = pu * 0.4 - pw * 1.7 - t * sp * 1.3;
 	float a3 = pu * 0.85 + pw * 0.55 - t * 7.0;
@@ -64,7 +75,7 @@ void vertex() {
 	// Stage 2.59: held to its own side of masts, shrouds and stays (scripts/sail_clear.gd held(): the same sum)
 	if (cap_count > 0) {
 		bool sq = abs(A.z) > 0.5;
-		float give = sq ? smoothstep(0.0, 0.07 * cap_head.y, cap_head.x - VERTEX.y) : clamp(max(UV2.x, UV2.y) * 8.0, 0.0, 1.0);
+		float give = sq ? smoothstep(0.0, 0.07 * cap_head.y, cap_head.x - VERTEX.y) : clamp(max(UV2.x, 1.0 - UV2.y) * 8.0, 0.0, 1.0);
 		float s1 = dot(v, A);
 		float s0 = s1;
 		vec2 q = vec2(dot(v, W), dot(v, U));

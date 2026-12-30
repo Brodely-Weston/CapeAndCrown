@@ -13,6 +13,22 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.66 — India and Ceylon.**
+  - *22 more towns to walk in*, 195 in all now: Gujarat and the Konkan (6, Cambay, Diu and Goa among them), Malabar and Ceylon (7, with Calicut and Colombo), Coromandel, Kanara and Orissa (6, with Masulipatnam and Puri),
+    Bengal and Arakan (2) and Malé. Each has its own temple, bazaar and gossip of 1502, its own names and dress, and is what one sees from the ship too.
+  - *Temples to go into*: Shiva's court behind its painted gate tower, the round shrines of Malabar under their cones, Orissa's curved tower at Puri, the Jain temple of Gujarat, Ceylon's dagoba with its image house, Arakan's
+    bell-shaped stupa (one goes round it). Priests, bhikkhus and imams keep them; mosques stand beside them where Muslims trade, and everyone goes to a house of his own faith (`faith`, `faith_by`, `share`, `roles_by`: `OWN` in `walk_kit.py`).
+  - *Stone steps are walked up as a slope* (`ramps` in a kit's `_models.json`), which any people's platform temple now gets by itself. Test: `india_test`.
+- **2.65 — Piers, beds and people who keep their own hours.**
+  - *Small ships lie low enough* (`scripts/quay_works.gd`). Quays long enough for it have a pier of stone or timber, two metres lower, with stairs down to it; shorter ones have a stretch lowered by a gentle slope. A Barca lies there and her
+    plank runs level; tall ships keep to the quay itself. Townsfolk and captain walk on both, anglers sit there, and towns seen from the sea have the same. All open towns have them, and those still to come get theirs by themselves.
+  - *Timber where it was timber*: the whole quay in Scandinavia, the Hanse's towns, the Baltic, Russia and Bengal, and in London, Amsterdam, Dublin, Seville and Salonica; stone with timber piers in Venice, Constantinople and Aden (`WOODEN`, `WOODEN_NATIONS`, `WOODEN_PIERS`). Villages have no quay: one boards from the beach, as before.
+  - *The crew of a moored ship* come aboard at places of their own and no longer end up inside one another.
+  - *Square sails hold on to their yards*: lashings round the yard and an iron ring at each lower corner, and the corners stay where the ropes pull them. The canvas had been told to flap at the head, not at the foot. (`sail_lacing.gd`, `toon_sail.gdshader`)
+  - *A bed is rented and slept in*: from half past five in the evening until half past five in the morning, of whoever keeps the inn or tavern; a gold mark shows which bed, and one walks there.
+  - *Inns and taverns have a keeper by day and one by night*, who both sleep under its roof.
+  - *People keep hours of their own* (`Personality.HOURS`): early and late risers, a night watchman with a lantern, a few night owls. Even at three in the morning somebody is about.
+  - *No tree stands in a street*, behind the quay of Lisbon and Lagos or anywhere else. Test for all this: `town_nights_test`.
 - **2.64 — The lands of Islam.**
   - *46 more towns to walk in*, 173 in all now: the Maghreb (7, Algiers and Tunis among them), Egypt, Syria and the Red Sea (8, from Alexandria to Suakin), the Ottoman coasts and the Crimea (18, with
     Constantinople), South Arabia, Oman, the Gulf and the mouth of the Indus (13, with Aden and Hormuz). Each has its own mosque, market cries and gossip of 1502, and is what one sees from the ship too.

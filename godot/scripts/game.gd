@@ -11,6 +11,7 @@ var ship_name := ""            # the name he gave her ("" = none: she goes by he
 var yard: Array = []            # ships on order (Shipwright.order)
 var ship_hp := -1.0            # the player's hull durability, carried between scenes (-1 = undamaged)
 var crew_taken: Dictionary = {}  # "port:day" -> {crew type: hands signed on there that day} (stock already taken)
+var lodging := {}              # Stage 2.65: the bed he has paid for tonight: {port, key, role, n, night}
 var crew_mix: Dictionary = {}  # the player's crew by type (data/crew_types.json); empty = not set yet (a full complement)
 var officers: Dictionary = {}  # his officers: berth -> who has it (Officers, Stage 2.38)
 var destination := ""          # the port whoever has the helm is to make for ("" = none: scripts/helmsman.gd)
@@ -110,6 +111,7 @@ func new_game() -> void:
 	ship_name = ""
 	ship_relic = ""
 	yard = []
+	lodging = {}
 	crew_mix = {"novice": START_CREW}         # ...and a handful of lads he grew up with
 	crew_taken = {}
 	officers = {}
@@ -334,6 +336,8 @@ const TOWN_SCENES := {"lisbon": "res://scenes/town.tscn", "lagos": "res://scenes
 	"abo": "res://scenes/town.tscn", "bergen": "res://scenes/town.tscn", "borg": "res://scenes/town.tscn", "borga": "res://scenes/town.tscn", "copenhagen": "res://scenes/town.tscn", "gavle": "res://scenes/town.tscn", "hafnarfjordur": "res://scenes/town.tscn", "kalmar": "res://scenes/town.tscn", "lodose": "res://scenes/town.tscn", "malmo": "res://scenes/town.tscn", "marstrand": "res://scenes/town.tscn", "oslo": "res://scenes/town.tscn", "rauma": "res://scenes/town.tscn", "ribe": "res://scenes/town.tscn", "skien": "res://scenes/town.tscn", "soderkoping": "res://scenes/town.tscn", "stavanger": "res://scenes/town.tscn", "stockholm": "res://scenes/town.tscn", "tonsberg": "res://scenes/town.tscn", "torshavn": "res://scenes/town.tscn", "trondheim": "res://scenes/town.tscn", "vagan": "res://scenes/town.tscn", "vardo": "res://scenes/town.tscn", "viborg": "res://scenes/town.tscn",
 	"ivangorod": "res://scenes/town.tscn", "kholmogory": "res://scenes/town.tscn", "pustozersk": "res://scenes/town.tscn", "solovki": "res://scenes/town.tscn", "varzuga": "res://scenes/town.tscn",
 	"algiers": "res://scenes/town.tscn", "bona": "res://scenes/town.tscn", "djerba": "res://scenes/town.tscn", "oran": "res://scenes/town.tscn", "safi": "res://scenes/town.tscn", "tripoli": "res://scenes/town.tscn", "tunis": "res://scenes/town.tscn",
+	# Stage 2.65: India and Ceylon
+	"cambay": "res://scenes/town.tscn", "diu": "res://scenes/town.tscn", "dabhol": "res://scenes/town.tscn", "chaul": "res://scenes/town.tscn", "goa": "res://scenes/town.tscn", "surat": "res://scenes/town.tscn", "calicut": "res://scenes/town.tscn", "cochin": "res://scenes/town.tscn", "colombo": "res://scenes/town.tscn", "quilon": "res://scenes/town.tscn", "cannanore": "res://scenes/town.tscn", "galle": "res://scenes/town.tscn", "jaffna": "res://scenes/town.tscn", "bhatkal": "res://scenes/town.tscn", "masulipatnam": "res://scenes/town.tscn", "pulicat": "res://scenes/town.tscn", "nagapattinam": "res://scenes/town.tscn", "kayal": "res://scenes/town.tscn", "puri": "res://scenes/town.tscn", "chittagong": "res://scenes/town.tscn", "arakan": "res://scenes/town.tscn", "male": "res://scenes/town.tscn",
 	"alexandria": "res://scenes/town.tscn", "beirut": "res://scenes/town.tscn", "damietta": "res://scenes/town.tscn", "jaffa": "res://scenes/town.tscn", "jeddah": "res://scenes/town.tscn", "suakin": "res://scenes/town.tscn", "suez": "res://scenes/town.tscn", "tripoli_syria": "res://scenes/town.tscn",
 	"antalya": "res://scenes/town.tscn", "azak": "res://scenes/town.tscn", "constantinople": "res://scenes/town.tscn", "durazzo": "res://scenes/town.tscn", "gallipoli": "res://scenes/town.tscn", "gozleve": "res://scenes/town.tscn", "kaffa": "res://scenes/town.tscn", "karystos": "res://scenes/town.tscn", "lepanto": "res://scenes/town.tscn", "modon": "res://scenes/town.tscn", "mytilene": "res://scenes/town.tscn", "ozu": "res://scenes/town.tscn", "salonica": "res://scenes/town.tscn", "sinop": "res://scenes/town.tscn", "smyrna": "res://scenes/town.tscn", "trebizond": "res://scenes/town.tscn", "valona": "res://scenes/town.tscn", "varna": "res://scenes/town.tscn",
 	"aden": "res://scenes/town.tscn", "bahrain": "res://scenes/town.tscn", "basra": "res://scenes/town.tscn", "debal": "res://scenes/town.tscn", "hormuz": "res://scenes/town.tscn", "julfar": "res://scenes/town.tscn", "mocha": "res://scenes/town.tscn", "muscat": "res://scenes/town.tscn", "qalhat": "res://scenes/town.tscn", "qatif": "res://scenes/town.tscn", "shihr": "res://scenes/town.tscn", "socotra": "res://scenes/town.tscn", "zafar": "res://scenes/town.tscn"}          # (one scene for all: which town it is goes by port_id)

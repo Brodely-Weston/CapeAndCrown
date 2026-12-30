@@ -117,13 +117,13 @@ class Town:
         whole = unary_union([r[0] for r in s.R]).buffer(.35, join_style=2).buffer(-.35, join_style=2)         # (no slivers of earth between two pavings)
         left = whole.difference(unary_union([r[0] for r in s.R] + [s.steps]))
         for g in getattr(left, 'geoms', [left]):
-            if g.is_empty: continue
+            if g.is_empty or len(s.R) <= (1 if s.quay else 0): continue
             k = max(range(1 if s.quay else 0, len(s.R)), key=lambda k: g.buffer(.02).intersection(s.R[k][0]).area); s.R[k][0] = s.R[k][0].union(g.buffer(.005))
         # Stage 2.59: and where two run into each other the corner between them is drawn round, as is any corner that stands out by itself (not one that ends at a house, on stairs or on the quay)
         firm = unary_union([s.bed, s.steps] + ([s.quay] if s.quay is not None else [])); whole = unary_union([r[0] for r in s.R]); ALL = whole.union(firm); shapely.prepare(whole)
         more = ALL.buffer(1.3, 6).buffer(-1.3, 6).difference(ALL.buffer(.004)); s.round = 0
         for g in getattr(more, 'geoms', [more]):
-            if g.is_empty or g.area < .02 or g.area > 9 or whole.distance(g) > .02: continue
+            if len(s.R) <= (1 if s.quay else 0) or g.is_empty or g.area < .02 or g.area > 9 or whole.distance(g) > .02: continue
             g = g.buffer(.006); k = max(range(1 if s.quay else 0, len(s.R)), key=lambda k: g.buffer(.02).intersection(s.R[k][0]).area)
             if g.buffer(.02).intersection(s.R[k][0]).area > 0: s.R[k][0] = s.R[k][0].union(g.difference(firm)); s.round += 1
         ALL = unary_union([r[0] for r in s.R]).union(firm.buffer(.01)); less = ALL.difference(ALL.buffer(-1.0, 6).buffer(1.004, 6))

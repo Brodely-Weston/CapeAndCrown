@@ -172,6 +172,7 @@ func _wake_folk() -> float:
 
 func _begin() -> void:
 	_signs()
+	_rented_before()
 	var labels := {}
 	for k in BUILDINGS: labels[k] = about(k, k).map
 	labels["Captain"] = "Home"
@@ -554,6 +555,8 @@ func _interact() -> void:
 		Quests.note("talk", {"who": _near.key if _near_is_keeper else String(_near.title)})
 	elif _at_board:
 		journal.open_board()
+	elif _at_bed and _own_bed_no():
+		hud.show_dialog("A rented bed", "A straw mattress, a wool blanket, and a roof that belongs to somebody else.", [[_night_text(), _sleep.bind(0, _rented.role)], ["Not yet.", _good_day]])
 	elif _at_bed:
 		hud.show_dialog("Your own bed", "Straw and wool, and it doesn't roll.", [[_night_text(), _sleep.bind(0, "")], ["Not yet.", _good_day]])
 	elif _at_exit and not _leaving:
@@ -641,6 +644,11 @@ func _make_mark() -> void:
 	_mark.add_child(mi)
 
 
+func _own_bed_no() -> bool:
+	if not _rented.is_empty() and int(Game.lodging.get("night", -9)) != TownVisits.night(): _rented = {}          # (that night is over)
+	return not _rented.is_empty() and player.global_position.distance_to(_rented.pos) < player.global_position.distance_to(_bed_at)
+
+
 ## The gold mark: over the door an errand leads to, or the quay beside the ship, and on the plan of the town.
 func _show_mark(inside: String) -> void:
 	var place := Quests.town_place()
@@ -651,6 +659,7 @@ func _show_mark(inside: String) -> void:
 			if b.role == place:
 				if inside != b.key: at = Vector3(b.step.x + b.az.x * 0.9, town.ground_y(b.step) + 3.95, b.step.y + b.az.y * 0.9)          # (clear of the sign)
 				break
+	if not _rented.is_empty() and inside == _rented.key: at = _rented.pos + Vector3(0, 1.5, 0)          # (Stage 2.65: the bed he has paid for)
 	_mark.visible = at != Vector3.INF
 	hud.minimap.goal = Vector2(at.x, at.z) if _mark.visible else Vector2.INF
 	if _mark.visible:
@@ -760,6 +769,7 @@ func _take_ship(id: String) -> void:
 	ship.queue_free()
 	exit_zone.queue_free()
 	ship = null
+	town._berth()                                            # (Stage 2.65: a taller or a lower one lies elsewhere)
 	_moor_ships()
 	hud.minimap.ship_pos = Vector2(ship.position.x, ship.position.z)
 	var was_own: Array = life.decks.filter(func(d: Dictionary) -> bool: return d.own and not d.shut)
@@ -793,7 +803,45 @@ func _shop(p: Dictionary, s: String) -> void:
 ## A meal and a bed, at the tavern or the inn.
 func _lodging(p: Dictionary) -> Array:
 	var bed := _asks(BED[p.key], p)
-	return [["%s.  (%d ducats)" % [about(p.get("post", p.key), p.key).get("meal", "Something hot, and a cup of wine"), _asks(MEAL[p.key], p)], _dine.bind(p)], ["%s  (%d ducats, and breakfast)" % [_night_text(), bed], _sleep.bind(bed, p.key)]]
+	return [["%s.  (%d ducats)" % [about(p.get("post", p.key), p.key).get("meal", "Something hot, and a cup of wine"), _asks(MEAL[p.key], p)], _dine.bind(p)]] + _bed_for(p, bed)
+
+
+## Stage 2.65: a bed is taken for the night, at the counter, once it is time for one (or when he has been up long enough); and then he goes to it, and lies down in it.
+const BEDTIME := [1050.0, 330.0]     # from 17:30 to 05:30
+var _rented := {}                    # {key, pos, role}
+
+func _bed_for(p: Dictionary, price: int) -> Array:
+	if not _rented.is_empty() and _rented.key == p.post: return [["Which bed was mine?", func() -> void: _say(p, _which_bed(), _talk_of(p))]]
+	if folk.homes.get(p.post, {}).get("guest", []).is_empty(): return [["%s  (%d ducats, and breakfast)" % [_night_text(), price], _sleep.bind(price, p.key)]]          # (no bed to spare: on the bench by the fire)
+	if not TownVisits.between(BEDTIME) and Captain.tired < 780.0:
+		return [["Have you a bed?", func() -> void: _say(p, "[smile] For the night, Captain, and gladly. But the straw is airing and the day is young. Come back when the lamps are lit.", _talk_of(p))]]
+	return [["%s  (%d ducats, and breakfast)" % [_night_text(), price], _rent.bind(p, price)]]
+
+
+func _rent(p: Dictionary, price: int) -> void:
+	if Game.gold < price:
+		_say(p, "[stern] The bed is paid for beforehand, Captain. It always is.", _talk_of(p))
+		return
+	Game.gold -= price
+	Economy.player_money_changed.emit()
+	var beds: Array = folk.homes[p.post].guest
+	_rented = {"key": p.post, "role": p.key, "pos": beds[Game.day % beds.size()].pos, "port": Game.port_id}
+	Game.lodging = {"port": Game.port_id, "key": p.post, "role": p.key, "n": Game.day % beds.size(), "night": TownVisits.night()}
+	_say(p, "[smile] " + _which_bed(), _talk_of(p))
+
+
+func _which_bed() -> String:
+	var up := false
+	for b in town.plan.buildings: if b.key == _rented.key: up = (_rented.pos as Vector3).y > b.y + 1.8
+	return "%s, Captain. The one with the clean blanket is yours till morning." % ("Up the stairs" if up else "Through there, on this floor")
+
+
+## Paid for before he went back to his ship, or before the game was put by.
+func _rented_before() -> void:
+	var l: Dictionary = Game.lodging
+	if l.is_empty() or l.get("port", "") != Game.port_id or int(l.get("night", -9)) != TownVisits.night(): return
+	var beds: Array = folk.homes.get(l.key, {}).get("guest", [])
+	if not beds.is_empty(): _rented = {"key": l.key, "role": l.role, "pos": beds[int(l.n) % beds.size()].pos, "port": l.port}
 
 
 ## (Stage 2.55: a ducat less for somebody he likes)
@@ -828,6 +876,9 @@ func _sleep(price: int, at: String) -> void:
 	hud.fade_through("You sleep like a stone." if Captain.tired > 720.0 else "You sleep.", func():
 		Captain.sleep(mins)
 		if at != "": Captain.dine()
+		if at != "":
+			_rented = {}
+			Game.lodging = {}
 		for p in folk.people: folk._set_activity(p, folk._activity(p, Game.minutes), true)
 		_apply_time(true), func():
 		_asleep = false
@@ -974,7 +1025,9 @@ func _process(delta: float) -> void:
 	_at_exit = absf(el.x) <= 1.0 and absf(el.z) <= 1.0
 	for v: Vector3 in _boards: if v.distance_to(p) < _board_at.distance_to(p): _board_at = v
 	_at_board = p.distance_to(_board_at) < 1.5 and not _near_is_keeper
-	_at_bed = _near.is_empty() and p.distance_to(_bed_at) < 1.9
+	_at_bed = p.distance_to(_bed_at) < 1.9 or not _rented.is_empty() and p.distance_to(_rented.pos) < 1.9
+	if _at_bed and not _near.is_empty() and (_near.act == "sleep" or (_near.node as Node3D).global_position.distance_to(p) > minf(p.distance_to(_bed_at), p.distance_to(_rented.pos) if not _rented.is_empty() else INF)): _near = {}                    # (Stage 2.65: whoever sleeps in the next bed is left alone)
+	_at_bed = _at_bed and _near.is_empty()
 	if _at_board and not _near.is_empty() and p.distance_to(_near.node.global_position) > 1.2: _near = {}      # (the board before somebody who only stands by)
 	# Stage 2.55: a door, if it is that he looks at, and not at somebody
 	_door = town.door_before(p, player.facing()) if prologue == null else {}
@@ -990,7 +1043,7 @@ func _process(delta: float) -> void:
 	elif not _near.is_empty():
 		hud.set_prompt(("F  —  Buy from %s (%s)" if shop_of(_near) != "" else "F  —  Talk to %s (%s)") % [_near.name, _near.title])
 	elif _at_bed:
-		hud.set_prompt("F  —  Sleep      O  —  Change your clothes")
+		hud.set_prompt("F  —  Sleep      O  —  Change your clothes" if not _own_bed_no() else "F  —  Lie down")
 	elif _at_exit:
 		hud.set_prompt("F  —  Board your ship")
 	elif _at_board:

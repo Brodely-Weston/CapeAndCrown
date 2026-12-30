@@ -207,7 +207,7 @@ const QUAY_SPAN := {"capital": 105.0, "port": 45.0, "village": 0.0}
 const HARBOURS := {
 	# the Ribeira: a long stone river quay before the palace, small stone landing piers, the royal shipyard sheds
 	"lisbon": {"quay": [-160.0, 160.0, 10.0, "stone"], "jetties": [[-80.0, 20.0, 7.0, "stone", 0.0], [70.0, 20.0, 7.0, "stone", 0.0]],
-		"sheds": [125.0, 3], "moored": [["nau", "Portugal", -40.0], ["caravelaRedonda", "Portugal", 38.0], ["barinel", "Portugal", -120.0], ["nau", "Portugal", 105.0]]},
+		"sheds": [125.0, 3], "piers": [[-20.0, 7.5]], "moored": [["nau", "Portugal", -55.0], ["caravelaRedonda", "Portugal", 52.0], ["barinel", "Portugal", -120.0], ["nau", "Portugal", 105.0]]},
 	# the Arenal: an open sand riverbank with timber landing stages, ships tied up along it; the Torre del Oro
 	"seville": {"quay": [-30.0, 30.0, 6.0, "timber"], "jetties": [[-125.0, 14.0, 4.0, "timber", 0.0], [-80.0, 14.0, 4.0, "timber", 0.0], [55.0, 14.0, 4.0, "timber", 0.0], [100.0, 14.0, 4.0, "timber", 0.0]],
 		"tower": [-150.0, 4.0, 1.5, Color(1.0, 0.84, 0.5)], "moored": [["nau", "Castile", -55.0], ["caravelaRedonda", "Castile", 78.0], ["nau", "Castile", 125.0]]},
@@ -219,10 +219,10 @@ const HARBOURS := {
 	"lagos": {"quay": [-55.0, 55.0, 7.0, "stone"]},
 	# ships sheltered behind the little islands off the town (the mole joining them came in 1529)
 	"algiers": {"quay": [-55.0, 55.0, 7.0, "stone"], "jetties": [[-45.0, 32.0, 8.0, "stone", 0.25]],
-		"islets": [[-70.0, 95.0, 16.0], [-10.0, 120.0, 13.0], [55.0, 105.0, 18.0]], "moored": [["galiot", "Tlemcen", 30.0]]},
+		"islets": [[-70.0, 95.0, 16.0], [-10.0, 120.0, 13.0], [55.0, 105.0, 18.0]], "moored": [["naveLatina", "Tlemcen", 34.0]]},
 	# the legal quays below London Bridge: timber wharves with stairs and cranes; the Tower downstream
 	"london": {"quay": [-175.0, 175.0, 8.0, "timber"], "jetties": [[-135.0, 11.0, 5.0, "timber", 0.0], [-95.0, 11.0, 5.0, "timber", 0.0], [-55.0, 11.0, 5.0, "timber", 0.0], [95.0, 11.0, 5.0, "timber", 0.0]],
-		"cranes": [-115.0, 20.0, 125.0], "keep": [160.0, 30.0, 1.5], "moored": [["crayer", "England", -75.0], ["bark", "England", 55.0], ["balinger", "England", 150.0]]},
+		"cranes": [-115.0, 20.0, 125.0], "keep": [160.0, 30.0, 1.5], "moored": [["crayer", "England", -75.0], ["bark", "England", 55.0], ["barque", "England", 150.0]]},
 	# Leith: the stone Shore along the river mouth, two short piers at the entrance
 	"edinburgh": {"quay": [-70.0, 70.0, 8.0, "stone"], "jetties": [[-75.0, 42.0, 8.0, "stone", 0.3], [75.0, 42.0, 8.0, "stone", -0.3]],
 		"moored": [["bark", "Scotland", -35.0]]},
@@ -676,18 +676,29 @@ func _build_port(p: Dictionary, full := true) -> void:
 			runs = Harbours.shore_runs(shore, side, float(qspec[0]), -6.0, 5.0) + Harbours.shore_runs(shore, side, 6.0, float(qspec[1]), 5.0)
 		else:
 			runs = Harbours.shore_runs(shore, side, float(qspec[0]), float(qspec[1]), 5.0)
-	var qstyle: Dictionary = Harbours.TIMBER if String(qspec[3]) == "timber" else Harbours.STONE
+	var wood: bool = String(qspec[3]) == "timber" or QuayWorks.timber(p)          # (Stage 2.65)
+	var qstyle: Dictionary = Harbours.TIMBER if wood else Harbours.STONE
 	if not _laid_before(p.id): runs = runs.map(func(r: Array) -> Array: return QuayBrush.even(r))
 	var quay_pts: Array = []
+	var flat: Array = []
+	for run: Array in runs: flat.append_array(run)
+	var dips := QuayWorks.dips(p, flat, hb)
 	for run in runs:
-		_put(Harbours.quay(run, float(qspec[2]), qstyle, String(qspec[3]) == "timber"))
+		_put(Harbours.quay(run, float(qspec[2]), qstyle, wood, dips))
 		for i in run.size():
 			var q: Vector2 = run[i][0]
 			var nr: Vector2 = run[i][1]
 			quay_pts.append([q, nr, run[i][2]])
 			if i % 3 == 1 and rng.randf() < 0.35:
 				var cc := q - nr * rng.randf_range(2.5, float(qspec[2]) - 1.5)
-				cargo_xf.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU), Vector3(cc.x, Harbours.TOP, cc.y)))
+				cargo_xf.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU), Vector3(cc.x, Harbours.TOP - QuayWorks.dip_at(dips, float(run[i][2]), (q - cc).dot(nr)), cc.y)))
+	var piers := QuayWorks.piers(p, quay_pts, hb)
+	for d: Dictionary in piers:
+		_put(QuayWorks.build(d))
+		cargo_xf = cargo_xf.filter(func(x: Transform3D) -> bool: return Vector2(x.origin.x, x.origin.z).distance_to(d.c) > 6.5)
+	_g["piers"] = piers
+	_g["dips"] = dips
+	_g["wooden"] = wood and not quay_pts.is_empty()
 	if has_pier:
 		var pc := pier_end - out * 4.0 + side * 1.2
 		cargo_xf.append(Transform3D(Basis().rotated(Vector3.UP, face + 0.3), Vector3(pc.x, 1.6, pc.y)))

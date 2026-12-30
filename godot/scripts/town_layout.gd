@@ -216,7 +216,7 @@ const ROLES := {"Cathedral": "Church", "Basilica": "Church", "Arsenal": "Shipyar
 ## what is in the yards -- is chosen by the zone.
 func _lay_finished() -> void:
 	var all_: Array = spec.buildings
-	var kit_roles: Dictionary = kit.get("roles", {})
+	var kit_roles: Dictionary = (kit.get("roles", {}) as Dictionary).merged(kit.get("roles_by", {}).get(spec.get("nation", ""), {}), true)
 	if not kit_roles.is_empty():                                     # (Stage 2.64: the greatest house of prayer goes before the others; a village's one mosque is its Friday mosque)
 		all_ = all_.filter(func(b: Array) -> bool: return b[5] == "Basilica") + all_.filter(func(b: Array) -> bool: return b[5] != "Basilica")
 		if not all_.any(func(b: Array) -> bool: return kit_roles.get(b[5], b[5]) == "Church"):
@@ -230,8 +230,8 @@ func _lay_finished() -> void:
 		var front := at(b[1], b[2]) + az * float(meta(b[0]).size[1]) * 0.5
 		var p := _print(b[0], front, az)
 		if _hits(p[0], Vector2(az.y, -az.x), p[1] - Vector2(0.35, 0.35)): log_.append("%s at %.1v stands in something" % [b[0], Vector2(b[1], b[2])])
-		var role: String = kit.get("roles", {}).get(b[5], ROLES.get(b[5], b[5]))
-		if role == "" and meta(b[0]).has("doorless") and not meta(b[0]).has("open_front"): role = "Rack"          # (Stage 2.58: nobody's home: racks for drying fish, a net shed)
+		var role: String = kit_roles.get(b[5], ROLES.get(b[5], b[5]))
+		if role in ["", "Store"] and meta(b[0]).has("doorless") and not meta(b[0]).has("open_front"): role = "Rack"          # (Stage 2.58: nobody's home: racks for drying fish, a net shed)
 		if role == "Shipyard" and float(b[2]) > 70.0 and (spec.buildings as Array).any(func(o: Array) -> bool: return o[5] == "Shipyard" and float(o[2]) <= 70.0): role = "Timber"                       # (no ship was built that far from the water: it is where the wood is kept)
 		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, b[6] if b[5] != "Smith" else "smith", _nearest_street(front))
 	for p: Array in spec.pieces:
@@ -791,6 +791,7 @@ const CROSSING := 2.6                    # clear of where streets meet, besides 
 const STAYS := ["infill", "infill_gate", "laundry", "street_arch", "door_awning", "tree_bed", "ship_on_stocks", "pergola"]
 var ordered := {"turned": 0, "moved": 0, "gone": 0, "beds": 0}          # (tests)
 var _own := {}                           # which of _stands is a piece's
+var _ways: Array = []                    # Stage 2.65: the streets, and the way along behind the quay, which is built as one but had not counted: trees stood in the middle of it
 var _near := {}                          # squares of 8 m -> the pieces of street in them: [street, a, b]
 var _meet: Array = []                    # where streets meet: [place, how far to keep off]
 
@@ -798,8 +799,13 @@ var _meet: Array = []                    # where streets meet: [place, how far t
 func _by_street() -> void:
 	_near.clear()
 	_meet.clear()
-	for i in streets.size():
-		var s: Dictionary = streets[i]
+	_ways = streets.duplicate()
+	if plan.quay.size() > 1:
+		var back := PackedVector2Array()
+		for e: Array in plan.quay: back.append((e[0] as Vector2) - (e[1] as Vector2) * (plan.quay_w + 1.7))
+		_ways.append({"pts": back, "w": 6.0, "paving": "cobble", "quay": true})
+	for i in _ways.size():
+		var s: Dictionary = _ways[i]
 		for n in s.pts.size() - 1:
 			var a: Vector2 = s.pts[n]
 			var b: Vector2 = s.pts[n + 1]
@@ -811,7 +817,7 @@ func _by_street() -> void:
 			for q: Array in _near.get(Vector2i(floori(e.x / 8.0), floori(e.y / 8.0)), []):
 				if q[0] == i: continue
 				var at_: Vector2 = Geometry2D.get_closest_point_to_segment(e, q[1], q[2])
-				var w: float = streets[q[0]].w
+				var w: float = _ways[q[0]].w
 				if at_.distance_to(e) < w * 0.5 + 1.2:
 					_meet.append([at_, maxf(w, streets[i].w) * 0.5 + CROSSING])
 					break
@@ -822,11 +828,11 @@ func street_by(q: Vector2) -> Array:
 	var best := []
 	for e: Array in _near.get(Vector2i(floori(q.x / 8.0), floori(q.y / 8.0)), []):
 		var m := Geometry2D.get_closest_point_to_segment(q, e[1], e[2])
-		var d: float = m.distance_to(q) - float(streets[e[0]].w) * 0.5
+		var d: float = m.distance_to(q) - float(_ways[e[0]].w) * 0.5
 		if best.is_empty() or d < best[0]:
 			var along: Vector2 = (e[2] - e[1]).normalized()
 			var off := along.orthogonal() * (1.0 if (q - m).dot(along.orthogonal()) >= 0.0 else -1.0)
-			best = [d, along, off, streets[e[0]], m]
+			best = [d, along, off, _ways[e[0]], m]
 	return best
 
 
@@ -874,6 +880,32 @@ func _in_order() -> void:
 	var beds: Array = []
 	var gone := {}
 	var bed: bool = kit.parts.pieces.has("tree_bed")
+	for i in pieces.size():                                     # (Stage 2.65: beds that a plan puts in a street: to its edge, and the tree with it)
+		if pieces[i][0] != "tree_bed": continue
+		var was: Vector2 = pieces[i][1]
+		var s := street_by(was)
+		if s.is_empty() or float(s[0]) > 0.9: continue
+		var with_: Array = pieces.filter(func(o: Array) -> bool: return is_tree(o[0]) and (o[1] as Vector2).distance_to(was) < 0.3)
+		var to := Vector2.INF
+		for side_: float in ([-1.0] if (s[3] as Dictionary).has("quay") else [1.0, -1.0]):
+			var off: Vector2 = s[2] if not (s[3] as Dictionary).has("quay") else out * -1.0
+			if side_ < 0.0 and not (s[3] as Dictionary).has("quay"): off = -off
+			for k: float in [0.0, 1.5, -1.5, 3.0, -3.0, 5.0, -5.0, 7.0, -7.0]:
+				var at_: Vector2 = (s[4] as Vector2) + off * (float((s[3] as Dictionary).w) * 0.5 + 1.05) + (s[1] as Vector2) * k
+				var e := street_by(at_)
+				if e.is_empty() or float(e[0]) < 0.95 or not _room_at(at_, s[1], Vector2(0.92, 0.92), _own.get(i, -1)): continue
+				to = at_
+				break
+			if to != Vector2.INF: break
+		if to == Vector2.INF:
+			gone[i] = true
+			for o: Array in with_: gone[pieces.find(o)] = true
+			continue
+		pieces[i][1] = to
+		pieces[i][2] = s[1]
+		if _own.has(i): _stands[_own[i]] = [to, s[1], Vector2(0.95, 0.95)]
+		for o: Array in with_: o[1] = to
+		ordered.moved += 1
 	for i in pieces.size():
 		var p: Array = pieces[i]
 		var name: String = p[0]
@@ -883,7 +915,7 @@ func _in_order() -> void:
 		var ax := Vector2(az.y, -az.x)
 		var me: int = _own.get(i, -1)
 		if is_tree(name):
-			if pieces.any(func(o: Array) -> bool: return o[0] == "tree_bed" and (o[1] as Vector2).distance_to(p[1]) < 0.3): continue
+			if gone.has(i) or pieces.any(func(o: Array) -> bool: return o[0] == "tree_bed" and (o[1] as Vector2).distance_to(p[1]) < 0.3): continue
 			var q: Vector2 = p[1]
 			var s := street_by(q)
 			var paved := on_paving(q)

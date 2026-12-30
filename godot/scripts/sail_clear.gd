@@ -166,7 +166,7 @@ static func tell(s: Dictionary, picked: Array) -> void:
 
 ## How far a corner of the cloth may give way: not where it is laced to its yard.
 static func give(v: Vector3, uv2: Vector2, square: bool, bb: AABB) -> float:
-	return smoothstep(0.0, 0.07 * bb.size.y, bb.end.y - v.y) if square else clampf(maxf(uv2.x, uv2.y) * 8.0, 0.0, 1.0)
+	return smoothstep(0.0, 0.07 * bb.size.y, bb.end.y - v.y) if square else clampf(maxf(uv2.x, 1.0 - uv2.y) * 8.0, 0.0, 1.0)
 
 
 ## All of it, for one sail of a ship: when her yard has swung, a sail been taken in or a shroud cast off (and else nothing is done). -> whether it was.
@@ -193,7 +193,27 @@ static func mind(s: Dictionary, model: Node3D, all: Array, gone := {}) -> bool:
 		if s.yard: (s.yard as Node3D).position.z = float(s.get_or_add("yard_z", (s.yard as Node3D).position.z)) + h * fwd
 	tell(s, picked)
 	s.picked = picked
+	_corners(s, picked)
 	return true
+
+
+## Stage 2.65: where the canvas is held off by a shroud its corners go with it, and so do the ropes made fast there; and there it does not flap.
+static func _corners(s: Dictionary, picked: Array) -> void:
+	var node: MeshInstance3D = s.sail
+	if not s.has("corners"):
+		s.corners = []
+		for c in node.get_children():
+			var n := String(c.name)
+			if n.begins_with("Clew") or n.begins_with("Rope_"): s.corners.append([c, (c as Node3D).position])
+	var flat := spacing(node.mesh)
+	var pins := PackedVector4Array()
+	for e: Array in s.corners:
+		if not is_instance_valid(e[0]): continue
+		var v: Vector3 = e[1]
+		if String((e[0] as Node3D).name).begins_with("Clew") and pins.size() < 4: pins.append(Vector4(v.x, v.y, v.z, 1.0))
+		(e[0] as Node3D).position = held(v, 1.0, s.square, picked, flat)
+	pins.resize(4)
+	(s.mat as ShaderMaterial).set_shader_parameter("pins", pins)
 
 
 ## (as in the shader: for the tests, and for whoever lays a hand on the canvas) A corner of the cloth, held to its side. free: how far it may move (0 along a yard).

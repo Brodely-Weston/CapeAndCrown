@@ -124,6 +124,22 @@ static func bear(p: Dictionary, what: String, t: float) -> void:
 			var low: float = ((p.node as Node3D).global_transform.affine_inverse() * (h.global_transform * Vector3(0, -1.05, 0))).y
 			h.global_position += h.global_basis.y * maxf(0.0, 0.06 - low)                             # (clear of the ground: held so much lower down)
 			CharacterRig.hand(p, "R", "grip")
+		"lantern":                                                        # (Stage 2.65: before him, to see by)
+			(p.parts.ArmL as Node3D).rotation = Vector3(0.62 + 0.03 * sin(t * 3.0), 0, -0.22)
+			(p.parts.ForeL as Node3D).rotation = Vector3(0.72, 0, 0)
+			Limbs.own(p)
+			var it := level(p, "lantern", "ForeL", grip(p), 0.0, Vector3(0.05 * sin(t * 3.0), 0, 0.04 * sin(t * 2.3)))
+			CharacterRig.hand(p, "L", "grip")
+			if it.get_child_count() == 0:
+				var o := OmniLight3D.new()
+				o.light_color = Color(1.0, 0.74, 0.42)
+				o.light_energy = 1.1
+				o.omni_range = 7.0
+				o.distance_fade_enabled = true
+				o.distance_fade_begin = 45.0
+				o.distance_fade_length = 15.0
+				o.position.y = -0.2
+				it.add_child(o)
 		"tray":
 			var c := Vector3(0, 1.02, -0.34)
 			hand(p, "L", c + Vector3(-0.15, -0.052, 0.05))

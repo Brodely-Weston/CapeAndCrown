@@ -42,6 +42,9 @@ static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours 
 	r.m = b.meta
 	r.out = {"items": [], "beds": [], "spots": [], "seats": [], "serve": [], "work": [], "keeper": {}}
 	match String(b.meta.type):
+		_ when things_ != null and b.role in ["Church", "Chapel"] and String(b.meta.get("role", "")) in ["Mosque", "Mosque_Small"] and b.meta.type != "mosque": r._mosque()          # (Stage 2.65: a mosque with the roofs of a temple)
+		_ when things_ != null and b.role in ["Church", "Chapel"] and String(b.meta.get("role", "")) in ["Temple", "Great_Temple", "Shrine"]: r._temple()
+		_ when b.role in ["Stepwell", "Stupa"] or b.role == "" and String(b.meta.get("role", "")) == "" and b.meta.get("group", "") == "civic": pass
 		"church" when b.meta.has("solid"): r._church()
 		"church": r._any_church()
 		"mosque": r._mosque()
@@ -168,6 +171,7 @@ func _clear(r: Rect2) -> bool:
 
 
 func _put(name: String, x: float, z: float, yaw: float, dy := 0.0) -> void:
+	if name == "": return
 	if TownThings.is_thing(name) and piece(name).kind != "wall":          # (the middle of it goes there, wherever it is measured from)
 		var o: Vector2 = piece(name).off
 		x -= o.x * cos(yaw) + o.y * sin(yaw)
@@ -358,7 +362,7 @@ func _house(b: Dictionary) -> void:
 		"Guild":
 			_counter("counter_goods"); wall_piece("desk"); _work_at("desk"); wall_piece("shelf_books"); wall_piece("bales"); wall_piece("crates"); _some(["globe", "ledger_stand", "sacks", "chest", "shelf_books", "barrels"], 4); wall_piece("arms_royal")
 		"Tavern":
-			_counter("counter_tavern"); wall_piece("casks"); wall_piece("hearth"); table_group("table_long"); table_group("table_long"); table_group("table"); _some(["barrels", "jars", "bench_wall", "barrel"], 3); wall_piece("hams"); wall_piece("lantern")
+			_counter("counter_tavern"); _host_beds(top); wall_piece("casks"); wall_piece("hearth"); table_group("table_long"); table_group("table_long"); table_group("table"); _some(["barrels", "jars", "bench_wall", "barrel"], 3); wall_piece("hams"); wall_piece("lantern")
 			spots(3, "serve")
 			_request_board()
 		"Council":                                 # Stage 2.26: where the town's own business is done
@@ -374,7 +378,7 @@ func _house(b: Dictionary) -> void:
 			floor_piece("globe", 0.1); _some(["barrel", "crate", "stool", "chest"], 3)
 			wall_piece("arms"); wall_piece("net"); wall_piece("lantern"); wall_piece("saint"); _rug("mat")
 		"Inn":
-			_counter("counter_tavern"); wall_piece("hearth"); table_group("table_long"); table_group("table"); _some(["barrel", "bench_wall", "cupboard", "jars"], 3); wall_piece("saint")
+			_counter("counter_tavern"); _host_beds(top); wall_piece("hearth"); table_group("table_long"); table_group("table"); _some(["barrel", "bench_wall", "cupboard", "jars"], 3); wall_piece("saint")
 		"Outfitter":
 			_counter("counter_charts"); wall_piece("shelf_chandler"); wall_piece("shelf_chandler"); wall_piece("rope_coils"); wall_piece("sailcloth"); wall_piece("anchor"); _some(["barrel", "crates", "globe", "chest"], 3); wall_piece("lantern"); wall_piece("net")
 		"Apothecary":                              # Stage 1.89: jars to the ceiling
@@ -417,7 +421,7 @@ func _house(b: Dictionary) -> void:
 		elif lv == top and top >= 2:
 			bed("bed_wool"); _some(["crates", "sacks", "basket_wool", "chest", "jars", "spinner", "barrels"], 4)
 		else:
-			_beds(rng.randi_range(2, 3), rng.randf() < 0.3)
+			_beds(rng.randi_range(2, 3) if b.role != "Tavern" else 5, rng.randf() < 0.3 and b.role != "Tavern")
 			_some(["chest", "washstand", "cupboard", "chair", "chest", "table_side", "spinner"], rng.randi_range(2, 4) + maxi(0, more / 2))
 			wall_piece("crucifix" if rng.randf() < 0.6 else "saint")
 			if b.role in ["Palace", "Bank", "Guild", "Council"]: wall_piece("hanging"); wall_piece("shelf_books")
@@ -759,12 +763,24 @@ func _has(names: Array) -> String:
 	for n: String in names:
 		var full := TownThings.PRE + things.culture + ":" + n
 		if things.info_.has(full): return full
+		for o: String in LIKE_IT.get(n, []):                               # (Stage 2.65: or what others have in place of it)
+			full = TownThings.PRE + things.culture + ":" + o
+			if things.info_.has(full): return full
 	return ""
 
 
+## Stage 2.65: India and Ceylon sit on the floor as Arabia does, but on other things and round others.
+const LIKE_IT := {"tray_table": ["leaf_meal"], "inlaid_table": ["low_table"], "drinks_tray": ["drinkers_mat"], "carpet": ["cloth_mat"], "kilim": ["cane_mat"], "reed_mat": ["cane_mat"], "serai_carpet": ["cloth_mat"], "floor_cushion": ["low_stool"],
+	"floor_bed": ["string_bed"], "floor_bed_blue": ["wood_bed"], "strung_bed": ["string_bed"], "basket_store": ["cane_basket"], "water_jars": ["water_jar", "water_pots"], "quern": ["hand_mill"], "mortar": ["grind_stone"], "grain_mortar": ["rice_mortar"],
+	"food_basket": ["food_baskets"], "grain_sacks": ["rice_sacks"], "spindle": ["charkha"], "ewer_basin": ["water_pots"], "oil_lamp": ["standing_lamp"], "kitchen_board": ["small_stove"], "brazier": ["standing_lamp"], "candle_stand": ["standing_lamp"], "book_shelf": ["scribe"],
+	"sherbet_jars": ["toddy_jars", "store_jars"], "lute": ["veena"], "kettle_drums": ["sitting_drums", "barrel_drum"], "chess": ["dice_board"], "wall_lantern": ["pegs_house"], "mosque_lamps": ["hanging_lamp"], "prayer_rug": ["cloth_mat"], "cradle": ["cloth_cradle"],
+	"goods_bales": ["cloth_bales", "muslin_bales", "pepper_sacks", "rice_sacks"], "frankincense": ["betel_set"], "pepper_store": ["pepper_sacks"], "treadle_loom": ["muslin_loom", "pit_loom"], "tannur": ["cook_fire"], "coppersmith": ["goldsmith"], "jeweller": ["goldsmith"],
+	"slippers": ["carver"], "hides_heap": ["cane_basket"], "oars": ["paddles"], "governors_cushions": ["throne"], "divan": ["bench_house", "mat_seat"], "wall_niche": ["store_jars"], "saddlebags": ["cane_basket"]}
+
+
 func _one_of(names: Array) -> String:
-	var l: Array = names.filter(func(n: String) -> bool: return things.info_.has(TownThings.PRE + things.culture + ":" + n))
-	return TownThings.PRE + things.culture + ":" + String(l[rng.randi() % l.size()]) if not l.is_empty() else ""
+	var l: Array = names.map(func(n: String) -> String: return _has([n])).filter(func(n: String) -> bool: return n != "")
+	return l[rng.randi() % l.size()] if not l.is_empty() else ""
 
 
 ## It is put where such a thing goes: against a wall, on it, in a corner. Whether there was room.
@@ -818,6 +834,7 @@ func _cushion(q: Vector2, face: Vector2) -> void:
 func divan(walls := [0, 1, 2, 3], name := "") -> bool:
 	if name == "": name = _has(["divan"])
 	if name == "": return false
+	if String(piece(name).kind) != "wall": return sit_round([2, 4][rng.randi() % 2])          # (Stage 2.65: no divan here: mats round a meal, or betel)
 	var at := wall_piece(name, walls, 40)
 	if at.is_empty(): return false
 	var into := Vector2(sin(at[1]), cos(at[1]))
@@ -828,6 +845,10 @@ func divan(walls := [0, 1, 2, 3], name := "") -> bool:
 	var free: Vector2 = at[0] + into * (float(piece(name).d) + 0.35)              # (room to come to it)
 	_take(free.x - 0.4, free.x + 0.4, free.y - 0.35, free.y + 0.35)
 	return true
+
+
+func _host_beds(top: int) -> void:          # (Stage 2.65: where a tavern or an inn has no upper floor: for its two keepers, and one to let)
+	if top == 0: for k in 3: bed(["bed_wool", "bed", "bed_wool"][k])
 
 
 func _floor_beds(n: int) -> void:
@@ -848,6 +869,7 @@ func _more_of_it() -> void:
 ## A carpet where there is nothing else.
 func _loose_rug() -> void:
 	var name := _one_of(["carpet", "kilim", "serai_carpet", "berber_rug", "carpet"])
+	if name == "": return
 	var h := Vector2(float(piece(name).w), float(piece(name).d)) * 0.5
 	for t in 30:
 		var q := Vector2(rng.randf_range(_x0 + h.x, _x1 - h.x), rng.randf_range(_z0 + h.y, _z1 - h.y)) if _x1 - _x0 > h.x * 2.0 and _z1 - _z0 > h.y * 2.0 else Vector2.INF
@@ -868,12 +890,14 @@ func _floor_house(b: Dictionary) -> void:
 	var big := int(((_x1 - _x0) * (_z1 - _z0) - 24.0) / 8.0)
 	match String(b.role):
 		"Tavern":
-			_by_the_counter(); _set_down(_has(["sherbet_jars"])); _set_down(_has(KITCHEN))
+			_by_the_counter(); if top == 0 and more.is_empty(): _floor_beds(3)
+			_set_down(_has(["sherbet_jars"])); _set_down(_has(KITCHEN))
 			_request_board()
 			sit_round(4); sit_round(4); divan(); sit_round(4); divan(); sit_round(2)
 			_several(["lute", "kettle_drums", "chess", "brazier", "wall_lantern", "wall_cloth"], 4); spots(3, "serve")
 		"Inn":
-			_by_the_counter(); _set_down(_has(KITCHEN)); sit_round(4); divan(); sit_round(4); divan(); _several(["chest", "water_jars", "brazier", "saddlebags", "wall_lantern", "wall_cloth"], 4)
+			_by_the_counter(); if top == 0 and more.is_empty(): _floor_beds(3)
+			_set_down(_has(KITCHEN)); sit_round(4); divan(); sit_round(4); divan(); _several(["chest", "water_jars", "brazier", "saddlebags", "wall_lantern", "wall_cloth"], 4)
 		"Outfitter":
 			_by_the_counter(); for n in ["cloth_shelf", "slippers", "cloth_shelf", "chest", "goods_bales", "wall_cloth", "wall_lantern"]: _set_down(_has([n]))
 		"Apothecary":
@@ -926,7 +950,7 @@ func _floor_house(b: Dictionary) -> void:
 		_open(lv)
 		if b.role == "Inn": _floor_beds(4); _several(["chest", "ewer_basin", "saddlebags", "wall_lantern", "round_chest"], 3)
 		else:
-			_floor_beds(rng.randi_range(2, 3)); if rng.randf() < 0.5: sit_round(2)
+			_floor_beds(rng.randi_range(2, 3) if b.role != "Tavern" else 4); if rng.randf() < 0.5: sit_round(2)
 			_several(["chest", "round_chest", "ewer_basin", "wall_niche", "basket_store", "spindle", "cloth_shelf", "cradle"], rng.randi_range(2, 4)); _set_down(_one_of(["wall_cloth", "pegs_house"]))
 			_loose_rug(); _loose_rug()
 		spots(1)
@@ -1013,6 +1037,46 @@ func _mosque() -> void:
 			if high - hang > 1.2: out.items.append(["chain", Vector3(at_.x, _y + hang + 0.75, at_.y), 0.0, high - hang - 0.70])
 	_mark("keeper", mid + (0.0 if wide < 6.5 else -0.55), _z0 + 1.25, Vector2(0, 1), "keeper")
 	if out.seats.size() > 8: spots(1)
+
+
+## Stage 2.65: a temple: the god (or the Enlightened One) against the far wall, lamps before him, a bull that looks at him where there is room; and mats for whoever comes.
+func _temple() -> void:
+	_open(0)
+	var mid := (_x0 + _x1) * 0.5
+	var wide := _x1 - _x0
+	var deep := _z1 - _z0
+	if wide < 1.5 or deep < 1.5: return
+	for q: Array in m.get("pillars", []): _take(float(q[0]) - 0.34, float(q[0]) + 0.34, -float(q[1]) - 0.34, -float(q[1]) + 0.34)
+	var god := _has(["buddha"]) if ways.get("faith_here", "") == "buddha" else _has(["vishnu_shrine", "linga"])
+	if god == "": god = _has(["buddha", "bronze_dancer", "vishnu_shrine", "tulsi"])
+	var back := _z0 + 0.05
+	if god != "":
+		var g := piece(god)
+		_put(god, mid, back if g.kind == "wall" else back + float(g.d) * 0.5, 0.0)
+		_take(mid - float(g.w) * 0.5, mid + float(g.w) * 0.5, _z0, back + float(g.d))
+		back += float(g.d)
+	if wide > 2.4:
+		for s: float in [-1.0, 1.0]:
+			var x := mid + s * minf(wide * 0.5 - 0.35, 1.25)
+			_put(_has(["temple_lamp", "standing_lamp"]), x, _z0 + 0.55, 0.0)
+			_take(x - 0.25, x + 0.25, _z0 + 0.3, _z0 + 0.8)
+	var inc := _has(["incense"])
+	if deep > 4.0 and inc != "": _put(inc, mid - 0.62, back + 0.35, 0.0); _take(mid - 0.8, mid - 0.44, back + 0.15, back + 0.55)
+	var bull := _has(["nandi"])
+	if deep > 8.0 and wide > 5.0 and bull != "" and ways.get("faith_here", "") != "buddha": _put(bull, mid, back + 3.4, PI); _take(mid - 0.8, mid + 0.8, back + 2.4, back + 4.4)
+	_mark("keeper", mid + (0.62 if deep > 4.0 else 0.0), back + 0.55, Vector2(0, 1), "keeper")
+	_take(mid + 0.2, mid + 1.0, back + 0.2, back + 0.9)
+	var z := back + 1.7
+	while z < _z1 - 0.8 and out.seats.size() < 26:
+		var k := int((wide - 0.6) / 1.15)
+		for i in k:
+			var x := mid + (i - (k - 1) * 0.5) * 1.15
+			if absf(x - door_x()) < 0.6 and z > _z1 - 2.2 or absf(x - mid) < 0.5 or out.seats.size() >= 26: continue
+			if not _clear(Rect2(x - 0.38, z - 0.4, 0.76, 0.8)): continue
+			_put(_has(["mat_seat", "cane_mat"]), x, z, 0.0)
+			out.seats.append({"pos": Vector3(x, _y + 0.03, z), "yaw": 0.0, "pose": "sit", "how": "floor"})
+		z += 1.3
+	if deep > 6.0: spots(2)
 
 
 ## The bath: benches round the walls, basins by them, towels; and in the middle of a large one the warm stone.

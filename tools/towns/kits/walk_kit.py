@@ -248,6 +248,16 @@ OWN = {
     'mashriq': dict(MUSLIM, uses={'fountain': ['fountain_small']}, bed=dict(rim='AblaqRed', cap='Sandstone', sides=4, high=.36), paving={'main': 'slab', 'street': 'flag', 'lane': 'earth'}),
     'arabia': dict(MUSLIM, uses={'fountain': ['fountain_small']}, bed=dict(rim='MudBrick', cap='Mud', sides=12, high=.28), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
 }
+# Stage 2.65: India and Ceylon. faith_by: where a crown has another; share: how many of the people hold with the greatest house of prayer (the rest go to the others)
+TEMPLES = {'floor': True, 'faith': 'hindu', 'roles': {'Temple': 'Church', 'Great_Temple': 'Church', 'Shrine': 'Chapel', 'Mosque': 'Chapel', 'Mosque_Small': 'Chapel', 'Well': 'Stepwell'}}
+SHARED = {'floor': True, 'faith': 'islam', 'share': .45, 'roles': {'Mosque': 'Church', 'Mosque_Small': 'Chapel', 'Temple': 'Chapel', 'Great_Temple': 'Church', 'Shrine': 'Chapel', 'Well': 'Stepwell'}}
+OWN |= {
+    'gujarat': dict(SHARED, uses={}, bed=dict(rim='BrickPink', cap='Sandstone', sides=8, high=.42), paving={'main': 'flag', 'street': 'flag', 'lane': 'earth'}),
+    'malabar': dict(TEMPLES, uses={}, faith_by={'Kotte': 'buddha'}, bed=dict(rim='Laterite', cap='Laterite', sides=4, high=.36), paving={'main': 'earth', 'street': 'earth', 'lane': 'earth'}),
+    'coromandel': dict(TEMPLES, uses={}, bed=dict(rim='Granite', cap='Granite', sides=4, high=.44), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
+    'bengal': dict(SHARED, uses={}, share=.6, faith_by={'Arakan': 'buddha'}, roles_by={'Arakan': {'Temple': 'Church', 'Mosque': 'Chapel', 'Mosque_Small': 'Chapel', 'Shrine': 'Chapel'}}, bed=dict(rim='Brick', cap='Brick', sides=8, high=.32), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
+    'maldives': dict(MUSLIM, uses={}, bed=dict(rim='CoralRag', cap='CoralRag', sides=12, high=.3), paving={'main': 'earth', 'street': 'earth', 'lane': 'earth'}),
+}
 STREETS = {'bridge': {'paving': 'slab', 'gutter': False, 'order': 0, 'lamps': 0.0, 'front': False}}
 TRADES = {'residential': 'residential'}
 
@@ -259,6 +269,7 @@ def do(key):
         m = {k: v for k, v in m.items() if k not in ('tris', 'box', 'enter', 'zones')}; parts = [src.get('%s_L%d' % (n, k), []) for k in range(len(m['levels']))]; roof = src.get(n + '_Roof', []); door = src.get(n + '_Door', [])
         while '%s_L%d' % (n, len(parts)) in src: parts.append(src['%s_L%d' % (n, len(parts))])
         back = m['size'][1] / 2 + m['front']
+        if m['role'] == 'Stupa': m.pop('solid', None); m['inner'] = [-.8, m['front'] - 1.4, .8, m['front'] - .3]; m['door'] = [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.65: one goes round it, not into it)
         if m['role'] == 'Fountain': m.pop('solid', None); m['inner'] = [-.5, m['front'] - .9, .5, m['front'] - .3]; m['door'] = m['door'] or [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.64: one stands before it)
         if back > .02: m['porch'] = round(back, 3)
         low = np.concatenate([t for _, t, _, _ in parts[0]]); f = feet(m, low)
@@ -278,9 +289,9 @@ def do(key):
          'streets': {**ib['streets'], **STREETS}, 'zones': {z: {'colour': ib['zones'][z]['colour'], 'over': ib['zones'][z].get('over', '')} for z in ib['zones']}, 'signs': {**ib['signs'], 'Cathedral': ib['signs']['Church'], 'Basilica': ib['signs']['Church'], 'Arsenal': ib['signs']['Shipyard'], 'Store': None, 'Foundry': ib['signs'].get('smith')}}
     own = OWN.get(key, {})
     if own:
-        bed, box_ = tree_bed(**own['bed']); more.append(('tree_bed', bed)); im = dict(im, tree_bed=dict(im['tree_bed'], boxes=box_)); K['own_pieces'] = ['tree_bed']; K.update({k: own[k] for k in ('floor', 'faith', 'roles') if k in own}); K['uses'] = dict(K['uses'], **own.get('uses', {}))
-        K['streets'] = {k: dict(v, paving=own['paving'].get(k, v['paving']), **({'gutter': False} if own['paving'].get(k) == 'earth' else {})) for k, v in K['streets'].items()}
-        if own.get('faith') == 'islam': K['signs'].update(Church=None, Chapel=None, Cathedral=None, Basilica=None, Tavern=['L', 'red', 'jug'], Hospital=['XL', 'blue', 'mortar'])
+        bed, box_ = tree_bed(**own['bed']); more.append(('tree_bed', bed)); im = dict(im, tree_bed=dict(im['tree_bed'], boxes=box_)); K['own_pieces'] = ['tree_bed']; K.update({k: own[k] for k in ('floor', 'faith', 'roles', 'faith_by', 'roles_by', 'share') if k in own}); K['uses'] = dict(K['uses'], **own.get('uses', {}))
+        K['streets'] = {k: dict(v, paving=own['paving'].get(k, v['paving']), **({'gutter': False} if own['paving'].get(k) in ('earth', 'sand') else {})) for k, v in K['streets'].items()}
+        if own.get('faith') in ('islam', 'hindu'): K['signs'].update(Church=None, Chapel=None, Cathedral=None, Basilica=None, Tavern=['L', 'red', 'jug'], Hospital=['XL', 'blue', 'mortar'])
     K['signs'] = {k: v for k, v in K['signs'].items() if v}
     json.dump(K, open(os.path.join(G, 'data', 'kits', key + '.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     with open(os.path.join(G, 'data', 'kits', key + '_models.json'), 'w', encoding='utf8') as f: f.write('{"_doc":"walk_kit.py",\n"buildings":{\n' + ',\n'.join('%s:%s' % (json.dumps(k), json.dumps(v, separators=(',', ':'), ensure_ascii=False)) for k, v in B.items()) + '\n},\n"pieces":' + json.dumps(im, separators=(',', ':')) + '}\n')

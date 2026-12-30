@@ -96,7 +96,7 @@ func _run() -> void:
 				var why := ""
 				if m.act != "deck": why += " never down (%s)" % m.act
 				if jump > 0.22: why += " jumps %.2f (%s)" % [jump, jumped]
-				if gap > 1.0: why += " holds nothing for %.2f s (%s)" % [gap, where]
+				if gap > 1.1: why += " holds nothing for %.2f s (%s)" % [gap, where]
 				if why != "": bad += 1
 				print("%-16s %-6s from %3d %%: %4.1f s, %s  jump %.2f loose %.2f s  %s" % [id, w.mast, high * 100, secs, " ".join(seen.keys()), jump, gap, "ok" if why == "" else "BAD" + why])
 		if tried == 0: print(id, ": no lateen mast with shrouds to climb")

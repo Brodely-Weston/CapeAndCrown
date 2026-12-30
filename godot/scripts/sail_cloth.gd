@@ -74,8 +74,15 @@ func _wave(x: float, uv: Vector2, q: Vector2) -> float:
 	var sp := 1.6 + wind * 2.4
 	var ra := (0.03 + 0.05 * wind) * uv.x * absf(fill)
 	var out := x * fill + (1.0 if _axis == 0 else -1.0) * ra * (sin(pu * 0.9 + pw * 0.6 - t * sp) + 0.5 * sin(pu * 0.4 - pw * 1.7 - t * sp * 1.3))
+	if _axis == 2:                                            # (Stage 2.65: its head along the yard)
+		var ch: Variant = _mat.get_shader_parameter("cap_head") if _mat else null
+		if ch is Vector2 and ch.y > 1.5: out = lerpf(out, -0.02, smoothstep(0.90, 1.0, 1.0 - (ch.x - q.y) / ch.y))
 	if flutter > 0.01:
-		var fa := flutter * (0.05 + 0.32 * uv.y)
+		var fa := flutter * 0.37 * (1.0 - uv.y)
+		var pins: Variant = _mat.get_shader_parameter("pins") if _mat else null
+		if pins is PackedVector4Array:
+			for p: Vector4 in pins:
+				if p.w > 0.5: fa *= smoothstep(0.0, 1.1, Vector2(p.x if _axis == 2 else p.z, p.y).distance_to(q))
 		out += (1.0 if _axis == 0 else -1.0) * fa * (sin(pu * 0.85 + pw * 0.55 - t * 7.0) + 0.6 * sin(pu * 1.6 - pw * 0.45 - t * 11.0))
 	return out
 
