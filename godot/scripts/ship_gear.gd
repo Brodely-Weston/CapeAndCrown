@@ -50,6 +50,9 @@ static func show(model: Node3D, type: String, build: Dictionary, f: Dictionary) 
 	for p: Node3D in sails(model):
 		model.remove_child(p)
 		p.free()
+	for p: Node3D in model.find_children("Rope_9??_*", "", true, false): if p.has_meta("gear"): p.free()
+	model.remove_meta("gear_spars")
+	model.set_meta("gear_type", type)
 	for p: Node3D in model.find_children("FlagPole*", "", true, false):
 		if p.has_meta("stood"):
 			p.position = p.get_meta("stood")
@@ -77,6 +80,15 @@ static func show(model: Node3D, type: String, build: Dictionary, f: Dictionary) 
 		g.add_child(mi)
 	if has.has("topsail"): _topsail(model, g, has.topsail)
 	if has.has("spritsail"): _spritsail(model, g, type, has.spritsail)
+
+
+static func _to(model: Node3D, n: Node3D) -> Transform3D:
+	var x := n.transform
+	var p: Node = n.get_parent()
+	while p != model and p is Node3D:
+		x = (p as Node3D).transform * x
+		p = p.get_parent()
+	return x
 
 
 ## The sails that were put on her: Pivot_SqGear..., for Ship to brace and fill.
@@ -526,11 +538,13 @@ static func _spar(parent: Node3D, a: Vector3, b: Vector3, r0: float, r1: float, 
 	return mi
 
 
-## A square sail on its yard, hung at `at`: w0 wide at the foot, w1 at the head, h deep.
-static func _square(model: Node3D, name: String, at: Vector3, w0: float, w1: float, h: float, state: String) -> void:
+## A square sail on its yard, hung at `at`: w0 wide at the foot, w1 at the head, h deep. rake: how her mast leans (Stage 2.68: the sail hangs along it, not through it). sheets: [port, starboard]:
+## where the ropes from its lower corners are made fast ([node, place in it]). (tools/blender/ship_rig.py has the same for the sails she was built with, down to the names.)
+static func _square(model: Node3D, name: String, at: Vector3, w0: float, w1: float, h: float, state: String, rake := 0.0, sheets: Array = []) -> void:
 	var piv := Node3D.new()
 	piv.name = "Pivot_Sq" + name
 	piv.position = at
+	piv.rotation.x = rake
 	model.add_child(piv)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -566,8 +580,29 @@ static func _square(model: Node3D, name: String, at: Vector3, w0: float, w1: flo
 	s.set_meta("own_sail", true)
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	piv.add_child(s)
+	for e in sheets.size():
+		var clew := Node3D.new()
+		clew.name = "Clew%s_Sq%s" % [["L", "R"][e], name]
+		clew.position = Vector3((float(e) - 0.5) * w0, -h, -0.02)
+		s.add_child(clew)
+		_line(model, 900 + e + (10 if name == "Gear1" else 0), s, clew.position, sheets[e][0], sheets[e][1], 30, 17)
 	var yard := _spar(piv, Vector3(-w1 * 0.58, 0.05, 0.02), Vector3(w1 * 0.58, 0.05, 0.02), 0.03 + w1 * 0.010, 0.03 + w1 * 0.010, "Yard_Sq" + name)
 	yard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## A rope from here to there, for ShipRopes: slack in thousandths, thick in millimetres.
+static func _line(model: Node3D, n: int, a: Node3D, pa: Vector3, b: Node3D, pb: Vector3, slack: int, r: int) -> void:
+	for e: Array in [["A", a, pa], ["B", b, pb]]:
+		var m := Node3D.new()
+		m.name = "Rope_%d_%d_%d_%s" % [n, slack, r, e[0]]
+		m.set_meta("gear", true)
+		(e[1] as Node3D).add_child(m)
+		m.position = e[2]
+
+
+## The masts that were set up for these sails, as SailClear knows those she was built with: [{A, B, r, group}].
+static func spars(model: Node3D) -> Array:
+	return model.get_meta("gear_spars", [])
 
 
 ## [foot, head, radius] of her masts, the tallest first; and of her bowsprit ("sprit"), its inner end first.
@@ -597,8 +632,21 @@ static func _topsail(model: Node3D, g: Node3D, state: String) -> void:
 	var w := h * 1.55
 	var fore := Vector3(0, 0, -(0.10 + float(masts[0][2]) * 0.35))
 	var tip := head + up * (h + 0.9)
-	_spar(g, head - up * minf(1.6, tall * 0.2) + fore, tip + fore, 0.05 + tall * 0.0045, 0.035 + tall * 0.002, "RigTopmast")
-	_square(model, "Gear0", head + up * (h + 0.45) + fore * 1.9, w, w * 0.66, h, state)
+	var r := 0.05 + tall * 0.0045
+	_spar(g, head - up * minf(1.6, tall * 0.2) + fore, tip + fore, r, 0.035 + tall * 0.002, "RigTopmast")
+	model.set_meta("gear_spars", spars(model) + [{"A": head - up * minf(1.6, tall * 0.2) + fore, "B": tip + fore, "r": r, "group": "mast"}])
+	# (its yard goes before the topmast, clear of it, and the canvas hangs as the mast leans. On a mast that rakes forward it had hung plumb, and so with its foot behind the mast)
+	var yard_r := 0.03 + w * 0.66 * 0.010
+	var sheets: Array = []
+	var low: MeshInstance3D = null                                        # the yard below it, if that is a square sail's: its corners are hauled out to the ends of that; else the ropes come down to the deck
+	for y: MeshInstance3D in model.find_children("Yard_Sq*", "MeshInstance3D", true, false):
+		var q := _to(model, y).origin
+		if y.name.contains("Gear") or q.y > head.y + 0.5 or Vector2(q.x - head.x, q.z - head.z).length() > 2.2 + tall * 0.1: continue
+		if low == null or q.y > _to(model, low).origin.y: low = y
+	for e: float in [-1.0, 1.0]:
+		if low: sheets.append([low, Vector3(e * minf(low.get_aabb().size.x * 0.46, w * 0.56), 0.06, 0)])
+		else: sheets.append([model, Vector3(foot.x + e * float(World.ships[model.get_meta("gear_type")].beam) * 0.40, foot.y + tall * 0.10, foot.z + 0.6)])
+	_square(model, "Gear0", head + up * (h + 0.45) + fore + Vector3(0, 0, -(r + yard_r + 0.05)), w, w * 0.66, h, state, atan2(up.z, up.y), sheets)
 	for p: Node3D in model.find_children("FlagPole*", "", true, false):
 		if p.get_parent() == model and Vector2(p.position.x - head.x, p.position.z - head.z).length() < 1.2 and p.position.y > head.y - tall * 0.25:
 			p.set_meta("stood", p.position)
@@ -633,4 +681,7 @@ static func _spritsail(model: Node3D, g: Node3D, type: String, state: String) ->
 	if h < 0.35:                                                                                       # (too near the water to hang there: it is set above the spar)
 		h = beam * 0.34
 		at.y += h + 0.10
-	_square(model, "Gear1", at, h * 1.75, h * 1.6, h, state)
+	var ends: Array = []
+	var L_ := float(World.ships[type].length)
+	for e: float in [-1.0, 1.0]: ends.append([model, Vector3(e * beam * 0.30, a.y - 0.1, a.z + L_ * 0.06)])
+	_square(model, "Gear1", at, h * 1.75, h * 1.6, h, state, 0.0, ends)

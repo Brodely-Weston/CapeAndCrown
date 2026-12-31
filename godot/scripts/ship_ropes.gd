@@ -11,7 +11,7 @@ extends MeshInstance3D
 ## Stage 2.56: and on the ship one sails they swing: the belly of every slack rope is a weight on a line as long as its sag lets it be, that lags behind when she rolls, pitches or a
 ## yard is braced round, is carried off downwind, fetches up when the rope comes taut (and then the rope shivers), and swings itself out (_swing).
 
-const SEG := 8
+const SEG := 16
 const FREE := 0.05            # metres of sag from which a rope swings
 const DAMP := 0.55            # how fast it comes to rest (1/s)
 const AIR := 4.4              # what a full wind weighs against a rope, beside its own weight of 9.8
@@ -25,6 +25,8 @@ var _stood: Array = []        # where they stood when the ends were last worked 
 var _mat: ShaderMaterial
 var _model: Node3D
 var _t := 0.0
+var phys: RigSim                 # Stage 2.68: what reckons them as chains of links; till it has (or without it) the simpler sums below hold
+var moved_yards := true
 var _frame := 0
 var wind_dir := Vector3.ZERO  # world direction the wind blows toward, scaled by strength (set by the ship)
 var static_mode := false      # moored ships in town: no sway, refreshed every few frames
@@ -73,6 +75,17 @@ func setup(model: Node3D, still := false) -> void:
 	_mat.set_shader_parameter("swaying", 0.0 if static_mode else 1.0)
 	mesh = _ribbons(_ropes.size())
 	rebuild()
+
+
+## Stage 2.68: the ropes of a ship that lies moored, reeved anew with whatever has been put on her since (ShipGear), and let fall as they will lie (RigSim.settle).
+static func lie(model: Node3D, type: String, path := "", let_fall := true) -> ShipRopes:
+	for o: Node in model.get_children():
+		if o is ShipRopes: o.free()
+	var r := ShipRopes.new()
+	model.add_child(r)
+	r.setup(model, true)
+	if let_fall and r.rope_count() > 0 and model.is_inside_tree(): RigSim.settle(model, type, r, path)
+	return r
 
 
 static var _shared := {}      # number of ropes -> the ribbons, which are the same for every ship with so many
@@ -243,7 +256,8 @@ func _process(delta: float) -> void:
 	var inv := global_basis.inverse()
 	_mat.set_shader_parameter("down", inv * Vector3.DOWN)
 	if static_mode: return
-	if swing and is_visible_in_tree() and _tex and delta > 0.0:
+	if phys: pass
+	elif swing and is_visible_in_tree() and _tex and delta > 0.0:
 		_mat.set_shader_parameter("swings", 1.0)
 		if not sails.is_empty(): _give_way(delta)
 		_swing(delta)
@@ -253,6 +267,7 @@ func _process(delta: float) -> void:
 
 ## Where the ends are now.
 func rebuild() -> void:
+	moved_yards = true
 	if _ropes.is_empty():
 		return
 	for i in _movers.size(): _stood[i] = (_movers[i] as Node3D).transform

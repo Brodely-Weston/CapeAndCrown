@@ -54,8 +54,8 @@ WAY_IN = {'Ottoman': ('Kale İçi', 'Kale Yolu'), 'Crimea': ('Kale İçi', 'Kale
 CANALS = {'venice': 3, 'ayutthaya': 3, 'amsterdam': 2, 'nan_madol': 9, 'leluh': 4}
 TRADES = {'commercial': ['mercer', 'potter', 'baker', 'cobbler', 'weaver', 'mercer'], 'industrial': ['smith', 'cooper', 'chandler', 'potter'], 'fishery': ['fisher', 'fisher', '', 'chandler'], 'residential': ['', '', '', '', 'weaver'], 'civic': ['']}
 CONT = {'ming', 'joseon', 'japan', 'ryukyu', 'vietnam'}              # (cities laid out by the compass and the rule)
-TOWERLESS = {'riga': [(153, 94), (-52, 148)], 'stockholm': [(-73, 184), (-83, 135), (92, 162)], 'amsterdam': [(6, 133)]}       # (Stage 2.58) where a wall has no tower: the ground beside it is too steep to come to its door
-WITHOUT = {'rhodes': [(-147, 188)], 'edinburgh': [(-43, 25), (112, 75)], 'calais': [(-33, 17.5)], 'kholmogory': [(39, 100), (-55, 81)], 'ivangorod': [(12, 54), (63, 110)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
+TOWERLESS = {'riga': [(153, 94), (-52, 148)], 'stockholm': [(-73, 184), (-83, 135), (92, 162)], 'amsterdam': [(6, 133)], 'ayutthaya': [(-87, 160)]}       # (Stage 2.58) where a wall has no tower: the ground beside it is too steep to come to its door
+WITHOUT = {'rhodes': [(-147, 188)], 'edinburgh': [(-43, 25), (112, 75)], 'calais': [(-33, 17.5)], 'kholmogory': [(39, 100), (-55, 81)], 'ivangorod': [(12, 54), (63, 110)], 'ternate': [(48.7, 57.6)], 'cochin': [(-36, 78.5)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
 UNWALLED = {'venice'}                                                # (the lagoon was wall enough)
 FENCE = {'millet': 'reed', 'mud': 'mud'}
 
@@ -620,6 +620,9 @@ class Town:
                 e = (34 if p[1][0] >= mt else -34) if abs(p[1][0] - mt) < 32 else 0; p = [(x + e, y) for x, y in p]
             q = p
             for _ in range(3): q = [q[0]] + [v for e, f in zip(q, q[1:]) for v in ((e[0] * .75 + f[0] * .25, e[1] * .75 + f[1] * .25), (e[0] * .25 + f[0] * .75, e[1] * .25 + f[1] * .75))] + [q[-1]]
+            if s.stone and len(s.g['walls']) > 5 and s.pid not in ('venice', 'amsterdam'):               # (Stage 2.72: and no farther than the town's own wall)
+                g = LineString([v[:2] for v in s.g['walls']]).buffer(6.0); k = next((i for i, v in enumerate(q) if v[1] > 40 and LineString(q[i - 1:i + 1]).intersects(g)), None)
+                if k: x = LineString(q[k - 1:k + 1]).difference(g); q = q[:k] + ([next(v for v in (x.geoms if x.geom_type.startswith('Multi') else [x]) if v.distance(Point(q[k - 1])) < .1).coords[-1]] if not x.is_empty else [])
             l = LineString(q).simplify(0.4); s.canals.append([nm, w, [[round(x, 1), round(y, 1)] for x, y in l.coords]]); s.claim(l.buffer(w / 2, cap_style=2), 'canal')
         s.waters = unary_union([LineString(p).buffer(w / 2, cap_style=1 if s.pid == 'venice' else 2) for _, w, p in s.canals])
         if s.c.get('open'):                                                       # (its banks: where they part water and land)
@@ -759,8 +762,8 @@ class Town:
         s.begin(paved=False); s.canals_(); s.landmarks(); s.squares2(); s.graph(); s.bridge(); b = s.o.get('block', 24); wet = s.pid in s.c.get('water', []); n = s.o['rows'] if s.size else min(2, s.o['rows'])
         for k in range(n):
             for l in s.shorelines(9 + k * b * 1.35): s.ruled(l, 'main' if k == 0 else 'street')
+        if wet: s.piles()                                                               # (Stage 2.71: before the ways are tied together, so that one can walk out to them)
         s.links(); s.grow(b * (0.95 if s.size else 1.2), 0.25); s.services(); s.fill(s.o['gap']); s.lesser(); s.strew(s.o['gap'][1] * 0.8, most=(8, 26, 60)[s.size])
-        if wet: s.piles()
 
     def piles(s, facing=None):
         """Houses over the water, along walks on piles."""
@@ -780,6 +783,12 @@ class Town:
             l = LineString([(t0 - vx * 4, u0 - vy * 4), (t0 + vx * n, u0 + vy * n)])
             if n < 24 or len(s.quay) > 1 and LineString(s.quay).distance(l) < s.qw + 3 or not s.free(l.buffer(1.3, cap_style=2), over=('square', 'street', 'court'), water=True, edge=False): continue
             used.append((t0, u0)); s.streets.append([s.name('lane') + ' boardwalk', 'boardwalk', 2.4, [[round(a, 1), round(b, 1)] for a, b in l.coords]]); s.claim(l.buffer(1.2, cap_style=2), 'street'); y = 7.0; face = math.degrees(math.atan2(vy, vx))
+            c = np.argwhere(s.way); hx, hy = t0 - vx * 4, u0 - vy * 4                   # (and a path to it from the nearest street)
+            if len(c):
+                q = c[np.argsort(np.hypot(s.T[c[:, 1]] - hx, s.U[c[:, 0]] - hy))[::6][:200]]
+                for i, j in q:
+                    p = LineString([(hx, hy), (float(s.T[j]), float(s.U[i]))]); hit = any(s.reserve[k][1] in ('house', 'canal') and s.reserve[k][0].intersects(p.buffer(1.2)) for k in s.near(p.buffer(1.5)))
+                    if not hit: s.streets.append([s.name('lane'), 'lane', 2.6, [[round(a, 1), round(b, 1)] for a, b in p.coords]]); s.claim(p.buffer(1.4, cap_style=2), 'street'); break
             while y < n - 6:
                 w = 0
                 for sg in (1, -1):
@@ -981,7 +990,7 @@ class Town:
             else:
                 pc('fountain' if s.size == 2 and not am else 'well', m[0], m[1], 0, 1.8); pc('tree', a + 2.6, b + 2.6, 0, 1.2); pc('tree', c - 2.6, d - 2.6, 0, 1.2); pc('bench', m[0] - 4.5, m[1], 3); pc('bench', m[0] + 4.5, m[1], 1)
             s.meets.append([round(m[0], 1), round(m[1], 1), round(min(9.0, min(w, h) * 0.4), 1), 'square'])
-        if s.key in ('guinea', 'benin', 'kongo', 'swahili') and not any(p[0] in ('well', 'fountain') for p in s.pieces):          # (Stage 2.67: no town without water)
+        if s.key in ('guinea', 'benin', 'kongo', 'swahili', 'burma', 'siam', 'vietnam', 'malay', 'java', 'eastisles') and not any(p[0] in ('well', 'fountain') for p in s.pieces):          # (Stage 2.67: no town without water)
             for k in range(60):
                 n = len(s.pieces); m = s.meets[0]; pc('well', m[0] + math.cos(k * 2.4) * (3 + k * .35), m[1] + math.sin(k * 2.4) * (3 + k * .35), 0, 1.2)
                 if len(s.pieces) > n: break

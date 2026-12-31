@@ -199,6 +199,7 @@ func _ready() -> void:
 	wildlife = preload("res://scripts/wildlife.gd").new()
 	wildlife.ship = ship
 	wildlife.cam = rig.cam
+	wildlife.npcs = npcs
 	add_child(wildlife)
 	loot_view = preload("res://scripts/loot_view.gd").new()
 	loot_view.cam = rig.cam
@@ -983,12 +984,15 @@ func _on_struck(at: Vector3, impact: float, damage: float) -> void:
 
 
 ## Our ship foundered: she settles low in the water and lies there until the crew signal for rescue.
+var _fled: Abandon
 func _on_sank() -> void:
 	ship.sail = 0
 	ship.rowing = false
 	var p := _nearest_settlement()
 	hud.message("Your ship has sunk! Her hull is stove in and she settles low in the water.")
 	hud.show_wreck(true, p.name)
+	if ship.crew and _fled == null: _fled = Abandon.begin(ship.crew, self, ship.beam, ship.length)          # (Stage 2.68: her people take to the water)
+	if _fled: _fled.keeps = true
 
 
 func _nearest_settlement() -> Dictionary:
@@ -1018,6 +1022,10 @@ func _rescue() -> void:
 	hud.show_wreck(false)
 	hud.fade_through("A passing boat takes off the crew.\nThey are landed at %s." % p.name, func():
 		_place_wreck()
+		if _fled:
+			if is_instance_valid(_fled): _fled.finish()
+			_fled = null
+			ship.crew = null
 		Game.ship_hp = -1.0
 		Game.crew_mix = {"novice": 1}        # the one place in a rowboat: the captain at the oars
 		Game.ship_type = "rowboat"

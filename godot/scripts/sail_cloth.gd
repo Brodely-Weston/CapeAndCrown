@@ -12,6 +12,7 @@ var _w := 2
 var _tris := []                        # [a, b, c (in the plane), [belly a, b, c], [uv2 a, b, c]]
 var _cells := {}                       # Vector2i -> which triangles
 var _mat: ShaderMaterial
+var skin := {}                         # RigSim's, on the captain's own ship
 static var _read := {}                 # mesh -> [tris, cells]: once for all ships of a kind
 
 
@@ -58,6 +59,20 @@ func belly(q: Vector2) -> float:
 	return INF
 
 
+## As it was cut: how far it bellies there, and the second map (x: how much it ripples, y: how fast it is held). x INF where there is no canvas.
+func raw(q: Vector2) -> Vector3:
+	for i: int in _cells.get(Vector2i(floori(q.x / CELL), floori(q.y / CELL)), PackedInt32Array()):
+		var t: Array = _tris[i]
+		var d: float = (t[1] - t[0]).cross(t[2] - t[0])
+		var b: float = (q - t[0]).cross(t[2] - t[0]) / d
+		var c: float = (t[1] - t[0]).cross(q - t[0]) / d
+		if b < -0.02 or c < -0.02 or b + c > 1.02: continue
+		var a := 1.0 - b - c
+		var uv: Vector2 = t[4][0] * a + t[4][1] * b + t[4][2] * c
+		return Vector3(t[3][0] * a + t[3][1] * b + t[3][2] * c, uv.x, uv.y)
+	return Vector3(INF, 0, 0)
+
+
 func _told(what: String, otherwise: float) -> float:
 	var v: Variant = _mat.get_shader_parameter(what) if _mat else null
 	return float(v) if v != null else otherwise
@@ -77,7 +92,9 @@ func _wave(x: float, uv: Vector2, q: Vector2) -> float:
 	if _axis == 2:                                            # (Stage 2.65: its head along the yard)
 		var ch: Variant = _mat.get_shader_parameter("cap_head") if _mat else null
 		if ch is Vector2 and ch.y > 1.5: out = lerpf(out, -0.02, smoothstep(0.90, 1.0, 1.0 - (ch.x - q.y) / ch.y))
-	if flutter > 0.01:
+	if skin.is_empty() and node.has_meta("skin"): skin = node.get_meta("skin")
+	if not skin.is_empty(): out += (1.0 if _axis == 0 else -1.0) * RigSim.stands_off(skin, q)          # (Stage 2.68: where the weights of it are: rig_sim.gd)
+	elif flutter > 0.01:
 		var fa := flutter * 0.37 * (1.0 - uv.y)
 		var pins: Variant = _mat.get_shader_parameter("pins") if _mat else null
 		if pins is PackedVector4Array:

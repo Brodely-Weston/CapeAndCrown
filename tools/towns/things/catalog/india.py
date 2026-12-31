@@ -1,6 +1,6 @@
 from . import maker
 THINGS, A = maker()
-IND = 'gujarat malabar maldives coromandel bengal'; SEA = 'burma siam malay java eastisles'; MUS = 'gujarat maldives bengal malay java'; TEM = 'gujarat malabar coromandel bengal burma siam java'
+IND = 'gujarat malabar maldives coromandel bengal'; SEA = 'burma siam malay java eastisles'; MUS = 'gujarat maldives bengal malay java eastisles'; TEM = 'gujarat malabar coromandel bengal burma siam java'
 # ---- the house
 A('all', 'low_stool', 'stool', 'sit', shape='square', h=.22, w=.40, mat='darkw'); A('all', 'mat_seat', 'spread', 'sit rug', mat='mat', w=1.1, d=.7); A(IND, 'cushion', 'cushion', 'sit', mat='block', n=1); A(SEA, 'cushion', 'cushion', 'sit', mat='orangec', trim='gold'); A('all', 'bench_house', 'bench', 'sit bench', w=1.5, h=.40, mat='darkw', d=.45)
 A('all', 'leaf_meal', 'meal', 'table', things=(('food', 'leafg', 0, .05, 'riceh'), ('bowl', '!brass', -.35, .1), ('bowl', 'clay', .32, .15), ('cup', '!brass', .4, -.15))); A(SEA, 'footed_trays', 'tray', 'table', mat='laccg', w=.6, h=.26, things=(('food', 'porcb', 0, .05, 'riceh'), ('bowl', 'celad', -.15, -.1), ('fish', 'fishc', .12, -.1))); A('all', 'low_table', 'table', 'table cook', w=1.0, d=.6, h=.32, mat='darkw', legs='board', things=(('bowl', 'clay'), ('heap', 'leafg'), ('bowl', '!brass')))

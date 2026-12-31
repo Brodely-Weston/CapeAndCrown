@@ -62,7 +62,7 @@ func _run() -> void:
 		g.e.day = false
 		var n := 0
 		for i in 400:
-			ship.speed = 18.0                                          # (nine knots: nobody sits)
+			ship.speed = 36.0                                          # (eighteen knots: nobody sits)
 			await process_frame
 			var s: Dictionary = wl._us()
 			for b: Dictionary in g.m:
@@ -70,7 +70,7 @@ func _run() -> void:
 				if b.y > wl._rig.w and b.y < wl._rig.z and Vector2(q.x / wl._rig.x, q.y / wl._rig.y).length() < 0.93: n += 1
 				if b.s == "sit": n += 1000
 		if n > 0: into[id] = n
-	ok("no bird flies through her sails, and none sits at nine knots", into.is_empty(), str(into))
+	ok("no bird flies through her sails, and none sits at eighteen knots", into.is_empty(), str(into))
 	# ---- slower, they come aboard
 	wl.groups.clear()
 	wl.landed = 0
@@ -96,23 +96,60 @@ func _run() -> void:
 	print("      she has gone %.0f m" % from.distance_to(ship.position))
 	ok("at four knots they come and sit", wl.landed > 2, "%d landings, %d at once, on %s" % [wl.landed, together, sat.keys()])
 	ok("and stay where they sit", off < 0.6, "%.2f m" % off)
-	for i in 40:
-		ship.speed = 17.0
+	# (Stage 2.68) at nine knots too, and without hanging about in the air
+	wl.landed = 0
+	var slow_ := 0.0
+	for i in 30 * 60:
+		ship.speed = 18.0
 		await process_frame
-	ok("at eight knots and a half they are off", wl.groups.all(func(g): return g.m.all(func(b): return b.s != "sit")))
+		for g: Dictionary in wl.groups:
+			for b: Dictionary in g.m: if b.s == "land": slow_ = maxf(slow_, float(b.st))
+	ok("at nine knots they still come, and straight to their perch", wl.landed > 1 and slow_ < 12.0, "%d landings, %.1f s at most" % [wl.landed, slow_])
+	for g: Dictionary in wl.groups:
+		for b: Dictionary in g.m:
+			if b.s == "sit" and not b.spot.man.is_empty(): ok("on a man's shoulder it looks where he does", absf(angle_difference(b.h, b.spot.on.global_rotation.y)) < 0.35, "%.2f" % angle_difference(b.h, b.spot.on.global_rotation.y))
+	# and on somebody else's ship
+	var f_: Dictionary = M.debug_pirates_at("raider", Vector2(ship.position.x, ship.position.z) + Vector2(60, 0), ship.heading, false)
+	for i in 30 * 40:
+		ship.speed = 6.0
+		f_.ships[0].speed = 6.0
+		f_.ships[0].pos = Vector2(ship.position.x, ship.position.z) + Vector2(60, 0)
+		f_.ships[0].heading = ship.heading
+		await process_frame
+	ok("there are places on a ship close by too", wl._spots.any(func(q): return not q.of.is_empty()), "%d of %d" % [wl._spots.filter(func(q): return not q.of.is_empty()).size(), wl._spots.size()])
+	var s_: Array = wl._spots.filter(func(q): return not q.of.is_empty() and q.man.is_empty())
+	if not s_.is_empty():
+		var b: Dictionary = wl.groups[0].m[0]
+		wl._off(b)
+		b.spot = s_[0]; s_[0].who = b; b.s = "land"; b.st = 0.0
+		var there := false
+		for i in 30 * 14:
+			ship.speed = 6.0
+			f_.ships[0].speed = 6.0
+			f_.ships[0].pos = Vector2(ship.position.x, ship.position.z) + Vector2(60, 0)
+			await process_frame
+			if b.s == "sit": there = true
+		ok("and a bird that makes for one gets there", there)
+	for i in 40:
+		ship.speed = 34.0
+		await process_frame
+	ok("at seventeen knots they are off", wl.groups.all(func(g): return g.m.all(func(b): return b.s != "sit" or not b.spot.of.is_empty())))
 	# ---- ropes
 	var R = ship._ropes
-	ok("her ropes swing", R.swing and R._s.size() == R.rope_count() and R.rope_count() > 10, "%d ropes" % R.rope_count())
+	ship.speed = 10.0
+	for i in 60: await process_frame
+	var P = R.phys
+	ok("her ropes are reckoned", P != null and P._R.size() == R.rope_count() and R.rope_count() > 10, "%d ropes, %d sails" % [R.rope_count(), P._S.size()])
 	var most := 0.0
 	var wild := 0.0
 	for i in 200:
 		await process_frame
-		most = maxf(most, R.moved)
-		for k in R._s.size(): if not R._s[k].is_finite(): wild = INF
-		for k in R._s.size(): wild = maxf(wild, R._s[k].length() / maxf(0.3, float(R._ropes[k].rest)))
-	ok("and not out of all bounds", most > 0.05 and wild < 0.6, "%.2f m from rest on the whole, at most %.2f of their length" % [most, wild])
-	var t0 := Time.get_ticks_usec()
-	for i in 100: R._swing(0.016)
-	print("      %.0f us a frame for the ropes, %.0f for the animals" % [(Time.get_ticks_usec() - t0) / 100.0, wl.spent_us])
+		most = maxf(most, P.strain)
+		for r: Dictionary in P._R:
+			for q: Vector3 in r.p:
+				if not q.is_finite(): wild = INF
+				wild = maxf(wild, minf(q.distance_to(r.a), q.distance_to(r.b)) / maxf(maxf(0.3, float(r.link) * 8.0), (r.a as Vector3).distance_to(r.b)))
+	ok("and swing, though not out of all bounds", most > 0.02 and wild < 0.7, "%.2f, at most %.2f of their length" % [most, wild])
+	print("      %.1f ms on the other processor for ropes and sails, %.0f us a frame for the animals" % [P.took, wl.spent_us])
 	print("SEA LIFE: " + ("ALL OK" if bad == 0 else "%d FAILED" % bad))
 	quit()

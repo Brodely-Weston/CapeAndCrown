@@ -126,6 +126,7 @@ func lay(plan_: TownPlan, port: String) -> void:
 	side = plan.side
 	rng.seed = hash(port + " streets")
 	if finished(): plan.canals = TownCanals.of(plan, spec)
+	if finished(): WaterWalks.read(plan, spec)
 	_grid()
 	for s: Array in spec.squares:
 		var o: Dictionary = s[6]
@@ -139,6 +140,7 @@ func lay(plan_: TownPlan, port: String) -> void:
 		var b := at(s[4], s[5])
 		squares.append({"name": s[0], "paving": s[1], "c": (a + b) * 0.5, "ax": side, "az": -out, "h": Vector2(absf(s[4] - s[2]), absf(s[5] - s[3])) * 0.5, "opt": o})
 	for s: Array in spec.streets:
+		if s[1] == "boardwalk": continue                                  # (Stage 2.71: over the water: water_walks.gd)
 		if s[1] == "bridge" and plan.canals: continue                    # (they are built, not laid: town_canals.gd)
 		var k: Dictionary = kit.streets[s[1]]
 		streets.append({"name": s[0], "kind": s[1], "w": float(s[2]), "pts": _dense((s[3] as Array).map(func(p: Array) -> Vector2: return at(p[0], p[1]))), "paving": k.paving, "gutter": k.gutter, "steps": k.get("steps", false), "order": k.order, "front": k.get("front", true), "lamps": k.lamps})

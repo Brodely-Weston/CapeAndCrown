@@ -144,6 +144,7 @@ static func _dress(m: Dictionary) -> void:
 		var e := People.entry(L.kind, g.id)
 		_put(m, s, g.id)
 		for i in mini(4, g.col.size()): pal[LAYERS[s] * 4 + i] = g.col[i]
+		if s == "legs" and g.id in ["skirt", "high_skirt", "wrap_skirt", "feather_skirt"]: cover[0] = Vector4(0.09, 9, 0, 0)
 		cover[LAYERS[s]] = Vector4(e.covers[0], e.covers[1], e.covers[2], e.covers[3])
 		match String(e.get("hang", "")):
 			"skirt": m.hang = int(m.hang) | 1
@@ -165,6 +166,10 @@ static func _dress(m: Dictionary) -> void:
 		(m.meshes.hair as Node).free()
 		m.meshes.erase("hair")
 	if hat != "full": _put(m, "hair", "hair:" + String(L.hair) + ("+" if hat == "brim" else ""))
+	# Stage 2.68: his hair keeps under his hat and out of his collar, and so does his beard
+	var worn: Array = []
+	for s: String in ["shirt", "body", "over", "neck"]: if m.meshes.has(s): worn.append(String(L.wear[s].id))
+	for s: String in ["hair", "beard"]: if m.meshes.has(s): (m.meshes[s] as MeshInstance3D).mesh = People.fitted(L.kind, ("hair:" + String(L.hair) + ("+" if hat == "brim" else "")) if s == "hair" else "beard:" + String(L.beard), String(L.wear.head.id) if hat == "brim" and s == "hair" else "", worn)
 	for mat in [m.mat, m.line]: (mat as ShaderMaterial).set_shader_parameter("pal", as_seen(pal))
 	m["pal"] = pal
 	for mat in [m.mat, m.line]: (mat as ShaderMaterial).set_shader_parameter("cover", cover)
@@ -327,6 +332,44 @@ static func hand(m: Dictionary, s: String, what: String, turn := INF) -> void:
 		var o := 0 if c == "L" else 6
 		for i in 6: to[o + i] = h[i]
 		if turn != INF: to[o + 3] = turn
+
+
+## Stage 2.68: his hand (s) closed round a bar: a tiller, the loom of an oar, a whipstaff, the rim of a wheel. at: where on it (the middle of the bar), along: the way it runs, both in the world; r: half as thick
+## as it is. The forearm is turned till the bar lies across the palm, the wrist gives the rest, the bar lies in the hand and not in the wrist, and the fingers close as far as it lets them.
+## prefer: how he would rather have his hand turned (as in HANDS: 1.4 from above, 0 from the side, -0.9 from below). pole: which way his elbow goes.
+static func wrap(m: Dictionary, s: String, at: Vector3, along: Vector3, r: float, prefer := 1.2, pole := Vector3.ZERO) -> void:
+	var arm: Node3D = m.parts["Arm" + s]
+	var trunk := arm.get_parent() as Node3D
+	var e := -1.0 if s == "L" else 1.0
+	if pole == Vector3.ZERO: pole = Vector3(0.30 * e, -1.0, 0.25)
+	var to := trunk.to_local(at)
+	var size: float = m.scale
+	along = along.normalized()
+	Limbs.place(m, s, to, pole)
+	var turn := prefer
+	var bend := 0.0
+	for k in 2:
+		var F: Basis = ((m.parts["Fore" + s] as Node3D).global_transform.basis).orthonormalized()
+		var a := F.inverse() * along
+		var flat := Vector2(a.x, a.z)
+		if flat.length() > 0.25:                                      # (a bar that runs straight on from his forearm is held as it comes)
+			var t := atan2(a.x, a.z)
+			turn = e * t
+			for o: float in [turn - TAU, turn - PI, turn + PI, turn + TAU]: if absf(o - prefer) < absf(turn - prefer): turn = o
+			turn = clampf(turn, -1.5, 1.9)
+			var z := Basis(Vector3.UP, e * turn) * Vector3.BACK
+			bend = clampf(-asin(clampf(a.y * (1.0 if a.dot(z) >= 0.0 else -1.0), -1.0, 1.0)), -0.55, 0.55)
+		var palm := F * (Basis(Vector3.UP, e * turn) * Vector3(-e, 0, 0))      # (which way it looks)
+		Limbs.place(m, s, trunk.to_local(at - palm * (r + 0.016) * size), pole)
+	var shut := clampf(1.04 - r * 7.5, 0.45, 0.94)
+	var h: Array = m.hands
+	var o_ := 0 if s == "L" else 6
+	h[o_] = shut
+	h[o_ + 1] = shut * 0.97
+	h[o_ + 2] = clampf(shut * 0.95, 0.4, 0.9)
+	h[o_ + 3] = turn
+	h[o_ + 4] = 0.0
+	h[o_ + 5] = bend
 
 
 ## The bones of the hands and toes, from what was asked of them. Nothing is done for hands that are where they should be.

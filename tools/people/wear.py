@@ -191,7 +191,7 @@ def _(b):
 @item('long_tunic', 'Long tunic', 'body', 'mwc', lambda b: dict(arm=.80, lo=b.knee - .14 * b.g, hi=9))
 def _(b):
     g = b.g; z = b.knee - .17 * g; h, f, s = tunic_(b, .018, .84, z, .040, 8, .035, neck=.010, dip=.030, folds=.0012, puff=.020, v=.11); return [S(0, h, .0110, 3000), S(1, edge(h, lambda P: P[:, 2] - z - .014 * g, .012 * g), .010, 700), S(1, cuff(b, f, .79, .85, .004), .007, 260), S(1, lambda P: smax(f(P) - .004, np.maximum(np.abs(np.abs(P[:, 0]) - .45 * np.clip(P[:, 2] - b.sh + .11 * g, 0, .2) - .009 * g) - .007 * g, np.maximum(-P[:, 1], b.sh - .125 * g - P[:, 2])), .003), .007, 240)]
-@item('knee_tunic', 'Knee-length tunic', 'body', 'mwc', lambda b: dict(arm=.45, lo=b.knee + .06 * b.g, hi=9))
+@item('knee_tunic', 'Knee-length tunic', 'body', 'mwc', lambda b: dict(arm=.45, lo=b.knee + .045 * b.g, hi=9))
 def _(b):
     g = b.g; z = b.knee + .03 * g; h, f, s = tunic_(b, .015, .50, z, .028, 7, .035, neck=.014, dip=.034, folds=.0012); return [S(0, h, .0105, 2600), S(1, edge(h, lambda P: P[:, 2] - z - .020 * g, .014 * g), .009, 640), S(1, cuff(b, f, .45, .51, .004), .007, 260), S(2, lambda P: smax(f(P) - .003, np.maximum(np.maximum(np.abs(P[:, 0]) - .016 * g, b.chest - .06 * g - P[:, 2]), -P[:, 1]), .003), .008, 200), S(1, edge(f, lambda P: np.hypot(P[:, 0], P[:, 1] + .012) - b.neck_r - .034 * g + np.where(P[:, 2] > b.chest + .03, 0, 9), .008 * g, .004), .007, 360)]
 @item('huipil', 'Woven huipil', 'body', 'wc', lambda b: dict(arm=.30, lo=b.hip - .05, hi=9))
@@ -248,7 +248,7 @@ def _(b):
 # ================================================================== over all
 @item('jerkin', 'Open jerkin', 'over', 'mc', lambda b: dict(lo=b.hip, hi=9, gap=.03))
 def _(b): g = b.g; f = top(b, .024, b.hip - .035, None, .012, .06, .0008); return [S(0, lambda P: smax(f(P), -np.maximum(np.abs(P[:, 0]) - .022 * g - .10 * np.abs(P[:, 2] - b.waist - .03), -P[:, 1]), .006), .010, 1500)]
-@item('waistcoat', 'Waistcoat', 'body', 'mc', lambda b: dict(lo=b.hip + .02, hi=b.sh - .05))
+@item('waistcoat', 'Waistcoat', 'body', 'mc', lambda b: dict(lo=b.hip + .02, hi=b.sh + .02))
 def _(b): g = b.g; f = top(b, .015, b.hip + .01, None, .010, .05, 0, v=.09); return [S(0, f, .009, 1200)] + [M(3, ball(front(f, z) + A([0, .002, 0]), A([.0062, .0045, .0062]) * g)) for z in np.linspace(b.waist - .02, b.chest + .01, 6)]
 @item('coat', 'Sea captain\'s coat', 'over', 'mc', lambda b: dict(arm=.86, lo=b.knee + .04, hi=9, gap=.07))
 def _(b):

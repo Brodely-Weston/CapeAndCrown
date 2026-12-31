@@ -140,7 +140,7 @@ func _ship(s: Dictionary, here: Dictionary) -> void:
 func _orders(s: Dictionary, here: Dictionary) -> void:
 	var uid := int(s.uid)
 	var haunts := Captains.haunts(here)
-	if not _plan.has(uid): _plan[uid] = {"task": "trade", "days": Captains.TERMS[0], "stake": 0, "haunt": 0, "meet": here.id}
+	if not _plan.has(uid): _plan[uid] = {"task": "trade", "days": Captains.TERMS[0], "stake": 0, "haunt": 0, "meet": here.id, "limit": Captains.LIMITS[1], "lose": 0}
 	var P: Dictionary = _plan[uid]
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_left", 100)
@@ -148,7 +148,7 @@ func _orders(s: Dictionary, here: Dictionary) -> void:
 	var v := UIKit.vbox(m, 6)
 	var r := _row(v)
 	_pick(r, "%s is to" % Captains.She(s.captain), ["go trading alone", "hunt corsairs"], ["trade", "hunt"], P, "task", 180)
-	_pick(r, "for", Captains.TERMS.map(func(d: int) -> String: return "%d days at sea" % d), Captains.TERMS, P, "days", 150)
+	_pick(r, "for", Captains.TERMS.map(func(d: int) -> String: return "%d days at sea" % d if d > 0 else "as long as it goes"), Captains.TERMS, P, "days", 170)
 	var r2 := _row(v)
 	var why := Captains.why_not(s, P.task)
 	var cost := 0
@@ -158,17 +158,26 @@ func _orders(s: Dictionary, here: Dictionary) -> void:
 		cost = int(P.stake)
 		if cost == 0 and not (s.cargo as Dictionary).keys().any(func(g: String) -> bool: return not Economy.is_supply(g)) and why == "": why = "There is nothing to trade with."
 	else:
-		cost = Captains.outfit(s, int(P.days))
+		cost = Captains.outfit(s, int(P.days) if int(P.days) > 0 else Captains.FED)
 		if haunts.is_empty(): why = "No corsairs are known of within reach."
 		else: _pick(r2, "off", haunts.map(func(h: Array) -> String: return "%s  (%d km)" % [h[0], roundi(h[2] / 1000.0)]), range(haunts.size()), P, "haunt", 260)
 	var meets: Array = [here]
 	for p: Dictionary in World.ports: if p.id != here.id and Game.knows(p.id) and p.get("kind", "") != "village" and Merchants.same_sea(here, p) and Captains.near(here, p): meets.append(p)
 	_pick(r2, "and wait for you in", meets.map(func(p: Dictionary) -> String: return p.name), meets.map(func(p: Dictionary) -> String: return p.id), P, "meet", 190)
-	_text(v, {"trade": "%s buys and sells at each port's own prices, less dues and brokers; a better trader makes more of it. %d%% of the profit is %s own. The goods in the hold go along to be sold." % [Captains.She(s.captain), roundi(Captains.CUT * 100.0), Captains.his(s.captain)],
-		"hunt": "%s cruises off the haunt, goes for corsairs that look beatable, and brings home what is left in the water, trophies too. Bread and water for the cruise: %d ducats." % [Captains.She(s.captain), cost]}[P.task], 13, Color(INK, 0.75))
+	# (Stage 2.68: how much may be lost)
+	var r2b := _row(v)
+	_pick(r2b, "%s makes for the nearest port with" % Captains.She(s.captain), Captains.LIMITS.map(func(x: float) -> String: return "%d%% of hull or hands lost" % roundi(x * 100.0) if x > 0.0 else "what losses %s thinks fit" % Captains.she(s.captain)), Captains.LIMITS, P, "limit", 230)
+	if P.task == "trade":
+		var worth := float(P.stake)
+		for g: String in s.cargo: if not Economy.is_supply(g) and g != "trophy": worth += float(s.cargo[g]) * float(Skills.basis.get(g, Economy.goods[g].base))
+		var most: Array = [0] + [0.1, 0.25, 0.5].map(func(x: float) -> int: return int(worth * x / 10.0) * 10).filter(func(n: int) -> bool: return n >= 20)
+		if not int(P.lose) in most: P.lose = 0
+		_pick(r2b, "and gives it up after losing", most.map(func(n: int) -> String: return "%d ducats" % n if n > 0 else "all of it"), most, P, "lose", 150)
+	_text(v, {"trade": "%s buys and sells at each port's own prices, less dues and brokers; a better trader makes more of it. %d%% of the profit is %s own. The goods in the hold go along to be sold. With no term set, what is made is sent to you by letter of exchange every ten days or so." % [Captains.She(s.captain), roundi(Captains.CUT * 100.0), Captains.his(s.captain)],
+		"hunt": "%s cruises off the haunt, goes for corsairs that look beatable, and sells what is taken, trophies too, in the nearest port whenever the hold is full. Bread and water for the cruise: %d ducats." % [Captains.She(s.captain), cost]}[P.task], 13, Color(INK, 0.75))
 	var r3 := _row(v)
 	_btn(r3, "Send %s" % Captains.her(s.captain), func():
-		if Captains.send(s, P.task, int(P.days), P.meet, int(P.stake), haunts[int(P.haunt)] if P.task == "hunt" else []):
+		if Captains.send(s, P.task, int(P.days), P.meet, int(P.stake), haunts[int(P.haunt)] if P.task == "hunt" else [], float(P.limit), int(P.lose) if P.task == "trade" else 0):
 			_said.text = "%s weighs anchor. You will find %s in %s afterwards." % [s.captain.name, Captains.her(s.captain), World.port_by_id(P.meet).name]
 			_open = -1
 			_plan.erase(uid), why != "" or Game.gold < cost)

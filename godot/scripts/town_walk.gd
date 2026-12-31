@@ -32,6 +32,7 @@ var world: Node3D                # world coordinates: what the open world's scri
 var terrain: Node3D
 var folk_data := {}              # what Townsfolk.setup() needs
 var ship_at := {}                # where the player's ship lies: {pos, yaw, exit, spawn}
+var guard := {}                 # Stage 2.68: posts, rounds and wall walks (town_guard.gd)
 var lamps: Array[OmniLight3D] = []
 var nav_ms := 0
 var at_once := false             # no loading screen to wait behind (a scene launched directly)
@@ -166,6 +167,13 @@ func _step_ground() -> float:
 		_decks()
 		if plan.wooden: add_child(QuayWorks.boards(plan))
 		_canals()
+		var over := WaterWalks.mesh(plan)
+		if over != null:
+			var wm := MeshInstance3D.new()
+			wm.name = "WaterWalks"
+			wm.mesh = over
+			wm.material_override = Harbours.material()
+			add_child(wm)
 		_treads()
 		_fence()
 		_water()
@@ -414,6 +422,10 @@ func _deck_faces(in_: float) -> PackedVector3Array:
 			continue
 		quad.call(_v3(a + na * (1.0 if in_ == 0.0 else -in_), plan.DECK), _v3(b + nb * (1.0 if in_ == 0.0 else -in_), plan.DECK), _v3(b - nb * plan.quay_w, plan.DECK), _v3(a - na * plan.quay_w, plan.DECK))
 	for d: Dictionary in plan.piers: for v: Array in QuayWorks.faces(d, 0.0 if in_ == 0.0 else 0.5): quad.call(v[0], v[1], v[2], v[3])
+	for b: Dictionary in plan.buildings:
+		if not b.get("afloat", false): continue
+		var v := WaterWalks.planks(b)
+		quad.call(v[0], v[1], v[2], v[3])
 	for jt in plan.jetties:
 		var pts: Array = jt[0]
 		var dirs: Array = jt[1]
@@ -754,6 +766,7 @@ func _step_buildings() -> float:
 		x1 = m.inner[2]
 		z -= 0.1
 	var z2 := 0.5 + (float(m.get("porch", 0.0)) if m.has("sign") else 0.0)
+	if m.has("sill"): z2 = maxf(z2, 1.3)                             # (Stage 2.71: over the threshold of a court's gate, as far as its yard: a hole was left there)
 	var sill: float = m.get("sill", m.levels[0])                     # (Stage 2.65: a temple whose hall stands high within its court has its gate on the ground)
 	_quad(f, Vector3(x0, -0.06, z + 1.0), Vector3(x1, -0.06, z + 1.0), Vector3(x1, sill, z + 0.16), Vector3(x0, sill, z + 0.16))
 	_quad(f, Vector3(x0, sill, z + 0.16), Vector3(x1, sill, z + 0.16), Vector3(x1, sill, z - z2), Vector3(x0, sill, z - z2))
@@ -793,11 +806,13 @@ func _step_buildings() -> float:
 		ln.end_position = at * Vector3(hi if up else lo, m.levels[k + 1], mid)
 		add_child(ln)
 	for e: Array in m.get("ramps", []):          # (Stage 2.65: a seam of the walking map may run right along the top of the steps)
-		var rl := NavigationLink3D.new()
 		var way_ := signf(float(e[4]) - float(e[2]))
-		rl.start_position = at * Vector3(e[0], e[3], -float(e[2]) + 0.3 * way_)
-		rl.end_position = at * Vector3(e[0], e[5], -float(e[4]) - 0.5 * way_)
-		add_child(rl)
+		for off: Vector2 in [Vector2(0.0, 0.0), Vector2(0.4, 0.5), Vector2(-0.4, 0.5)]:
+			var rl := NavigationLink3D.new()
+			rl.start_position = at * Vector3(float(e[0]) + off.x, e[3], -float(e[2]) + (0.3 + off.y) * way_)
+			rl.start_position.y = maxf(rl.start_position.y - 0.4, ground_y(Vector2(rl.start_position.x, rl.start_position.z)))
+			rl.end_position = at * Vector3(float(e[0]) + off.x * 0.8, e[5], -float(e[4]) - 0.5 * way_)
+			add_child(rl)
 	if m.has("treads"):                          # (Stage 2.58: from the ground, wherever that is beside this house, up to its porch)
 		var a_ := at * Vector3(m.treads[0], m.treads[1], m.treads[2])
 		var b_ := at * Vector3(m.treads[3], m.treads[4], m.treads[5])
@@ -808,11 +823,13 @@ func _step_buildings() -> float:
 				foot_ = q
 				break
 		var flat_ := Vector3(a_.x - b_.x, 0.0, a_.z - b_.z).normalized()
-		var ln := NavigationLink3D.new()
-		ln.start_position = foot_ + flat_ * 0.45
-		ln.start_position.y = ground_y(Vector2(ln.start_position.x, ln.start_position.z))
-		ln.end_position = b_ - flat_ * 0.35
-		add_child(ln)
+		var wide_ := flat_.cross(Vector3.UP)
+		for e: Vector3 in [Vector3(0.0, 0.45, 0.35), Vector3(0.45, 0.9, 0.85), Vector3(-0.45, 0.9, 0.85)]:          # (three ways to come at it: with one, a pot or a bank at its foot had shut the whole house. Stage 2.71)
+			var ln := NavigationLink3D.new()
+			ln.start_position = foot_ + flat_ * e.y + wide_ * e.x
+			ln.start_position.y = ground_y(Vector2(ln.start_position.x, ln.start_position.z))
+			ln.end_position = b_ - flat_ * e.z + wide_ * e.x
+			add_child(ln)
 	for e: Vector2 in p.get("proud", PackedVector2Array()):
 		var w: Vector3 = at * Vector3(e.x, 0.0, e.y)
 		var i0 := int(round(w.x - plan.ox))
@@ -1012,6 +1029,16 @@ func _step_pieces() -> float:
 	var beds := all.filter(func(p: Array) -> bool: return p[0] == "tree_bed")           # (Stage 2.61: these first: where one can't lie, its tree isn't planted)
 	all = beds + all.filter(func(p: Array) -> bool: return p[0] != "tree_bed")
 	var no_bed: Array = []
+	for p: Array in beds:                                        # (Stage 2.68: and each clear of kerbs, walls and corners: a step aside, or made smaller, or not there at all)
+		var fit := _fit_bed(p[1], p[2])
+		if fit.is_empty():
+			no_bed.append(p[1])
+			continue
+		if (fit[0] as Vector2).distance_to(p[1]) > 0.01:
+			for o: Array in all: if lay.is_tree(o[0]) and (o[1] as Vector2).distance_to(p[1]) < 0.3: o[1] = fit[0]
+		p[1] = fit[0]
+		if float(fit[1]) < 1.0: p.append(fit[1])
+	all = all.filter(func(p: Array) -> bool: return p[0] != "tree_bed" or not no_bed.any(func(o: Vector2) -> bool: return is_same(o, p[1]) or o == p[1]))
 	for p: Array in all:
 		var name: String = p[0]
 		var q: Vector2 = p[1]
@@ -1062,7 +1089,7 @@ func _step_pieces() -> float:
 				if hi - lo > 0.06: stone = on - lo + 0.12
 			stood.append([q + ax * foot.get_center().x + az * foot.get_center().y, foot.size.length() * 0.5])
 		var x := Transform3D(basis, _v3(q, on))
-		if p.size() > 3: x.basis = x.basis.scaled_local(Vector3(p[3], 1.0, 1.0))           # (Stage 2.37: drawn out to fit)
+		if p.size() > 3: x.basis = x.basis.scaled_local(Vector3(p[3], 1.0, p[3] if name == "tree_bed" else 1.0))           # (Stage 2.37: drawn out to fit)
 		if lay.finished() and not name in ["laundry", "street_arch", "door_awning"]:
 			var box := _upright(x, mesh.get_aabb().grow(-0.04))
 			if _in_the_way(box, 0.5 if name.begins_with("infill") else 0.11, name):
@@ -1102,9 +1129,57 @@ func _step_pieces() -> float:
 		else: for b: Array in lay.part(name).boxes: _stand_box(x, AABB(Vector3(b[0], -0.25, -float(b[3])), Vector3(float(b[2]) - float(b[0]), float(b[4]) + 0.25, float(b[3]) - float(b[1]))), name)
 	_lanterns_and_signs()
 	_gates()
+	if plan.layout: guard = TownGuard.lay(self)
 	_tufts()
 	_clock("pieces", t0)
 	return 1.0
+
+
+## Where a bed can lie: [place, how large] ([]: nowhere there). All of its rim must be on the same ground as its middle, off the edging of the street, and none of it in a wall or its footing.
+func _fit_bed(q: Vector2, ax: Vector2) -> Array:
+	for k: float in [1.0, 0.78]:
+		if _bed_lies(q, ax, k): return [q, k]
+		for r: float in [0.15, 0.3, 0.5, 0.75, 1.05]:
+			for i in 16:
+				var c := q + Vector2.from_angle(i * TAU / 16.0) * r
+				if _bed_lies(c, ax, k): return [c, k]
+	return []
+
+
+## The edging stones of the streets, as points: by squares of 2 metres.
+var _kerbs := {}
+
+func _read_kerbs() -> void:
+	_kerbs[Vector2i(1 << 20, 0)] = []
+	if plan.floor_ == null: return
+	for m: ArrayMesh in plan.floor_.edging:
+		for s in m.get_surface_count():
+			var arr := m.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for t in range(0, ix.size(), 3):
+				var a := v[ix[t]]
+				var b := v[ix[t + 1]]
+				for w: Vector3 in [a, (a + b) * 0.5, (b + v[ix[t + 2]]) * 0.5]:
+					var c := Vector2i(floori(w.x * 0.5), floori(w.z * 0.5))
+					if not _kerbs.has(c): _kerbs[c] = []
+					(_kerbs[c] as Array).append(Vector2(w.x, w.z))
+
+
+func _bed_lies(q: Vector2, ax: Vector2, k: float) -> bool:
+	if _kerbs.is_empty(): _read_kerbs()
+	var half := 0.92 * k + 0.16
+	var c0 := Vector2i(floori(q.x * 0.5), floori(q.y * 0.5))
+	for j in range(-1, 2):
+		for i in range(-1, 2):
+			for w: Vector2 in _kerbs.get(c0 + Vector2i(i, j), []):
+				if absf((w - q).dot(ax)) < half and absf((w - q).dot(ax.orthogonal())) < half: return false
+	for i in 16:
+		var d := Vector2.from_angle(i * TAU / 16.0)
+		var sq := 1.0 / maxf(absf(d.dot(ax)), absf(d.dot(ax.orthogonal())))          # (to its corners, where it is square)
+		var rim := q + d * 0.92 * k * minf(sq, 1.32)
+		if plan.building_at(rim + d * 0.20) >= 0: return false
+	return true
 
 
 ## Stage 2.34: the doors of the town's gates, shut: they look into the street, and out over the road.
@@ -1219,7 +1294,7 @@ func ground_y(q: Vector2) -> float:
 		if qa[0] < plan.quay_w and qa[1] < 0.5: return plan.deck(q)
 	for jt in plan.jetties:                                   # (Stage 2.49: out on a landing stage one stands on its boards, not on the bed of the river)
 		var pts: Array = jt[0]
-		if q.distance_to(pts[0]) > 90.0: continue
+		if q.distance_to(pts[0]) > 130.0: continue
 		for i in pts.size() - 1:
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[i], pts[i + 1])) < float(jt[2]) and (q - (pts[0] as Vector2)).dot(jt[1][0]) > -0.2: return jt[3]
 	return plan.streets.surface(q) if plan.streets else plan.height(q)
@@ -1242,7 +1317,7 @@ func footing(at: Vector3) -> String:
 	if not pier.is_empty(): return "wood" if pier.timber else "stone"
 	for jt in plan.jetties:
 		var pts: Array = jt[0]
-		if q.distance_to(pts[0]) > 90.0: continue
+		if q.distance_to(pts[0]) > 130.0: continue
 		for i in pts.size() - 1:
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[i], pts[i + 1])) < float(jt[2]) and (q - (pts[0] as Vector2)).dot(jt[1][0]) > -0.2: return "wood"
 	if not plan.quay.is_empty():

@@ -481,18 +481,58 @@ func _off_canvas(p: Vector3, margin := 0.9) -> Array:
 
 
 # ------------------------------------------------------------------ Stage 2.56: birds that come aboard
-const PERCH_SPEED := 14.0            # (7 knots) faster than this they won't sit, or don't stay
+const PERCH_SPEED := 30.0            # (15 knots; Stage 2.68: it had been 7) faster than this they won't sit, or don't stay
+const CLOSE := 240.0                 # Stage 2.68: metres from the eye within which they sit on other people's ships too
+var npcs: Node3D                     # scripts/npc_ships.gd
+var _aboard := {}                    # uid of a ship near by -> her node, whose places are among _spots
 const SITS := {"gull": "gull_sit", "puffin": "puffin_sit", "tern": "", "booby": "", "cormorant": "", "frigatebird": "", "pelican": "", "fish_eagle": ""}          # how each of them is drawn at rest ("": its wings folded)
-var _spots: Array = []               # {on: Node3D, at: where on it, who: the bird there ({} none), man: the sailor, or {}}
+var _spots: Array = []               # {on: Node3D, at: where on it, who: the bird there ({} none), man: the sailor, or {}, of: whose ship ({}: ours, else Merchants' own of her)}
 var _rig := Vector4(4, 8, 16, 3)
 var _spots_of: Node = null
 
 ## Yards, mastheads, the rim of the crow's nest, the ensign staff; and the shoulders of whoever stands still on deck.
 func _look_for_spots() -> void:
+	_look_abroad()
 	var model := ship.get_node_or_null("Model") as Node3D
 	if model == null or model == _spots_of and _spots.size() > 0 and is_instance_valid(_spots[0].on): return
 	_spots_of = model
-	_spots = []
+	_spots = _spots.filter(func(s: Dictionary) -> bool: return not (s.get("of", {}) as Dictionary).is_empty())
+	var box := _places(model, String(ship.type_id), ship.crew, {})
+	if box.size != Vector3.ZERO:
+		# (as far as the yards reach when they are braced round, too)
+		var wide := maxf(absf(box.position.x), box.end.x)
+		var long := maxf(absf(box.position.z), box.end.z)
+		_rig = Vector4(maxf(wide, minf(long, float(ship.stats.beam) * 1.2)) + 0.4, long + 0.4, box.end.y + 0.5, maxf(2.0, box.position.y - 0.5))
+	# (ours first: they are looked at first)
+	_spots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.get("of", {}) as Dictionary).is_empty() and not (b.get("of", {}) as Dictionary).is_empty())
+
+
+## Stage 2.68: and the ships that pass close by.
+func _look_abroad() -> void:
+	if npcs == null or cam == null: return
+	var eye := Vector2(cam.global_position.x, cam.global_position.z)
+	for uid: int in _aboard.keys():
+		var v: Dictionary = npcs.visual(uid)
+		if not v.is_empty() and is_same(v.node, _aboard[uid]) and String(v.get("s", {}).get("state", "")) == "sail" and eye.distance_to(v.s.pos) < CLOSE * 1.3: continue
+		_aboard.erase(uid)
+		for s: Dictionary in _spots:
+			if int((s.get("of", {}) as Dictionary).get("uid", -1)) == uid and not (s.who as Dictionary).is_empty(): _off(s.who, _rng.randf() < 0.3)
+		_spots = _spots.filter(func(s: Dictionary) -> bool: return int((s.get("of", {}) as Dictionary).get("uid", -1)) != uid)
+	if _aboard.size() >= 3: return
+	for f: Dictionary in Merchants.fleets:
+		if f.state != "sail" or f.get("abstract", false) or (Merchants.lead_pos(f) as Vector2).distance_to(eye) > CLOSE + 200.0: continue
+		for s: Dictionary in f.ships:
+			if s.state != "sail" or _aboard.has(int(s.uid)) or eye.distance_to(s.pos) > CLOSE: continue
+			var v: Dictionary = npcs.visual(int(s.uid))
+			if v.is_empty() or v.get("manning", false): continue
+			_aboard[int(s.uid)] = v.node
+			_places(v.model, s.type, v.get("crew"), s)
+			return                                                    # (one ship a second)
+
+
+## Where one can sit on this ship: into _spots. Returns the space her yards and sails take up.
+func _places(model: Node3D, type: String, crew: Node3D, of: Dictionary) -> AABB:
+	var from := _spots.size()
 	var inv := model.global_transform.affine_inverse()
 	var box := AABB()
 	var first := true
@@ -510,17 +550,40 @@ func _look_for_spots() -> void:
 		elif nm.begins_with("FlagStaff") or nm.begins_with("EnsignPole"):
 			var a: AABB = n.get_aabb() if n is MeshInstance3D else AABB()
 			if a.size.y > 0.4: _spots.append({"on": n, "at": Vector3(a.get_center().x, a.end.y + 0.02, a.get_center().z), "who": {}, "man": {}})
-	if not first:
-		# (as far as the yards reach when they are braced round, too)
-		var wide := maxf(absf(box.position.x), box.end.x)
-		var long := maxf(absf(box.position.z), box.end.z)
-		_rig = Vector4(maxf(wide, minf(long, float(ship.stats.beam) * 1.2)) + 0.4, long + 0.4, box.end.y + 0.5, maxf(2.0, box.position.y - 0.5))
-	var crew: Node3D = ship.crew
-	if crew == null: return
-	if crew.get("aloft") != null and crew.aloft != null:
+	# (Stage 2.68) her rails, all the way round, as they are seen from above (data/hull_tops.bin); and along her bowsprit
+	var T := RigSim.top_of(type)
+	if not T.is_empty():
+		var nx: int = T[0]
+		var every := maxi(6, int(int(T[1]) / 9.0))
+		for j in range(every / 2, int(T[1]), every):
+			for e: int in [0, 1]:
+				var x := -1
+				var y := 0
+				for k in nx:
+					var i := k if e == 0 else nx - 1 - k
+					var b: int = (T[4] as PackedByteArray)[j * nx + i]
+					if b == 0: continue
+					if x < 0 or b > y and absi(i - x) < 4:
+						if x < 0 or b > y + 1: x = i
+						y = maxi(y, b)
+					if absi(i - x) >= 4: break
+				if x >= 0 and y > 12: _spots.append({"on": model, "at": Vector3(float(T[2]) + x * RigSim.CELL, y * 0.05 + 0.02, float(T[3]) + j * RigSim.CELL), "who": {}, "man": {}})
+	for l: Dictionary in SailClear.lines(model, Ship.model_path(type)):
+		if l.group != "sprit": continue
+		for t: float in [0.45, 0.62, 0.8, 0.95]: _spots.append({"on": model, "at": (l.A as Vector3).lerp(l.B, t if l.A.z > l.B.z else 1.0 - t) + Vector3(0, float(l.r) * 0.9, 0), "who": {}, "man": {}})
+	if crew != null and crew.get("aloft") != null and crew.aloft != null:
 		for top: Dictionary in crew.aloft._tops:
 			for a: float in [0.6, 2.2, 3.9, 5.3]: _spots.append({"on": model, "at": (top.at as Vector3) + Vector3(cos(a) * float(top.r), 1.02, sin(a) * float(top.r)), "who": {}, "man": {}})
-	for m: Dictionary in crew.sailors.slice(0, 14): _spots.append({"on": m.node, "at": Vector3(0.17, 1.46, 0.02), "who": {}, "man": m, "stood": 0.0, "was": Vector3.INF})
+	if crew != null:
+		for m: Dictionary in crew.sailors.slice(0, 14): _spots.append({"on": m.node, "at": Vector3(0.185, 1.46, 0.03), "who": {}, "man": m, "stood": 0.0, "was": Vector3.INF})
+	for i in range(from, _spots.size()): _spots[i].of = of
+	return AABB() if first else box
+
+
+## How fast the ship goes that this place is on.
+func _pace_of(s: Dictionary) -> float:
+	var of: Dictionary = s.get("of", {})
+	return absf(ship.speed) if of.is_empty() else (absf(float(of.speed)) if of.state == "sail" else INF)
 
 
 func _spot_at(s: Dictionary) -> Vector3: return (s.on as Node3D).global_transform * (s.at as Vector3)
@@ -531,7 +594,7 @@ func _free_spot(p: Vector3) -> Dictionary:
 	var best := {}
 	var most := 0.0
 	for s: Dictionary in _spots:
-		if not (s.who as Dictionary).is_empty() or not is_instance_valid(s.on) or not (s.on as Node3D).is_visible_in_tree(): continue
+		if not (s.who as Dictionary).is_empty() or not is_instance_valid(s.on) or not (s.on as Node3D).is_visible_in_tree() or _pace_of(s) > PERCH_SPEED: continue
 		if not (s.man as Dictionary).is_empty() and (float(s.stood) < 5.0 or _rng.randf() > 0.35): continue
 		var w := _rng.randf_range(0.4, 1.0) / (12.0 + _spot_at(s).distance_to(p))
 		if w > most:
@@ -553,6 +616,8 @@ func _mind_men(dt: float) -> void:
 func _off(m: Dictionary, call := false) -> void:
 	if m.has("spot"): (m.spot as Dictionary).who = {}
 	m.erase("spot")
+	m.erase("lag")
+	m.erase("down")
 	m.s = ""
 	m.vy = 2.4
 	m.rest = float(_t) + _rng.randf_range(25.0, 70.0)
@@ -564,7 +629,7 @@ func _off(m: Dictionary, call := false) -> void:
 func _perched(g: Dictionary, m: Dictionary, dt: float) -> bool:
 	if String(m.s) == "" or not m.has("spot"): return false
 	var s: Dictionary = m.spot
-	if not is_instance_valid(s.on) or absf(ship.speed) > PERCH_SPEED * 1.07 or _volley > 0.0 or not (s.man as Dictionary).is_empty() and float(s.stood) < 0.2 or not (s.on as Node3D).is_visible_in_tree():
+	if not is_instance_valid(s.on) or _pace_of(s) > PERCH_SPEED * 1.07 or _volley > 0.0 or not (s.man as Dictionary).is_empty() and float(s.stood) < 0.2 or not (s.on as Node3D).is_visible_in_tree():
 		_off(m, _rng.randf() < 0.4)
 		return false
 	var to := _spot_at(s)
@@ -572,14 +637,19 @@ func _perched(g: Dictionary, m: Dictionary, dt: float) -> bool:
 	var level := (s.on as Node3D).global_transform.basis.y
 	if m.s == "land":
 		m.st = float(m.st) + dt
+		# (Stage 2.68: reckoned from the perch itself, which goes on under him: at six knots and over he had hung in the air behind it, now making for it and now for the place above)
+		if m.has("lag"): p = to + (m.lag as Vector3)
+		var at_first: bool = not m.has("lag")
 		# from above and outside, down onto it: first to a place over it, then down
 		var over := to + Vector3(0, 3.0, 0)
 		var flat := Vector2(to.x - p.x, to.z - p.z).length()
-		var goal := to if flat < 2.2 else over + Vector3(0, minf(flat * 0.25, 6.0), 0)
-		var v := clampf(p.distance_to(to) * 0.9, 1.6, 12.0) + absf(ship.speed)
+		if flat < 2.2: m.down = true
+		var goal := to if m.get("down", false) else over + Vector3(0, minf(flat * 0.25, 6.0), 0)
+		var v := clampf(p.distance_to(to) * 0.9, 1.6, 12.0) + (_pace_of(s) if at_first else 0.0)
 		var was := p
 		p = p.move_toward(goal, v * dt)
 		var d := p - was
+		m.lag = p - to
 		m.p = Vector2(p.x, p.z)
 		m.y = p.y
 		m.v = Vector2(d.x, d.z) / maxf(dt, 0.001)
@@ -588,6 +658,8 @@ func _perched(g: Dictionary, m: Dictionary, dt: float) -> bool:
 		_put(g.kind, p, m.h, clampf(d.y / maxf(dt, 0.001) * 0.05, -0.3, 0.45) + (0.35 if flat < 3.0 else 0.0), 0.0, m.ph, 0.0, 0.6 if flat < 6.0 else 0.25, -1000.0, 1.15 * float(m.k))
 		if p.distance_to(to) < 0.12:
 			m.s = "sit"
+			m.erase("lag")
+			m.erase("down")
 			m.st = 0.0
 			m.stay = _rng.randf_range(18.0, 95.0)
 			m.faces = _rng.randf_range(-0.7, 0.7)
@@ -605,6 +677,10 @@ func _perched(g: Dictionary, m: Dictionary, dt: float) -> bool:
 	m.y = to.y
 	var w := World.wind_at(to.x, to.z)
 	m.h = w.x + float(m.look_)                                   # (its beak to the wind)
+	if not (s.man as Dictionary).is_empty():                     # (Stage 2.68: on a man's shoulder it looks where he looks, or its tail is in his ear)
+		var b := (s.on as Node3D).global_transform.basis.z
+		m.h = lerp_angle(float(m.get("with", atan2(b.x, b.z))), atan2(b.x, b.z), minf(1.0, dt * 8.0))
+		m.with = m.h
 	var sit: String = SITS.get(g.kind, "")
 	var tilt := level.x * 0.5
 	if sit != "": _put(sit, to + Vector3(0, _seat(sit), 0), m.h, 0.10, -tilt, 0.0, 0.0, 0.0, -1000.0, 1.0)
@@ -1058,7 +1134,7 @@ func _birds(g: Dictionary, dt: float) -> void:
 		if _perched(g, m, dt):
 			i += 1
 			continue
-		if SITS.has(g.kind) and act in ["follow", "soar", "line"] and absf(ship.speed) < PERCH_SPEED and float(m.get("rest", 0.0)) < _t and _t > 6.0 and (m.p as Vector2).distance_to(_at) < 90.0 and _rng.randf() < dt * (0.055 if act == "follow" else 0.03):
+		if SITS.has(g.kind) and act in ["follow", "soar", "line"] and float(m.get("rest", 0.0)) < _t and _t > 6.0 and (m.p as Vector2).distance_to(_at) < 90.0 and _rng.randf() < dt * (0.055 if act == "follow" else 0.03):
 			var sp_ := _free_spot(Vector3(m.p.x, m.y, m.p.y))          # (Stage 2.56: a rest)
 			if not sp_.is_empty():
 				sp_.who = m

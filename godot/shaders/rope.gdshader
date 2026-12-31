@@ -8,7 +8,15 @@ uniform vec3 down = vec3(0.0, -1.0, 0.0);          // in the ship's own space
 uniform vec3 wind_l = vec3(0.0);
 uniform float rope_t = 0.0;
 uniform float swaying = 1.0;
+uniform sampler2D chains : filter_nearest, repeat_disable;          // Stage 2.68: every rope as a chain of eight links (scripts/rig_sim.gd): how far each joint is from the straight line; as it was, and as it is
+uniform float chained = 0.0;
+uniform float sim_mix = 1.0;
 uniform float swings = 0.0;                         // 1: the bellies are worked out one by one
+
+vec3 joint(int i, int k) {
+	k = clamp(k, 0, 8);
+	return mix(texelFetch(chains, ivec2(i, k), 0).xyz, texelFetch(chains, ivec2(i, k + 9), 0).xyz, sim_mix);
+}
 
 void vertex() {
 	int i = int(VERTEX.x + 0.5);
@@ -33,6 +41,18 @@ void vertex() {
 	float edge = VERTEX.z;
 	vec3 p = a * (1.0 - u) * (1.0 - u) + c * 2.0 * (1.0 - u) * u + b * u * u;
 	vec3 along = (c - a) * (1.0 - u) + (b - c) * u;
+	if (chained > 0.5) {
+		float f = min(u * 8.0, 7.999);
+		int k = int(f);
+		f -= float(k);
+		vec3 q0 = joint(i, k - 1), q1 = joint(i, k), q2 = joint(i, k + 1), q3 = joint(i, k + 2);
+		if (k == 0) q0 = q1 * 2.0 - q2;
+		if (k == 7) q3 = q2 * 2.0 - q1;
+		vec3 m1 = (q2 - q0) * 0.5, m2 = (q3 - q1) * 0.5;
+		float f2 = f * f, f3 = f2 * f;
+		p = mix(a, b, u) + q1 * (2.0 * f3 - 3.0 * f2 + 1.0) + m1 * (f3 - 2.0 * f2 + f) + q2 * (3.0 * f2 - 2.0 * f3) + m2 * (f3 - f2);
+		along = (b - a) / 8.0 + (q1 - q2) * (6.0 * f2 - 6.0 * f) + m1 * (3.0 * f2 - 4.0 * f + 1.0) + m2 * (3.0 * f2 - 2.0 * f);
+	}
 	mat3 mv = mat3(MODELVIEW_MATRIX);
 	vec3 eye = -(transpose(mv) * MODELVIEW_MATRIX[3].xyz) / max(dot(mv[0], mv[0]), 1e-6);
 	vec3 to_eye = eye - p;

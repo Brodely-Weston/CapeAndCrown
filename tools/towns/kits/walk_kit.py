@@ -268,6 +268,18 @@ OWN |= {
     'kongo': dict(floor=True, faith='', roles={}, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.2), paving=EARTH),
     'khoikhoi': dict(ELDERS, uses={}, bed=dict(rim='Fieldstone', cap='Fieldstone', sides=12, high=.2), paving=EARTH),
 }
+# Stage 2.71: Southeast Asia. The Buddha's image halls stand beside the stupas one goes round; on the coasts of Java, the islands and the Straits Islam is young, and Shiva, Vishnu and the spirits still have their own
+BUDDHA = {'floor': True, 'faith': 'buddha', 'roles': {'Temple': 'Church', 'Great_Temple': 'Stupa', 'Pagoda': 'Stupa', 'Monastery': 'Chapel', 'Shrine': 'Chapel', 'Mosque': 'Chapel', 'Mosque_Small': 'Chapel', 'Palace': 'Council', 'Governor': 'Council', 'Strongroom': 'Store'}}
+STRAITS = dict(MUSLIM, roles=dict(MUSLIM['roles'], Governor='Council', Strongroom='Store', Temple='Chapel', Shrine='Chapel'))
+OLD_WAYS = {'Temple': 'Church', 'Mosque': 'Chapel', 'Mosque_Small': 'Chapel', 'Shrine': 'Church'}
+OWN |= {
+    'burma': dict(BUDDHA, uses={}, bed=dict(rim='Brick', cap='Brick', sides=8, high=.34), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
+    'siam': dict(BUDDHA, uses={}, bed=dict(rim='Brick', cap='Limewash', sides=8, high=.36), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
+    'vietnam': dict(BUDDHA, uses={}, faith_by={'Champa': 'hindu'}, bed=dict(rim='Brick', cap='Brick', sides=4, high=.32), paving={'main': 'flag', 'street': 'flag', 'lane': 'earth'}),
+    'malay': dict(STRAITS, uses={}, bed=dict(rim='Laterite', cap='Laterite', sides=8, high=.28), paving=EARTH),
+    'java': dict(STRAITS, uses={}, share=.75, faith_by={'Sunda': 'hindu', 'Majapahit': 'hindu', 'Bali': 'hindu'}, roles_by={k: OLD_WAYS for k in ('Sunda', 'Majapahit', 'Bali')}, bed=dict(rim='Brick', cap='Brick', sides=4, high=.4), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
+    'eastisles': dict(STRAITS, uses={}, faith_by={'Cebu': 'elders', 'Butuan': 'elders'}, roles_by={k: OLD_WAYS for k in ('Cebu', 'Butuan')}, bed=dict(rim='CoralRag', cap='CoralRag', sides=12, high=.26), paving=EARTH),
+}
 STREETS = {'bridge': {'paving': 'slab', 'gutter': False, 'order': 0, 'lamps': 0.0, 'front': False}}
 TRADES = {'residential': 'residential'}
 

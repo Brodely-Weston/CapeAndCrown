@@ -230,11 +230,8 @@ func _bind_model(model: Node3D) -> void:
 	for piv: Node3D in model.find_children("Pivot_*", "", true, false): _bind_sail(piv)
 	if _ropes:
 		_ropes.queue_free()
-	_ropes = ShipRopes.new()
-	model.add_child(_ropes)
-	_ropes.setup(model)
-	_ropes.sails = _sails
-	_ropes.swing = true                                              # (Stage 2.56)
+		_ropes = null
+	_reeve(model)
 	_flag_poles.clear()
 	for fp: Node3D in model.find_children("FlagPole*", "", true, false):
 		_flag_poles.append(fp)
@@ -256,6 +253,20 @@ func _bind_model(model: Node3D) -> void:
 	model.add_child(crew)
 	crew.setup(self)
 	set_crew_mix(crew_mix)
+
+
+## Her running rigging, as it is now.
+func _reeve(model: Node3D) -> void:
+	if _ropes:
+		if _ropes.phys: _ropes.phys.free()
+		_ropes.free()
+	for s: Dictionary in _sails: s.erase("skin_sim")
+	_ropes = ShipRopes.new()
+	model.add_child(_ropes)
+	_ropes.setup(model)
+	_ropes.sails = _sails
+	_ropes.swing = true                                              # (Stage 2.56)
+	_ropes.phys = RigSim.on(model, type_id, _ropes, _sails, _lines)          # (Stage 2.68)
 
 
 func _bind_sail(piv: Node3D) -> void:
@@ -283,12 +294,16 @@ func _bind_sail(piv: Node3D) -> void:
 func show_gear() -> void:
 	var model := get_node_or_null("Model") as Node3D
 	if model == null: return
+	var had := ShipGear.spars(model).size() + ShipGear.sails(model).size() * 10
 	ShipGear.show(model, type_id, Game.ship_build, ShipFittings.of(-1))
 	if crew: crew.space = DeckSpace.of(type_id, ShipGuns.on(model), ShipGear.stands(model))
 	_sails = _sails.filter(func(s: Dictionary) -> bool: return is_instance_valid(s.pivot))
-	if _ropes: _ropes.sails = _sails
 	for piv: Node3D in ShipGear.sails(model):
 		if not _sails.any(func(s: Dictionary) -> bool: return s.pivot == piv): _bind_sail(piv)
+	if had > 0 or not ShipGear.sails(model).is_empty():                # (Stage 2.68: with their topmasts, which the canvas has to keep clear of, and their own ropes)
+		_lines = SailClear.lines(model) + ShipGear.spars(model)
+		for s: Dictionary in _sails: s.erase("stood")
+		_reeve(model)
 
 
 ## Manning, as a share of the full complement -> {speed, reload, can_sail}.
@@ -659,6 +674,11 @@ func _update_rigging(delta: float) -> void:
 	for s in _sails: SailClear.mind(s, model, _lines, gone)
 	if _ropes:
 		_ropes.wind_dir = Vector3(-sin(w.x), 0.0, -cos(w.x)) * strength
+		if _ropes.phys:
+			_ropes.phys.wind = _ropes.wind_dir
+			if _ropes.phys.gone.hash() != gone.hash():
+				_ropes.phys.gone = gone
+				_ropes.moved_yards = true
 	if _rudder:
 		# blade swings to port for a port turn; the tiller (same stock) swings the other way
 		_rudder.basis = _rudder_basis * Basis(Vector3.UP, -rudder * RUDDER_MAX)

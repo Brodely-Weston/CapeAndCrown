@@ -91,7 +91,7 @@ static func note(town: TownWalk) -> Dictionary:
 		if run.size() > 1: lanes.append([run, ln[1], ln[2]])
 	return {"pid": plan.pid, "kit": kit, "origin": o, "items": items, "count": n, "pieces": pieces, "ox": plan.ox, "oz": plan.oz, "w": w, "d": d, "step": step, "h": h,
 		"lanes": lanes, "north": plan.bp.ground[3], "turn": atan2(plan.side.y, plan.side.x), "outline": plan.outline, "map_a": _half(plan.streets.map_a.get_image(), true), "map_b": _half(plan.streets.map_b.get_image(), false),
-		"map_rect": plan.streets.rect(), "canals": plan.canals.mesh(false) if plan.canals else null}
+		"map_rect": plan.streets.rect(), "canals": plan.canals.mesh(false) if plan.canals else null, "walks": WaterWalks.mesh(plan)}
 
 
 ## A map at a metre to the pixel; distances (metres, -4 .. 4) as bytes.
@@ -139,6 +139,12 @@ static func raise(pid: String, into: Node3D, terrain_mat: Material) -> Array:
 		mi.material_override = Harbours.material()
 		mi.position = at
 		into.add_child(mi)
+	if d.get("walks") != null:                               # (Stage 2.71)
+		var wm := MeshInstance3D.new()
+		wm.mesh = d.walks
+		wm.material_override = Harbours.material()
+		wm.position = at
+		into.add_child(wm)
 	return sails
 
 

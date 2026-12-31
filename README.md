@@ -13,6 +13,33 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.72 — Loose ends of Southeast Asia.** Ayutthaya stands on a plain (`tools/towns/level_land.py` presses the terrain down round a town; the city is laid out anew, its canals end within its wall). Every building of the towns looked at again can be reached: a roof on posts keeps a way in clear of beds and chests (`town_rooms.gd`), the foot of a house's ladder counts as town even at its very edge (`town_plan.gd`), and a hut each in Ternate and Cochin whose door gave on a bank is left out (`WITHOUT` in `build_layouts.py`). `helmsman_test.gd` waits for the pilot to have found his way before it asks how long it is.
+- **2.71 — Southeast Asia.**
+  - *43 more towns to walk in*, 258 in all now: Pegu and Martaban (3), Siam and Cambodia (6, Ayutthaya among them), Dai Viet and Champa (5, with Thang Long), the Malay sultanates (13, with Malacca, Patani and Brunei), Java and Bali (8) and
+    the Philippines and the Moluccas (8, with Cebu, Ternate and Banda). Each has its own temple or mosque, names, dress, guards and gossip of 1502, and is what one sees from the ship too.
+  - *Houses on posts*, gone up to by a ladder; Ayutthaya's canals and bridges; the split gates and tiered shrines of Bali; tower temples of Champa; Java's mosques of three roofs; the regent's pavilion on the green.
+  - *Quarters over the water* in Palembang, Brunei and Jolo: walks of boards on piles, and houses either side of them that people live in (`scripts/water_walks.gd`).
+  - *Each to his own faith*: image halls beside the pagodas one goes round, Shiva and Vishnu in Champa, Sunda, Pasuruan and Bali, young mosques on the coasts, spirit houses in Cebu and Butuan.
+  - *Also*: a small town keeps as many people about as before its guard came, and guards have something of their own to say when greeted at their post. Test: `winds_test`.
+- **2.70 — Guards, windows, and people whose clothes fit.**
+  - *A town guard* (`scripts/town_guard.gd`): men with halberds stand by the gates, the castle, the town hall and the quay, go their rounds, and in walled towns walk the top of the wall. Half serve by day, half by night, and they live in
+    houses near their posts. A big town has up to 16, a village two to four; a shelter with a rack of arms stands by the first posts. Test: `guard_test`.
+  - *Windows one can look through*, in and out, from near by: leaded glass where people could pay for it, thin linen or horn elsewhere; from farther off they are as before. The walls of Lisbon's and Iberia's houses had no openings
+    behind their panes and have now (`tools/towns/open_windows.py`, `shaders/glass.gdshader`).
+  - *Hair keeps under the hat and off the collar*, beards too, for every hat and garment (`People.fitted`, `tools/people/build_fit.py`); shirts no longer show through waistcoats and doublets at the neck, nor wide skirts through a narrower robe.
+  - *Furniture keeps out of walls, sills, pillars and other furniture* (`TownRooms._settle`, `data/room_blocks.json`). In the towns looked at, nearly all of what still overlapped is gone.
+  - *A sky over the towns* that goes with the hour and the weather (`scripts/town_sky.gd`). *Tree planters* keep off kerbs, walls and corners. *The world map and the small chart* show land with its forests, deserts and mountains (`tools/terrain/paint_chart.py`);
+    the land itself is unchanged.
+- **2.69 — Captains who carry on by themselves.**
+  - *Trade or hunt until called back*: a captain sent out so sends his profit home by letter of exchange and goes on.
+  - *How much he may lose*: of hull or crew, before he makes for the nearest port to be put right; and for a trader, how many ducats before he gives it up.
+  - *Hunters sell what they take*, trophies included, in the nearest port and go back to the hunt, so a full hold no longer ends it. Test: `orders_test`.
+- **2.68 — Harbour, rigging and wrecks.**
+  - *Gangplanks* lie on the edge of the quay, clear of the stones and of every hull, whatever ship you change to. *The raised edge of the quay* no longer shows as triangles in the paving.
+  - *A ship that sinks stays where she sank*: the same battered hull, awash, to be boarded or raised. No second one appears, and she doesn't drift. Whoever is still aboard runs for the rail and jumps (`scripts/abandon.gd`). Test: `sinking_test`.
+  - *Ropes and sails are bodies of their own* (`scripts/rig_sim.gd`): they hang, swing and are stopped by hull, masts and spars, reckoned beside the game so that it costs little. Bought topsails and spritsails are too, and are set the right way round.
+  - *Birds perch at up to 15 knots*, on rails and the bowsprit as well as the yards, and on other ships near yours; on a man's shoulder they face the way he does.
+  - *Hands close round* oars, paddles, tiller, whipstaff and wheel.
 - **2.67 — Africa south of the Sahara.**
   - *20 more towns to walk in*, 215 in all now: the Swahili coast and the Horn (12, Kilwa, Mombasa, Malindi and Mogadishu among them), Upper Guinea (4 villages and Arguim), Gwato in Benin, Mpinda in Kongo and the Khoikhoi of
     Angra de São Brás. Each has its own names, dress and gossip of 1502, and is what one sees from the ship too.

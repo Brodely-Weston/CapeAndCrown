@@ -54,6 +54,8 @@ static func meta() -> Dictionary:
 			var kit := f.trim_suffix("_models.json")
 			var b: Dictionary = TownLayout.kit_of(kit).parts.buildings
 			for k: String in b: _meta.buildings[k] = (b[k] as Dictionary).merged({"kit": kit})
+		var true_: Dictionary = TownRooms.made().get("_rooms", {})          # (Stage 2.68: the rooms round a court, to the faces of their walls)
+		for k: String in true_: if _meta.buildings.has(k): _meta.buildings[k].rooms = true_[k]
 		for k: String in ["Tower", "Tower_Square"]: _meta.buildings[k + "_Brick"] = _meta.buildings[k]          # (Stage 2.58: Props.brick)
 	return _meta
 
@@ -686,7 +688,20 @@ func make_mask() -> void:
 	for b in buildings:
 		_each_near(b, 0.0, func(k: int, _lx: float, _lz: float) -> void: mask[k] = 1)
 	if beach: _to_the_towers()
+	for jt in jetties:                                            # (Stage 2.71: the path to a walk over the water, if it lies outside of the town's edge)
+		if jt.size() < 6: continue
+		for s: Dictionary in layout.streets:
+			var l: PackedVector2Array = s.pts
+			if minf(l[0].distance_to(jt[0][0]), l[-1].distance_to(jt[0][0])) > 12.0: continue
+			for n in l.size() - 1:
+				_brush(Rect2(l[n], Vector2.ZERO).expand(l[n + 1]).grow(3.0), func(k: int, q: Vector2) -> void: if h[k] > 0.7 and q.distance_to(Geometry2D.get_closest_point_to_segment(q, l[n], l[n + 1])) < float(s.w) * 0.5 + 0.8: mask[k] = 1)
 	if ramped(): _to_the_jetties()
+	for b in buildings:                                           # (Stage 2.72: the foot of a house's ladder, where it comes down at the very edge of the town)
+		if not b.meta.has("ladder") or b.get("afloat", false): continue
+		var foot: Vector2 = b.step + b.az * ((-float(b.meta.ladder[3]) + float(b.meta.front)) * (b.xf as Transform3D).basis.z.length() + 0.6)
+		_brush(Rect2(foot, Vector2.ZERO).grow(2.6), func(k: int, q: Vector2) -> void: if h[k] > low and q.distance_to(foot) < 2.5: mask[k] = 1)
+	for b in buildings:
+		if b.get("afloat", false): _brush(Rect2(b.step, Vector2.ZERO).grow(2.2), func(k: int, q: Vector2) -> void: if absf((q - (b.step as Vector2)).dot(b.ax)) < 0.72 and absf((q - (b.step as Vector2)).dot(b.az)) < 1.7: mask[k] = 1)
 	if canals: canals.mask()
 	_no_islands()
 	for j in nz:
@@ -799,7 +814,7 @@ func _mask_jetty(jt: Array) -> void:
 				var t := (q - a).dot(ab) / ab.length_squared()
 				var last := n == pts.size() - 2
 				if t < 0.0 or t > (1.0 - 0.8 / ab.length() if last else 1.0): continue
-				if q.distance_to(a + ab * t) < float(jt[2]) - 0.75: mask[j * nx + i] = 1
+				if q.distance_to(a + ab * t) < float(jt[2]) - (0.75 if jt.size() < 6 else 0.42): mask[j * nx + i] = 1
 
 
 func walkable(q: Vector2) -> bool:

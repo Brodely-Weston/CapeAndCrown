@@ -4,6 +4,7 @@ extends SceneTree
 ## Along each side a line is felt from the deck outwards, over the bulwark: how high she is there, how far out her side stands, and where one has clear deck within. Best places first:
 ## low in the side, near the middle, no shrouds in the way. (And data/stems.json: {ship: [z of her stem at the water, 0.1 m up, 0.2 m up, ...]}.)
 ## {ship: {"L": [[z, deck x, deck y, rail x, rail y, outer x], ...], "R": ...}}
+## Stage 2.68: and last, how high her side stands under a plank laid there, every 10 cm from the head of it (0.12 m within the rail) outwards: the plank is laid clear over all of it.
 ## Run it again whenever a ship's model changes (after build_decks.gd).
 
 const STEP := 0.05
@@ -31,7 +32,7 @@ func _run() -> void:
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			var nm := String(mi.name)
 			if nm.contains("Shroud") or nm.begins_with("Lane"): ropes.append(mi.global_transform * mi.get_aabb())
-			if not (nm.begins_with("Hull") or nm.begins_with("Props") or nm.begins_with("Tube")): continue
+			if not (nm.begins_with("Hull") or nm.begins_with("Props") or nm.begins_with("Tube") or nm.begins_with("GunPort_") or nm.begins_with("Whole_")): continue          # (Stage 2.68: the last two: what closes a gun port with no gun at it, and what is shot away)
 			var sh := ConcavePolygonShape3D.new()
 			sh.backface_collision = true
 			sh.set_faces(mi.global_transform * mi.mesh.get_faces())
@@ -79,7 +80,17 @@ func _run() -> void:
 				for b: AABB in ropes:
 					if signf(b.get_center().x) == e and z > b.position.z - 0.45 and z < b.end.z + 0.45: score += 1.5
 				if absf(outer - x_in) > 1.7: score += 1.0
-				found.append([score, [snappedf(z, 0.01), snappedf(x_in, 0.01), snappedf(deck, 0.01), snappedf(rail_x, 0.01), snappedf(rail, 0.01), snappedf(outer, 0.01)]])
+				var under: Array = []
+				for k in range(0, 40):
+					var x := rail_x + e * (k * 0.1 - 0.12)
+					var y := -INF
+					for q: float in [-0.34, -0.28, -0.2, -0.1, 0.0, 0.1, 0.2, 0.28, 0.34]:
+						for dx: float in [-0.05, -0.025, 0.0, 0.025, 0.05]:
+							var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x + dx, rail + 0.9, z + q), Vector3(x + dx, 0.05, z + q)))
+							if not hit.is_empty(): y = maxf(y, hit.position.y)
+					under.append(snappedf(y, 0.01) if y > -INF else 0.0)
+				while under.size() > 2 and under[-1] == 0.0: under.pop_back()
+				found.append([score + maxf(0.0, (under.max() as float) - rail - 0.05) * 2.0, [snappedf(z, 0.01), snappedf(x_in, 0.01), snappedf(deck, 0.01), snappedf(rail_x, 0.01), snappedf(rail, 0.01), snappedf(outer, 0.01), under]])
 			found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 			var keep: Array = []
 			for f: Array in found:

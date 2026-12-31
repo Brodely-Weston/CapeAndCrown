@@ -208,9 +208,22 @@ func _ready() -> void:
 ## Draw a ship afresh next frame (she changed hands: new colours, new crew).
 func forget(uid: int) -> void:
 	if _ships.has(uid):
+		if _ships[uid].get("fled") and is_instance_valid(_ships[uid].fled): (_ships[uid].fled as Abandon).leave_ship()
 		(_ships[uid].node as Node3D).queue_free()
 		if _ships[uid].get("wake"): (_ships[uid].wake as Node3D).queue_free()
 		_ships.erase(uid)
+
+
+## Stage 2.68: this ship has gone down as far as she will: whoever asks has her from now on, as she lies ({}: she is not drawn). Her people stay in the water.
+func hand_over(uid: int) -> Dictionary:
+	if not _ships.has(uid): return {}
+	var v: Dictionary = _ships[uid]
+	_ships.erase(uid)
+	if v.get("fled"): (v.fled as Abandon).leave_ship()
+	elif v.get("crew"): (v.crew as Node3D).queue_free()
+	if v.get("wake"): (v.wake as Node3D).queue_free()
+	(v.ropes as Node3D).set_process(false)
+	return v
 
 
 ## The drawn ship for a Merchants ship uid: {node, model, crew, ...} or {}.
@@ -311,6 +324,7 @@ func _process(delta: float) -> void:
 			if p.distance_to(cam2) > DRAW_DIST:
 				continue
 			var uid: int = pose[3]
+			if float(pose[2]) >= 1.0: continue                       # (gone, or a wreck now: wreck_view.gd)
 			if not _ships.has(uid):
 				if _model(pose[4]) == null:
 					continue                     # (her model is still loading: drawn in a frame or two)
@@ -320,6 +334,7 @@ func _process(delta: float) -> void:
 						_ships[uid].s = s
 						Shipwright.dress(_ships[uid].model, s.type, s.get("build", {}))
 						ShipGear.show(_ships[uid].model, s.type, s.get("build", {}), s.get("fittings", {}))
+						if not ShipGear.sails(_ships[uid].model).is_empty(): _ships[uid].ropes = ShipRopes.lie(_ships[uid].model, s.type, "", false)
 						ShipGuns.arm(_ships[uid].model, Guns.fit_out(s), uid)
 			seen[uid] = true
 			_pose_ship(_ships[uid], p, pose[1], pose[5], float(pose[2]), w, delta, cam)
@@ -349,7 +364,14 @@ static func region_of(f: Dictionary) -> String:
 ## coats with sailors, patrols like the player's own, and corsairs (the fleet's flagship carrying their captain
 ## with his parrot).
 func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
+	if v.has("fled"): return                                      # (Stage 2.68: they have taken to the water)
 	var crew: Node3D = v.get("crew")
+	if crew and String(v.get("s", {}).get("state", "")) == "sinking" and int(v.s.get("crew", 1)) > 0:
+		var a := Abandon.begin(crew, self, float(v.beam), float(v.length))
+		v.fled = a
+		v.crew = null
+		if a == null: crew.queue_free()
+		return
 	if crew and dist > CREW_DIST + 60.0:
 		crew.queue_free()
 		v.crew = null
@@ -501,7 +523,10 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	var hl := sea[3]
 	var hr := sea[4]
 	# a ship that is going down settles by the stern and heels over before she goes
-	var settle := sink * sink
+	# (Stage 2.68: .. down to her deck, and there she stays, awash: she is the wreck that lies there afterwards. Only close in by a harbour does she go to the bottom)
+	var floats: bool = s.get("s", {}).get("floats", false)
+	var settle := sink * sink * (3.0 - 2.0 * sink) if floats else sink * sink
+	var lurch := sin(sink * PI) * 0.16 if floats else 0.0
 	s.sink = sink
 	# Stage 1.33: rolling, pitching and heaving as damped springs, like the player's ship (scripts/ship.gd):
 	# she heels to leeward under sail and outward in a turn, and sways on after the waves pass
@@ -511,18 +536,18 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	var push := Vector2(-sin(w.x), -cos(w.x)).dot(lft)
 	var rig: String = World.ships[s.type].get("rig", "square")
 	var target_roll := atan2(hr - hl, B * 2.0) * 0.9 + clampf(-yaw_rate * 3.0, -0.1, 0.1) \
-		+ push * float(s.reef) * (1.0 if float(s.reef) > 0.5 else 0.0) * clampf(w.y, 0.0, 1.6) * (0.11 if rig == "lateen" else 0.08) + settle * 0.6
+		+ push * float(s.reef) * (1.0 if float(s.reef) > 0.5 else 0.0) * clampf(w.y, 0.0, 1.6) * (0.11 if rig == "lateen" else 0.08) * (1.0 - settle) + (settle * 0.20 + lurch if floats else settle * 0.6)
 	var wr := TAU / (4.0 + L * 0.07)
 	var zr := 0.1 + 0.15 * float(s.reef)
 	s.roll_v = float(s.get("roll_v", 0.0)) + (wr * wr * (target_roll - float(s.get("roll", 0.0))) - 2.0 * zr * wr * float(s.get("roll_v", 0.0))) * d
 	s.roll = clampf(float(s.get("roll", 0.0)) + s.roll_v * d, -0.32 - settle, 0.32 + settle)
 	var wp := TAU / (2.6 + L * 0.045)
-	var target_pitch := atan2(hf - hb, L * 0.8) * 0.85 - settle * 0.35
+	var target_pitch := atan2(hf - hb, L * 0.8) * 0.85 * (1.0 - settle * 0.8) - (settle * 0.07 + lurch * 0.5 if floats else settle * 0.35)
 	s.pitch_v = float(s.get("pitch_v", 0.0)) + (wp * wp * (target_pitch - float(s.get("pitch", 0.0))) - 2.0 * 0.32 * wp * float(s.get("pitch_v", 0.0))) * d
 	s.pitch = clampf(float(s.get("pitch", 0.0)) + s.pitch_v * d, -0.2 - settle, 0.2)
 	var big := clampf((L - 5.0) / 30.0, 0.0, 1.0)
 	var wh_ := TAU / (1.3 + L * 0.05)
-	var y_target := (wh * 2.0 + hf + hb + hl + hr) / 6.0 * lerpf(1.0, 0.86, big) - 0.3 * lerpf(0.35, 1.0, big) - settle * (L * 0.45 + 6.0)
+	var y_target := (wh * 2.0 + hf + hb + hl + hr) / 6.0 * lerpf(1.0, 0.86, big) - 0.3 * lerpf(0.35, 1.0, big) * (1.0 - 0.6 * settle if floats else 1.0) - settle * (WreckView.depth(s.type, true) if floats else L * 0.45 + 6.0)
 	if not s.has("y") or absf(float(s.y) - y_target) > 8.0 and sink <= 0.0:
 		s.y = y_target                    # (a ship just drawn, or one that has jumped: no spring from far off)
 		s.y_v = 0.0
@@ -530,7 +555,12 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	s.y = float(s.y) + s.y_v * d
 	node.position = Vector3(p.x, s.y, p.y)
 	node.rotation = Vector3(s.pitch, heading + clampf(-float(s.roll_v) * 0.12, -0.035, 0.035), s.roll)
-	node.visible = sink < 0.999
+	node.visible = sink < 0.999 or floats
+	if sink > 0.55 and not s.get("struck", false):                   # (her colours are gone, and her oars adrift)
+		s.struck = true
+		for n: Node3D in s.model.find_children("*", "Node3D", true, false):
+			var nm := String(n.name)
+			if nm.begins_with("Flag") or nm.begins_with("Ensign") or nm.begins_with("Pennant") or nm.begins_with("Oar"): n.visible = false
 	# sails: set while under way, furled at anchor; braced and filled by the wind like the player's ship
 	s.reef = move_toward(float(s.reef), 1.0 if sailing else 0.12, delta * 0.3)
 	var rel := angle_difference(w.x, heading)

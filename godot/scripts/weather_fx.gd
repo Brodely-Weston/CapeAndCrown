@@ -139,7 +139,8 @@ func _process(delta: float) -> void:
 
 func _update_deck(cam: Vector3, w: float) -> void:
 	var cover := smoothstep(0.08, 0.5, w)
-	_deck.visible = cover > 0.02
+	_deck.visible = false                                            # (Stage 2.68: the town's own sky has the clouds: town_sky.gd)
+	return
 	_deck.global_position = Vector3(cam.x, 150.0, cam.z)
 	_deck.scale = Vector3(1.0, 1.0, 1.0) * maxf(0.01, cover)
 	var c := Color(0.86, 0.87, 0.9).lerp(Color(0.24, 0.26, 0.3), smoothstep(0.3, 0.95, w))

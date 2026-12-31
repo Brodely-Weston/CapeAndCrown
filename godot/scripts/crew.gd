@@ -201,7 +201,7 @@ func setup(s: Object, o := {}, gently := false) -> void:
 		var piv := _model_pos(oar)
 		var horiz := maxf(0.5, Vector2(tip_m.x - piv.x, tip_m.z - piv.z).length())
 		m["dip"] = clampf(atan2(tip_m.y - BLADE_DEPTH, horiz), 0.0, 0.45)
-		m["swing"] = 0.38 * minf(1.0, 1.25 / maxf(0.5, Vector2(gp.x, gp.z).length()))      # (Stage 2.20: the longer the loom, the less it is swung: his arms are no longer for that)
+		m["swing"] = 0.36 * minf(1.0, 1.25 / maxf(0.5, Vector2(gp.x, gp.z).length()))      # (Stage 2.20: the longer the loom, the less it is swung: his arms are no longer for that)
 		m["phase"] = rng.randf() * TAU
 		m["node"].position = _model_pos(seat)
 		m["paddle"] = oar.find_child("Paddle_" + tag, true, false)      # (Stage 2.10) a canoe's people have paddles, and look where they are going
@@ -683,7 +683,7 @@ func _animate_rowers(delta: float) -> void:
 			oar.rotation = oar.rotation.lerp(rest + Vector3(0.0, 0.0, lift), minf(1.0, delta * 10.0))
 			continue
 		if rowing:
-			sweep = (s * 0.95 - 0.13) * float(m.swing)                        # blade forward (toward the bow) at the catch, aft through the drive
+			sweep = (s * 0.84 - 0.22) * float(m.swing)                        # blade forward (toward the bow) at the catch, aft through the drive
 			# buried on the drive (dipped from rest far enough to wet the blade), lifted clear on the recovery
 			lift = -float(m.get("dip", 0.0)) * clampf(-c * 3.0, 0.0, 1.0) if c < 0.0 else 0.16 * c
 			lean = 0.25 * s                         # the rower leans forward to the catch, back on the pull
@@ -712,10 +712,12 @@ func _animate_rowers(delta: float) -> void:
 			var across: Vector3 = axis * 0.16 * float(m.side)
 			# (never over his head or behind his shoulder: at the end of the pull he has it before his chest)
 			var sh := _model_pos_of(P.Torso, (P.ArmL as Node3D).position * Vector3(0, 1, 1))
-			g.y = minf(g.y, sh.y + 0.04)
-			g.z = maxf(g.z, sh.z + 0.19)
+			# (Stage 2.68: by taking hold of it farther along, not by letting go of it)
+			var near_ := sh.z + 0.19 - g.z
+			if near_ > 0.0 and absf(axis.z) > 0.15: g += axis * clampf(near_ / axis.z, -0.45, 0.45)
+			g.y = minf(g.y, sh.y + 0.10)
 			var far := g + across * (1.0 if across.z > 0.0 else -1.0) - sh                 # (as far out over his knees as it takes to have it in both hands)
-			var more := clampf((Vector2(far.y, far.z).length() - 0.55 * float(m.scale)) / (0.50 * float(m.scale)), 0.0, 0.55)
+			var more := clampf((Vector2(far.y, far.z).length() - 0.47 * float(m.scale)) / (0.46 * float(m.scale)), 0.0, 0.75)
 			if more > 0.0:
 				P.Torso.rotation.x -= more
 				P.Head.rotation.x += more * 0.7
@@ -723,10 +725,10 @@ func _animate_rowers(delta: float) -> void:
 				for o: Dictionary in rowers:
 					var h := _model_pos(o.grip)
 					h.z = maxf(h.z, sh.z + 0.19)
-					_bend_arm(m, "R" if float(o.side) < 0.0 else "L", h, "oar")
+					_grasp(m, "R" if float(o.side) < 0.0 else "L", h, (get_parent() as Node3D).global_basis.orthonormalized().inverse() * (o.oar as Node3D).global_basis.orthonormalized().x, 0.030, 1.4)
 			else:
-				_bend_arm(m, "L", g + across, "oar")
-				_bend_arm(m, "R", g - across, "oar")
+				_grasp(m, "L", g + across, axis, 0.036, 1.4)
+				_grasp(m, "R", g - across, axis, 0.036, 1.4)
 			if rowing:                                    # (his wrists drop as the blade comes out and is turned, and straighten for the catch)
 				var turn := clampf(c * 2.0, 0.0, 1.0) * smoothstep(1.0, -0.6, s)
 				m.hands[4] = lerpf(0.05, -0.50, turn)
@@ -765,7 +767,7 @@ func _paddle(m: Dictionary, delta: float, rowing: bool, c: float, s: float) -> v
 	var P: Dictionary = m.parts
 	P.Torso.rotation = Vector3(0.03 - lean, -side * 0.16 * s if rowing else 0.0, 0)
 	P.Head.rotation = Vector3(lean * 0.6, 0, 0)
-	_bend_arm(m, "R" if side > 0.0 else "L", _model_pos_of(oar, Vector3.ZERO))
+	_grasp(m, "R" if side > 0.0 else "L", _model_pos_of(oar, Vector3.ZERO), oar.basis.y, 0.020, 0.6)
 	_bend_arm(m, "L" if side > 0.0 else "R", _model_pos_of(oar, (m.grip as Node3D).position if m.grip else Vector3(0, 0.7, 0)))
 	CharacterRig.cloth_update(m)
 	CharacterRig.face_update(m, delta, _t + float(m.phase), "stern" if rowing else "")
@@ -776,6 +778,12 @@ func _bend_arm(m: Dictionary, s: String, target: Vector3, how := "grip") -> void
 	CharacterRig.hand(m, s, how)
 	var to := (m.parts["Arm" + s] as Node3D).get_parent() as Node3D
 	Limbs.place(m, s, to.to_local((get_parent() as Node3D).to_global(target)), Vector3(-0.30 if s == "L" else 0.30, -1.0, 0.25))          # (Stage 2.46: his elbow outside of him)
+
+
+## Stage 2.68: .. and closed round a bar there. along: the way it runs, in the model's space too.
+func _grasp(m: Dictionary, s: String, target: Vector3, along: Vector3, r: float, prefer := 1.2) -> void:
+	var x := (get_parent() as Node3D).global_transform
+	CharacterRig.wrap(m, s, x * target, x.basis * along, r, prefer)
 
 
 ## The far end of an oar's blade, in the oar's own space: the corner of its meshes furthest out from the loom.
@@ -997,20 +1005,21 @@ func _at_helm(m: Dictionary, delta: float) -> void:
 		node.position = node.position.lerp(stand_w, minf(1.0, delta * 3.0))
 		node.rotation.y = lerp_angle(node.rotation.y, 0.0, minf(1.0, delta * 3.0))
 		CharacterRig.pose(m, Vector3.ZERO, Vector3.ZERO, 0.05, -0.05, Vector3(-0.1 + breathe, 0, 0), Vector3(-0.05, look * 0.6, 0), 0.0, 0.0, 0.0, 0.0, 0.0)
-		_bend_arm(m, "L", top + Vector3(-0.05, 0.07, 0.03))
-		_bend_arm(m, "R", top + Vector3(0.05, -0.08, 0.03))
+		var up_ := (model.global_basis.orthonormalized().inverse() * whip.global_basis.orthonormalized()).y
+		_grasp(m, "L", top + up_ * 0.07, up_, 0.030, 0.0)
+		_grasp(m, "R", top - up_ * 0.08, up_, 0.030, 0.0)
 		return
 	var wheel: Node3D = ship.get("wheel")
 	if wheel:
 		# Stage 2.24: behind the wheel, hand over hand on its rim as it turns
 		var hub := _model_pos(wheel)
-		node.position = node.position.lerp(_stand_home, minf(1.0, delta * 4.0))
+		node.position = node.position.lerp(Vector3(_stand_home.x, _stand_home.y, minf(_stand_home.z, hub.z + 0.50 + 0.36)), minf(1.0, delta * 4.0))          # (Stage 2.68: within reach of it)
 		node.rotation.y = lerp_angle(node.rotation.y, 0.0, minf(1.0, delta * 3.0))
 		CharacterRig.stand_pose(m, _t, Vector3(0.7, 0, 0.1), Vector3(0.7, 0, -0.1), 0.5, 0.5, Vector3(-0.10 + breathe, 0, 0), Vector3(-0.04, look * 0.7, 0))
 		for s: float in [-1.0, 1.0]:
 			var a := fposmod(wheel.rotation.z + (0.0 if s < 0.0 else 0.39), 0.785) - 0.39          # (he takes the next spoke when one has gone too far round)
 			var q := (0.95 if s < 0.0 else -0.95) + a
-			_bend_arm(m, "L" if s < 0.0 else "R", hub + Vector3(-sin(q) * 0.80, cos(q) * 0.80, 0.50))
+			_grasp(m, "L" if s < 0.0 else "R", hub + Vector3(-sin(q) * 0.72, cos(q) * 0.72, 0.50), Vector3(-cos(q), -sin(q), 0), 0.028, 0.5)
 		return
 	if tiller == null:
 		CharacterRig.pose(m, Vector3(0.1, 0, 0.1), Vector3(0.1, 0, -0.1), 0.0, 0.0, Vector3(breathe, 0, 0), Vector3(0, look, 0))
@@ -1059,8 +1068,9 @@ func _at_helm(m: Dictionary, delta: float) -> void:
 	m.parts.Torso.rotation += Vector3(-0.10, -0.12 * float(m.side), 0)
 	m.parts.Head.rotation = Vector3(-0.02, -0.55 * float(m.side) + look * 0.7, 0)
 	CharacterRig.arms(m, Vector3.ZERO, Vector3.ZERO, 0.0, 0.0)
-	_bend_arm(m, "R" if float(m.side) > 0.0 else "L", grip_end)
-	_bend_arm(m, "L" if float(m.side) > 0.0 else "R", grip_mid)
+	var bar := grip_mid - grip_end
+	_grasp(m, "R" if float(m.side) > 0.0 else "L", grip_end + bar * 0.15, bar, 0.034, 1.3)
+	_grasp(m, "L" if float(m.side) > 0.0 else "R", grip_mid, bar, 0.034, 1.3)
 
 
 ## The parrot bobs, cocks its head this way and that in sudden jerks, and now and then flaps to keep its balance.

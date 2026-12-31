@@ -18,7 +18,7 @@ const WORDS := {"sweet": "sweet things", "drink": "good drink", "food": "good fo
 const BY_TRADE := {"Church": ["devout", "book"], "Tavern": ["spice", "game"], "Inn": ["spice", "cloth"], "Foundry": ["drink", "arms"], "Shipyard": ["tool", "drink"], "Bank": ["jewel", "book"], "Apothecary": ["spice", "book"], "Chartmaker": ["book", "curio"],
 	"Palace": ["jewel", "book"], "Guild": ["spice", "book"], "Outfitter": ["cloth", "jewel"], "Hospital": ["physic", "devout"], "Council": ["book", "drink"], "Store": ["drink", "food"], "Timber": ["drink", "tool"], "Quay": ["drink", "food"], "Guard": ["drink", "game"]}
 const BY_TITLE := {"Baker": ["spice", "sweet"], "Weaver": ["cloth", "tool"], "Seamstress": ["cloth", "tool"], "Spinner": ["cloth", "devout"], "Shoemaker": ["tool", "drink"], "Blacksmith": ["drink", "arms"], "Cooper": ["drink", "tool"], "Potter": ["curio", "food"],
-	"Fisherman": ["drink", "tool"], "Chandler": ["devout", "game"], "Cloth Merchant": ["cloth", "jewel"], "Palace Guard": ["arms", "drink"], "Watchman": ["game", "drink"], "Royal Cosmographer": ["book", "curio"], "Gentleman of the Court": ["jewel", "arms"], "Serving Girl": ["cloth", "sweet"]}
+	"Fisherman": ["drink", "tool"], "Chandler": ["devout", "game"], "Cloth Merchant": ["cloth", "jewel"], "Palace Guard": ["arms", "drink"], "Watchman": ["game", "drink"], "Town Guard": ["arms", "game"], "Royal Cosmographer": ["book", "curio"], "Gentleman of the Court": ["jewel", "arms"], "Serving Girl": ["cloth", "sweet"]}
 const MUSLIM := ["levant", "maghreb", "arabia", "swahili", "gujarat", "java", "spice"]
 ## Trade goods out of the hold: the captain opens one lot of it and has LOT measures to give away. good -> [what it is as a present, the picture]
 const LOT := 12

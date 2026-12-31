@@ -4,6 +4,7 @@ class_name ToonMaterials
 ## ropes/sails/flags/foliage skip the outline, glass glows, metals get a highlight, plaster takes tints.
 
 const TOON := preload("res://shaders/toon.gdshader")
+const GLASS := preload("res://shaders/glass.gdshader")
 const TOON_SAIL := preload("res://shaders/toon_sail.gdshader")
 const TOON_DOUBLE := preload("res://shaders/toon_double.gdshader")
 const SAIL_WEAR := "res://assets/textures/sail_wear.png"
@@ -131,7 +132,11 @@ static func convert_material(src: Material) -> Material:
 		outline = false
 	else:
 		m.shader = TOON
-	if name.begins_with("Window"):
+	if (name.begins_with("Window") or name.begins_with("Glaze")) and "/towns/" in src.resource_path:          # (Stage 2.68: one sees through them)
+		m.shader = GLASS
+		m.set_shader_parameter("leaded", name.begins_with("Glaze"))
+		outline = false
+	elif name.begins_with("Window"):
 		m.set_shader_parameter("sky_lit", true)
 		outline = false
 	if name.begins_with("Rope") or name.begins_with("Glass") or name.begins_with("Bark") or name.begins_with("Rock") \

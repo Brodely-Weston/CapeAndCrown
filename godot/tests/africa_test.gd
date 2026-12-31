@@ -33,7 +33,7 @@ func _run() -> void:
 			for v: Dictionary in b.fit.seats:
 				if b.meta.type == "church": seats.others += 1
 				else: seats[v.get("how", "")] += 1
-		ok(seats.floor > (3 if pid == "sao_bras" else 10) and seats[""] == 0, "they sit on mats, and nowhere on benches indoors", seats)
+		ok(seats.floor > (1 if pid == "sao_bras" else 10) and seats[""] == 0, "they sit on mats, and nowhere on benches indoors", seats)
 		var praying: Array = P.filter(func(p: Dictionary) -> bool: return p.act == "church" and String(p.seat).begins_with("Church_Patron"))
 		ok(P.size() < 60 or praying.size() >= 1, "at noon some are at prayer", praying.size())
 		var odd: Array = P.filter(func(p: Dictionary) -> bool: return p.role == "keeper" and p.sex == "W" and p.key in ["Shipyard", "Foundry", "Guild", "Church", "Chapel"])

@@ -25,6 +25,7 @@ var m: Dictionary                # the building's sizes (data/walkable.json)
 var out := {}
 var _taken: Array = []           # rectangles on this floor, building frame (x, z)
 var _wins: Array = []            # [wall, along] window centres
+var type_ := ""                 # the building's
 var last_ := ""                  # the piece last put down
 var _y := 0.0
 var _x0 := 0.0; var _x1 := 0.0; var _z0 := 0.0; var _z1 := 0.0
@@ -40,6 +41,7 @@ static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours 
 	r.ways = ways_
 	r.pieces = TownPlan.meta().furniture
 	r.m = b.meta
+	r.type_ = b.type
 	r.out = {"items": [], "beds": [], "spots": [], "seats": [], "serve": [], "work": [], "keeper": {}}
 	match String(b.meta.type):
 		_ when things_ != null and b.role in ["Church", "Chapel"] and String(b.meta.get("role", "")) in ["Mosque", "Mosque_Small"] and b.meta.type != "mosque": r._mosque()          # (Stage 2.65: a mosque with the roofs of a temple)
@@ -62,7 +64,78 @@ static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours 
 		_ when r.ways.get("floor", false) and things_ != null and not b.role in ["Shipyard", "Timber", "Store", "Rack", "Crane", "Salt", "Foundry"]: r._floor_house(b)
 		_: r._house(b)
 	for v: Dictionary in r.out.seats: if r.ways.get("floor", false) and not v.has("how") and things_ != null: v["how"] = ""
+	r._settle()
 	return r.out
+
+
+# ------------------------------------------------------------------ Stage 2.68: nothing hangs in what stands before it
+const FROM := {"arms_royal": 1.15, "crucifix": 1.5, "hams": 1.76, "hanging": 0.77, "herbs": 1.77, "lantern": 1.93, "net": 0.9, "request_board": 0.84, "saint": 1.37, "tapestry": 0.88}          # how high the foot of it is
+
+## The room a thing takes up where it is: [from, to], in the building's frame.
+func _box(it: Array) -> AABB:
+	var p: Dictionary = piece(it[0])
+	var yaw: float = it[2]
+	var at: Vector3 = it[1]
+	var into := Vector3(sin(yaw), 0, cos(yaw))
+	var al := Vector3(cos(yaw), 0, -sin(yaw))
+	var c := at
+	if p.kind in ["wall", "hang"]: c += into * float(p.d) * 0.5 + al * float((p.get("off", Vector2.ZERO) as Vector2).x)
+	elif p.has("off"): c += al * (p.off as Vector2).x + into * (p.off as Vector2).y
+	var h := Vector3(absf(al.x) * float(p.w) + absf(into.x) * float(p.d), 0, absf(al.z) * float(p.w) + absf(into.z) * float(p.d)) * 0.5
+	var lo := (float(p.min[2]) if p.has("min") else float(FROM.get(it[0], 0.8))) if p.kind == "hang" else 0.0
+	return AABB(Vector3(c.x - h.x, at.y + lo, c.z - h.z), Vector3(h.x * 2.0, maxf(0.05, float(p.h) - lo), h.z * 2.0))
+
+
+## What hangs on a wall had been hung there without a look at what stands before it. Each that is in the way of something goes along its wall to where there is room, and if there is none, it isn't hung.
+func _settle() -> void:
+	if m.type in ["church", "mosque", "palace"]: return
+	var boxes: Array = out.items.map(func(it: Array) -> AABB: return _box(it) if it[0] != "chain" else AABB())
+	var gone: Array = []
+	for i in out.items.size():
+		var it: Array = out.items[i]
+		if it[0] in ["chain", "request_board"] or piece(it[0]).kind != "hang" or String(it[0]).contains("sign_"): continue
+		var lv := 0
+		for k in (m.levels as Array).size(): if it[1].y > float(m.levels[k]) - 0.5: lv = k
+		var into := Vector2(sin(float(it[2])), cos(float(it[2])))
+		var w := (0 if into.y < -0.7 else 2 if into.y > 0.7 else 1 if into.x < 0.0 else 3)
+		var fits := func(a: AABB) -> bool:
+			var g := AABB(a.position + Vector3(0.02, 0.02, 0.02), a.size - Vector3(0.04, 0.04, 0.04).min(a.size * 0.9))
+			for j in boxes.size(): if j != i and not j in gone and g.intersects(boxes[j]): return false
+			for q: Array in _blocks: if g.intersects(AABB(Vector3(q[0], _y + float(q[4]), q[1]), Vector3(float(q[2]) - float(q[0]), float(q[5]) - float(q[4]) + 0.02, float(q[3]) - float(q[1])))): return false
+			return true
+		_open_again(lv)
+		for r: Array in (m.get("rooms", []) if lv == 0 else []):          # (round a court: the room he is in)
+			if it[1].x > float(r[0]) - 0.1 and it[1].x < float(r[2]) + 0.1 and -it[1].z > float(r[1]) - 0.1 and -it[1].z < float(r[3]) + 0.1:
+				_x0 = r[0]; _x1 = r[2]; _z0 = -float(r[3]); _z1 = -float(r[1])
+		if fits.call(boxes[i]): continue
+		var half := float(piece(it[0]).w) * 0.5
+		var was: float = it[1].x if w in [0, 2] else it[1].z
+		var lo := (_x0 if w in [0, 2] else _z0) + half + 0.04
+		var hi := (_x1 if w in [0, 2] else _z1) - half - 0.04
+		var found := false
+		for k in range(1, 60):
+			var to := was + (1.0 if k % 2 else -1.0) * float((k + 1) / 2) * 0.16
+			if to < lo or to > hi: continue
+			if _wins.any(func(q: Array) -> bool: return int(q[0]) == w and absf(float(q[1]) - to) < half + 0.55): continue
+			var by := AABB(boxes[i].position + (Vector3(to - was, 0, 0) if w in [0, 2] else Vector3(0, 0, to - was)), boxes[i].size)
+			var r := Rect2(by.position.x, by.position.z, by.size.x, by.size.z)
+			if _taken.any(func(t: Rect2) -> bool: return t.intersects(r)): continue          # (the stairs and the door)
+			if not fits.call(by): continue
+			if w in [0, 2]: it[1].x = to
+			else: it[1].z = to
+			boxes[i] = by
+			found = true
+			break
+		if not found: gone.append(i)
+	gone.reverse()
+	for i: int in gone: out.items.remove_at(i)
+
+
+## The storey's measure, its windows, and what of it is stairs or door; no draw of the seed is spent.
+func _open_again(level: int) -> void:
+	var kept := rng.state
+	_open(level)
+	rng.state = kept
 
 
 # ------------------------------------------------------------------ Stage 2.34: each people's own things
@@ -114,8 +187,19 @@ func piece(name: String) -> Dictionary:
 	return TownThings.info(name) if TownThings.is_thing(name) else pieces[name]
 
 
+static var _made := {}           # data/room_blocks.json (Stage 2.68: tools/towns/build_blocks.py)
+var _blocks: Array = []          # of this storey: [x0, z0, x1, z1, from, to(, 1: of the stairs)]
+
+
+static func made() -> Dictionary:
+	if _made.is_empty(): _made = JSON.parse_string(FileAccess.get_file_as_string("res://data/room_blocks.json"))
+	return _made
+
+
 func _open(level: int) -> void:
 	_taken.clear()
+	var all_: Array = made().get(type_, [])
+	_blocks = all_[level] if level < all_.size() else []
 	_y = m.levels[level]
 	_x0 = m.inner[0]; _x1 = m.inner[2]
 	_z0 = -float(m.inner[3]); _z1 = -float(m.inner[1])
@@ -135,6 +219,7 @@ func _open(level: int) -> void:
 		var dw: float = m.door[1]
 		if m.has("way"): _take(float(m.way) - 0.75, float(m.way) + 0.75, _z1 - 1.3, _z1)                  # (Stage 2.64: in from the court)
 		elif not m.has("open"): _take(door_x() - dw / 2 - 0.35, door_x() + dw / 2 + 0.35, _z1 - 1.7, _z1)
+		else: _take(door_x() - 0.75, door_x() + 0.75, _z1 - 1.5, _z1)          # (Stage 2.72: a roof on posts too keeps a way in: beds and chests stood all along the front of a smithy)
 	# the stairs from below and the stairs up, and the floor along the front of them
 	var front := _z0
 	if m.has("way"):                         # (Stage 2.64: beside a court the rooms are long and shallow: only the stairs themselves, their foot and their head are kept clear)
@@ -167,7 +252,9 @@ func _take(x0: float, x1: float, z0: float, z1: float) -> void:
 	_taken.append(Rect2(x0, z0, x1 - x0, z1 - z0))
 
 
-func _clear(r: Rect2) -> bool:
+func _clear(r: Rect2, high := 1.2) -> bool:
+	for q: Array in _blocks:                 # (Stage 2.68: a pillar, a forge, a window sill that a settle's back would come up against)
+		if q.size() < 7 and float(q[4]) < high - 0.03 and r.position.x < float(q[2]) - 0.03 and r.end.x > float(q[0]) + 0.03 and r.position.y < float(q[3]) - 0.03 and r.end.y > float(q[1]) + 0.03: return false
 	if r.position.x < _x0 - 0.01 or r.end.x > _x1 + 0.01 or r.position.y < _z0 - 0.01 or r.end.y > _z1 + 0.01: return false
 	for t: Rect2 in _taken:
 		if t.intersects(r): return false
@@ -215,11 +302,19 @@ func wall_piece(asked: String, walls := [0, 1, 2, 3], tries := 26) -> Array:
 			if blocked: continue
 		var at := _on_wall(name, w, along)
 		if p.kind != "hang":
-			if not _clear(at[2]): continue
+			if not _clear(at[2], float(p.h)): continue
 			_taken.append((at[2] as Rect2).grow(0.05))
-		_put(name, at[0].x, at[0].y, at[1])
+		if p.kind == "free":                 # (what is made to stand free is measured from the middle of it: a gun had stood half in the wall)
+			var o := Vector2(sin(float(at[1])), cos(float(at[1]))) * (float(p.d) * 0.5 + 0.04)
+			_put(name, at[0].x + o.x, at[0].y + o.y, at[1])
+		else:
+			var o := Vector2(sin(float(at[1])), cos(float(at[1]))) * float(BEHIND.get(name, 0.0))
+			_put(name, at[0].x + o.x, at[0].y + o.y, at[1])
 		return [at[0], at[1], w]
 	return []
+
+
+const BEHIND := {"timber": 0.19, "hearth": 0.03}          # these reach back beyond the line they are set down by
 
 
 ## A piece out on the floor, `room` metres clear all round.
@@ -236,7 +331,7 @@ func floor_piece(asked: String, room := 0.4, tries := 30, turn := false) -> Arra
 		var x := rng.randf_range(_x0 + w * 0.5, _x1 - w * 0.5)
 		var z := rng.randf_range(_z0 + d * 0.5, _z1 - d * 0.5)
 		var r := Rect2(x - w * 0.5, z - d * 0.5, w, d)
-		if not _clear(r.grow(room).intersection(Rect2(_x0, _z0, _x1 - _x0, _z1 - _z0))): continue
+		if not _clear(r.grow(room).intersection(Rect2(_x0, _z0, _x1 - _x0, _z1 - _z0)), float(p.h)): continue
 		_taken.append(r.grow(minf(room, 0.3)))
 		_put(name, x, z, PI / 2 if tr else 0.0)
 		return [Vector2(x, z), tr]
@@ -257,8 +352,8 @@ func table_group(asked := "table", seats := true) -> bool:
 	var p: Dictionary = piece(name)
 	for t in 40:
 		var tr := rng.randf() < 0.5
-		var w := float(p.w)
-		var d := float(p.d) + 2.1
+		var w := maxf(float(p.w), float(piece(seat).w) + 0.04 if seat != "" else 0.0)          # (a bench may be the longer)
+		var d := float(p.d) + maxf(2.1, 2.0 * float(piece(seat).d) + 0.3 if seat != "" else 0.0)
 		var ex := d if tr else w
 		var ez := w if tr else d
 		if _x1 - _x0 < ex or _z1 - _z0 < ez: continue
@@ -269,7 +364,7 @@ func table_group(asked := "table", seats := true) -> bool:
 		_taken.append(r)
 		_put(name, x, z, PI / 2 if tr else 0.0)
 		for s in [-1.0, 1.0]:
-			var off := float(p.d) * 0.5 + 0.28
+			var off := float(p.d) * 0.5 + (0.28 if seat == "" else maxf(0.28, float(piece(seat).d) * 0.5 + 0.07))
 			var q: Vector2 = Vector2(x + s * off, z) if tr else Vector2(x, z + s * off)
 			var face: Vector2 = (Vector2(x, z) - q).normalized()
 			if seat == "": continue
@@ -646,13 +741,13 @@ func _palace() -> void:
 
 func _chapel() -> void:
 	_open(0)
-	_put("altar", 0, _z0 + 0.7, 0.0); _put("chandelier", 0, 0.0, 0.0, 3.2)
+	_put("altar", 0, _z0 + 1.14, 0.0); _put("chandelier", 0, 0.0, 0.0, 3.2)
 	for k in 4:
 		for s: float in [-1.0, 1.0]:
 			_put("pew", s * 1.75, -1.9 + k * 1.75, 0.0)
 			for e: float in [-0.7, 0.7]: _mark("seats", s * 1.75 + e, -1.85 + k * 1.75, Vector2(0, -1), "sit")
-	_put("candle_stand", -2.2, _z0 + 1.3, 0.0); _put("candle_stand", 2.2, _z0 + 1.3, 0.0); _put("saint", _x0 + 0.02, -1.4, PI / 2); _put("saint", _x1 - 0.02, -1.4, -PI / 2); _put("font", -2.6, _z1 - 0.9, 0.0)
-	_mark("spots", 0.0, _z0 + 2.2, Vector2(0, 1), "stand"); _mark("spots", 2.4, _z1 - 0.8, Vector2(0, -1), "stand")
+	_put("candle_stand", -2.6, _z0 + 1.9, 0.0); _put("candle_stand", 2.6, _z0 + 1.9, 0.0); _put("saint", _x0 + 0.02, -1.4, PI / 2); _put("saint", _x1 - 0.02, -1.4, -PI / 2); _put("font", -2.6, _z1 - 0.9, 0.0)
+	_mark("spots", 0.0, _z0 + 2.75, Vector2(0, 1), "stand"); _mark("spots", 2.4, _z1 - 0.8, Vector2(0, -1), "stand")
 
 
 ## Stage 2.52: a church of any shape: its altar at the end of the nave, a way up the middle from the door, benches either side as far as they go.
@@ -767,7 +862,7 @@ func _has(names: Array) -> String:
 	for n: String in names:
 		var full := TownThings.PRE + things.culture + ":" + n
 		if things.info_.has(full): return full
-		for o: String in LIKE_IT.get(n, []) + AFRICA.get(n, []):                               # (Stage 2.65: or what others have in place of it)
+		for o: String in LIKE_IT.get(n, []) + AFRICA.get(n, []) + EAST.get(n, []):                               # (Stage 2.65: or what others have in place of it)
 			full = TownThings.PRE + things.culture + ":" + o
 			if things.info_.has(full): return full
 	return ""
@@ -794,6 +889,16 @@ const AFRICA := {"tray_table": ["meal_mat", "milk_baskets"], "inlaid_table": ["m
 	"joiner": ["carver"], "wheel_for_pots": ["coil_potter"], "oars": ["paddles"], "rope_coils": ["basket_maker"], "food_basket": ["food_baskets", "milk_baskets"], "bench_masonry": ["log_bench"], "mat_seat": ["hide_seat"]}
 
 
+## Stage 2.71: and those of Dai Viet and Champa, who sit on mats by a low tray, sleep on a bed of planks and keep camphor-wood chests; with a few things more for the lands below the winds.
+const EAST := {"tray_table": ["meal_tray"], "inlaid_table": ["meal_tray", "square_table"], "drinks_tray": ["meal_tray"], "floor_cloth": ["meal_tray", "footed_trays"], "carpet": ["floor_mat"], "kilim": ["floor_mat"], "reed_mat": ["floor_mat"], "serai_carpet": ["floor_mat"], "prayer_rug": ["floor_mat"], "mat_seat": ["floor_mat"],
+	"cushion": ["floor_cushion"], "low_stool": ["stool"], "divan": ["meal_tray"], "floor_bed": ["plank_bed"], "floor_bed_blue": ["plank_bed", "platform_bed"], "strung_bed": ["plank_bed", "mat_bed"], "platform_bed": ["plank_bed"], "mat_bed": ["plank_bed"],
+	"chest": ["camphor_chest"], "round_chest": ["wicker_trunk"], "wall_niche": ["zither"], "saddlebags": ["wicker_trunk"], "hides_heap": ["wicker_trunk"], "goods_jars": ["glazed_jars", "store_jars"], "store_jars": ["glazed_jars"], "goods_bales": ["rice_bales", "goods_silk"], "grain_sacks": ["rice_bales"], "rice_sacks": ["rice_bales"],
+	"pepper_store": ["rice_bales", "goods_jars"], "frankincense": ["eaglewood"], "pot_shelf": ["dish_shelf"], "clay_stove": ["stove"], "cook_fire": ["stove"], "brazier": ["charcoal_brazier", "clay_lamp"], "candle_stand": ["paper_lamp", "oil_lamp"], "clay_lamp": ["oil_lamp"], "standing_lamp": ["paper_lamp"], "mosque_lamps": ["paper_lamp"],
+	"ewer_basin": ["pails"], "water_pots": ["pails"], "quern": ["hand_mill", "grind_stone"], "mortar": ["rice_mortar"], "kitchen_board": ["small_stove"], "wall_cloth": ["writing_scroll"], "cloth_shelf": ["silk_shelf"], "spice_shelf": ["medicine_cabinet"], "scribe": ["book_shelf"], "jeweller": ["silversmith"], "goldsmith": ["silversmith"],
+	"coppersmith": ["silversmith"], "slippers": ["lacquerer"], "pit_loom": ["treadle_loom"], "spindle": ["wheel_for_spinning", "backstrap_loom"], "lute": ["zither", "xylophone"], "kettle_drums": ["standing_drum", "gong_row"], "chess": ["go_board"], "sherbet_jars": ["wine_jars"], "toddy_jars": ["wine_jars"], "governors_cushions": ["mandarins_seat", "songket_dais"],
+	"incense": ["incense_burner"], "temple_lamp": ["incense_burner", "oil_lamp"], "horsetail_standards": ["regalia", "banner"], "bench_masonry": ["stone_bench", "bench_street"], "quran_stand": ["book_shelf"], "offering_table": ["altar_table"], "wall_lantern": ["red_lantern"], "arms_rack": ["kris_wall"], "linga": ["cham_linga"], "ancestor_altar": ["ancestor_figures", "taotao", "offering_table", "offering_post", "spirit_house"]}
+
+
 func _one_of(names: Array) -> String:
 	var l: Array = names.map(func(n: String) -> String: return _has([n])).filter(func(n: String) -> bool: return n != "")
 	return l[rng.randi() % l.size()] if not l.is_empty() else ""
@@ -818,10 +923,15 @@ func _several(list: Array, n: int) -> void:
 func sit_round(most := 4, bare := false) -> bool:
 	var low := _one_of(["tray_table", "inlaid_table", "drinks_tray", "floor_cloth", "tray_table"])
 	if low == "": return false
+	var out_: float = maxf(float(piece(low).w), float(piece(low).d)) * 0.5 + 0.50
+	if String(piece(low).kind) == "rug": out_ = 0.86
+	var far := maxf(1.22, out_ + 0.36)                                  # (Stage 2.68: as far as the cushions reach)
+	var by := maxf(0.62, float(piece(low).d) * 0.5 + 0.06)
 	for t in 60:
 		var n := most if t < 30 else 2
+		if t == 45 and minf(_x1 - _x0, _z1 - _z0) < 4.2: far = minf(far, 1.22); by = 0.62          # (in a hut one sits closer)
 		var tr := rng.randf() < 0.5
-		var h := Vector2(1.22, 1.22) if n > 2 else (Vector2(0.62, 1.22) if tr else Vector2(1.22, 0.62))
+		var h := Vector2(far, far) if n > 2 else (Vector2(by, far) if tr else Vector2(far, by))
 		if _x1 - _x0 < h.x * 2.0 or _z1 - _z0 < h.y * 2.0: continue
 		var c := Vector2(rng.randf_range(_x0 + h.x, _x1 - h.x), rng.randf_range(_z0 + h.y, _z1 - h.y))
 		var r := Rect2(c - h, h * 2.0)
@@ -829,8 +939,6 @@ func sit_round(most := 4, bare := false) -> bool:
 		_taken.append(r)
 		if not bare: _put(_one_of(["carpet", "kilim", "reed_mat", "berber_rug", "carpet"]), c.x, c.y, PI / 2 if tr else 0.0)
 		_put(low, c.x, c.y, 0.0, 0.018)
-		var out_: float = maxf(float(piece(low).w), float(piece(low).d)) * 0.5 + 0.50
-		if String(piece(low).kind) == "rug": out_ = 0.86
 		for k in 4:
 			var u: Vector2 = [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)][k]
 			if n == 2 and (absf(u.x) > 0.5) == tr: continue

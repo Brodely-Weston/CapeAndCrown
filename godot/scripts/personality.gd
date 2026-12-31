@@ -53,7 +53,7 @@ const MOOD_FOR := 17.0          # seconds he keeps one look
 
 ## Which he is (rng: his own).
 static func choose(job: Dictionary, old: bool, rng: RandomNumberGenerator) -> String:
-	var s: Dictionary = SHARE["child" if job.role == "child" else "guard" if job.title in ["Palace Guard", "Watchman", "Night Watchman"] else "keeper" if job.role == "keeper" else "dock" if job.role == "dock" else "old" if old else ""]
+	var s: Dictionary = SHARE["child" if job.role == "child" else "guard" if job.title in ["Palace Guard", "Watchman", "Night Watchman", "Town Guard"] else "keeper" if job.role == "keeper" else "dock" if job.role == "dock" else "old" if old else ""]
 	return pick(s, rng.randf())
 
 

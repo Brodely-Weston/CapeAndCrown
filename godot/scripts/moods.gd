@@ -24,6 +24,6 @@ static func words(text: String) -> String:
 static func of(p: Dictionary, mood: String) -> String:
 	if mood == "calm": return ""
 	if mood != "": return mood
-	if p.get("title", "") in ["Palace Guard", "Watchman", "Night Watchman"]: return "stern"
+	if p.get("title", "") in ["Palace Guard", "Watchman", "Night Watchman", "Town Guard"]: return "stern"
 	if p.has("nature") and (int(p.get("id", 0)) + Time.get_ticks_msec() / 8000) % 3 != 0: return Personality.of(p).says      # (Stage 2.54: mostly as he is, not always)
 	return "" if p.get("archetype", "") in ["stern", "cool"] else "smile"

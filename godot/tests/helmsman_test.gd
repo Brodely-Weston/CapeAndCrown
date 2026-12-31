@@ -81,6 +81,7 @@ func _run() -> void:
 		await _walk(s)
 		# ---- 3
 		var from := Vector2(ship.position.x, ship.position.z)
+		for i in 40: if s.helmsman.left() == INF: await process_frame          # (Stage 2.72: he has just been given the helm again, and works the way out at his next look)
 		var plan: float = s.helmsman.left()
 		var secs := 0.0
 		var gone := 0.0

@@ -61,9 +61,6 @@ func show_ship(type: String, build: Dictionary, f: Dictionary, near: bool) -> vo
 		_model = (load(Ship.model_path(type)) as PackedScene).instantiate() as Node3D
 		_turn.add_child(_model)
 		ToonMaterials.apply(_model)
-		var r := ShipRopes.new()
-		_model.add_child(r)
-		r.setup(_model, true)
 		_type = type
 		_turn.rotation.y = -0.9
 		_hull = _hull_to
@@ -79,6 +76,7 @@ func show_ship(type: String, build: Dictionary, f: Dictionary, near: bool) -> vo
 		_near = [Vector3(0, L * 0.16 + h, L * 1.30), Vector3(0, h * 0.7 + L * 0.03, 0)]
 	Shipwright.dress(_model, type, build)
 	ShipGear.show(_model, type, build, f)
+	ShipRopes.lie(_model, type, Ship.model_path(type))
 	_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 
 

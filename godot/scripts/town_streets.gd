@@ -255,6 +255,11 @@ func shape() -> void:
 	for b in plan.buildings:
 		var door: Vector2 = _before(b) + b.az * 0.7
 		b.y = surface(door)
+		var afloat := WaterWalks.under(plan, b)               # (Stage 2.71: in the water, by a walk of boards)
+		if afloat < INF:
+			b.y = afloat
+			b["afloat"] = true
+			continue
 		if b.meta.type == "tower": b.y = clampf(b.y, plan.height(b.c) - 3.2, plan.height(b.c) + 3.2) if not plan.ramped() else clampf(maxf(b.y, 1.32), plan.height(b.c) - 3.2, plan.height(b.c) + 3.2)
 		if plan.ramped() and b.meta.type != "tower" and top[_k(door)] < 0.9:                      # (Stage 2.49: a house stands as high as one can go to it from the street before it, not up on the bank behind)
 			for e in range(1, 15):
@@ -275,11 +280,12 @@ func shape() -> void:
 			if not near: break
 			b.y -= 0.017
 	var w2 := PackedFloat32Array()
+	var landed: Array = plan.buildings.filter(func(b: Dictionary) -> bool: return not b.get("afloat", false))
 	var h2 := PackedFloat32Array()
 	var lid := PackedFloat32Array()
 	for a in [w2, h2, lid]: a.resize(n)
 	lid.fill(INF)
-	for b in plan.buildings:
+	for b in landed:
 		plan._each_near(b, 3.6, func(k: int, lx: float, lz: float) -> void:
 			var d := Vector2(maxf(0.0, absf(lx) - b.he.x), maxf(0.0, absf(lz) - b.he.y)).length()
 			if d < 1.25 and lz < b.he.y - 0.2: lid[k] = minf(lid[k], b.y + 0.05)
@@ -292,19 +298,19 @@ func shape() -> void:
 	for k in n:
 		if w2[k] > 0.0: plan.h[k] = lerpf(plan.h[k], h2[k] / w2[k], minf(1.0, w2[k]) * (1.0 - top[k]))
 		if tread_h[k] == -INF and plan.h[k] > lid[k]: plan.h[k] = lid[k] if top[k] < 0.6 else minf(plan.h[k], lid[k] + 1.2)          # (a street isn't cut for the house at its corner)
-	for b in plan.buildings:                                  # (a tower's own bit of level ground before its door)
+	for b in landed:                                  # (a tower's own bit of level ground before its door)
 		if b.meta.type != "tower": continue
 		plan._brush(Rect2(b.sill + b.az * 0.7, Vector2.ZERO).grow(2.0), func(k: int, q: Vector2) -> void:
 			if plan.inside[k] == 0 and q.distance_to(b.sill + b.az * 0.7) < 1.9: plan.h[k] = b.y; top[k] = 1.0)
 	_settle(top, lid)
-	for b in plan.buildings:                                  # (Stage 2.35: no house with its foot in the air: its walls go three metres down, so the ground beside it is banked up to them)
+	for b in landed:                                  # (Stage 2.35: no house with its foot in the air: its walls go three metres down, so the ground beside it is banked up to them)
 		plan._each_near(b, 8.0, func(k: int, lx: float, lz: float) -> void:
 			if plan.inside[k] != 0 or tread_h[k] != -INF: return
 			var d := Vector2(maxf(0.0, absf(lx) - b.he.x), maxf(0.0, absf(lz) - b.he.y)).length()
 			var least: float = minf(b.y - 2.5 - maxf(0.0, d - 1.2) * 1.1, maxf(lid[k], b.y - 2.9 if d < 1.0 else -INF))
 			if plan.h[k] < least and not (plan.qu.size() and plan.qu[k] < plan.quay_w + 1.0): plan.h[k] = least)
 	if plan.ramped():                                         # (Stage 2.49: the last word at a door is the door's: no step there that is higher than a step)
-		for b in plan.buildings:
+		for b in landed:
 			var at: Vector2 = _before(b) + b.az * 0.8
 			if absf(surface(at) - b.y) < 0.16: continue
 			plan._brush(Rect2(at, Vector2.ZERO).grow(3.2), func(k: int, q: Vector2) -> void:
@@ -315,7 +321,7 @@ func shape() -> void:
 	if plan.ramped():
 		for k in n: if tread_h[k] != -INF: plan.h[k] = minf(plan.h[k], float(_lowest[k]) - 0.14)          # (nor earth heaped on a stair by the house beside it)
 		_ease(top, lid)
-	for b in plan.buildings:                                  # out of sight under its own floor, and deep where the next house, higher or lower, begins
+	for b in landed:                                  # out of sight under its own floor, and deep where the next house, higher or lower, begins
 		var own: int = b.n + 1
 		plan._each_near(b, 0.0, func(k: int, lx: float, lz: float) -> void:
 			if not TownPlan.stands_on(b, lx, lz): return

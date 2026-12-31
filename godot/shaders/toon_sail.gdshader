@@ -15,6 +15,10 @@ uniform vec3 billow_axis = vec3(1.0, 0.0, 0.0);
 uniform vec4 cap_a[16];          // xyz = capsule start, w = radius
 uniform vec4 cap_b[16];          // xyz = its end, w = which side of the canvas it stands on (1: the side it bellies to, -1: the other)
 uniform int cap_count = 0;
+uniform float skin = 0.0;         // Stage 2.68: 1: its weights are reckoned one by one (scripts/rig_sim.gd): how far each stands off from where it would hang; as it was, and as it is
+uniform sampler2D skin_map : filter_nearest, repeat_disable;
+uniform vec4 skin_box = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float skin_mix = 1.0;
 uniform vec4 pins[4];             // Stage 2.65: where ropes are made fast to it (xyz; w: 1 if there is one): there it does not flap
 uniform float cap_flat = 0.4;    // how far apart the corners of the cloth are
 uniform vec2 cap_head = vec2(0.0, 1.0);   // a square sail's head: how high it is, and how deep the sail
@@ -31,6 +35,32 @@ uniform vec4 bonnet_tint : source_color = vec4(1.0);
 uniform vec3 foot = vec3(0.0, 1.0, 0.0);   // (z: how the foot rises along it)
 varying vec2 sail_at;             // metres along the foot, and what share of the way up
 #define TW_TORN
+
+float weight(ivec2 c) {
+	c = clamp(c, ivec2(0), ivec2(8));
+	return mix(texelFetch(skin_map, c, 0).r, texelFetch(skin_map, c + ivec2(0, 9), 0).r, skin_mix);
+}
+
+vec4 spline(float t) {                 // (a cubic between the weights: no creases in the canvas)
+	float t2 = t * t, t3 = t2 * t;
+	return vec4(-0.5 * t3 + t2 - 0.5 * t, 1.5 * t3 - 2.5 * t2 + 1.0, -1.5 * t3 + 2.0 * t2 + 0.5 * t, 0.5 * t3 - 0.5 * t2);
+}
+
+vec4 slope(float t) { return vec4(-1.5 * t * t + 2.0 * t - 0.5, 4.5 * t * t - 5.0 * t, -4.5 * t * t + 4.0 * t + 0.5, 1.5 * t * t - t); }
+
+vec3 stands_off(vec2 at) {             // how far, and how that changes along the plane
+	vec2 g = clamp((at - skin_box.xy) * skin_box.zw, vec2(0.0), vec2(7.9999));
+	ivec2 c = ivec2(g);
+	g -= vec2(c);
+	vec4 wx = spline(g.x), wy = spline(g.y), sx = slope(g.x), sy = slope(g.y);
+	vec3 o = vec3(0.0);
+	for (int j = 0; j < 4; j++) {
+		vec4 row = vec4(weight(c + ivec2(-1, j - 1)), weight(c + ivec2(0, j - 1)), weight(c + ivec2(1, j - 1)), weight(c + ivec2(2, j - 1)));
+		float r = dot(row, wx);
+		o += vec3(r * wy[j], dot(row, sx) * wy[j] * skin_box.z, r * sy[j] * skin_box.w);
+	}
+	return o;
+}
 
 void vertex() {
 	vec3 A = billow_axis;
@@ -63,12 +93,19 @@ void vertex() {
 	float t = mod(TIME, 3600.0) + phase;          // (the same clock as scripts/sail_cloth.gd)
 	float sp = 1.6 + wind * 2.4;
 	float ra = (0.03 + 0.05 * wind) * UV2.x * abs(fill);
-	float fa = flutter * 0.37 * slack;
+	float fa = flutter * 0.37 * slack * (1.0 - skin);
 	float a1 = pu * 0.9 + pw * 0.6 - t * sp;
 	float a2 = pu * 0.4 - pw * 1.7 - t * sp * 1.3;
 	float a3 = pu * 0.85 + pw * 0.55 - t * 7.0;
 	float a4 = pu * 1.6 - pw * 0.45 - t * 11.0;
 	v += A * (ra * (sin(a1) + 0.5 * sin(a2)) + fa * (sin(a3) + 0.6 * sin(a4)));
+	vec3 sk = vec3(0.0);
+	if (skin > 0.5) {
+		sk = stands_off(vec2(abs(A.x) > 0.5 ? VERTEX.z : VERTEX.x, VERTEX.y));
+		v += A * sk.x;
+		vec3 P = abs(A.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+		n = normalize(n - (P * sk.y + vec3(0.0, 1.0, 0.0) * sk.z) * sign(dot(n, A) + 1e-4));
+	}
 	float du = ra * (0.9 * cos(a1) + 0.2 * cos(a2)) + fa * (0.85 * cos(a3) + 0.96 * cos(a4));
 	float dw = ra * (0.6 * cos(a1) - 0.85 * cos(a2)) + fa * (0.55 * cos(a3) - 0.27 * cos(a4));
 	n = normalize(n - (U * du + W * dw) * 0.7 * sign(dot(n, A) + 1e-4));

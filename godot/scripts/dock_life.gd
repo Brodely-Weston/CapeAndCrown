@@ -10,6 +10,8 @@ extends Node3D
 const WIDE := 0.66
 const REACH := 7.5                 # metres of water a plank may go over
 const COPING := 0.18               # how much higher the edge of the quay is (quay_brush.gd)
+const BROAD := 0.96                # how broad that edge is, from its brink inwards
+const UNDER := 0.10                # what is under the top of a plank: its boards and the battens they are nailed to
 const GUESTS := 2                  # ships put in for the day where a town has few of her own
 
 static var _ways := {}
@@ -179,7 +181,15 @@ func _find_way(d: Dictionary, w: Dictionary) -> bool:
 				n = q[1]
 	var side := "L" if (x.basis.inverse() * Vector3(-n.x, 0, -n.y)).x < 0.0 else "R"
 	var sgn := -1.0 if side == "L" else 1.0
-	for g: Array in w.get(side, []):
+	# (Stage 2.68: not where a post of the pier stands in the way, if there is another place)
+	var post: Array = QuayWorks.posts(pier, pier.timber) if not pier.is_empty() else []
+	var clear_of := func(g: Array) -> bool:
+		var at_ := x * Vector3(g[5], 0, g[0])
+		var lx := QuayWorks._of(pier, Vector2(at_.x, at_.z)).x
+		return absf(lx) < float(pier.half) - WIDE * 0.5 and post.all(func(v: float) -> bool: return absf(v - lx) > WIDE * 0.5 + 0.26)
+	var ways_: Array = w.get(side, [])
+	if not post.is_empty(): ways_ = ways_.filter(clear_of) + ways_.filter(func(g: Array) -> bool: return not clear_of.call(g))
+	for g: Array in ways_:
 		var inner := Vector2(g[1], g[0])
 		if (d.space as DeckSpace).at(inner) == 0: continue                        # (a gun stands there)
 		var head := x * Vector3(float(g[3]) - sgn * 0.12, float(g[4]) + 0.05, g[0])
@@ -193,63 +203,106 @@ func _find_way(d: Dictionary, w: Dictionary) -> bool:
 				break
 		if gap < 0.0: continue
 		var edge := hull + out * gap
-		# (Stage 2.65: over the edge of the quay or the pier: where her rail is hardly higher than that, or lower, the plank lies from the very edge, and is not led down through the stones)
-		var rim := town.brink(hull, out, gap + 1.5)
-		if rim != Vector2.INF:
-			var top := (QuayWorks.LOW + 0.03) if not pier.is_empty() else plan.deck(rim + out * 1.0) + COPING + 0.03
-			if head.y < top + 0.30:
-				if head.y < top - 0.62 and pier.is_empty(): continue
-				var to := rim + out * (1.55 if pier.is_empty() else 1.0)
-				if not town.free_at(to): to += out * 0.5
-				if not town.free_at(to) or not town.free_at(to + out * 0.5): continue
-				d.foot = Vector3(to.x, town.ground_y(to) + 0.04, to.y)
-				d.lip = Vector3(rim.x + out.x * 0.12, top + 0.03, rim.y + out.y * 0.12)
-				d.steep = false
-				d.flat = not pier.is_empty()
-				var by := to + out * 0.6 + out.rotated(PI * 0.5) * 0.9
-				if not town.free_at(by): by = to + out * 0.6
-				d.wait = Vector3(by.x, town.ground_y(by), by.y)
-				d.out = out
-				d.inner = inner
-				d.rail = Vector3(float(g[3]) - sgn * 0.12, float(g[4]) + 0.05, g[0])
-				d.head = head
-				d.sgn = sgn
-				return true
-		var rise := absf(head.y - town.ground_y(edge + out * 0.8))
-		# (on the coping of the quay, a hand higher than its stones, and from there by a short board; from a tall ship it comes down to the stones themselves, clear over the coping)
-		var over: float = gap + absf(float(g[5]) - float(g[3])) + 0.1
-		var stone: bool = not plan.quay.is_empty() and town.ground_y(edge + out * 0.8) > plan.DECK - 0.05
-		var steep: bool = head.y - (plan.DECK + COPING) > over * 0.50 or not stone
-		var foot := edge + out * (maxf(1.25, rise * 1.9 - over) if steep else 1.35)
-		if not town.free_at(foot) or not town.free_at(foot + out * 0.9): continue
-		var gy := town.ground_y(foot)
-		if gy < 0.3: continue
-		d.foot = Vector3(foot.x, gy + 0.04, foot.y)
-		var lip := edge + out * 0.40
-		d.lip = Vector3(lip.x, plan.DECK + COPING + 0.06, lip.y) if not steep else (d.foot as Vector3).lerp(head, 0.5)
-		d.steep = steep
-		var side_ := out.rotated(PI * 0.5)
-		var wait := foot + out * 0.9 + side_ * 0.7
-		if not town.free_at(wait): wait = foot + out * 0.9
-		d.wait = Vector3(wait.x, town.ground_y(wait), wait.y)
+		# (Stage 2.68: the plank lies ON the coping, or on the pier's edge, and rises or falls from there clear over both the stones and her side; from a tall ship it comes down to the stones
+		# themselves where it passes over the coping. How high its two ends must be for that is worked out as it lies: _clear())
+		d.over = []
+		var under: Array = g[6] if g.size() > 6 else [g[4], g[4]]
+		for i in under.size(): d.over.append([i * 0.1, float(under[i])])                # (metres out from its head, in her own space)
+		d.stones = []
 		d.out = out
-		d.inner = inner
-		d.rail = Vector3(float(g[3]) - sgn * 0.12, float(g[4]) + 0.05, g[0])
-		d.head = head
 		d.sgn = sgn
+		d.inner = inner
+		d.rail = Vector3(float(g[3]) - sgn * 0.12, float(g[4]) + UNDER, g[0])
+		d.head = x * (d.rail as Vector3)
+		var from := Vector2(head.x, head.z)
+		var rim := town.brink(hull, out, gap + 1.5)
+		var foot := Vector2.INF
+		var lip := Vector2.INF
+		d.steep = false
+		d.flat = false
+		if rim != Vector2.INF and not pier.is_empty():
+			var top := town.ground_y(rim + out * 0.3)
+			lip = rim + out * 0.75
+			foot = rim + out * 1.25
+			if town.free_at(foot + out * 0.4): foot += out * 0.4
+			d.flat = true
+			d.stones = [[from.distance_to(rim), top + 0.07], [from.distance_to(lip), top]]
+			d.low = Vector3(lip.x, top + UNDER, lip.y)
+		elif rim != Vector2.INF:
+			var top := plan.deck(rim + out * 1.0) + COPING + 0.02
+			if head.y < top - 0.75: continue
+			d.stones = [[from.distance_to(rim), top], [from.distance_to(rim) + BROAD, top]]
+			var g_in := town.ground_y(rim + out * (BROAD + 1.0))
+			for far: float in [0.35, 0.8, 1.3, 1.9, 2.6, 3.6, 5.0, 7.0, 9.0, 11.5, 14.0]:                       # (all the way down to the stones, where that is clear of the coping and not too flat)
+				var to := rim + out * (BROAD + far)
+				var y := lerpf(g_in + UNDER * 0.6, head.y, (BROAD + far - BROAD) / (BROAD + far + from.distance_to(rim)))
+				if y < top + UNDER or not town.free_at(to) or not town.free_at(to + out * 0.6): continue
+				if (head.y - g_in) / from.distance_to(to) > 0.62: continue
+				foot = to
+				lip = to
+				d.steep = true
+				d.low = Vector3(to.x, g_in + UNDER * 0.6, to.y)
+				break
+			if not d.steep:
+				lip = rim + out * ((BROAD - 0.22) if head.y > top + UNDER * 1.5 else 0.26)          # (going down to her: from the very brink, or its end would stand high in the air)
+				d.low = Vector3(lip.x, top + UNDER, lip.y)
+				for far: float in [0.42, 0.7, 1.0]:
+					if foot == Vector2.INF and town.free_at(rim + out * (BROAD + far)): foot = rim + out * (BROAD + far)
+		else:                                                                          # (a beach, or a bank: there is no edge to clear)
+			var rise := absf(head.y - town.ground_y(edge + out * 0.8))
+			for far: float in [maxf(1.25, rise * 1.9 - gap), 1.25, 2.0]:
+				if foot == Vector2.INF and town.free_at(edge + out * far) and town.ground_y(edge + out * far) > 0.3: foot = edge + out * far
+			if foot != Vector2.INF:
+				lip = foot
+				d.steep = true
+				d.low = Vector3(foot.x, town.ground_y(foot) + UNDER * 0.6, foot.y)
+		if foot == Vector2.INF or not town.free_at(foot): continue
+		var ends := _clear(d, 0.0)
+		if (ends[1] as Vector3).y - (d.head as Vector3).y > 0.8 or (ends[0] as Vector3).y - (d.low as Vector3).y > 0.6: continue          # (she has something in the way there)
+		d.head = ends[1]
+		d.low = ends[0]
+		d.foot = Vector3(foot.x, town.ground_y(foot) + (0.0 if not d.steep else 0.06), foot.y)
+		d.lip = (d.low as Vector3) if not d.steep else (d.foot as Vector3).lerp(d.head, 0.5)
+		var wait := foot + out * 0.9 + out.rotated(PI * 0.5) * 0.7
+		if not town.free_at(wait): wait = foot + out * 0.9
+		if not town.free_at(wait): wait = foot + out * 0.5
+		d.wait = Vector3(wait.x, town.ground_y(wait), wait.y)
 		return true
 	return false
 
 
+## Where its two ends lie when she rides `dy` higher than in a calm: [low, head], raised just as far as it takes to clear her side and the stones.
+func _clear(d: Dictionary, dy: float) -> Array:
+	var head: Vector3 = (d.head as Vector3) + Vector3(0, dy, 0)
+	var low: Vector3 = d.low
+	var L := maxf(0.3, Vector2(head.x - low.x, head.z - low.z).length())
+	var up: float = (d.rest as Transform3D).origin.y + dy
+	for r in 8:
+		for c: Array in d.over:
+			var f: float = float(c[0]) / L
+			if f > 1.0: break
+			var lack := float(c[1]) + up + UNDER - lerpf(head.y, low.y, f)
+			if lack <= 0.0: continue
+			if f < 0.6: head.y += lack / (1.0 - f)
+			else: low.y += lack / f
+		for c: Array in d.stones:
+			var f: float = float(c[0]) / L
+			if f > 1.0: continue
+			var lack := float(c[1]) + UNDER - lerpf(head.y, low.y, f)
+			if lack <= 0.0: continue
+			if f > 0.4: low.y += lack / f
+			else: head.y += lack / (1.0 - f)
+	return [low, head]
+
+
 func _build(d: Dictionary) -> void:
-	var from: Vector3 = d.foot if d.steep else d.lip
+	var from: Vector3 = d.low
 	var long: float = (d.head as Vector3).distance_to(from) + 0.16
-	d.low = from
 	var s := SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 3: HandProps._box(s, Vector3((i - 1) * WIDE / 3.0, -0.03, -long * 0.5 + 0.08), Vector3(WIDE / 3.0 - 0.012, 0.055, long), [HandProps.PALE, HandProps.PALE.darkened(0.07), HandProps.PALE.lightened(0.05)][i])
 	for i in int(long / 0.42): HandProps._box(s, Vector3(0, 0.008, -0.25 - i * 0.42), Vector3(WIDE - 0.05, 0.026, 0.05), HandProps.WOOD)
-	for e: float in [-1.0, 1.0]: HandProps._box(s, Vector3(e * WIDE * 0.36, -0.085, -long * 0.5 + 0.08), Vector3(0.07, 0.06, long - 0.5), HandProps.WOOD.darkened(0.1))
+	for e: float in [-1.0, 1.0]: HandProps._box(s, Vector3(e * WIDE * 0.36, -0.074, -long * 0.5 + 0.08), Vector3(0.07, 0.04, long - 0.4), HandProps.WOOD.darkened(0.1))
 	var mi := MeshInstance3D.new()
 	mi.name = "Gangplank"
 	mi.mesh = s.commit()
@@ -267,18 +320,23 @@ func _build(d: Dictionary) -> void:
 	body.add_child(cs)
 	mi.add_child(body)
 	_lay(d)
-	if not d.steep and not d.get("flat", false):                     # (the short board up to the coping)
+	if not d.steep:                                                  # (a block to step up by, against the coping; the plank's low end rests on a baulk)
 		var b := SurfaceTool.new()
 		b.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var l: float = (d.lip as Vector3).distance_to(d.foot)
-		HandProps._box(b, Vector3(0, -0.025, -l * 0.5), Vector3(WIDE, 0.05, l), HandProps.PALE.darkened(0.05))
-		for i in 3: HandProps._box(b, Vector3(0, 0.010, -0.18 - i * 0.30), Vector3(WIDE - 0.05, 0.024, 0.05), HandProps.WOOD)
 		var bo := MeshInstance3D.new()
+		var ground := town.ground_y(Vector2((d.foot as Vector3).x, (d.foot as Vector3).z))
+		var top: float = d.stones[-1][1]
+		var out3 := Vector3((d.out as Vector2).x, 0, (d.out as Vector2).y)
+		var room := (d.low as Vector3).y - 0.055 - top
+		if room > 0.01: HandProps._box(b, Vector3(0, top + room * 0.5 - ground, 0.06), Vector3(WIDE + 0.10, room, 0.12), HandProps.WOOD)
+		if top - ground > 0.12:
+			var edge := float(d.stones[-1][0]) - Vector2((d.head as Vector3).x - (d.low as Vector3).x, (d.head as Vector3).z - (d.low as Vector3).z).length()
+			HandProps._box(b, Vector3(0, 0.045, -edge - 0.17), Vector3(WIDE, 0.09, 0.30), HandProps.PALE.darkened(0.05))
 		bo.mesh = b.commit()
 		bo.material_override = HandProps._material()
 		bo.visibility_range_end = 120.0
 		add_child(bo)
-		bo.global_transform = Transform3D(Basis.looking_at(((d.lip as Vector3) - d.foot).normalized(), Vector3.UP), d.foot - Vector3(0, 0.03, 0))
+		bo.global_transform = Transform3D(Basis.looking_at(out3, Vector3.UP), Vector3((d.low as Vector3).x, ground, (d.low as Vector3).z))
 		d.board = bo
 	# steps down to her deck, where there is a drop
 	var inner: Vector2 = d.inner
@@ -306,8 +364,8 @@ func _build(d: Dictionary) -> void:
 
 ## The plank between the quay and her side, wherever she has got to.
 func _lay(d: Dictionary) -> void:
-	var head: Vector3 = d.head + Vector3(0, d.dy, 0)
-	(d.plank as Node3D).global_transform = Transform3D(Basis.looking_at((head - (d.low as Vector3)).normalized(), Vector3.UP), d.low)
+	var e := _clear(d, d.dy)
+	(d.plank as Node3D).global_transform = Transform3D(Basis.looking_at(((e[1] as Vector3) - (e[0] as Vector3)).normalized(), Vector3.UP), e[0])
 
 
 ## What there is to do on her deck, and where.

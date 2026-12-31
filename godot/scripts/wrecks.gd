@@ -1,5 +1,5 @@
 class_name Wrecks
-## Stage 2.63: ships on the bottom, and what a captain with salvage tackle can do about them. A wreck lies where she went down until she is found; a ship with the tackle ("salvage", among her special
+## Stage 2.63: ships that went down, and what a captain with salvage tackle can do about them. (Stage 2.68: timber floats. A wreck lies awash where she foundered, in water of any depth, and stays there.) A wreck lies there until she is found; a ship with the tackle ("salvage", among her special
 ## equipment) that is no smaller than the wreck raises her and takes her in tow. She is no ship of the fleet: she has no crew, and goes where the rope goes. In port she is left lying in the
 ## harbour, for as long as he likes, or is taken in tow again when he sails. A shipyard that builds hulls of her size makes a ship of her again, for less than a new one costs, and in less time.
 ## All of them are in Game.wrecks: {id, key (one of the named ones, or ""), type, given, build, pos, heading, state, port, ready, known, hurt (0..1), day, own, fittings}.
@@ -9,7 +9,7 @@ class_name Wrecks
 const FILE := "res://data/wrecks.json"
 const SIZES := [["small", 0.0], ["medium", 60.0], ["large", 150.0], ["massive", 500.0]]          # by tons
 const KEPT := 24                   # nameless ships sunk in the course of the game that are remembered; the oldest go
-const DEEP := -34.0                # what goes down in deeper water than this is gone for good
+const DEEP := -34.0                # the old wrecks one hears of in port lie in no deeper water than this
 const SHARE := [0.40, 0.60]        # of what a new hull costs: hardly hurt .. hardly there
 const TIME := 0.55                 # of the days one takes
 
@@ -100,15 +100,20 @@ static func text(w: Dictionary) -> String:
 
 
 # ------------------------------------------------------------------ going down
-## A ship has sunk (Merchants.ship_sunk). In deep water, or close in by a harbour where she would lie in the way, there is nothing left of her.
-static func sunk(s: Dictionary) -> void:
-	var at: Vector2 = s.pos
-	var h: float = World.height_at(at.x, at.y)
-	if h < DEEP or h > -3.0: return
-	for p: Dictionary in World.ports: if p.has("dock") and Vector2(p.dock[0], p.dock[1]).distance_to(at) < 160.0: return
-	add(s.type, at, float(s.heading), {"given": String(s.get("given", "")), "build": s.get("build", {}), "hurt": randf_range(0.45, 1.0), "known": true, "fittings": {}})
+## Whether a ship that founders there stays afloat, awash. Close in by a harbour, where she would lie in the way, she goes to the bottom, and that is the last of her.
+static func floats(at: Vector2) -> bool:
+	if World.height_at(at.x, at.y) > -3.0: return false
+	for p: Dictionary in World.ports: if p.has("dock") and Vector2(p.dock[0], p.dock[1]).distance_to(at) < 160.0: return false
+	return true
+
+
+## A ship has gone down as far as she will (Merchants.ship_settled): the wreck ({}: nothing is left of her).
+static func sunk(s: Dictionary) -> Dictionary:
+	if not s.get("floats", false): return {}
+	var made := add(s.type, s.pos, float(s.heading), {"given": String(s.get("given", "")), "build": s.get("build", {}), "hurt": randf_range(0.45, 1.0), "whole": true, "known": true, "fittings": {}})
 	var old: Array = Game.wrecks.filter(func(w: Dictionary) -> bool: return w.state == "down" and w.key == "" and not w.own and int(w.day) >= 0)
 	if old.size() > KEPT: Game.wrecks.erase(old[0])
+	return made
 
 
 ## The captain's own ship is left where she foundered (Game.wreck: main.gd _rescue).

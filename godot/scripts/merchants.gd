@@ -28,6 +28,7 @@ signal pirates_hunting(f: Dictionary)
 signal pirates_fleeing(f: Dictionary)           # a pirate fleet is running from the player
 signal backup_called(patrol: Dictionary, reinforcements: Dictionary)          # a pirate fleet has turned to chase the player
 signal ship_sunk(f: Dictionary, s: Dictionary, cause: String)
+signal ship_settled(s: Dictionary)          # Stage 2.68: .. and has gone down as far as she will (s.floats: she lies awash there; or she is gone)
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 signal visual_reset(uid: int)                   # a ship changed hands: draw her afresh (her colours, her crew)
 
@@ -1440,7 +1441,10 @@ func _drive(f: Dictionary, i: int, delta: float, buckets: Dictionary) -> void:
 		s.speed = move_toward(float(s.speed), 0.0, delta * 3.0)      # lashed alongside in a boarding
 		return
 	if s.state == "sinking":
-		s.sink = minf(1.0, float(s.sink) + delta / 30.0)
+		if not s.has("floats"): s.floats = Wrecks.floats(s.pos)
+		var was := float(s.sink)
+		s.sink = minf(1.0, was + delta / 32.0)
+		if was < 1.0 and float(s.sink) >= 1.0: ship_settled.emit(s)
 		s.speed = move_toward(float(s.speed), 0.0, delta * 2.0)
 		s.pos = (s.pos as Vector2) + Vector2(-sin(s.heading), -cos(s.heading)) * float(s.speed) * delta
 		return

@@ -100,7 +100,7 @@ static func _beside(bb: AABB, p: Vector3, u: int) -> bool:
 
 static func _side(s: Dictionary, ln: Dictionary, u: int, ax: int, fwd: float) -> float:
 	var piv: Node3D = s.pivot
-	var t := Transform3D(Basis.IDENTITY.scaled(piv.scale), piv.position) * Transform3D(Basis.IDENTITY, Vector3((s.sail as Node3D).position.x, (s.sail as Node3D).position.y, 0.0))
+	var t := Transform3D(Basis(Vector3.RIGHT, piv.rotation.x).scaled(piv.scale), piv.position) * Transform3D(Basis.IDENTITY, Vector3((s.sail as Node3D).position.x, (s.sail as Node3D).position.y, 0.0))
 	var p: Node = piv.get_parent()
 	while p is Node3D and not (p as Node3D).has_meta("ship_model") and p.find_child("Hull", false, false) == null:
 		t = (p as Node3D).transform * t
@@ -172,6 +172,7 @@ static func give(v: Vector3, uv2: Vector2, square: bool, bb: AABB) -> float:
 ## All of it, for one sail of a ship: when her yard has swung, a sail been taken in or a shroud cast off (and else nothing is done). -> whether it was.
 static func mind(s: Dictionary, model: Node3D, all: Array, gone := {}) -> bool:
 	if s.mat == null: return false
+	if not model.has_meta("ship_model"): model.set_meta("ship_model", true)          # (Stage 2.68: _side goes no farther up than this. It had taken in where the ship lay in the world and how she headed, and so a sail could find itself on the wrong side of its own mast)
 	var node: MeshInstance3D = s.sail
 	var piv: Node3D = s.pivot
 	var stands := Vector4(piv.rotation.y, node.scale.y, node.position.x, hash(gone.keys()) % 9973)

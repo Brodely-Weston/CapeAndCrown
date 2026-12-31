@@ -12,7 +12,12 @@ signal told(text: String)
 
 const STAY := 8                      # days a man looking for a ship is to be found in the same port
 const DAY := 180.0                   # seconds of sailing to a day at sea, as orders are given (Settings.sea_clock at its usual 8)
-const TERMS := [10, 20, 40]          # days
+const TERMS := [10, 20, 40, 0]       # days (Stage 2.68: 0: till he is called back)
+const EVER := 1.0e12
+const LIMITS := [0.25, 0.4, 0.6, 0.0]   # what share of her hull or of her hands may be lost before he makes for the nearest port (0: he uses his own judgement)
+const LEAST_SENT := 200              # ducats: what he has made is sent home by letter of exchange when it comes to so much ..
+const SENT_EVERY := 10.0             # .. and so many days have gone by
+const TROPHY_SHARE := 0.6            # what a corsair's flag fetches anywhere but in a capital
 const CUT := 0.12                    # his share of a voyage's profit
 const NO_CAPTAIN := 0.94             # how a ship sails without one
 const HANDLED := [0.97, 0.985, 1.0, 1.015, 1.03]
@@ -224,18 +229,20 @@ func outfit(s: Dictionary, days: int) -> int:
 
 
 ## Off she goes. meet: the port where she is to be found afterwards. stake: ducats to trade with; haunt: [name, Vector2] to cruise off.
-func send(s: Dictionary, task: String, days: int, meet: String, stake := 0, haunt := []) -> bool:
+## limit (Stage 2.68): one of LIMITS; lose: how many ducats a trader may lose before he gives it up (0: all of them).
+func send(s: Dictionary, task: String, days: int, meet: String, stake := 0, haunt := [], limit := 0.0, lose := 0) -> bool:
 	if why_not(s, task) != "": return false
-	var cost := stake if task == "trade" else outfit(s, days)
+	var cost := stake if task == "trade" else outfit(s, days if days > 0 else FED)
 	if Game.gold < cost: return false
 	Game.gold -= cost
-	s.away = {"task": task, "until": clock + days * DAY, "port": meet, "from": Game.port_id, "stake": stake, "sunk": 0, "fid": -1, "done": false, "haunt": [haunt[0], haunt[1].x, haunt[1].y] if not haunt.is_empty() else []}
+	s.away = {"task": task, "until": clock + days * DAY if days > 0 else EVER, "limit": limit, "lose": lose, "hands": CrewTypes.count(s.mix), "call": "", "purse": 0.0, "sent": 0, "sent_at": clock, "fed": clock + days * DAY if days > 0 else clock + FED * DAY, "base": float(stake), "port": meet, "from": Game.port_id, "stake": stake, "sunk": 0, "fid": -1, "done": false, "haunt": [haunt[0], haunt[1].x, haunt[1].y] if not haunt.is_empty() else []}
 	Fleet._sync(true)
 	var goods := {}
 	if task == "trade":
 		for g: String in (s.cargo as Dictionary).keys():
 			if Economy.is_supply(g) or g == "trophy": continue
 			goods[g] = float(s.cargo[g])
+			s.away.base += float(goods[g]) * float(Skills.basis.get(g, Economy.goods[g].base))
 			s.cargo.erase(g)
 	_launch(s, {"wallet": float(stake), "cargo": goods, "to": Game.port_id, "from": Game.port_id, "state": "port"})
 	Economy.player_money_changed.emit()
@@ -314,6 +321,128 @@ func snapshot(s: Dictionary) -> Dictionary:
 func _ship(f: Dictionary) -> Dictionary: return f.ships[0]
 
 
+# ------------------------------------------------------------------ Stage 2.68: how much he may lose, and what he does about it
+const FED := 10                      # days' bread a hunter with no term set lays in at a time
+
+## The share of her hull or of her hands that is gone, whichever is the worse.
+func losses(s: Dictionary) -> float:
+	return maxf(1.0 - float(s.hp) / maxf(1.0, float(s.max_hp)), 1.0 - CrewTypes.count(s.mix) / maxf(1.0, float(s.away.get("hands", 1))))
+
+
+func ever(s: Dictionary) -> bool: return s.has("away") and float(s.away.until) >= EVER
+
+
+## What a trader has lost so far, with his goods at what he gave for them (less than nothing: he has gained).
+func out_of_pocket(s: Dictionary, f: Dictionary) -> float:
+	var worth := float(f.get("wallet", 0.0))
+	for g: String in f.get("cargo", {}): worth += float(f.cargo[g]) * float((f.get("basis", {}) as Dictionary).get(g, Economy.goods[g].base))
+	return float(s.away.get("base", s.away.stake)) - worth
+
+
+## The port with a road she can lie in that is nearest to where she is, on the same water ({}: none).
+func nearest_port(s: Dictionary) -> Dictionary:
+	var pos: Vector2 = s.pos
+	var near_: Array = World.ports.filter(func(p: Dictionary) -> bool: return p.has("dock") and p.has("town") and p.get("kind", "") != "village" and Merchants.roads(p).distance_to(pos) < 90000.0 and not Renown.refuses(String(p.get("nation", ""))))
+	near_.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Merchants.roads(a).distance_squared_to(pos) < Merchants.roads(b).distance_squared_to(pos))
+	for p: Dictionary in near_.slice(0, 5):
+		if pos.distance_to(Merchants.roads(p)) < 300.0 or Merchants._leg(pos, Merchants.roads(p), 0.0).size() >= 2: return p
+	return {}
+
+
+## Enough: to the nearest port with her, from wherever she is.
+func break_off(s: Dictionary, why := "") -> void:
+	var f := fleet_of(s)
+	var a: Dictionary = s.away
+	if f.is_empty() or a.done or String(a.get("call", "")) != "": return
+	if a.task == "trade" and f.state == "port": return                    # (she is in port as it is, and is seen to there: route())
+	var p := nearest_port(s)
+	if p.is_empty(): return
+	a.call = p.id
+	if a.task == "trade":
+		var way := Merchants._leg(s.pos, Merchants.roads(p), 0.0)
+		if way.size() < 2: way = PackedVector2Array([s.pos, Merchants.roads(p)])
+		f.to = p.id
+		f.final = ""
+		f.stops = []
+		f.path = way
+	else:
+		f.homeward = true
+		Merchants._end_fight(f, "had enough")
+		var way := next_way(f)
+		if way.size() >= 2: f.path = way
+	f.seg = 1
+	f.trail = [s.pos]
+	f.stuck = 0.0
+	if why != "": told.emit("%s %s, and makes for %s." % [s.captain.name, why, p.name])
+	Fleet.changed.emit()
+
+
+## In port, however he got there: what can be sold of what he has taken, her hull mended and her people made up again, as far as the money goes. True when she is fit to go on.
+func _put_right(s: Dictionary, f: Dictionary, port: String) -> bool:
+	var a: Dictionary = s.away
+	var p := World.port_by_id(port)
+	var hunts: bool = a.task == "hunt"
+	if hunts:
+		var b: Dictionary = f.get("booty", {})
+		var flags := int(float(b.get("trophy", 0.0)))
+		if flags > 0:
+			var full: bool = Renown.takes_trophies(p)
+			a.purse = float(a.get("purse", 0.0)) + flags * float(Renown.D.trophy.ducats) * (1.0 if full else TROPHY_SHARE)
+			Renown.add_fame(float(Renown.D.trophy.fame) * flags * (1.0 if full else 0.5))
+			a["flags"] = int(a.get("flags", 0)) + flags
+			b.erase("trophy")
+		for g: String in b.keys():
+			if Economy.is_supply(g): b.erase(g)
+			elif Economy.trades(port, g):
+				a.purse = float(a.get("purse", 0.0)) + Economy.give(port, g, int(float(b[g]))) * bargain(f)
+				b.erase(g)
+	var money: float = float(a.get("purse", 0.0)) if hunts else float(f.get("wallet", 0.0))
+	# (a trader keeps what he has to trade with: only what he has made, and half of what he may lose, goes to the yard; the rest his own people see to, if it takes a little longer)
+	var kept := 0.0 if hunts or a.done else clampf(float(a.get("base", a.stake)) - (float(a.lose) * 0.5 if int(a.get("lose", 0)) > 0 else float(a.get("base", a.stake)) * 0.3), 0.0, money)
+	money -= kept
+	var was := money
+	var lack := float(s.max_hp) - float(s.hp)
+	if lack > 1.0:
+		var c := Economy.repair_cost(s.type, lack)
+		if money >= c:
+			money -= c
+			s.hp = s.max_hp
+		else:                                                         # (what he can pay for; and her own carpenters do what they can)
+			var some := Economy.repair_worth(s.type, int(money), lack)
+			if some > 0.0:
+				money -= Economy.repair_cost(s.type, some)
+				s.hp = float(s.hp) + some
+			s.hp = minf(float(s.max_hp), float(s.hp) + float(s.max_hp) * 0.05)
+	var short := int(a.get("hands", 0)) - CrewTypes.count(s.mix)
+	if short > 0:
+		var fee := maxf(1.0, float(CrewTypes.info("novice").get("price", 60)))
+		var n := mini(short, maxi(int(money / fee), 1))               # (one will always come for his bread)
+		money = maxf(0.0, money - n * fee)
+		s.mix["novice"] = int(s.mix.get("novice", 0)) + n
+		s.erase("_eff")
+	if hunts: a.purse = money
+	else: f.wallet = money + kept
+	if absf(was - money) > 0.5 or lack > 1.0: Fleet.changed.emit()
+	return losses(s) < maxf(0.12, float(a.get("limit", 0.0)) * 0.6)
+
+
+## What he has made beyond what he was given goes home by letter of exchange, when it is worth the postage.
+func _remit(s: Dictionary, f: Dictionary) -> void:
+	var a: Dictionary = s.away
+	if not ever(s) or clock - float(a.get("sent_at", 0.0)) < SENT_EVERY * DAY: return
+	var made := float(a.get("purse", 0.0)) - outfit(s, FED) if a.task == "hunt" else float(f.get("wallet", 0.0)) - float(a.base)
+	if made < LEAST_SENT: return
+	var ours := int(made * (1.0 - CUT))
+	if a.task == "hunt": a.purse = float(a.purse) - made
+	else: f.wallet = float(f.wallet) - made
+	a.sent = int(a.get("sent", 0)) + ours
+	a.sent_at = clock
+	Game.gold += ours
+	Skills.profit(ours, float(Skills.D.xp.venture))
+	Economy.player_money_changed.emit()
+	told.emit("A letter of exchange from %s: %d ducats, %s." % [s.captain.name, ours, "for what was taken off the corsairs" if a.task == "hunt" else "made in trade"])
+
+
 func time_up(a: Dictionary) -> bool: return clock >= float(a.until)
 
 
@@ -338,12 +467,15 @@ func route(f: Dictionary) -> Array:
 	var a: Dictionary = s.away
 	if a.done: return []
 	# mended where he lies, out of what he has made
-	var gone_ := float(s.max_hp) - float(s.hp)
-	if gone_ > 1.0:
-		var c := Economy.repair_cost(s.type, gone_)
-		if float(f.wallet) >= c:
-			f.wallet = float(f.wallet) - c
-			s.hp = s.max_hp
+	var fit := _put_right(s, f, f.to)
+	if fit: a.call = ""
+	# (Stage 2.68) and has he lost more than he was allowed to?
+	var lost := out_of_pocket(s, f)
+	if int(a.get("lose", 0)) > 0 and lost >= float(a.lose) and not time_up(a):
+		a.until = 0.0
+		told.emit("%s has lost %d ducats, and gives up trading as you wished. You will find %s in %s." % [s.captain.name, int(lost), her(s.captain), World.port_by_id(a.port).name])
+	if not fit and not time_up(a): return []                          # (he lies there till she is)
+	_remit(s, f)
 	if time_up(a):
 		if f.to != a.port:
 			var home := Merchants.route_path(f.to, a.port, false)
@@ -378,7 +510,7 @@ func route(f: Dictionary) -> Array:
 
 ## Whether he may go where the wind takes him, if he finds nothing better.
 func at_large(f: Dictionary) -> bool:
-	return _ship(f).has("away") and not _ship(f).away.done and not time_up(_ship(f).away)
+	return _ship(f).has("away") and not _ship(f).away.done and not time_up(_ship(f).away) and String(_ship(f).away.get("call", "")) == ""
 
 
 ## (Merchants._patrol.) A hunter's way back when his time is up, his hold is full or his ship has had enough; nothing while he goes on cruising.
@@ -389,6 +521,32 @@ func next_way(f: Dictionary) -> PackedVector2Array:
 	var pos: Vector2 = s.pos
 	if a.done: return PackedVector2Array([pos, pos + Vector2(0.5, 0.0)])
 	var held := Lairs.units(f.get("booty", {}))
+	# (Stage 2.68: with time in hand he only puts in at the nearest port, to be mended and to sell what he has taken, and goes back to it. His hold had stayed full, and he at home)
+	if not time_up(a):
+		var hungry: bool = clock >= float(a.get("fed", INF))
+		if String(a.get("call", "")) == "" and (hungry or float(s.hp) <= float(s.max_hp) * 0.45 or Lairs.room(f) < 2.0 or held > 0.0 and Lairs.room(f) <= held * 0.3): a.call = String(nearest_port(s).get("id", ""))
+		if String(a.get("call", "")) != "":
+			f.homeward = true
+			var q := Merchants.roads(World.port_by_id(a.call))
+			if pos.distance_to(q) >= 220.0:
+				var to_ := Merchants._leg(pos, q, 0.0)
+				return to_ if to_.size() >= 2 else PackedVector2Array([pos, q])
+			f.linger = 45.0
+			if not _put_right(s, f, a.call): return PackedVector2Array([pos, pos + Vector2(0.5, 0.0)])
+			if hungry:
+				var bill := outfit(s, FED)
+				if float(a.get("purse", 0.0)) >= bill: a.purse = float(a.purse) - bill
+				elif Game.gold >= bill:
+					Game.gold -= bill
+					Economy.player_money_changed.emit()
+				else:
+					a.until = 0.0
+					told.emit("%s has no money for bread, and comes home." % s.captain.name)
+				a.fed = clock + FED * DAY
+			_remit(s, f)
+			a.call = ""
+			f.homeward = false
+			return PackedVector2Array([pos, pos + Vector2(0.5, 0.0)])
 	if not f.get("homeward", false) and not time_up(a) and float(s.hp) > float(s.max_hp) * 0.45 and Lairs.room(f) >= 2.0 and (held <= 0.0 or Lairs.room(f) > held * 0.3): return PackedVector2Array()
 	f.homeward = true
 	var goal := Merchants.roads(World.port_by_id(a.port))
@@ -423,6 +581,7 @@ func _meet(s: Dictionary) -> bool:
 	var c: Dictionary = s.captain
 	var line := ""
 	if a.task == "trade":
+		if int(a.get("sent", 0)) > 0: a.stake = mini(int(a.stake), int(float(f.get("wallet", 0.0))))          # (what was made has been sent home already, but for the last of it)
 		var made := int(float(f.get("wallet", 0.0))) - int(a.stake)
 		var cut := int(maxf(0.0, made * CUT))
 		Game.gold += int(float(f.get("wallet", 0.0))) - cut
@@ -433,7 +592,11 @@ func _meet(s: Dictionary) -> bool:
 		var b: Dictionary = f.get("booty", {})
 		for g: String in b: s.cargo[g] = float(s.cargo.get(g, 0.0)) + float(b[g])
 		var n := int(a.sunk)
+		var purse := float(a.get("purse", 0.0))
+		var his_ := int(purse * CUT)
+		Game.gold += int(purse) - his_
 		line = "%s is back from off %s: %s.%s" % [s.captain.name, a.haunt[0], "no corsair sunk" if n == 0 else "one corsair sunk" if n == 1 else "%d corsairs sunk" % n, " In the hold: %s." % Loot.text(b) if not b.is_empty() else ""]
+		if int(purse) - his_ > 0: line += " What %s sold on the way comes to %d ducats, less %s share." % [she(c), int(purse) - his_, his(c)]
 	Economy.player_money_changed.emit()
 	told.emit(line)
 	s.state = "sail"
@@ -467,6 +630,13 @@ func doing(s: Dictionary) -> String:
 	var meet: String = World.port_by_id(a.port).name
 	if a.done: return "waits for you in %s" % meet
 	if time_up(a): return "on the way to %s" % meet
+	var call_ := String(a.get("call", ""))
+	if call_ != "": return "%s, and makes for %s to be put right" % ["has had losses" if losses(s) > 0.2 else "has a full hold" if a.task == "hunt" else "has had enough", World.port_by_id(call_).name]
+	if ever(s):
+		var g := fleet_of(s)
+		var sent := " (%d ducats sent home)" % int(a.sent) if int(a.get("sent", 0)) > 0 else ""
+		if a.task == "hunt": return "hunting corsairs off %s till called back%s" % [a.haunt[0], sent]
+		return "trading till called back%s%s" % ["" if g.is_empty() else (", in %s" if g.state == "port" else ", bound for %s") % World.port_by_id(g.to).name, sent]
 	var d := ceili((float(a.until) - clock) / DAY)
 	var f := fleet_of(s)
 	if a.task == "trade":
@@ -490,4 +660,7 @@ func _process(delta: float) -> void:
 			s.away.erase("at")
 			_launch(s, d)
 			if s.away.done: fleet_of(s).linger = 1e9
+		var a: Dictionary = s.away
+		if not a.done and float(a.get("limit", 0.0)) > 0.0 and String(a.get("call", "")) == "" and losses(s) >= float(a.limit) and fleet_of(s).get("mode", "") != "fight":
+			break_off(s, "has lost %d%% of %s" % [roundi(losses(s) * 100.0), "the hull" if 1.0 - float(s.hp) / maxf(1.0, float(s.max_hp)) >= losses(s) - 0.001 else "the hands"])
 		_meet(s)

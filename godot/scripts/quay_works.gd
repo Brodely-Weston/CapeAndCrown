@@ -163,6 +163,14 @@ static func too_low(type_id: String) -> bool:
 	return best > -INF and best < 1.32
 
 
+## Stage 2.68: where posts or bollards stand up along its outer edge (its own x).
+static func posts(d: Dictionary, wood: bool) -> Array:
+	var h := float(d.half)
+	if not wood: return [-(h - 0.4), -h * 0.45, h * 0.45, h - 0.4]
+	var rows := int(h * 2.0 / 3.0)
+	return range(rows + 1).map(func(i: int) -> float: return lerpf(-h + 0.12, h - 0.12, float(i) / rows))
+
+
 # ------------------------------------------------------------------ to look at
 ## Built about its beginning on the quay: x along the quay, z back to the land.
 static func build(d: Dictionary) -> MeshInstance3D:
@@ -288,7 +296,9 @@ static func _stone(st: SurfaceTool, d: Dictionary, rng: RandomNumberGenerator) -
 ## left out (the boards are laid over the rest: boards()).
 static func fit(plan: TownPlan) -> void:
 	var f := plan.floor_
-	if f == null or plan.quay.is_empty() or plan.dips.is_empty() and not plan.wooden: return
+	if f == null or plan.quay.is_empty(): return
+	for i in f.tiles.size(): f.tiles[i] = _level(plan, f.tiles[i])
+	if plan.dips.is_empty() and not plan.wooden: return
 	if not plan.dips.is_empty():
 		for i in f.tiles.size(): f.tiles[i] = _bent(plan, f.tiles[i], false)
 		for j in f.nz:
@@ -296,6 +306,34 @@ static func fit(plan: TownPlan) -> void:
 				var q := Vector2(f.ox + i * 0.5, f.oz + j * 0.5)
 				if q.distance_squared_to(plan.shore) < 900.0: f.h[j * f.nx + i] -= plan.lowered(q)
 	for i in f.edging.size(): f.edging[i] = _bent(plan, f.edging[i], plan.wooden)
+
+
+## Stage 2.68: along its coping the paving sagged here and there, for its height was taken half from the water before it, and what lies beneath showed through as grey corners. It is lifted to
+## the height of the quay.
+static func _level(plan: TownPlan, m: ArrayMesh) -> ArrayMesh:
+	var box := m.get_aabb()
+	var r := Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(1.0)
+	if not plan.quay.any(func(e: Array) -> bool: return r.grow(5.0).has_point(e[0])): return m
+	var top := plan.DECK + 0.012
+	var out := ArrayMesh.new()
+	var some := false
+	for s in m.get_surface_count():
+		var arr := m.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var changed := false
+		for i in v.size():
+			var y := v[i].y
+			if y > top - 0.004 or y < top - 1.6: continue
+			var u := plan.quay_at(Vector2(v[i].x, v[i].z))
+			if u[1] > 0.02 or u[0] < 0.86 or u[0] > 2.4: continue
+			v[i].y = top
+			changed = true
+		if changed:
+			arr[Mesh.ARRAY_VERTEX] = v
+			some = true
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.surface_get_format(s) & ~((1 << Mesh.ARRAY_MAX) - 1) & Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
+	return out if some else m
 
 
 static func _bent(plan: TownPlan, m: ArrayMesh, bare: bool) -> ArrayMesh:
