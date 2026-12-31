@@ -45,6 +45,7 @@ CASTLES |= {'london': (-80, 35, 32, 31, 1.7), 'dublin': (-55, 70, 26, 25, 1.4), 
 CASTLES |= {'constantinople': (-95, 60, 29, 28, 1.6), 'salonica': (55, 105, 27, 26, 1.4), 'kaffa': (-60, 60, 27, 26, 1.4), 'trebizond': (50, 80, 26, 25, 1.4), 'sinop': (-55, 60, 25, 24, 1.3), 'smyrna': (-45, 85, 25, 24, 1.3), 'antalya': (60, 70, 25, 24, 1.3), 'varna': (-60, 60, 24, 23, 1.2), 'valona': (55, 70, 24, 23, 1.2), 
             'azak': (-60, 60, 26, 25, 1.4), 'gozleve': (55, 60, 24, 23, 1.2), 'modon': (30, 35, 21, 20, 1.1), 'lepanto': (-25, 65, 21, 20, 1.1), 'mytilene': (30, 45, 21, 20, 1.2), 'karystos': (-25, 65, 20, 19, 1.1), 'durazzo': (-30, 40, 21, 20, 1.1), 'ozu': (25, 40, 20, 19, 1.1)}
 # The round tower over the harbour: Seville's gilded one, the fort of Funchal, Santo Domingo's on the Ozama.
+CASTLES |= {'arguim': (45, 62, 20, 19, 1.1)}          # (Stage 2.67: the king's fort, of 1455)
 HARBOUR_TOWERS = {'seville': (-120, 14), 'funchal': (-62, 8)} | {k: (-70, 9) for k in ('malaga', 'valencia', 'palma', 'laspalmas', 'barcelona', 'cartagena', 'lacoruna', 'bilbao', 'santacruz', 'cagliari', 'santo_domingo', 'genoa', 'livorno', 'messina', 'palermo', 'marseille', 'civitavecchia', 'rhodes', 'chios', 'candia', 'chania')}
 HARBOUR_TOWERS |= {'southampton': (-60, 9), 'waterford': (28, 8), 'calais': (-60, 9), 'visby': (55, 9), 'hull': (62, 9), 'dieppe': (-60, 9), 'stralsund': (60, 9), 'galway': (-65, 9)}          # (God's House Tower, Reginald's, the Rysbank, the powder tower of Visby ...)
 HARBOUR_TOWERS |= {k: (-65, 9) for k in ('kaffa', 'salonica', 'antalya', 'smyrna', 'algiers', 'tunis', 'tripoli', 'alexandria', 'beirut', 'tripoli_syria', 'aden')} | {'oran': (62, 9), 'safi': (60, 9), 'jeddah': (62, 9), 'muscat': (60, 9)}
@@ -980,6 +981,10 @@ class Town:
             else:
                 pc('fountain' if s.size == 2 and not am else 'well', m[0], m[1], 0, 1.8); pc('tree', a + 2.6, b + 2.6, 0, 1.2); pc('tree', c - 2.6, d - 2.6, 0, 1.2); pc('bench', m[0] - 4.5, m[1], 3); pc('bench', m[0] + 4.5, m[1], 1)
             s.meets.append([round(m[0], 1), round(m[1], 1), round(min(9.0, min(w, h) * 0.4), 1), 'square'])
+        if s.key in ('guinea', 'benin', 'kongo', 'swahili') and not any(p[0] in ('well', 'fountain') for p in s.pieces):          # (Stage 2.67: no town without water)
+            for k in range(60):
+                n = len(s.pieces); m = s.meets[0]; pc('well', m[0] + math.cos(k * 2.4) * (3 + k * .35), m[1] + math.sin(k * 2.4) * (3 + k * .35), 0, 1.2)
+                if len(s.pieces) > n: break
         for z in ('fishery', 'industrial'):
             for t, u in s.seeds(z):
                 for k in range((4, 7, 10)[s.size]):

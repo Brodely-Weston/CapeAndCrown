@@ -142,7 +142,7 @@ func _assign() -> void:
 		jobs.append({"role": "keeper", "key": role, "post": key, "place": key + "_Keeper", "title": titles.get(role, "Keeper"), "sex": "M" if role in ["Inn", "Church", "Shipyard", "Foundry", "Guild", "Bank", "Council", "Hospital"] or muslim() else "W", "live": key})
 		if role in ["Church", "Chapel"] and faith() != "":       # (Stage 2.66: each house of prayer by one of its own faith)
 			var its := _faith_in(key)
-			jobs[-1].merge({"sex": "M", "of": its, "title": {"": "Priest", "islam": "Imam" if role == "Church" else "Muezzin", "hindu": "Temple Priest", "buddha": "Bhikkhu"}[its]}, true)
+			jobs[-1].merge({"sex": "M", "of": its, "title": {"": "Priest", "islam": "Imam" if role == "Church" else "Muezzin", "hindu": "Temple Priest", "buddha": "Bhikkhu", "elders": "Keeper of the Shrine"}[its]}, true)
 		if role in NIGHT_KEYS: _by_turns(jobs)
 	var place_names := places.keys()
 	place_names.sort()
@@ -222,17 +222,24 @@ func faith() -> String:
 ## Whether he goes to the greatest house of prayer, or to one of the others.
 func _of_the_house(p: Dictionary) -> bool:
 	var region: String = (p.look as Dictionary).get("region", "")
-	if muslim(): return region in FAITHFUL or region == _census("region", "")
-	if faith() in ["", "buddha"]: return true
+	if muslim(): return _faithful(p)
+	if faith() in ["", "buddha", "elders"]: return true
 	return absi(hash([p.id, "faith"])) % 100 < int(float(walk.plan.layout.kit.get("share", 0.82)) * 100.0)
 
 
+## Stage 2.67: in a Muslim town: whoever is of the town itself, or comes from another such land.
+func _faithful(p: Dictionary) -> bool:
+	var region: String = (p.look as Dictionary).get("region", "")
+	return region in FAITHFUL or region == _census("region", "")
+
+
+const AFRICAN := ["guinea", "kongo", "cape"]
 const FAITHFUL := ["levant", "maghreb", "arabia"]
-const GODLY := {"islam": [["Ahmad", "Ibrahim", "Yusuf", "Hasan", "Zayn", "Musa", "Ismail", "Khalil"], ["Shaykh", "Sayyid", "Qazi", "Maulavi"]], "hindu": [["Shankara", "Narayana", "Vishnu", "Damodara", "Raghava", "Keshava", "Govinda", "Madhava"], ["Bhatta", "Sharma", "Dikshita", "Acharya"]]}
+const GODLY := {"": [["Yeshaq", "Tekle", "Kidane", "Gebre"], ["Mikael", "Haylu", "Maryam"]], "islam": [["Ahmad", "Ibrahim", "Yusuf", "Hasan", "Zayn", "Musa", "Ismail", "Khalil"], ["Shaykh", "Sayyid", "Qazi", "Maulavi"]], "hindu": [["Shankara", "Narayana", "Vishnu", "Damodara", "Raghava", "Keshava", "Govinda", "Madhava"], ["Bhatta", "Sharma", "Dikshita", "Acharya"]]}
 const INDIAN := ["gujarat", "india"]
 
 func _dress_there(job: Dictionary, was: String) -> String:
-	if job.title in ["Palace Guard", "Watchman", "Night Watchman"]: return "guard_east"
+	if job.title in ["Palace Guard", "Watchman", "Night Watchman"]: return "" if _census("region", "") in AFRICAN else "guard_east"
 	if job.role == "keeper" and (job.key == "Church" or job.has("of")): return "imam" if job.get("of", "islam") == "islam" else "monk"
 	if job.role == "keeper" and job.key in ["Guild", "Bank", "Council", "Store", "Hospital", "Apothecary", "Chartmaker", "Palace"]: return "rich"
 	return "" if was in ["noble"] else was
@@ -262,7 +269,7 @@ func _faith_in(key: String) -> String:
 
 
 func _more_keepers() -> Array:
-	var l: Array = keeper_places.keys().filter(func(k: String) -> bool: return keeper_places[k].get("role", k) != k)
+	var l: Array = keeper_places.keys().filter(func(k: String) -> bool: return keeper_places[k].get("role", k) != k or k == "Chapel" and faith() != "")          # (Stage 2.67: the first chapel had been left without)
 	l.sort()
 	return l
 
@@ -278,13 +285,16 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		for e: Array in from:
 			roll -= float(e[1])
 			if roll < 0.0: region = e[0]; break
+	elif walk != null and walk.pid != "lisbon": region = _census("region", "iberia")          # (Stage 2.67: who comes to Lisbon doesn't come to a village at the Cape)
+	if walk != null and (walk.pid == "mpinda" and job.role == "keeper" and job.key == "Church" or walk.pid == "arguim" and job.get("of", "x") == ""): region = "iberia"          # (Stage 2.67: a friar from Portugal)
 	var who: String = {"W": "woman", "B": "boy", "G": "girl"}.get(job.sex, "man")
 	var dress: String = {"N": "noble", "S": "sailor"}.get(job.sex, "")
-	if muslim() and region in FAITHFUL: dress = _dress_there(job, dress)
+	if muslim() and (region in FAITHFUL or region == _census("region", "")): dress = _dress_there(job, dress)
+	elif region in AFRICAN and job.title in ["Palace Guard", "Watchman", "Night Watchman"]: dress = ""
 	elif region in INDIAN and job.title in ["Palace Guard", "Watchman", "Night Watchman"]: dress = "guard_india"
 	elif job.title in ["Palace Guard", "Watchman", "Night Watchman"]: dress = "guard"
-	elif job.role == "keeper" and (job.key == "Church" or job.has("of")): dress = {"": "monk", "islam": "imam", "hindu": "priest", "buddha": "bhikkhu"}[job.get("of", faith())]
-	elif region in INDIAN and job.role == "keeper": dress = "rich" if job.key in ["Guild", "Bank", "Council", "Store", "Hospital", "Apothecary", "Chartmaker", "Palace"] else ""
+	elif job.role == "keeper" and (job.key == "Church" or job.has("of")): dress = {"": "monk", "islam": "imam", "hindu": "priest", "buddha": "bhikkhu", "elders": "rich"}[job.get("of", faith())]
+	elif (region in INDIAN or region in AFRICAN) and job.role == "keeper": dress = "rich" if job.key in ["Guild", "Bank", "Council", "Store", "Hospital", "Apothecary", "Chartmaker", "Palace"] else ""
 	elif job.role == "keeper" and job.key == "Hospital": dress = "monk"
 	elif job.role == "keeper" and job.key in ["Guild", "Bank", "Council", "Store"]: dress = "rich"
 	elif job.role == "keeper" and job.key in ["Apothecary", "Chartmaker"]: dress = String(job.key).to_lower()
@@ -305,7 +315,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	var strange: String = region if region != _census("region", "iberia") or walk == null or walk.pid == "lisbon" else ""          # (a stranger has a name from where he comes from: Stage 2.64)
 	var firsts := _names("f" if female else "m", FIRST_F if female else FIRST, strange)
 	var first: String = firsts[rng.randi() % firsts.size()]
-	if GODLY.has(job.get("of", "")) and region in INDIAN:                # (Stage 2.66: no Haridas is an imam)
+	if job.has("of") and GODLY.has(job.of) and (region in INDIAN or walk.pid == "massawa"):                # (Stage 2.66: no Haridas is an imam)
 		var g: Array = GODLY[job.of]
 		first = g[0][own.randi() % g[0].size()]
 		if not (g[1] as Array).is_empty(): job["surname"] = g[1][own.randi() % g[1].size()]
@@ -396,13 +406,13 @@ func _activity(p: Dictionary, minutes: float) -> String:
 		var s := t - float(p.rise_by)
 		if s < 510.0: return "draw" if _fetches(p) else "home"
 		if s < 690.0: return "shop"
-		if t < 780.0: return "church" if not muslim() or p.sex != "W" and (p.look as Dictionary).get("region", "") in FAITHFUL or not (p.look as Dictionary).get("region", "") in FAITHFUL else "shop"
+		if t < 780.0: return "church" if not muslim() or p.sex != "W" or not _faithful(p) else "shop"
 		if s < 840.0: return "home"
 		if s < 1050.0: return "shop"
 	elif t < work_end:
 		# (Stage 2.29: who has a stall or a workshop leaves it now and then for a word with the neighbours: in a town of trades there were
 		# hardly any others about to stand and talk)
-		if p.role in ["post", "dock"] and p.sex != "W" and t > 722.0 and t < 765.0 and int(p.id) % 4 == 1 and muslim() and (p.look as Dictionary).get("region", "") in FAITHFUL: return "church"          # (Stage 2.64: the noon prayer)
+		if p.role in ["post", "dock"] and p.sex != "W" and t > 722.0 and t < 765.0 and int(p.id) % 4 == 1 and muslim() and _faithful(p): return "church"          # (Stage 2.64: the noon prayer)
 		if p.role == "post" and p.key in ["Trade", "Market"] and t > start + 60.0 and (int(t / 25.0) + int(p.id)) % 5 == 0: return "gather"
 		return "work"
 	if p.tavern_goer and t < down - 30.0: return "tavern"

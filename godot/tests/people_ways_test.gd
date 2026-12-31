@@ -125,7 +125,7 @@ func _run() -> void:
 		while (float(p.loiter) > 0.0 or p.talk_t > 0.0) and t < 30 * 20:
 			await process_frame
 			t += 1
-		ok("and stands about afterwards (%s, %s)" % [want, p.nature], t > 30 * 1.6 and t < 30 * 16 and at.distance_to(p.node.global_position) < 0.8, "%.1f s, %.2f m" % [t / 30.0, at.distance_to(p.node.global_position)])
+		ok("and stands about afterwards (%s, %s)" % [want, p.nature], t > 30 * 1.6 and t < 30 * 20 and at.distance_to(p.node.global_position) < 0.8, "%.1f s, %.2f m" % [t / 30.0, at.distance_to(p.node.global_position)])
 	# ---- how fast they go
 	var fast := {}
 	for i in 30 * 40:

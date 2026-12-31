@@ -13,6 +13,14 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.67 — Africa south of the Sahara.**
+  - *20 more towns to walk in*, 215 in all now: the Swahili coast and the Horn (12, Kilwa, Mombasa, Malindi and Mogadishu among them), Upper Guinea (4 villages and Arguim), Gwato in Benin, Mpinda in Kongo and the Khoikhoi of
+    Angra de São Brás. Each has its own names, dress and gossip of 1502, and is what one sees from the ship too.
+  - *Villages of family compounds*: round huts with a bed at either side of the door, a fence of mats round each family's (`TownLayout._compounds`), granaries, the meeting platform, looms and smithies under a roof on posts. The Khoikhoi keep their
+    cattle in the middle of a ring of mat huts. What these peoples have in place of trays, divans and chests: `TownRooms.AFRICA`.
+  - *Arguim has its Portuguese fort*, a street of whitewashed houses, a chapel and the Feitoria below it, and the Moors' tents and huts beyond. *Massawa has a Christian quarter* with an Ethiopian church; each goes to a house of his own faith.
+  - *Shrines* where people hold with neither Christ nor Muhammad (`faith: elders`), and a Portuguese friar at Mpinda.
+  - *In all towns*: at a counter F talks to the keeper, not to the girl who passes with a jug; the first chapel or small mosque has somebody to keep it, who had been missing; and passers-by come from where the town says, not from Lisbon's crowd, where a town names no strangers. Test: `africa_test`.
 - **2.66 — India and Ceylon.**
   - *22 more towns to walk in*, 195 in all now: Gujarat and the Konkan (6, Cambay, Diu and Goa among them), Malabar and Ceylon (7, with Calicut and Colombo), Coromandel, Kanara and Orissa (6, with Masulipatnam and Puri),
     Bengal and Arakan (2) and Malé. Each has its own temple, bazaar and gossip of 1502, its own names and dress, and is what one sees from the ship too.

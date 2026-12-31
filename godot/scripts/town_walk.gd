@@ -1283,9 +1283,14 @@ func _lanterns_and_signs() -> void:
 		for i in 7: at.append(c[0] + Vector2.from_angle(i * TAU / 7.0) * float(c[1]) * 0.85)
 	for i in range(3, plan.quay.size(), 6): at.append(plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (plan.quay_w - 1.0))
 	if plan.layout: at.append_array(_street_lamps())
-	for q: Vector2 in at:
-		if free_at(q) and (plan.layout == null or _lamp_ok(q)): _lamp_post(q)
+	var own: String = plan.layout.things.culture if plan.layout and plan.layout.things else ""
+	var bare: bool = own in ["guinea", "benin", "kongo", "khoikhoi"] and pid != "arguim"          # (Stage 2.67: no iron and glass here: a pot of fire on a post; at the Cape the fires on the ground)
+	for i in at.size():
+		var q: Vector2 = at[i]
+		if bare and (own == "khoikhoi" or i % 2 == 1): continue
+		if free_at(q) and (plan.layout == null or _lamp_ok(q)): _lamp_post(q, "t:%s:fire_post" % own if bare else "")
 	for b in plan.buildings:
+		if bare: break
 		var m: Dictionary = b.meta
 		var public: bool = b.role != "" and m.type != "tower"
 		var z: float = (b.front - float(m.get("porch", 0.0))) / (b.at as Transform3D).basis.z.length()
@@ -1412,7 +1417,16 @@ var _post: ArrayMesh
 var glows: Array[ShaderMaterial] = []      # the lamp-posts' panes, lit at night
 var posts: Array = []                      # the lamp-posts
 
-func _lamp_post(q: Vector2) -> void:
+func _lamp_post(q: Vector2, own := "") -> void:
+	if own != "":
+		var fp := MeshInstance3D.new()
+		fp.mesh = TownThings.mesh(own)
+		fp.position = _v3(q, ground_y(q))
+		add_child(fp)
+		posts.append(fp)
+		_stand_box(Transform3D(Basis(), fp.position), AABB(Vector3(-0.12, 0, -0.12), Vector3(0.24, 1.9, 0.24)))
+		_lamp(fp, Vector3(0, 2.1, 0), 11.0)
+		return
 	if _post == null:
 		_post = ArrayMesh.new()
 		var iron := ToonMaterials.make(Color(0.16, 0.14, 0.13), false, true)

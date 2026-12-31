@@ -258,6 +258,16 @@ OWN |= {
     'bengal': dict(SHARED, uses={}, share=.6, faith_by={'Arakan': 'buddha'}, roles_by={'Arakan': {'Temple': 'Church', 'Mosque': 'Chapel', 'Mosque_Small': 'Chapel', 'Shrine': 'Chapel'}}, bed=dict(rim='Brick', cap='Brick', sides=8, high=.32), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
     'maldives': dict(MUSLIM, uses={}, bed=dict(rim='CoralRag', cap='CoralRag', sides=12, high=.3), paving={'main': 'earth', 'street': 'earth', 'lane': 'earth'}),
 }
+# Stage 2.67: Africa south of the Sahara. 'elders': neither of the great faiths, but the spirits of the place and those who went before
+EARTH = {'main': 'earth', 'street': 'earth', 'lane': 'earth'}
+ELDERS = {'floor': True, 'faith': 'elders', 'roles': {'Shrine': 'Church'}}
+OWN |= {
+    'swahili': dict(MUSLIM, uses={}, bed=dict(rim='CoralRag', cap='Limewash', sides=12, high=.34), paving=EARTH),
+    'guinea': dict(MUSLIM, roles={'Mosque': 'Church', 'Mosque_Small': 'Chapel', 'Shrine': 'Church', 'Church': 'Chapel'}, faith_by={'Sapes': 'elders', 'Kru': 'elders'}, uses={}, bed=dict(rim='Mud', cap='Mud', sides=12, high=.26), paving=EARTH),
+    'benin': dict(ELDERS, uses={}, bed=dict(rim='RedClay', cap='RedClay', sides=4, high=.3), paving=EARTH),
+    'kongo': dict(floor=True, faith='', roles={}, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.2), paving=EARTH),
+    'khoikhoi': dict(ELDERS, uses={}, bed=dict(rim='Fieldstone', cap='Fieldstone', sides=12, high=.2), paving=EARTH),
+}
 STREETS = {'bridge': {'paving': 'slab', 'gutter': False, 'order': 0, 'lamps': 0.0, 'front': False}}
 TRADES = {'residential': 'residential'}
 
@@ -270,16 +280,17 @@ def do(key):
         while '%s_L%d' % (n, len(parts)) in src: parts.append(src['%s_L%d' % (n, len(parts))])
         back = m['size'][1] / 2 + m['front']
         if m['role'] == 'Stupa': m.pop('solid', None); m['inner'] = [-.8, m['front'] - 1.4, .8, m['front'] - .3]; m['door'] = [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.65: one goes round it, not into it)
+        if not isinstance(m.get('solid', []), list): m.pop('solid')
         if m['role'] == 'Fountain': m.pop('solid', None); m['inner'] = [-.5, m['front'] - .9, .5, m['front'] - .3]; m['door'] = m['door'] or [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.64: one stands before it)
         if back > .02: m['porch'] = round(back, 3)
         low = np.concatenate([t for _, t, _, _ in parts[0]]); f = feet(m, low)
-        if f: m['feet'] = f
+        if f: m['feet'] = f if m['role'] != 'Kraal' else [[-4.5, -4.5, 4.5, 4.5]]          # (Stage 2.67: a ring of thorn has no foundations; the ground is cut away only under its floor)
         m['wins'] = windows(m, parts); m['sign'] = sign(m, [(mt, t) for l in parts + [roof] for mt, t, _, _ in l]); m['party'] = m['size'][0] < 9.6 and m['group'] in ('residential', 'commercial', 'fishery', 'industrial') and not m.get('open')
         if not door:
             m['doorless'] = True
-            if D['buildings'][n].get('enter') and m['group'] in ('commercial', 'industrial'): m['open_front'] = True          # (Stage 2.64: a shop of the bazaar, a smithy: open to the street, and somebody's all the same)
+            if D['buildings'][n].get('enter') and (m['group'] in ('commercial', 'industrial') or n.endswith('_Tent')): m['open_front'] = True          # (Stage 2.64: a shop of the bazaar, a smithy: open to the street, and somebody's all the same)
         if len(parts) > len(m['levels']): m['over'] = len(parts) - len(m['levels'])                                    # (storeys one cannot go up to)
-        B[n] = m; me, a, b = light(parts + [roof, door]); ft = foot(m, parts); more.append((n + '_Foot', ft)); sea['Sea_' + n] = me
+        B[n] = m; me, a, b = light(parts + [roof, door]); ft = foot(m, parts) if m['role'] != 'Kraal' else Mesh(); more.append((n + '_Foot', ft)); sea['Sea_' + n] = me
         for q, v in ft.t.items(): x = me.t.setdefault(q, ([], [], [])); [x[i].extend(v[i]) for i in range(3)]
         for e, v in sides(m, parts).items():
             more.append(('%s_Side%s' % (n, e), v)); sm = Mesh(); keep = {k_: q for k_, q in v.t.items() if any(g in k_ for g in GLASS) or k_ in ('Wood', 'Trim', 'TrimWhite')}; sm.t = {k_: tuple(list(x) for x in q) for k_, q in keep.items()}; sea['Sea_%s_Side%s' % (n, e)] = sm

@@ -1009,6 +1009,10 @@ func _process(delta: float) -> void:
 	folk.update(delta, Game.minutes, p, _room.b.n if inside != "" else -1, _level)
 	_near = folk.nearest(p, 2.4)
 	_near_is_keeper = not _near.is_empty() and _near.role == "keeper" and _near.act == "work" and _near.arrived
+	if not _near.is_empty() and not _near_is_keeper and _near.role in ["serve", "post", "shopper"]:          # (Stage 2.67: at a counter it is the keeper one has come for, not the girl who passes with a jug, unless she stands much nearer)
+		var by: float = (_near.node as Node3D).global_position.distance_to(p) + 0.9
+		for q in folk.people:
+			if q.role == "keeper" and q.act == "work" and q.arrived and (q.node as Node3D).global_position.distance_to(p) < minf(by, 3.0): _near = q; _near_is_keeper = true; break
 	if _near.is_empty():
 		# shopkeepers stand behind counters: allow a longer reach to them
 		for q in folk.people:

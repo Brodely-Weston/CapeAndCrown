@@ -55,6 +55,10 @@ static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours 
 		"tower": r._guard()
 		"palace": r._palace()
 		"chapel": r._chapel()
+		_ when things_ != null and b.role == "Kraal": r._kraal()
+		_ when things_ != null and b.role in ["Bentang", "Hearth"]: r._open_place()
+		_ when things_ != null and b.role == "Granary": pass
+		_ when r.ways.get("floor", false) and things_ != null and b.role == "" and float(b.meta.get("round", 9.0)) < 3.0 and not b.meta.has("doorless"): r._hut()
 		_ when r.ways.get("floor", false) and things_ != null and not b.role in ["Shipyard", "Timber", "Store", "Rack", "Crane", "Salt", "Foundry"]: r._floor_house(b)
 		_: r._house(b)
 	for v: Dictionary in r.out.seats: if r.ways.get("floor", false) and not v.has("how") and things_ != null: v["how"] = ""
@@ -763,7 +767,7 @@ func _has(names: Array) -> String:
 	for n: String in names:
 		var full := TownThings.PRE + things.culture + ":" + n
 		if things.info_.has(full): return full
-		for o: String in LIKE_IT.get(n, []):                               # (Stage 2.65: or what others have in place of it)
+		for o: String in LIKE_IT.get(n, []) + AFRICA.get(n, []):                               # (Stage 2.65: or what others have in place of it)
 			full = TownThings.PRE + things.culture + ":" + o
 			if things.info_.has(full): return full
 	return ""
@@ -776,6 +780,18 @@ const LIKE_IT := {"tray_table": ["leaf_meal"], "inlaid_table": ["low_table"], "d
 	"sherbet_jars": ["toddy_jars", "store_jars"], "lute": ["veena"], "kettle_drums": ["sitting_drums", "barrel_drum"], "chess": ["dice_board"], "wall_lantern": ["pegs_house"], "mosque_lamps": ["hanging_lamp"], "prayer_rug": ["cloth_mat"], "cradle": ["cloth_cradle"],
 	"goods_bales": ["cloth_bales", "muslin_bales", "pepper_sacks", "rice_sacks"], "frankincense": ["betel_set"], "pepper_store": ["pepper_sacks"], "treadle_loom": ["muslin_loom", "pit_loom"], "tannur": ["cook_fire"], "coppersmith": ["goldsmith"], "jeweller": ["goldsmith"],
 	"slippers": ["carver"], "hides_heap": ["cane_basket"], "oars": ["paddles"], "governors_cushions": ["throne"], "divan": ["bench_house", "mat_seat"], "wall_niche": ["store_jars"], "saddlebags": ["cane_basket"]}
+
+
+## Stage 2.67: and what the peoples of Guinea, Benin, Kongo and the Cape have in place of those.
+const AFRICA := {"tray_table": ["meal_mat", "milk_baskets"], "inlaid_table": ["meal_mat"], "drinks_tray": ["meal_mat", "milk_baskets"], "floor_cloth": ["meal_mat", "ostrich_eggs"], "carpet": ["chief_mat", "leopard_skin", "cattle_hide", "mat_seat"], "kilim": ["mat_seat", "hide_seat"],
+	"reed_mat": ["prayer_ground", "mat_seat"], "serai_carpet": ["chief_mat", "leopard_skin", "cattle_hide", "mat_seat"], "prayer_rug": ["mat_seat"], "cushion": ["round_stool", "mat_seat"], "floor_cushion": ["mat_seat"], "floor_bed": ["platform_bed", "hide_bed"], "floor_bed_blue": ["clay_bed", "sleeping_mat", "hide_bed"],
+	"strung_bed": ["sleeping_mat", "hide_bed"], "counter": ["lidded_baskets", "milk_pots"], "scribe": ["ivory_saltcellar", "lidded_baskets", "milk_pots"], "chest": ["lidded_baskets", "milk_skins"], "round_chest": ["clay_granary_jar", "milk_baskets"], "basket_store": ["food_baskets", "milk_baskets"], "wall_niche": ["kora", "goura_bow", "paddles"],
+	"pot_shelf": ["calabashes", "milk_pots"], "water_jars": ["watering_jars", "water_pot"], "quern": ["quern_slab"], "grain_mortar": ["mortar"], "grain_sacks": ["clay_granary_jar", "milk_skins"], "ewer_basin": ["water_pot"], "oil_lamp": ["iron_lamp", "tallow_lamp"], "clay_lamp": ["tallow_lamp"], "candle_stand": ["iron_lamp", "tallow_lamp"],
+	"kitchen_board": ["calabash_pots"], "clay_stove": ["three_stone_hearth"], "brazier": ["iron_lamp", "drum_pot"], "wall_cloth": ["raffia_cloths", "bronze_plaques", "house_pegs", "hut_pegs"], "pegs_house": ["house_pegs", "hut_pegs"], "pegs_kitchen": ["kitchen_pegs", "hut_pegs"], "wall_lantern": ["house_pegs", "hut_pegs"],
+	"sherbet_jars": ["palm_wine", "milk_skins"], "lute": ["balafon", "kora", "goura_bow"], "kettle_drums": ["drums", "drum_pot"], "chess": ["mancala"], "divan": ["meal_mat", "milk_baskets"], "governors_cushions": ["oba_stool", "chiefs_stool", "meal_mat", "milk_baskets"], "arms_rack": ["spears_shields", "assegais"], "horsetail_standards": ["horse_trappings", "coral_regalia", "umbrella"],
+	"book_shelf": ["loft_shelf", "copper_beads"], "spice_shelf": ["loft_shelf", "calabashes"], "cloth_shelf": ["loft_shelf"], "jeweller": ["tusks", "copper_beads"], "goods_bales": ["kola_baskets", "pepper_and_cloth", "raffia_goods", "reed_mats"], "goods_jars": ["beer_pots", "milk_pots"], "pepper_store": ["salt_slabs", "pepper_and_cloth"], "saddlebags": ["goods_baskets", "pack_ox_load"],
+	"incense": ["iron_lamp"], "temple_lamp": ["iron_lamp"], "quran_stand": ["writing_board"], "treadle_loom": ["strip_loom", "raffia_loom"], "pit_loom": ["strip_loom", "raffia_loom"], "tannur": ["three_stone_hearth"], "slippers": ["carver", "hide_stretching"], "hides_heap": ["hide_stretching"], "forge": ["smithy", "bronze_caster"], "coppersmith": ["copper_smith", "bronze_caster"],
+	"joiner": ["carver"], "wheel_for_pots": ["coil_potter"], "oars": ["paddles"], "rope_coils": ["basket_maker"], "food_basket": ["food_baskets", "milk_baskets"], "bench_masonry": ["log_bench"], "mat_seat": ["hide_seat"]}
 
 
 func _one_of(names: Array) -> String:
@@ -883,10 +899,53 @@ func _loose_rug() -> void:
 func _by_the_counter() -> void: _counter(_has(["counter"]))
 
 
+## Stage 2.67: a round hut of one room: a bed at either side, the way in between them, and at the back the water pot, or the fire where there is room for one.
+func _hut() -> void:
+	_open(0)
+	var ri: float = float(m.round) - 0.30
+	var name := _one_of(["floor_bed", "floor_bed_blue", "strung_bed", "strung_bed"])
+	if name == "": return
+	var p := piece(name)
+	var w := float(p.w)
+	var l := float(p.d)
+	var x := sqrt(maxf(0.0, ri * ri - l * l * 0.26)) - w * 0.5
+	for sg: float in ([-1.0, 1.0] if x - w * 0.5 > 0.28 else [-1.0]):
+		_put(name, sg * x, -l * 0.5 if p.kind == "wall" else 0.0, 0.0)
+		out.beds.append({"pos": Vector3(sg * x, _y + (float(p.lie[1]) if p.has("lie") else 0.3), -l * 0.5 + minf(2.01, l - 0.05)), "yaw": 0.0, "pose": "sleep", "w": w, "cover": name})
+	var pot := _one_of(["water_jars", "ewer_basin"])
+	if ri > 2.15:
+		_put(_has(KITCHEN), 0.0, -ri + 0.75, 0.0)
+		if ri > 2.5: _put(_one_of(["chest", "basket_store", "goods_jars"]), 0.0, -ri + 0.12, 0.0)
+	elif pot != "" and float(piece(pot).w) < 0.8: _put(pot, 0.0, -ri + 0.12 + (0.0 if piece(pot).kind == "wall" else float(piece(pot).d) * 0.5), 0.0)
+	_mark("spots", 0.0, 0.35, Vector2(0, -1))
+
+
+## The cattle of the village, behind thorns.
+func _kraal() -> void:
+	_open(0)
+	_take(-1.4, 1.4, _z1 - 2.5, _z1)
+	for k in 9: floor_piece(TownThings.PRE + things.culture + (":cattle" if k < 5 else ":fat_tailed_sheep"), 0.5, 40, true)
+	spots(2)
+
+
+## A roof with nothing under it but company: the meeting platform, the common hearth.
+func _open_place() -> void:
+	_open(0)
+	if (_x1 - _x0) < 5.0: _corner(_has(["clay_stove"]))
+	else: _take(0.6, 2.4, -2.5, -0.8)                                # (the trunk of the tree it stands under)
+	for k in 3: sit_round(4)
+	spots(2)
+
+
 func _floor_house(b: Dictionary) -> void:
 	var top: int = (m.levels as Array).size() - 1
 	var more: Array = m.get("rooms", [])
 	_open(0)
+	if m.has("open") and m.has("doorless") and things.culture in ["guinea", "benin", "kongo", "khoikhoi"] and not String(b.type).ends_with("_Tent"):          # (Stage 2.67: a roof on posts: one works there and sleeps at home)
+		for n: String in (["pit_loom", "spindle", "basket_store"] if String(b.type).contains("Weaver") else (["forge", "water_jars"] if String(b.type).contains("Smith") else ["counter", "food_basket", "goods_jars"])): _set_down(_has([n]))
+		if b.role == "Market" or b.trade != "": spots(2, "work")
+		sit_round(2)
+		return
 	var big := int(((_x1 - _x0) * (_z1 - _z0) - 24.0) / 8.0)
 	match String(b.role):
 		"Tavern":
@@ -1048,7 +1107,7 @@ func _temple() -> void:
 	if wide < 1.5 or deep < 1.5: return
 	for q: Array in m.get("pillars", []): _take(float(q[0]) - 0.34, float(q[0]) + 0.34, -float(q[1]) - 0.34, -float(q[1]) + 0.34)
 	var god := _has(["buddha"]) if ways.get("faith_here", "") == "buddha" else _has(["vishnu_shrine", "linga"])
-	if god == "": god = _has(["buddha", "bronze_dancer", "vishnu_shrine", "tulsi"])
+	if god == "": god = _has(["buddha", "bronze_dancer", "vishnu_shrine", "tulsi", "ancestor_altar", "nkisi_figure", "shrine_mound"])
 	var back := _z0 + 0.05
 	if god != "":
 		var g := piece(god)
@@ -1076,6 +1135,11 @@ func _temple() -> void:
 			_put(_has(["mat_seat", "cane_mat"]), x, z, 0.0)
 			out.seats.append({"pos": Vector3(x, _y + 0.03, z), "yaw": 0.0, "pose": "sit", "how": "floor"})
 		z += 1.3
+	if out.seats.is_empty():                                                        # (Stage 2.67: a small shrine: two or three before it)
+		for s: float in [-1.0, 0.0, 1.0]:
+			var q := Vector2(mid + s * minf(wide * 0.5 - 0.5, 0.95), minf(back + 1.25 + absf(s) * -0.2, _z1 - 0.5))
+			_put(_has(["mat_seat", "cane_mat"]), q.x, q.y, 0.0)
+			out.seats.append({"pos": Vector3(q.x, _y + 0.03, q.y), "yaw": 0.0, "pose": "sit", "how": "floor"})
 	if deep > 6.0: spots(2)
 
 

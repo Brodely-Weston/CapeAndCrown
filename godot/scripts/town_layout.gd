@@ -209,7 +209,7 @@ func _approaches() -> void:
 
 
 ## What the plans of other peoples call a house, and what it is to the game (Stage 2.52).
-const ROLES := {"Cathedral": "Church", "Basilica": "Church", "Arsenal": "Shipyard", "Smith": "", "Mill": "", "Craft": ""}
+const ROLES := {"Cathedral": "Church", "Basilica": "Church", "Arsenal": "Shipyard", "Smith": "", "Casa": "", "Mill": "", "Craft": ""}
 
 
 ## Stage 2.34: a plan with every building in its place: they are stood there, and what the plan leaves open -- pots by the doors, goods in the street,
@@ -233,12 +233,13 @@ func _lay_finished() -> void:
 		var role: String = kit_roles.get(b[5], ROLES.get(b[5], b[5]))
 		if role in ["", "Store"] and meta(b[0]).has("doorless") and not meta(b[0]).has("open_front"): role = "Rack"          # (Stage 2.58: nobody's home: racks for drying fish, a net shed)
 		if role == "Shipyard" and float(b[2]) > 70.0 and (spec.buildings as Array).any(func(o: Array) -> bool: return o[5] == "Shipyard" and float(o[2]) <= 70.0): role = "Timber"                       # (no ship was built that far from the water: it is where the wood is kept)
-		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, b[6] if b[5] != "Smith" else "smith", _nearest_street(front))
+		_put_building(b[0], front, az, spec.zones[int(b[4])][0] if int(b[4]) >= 0 and int(b[4]) < (spec.zones as Array).size() else spec.zone, role, "smith" if b[5] == "Smith" or String(b[0]).ends_with("_Smithy") else ("weaver" if String(b[0]).contains("_Weavers_") else b[6]), _nearest_street(front))
 	for p: Array in spec.pieces:
 		var name := any(p[0])
 		if name == "": log_.append("nothing for " + str(p[0])); continue
 		_piece(name, at(p[1], p[2]), dir(p[3]), "", true)
 	_tidy()
+	_compounds()
 	_by_the_doors()
 	_yards()
 	_groves()
@@ -735,6 +736,24 @@ func _by_the_doors() -> void:
 
 
 ## The yards behind the houses.
+## Stage 2.67: the fence of woven mats round a family's huts, open toward the middle of the village; and nowhere across a way or against a wall.
+func _compounds() -> void:
+	var names: Array = things.all("fence") if things != null and spec.has("fences") else []
+	if names.is_empty(): return
+	var wide: float = _half(names[0])[0].x * 2.0
+	for f: Array in spec.fences:
+		var line: Array = (f[1] as Array).map(func(q: Array) -> Vector2: return at(q[0], q[1]))
+		var gone := wide * 0.5
+		for i in line.size() - 1:
+			var a: Vector2 = line[i]
+			var l := a.distance_to(line[i + 1])
+			while gone <= l:
+				var d: Vector2 = ((line[i + 1] as Vector2) - a) / l
+				_piece(names[0], a + d * gone, Vector2(-d.y, d.x))
+				gone += wide
+			gone -= l
+
+
 func _yards() -> void:
 	for b in sites:
 		if b.role in ["Church", "Palace"]: continue
@@ -941,7 +960,7 @@ func _in_order() -> void:
 			if put.distance_to(q) > 0.05: ordered.moved += 1
 			p[1] = put
 			if me >= 0: _stands[me] = [put, turn, Vector2(0.95, 0.95)]
-			if not tub and bed: beds.append(["tree_bed", put, turn])
+			if not tub and bed: beds.append(["tree_bed", put, turn, put.distance_to(q) > 0.05])
 			elif tub: p[2] = turn
 			continue
 		if name.contains("well") or name.contains("fountain") or name in ["pelourinho_stone", "cruzeiro", "kiln", "lavadouro", "haystack"]: continue
@@ -984,7 +1003,27 @@ func _in_order() -> void:
 	var keep: Array = []
 	for i in pieces.size(): if not gone.has(i): keep.append(pieces[i])
 	pieces = keep
-	pieces.append_array(beds)
+	for b: Array in beds:                                       # (Stage 2.67: and none against a house or among the crates, whichever was put there last)
+		var wide: float = 1.32 if b[3] else 0.92                  # (one that was moved: its crown too)
+		if _bed_free(b[1], b[2], wide): pieces.append(b.slice(0, 3))
+		else:
+			pieces = pieces.filter(func(o: Array) -> bool: return not (is_tree(o[0]) and (o[1] as Vector2).distance_to(b[1]) < 0.3))
+			ordered.gone += 1
+
+
+func _bed_free(q: Vector2, ax: Vector2, wide: float) -> bool:
+	var h := Vector2(wide, wide)
+	var clash := func(c: Vector2, bx: Vector2, bh: Vector2) -> bool:
+		var d := c - q
+		return [ax, ax.orthogonal(), bx, bx.orthogonal()].all(func(u: Vector2) -> bool: return absf(d.dot(u)) < absf(u.dot(ax)) * h.x + absf(u.dot(ax.orthogonal())) * h.y + absf(u.dot(bx)) * bh.x + absf(u.dot(bx.orthogonal())) * bh.y - 0.05)
+	for t: Dictionary in sites: if (t.c as Vector2).distance_to(q) < 30.0 and clash.call(t.c, t.ax, t.h): return false
+	for o: Array in pieces:
+		if (o[1] as Vector2).distance_to(q) > 6.0 or (o[1] as Vector2).distance_to(q) < 0.3 and is_tree(o[0]): continue
+		var hc := _half(o[0])
+		var az: Vector2 = o[2]
+		var ox := Vector2(az.y, -az.x)
+		if clash.call((o[1] as Vector2) + ox * hc[1].x + az * hc[1].y, ox, hc[0]): return false
+	return true
 
 
 ## Washing lines across the lanes where people live: from an upper window to the one over the way.

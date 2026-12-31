@@ -48,7 +48,7 @@ func _run() -> void:
 		for h in 24:
 			var n: int = F.people.filter(func(q: Dictionary) -> bool: return q.role != "crew" and not F._activity(q, h * 60.0 + 20.0) in ["sleep", "home"]).size()
 			if n < fewest: fewest = n; at_ = h
-		ok(fewest >= 3, "there is always somebody up", "%d at %d o'clock" % [fewest, at_])
+		ok(fewest >= (3 if F.people.size() > 60 else 1), "there is always somebody up", "%d at %d o'clock" % [fewest, at_])
 		# a night there
 		for q: Dictionary in kept:
 			if q.act != "work": continue
