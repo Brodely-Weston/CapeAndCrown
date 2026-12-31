@@ -200,6 +200,7 @@ static func _streets(d: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("map_rect", Vector4(r.x + d.origin.x, r.y + d.origin.y, r.z, r.w))
 	m.set_shader_parameter("turn", d.turn)
 	m.set_shader_parameter("only", -1)
+	m.set_shader_parameter("sand", 0.85 if d.kit in TownStreets.SANDY else 0.0)
 	m.set_shader_parameter("shade_softness", 0.35)
 	m.set_shader_parameter("wrap", 0.05)
 	m.set_shader_parameter("rim_amount", 0.0)

@@ -168,7 +168,8 @@ def foot(m, parts):
     for mt, t, _, _ in parts[0]:
         q = t[(t[:, :, 1].min(1) < .35) & (np.ptp(t[:, :, 1], 1) > .2)]
         if len(q) and mt in STONE: area[mt] = area.get(mt, 0) + float(np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1).sum())
-    mat = max(area, key=area.get) if area else 'Rubble'; me = Mesh(); w, d = m['size']; lo = min(float(t[:, :, 1].min()) for _, t, _, _ in parts[0])
+    mat = max(area, key=area.get) if area else 'Earth' if m.get('role') is not None and WILD else 'Rubble';          # (Stage 2.74: a house of palm leaves stands on trodden earth)
+    me = Mesh(); w, d = m['size']; lo = min(float(t[:, :, 1].min()) for _, t, _, _ in parts[0])
     for x0, y0, x1, y1 in m.get('feet') or [[-w / 2, -d / 2, w / 2, d / 2]]:
         i = .13 if 'feet' in m else .02
         if x1 - x0 > .9 and y1 - y0 > .9: quadbox(me, x0 + i, y0 + i, x1 - i, y1 - i, -3.0, max(.02, min(.12, m['levels'][0] - .03)) if 'feet' in m else .0, mat, True)
@@ -280,18 +281,49 @@ OWN |= {
     'java': dict(STRAITS, uses={}, share=.75, faith_by={'Sunda': 'hindu', 'Majapahit': 'hindu', 'Bali': 'hindu'}, roles_by={k: OLD_WAYS for k in ('Sunda', 'Majapahit', 'Bali')}, bed=dict(rim='Brick', cap='Brick', sides=4, high=.4), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
     'eastisles': dict(STRAITS, uses={}, faith_by={'Cebu': 'elders', 'Butuan': 'elders'}, roles_by={k: OLD_WAYS for k in ('Cebu', 'Butuan')}, bed=dict(rim='CoralRag', cap='CoralRag', sides=12, high=.26), paving=EARTH),
 }
+# Stage 2.73: East Asia. The Ming sit on chairs at tables; the others on mats. 'tao': the gods of the land and the sea, kept by Taoists; 'sages': Confucius and his like, in a school; 'kami': the shrines of Japan, beside the temples.
+# What one goes round or under, and not into (town_layout.gd GO_ROUND): pagodas, arches, drum towers, a bear's cage, the smallest shrines
+ROUND = ('Stupa', 'Arch', 'Torii', 'Drum_Tower', 'Bear_Cage', 'Wayside', 'Ball_Court', 'Altar', 'Wind_Temple', 'Rewe')
+FAR = {'Temple': 'Church', 'Pagoda': 'Stupa', 'Great_Pagoda': 'Stupa', 'Shrine': 'Wayside', 'Mosque': 'Chapel', 'Palace': 'Council', 'Customs': 'Guild', 'School': 'Meeting', 'Guest_Hall': 'Meeting', 'Pavilion': 'Meeting'}
+OWN |= {
+    'ming': dict(floor=False, faith='tao', roles=FAR, uses={}, bed=dict(rim='BrickGrey', cap='Granite', sides=4, high=.36), paving={'main': 'slab', 'street': 'flag', 'lane': 'flag'}),
+    'joseon': dict(floor=True, faith='sages', roles=FAR, uses={}, bed=dict(rim='Fieldstone', cap='Granite', sides=8, high=.3), paving=EARTH),
+    'japan': dict(floor=True, faith='buddha', faith_of={'Shrine': 'kami'}, roles=dict(FAR, Shrine='Chapel'), uses={}, bed=dict(rim='Fieldstone', cap='Fieldstone', sides=12, high=.26), paving=EARTH),
+    'ryukyu': dict(floor=True, faith='tao', roles=FAR, uses={}, bed=dict(rim='CoralRag', cap='CoralRag', sides=8, high=.32), paving={'main': 'flag', 'street': 'earth', 'lane': 'earth'}),
+    'ainu': dict(floor=True, faith='elders', roles=FAR, uses={}, bed=dict(rim='Fieldstone', cap='Fieldstone', sides=12, high=.18), paving=EARTH),
+}
+# Stage 2.74: the Americas. 'sun': the gods of Mexico, of the Maya and of the Incas, with priests of their own, high up on their pyramids (one climbs to them: huts.py pyramid); 'elders': the cemis, the maraca, the spirits of a place
+GODS = {'Temple': 'Church', 'Great_Temple': 'Church', 'Lesser_Temple': 'Chapel', 'Shrine': 'Chapel', 'School': 'Meeting', 'Council_House': 'Meeting', 'Palace': 'Meeting', 'Usnu': 'Altar', 'Tower': 'Meeting'}
+CAMP = dict(GODS, Mound='')
+LIVED = ('Kawi', 'Toldo', 'Elder_Toldo', 'Estera', 'Windbreak', 'Tujupar')
+OWN |= {
+    'mexico': dict(floor=True, faith='sun', roles=GODS, uses={}, bed=dict(rim='Rubble', cap='Stucco', sides=4, high=.34), paving=dict(EARTH, main='flag')),
+    'maya': dict(floor=True, faith='sun', roles=GODS, uses={}, bed=dict(rim='CoralRag', cap='CoralRag', sides=12, high=.3), paving=dict(EARTH, main='flag')),
+    'andes': dict(floor=True, faith='sun', roles=GODS, uses={}, bed=dict(rim='Fieldstone', cap='Fieldstone', sides=4, high=.32), paving=dict(EARTH, main='flag')),
+    'manteno': dict(floor=True, faith='sun', roles=GODS, uses={}, bed=dict(rim='Fieldstone', cap='Fieldstone', sides=8, high=.26), paving=EARTH),
+    'taino': dict(floor=True, faith='elders', roles=CAMP, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
+    'tierrafirme': dict(floor=True, faith='elders', roles=CAMP, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
+    'brazil': dict(floor=True, faith='elders', roles=CAMP, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
+    'chango': dict(floor=True, faith='elders', roles=CAMP, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
+    'mapuche': dict(floor=True, faith='elders', roles=dict(CAMP, Temple='Rewe'), uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
+    'patagonia': dict(floor=True, faith='elders', roles=CAMP, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
+}
 STREETS = {'bridge': {'paving': 'slab', 'gutter': False, 'order': 0, 'lamps': 0.0, 'front': False}}
 TRADES = {'residential': 'residential'}
 
 
+WILD = False
+
+
 def do(key):
+    global WILD; WILD = OWN.get(key, {}).get('roles', {}).get('Mound') == ''
     D = J('town_kits', key + '.json'); src = glb(os.path.join(G, 'assets', 'towns', 'cultures', key + '.glb')); ib = J('kits', 'iberia.json'); im = J('kits', 'iberia_models.json')['pieces']; B = {}; sea = {}; more = []; tot = [0, 0]
     for n, m in D['buildings'].items():
-        if m['type'] == 'gate' or m['type'] == 'tower' and m['group'] == 'defence': continue                                                                  # (the town's wall has its own: town_walls.gd)
+        if m['type'] == 'gate' and m['group'] == 'defence' or m['type'] == 'tower' and m['group'] == 'defence': continue                                                                  # (the town's wall has its own: town_walls.gd)
         m = {k: v for k, v in m.items() if k not in ('tris', 'box', 'enter', 'zones')}; parts = [src.get('%s_L%d' % (n, k), []) for k in range(len(m['levels']))]; roof = src.get(n + '_Roof', []); door = src.get(n + '_Door', [])
         while '%s_L%d' % (n, len(parts)) in src: parts.append(src['%s_L%d' % (n, len(parts))])
         back = m['size'][1] / 2 + m['front']
-        if m['role'] == 'Stupa': m.pop('solid', None); m['inner'] = [-.8, m['front'] - 1.4, .8, m['front'] - .3]; m['door'] = [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.65: one goes round it, not into it)
+        if m['role'] == 'Stupa' or OWN.get(key, {}).get('roles', {}).get(m['role'], m['role']) in ROUND[1:] or OWN.get(key, {}).get('roles') is FAR and m['role'] in ('Pagoda', 'Great_Pagoda') or key == 'japan' and m['role'] == 'Pagoda': m.pop('solid', None); m['inner'] = [-.8, m['front'] - 1.4, .8, m['front'] - .3]; m['door'] = [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.65: one goes round it, not into it)
         if not isinstance(m.get('solid', []), list): m.pop('solid')
         if m['role'] == 'Fountain': m.pop('solid', None); m['inner'] = [-.5, m['front'] - .9, .5, m['front'] - .3]; m['door'] = m['door'] or [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.64: one stands before it)
         if back > .02: m['porch'] = round(back, 3)
@@ -300,8 +332,11 @@ def do(key):
         m['wins'] = windows(m, parts); m['sign'] = sign(m, [(mt, t) for l in parts + [roof] for mt, t, _, _ in l]); m['party'] = m['size'][0] < 9.6 and m['group'] in ('residential', 'commercial', 'fishery', 'industrial') and not m.get('open')
         if not door:
             m['doorless'] = True
-            if D['buildings'][n].get('enter') and (m['group'] in ('commercial', 'industrial') or n.endswith('_Tent')): m['open_front'] = True          # (Stage 2.64: a shop of the bazaar, a smithy: open to the street, and somebody's all the same)
+            if D['buildings'][n].get('enter') and (m['group'] in ('commercial', 'industrial') or n.endswith('_Tent') or n.split('_', 1)[1].startswith(LIVED)): m['open_front'] = True          # (Stage 2.64: a shop of the bazaar, a smithy: open to the street, and somebody's all the same)
+        if m.get('open_front') and n.split('_', 1)[1].startswith(LIVED): m['lived'] = True          # (Stage 2.74: a roof of hides, a lean-to: open before, and a family's home)
         if len(parts) > len(m['levels']): m['over'] = len(parts) - len(m['levels'])                                    # (storeys one cannot go up to)
+        if n.endswith('_Kawi'): m['round'] = 1.8          # (a cone of trunks: one bed, across from the way in)
+        if m.get('round', 0) > 6 and 'ramps' not in m: m['ramps'] = [[0, .3, m['front'] - .3, .02, m['front'] + .75, m['levels'][0] + .01]]          # (Stage 2.74: in at the low door of a great round house)
         B[n] = m; me, a, b = light(parts + [roof, door]); ft = foot(m, parts) if m['role'] != 'Kraal' else Mesh(); more.append((n + '_Foot', ft)); sea['Sea_' + n] = me
         for q, v in ft.t.items(): x = me.t.setdefault(q, ([], [], [])); [x[i].extend(v[i]) for i in range(3)]
         for e, v in sides(m, parts).items():
@@ -312,7 +347,7 @@ def do(key):
          'streets': {**ib['streets'], **STREETS}, 'zones': {z: {'colour': ib['zones'][z]['colour'], 'over': ib['zones'][z].get('over', '')} for z in ib['zones']}, 'signs': {**ib['signs'], 'Cathedral': ib['signs']['Church'], 'Basilica': ib['signs']['Church'], 'Arsenal': ib['signs']['Shipyard'], 'Store': None, 'Foundry': ib['signs'].get('smith')}}
     own = OWN.get(key, {})
     if own:
-        bed, box_ = tree_bed(**own['bed']); more.append(('tree_bed', bed)); im = dict(im, tree_bed=dict(im['tree_bed'], boxes=box_)); K['own_pieces'] = ['tree_bed']; K.update({k: own[k] for k in ('floor', 'faith', 'roles', 'faith_by', 'roles_by', 'share') if k in own}); K['uses'] = dict(K['uses'], **own.get('uses', {}))
+        bed, box_ = tree_bed(**own['bed']); more.append(('tree_bed', bed)); im = dict(im, tree_bed=dict(im['tree_bed'], boxes=box_)); K['own_pieces'] = ['tree_bed']; K.update({k: own[k] for k in ('floor', 'faith', 'roles', 'faith_by', 'roles_by', 'share', 'faith_of') if k in own}); K['uses'] = dict(K['uses'], **own.get('uses', {}))
         K['streets'] = {k: dict(v, paving=own['paving'].get(k, v['paving']), **({'gutter': False} if own['paving'].get(k) in ('earth', 'sand') else {})) for k, v in K['streets'].items()}
         if own.get('faith') in ('islam', 'hindu'): K['signs'].update(Church=None, Chapel=None, Cathedral=None, Basilica=None, Tavern=['L', 'red', 'jug'], Hospital=['XL', 'blue', 'mortar'])
     K['signs'] = {k: v for k, v in K['signs'].items() if v}

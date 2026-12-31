@@ -56,7 +56,7 @@ static func meta() -> Dictionary:
 			for k: String in b: _meta.buildings[k] = (b[k] as Dictionary).merged({"kit": kit})
 		var true_: Dictionary = TownRooms.made().get("_rooms", {})          # (Stage 2.68: the rooms round a court, to the faces of their walls)
 		for k: String in true_: if _meta.buildings.has(k): _meta.buildings[k].rooms = true_[k]
-		for k: String in ["Tower", "Tower_Square"]: _meta.buildings[k + "_Brick"] = _meta.buildings[k]          # (Stage 2.58: Props.brick)
+		for k: String in ["Tower", "Tower_Square"]: for of: String in Props.FACED: _meta.buildings[k + of] = _meta.buildings[k]          # (Stage 2.58: Props.brick)
 	return _meta
 
 
@@ -127,7 +127,7 @@ func read(blueprint: Dictionary) -> void:
 
 ## What a town laid out by zones keeps of the open world's: its defences, its palace, the quay's cargo and the mills outside.
 static func _stands(name: String) -> bool:
-	return name.trim_suffix("_Brick") in ["Wall", "Tower", "Tower_Square", "Palace", "Castle_Keep"] or name.begins_with("Windmill")
+	return Props.bare(name) in ["Wall", "Tower", "Tower_Square", "Palace", "Castle_Keep"] or name.begins_with("Windmill")
 
 
 func _lay_out() -> void:

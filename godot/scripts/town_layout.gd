@@ -211,6 +211,7 @@ func _approaches() -> void:
 
 
 ## What the plans of other peoples call a house, and what it is to the game (Stage 2.52).
+const GO_ROUND := ["Stupa", "Arch", "Torii", "Drum_Tower", "Bear_Cage", "Wayside", "Ball_Court", "Altar", "Wind_Temple", "Rewe"]          # (Stage 2.73: what one goes round or under, not into: tools/towns/kits/walk_kit.py)
 const ROLES := {"Cathedral": "Church", "Basilica": "Church", "Arsenal": "Shipyard", "Smith": "", "Casa": "", "Mill": "", "Craft": ""}
 
 
@@ -731,7 +732,7 @@ func _by_the_doors() -> void:
 					var deep := minf(h.x, h.y)
 					var q: Vector2 = a + d * run + nrm * (s.w * 0.5 - deep - 0.35)
 					var clear := true
-					for b in sites: if (b.front as Vector2).distance_to(q) < 2.3 + maxf(h.x, h.y): clear = false; break
+					for b in sites: if minf((b.front as Vector2).distance_to(q), ((b.front as Vector2) + (b.door as Vector2)).distance_to(q)) < 2.3 + maxf(h.x, h.y): clear = false; break
 					if clear and s.w * 0.5 - 2.0 * deep > 0.9: _piece(name, q, turn, "", false, 2)
 				run += rng.randf_range(9.0, 17.0)
 			run -= L

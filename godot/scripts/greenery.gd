@@ -57,6 +57,7 @@ static func _grass(town: TownWalk, green: bool, rng: RandomNumberGenerator, put:
 	var flowers := FastNoiseLite.new()
 	flowers.seed = 7
 	flowers.frequency = 0.045
+	var wild: float = TownStreets.WILDS.get(plan.layout.spec.kit, 0.0)          # (Stage 2.74: in a camp or a village the grass had never been anything but trodden down)
 	var thick := FastNoiseLite.new()
 	thick.seed = 3
 	thick.frequency = 0.11
@@ -69,7 +70,7 @@ static func _grass(town: TownWalk, green: bool, rng: RandomNumberGenerator, put:
 			if road > -0.75: continue
 			var g := float(st.b_[k]) / 255.0
 			var n := thick.get_noise_2d(q.x, q.y)
-			if rng.randf() > (g * 0.98 + n * 0.55 if green else g * 0.16): continue
+			if rng.randf() > (g * 0.98 + n * 0.55 if green else g * 0.75 + n * 0.45 if wild > 0.5 else g * 0.16): continue
 			if float(st.b_[k + 2]) / 255.0 * 8.0 - 4.0 > -0.25 or not plan.inside_outline(q) or not plan.walkable(q) or plan.building_at(q) >= 0: continue
 			if _on_quay(plan, q): continue
 			var y := plan.height(q)
@@ -82,6 +83,7 @@ static func _grass(town: TownWalk, green: bool, rng: RandomNumberGenerator, put:
 			var what := "tuft"
 			if green:
 				what = "daisies" if f > 0.22 and rng.randf() < 0.55 else ("poppies" if f < -0.26 and rng.randf() < 0.45 else ("tuft" if rng.randf() < 0.14 else "lawn"))
+			elif wild > 0.5 and rng.randf() < 0.72: what = "lawn"
 			var dry := clampf(0.5 + n * 0.8 + rng.randf_range(-0.15, 0.15), 0.0, 1.0)
 			put.call(what, Transform3D(b.scaled(Vector3.ONE * rng.randf_range(0.8, 1.25)), Vector3(q.x, y - 0.012, q.y)), Color(0.90, 1.0, 0.86).lerp(Color(1.16, 1.06, 0.88), dry))
 

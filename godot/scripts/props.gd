@@ -43,51 +43,165 @@ static func _load() -> void:
 		_offsets[n] = mi.transform
 		_boxes[n] = mi.transform * mi.mesh.get_aabb()
 	scene.free()
-	for n: String in ["Wall", "Tower", "Tower_Square"]: _in_brick(n)
+	for n: String in ["Wall", "Tower", "Tower_Square"]: for of: String in FACED: _in_brick(n, of)
 
 
 ## Stage 2.58: the town walls of the Hanse and the Low Countries, the same pieces laid in brick ("Wall_Brick", "Tower_Brick", "Tower_Square_Brick").
-const BRICK := "res://assets/towns/cultures/textures/brickdark"
+## Stage 2.73: and those of China, in grey brick ("_Grey"), and of Japan ("_Eaves"): white plaster, with a tiled roof on posts over the walk along the top and over each tower.
+const FACED := ["_Brick", "_Grey", "_Eaves", "_Pale", "_Rag"]
+const LOW := ["_Pale", "_Rag"]                # (Stage 2.74: a palisade, a low wall of coral rag: pieces of their own, and no towers)
+const FACE := {"_Brick": ["BrickDark", "brickdark", 1.75], "_Grey": ["BrickGrey", "brickgrey", 1.75], "_Eaves": ["Limewash", "limewash", 0.7], "tiles": ["TileGrey", "tilegrey", 1.0], "_Pale": ["PaleWood", "woodgrey", 1.0], "_Rag": ["CoralRag", "coralrag", 1.0]}
 
-static func _in_brick(n: String) -> void:
+## "Wall_Grey" -> "Wall"
+static func bare(name: String) -> String:
+	for of: String in FACED: if name.ends_with(of): return name.trim_suffix(of)
+	return name
+
+
+static func _in_brick(n: String, of: String) -> void:
 	var raw := (_meshes[n] as ArrayMesh).duplicate() as ArrayMesh
 	for i in raw.get_surface_count(): raw.surface_set_material(i, _src[n][i])
-	var m := brick(raw)
+	var m := brick(raw, of)
 	var src: Array = []
 	for i in m.get_surface_count():
 		src.append(m.surface_get_material(i))
 		m.surface_set_material(i, ToonMaterials.convert_material(src[i]))
-	var nm := n + "_Brick"
+	var nm := n + of
 	_meshes[nm] = m
 	_src[nm] = src
 	_names[m] = nm
 	_offsets[nm] = _offsets[n]
-	_boxes[nm] = _boxes[n]
+	_boxes[nm] = _boxes[n] if not (of in LOW and n == "Wall") else _offsets[n] * m.get_aabb()
 
 
 ## A mesh (with its materials as imported) laid in brick where it was of stone.
-static func brick(from: Mesh) -> ArrayMesh:
+static func brick(from: Mesh, of := "_Brick") -> ArrayMesh:
 	var m := ArrayMesh.new()
+	if of in LOW and from.get_aabb().size.x > 11.0 and from.get_aabb().size.z < 4.0: return _low(of)
+	if of in LOW: of = "_Brick"                                   # (it has no towers; whoever asks for one gets some)
 	for i in from.get_surface_count():
 		var a := from.surface_get_arrays(i)
 		var was: Material = from.surface_get_material(i)
-		if was.resource_name in ["Stone", "Paving"]:
+		if was.resource_name == "Stone" or was.resource_name == "Paving" and of != "_Eaves":
 			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
-			for k in uv.size(): uv[k] *= 1.75
+			for k in uv.size(): uv[k] *= float(FACE[of][2])
 			a[Mesh.ARRAY_TEX_UV] = uv
-			if _brick == null:
-				_brick = StandardMaterial3D.new()
-				_brick.resource_name = "BrickDark"
-				_brick.albedo_texture = load(BRICK + ".webp")
-				_brick.normal_enabled = true
-				_brick.normal_texture = load(BRICK + "_n.webp")
-				_brick.normal_scale = 0.7
-			was = _brick
+			was = _face(of)
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		m.surface_set_material(i, was)
+	if of == "_Eaves": _eaves(m)
 	return m
 
-static var _brick: StandardMaterial3D
+
+static func _face(of: String) -> StandardMaterial3D:
+	if not _faces.has(of):
+		var b := StandardMaterial3D.new()
+		b.resource_name = FACE[of][0]
+		b.albedo_texture = load("res://assets/towns/cultures/textures/%s.webp" % FACE[of][1])
+		b.normal_enabled = true
+		b.normal_texture = load("res://assets/towns/cultures/textures/%s_n.webp" % FACE[of][1])
+		b.normal_scale = 0.7
+		_faces[of] = b
+	return _faces[of]
+
+
+## Stage 2.74: twelve metres of palisade: trunks set side by side in the ground, sharpened, two rails behind; or of a wall of coral rag, breast-high over a walk along the top. Their foot goes well into the ground; the ground is at about 0.9.
+static func _low(of: String) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var face := func(p: Array, uv: Array) -> void:
+		for k: int in ([0, 1, 2, 0, 2, 3] if p.size() == 4 else [0, 1, 2]):
+			st.set_uv(uv[k])
+			st.add_vertex(p[k])
+	var box := func(lo: Vector3, hi: Vector3, by: float) -> void:
+		var c := [Vector3(lo.x, 0, lo.z), Vector3(hi.x, 0, lo.z), Vector3(hi.x, 0, hi.z), Vector3(lo.x, 0, hi.z)]
+		for k in 4:
+			var a: Vector3 = c[k]
+			var b: Vector3 = c[(k + 1) % 4]
+			var l := a.distance_to(b)
+			face.call([a + Vector3.UP * lo.y, b + Vector3.UP * lo.y, b + Vector3.UP * hi.y, a + Vector3.UP * hi.y], [Vector2(0, -lo.y) * by, Vector2(l, -lo.y) * by, Vector2(l, -hi.y) * by, Vector2(0, -hi.y) * by])
+		face.call([c[0] + Vector3.UP * hi.y, c[1] + Vector3.UP * hi.y, c[2] + Vector3.UP * hi.y, c[3] + Vector3.UP * hi.y], [Vector2(lo.x, lo.z) * by, Vector2(hi.x, lo.z) * by, Vector2(hi.x, hi.z) * by, Vector2(lo.x, hi.z) * by])
+	if of == "_Rag":
+		box.call(Vector3(-6.05, -3.0, -1.1), Vector3(6.05, 3.6, 1.1), 0.33)
+		for e: float in [-0.85, 0.85]: box.call(Vector3(-6.05, 3.55, e - 0.25), Vector3(6.05, 4.3, e + 0.25), 0.33)
+	else:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 41
+		for i in 40:
+			var x := -5.85 + i * 0.3
+			var r := rng.randf_range(0.135, 0.165)
+			var top := rng.randf_range(3.75, 4.15)
+			var z := rng.randf_range(-0.03, 0.03)
+			var u := rng.randf()
+			for k in 5:
+				var a := k * TAU / 5.0 + i
+				var b := a + TAU / 5.0
+				var p := Vector3(x + cos(a) * r, 0, z + sin(a) * r)
+				var q := Vector3(x + cos(b) * r, 0, z + sin(b) * r)
+				face.call([p + Vector3.DOWN * 2.5, q + Vector3.DOWN * 2.5, q + Vector3.UP * top, p + Vector3.UP * top], [Vector2(1.2, u + k * 0.1), Vector2(1.2, u + k * 0.1 + 0.1), Vector2(-top * 0.5, u + k * 0.1 + 0.1), Vector2(-top * 0.5, u + k * 0.1)])
+				face.call([p + Vector3.UP * top, q + Vector3.UP * top, Vector3(x, top + 0.42, z)], [Vector2(u, 0), Vector2(u + 0.1, 0), Vector2(u + 0.05, 0.2)])
+		for y: float in [1.9, 3.2]: box.call(Vector3(-6.0, y - 0.06, 0.13), Vector3(6.0, y + 0.06, 0.25), 0.5)
+	st.generate_normals()
+	st.generate_tangents()
+	var m := st.commit()
+	m.surface_set_material(0, _face(of))
+	return m
+
+
+## The roof of tiles over a piece of wall (as long as it is), or, four-sided, over a square tower.
+static func _eaves(m: ArrayMesh) -> void:
+	var box := m.get_aabb()
+	var wall := box.size.x > 11.0 and box.size.z < 4.0
+	if not wall and box.end.y < 11.5: return                      # (a tower's lower storeys)
+	var tiles := SurfaceTool.new()
+	tiles.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var posts := SurfaceTool.new()
+	posts.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quad := func(st: SurfaceTool, p: Array, uv: Array) -> void:
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(uv[k])
+			st.add_vertex(p[k])
+	var post := func(x: float, z: float, y0: float, y1: float, r: float) -> void:
+		var c := [Vector3(x - r, 0, z - r), Vector3(x + r, 0, z - r), Vector3(x + r, 0, z + r), Vector3(x - r, 0, z + r)]
+		for k in 4: quad.call(posts, [c[(k + 1) % 4] + Vector3.UP * y0, c[k] + Vector3.UP * y0, c[k] + Vector3.UP * y1, c[(k + 1) % 4] + Vector3.UP * y1], [Vector2(0, y0), Vector2(r, y0), Vector2(r, y1), Vector2(0, y1)])
+	if wall:
+		var y := 10.35
+		for e: float in [-1.0, 1.0]:
+			var a := Vector3(-6.0 * e, y, 1.75 * e)
+			var b := Vector3(6.0 * e, y, 1.75 * e)
+			var up := Vector3(0, 0.95, -1.75 * e)
+			quad.call(tiles, [a, a + up, b + up, b], [Vector2(0, 0), Vector2(0, 1), Vector2(6, 1), Vector2(6, 0)])
+			quad.call(tiles, [b, b + up, a + up, a].map(func(v: Vector3) -> Vector3: return v - Vector3.UP * 0.12), [Vector2(0, 0), Vector2(0, 1), Vector2(6, 1), Vector2(6, 0)])
+			quad.call(tiles, [a - Vector3.UP * 0.12, a, b, b - Vector3.UP * 0.12], [Vector2(0, 0), Vector2(0, 0.06), Vector2(6, 0.06), Vector2(6, 0)])
+			for k in 4: post.call(-4.5 + k * 3.0, e * 1.0, 8.2, y + 0.4, 0.09)
+		quad.call(posts, [Vector3(6, y + 0.9, 0.14), Vector3(6, y + 1.12, 0), Vector3(-6, y + 1.12, 0), Vector3(-6, y + 0.9, 0.14)], [Vector2.ZERO, Vector2(0, 1), Vector2(6, 1), Vector2(6, 0)])
+		quad.call(posts, [Vector3(-6, y + 0.9, -0.14), Vector3(-6, y + 1.12, 0), Vector3(6, y + 1.12, 0), Vector3(6, y + 0.9, -0.14)], [Vector2.ZERO, Vector2(0, 1), Vector2(6, 1), Vector2(6, 0)])
+	else:
+		var y := box.end.y + 1.1
+		var c := box.get_center()
+		var r := box.size.x * 0.5 + 0.75
+		var q := [Vector3(c.x - r, y, c.z + r), Vector3(c.x + r, y, c.z + r), Vector3(c.x + r, y, c.z - r), Vector3(c.x - r, y, c.z - r)]
+		var h := r * 0.35
+		var t := [Vector3(c.x - h, y + 2.1, c.z + h), Vector3(c.x + h, y + 2.1, c.z + h), Vector3(c.x + h, y + 2.1, c.z - h), Vector3(c.x - h, y + 2.1, c.z - h)]
+		var top := Vector3(c.x, y + 3.6, c.z)
+		for k in 4:
+			var n := (k + 1) % 4
+			quad.call(tiles, [q[k], t[k], t[n], q[n]], [Vector2(0, 0), Vector2(1.4, 1.6), Vector2(3.0, 1.6), Vector2(4.4, 0)])
+			quad.call(tiles, [t[k], top, top, t[n]], [Vector2(1.4, 1.6), Vector2(2.2, 2.6), Vector2(2.2, 2.6), Vector2(3.0, 1.6)])
+			quad.call(tiles, [q[n], t[n], t[k], q[k]].map(func(v: Vector3) -> Vector3: return v - Vector3.UP * 0.15), [Vector2(4.4, 0), Vector2(3.0, 1.6), Vector2(1.4, 1.6), Vector2(0, 0)])
+			quad.call(tiles, [q[k] - Vector3.UP * 0.15, q[k], q[n], q[n] - Vector3.UP * 0.15], [Vector2(0, 0), Vector2(0, 0.06), Vector2(4, 0.06), Vector2(4, 0)])
+			var p := Vector3(c.x + (r - 1.35) * (1 if k in [1, 2] else -1), 0, c.z + (r - 1.35) * (1 if k in [0, 1] else -1))
+			post.call(p.x, p.z, box.end.y - 1.0, y + 0.5, 0.14)
+	var wood := StandardMaterial3D.new()
+	wood.resource_name = "WoodDark"
+	wood.albedo_color = Color(0.30, 0.20, 0.13)
+	for e: Array in [[tiles, _face("tiles")], [posts, wood]]:
+		(e[0] as SurfaceTool).generate_normals()
+		(e[0] as SurfaceTool).generate_tangents()
+		(e[0] as SurfaceTool).commit(m)
+		m.surface_set_material(m.get_surface_count() - 1, e[1])
+
+static var _faces := {}
 
 
 ## Stage 2.29: a culture's town kit as it is seen from the sea (assets/towns/sea_<kit>.glb), among the props as "Sea_<name>". Its

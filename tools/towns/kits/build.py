@@ -480,6 +480,7 @@ def house(b):
         if st:                                                                         # (a ladder stair)
             flight(b.lv(0), dx, ys - 0.12, rise, n, 0.17, 1.0)
         else:
+            rise > .9 and RAMPS.append([round(float(v), 3) for v in (dx, sw / 2, ys - .28 * n, .02, ys + .06, rise)])          # (Stage 2.74)
             for i in range(n - 1): h_ = rise * (i + 1) / n; b.lv(0).box((dx, ys - 0.28 * (n - 1 - i) + 0.14, h_ / 2 - 0.2), (sw, 0.3, h_ + 0.4), bm if bm in STONE or bm in ('Mud', 'Earth', 'Basalt', 'Stucco') else 'Slab', None, 'Yz')
     if ver or pd:
         dp = vd + pd; ph = fl_[0] if ver and ver[1] == 1 or pd else sum(fl_[:2]); n = max(2, int(round((X1 - X0) / 2.4)) + 1); px = [X0 + 0.14 + (X1 - X0 - 0.28) * i / (n - 1) for i in range(n)]; pm = g('posts') if g('posts') in MATS else ('LacquerDark' if W == 'LacquerWall' else 'WoodDark' if W not in THIN else 'BambooPole'); pl = (g('roof', 'gable') in ('gable', 'bangla', 'kampung') and not pd or g('roof') in ('hip', 'halfhip', 'limas', 'irimoya', 'joglo')) and fl == 1

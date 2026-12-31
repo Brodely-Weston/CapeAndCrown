@@ -8,6 +8,12 @@ const APART := 50.0            # from tower to tower
 const TOWER := 7.0
 
 
+## What its walls are faced with (Props.FACED).
+static func facing(spec: Dictionary) -> String: return "_Brick" if spec.get("brick", false) else "_Pale" if pale(spec) else {"ming": "_Grey", "japan": "_Eaves", "maya": "_Rag"}.get(spec.get("kit", ""), "")
+## Stage 2.74: a village within a palisade.
+static func pale(spec: Dictionary) -> bool: return not (spec.get("walls", []) as Array).is_empty() and String(spec.walls[0][0]) == "palisade"
+
+
 ## What stands there, as the open world lists what it has built: [[model, transforms, tints]] in world coordinates. The gates go into plan.gates: [[where, outward]].
 static func items(plan: TownPlan, spec: Dictionary) -> Array:
 	var walls: Array = []
@@ -15,7 +21,7 @@ static func items(plan: TownPlan, spec: Dictionary) -> Array:
 	plan.gates.clear()
 	var runs: Array = (spec.get("walls", []) as Array).map(func(w: Array) -> PackedVector2Array: return plan._spec_line(w[1]))
 	_landmarks(plan, spec, walls, towers)
-	var of := "_Brick" if spec.get("brick", false) else ""                          # (Stage 2.58)
+	var of := facing(spec)                          # (Stage 2.58)
 	var solid := walls.duplicate()
 	walls.clear()
 	var great: Array = (spec.get("towers", []) as Array).map(func(t: Array) -> Transform3D: return _stand(plan, plan._spec_line([[t[1], t[2]]])[0], 0.0, Vector3.ONE, 4.0, 0.4))
@@ -29,7 +35,7 @@ static func items(plan: TownPlan, spec: Dictionary) -> Array:
 		var line: PackedVector2Array = runs[i]
 		var L := _length(line)
 		var stops: Array = []                    # where along it the towers are
-		if L > TOWER * 1.5:
+		if L > TOWER * 1.5 and not of in Props.LOW:
 			var n := maxi(1, int(round((L - TOWER) / APART)))
 			if L < TOWER * 2.2: stops = [L * 0.5]                                  # (a short piece between a gate and the water has room for one)
 			else: for k in n + 1: stops.append(TOWER * 0.5 + (L - TOWER) * k / n)
@@ -53,7 +59,7 @@ static func items(plan: TownPlan, spec: Dictionary) -> Array:
 				walls.append(_wall(plan, a, line[0]))
 				var o := (line[0] - a).orthogonal().normalized()
 				plan.gates.append([(a + line[0]) * 0.5, o if o.dot(a - mid) > 0.0 else -o])
-	return [["Wall" + of, walls, []], ["Tower_Square" + of, towers, []]] + more
+	return [["Wall" + of, walls, []]] + ([["Tower_Square" + of, towers, []]] if not towers.is_empty() else []) + more
 
 
 ## Stage 2.49: a castle (`castle`: [t, u, t, u, which way its gate looks, how great the keep is]): a court, a tower at each corner, a wall between them, an open
@@ -220,4 +226,27 @@ static func door() -> ArrayMesh:
 		quad.call(st, Vector3(-0.03, UP + HW - 0.05, 0.09), Vector3(-0.03, 0, 0.09), Vector3(0.03, 0, 0.09), Vector3(0.03, UP + HW - 0.05, 0.09)))
 	return _door
 
+## Stage 2.74: that of a palisade or a low wall: split planks on two battens.
+static func low_door() -> ArrayMesh:
+	if _low_door != null: return _low_door
+	_low_door = ArrayMesh.new()
+	for e: Array in [[Color(0.47, 0.34, 0.22), [-1.05, -0.63, -0.21, 0.21, 0.63], 0.39, 0.0, 2.35, 0.05], [Color(0.33, 0.23, 0.15), [], 0.0, 0.0, 0.0, 0.0]]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var box := func(lo: Vector3, hi: Vector3) -> void:
+			for f: Array in [[Vector3(lo.x, lo.y, hi.z), Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z)], [Vector3(lo.x, hi.y, hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(hi.x, hi.y, lo.z), Vector3(lo.x, hi.y, lo.z)],
+					[Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(hi.x, hi.y, hi.z)], [Vector3(lo.x, lo.y, lo.z), Vector3(lo.x, lo.y, hi.z), Vector3(lo.x, hi.y, hi.z), Vector3(lo.x, hi.y, lo.z)]]:
+				for i: int in [0, 2, 1, 0, 3, 2]: st.add_vertex(f[i])
+		if not (e[1] as Array).is_empty():
+			for x: float in e[1]: box.call(Vector3(x, 0.05, 0.0), Vector3(x + 0.40, 2.3 + sin(x * 9.0) * 0.06, 0.06))
+		else:
+			for y: float in [0.45, 1.75]: box.call(Vector3(-1.05, y, 0.06), Vector3(1.05, y + 0.14, 0.12))
+			for x: float in [-1.28, 1.10]: box.call(Vector3(x, 0.0, -0.05), Vector3(x + 0.18, 2.75, 0.16))
+			box.call(Vector3(-1.4, 2.6, -0.04), Vector3(1.4, 2.78, 0.15))
+		st.generate_normals()
+		st.commit(_low_door)
+		_low_door.surface_set_material(_low_door.get_surface_count() - 1, ToonMaterials.make(e[0], false, true))
+	return _low_door
+
+static var _low_door: ArrayMesh
 static var _door: ArrayMesh

@@ -13,6 +13,24 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.75 — South America.**
+  - *34 more towns to walk in*, 365 in all now: the Tupi coast and Marajó (10, each a ring of great houses round its square, seven of them within a palisade), the Manteño (3, with Jocay), the coast of the Incas (6: Pachacamac, Chincha, Tumbes, Chan Chan with its walled palaces ...), the Chango of the desert shore (2), Mapuche and Huilliche (4) and the camps of the Plata, Patagonia and Tierra del Fuego (9).
+  - *Ground as the country has it*: camps and villages stand in grass with trodden paths, the towns of the desert coast on sand (`WILDS`, `SANDY` in `town_streets.gd`, `sand` in `town_street.gdshaderinc`). The camps of the far south are drawn closer together.
+- **2.74 — Mexico and the Caribbean.**
+  - *39 more towns to walk in*, 331 in all now: the coasts of Mexico (8: Cempoala, Tehuantepec, Coatzacualco, Pánuco ...), the Maya (8, among them Potonchan and Xicalango, which are built as Maya towns now), the islands (11, Taíno and Kalinago) and Tierra Firme (12, with Maracaibo over the water).
+  - *Pyramids are climbed*: up the stair, or the ramp, to the temple on top, where its priest is (`treads` in `tools/towns/kits/huts.py`).
+  - *Palisades*: a fenced village has a fence of sharpened trunks with a gate of planks, and Zama its low wall of coral rag (`Props.LOW`, `town_walls.gd`); no stone towers there.
+  - *Lived in as each people does*: hammocks slung in the houses of the islands, Tierra Firme and Brazil (`_hammock` in `town_rooms.gd`), mats and low stools round a meal, seats of honour, looms, griddles, stores of cacao, shell or salt.
+  - *Names, talk, dress*: what is said is written people by people and town by town, as it was in 1502. Priests, behiques, guards and lords have dress of their own.
+- **2.73 — East Asia.**
+  - *34 more towns to walk in*, 292 in all now: Ming China (11: Nanjing with its porcelain pagoda, Guangzhou, Quanzhou, Hangzhou ...), Joseon (5: Hanseong and the three harbours open to the Japanese), Japan (12: Kyoto, Sakai, Hakata, Kagoshima, Odawara ... as far as Kaminokuni at the edge of Ezo), Naha in Ryukyu, and five villages of the Ainu.
+  - *Lived in as each people does*: the Ming on chairs at tables, the others on mats by a low table; magistrates' courts, schools and temples entered through a gate hall and a court; pagodas, arches, torii, drum towers and the smallest shrines are gone round or under (`GO_ROUND` in `town_layout.gd`).
+  - *Their faiths*: temples of the Heavenly Consort kept by Taoists, Confucian schools with tablets and no image, Buddhist temples and, beside them, shrines of the kami with priests of their own; at Ainu landings altars of shaved willow.
+  - *Names and talk*: in China, Korea and Japan the family's name goes first. Guards, monks, priests, scholars and officials have dress of their own.
+  - *A keeper in every house of trade*: where no counter goes into a room, whoever keeps it stands where there is space (they had been left out).
+  - *Tianjin and Shanghai lie on a plain* (`level_land.py`).
+  - *Town walls of their own*: grey brick round the Chinese cities, white plaster under a tiled coping round the Japanese (`town_walls.gd`).
+  - *A sentry's shelter keeps clear of doors* (`town_guard.gd`), in every town; one had stood across the door of Bonotsu's bank.
 - **2.72 — Loose ends of Southeast Asia.** Ayutthaya stands on a plain (`tools/towns/level_land.py` presses the terrain down round a town; the city is laid out anew, its canals end within its wall). Every building of the towns looked at again can be reached: a roof on posts keeps a way in clear of beds and chests (`town_rooms.gd`), the foot of a house's ladder counts as town even at its very edge (`town_plan.gd`), and a hut each in Ternate and Cochin whose door gave on a bank is left out (`WITHOUT` in `build_layouts.py`). `helmsman_test.gd` waits for the pilot to have found his way before it asks how long it is.
 - **2.71 — Southeast Asia.**
   - *43 more towns to walk in*, 258 in all now: Pegu and Martaban (3), Siam and Cambodia (6, Ayutthaya among them), Dai Viet and Champa (5, with Thang Long), the Malay sultanates (13, with Malacca, Patani and Brunei), Java and Bali (8) and

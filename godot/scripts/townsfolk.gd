@@ -144,7 +144,7 @@ func _assign() -> void:
 		jobs.append({"role": "keeper", "key": role, "post": key, "place": key + "_Keeper", "title": titles.get(role, "Keeper"), "sex": "M" if role in ["Inn", "Church", "Shipyard", "Foundry", "Guild", "Bank", "Council", "Hospital"] or muslim() else "W", "live": key})
 		if role in ["Church", "Chapel"] and faith() != "":       # (Stage 2.66: each house of prayer by one of its own faith)
 			var its := _faith_in(key)
-			jobs[-1].merge({"sex": "M", "of": its, "title": {"": "Priest", "islam": "Imam" if role == "Church" else "Muezzin", "hindu": "Temple Priest", "buddha": "Bhikkhu", "elders": "Keeper of the Shrine"}[its]}, true)
+			jobs[-1].merge({"sex": "M", "of": its, "title": {"": "Priest", "islam": "Imam" if role == "Church" else "Muezzin", "hindu": "Temple Priest", "buddha": "Bhikkhu" if not _census("region", "") in FAR_EAST else "Buddhist Monk", "elders": "Keeper of the Shrine", "tao": "Taoist Priest", "sages": "Master of Rites", "kami": "Shrine Priest", "sun": "Priest"}[its]}, true)
 		if role in NIGHT_KEYS: _by_turns(jobs)
 	var place_names := places.keys()
 	place_names.sort()
@@ -249,7 +249,7 @@ func faith() -> String:
 func _of_the_house(p: Dictionary) -> bool:
 	var region: String = (p.look as Dictionary).get("region", "")
 	if muslim(): return _faithful(p)
-	if faith() in ["", "buddha", "elders"]: return true
+	if faith() in ["", "buddha", "elders", "tao", "sages", "sun"]: return true
 	return absi(hash([p.id, "faith"])) % 100 < int(float(walk.plan.layout.kit.get("share", 0.82)) * 100.0)
 
 
@@ -264,7 +264,9 @@ const FAITHFUL := ["levant", "maghreb", "arabia"]
 const GODLY := {"": [["Yeshaq", "Tekle", "Kidane", "Gebre"], ["Mikael", "Haylu", "Maryam"]], "islam": [["Ahmad", "Ibrahim", "Yusuf", "Hasan", "Zayn", "Musa", "Ismail", "Khalil"], ["Shaykh", "Sayyid", "Qazi", "Maulavi"]], "hindu": [["Shankara", "Narayana", "Vishnu", "Damodara", "Raghava", "Keshava", "Govinda", "Madhava"], ["Bhatta", "Sharma", "Dikshita", "Acharya"]]}
 const INDIAN := ["gujarat", "india"]
 const WINDS := ["siam", "java", "spice"]          # (Stage 2.71: below the winds)
-const EASTERN := ["vietnam", "china"]
+const EASTERN := ["vietnam", "china", "korea", "japan", "ryukyu", "ainu"]
+const NEW_WORLD := ["mexico", "antilles", "main", "andes", "south"]          # (Stage 2.74)
+const FAR_EAST := ["china", "korea", "japan", "ryukyu", "ainu"]          # (Stage 2.73)
 
 func _dress_there(job: Dictionary, was: String) -> String:
 	if job.title in ARMED: return "" if _census("region", "") in AFRICAN else "guard_winds" if _census("region", "") in WINDS else "guard_east"
@@ -286,12 +288,22 @@ func _names(which: String, ours: Array, from := "") -> Array:
 	return N[key][which] if key != "" else ours
 
 
+## Stage 2.73: in China, Korea and Japan the family goes before the man.
+func _whole_name(first: String, last: String, region: String) -> String:
+	var N := _people_names
+	if N.is_empty(): return "%s %s" % [first, last]
+	var key: String = N.regions.get(region, "") if region != _census("region", "") else N.ports.get(walk.pid, N.nations.get(World.port_by_id(walk.pid).get("nation", ""), ""))
+	return "%s %s" % ([last, first] if key != "" and N[key].get("family_first", false) else [first, last])
+
+
 ## Whose house of prayer that is: "islam", "hindu", "buddha", or "" a church.
 func _faith_in(key: String) -> String:
 	for b: Dictionary in walk.plan.buildings:
 		if b.key != key: continue
 		if b.meta.type == "church": return ""
 		if String(b.meta.get("role", "")) in ["Mosque", "Mosque_Small"]: return "islam"
+		var of_: Dictionary = walk.plan.layout.kit.get("faith_of", {}) if walk.plan.layout else {}          # (Stage 2.73: the shrines of Japan, beside its temples)
+		if of_.has(String(b.meta.get("role", ""))): return of_[String(b.meta.role)]
 		return "hindu" if faith() == "islam" and walk.plan.layout.kit.has("share") else faith()
 	return faith()
 
@@ -321,10 +333,11 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 	elif region in AFRICAN and job.title in ARMED: dress = ""
 	elif region in INDIAN and job.title in ARMED: dress = "guard_india"
 	elif region in WINDS and job.title in ARMED: dress = "guard_winds"
-	elif region in EASTERN and job.title in ARMED: dress = "guard_china"
+	elif region in EASTERN and job.title in ARMED: dress = {"korea": "guard_korea", "japan": "guard_japan", "ryukyu": "guard_ryukyu", "ainu": "guard_ainu"}.get(region, "guard_china")
+	elif region in NEW_WORLD and job.title in ARMED: dress = "guard_" + region
 	elif job.title in ARMED: dress = "guard"
-	elif job.role == "keeper" and (job.key == "Church" or job.has("of")): dress = {"": "monk", "islam": "imam", "hindu": "priest", "buddha": "bhikkhu", "elders": "rich"}[job.get("of", faith())]
-	elif (region in INDIAN or region in AFRICAN or region in WINDS or region in EASTERN) and job.role == "keeper": dress = "rich" if job.key in ["Guild", "Bank", "Council", "Store", "Hospital", "Apothecary", "Chartmaker", "Palace"] else ""
+	elif job.role == "keeper" and (job.key == "Church" or job.has("of")): dress = {"": "monk", "islam": "imam", "hindu": "priest", "buddha": "bhikkhu" if not region in FAR_EAST else "monk_east", "elders": "rich" if not region in ["antilles", "main"] else "piache", "tao": "taoist", "sages": "scholar", "kami": "kannushi", "sun": "priest_andes" if region == "andes" else "priest_mexico"}[job.get("of", faith())]
+	elif (region in INDIAN or region in AFRICAN or region in WINDS or region in EASTERN or region in NEW_WORLD) and job.role == "keeper": dress = "rich" if job.key in ["Guild", "Bank", "Council", "Store", "Hospital", "Apothecary", "Chartmaker", "Palace"] else ""
 	elif job.role == "keeper" and job.key == "Hospital": dress = "monk"
 	elif job.role == "keeper" and job.key in ["Guild", "Bank", "Council", "Store"]: dress = "rich"
 	elif job.role == "keeper" and job.key in ["Apothecary", "Chartmaker"]: dress = String(job.key).to_lower()
@@ -360,7 +373,7 @@ func _add_person(job: Dictionary, b: Dictionary) -> Dictionary:
 		"face_from": [from_, face_], "up_till": 0.0, "trade": places.get(job.get("place", ""), {}).get("trade", ""),
 		"nature": nature, "voice": int(kind_.voice) if self_.randf() < 0.55 else self_.randi() % 4, "tempo": float(kind_.tempo) * self_.randf_range(0.93, 1.07), "clk": self_.randf() * 50.0,
 		"hurry": 1.0, "loiter": 0.0, "in_talk": false, "move": {}, "sprang": 0.0,
-		"id": people.size(), "name": "%s %s" % [first, job.get("surname", _names("last", LAST)[rng.randi() % _names("last", LAST).size()])],
+		"id": people.size(), "name": _whole_name(first, job.get("surname", _names("last", LAST)[rng.randi() % _names("last", LAST).size()]), region),
 		"title": job.title, "role": job.role, "key": job.key, "post": job.get("post", job.key), "place": job.get("place", ""), "sex": job.sex,
 		"home": b.home, "bed": b.bed, "shift": job.get("shift", ""), "rise_by": 0.0, "late_by": 0.0,
 		"jitter": rng.randf_range(-25.0, 25.0), "tavern_goer": rng.randf() < 0.4 and job.sex in ["M", "S"] and job.role != "keeper",
@@ -1971,7 +1984,7 @@ func home_label(key: String) -> String:
 	var res: Array = homes.get(key, {}).get("residents", [])
 	if res.is_empty():
 		return "A townhouse (to let)"
-	var surname := String(res[0].name).get_slice(" ", 1)
+	var surname := String(res[0].name).get_slice(" ", 0 if _people_names.get(_people_names.get("nations", {}).get(World.port_by_id(walk.pid).get("nation", "") if walk else "", ""), {}).get("family_first", false) else 1)
 	return "Home of the %s household" % surname
 
 

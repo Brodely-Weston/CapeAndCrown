@@ -14,6 +14,7 @@ uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);     // x, z of the maps' corne
 uniform float turn = 0.0;                              // the courses run along the quay
 uniform int only = -1;                                 // one paving and nothing else: 0 cobbles .. (steps)
 uniform bool packed_map = false;                      // the first map in bytes, 0 .. 1 for -4 .. 4 metres (the town as seen from the sea: scripts/sea_town.gd)
+uniform float sand : hint_range(0.0, 1.0) = 0.0;       // (Stage 2.74: bare ground of a desert coast: sand)
 uniform float brightness = 0.80;
 uniform float relief = 0.85;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -83,6 +84,7 @@ void fragment() {
 		// open ground: grass where it is let alone, bare earth where feet, hens and carts go
 		Layer earth = pick(3.0, p, 4.2, 0.4);
 		earth.c *= mix(vec3(1.0), vec3(0.88, 0.80, 0.70), n1);
+		earth.c = mix(earth.c, vec3(0.80, 0.70, 0.54) * (0.55 + 1.1 * dot(earth.c, vec3(0.33))) * (0.90 + 0.16 * n1), sand);
 		Layer grass = pick(4.0, p, 2.6, 1.1);
 		// (Stage 2.36: greener, and in patches: fresh where the ground is damp, drier on the rises)
 		float gl = dot(grass.c, vec3(0.30, 0.55, 0.15));
@@ -95,6 +97,7 @@ void fragment() {
 		if (e > -0.6) {
 			Layer tr = pick(3.0, p, 3.4, 0.0);
 			tr.c *= vec3(1.10, 1.04, 0.94) * (0.84 + 0.30 * n2);
+			tr.c = mix(tr.c, vec3(0.74, 0.64, 0.49) * (0.55 + 1.1 * dot(tr.c, vec3(0.33))), sand);
 			g = over(g, tr, smoothstep(-0.5, 0.5, e), 0.4);
 		}
 		float c = d.g + (n3 - 0.5) * 0.22;

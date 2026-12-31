@@ -46,5 +46,5 @@ func height(q: Vector2) -> float:
 static func material(like: ShaderMaterial) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/town_floor.gdshader")
-	for k in ["streets", "streets_n", "tex_noise", "shade_softness", "wrap", "rim_amount", "wet"]: m.set_shader_parameter(k, like.get_shader_parameter(k))
+	for k in ["streets", "streets_n", "tex_noise", "shade_softness", "wrap", "rim_amount", "wet", "sand"]: m.set_shader_parameter(k, like.get_shader_parameter(k))
 	return m

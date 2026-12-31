@@ -500,6 +500,8 @@ const CHANNEL := {"slab": 0, "cobble": 1, "flag": 2, "earth": 3}
 const GREEN := {"residential": 0.60, "commercial": 0.34, "industrial": 0.20, "fishery": 0.36, "civic": 0.50}
 const GREENER := {"residential": 1.0, "commercial": 0.86, "industrial": 0.60, "fishery": 0.72, "civic": 1.0}      # (Stage 2.36: where it rains in winter: grass wherever nobody walks)
 const RAINED_ON := ["iberia"]
+const SANDY := ["andes", "chango"]
+const WILDS := {"patagonia": 1.0, "mapuche": 1.0, "taino": 0.80, "brazil": 0.72, "tierrafirme": 0.72, "maya": 0.62, "mexico": 0.58, "manteno": 0.45, "andes": 0.10, "chango": 0.05}          # (Stage 2.74: how much of the grass of its country a town of the Americas has left; on the desert coast there is none)
 
 func maps() -> void:
 	var nx := plan.nx * PX
@@ -508,6 +510,10 @@ func maps() -> void:
 	a_.fill(-4.0)
 	b_.resize(nx * nz * 4)
 	var green: Dictionary = GREENER if lay.spec.kit in RAINED_ON else GREEN
+	var wild: float = WILDS.get(lay.spec.kit, -1.0)
+	if wild >= 0.0:
+		green = {}
+		for z: String in GREENER: green[z] = float(GREENER[z]) * wild
 	# by blocks of two metres: how green, and whether it is town at all
 	for j in range(0, nz, 4):
 		for i in range(0, nx, 4):
@@ -517,7 +523,7 @@ func maps() -> void:
 				var u := plan.quay_at(q)
 				if float(u[0]) < plan.quay_w + 1.0 and float(u[0]) > -5.0 and float(u[1]) < 4.5: in_ = maxf(in_, 1.0)
 			var al := int(255.0 * smoothstep(-9.0, -1.0, in_))
-			var gr := int(255.0 * clampf(float(green[lay.zone_at(q)]) if in_ > -2.0 else (0.9 if green == GREEN else 1.0), 0.0, 1.0))
+			var gr := int(255.0 * clampf(float(green[lay.zone_at(q)]) if in_ > -2.0 else (0.9 if green == GREEN else 1.0 if wild < 0.0 else clampf(wild * 1.3, 0.12, 1.0)), 0.0, 1.0))
 			for y in mini(4, nz - j):
 				for x in mini(4, nx - i):
 					var k := ((j + y) * nx + i + x) * 4
@@ -621,6 +627,7 @@ func material(only := -1) -> ShaderMaterial:
 	m.set_shader_parameter("map_rect", rect())
 	m.set_shader_parameter("turn", atan2(plan.side.y, plan.side.x))
 	m.set_shader_parameter("only", only)
+	m.set_shader_parameter("sand", 0.85 if lay.spec.kit in SANDY else 0.0)
 	m.set_shader_parameter("shade_softness", 0.35)
 	m.set_shader_parameter("wrap", 0.05)
 	m.set_shader_parameter("rim_amount", 0.0)

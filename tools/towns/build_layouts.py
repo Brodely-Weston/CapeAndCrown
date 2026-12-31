@@ -54,8 +54,8 @@ WAY_IN = {'Ottoman': ('Kale İçi', 'Kale Yolu'), 'Crimea': ('Kale İçi', 'Kale
 CANALS = {'venice': 3, 'ayutthaya': 3, 'amsterdam': 2, 'nan_madol': 9, 'leluh': 4}
 TRADES = {'commercial': ['mercer', 'potter', 'baker', 'cobbler', 'weaver', 'mercer'], 'industrial': ['smith', 'cooper', 'chandler', 'potter'], 'fishery': ['fisher', 'fisher', '', 'chandler'], 'residential': ['', '', '', '', 'weaver'], 'civic': ['']}
 CONT = {'ming', 'joseon', 'japan', 'ryukyu', 'vietnam'}              # (cities laid out by the compass and the rule)
-TOWERLESS = {'riga': [(153, 94), (-52, 148)], 'stockholm': [(-73, 184), (-83, 135), (92, 162)], 'amsterdam': [(6, 133)], 'ayutthaya': [(-87, 160)]}       # (Stage 2.58) where a wall has no tower: the ground beside it is too steep to come to its door
-WITHOUT = {'rhodes': [(-147, 188)], 'edinburgh': [(-43, 25), (112, 75)], 'calais': [(-33, 17.5)], 'kholmogory': [(39, 100), (-55, 81)], 'ivangorod': [(12, 54), (63, 110)], 'ternate': [(48.7, 57.6)], 'cochin': [(-36, 78.5)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
+TOWERLESS = {'riga': [(153, 94), (-52, 148)], 'stockholm': [(-73, 184), (-83, 135), (92, 162)], 'amsterdam': [(6, 133)], 'ayutthaya': [(-87, 160)], 'guangzhou': [(-44, 119), (7, 130)], 'busan': [(41, 125)], 'kyoto': [(31, 183), (-10, 191), (-53, 188), (86, 153)]}       # (Stage 2.58) where a wall has no tower: the ground beside it is too steep to come to its door
+WITHOUT = {'rhodes': [(-147, 188)], 'edinburgh': [(-43, 25), (112, 75)], 'calais': [(-33, 17.5)], 'kholmogory': [(39, 100), (-55, 81)], 'ivangorod': [(12, 54), (63, 110)], 'ternate': [(48.7, 57.6)], 'cochin': [(-36, 78.5)], 'odawara': [(131, 5)], 'guaynia': [(-39, 82)], 'jocay': [(-53, 92)], 'panuco': [(-89, 134), (83, 41)], 'tochpan': [(81, 28)], 'chincha': [(45, 125)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
 UNWALLED = {'venice'}                                                # (the lagoon was wall enough)
 FENCE = {'millet': 'reed', 'mud': 'mud'}
 
@@ -920,7 +920,7 @@ class Town:
             for p in (i.geoms if i.geom_type.startswith('Multi') else [i]):
                 if p.geom_type != 'Point' or any(math.dist((p.x, p.y), g) < 22 for g in gates): continue
                 a = line.project(p); q1, q2 = line.interpolate(max(0, a - 1)), line.interpolate(min(line.length, a + 1)); v = (q2.x - q1.x, q2.y - q1.y); n = (v[1], -v[0]); cc = h.centroid; n = n if n[0] * (p.x - cc.x) + n[1] * (p.y - cc.y) > 0 else (-n[0], -n[1]); f = math.degrees(math.atan2(n[0], -n[1])); po = Polygon(rect(p.x, p.y, gate['w'], gate['d'], f))
-                if s.free(po, 0.2, over=('street', 'square', 'court', 'door'), edge=False, slope=6): gates.append((p.x, p.y)); s.put(gate, p.x, p.y, f, 'Gate')
+                if s.free(po, 0.2, over=('street', 'square', 'court', 'door'), edge=False, slope=6): gates.append((p.x, p.y)); s.c.get('open') or s.put(gate, p.x, p.y, f, 'Gate')          # (Stage 2.74: town_walls.gd makes the gate of a town one walks in)
         if not gates: return
         kind = 'palisade'
         for r in keep:
@@ -990,7 +990,7 @@ class Town:
             else:
                 pc('fountain' if s.size == 2 and not am else 'well', m[0], m[1], 0, 1.8); pc('tree', a + 2.6, b + 2.6, 0, 1.2); pc('tree', c - 2.6, d - 2.6, 0, 1.2); pc('bench', m[0] - 4.5, m[1], 3); pc('bench', m[0] + 4.5, m[1], 1)
             s.meets.append([round(m[0], 1), round(m[1], 1), round(min(9.0, min(w, h) * 0.4), 1), 'square'])
-        if s.key in ('guinea', 'benin', 'kongo', 'swahili', 'burma', 'siam', 'vietnam', 'malay', 'java', 'eastisles') and not any(p[0] in ('well', 'fountain') for p in s.pieces):          # (Stage 2.67: no town without water)
+        if s.key in ('guinea', 'benin', 'kongo', 'swahili', 'burma', 'siam', 'vietnam', 'malay', 'java', 'eastisles', 'ming', 'joseon', 'japan', 'ryukyu', 'mexico', 'maya', 'andes', 'manteno', 'taino', 'tierrafirme', 'brazil', 'mapuche', 'chango', 'patagonia') and not any(p[0] in ('well', 'fountain') for p in s.pieces):          # (Stage 2.67: no town without water)
             for k in range(60):
                 n = len(s.pieces); m = s.meets[0]; pc('well', m[0] + math.cos(k * 2.4) * (3 + k * .35), m[1] + math.sin(k * 2.4) * (3 + k * .35), 0, 1.2)
                 if len(s.pieces) > n: break
@@ -1013,7 +1013,7 @@ class Town:
 
     # ------------------------------------------------------------------ and what it comes to
     def run(s):
-        s.rowside = []; s.districts(); getattr(s, s.kind)(); s.stonewall(); s.thin(CAP); s.placed = [p for p in s.placed if p[5] or not any(math.dist(q, (p[1], p[2])) < 3 for q in WITHOUT.get(s.pid, []))]; s.dress(); return s.plan()
+        s.rowside = []; s.districts(); getattr(s, s.kind)(); s.stonewall(); s.thin(CAP); s.placed = [p for p in s.placed if p[5] not in ('', 'Store', 'Craft') or not any(math.dist(q, (p[1], p[2])) < 3 for q in WITHOUT.get(s.pid, []))]; s.dress(); return s.plan()
 
     def thin(s, most):
         """Within town walls: the dwellings furthest from the middle make way for gardens and orchards, as many towns had them, until no more than `most` are left."""

@@ -58,6 +58,11 @@ static func lay(walk: TownWalk) -> Dictionary:
 	for r: Dictionary in _meets(walk): stands.append([r.c + Vector2(3.4, 0.6), Vector2(-1, 0), 5])
 	stands.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	var huts := 0
+	var doors: Array = []                # (a step out from each house's door)
+	for b: Dictionary in walk.plan.buildings:
+		if not (b.meta.has("door") and b.meta.has("front")): continue
+		var d: Vector3 = b.at * Vector3(float(b.meta.door[0]), 0, -float(b.meta.front) - 0.7)
+		doors.append(Vector2(d.x, d.z))
 	for s: Array in stands:
 		if posts.size() >= int(S.posts): break
 		var q: Vector2 = s[0]
@@ -68,6 +73,7 @@ static func lay(walk: TownWalk) -> Dictionary:
 			for off: Vector2 in [f.orthogonal() * 1.5, f.orthogonal() * -1.5, f.orthogonal() * 2.1 - f * 0.6, f.orthogonal() * -2.1 - f * 0.6, -f * 1.6]:
 				var c := q + off
 				if not _clear(walk, c, 0.95) or posts.any(func(p: Dictionary) -> bool: return Vector2(p.pos.x, p.pos.z).distance_to(c) < 1.0): continue
+				if doors.any(func(d: Vector2) -> bool: return d.distance_to(c) < 2.2): continue          # (Stage 2.73: a shelter stood across the door of Bonotsu's bank)
 				if absf(walk.ground_y(c + f * 0.6) - walk.ground_y(c - f * 0.6)) > 0.25: continue
 				_set_up(walk, c, f)
 				huts += 1
@@ -99,7 +105,7 @@ static func _tracks(walk: TownWalk) -> Array:
 	for it: Array in plan.bp.items:
 		if String(it[0]).begins_with("Tower"): for x: Transform3D in it[1]: towers.append(Vector2(x.origin.x, x.origin.z) - plan.origin)
 	for it: Array in plan.bp.items:
-		if not String(it[0]).begins_with("Wall"): continue
+		if not String(it[0]).begins_with("Wall") or String(it[0]).trim_prefix("Wall") in Props.LOW: continue
 		var run := PackedVector3Array()
 		var ends := func() -> void:
 			if run.size() >= 2:

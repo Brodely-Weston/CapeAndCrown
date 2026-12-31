@@ -8,6 +8,7 @@ render_mode cull_back;
 uniform sampler2DArray streets : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray streets_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
+uniform float sand : hint_range(0.0, 1.0) = 0.0;       // (Stage 2.74: bare ground of a desert coast: sand)
 uniform float brightness = 0.80;
 uniform float relief = 0.85;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -59,6 +60,7 @@ void fragment() {
 		vec2 q = rot(0.4) * p;
 		Layer earth = pick(3.0, q, 4.2, 0.4);
 		earth.c *= mix(vec3(1.0), vec3(0.88, 0.80, 0.70), n1);
+		earth.c = mix(earth.c, vec3(0.80, 0.70, 0.54) * (0.55 + 1.1 * dot(earth.c, vec3(0.33))) * (0.90 + 0.16 * n1), sand);
 		Layer grass = pick(4.0, rot(1.1) * p, 2.6, 1.1);
 		float gl = dot(grass.c, vec3(0.30, 0.55, 0.15));
 		grass.c = mix(grass.c, gl * mix(vec3(0.74, 1.20, 0.40), vec3(1.12, 1.12, 0.56), smoothstep(0.35, 0.75, n1)), 0.62) * (0.86 + 0.34 * n1);
@@ -68,6 +70,7 @@ void fragment() {
 		if (COLOR.g > 0.01 && e > -0.6) {
 			Layer tr = pick(3.0, p, 3.4, 0.0);
 			tr.c *= vec3(1.10, 1.04, 0.94) * (0.84 + 0.30 * n2);
+			tr.c = mix(tr.c, vec3(0.74, 0.64, 0.49) * (0.55 + 1.1 * dot(tr.c, vec3(0.33))), sand);
 			g = over(g, tr, smoothstep(-0.5, 0.5, e), 0.4);
 		}
 	} else if (L <= 2) {

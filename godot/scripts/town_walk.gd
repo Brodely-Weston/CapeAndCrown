@@ -506,7 +506,7 @@ static func _toon(src: MeshInstance3D) -> Mesh:
 
 
 func _load_parts() -> void:
-	var own: String = plan.layout.spec.kit + (" brick" if plan.layout.spec.get("brick", false) else "") if plan.layout else ""
+	var own: String = plan.layout.spec.kit + TownWalls.facing(plan.layout.spec) if plan.layout else ""
 	if _parts_kept.has(own):
 		_parts = _parts_kept[own]
 		_furn = _furn_kept
@@ -520,13 +520,13 @@ func _load_parts() -> void:
 		if not files.has(kit): files[kit] = load(TownLayout.kit_of(kit).models if kit != "" else "res://assets/towns/walk_buildings.glb").instantiate()
 		var s: Node = files[kit]
 		var m: Dictionary = TownPlan.meta().buildings[t]
-		if t.ends_with("_Brick"):                # (Stage 2.58: a tower of stone, laid in brick)
-			if plan.layout == null or not plan.layout.spec.get("brick", false): continue
-			for mi: MeshInstance3D in s.find_children(t.trim_suffix("_Brick") + "_*", "MeshInstance3D", true, false):
+		if t != Props.bare(t):                # (Stage 2.58: a tower of stone, laid in brick)
+			if plan.layout == null or t.trim_prefix(Props.bare(t)) != TownWalls.facing(plan.layout.spec): continue
+			for mi: MeshInstance3D in s.find_children(Props.bare(t) + "_*", "MeshInstance3D", true, false):
 				var twin := MeshInstance3D.new()
-				twin.name = String(mi.name).replace(t.trim_suffix("_Brick"), t)
-				if t == "Tower_Brick" and String(mi.name).begins_with("Tower_Square"): continue
-				twin.mesh = Props.brick(mi.mesh)
+				twin.name = String(mi.name).replace(Props.bare(t), t)
+				if Props.bare(t) == "Tower" and String(mi.name).begins_with("Tower_Square"): continue
+				twin.mesh = Props.brick(mi.mesh, TownWalls.facing(plan.layout.spec))
 				twin.transform = mi.transform
 				s.add_child(twin)
 				twin.owner = s if s.owner == null else s.owner
@@ -537,7 +537,7 @@ func _load_parts() -> void:
 			var ft: MeshInstance3D = files[more].find_child(t + "_Foot", true, false) if k == 0 and files.has(more) else null
 			p.levels.append(_toon(mi) if ft == null else _joined(_toon(mi), _toon(ft)))
 			f.append_array(_solid(mi.mesh.get_faces(), m, k))
-			if ft != null and m.has("treads"): f.append_array(ft.mesh.get_faces())          # (Stage 2.58: the steps up to a porch go on below)
+			if ft != null and m.has("treads") and m.type != "pyramid": f.append_array(ft.mesh.get_faces())          # (Stage 2.58: the steps up to a porch go on below)
 		# (for finding the way, a flight is a closed box with a link from its foot to its head: too narrow and steep for
 		# the navigation mesh to run up it reliably)
 		var plain := f.duplicate()
@@ -547,11 +547,12 @@ func _load_parts() -> void:
 			var y0: float = m.levels[k]
 			plain.append_array(_box_faces(AABB(Vector3(float(s_[0]) + 0.35, y0, -float(s_[3])), Vector3(float(s_[2]) - float(s_[0]) - 0.7, float(m.levels[k + 1]) - y0 - 0.02, float(s_[3]) - float(s_[1])))).slice(12))
 		if m.has("treads"):                      # (Stage 2.58: and up to the porch: tools/towns/kits/walk_kit.py)
-			var r: Array = m.treads
-			var a_ := Vector3(r[0], r[1], r[2])
-			var b_ := Vector3(r[3], r[4], r[5])
-			var side_ := (b_ - a_).cross(Vector3.UP).normalized() * float(r[6])
-			for g: PackedVector3Array in [f, plain]: _quad(g, a_ - side_, a_ + side_, b_ + side_, b_ - side_)
+			for r: Array in [m.treads] + (m.get("slopes", []) as Array):          # (Stage 2.74: a pyramid may have a stair on more than one side)
+				var a_ := Vector3(r[0], r[1], r[2])
+				var b_ := Vector3(r[3], r[4], r[5])
+				var side_ := (b_ - a_).cross(Vector3.UP).normalized() * float(r[6])
+				_quad(f, a_ - side_, a_ + side_, b_ + side_, b_ - side_)
+				_quad(plain, a_ - side_, a_ + side_, b_ + side_, b_ - side_)
 		p.faces = f
 		p.plan = plain
 		p.proud = _proud(plain, m) if m.has("sign") else PackedVector2Array()
@@ -914,7 +915,7 @@ func _step_decor() -> float:
 			if it.size() > 3 and at_.basis.y.length() < 0.9: pass                                                # (the piece over its gate: nobody's way)
 			elif it.size() > 3: _stand_box(at_, AABB(Vector3(-6, -1.5, -1.2), Vector3(12, 10.5, 2.4)))          # (a castle's wall: town_walls.gd)
 			else: _solid_decor(it[0], at_)
-		if not own.is_empty(): world.add_child(TownWalls.stone(own, "Wall_Brick" if plan.layout and plan.layout.spec.get("brick", false) else "Wall"))
+		if not own.is_empty(): world.add_child(TownWalls.stone(own, "Wall" + (TownWalls.facing(plan.layout.spec) if plan.layout else "")))
 	for name: String in lists:
 		if lists[name].is_empty(): continue
 		if Decor.SIZE.has(name): world.add_child(Decor.multimesh(name, lists[name]))
@@ -1184,14 +1185,16 @@ func _bed_lies(q: Vector2, ax: Vector2, k: float) -> bool:
 
 ## Stage 2.34: the doors of the town's gates, shut: they look into the street, and out over the road.
 func _gates() -> void:
+	var low := TownWalls.facing(plan.layout.spec) if plan.layout else ""
+	if not low in Props.LOW: low = ""
 	for g: Array in plan.gates:
 		var q: Vector2 = g[0]
 		var o: Vector2 = g[1]
 		for e: float in [-1.0, 1.0]:
 			var mi := MeshInstance3D.new()
 			mi.name = "Gate"
-			mi.mesh = TownWalls.door()
-			var at := q + o * e * 1.22
+			mi.mesh = TownWalls.door() if low == "" else TownWalls.low_door()
+			var at: Vector2 = q + o * e * {"": 1.22, "_Pale": 0.24, "_Rag": 1.12}[low]
 			mi.transform = Transform3D(Basis(Vector3.UP, atan2(o.x * e, o.y * e)), _v3(at, plan.height(at) - 0.12))
 			add_child(mi)
 
@@ -1203,7 +1206,7 @@ func _tufts() -> void:
 
 func _solid_decor(name: String, x: Transform3D) -> void:
 	if name.begins_with("Wall") or name == "Windmill_Sails" or name == "Bush": return
-	name = name.trim_suffix("_Brick")
+	name = Props.bare(name)
 	if TownSolids.has("decor:" + name):
 		_stand("decor:" + name, x)
 		return
@@ -1359,11 +1362,11 @@ func _lanterns_and_signs() -> void:
 	for i in range(3, plan.quay.size(), 6): at.append(plan.quay[i][0] - (plan.quay[i][1] as Vector2) * (plan.quay_w - 1.0))
 	if plan.layout: at.append_array(_street_lamps())
 	var own: String = plan.layout.things.culture if plan.layout and plan.layout.things else ""
-	var bare: bool = own in ["guinea", "benin", "kongo", "khoikhoi"] and pid != "arguim"          # (Stage 2.67: no iron and glass here: a pot of fire on a post; at the Cape the fires on the ground)
+	var bare: bool = (own in ["guinea", "benin", "kongo", "khoikhoi"] and pid != "arguim") or own in TownRooms.NEW_WORLD          # (Stage 2.67: no iron and glass here: a pot of fire on a post; at the Cape the fires on the ground)
 	for i in at.size():
 		var q: Vector2 = at[i]
-		if bare and (own == "khoikhoi" or i % 2 == 1): continue
-		if free_at(q) and (plan.layout == null or _lamp_ok(q)): _lamp_post(q, "t:%s:fire_post" % own if bare else "")
+		if bare and (own in ["khoikhoi", "patagonia", "chango", "mapuche", "taino", "tierrafirme", "brazil"] and i % 3 > 0 or own == "khoikhoi" or i % 2 == 1): continue
+		if free_at(q) and (plan.layout == null or _lamp_ok(q)): _lamp_post(q, ("t:%s:" % own + ("torch_post" if own in TownRooms.NEW_WORLD else "fire_post")) if bare else "")
 	for b in plan.buildings:
 		if bare: break
 		var m: Dictionary = b.meta
@@ -1425,6 +1428,7 @@ func _in_the_way(box: Array, much: float, name := "") -> bool:
 
 ## Room for a post: nothing beside it, and no sign hanging over it.
 func _lamp_ok(q: Vector2) -> bool:
+	if plan.buildings.any(func(b: Dictionary) -> bool: return (b.step as Vector2).distance_to(q) < 1.7): return false          # (Stage 2.73: nor on a doorstep, at the side of a square)
 	if plan.layout.finished() and _in_the_way([q, Vector2(1, 0), Vector2(0.2, 0.2), ground_y(q), ground_y(q) + 3.6], 0.01): return false
 	for d: Vector2 in [Vector2.ZERO, Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
 		if plan.layout.occ(q + d) == 4: return false
