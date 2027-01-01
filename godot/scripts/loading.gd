@@ -224,12 +224,17 @@ func boot() -> void:
 	steps.append(["Raising the houses…", 1.5, func(): Props.mesh("Pier")])
 	steps.append(["Laying out the harbours…", 5.0, towns.lay_harbours])
 	steps.append(["Unrolling the charts…", 6.0, fetch.bind([SEA, TOWN, CHART])])
-	await run(steps, 0.0, 1.0, true)
+	await run(steps, 0.0, 0.85, true)
 	towns.free()
-	progress = 1.0
-	await get_tree().process_frame
-	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().paused = true
+	var menu := get_tree().current_scene                           # (Stage 2.83: what is seen behind it is made ready too)
+	if menu and menu.has_method("load_steps"): await run(menu.load_steps(), 0.85, 0.99)
+	get_tree().paused = false
+	if menu and menu.has_method("warm_up"): await menu.warm_up()
+	progress = 1.0
 	for i in 3:
 		await get_tree().process_frame
 	active = false

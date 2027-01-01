@@ -31,10 +31,10 @@ func _give(k: String, v: Variant) -> void:
 	_mat.set_shader_parameter(k, Vector3(v.r, v.g, v.b) if v is Color else v)
 
 
-## L: what SkyCycle.apply gave; w: Weather.local; origin: what the scene's (0, 0) is in the world.
-func update(eye: Vector3, sun: DirectionalLight3D, L: Dictionary, w: float, flash: float, origin := Vector2.ZERO) -> void:
+## L: what SkyCycle.apply gave; w: Weather.local; origin: what the scene's (0, 0) is in the world; minutes: the time of day (the game's own, if none is given).
+func update(eye: Vector3, sun: DirectionalLight3D, L: Dictionary, w: float, flash: float, origin := Vector2.ZERO, minutes := -1.0) -> void:
 	global_transform = Transform3D(Basis.from_scale(Vector3.ONE * WIDE), eye)
-	var elev := SkyCycle.elevation(Game.minutes)
+	var elev := SkyCycle.elevation(Game.minutes if minutes < 0.0 else minutes)
 	var z := sun.global_transform.basis.z
 	var dir := Vector3(0, -1, 0)
 	if elev > -6.0:                                                   # (the light is never let down to the very horizon; the sun itself is)

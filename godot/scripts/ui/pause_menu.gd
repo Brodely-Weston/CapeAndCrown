@@ -86,7 +86,7 @@ func _open_settings() -> void:
 
 func _to_menu() -> void:
 	get_tree().paused = false
-	Game.travel("res://scenes/menu.tscn", "")
+	Game.travel("res://scenes/menu.tscn", "Cape & Crown")
 
 
 func quick_save(slot := 1) -> void:

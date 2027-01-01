@@ -13,6 +13,7 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.83 — A live start menu.** Behind the menu a barca lies off Lisbon on a fair afternoon, her captain in the bow with a glass at his eye; now and then he puts it down and looks about him (`scripts/menu_view.gd`). It is not a picture but the game itself: the same sea, sky, town, ship and people, so whatever is changed in those is changed here. It is put together behind the loading screen, and nothing of it goes into a game. The menu stands on the left. (The glass is the menu's own: there was none in 1502.) Test: `menu_view_test`.
 - **2.82 — Wind, clouds and weather.**
   - *One sky for sea and town* (`town_sky.gd`, `shaders/town_sky.gdshader`). At sea every cloud had been five or six balls of 170 triangles; now they are drawn as over the towns: fair-weather clouds, a sky that closes when it is overcast, dark and low in a storm, high thin ones, a sun with an edge, moon and stars, and the moon's light on the water.
   - *The weather is where it is*: clouds, their shadows on sea and land, and the dark under a storm all come from the one weather map (`shaders/sky_weather.gdshaderinc`, kept up to date by `weather.gd`). One sails under a cloud and out again, and sees a storm come up, pass and go.

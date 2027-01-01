@@ -1,42 +1,31 @@
 extends Control
-## The start menu: Continue (the newest save), New Game, Load Game, Settings, Quit. Behind it, the chart of the
-## known world, slowly drifting.
+## The start menu: Continue (the newest save), New Game, Load Game, Settings, Quit. Behind it a barca off Lisbon, live (scripts/menu_view.gd, Stage 2.83; before, the chart of the world went slowly to and fro).
 
-var _bg: TextureRect
 var _menu: Control
-var _t := 0.0
+var _view: MenuView           # null with no screen to show it on (the tests)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
-	var sea := ColorRect.new()
-	sea.color = Color(0.10, 0.22, 0.36)
-	sea.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(sea)
-	_bg = TextureRect.new()
-	# (Stage 1.34: the chart now runs to the Cape; the menu shows Europe and the Mediterranean, as before)
-	var chart := load("res://assets/textures/world_map.png") as Texture2D
-	var at := AtlasTexture.new()
-	at.atlas = chart
-	var px := func(lon: float, lat: float) -> Vector2:
-		return Vector2(((lon + 20.0) * World.DEG - World.x0) / World.map_cell, (-(lat - 36.0) * World.DEG - World.z0) / World.map_cell)
-	var a0: Vector2 = px.call(-20.0, 63.0)
-	var a1: Vector2 = px.call(42.0, 26.0)
-	at.region = Rect2(a0, a1 - a0)
-	_bg.texture = at
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg.modulate = Color(0.75, 0.78, 0.85, 0.85)
-	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	add_child(_bg)
-	UIKit.dim(self, 0.35).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if DisplayServer.get_name() != "headless" or "--menuview" in OS.get_cmdline_user_args():
+		_view = MenuView.new()
+		add_child(_view)
+	else:
+		var sea := ColorRect.new()
+		sea.color = Color(0.10, 0.22, 0.36)
+		sea.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(sea)
 	_menu = Control.new()
 	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_menu)
 	var p := UIKit.panel(420)
 	_menu.add_child(p)
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)          # (the captain is on the right)
+	p.grow_horizontal = Control.GROW_DIRECTION_END
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.offset_left = 70
+	p.offset_right = 490
 	var v := UIKit.vbox(p, 12)
 	var t := UIKit.label(v, "Cape & Crown", 54, UIKit.NAVY)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -60,12 +49,16 @@ func _ready() -> void:
 	ver.offset_bottom = -10
 
 
-func _process(delta: float) -> void:
-	_t += delta
+func _process(_delta: float) -> void:
 	_debug_shot()
-	# the chart drifts gently behind the menu
-	_bg.position = Vector2(sin(_t * 0.05) * 40.0, cos(_t * 0.037) * 30.0) - Vector2(40, 30)
-	_bg.size = size + Vector2(80, 60)
+
+
+## What the loading screen has to do before the menu is seen, and a few frames of it drawn behind that (Loading).
+func load_steps() -> Array: return _view.load_steps() if _view else []
+
+
+func warm_up() -> void:
+	if _view: await _view.warm_up()
 
 
 ## New Game (Stage 1.35): the story (the default), or, for testing, a start docked in any port (Stage 2.50).
@@ -214,6 +207,7 @@ func _open_load() -> void:
 ## Debug: --panel=settings|load, --shot=path (written after a few frames, then quit).
 var _frames := 0
 func _debug_shot() -> void:
+	if Loading.active: return
 	_frames += 1
 	var args := OS.get_cmdline_user_args()
 	for a in args:
