@@ -19,7 +19,7 @@ var _frame := 0
 var fx: WeatherFX
 var npcs: Node3D
 var _env: Environment
-var _cloud_mat: ShaderMaterial
+var sky: TownSky                 # Stage 2.82
 var _lantern: OmniLight3D
 var _sky_t := 0.0
 var _flashing := false
@@ -63,7 +63,6 @@ func _ready() -> void:
 	if not Loading.active:
 		_prewarm_fx.call_deferred()      # (else in warm_up(), behind the loading screen)
 	_env = $WorldEnvironment.environment
-	_make_clouds()
 	var _tb := Time.get_ticks_msec()
 	towns.land = terrain
 	towns.ground_material = terrain._mat
@@ -82,8 +81,8 @@ func _ready() -> void:
 	fx.setup(rig.cam, false)
 	fx.splash_reach = 36.0
 	fx.level = func(q: Vector2) -> float:                              # (Stage 2.76)
-		if RainSplash.over(fx.ships_near, q): return NAN
-		return maxf(World.height_at(q.x, q.y), World.wave_height(q.x, q.y))
+		return NAN                                                     # (Stage 2.82: those on the sea find their own places: RainSplash.at_sea)
+	ocean.splashes = fx.splash.at_sea(ocean)
 	npcs = preload("res://scripts/npc_ships.gd").new()
 	npcs.name = "NpcShips"
 	add_child(npcs)
@@ -711,7 +710,6 @@ func _process(delta: float) -> void:
 		ship.turn_input = 0.0 if officers.visible or record.visible or captains_panel.visible or port_screen.visible or ship.wrecked or boarding.active or fleet_panel.visible or fittings_panel.visible or wardrobe.visible or journal.visible or inventory.visible or world_map.visible else Input.get_axis("turn_right", "turn_left")
 	var cam: Camera3D = rig.cam
 	rig.no_zoom = world_map.visible or cine_focus != null
-	_update_clouds(cam.global_position)
 	if rig.first_person and (port_screen.visible or cine_focus != null or ship.wrecked):
 		rig.set_first_person(false)               # ashore, in a cutscene or abandoning ship: back to the orbit view
 	var centre: Vector3 = ship.position if cine_focus == null else cine_focus
@@ -844,16 +842,18 @@ func _update_sky(delta: float, force := false) -> void:
 	var day: float = L.day
 	var rain := Weather.rain_amount(w)
 	fx.day = day
+	fx.light = L
 	fx.splash_at = Vector3(ship.position.x, 0.0, ship.position.z)
 	fx.ships_near = [[ship.get_node("Model"), ship.type_id]] if rain > 0.01 and ship.has_node("Model") else []
 	if rain > 0.01: fx.ships_near.append_array(npcs.near(ship.position, 110.0))
 	_env.fog_density = 0.0002 * (1.0 + 14.0 * rain + 3.0 * gloom)
 	wildlife.set_light(lerpf(0.34, 1.0, day) * lerpf(1.0, 0.72, gloom))
 	wildlife.quiet = cine_focus != null or prologue != null
-	ocean.set_light(lerpf(0.34, 1.0, day) * lerpf(1.0, 0.62, gloom) + fx.flash * 0.6, L.horizon, day * (1.0 - gloom))
-	var cc := Color(1, 1, 1).lerp(Color(0.36, 0.38, 0.42), gloom)
-	_cloud_mat.set_shader_parameter("albedo", cc)
-	_cloud_mat.set_shader_parameter("emission", Color(0.32, 0.36, 0.42) * lerpf(0.08, 1.0, day) * lerpf(1.0, 0.15, gloom) + Color(0.5, 0.55, 0.65) * fx.flash)
+	ocean.set_light(lerpf(0.34, 1.0, day) * lerpf(1.0, 0.62, gloom) + fx.flash * 0.6, L.horizon, day * (1.0 - gloom), 0.9 * L.moon, Color(1.0, 0.97, 0.9).lerp(Color(1.0, 0.72, 0.45), L.dusk).lerp(Color(0.72, 0.82, 1.0), L.moon))
+	if sky == null:
+		sky = TownSky.new()
+		add_child(sky)
+	sky.update(rig.cam.global_position, sun, L, w, fx.flash)
 	if _lantern:
 		var night := 1.0 - day
 		var dark := clampf(night + gloom * 0.6, 0.0, 1.0)
@@ -1160,22 +1160,6 @@ func _make_lantern() -> void:
 	_lantern.position = p
 
 
-func _make_clouds() -> void:
-	var mat := ToonMaterials.make(Color(1, 1, 1))
-	mat.set_shader_parameter("emission", Color(0.32, 0.36, 0.42))
-	mat.set_shader_parameter("shade_softness", 0.35)
-	_cloud_mesh = SphereMesh.new()
-	_cloud_mesh.radial_segments = 12
-	_cloud_mesh.rings = 6
-	_cloud_mat = mat
-
-
-## Stage 1.44: clouds are made tile by tile round the camera (each 4 km tile from its own seed, so a tile always looks
-## the same), and dropped when it moves away -- at the old density of 420 clouds per 18.75 x 14.25 km, the whole map
-## made at the start was tens of thousands of clouds and a long wait. Each tile is drawn to 9 km (visibility range).
-const CLOUD_TILE := 4000.0
-const CLOUD_REACH := 3                     # tiles each side of the camera's
-const CLOUDS_PER_TILE := 420.0 * CLOUD_TILE * CLOUD_TILE / (18750.0 * 14250.0)
 ## Stage 1.51: the world wraps round. When the player sails across the seam (165 W) he is moved round the globe by its
 ## whole circumference, back into the map's one turn of it, and everything that goes with him -- his escorts and
 ## prizes, the terrain already built round him, the camera and the clouds -- moves the same way. The seam lies in open
@@ -1200,68 +1184,9 @@ func _wrap_player() -> void:
 	Merchants.shift_player_side(dx)
 	helmsman.shift(dx)
 	$Wake._pts.clear()
-	for key: Vector2i in _cloud_tiles.keys():
-		if _cloud_tiles[key] != null: _cloud_tiles[key].queue_free()
-	_cloud_tiles.clear()
-	_cloud_at = Vector2i(1 << 30, 0)
+	Weather.shift(dx)
 	World.update_height_window(Vector2(rig.cam.global_position.x, rig.cam.global_position.z), true)
 	ocean.follow(rig.cam.global_position, sun.global_transform.basis.z)
-
-
-var _cloud_mesh: SphereMesh
-var _cloud_tiles := {}                     # Vector2i -> MultiMeshInstance3D (or null where the tile has none)
-var _cloud_at := Vector2i(1 << 30, 0)
-
-
-func _update_clouds(p: Vector3) -> void:
-	var at := Vector2i(int(floor(p.x / CLOUD_TILE)), int(floor(p.z / CLOUD_TILE)))
-	if at == _cloud_at:
-		return
-	_cloud_at = at
-	for key: Vector2i in _cloud_tiles.keys():
-		if absi(key.x - at.x) > CLOUD_REACH + 1 or absi(key.y - at.y) > CLOUD_REACH + 1:
-			if _cloud_tiles[key] != null: _cloud_tiles[key].queue_free()
-			_cloud_tiles.erase(key)
-	var wr := World.terrain_rect()
-	for dz in range(-CLOUD_REACH, CLOUD_REACH + 1):
-		for dx in range(-CLOUD_REACH, CLOUD_REACH + 1):
-			var key := at + Vector2i(dx, dz)
-			if not _cloud_tiles.has(key):
-				_cloud_tiles[key] = _cloud_tile(key, wr)
-
-
-func _cloud_tile(key: Vector2i, wr: Vector4) -> MultiMeshInstance3D:
-	var x0 := key.x * CLOUD_TILE
-	var z0 := key.y * CLOUD_TILE
-	if x0 + CLOUD_TILE < wr.x or x0 > wr.x + wr.z or z0 + CLOUD_TILE < wr.y or z0 > wr.y + wr.w:
-		return null
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(Vector2i(key.x * 7919 + 1502, key.y))
-	var n := int(CLOUDS_PER_TILE + rng.randf())
-	var origin := Vector3(x0 + CLOUD_TILE * 0.5, 0.0, z0 + CLOUD_TILE * 0.5)
-	var xforms: Array = []
-	for i in n:
-		var c := Vector3(rng.randf_range(x0, x0 + CLOUD_TILE), rng.randf_range(420, 620), rng.randf_range(z0, z0 + CLOUD_TILE))
-		for j in rng.randi_range(4, 7):
-			var r := rng.randf_range(35, 75)
-			var b := Basis().scaled(Vector3(r * 1.5, r * 0.6, r))
-			xforms.append(Transform3D(b, c - origin + Vector3((j - 3) * 55 + rng.randf_range(-15, 15), rng.randf_range(0, 18), rng.randf_range(-30, 30))))
-	if xforms.is_empty():
-		return null
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _cloud_mesh
-	mm.instance_count = xforms.size()
-	for k in xforms.size():
-		mm.set_instance_transform(k, xforms[k])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = _cloud_mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.position = origin
-	mmi.visibility_range_end = 9000.0
-	add_child(mmi)
-	return mmi
 
 
 # ---------------------------------------------------------------- developer tools

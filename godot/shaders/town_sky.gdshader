@@ -1,24 +1,34 @@
-// Stage 2.68: the sky over a town (scripts/town_sky.gd): the blue of the hour, the sun or the moon, stars, and clouds that drift with the wind, as many and as dark as the weather there has them.
-// Drawn on the inside of a great ball about the eye; the light of the scene and what is mirrored in it still come from the plain sky of the Environment, which need not be worked out anew for it.
+// Stage 2.68, and since 2.82 at sea too: the sky (scripts/town_sky.gd): the blue of the hour, the sun or the moon, stars, and clouds that drift with the wind, as many and as dark as the weather there has them.
+// Drawn on the inside of a ball about the eye, behind everything; the light of the scene and what is mirrored in it still come from the plain sky of the Environment, which need not be worked out anew for it.
+// Stage 2.82: each bit of cloud is as thick and as dark as the weather is at the place it hangs over (sky_weather.gdshaderinc), so a storm is seen to come up and to pass.
 shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_never, shadows_disabled, fog_disabled, ambient_light_disabled;
 
-uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;      // r: where there are any, evenly spread from 0 to 1; g: their billows; b: high thin ones
-uniform vec3 top : source_color = vec3(0.22, 0.48, 0.86);
-uniform vec3 horizon : source_color = vec3(0.74, 0.86, 0.95);
+#include "res://shaders/screen_colour.gdshaderinc"
+#include "res://shaders/sky_weather.gdshaderinc"
+
+uniform vec2 eye = vec2(0.0);         // where in the world one looks from
+uniform vec3 top = vec3(0.22, 0.48, 0.86);
+uniform vec3 horizon = vec3(0.74, 0.86, 0.95);
 uniform vec3 sun_dir = vec3(0.3, 0.8, 0.2);
-uniform vec3 sun_colour : source_color = vec3(1.0, 0.95, 0.85);
+uniform vec3 sun_colour = vec3(1.0, 0.95, 0.85);
 uniform vec3 moon_dir = vec3(-0.3, 0.7, 0.2);
 uniform float day = 1.0;
 uniform float dusk = 0.0;
-uniform float cover = 0.2;            // how much of the sky is clouded
-uniform float gloom = 0.0;            // and how dark
+uniform float gloom = 0.0;            // how dark the weather is where one stands
 uniform float flash = 0.0;
-uniform vec2 drift = vec2(0.0);
 
 varying vec3 way;
 
-void vertex() { way = VERTEX; }
+void vertex() {
+	way = VERTEX;
+	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	POSITION.z = POSITION.w * -0.999999;
+#else
+	POSITION.z = POSITION.w * 0.000001;
+#endif
+}
 
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
 
@@ -33,24 +43,31 @@ void fragment() {
 	vec3 cl = vec3(0.0);
 	float ca = 0.0;
 	if (d.y > 0.012) {
+		vec2 drift = wx_sky.xy;
 		vec2 q = d.xz / (d.y + 0.11);
 		float far = smoothstep(0.012, 0.16, d.y);
-		vec2 u = q * 0.085 + drift;
-		vec4 t = texture(clouds, u);
-		float puff = texture(clouds, u * 3.1 + drift * 0.5).g * 0.6 + texture(clouds, u * 7.3 + drift).g * 0.4;
-		float n = t.r + (puff - 0.5) * 0.34;
+		vec2 at = eye + q * WX_HEIGHT;
+		float w = wx_at(eye + q * 420.0);                             // (rain clouds hang lower than the others)
+		w = max(w, wx_sky.w * smoothstep(0.30, 0.75, wx_sky.w));      // (in the thick of it one sees no edge)
+		float cover = wx_cover(w);
+		float dark = smoothstep(0.16, 0.95, w);
+		vec2 u = at * WX_SCALE + drift;
+		vec2 to_sun = normalize(sun_dir.xz + vec2(1e-3));
+		float n = texture(wx_clouds, u).r + (texture(wx_clouds, u * 3.1 + drift * 0.5).g * 0.6 + texture(wx_clouds, u * 7.3 + drift).g * 0.4 - 0.5) * 0.34;
 		float edge = 1.0 - cover;
 		float a = smoothstep(edge, edge + 0.05, n);
-		// lit from where the sun stands: brighter on that side, three tones, as everything else is drawn
-		float n2 = texture(clouds, u + normalize(sun_dir.xz + vec2(1e-3)) * 0.012).r + (texture(clouds, u * 3.1 + drift * 0.5 + normalize(sun_dir.xz + vec2(1e-3)) * 0.02).g - 0.5) * 0.34;
-		float lit = clamp(0.62 + (n - n2) * 3.4 - (n - edge) * 0.75, 0.0, 1.0);
-		lit = mix(lit, floor(lit * 3.0 + 0.5) / 3.0, 0.55);
-		vec3 white = mix(vec3(1.0), sun_colour, 0.25 + 0.6 * dusk) * mix(1.0, 0.40, gloom);
-		vec3 shade = mix(mix(top, horizon, 0.55), vec3(0.66, 0.70, 0.78), 0.55) * mix(1.0, 0.42, gloom);
-		cl = mix(shade, white, lit) * mix(vec3(0.13, 0.16, 0.24), vec3(1.0), day);
-		cl = mix(horizon, cl, 0.35 + 0.65 * far);
-		ca = a * far;
-		float thin = smoothstep(0.62, 1.0, texture(clouds, q * vec2(0.05, 0.11) + drift * 0.4).b) * 0.38 * (1.0 - gloom) * far;
+		if (a > 0.0) {
+			// lit from where the sun stands: brighter on that side, three tones, as everything else is drawn
+			float n2 = texture(wx_clouds, u + to_sun * 0.012).r + (texture(wx_clouds, u * 3.1 + drift * 0.5 + to_sun * 0.02).g - 0.5) * 0.34;
+			float lit = clamp(0.62 + (n - n2) * 3.4 - (n - edge) * 0.75, 0.0, 1.0);
+			lit = mix(lit, floor(lit * 3.0 + 0.5) / 3.0, 0.55);
+			vec3 white = mix(vec3(1.0), sun_colour, (0.25 + 0.6 * dusk) * (1.0 - dark)) * mix(1.0, 0.44, dark);
+			vec3 shade = mix(mix(top, horizon, 0.55), vec3(0.66, 0.70, 0.78), 0.55) * mix(1.0, 0.42, dark);
+			cl = mix(shade, white, lit) * mix(vec3(0.13, 0.16, 0.24), vec3(1.0), day);
+			cl = mix(horizon * mix(1.0, 0.72, dark * (1.0 - gloom)), cl, 0.35 + 0.65 * far);
+			ca = a * far;
+		}
+		float thin = smoothstep(0.62, 1.0, texture(wx_clouds, q * vec2(0.05, 0.11) + drift * 0.4).b) * 0.38 * (1.0 - gloom) * far;
 		c = mix(c, mix(horizon, vec3(1.0), 0.6 * day), thin);
 		veil = max(ca, thin * 0.6);
 	}
@@ -67,13 +84,13 @@ void fragment() {
 		vec3 g = d * 118.0;
 		vec3 cell = floor(g);
 		float h = hash(cell);
-		if (h > 0.985) {
+		if (h > 0.974) {
 			vec3 off = vec3(hash(cell + 1.7), hash(cell + 4.1), hash(cell + 9.3)) * 0.6 + 0.2;
 			float r = length(g - cell - off);
-			c += vec3(0.9, 0.93, 1.0) * smoothstep(0.17, 0.03, r) * (0.35 + 0.65 * fract(h * 311.0)) * smoothstep(0.35, 0.95, night) * (1.0 - veil) * (1.0 - gloom) * smoothstep(0.0, 0.25, d.y);
+			c += vec3(0.9, 0.93, 1.0) * smoothstep(0.17, 0.03, r) * (0.30 + 0.90 * fract(h * 311.0) * fract(h * 311.0)) * smoothstep(0.35, 0.95, night) * (1.0 - veil) * (1.0 - gloom) * smoothstep(0.0, 0.25, d.y);
 		}
 	}
 	c = mix(c, cl, ca);
 	c = mix(c, vec3(0.85, 0.88, 0.98), flash * 0.55 * (0.5 + 0.5 * ca));
-	ALBEDO = c;
+	ALBEDO = to_light(c);
 }

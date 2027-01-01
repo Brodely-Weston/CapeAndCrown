@@ -50,6 +50,10 @@ vec2 climate(float lon, float lat) {
 	return vec2(max(old.x, peru), max(old.y, peru));
 }
 
+#ifndef TOWN
+#include "res://shaders/sky_weather.gdshaderinc"
+#endif
+
 #ifdef TOWN
 // (Stage 2.26: under a town on foot the ground is cut out where houses stand)
 uniform sampler2D street_map_b : filter_linear, repeat_disable;
@@ -101,6 +105,9 @@ void fragment() {
 	ice = smoothstep(0.35, 0.65, ice + (n2 - 0.5) * 0.35 + (n3 - 0.5) * 0.15);
 	vec3 ice_c = mix(snow * 1.04, vec3(0.86, 0.92, 0.98), 0.35) * (0.94 + 0.08 * n2);
 	col = mix(col, ice_c, ice * (1.0 - smoothstep(0.45, 0.8, slope) * 0.7));
+#ifndef TOWN
+	col *= wx_light(wpos.xz);                     // (Stage 2.82: the shadows of clouds, and the dark under a storm)
+#endif
 	ALBEDO = col * brightness;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

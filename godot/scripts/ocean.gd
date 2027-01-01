@@ -12,6 +12,7 @@ const TILE := 14280.0                    # metres after which every texture laid
 const HIGH := 9.0                        # no wave stands higher or lower
 
 var _rain := -1.0
+var splashes: ShaderMaterial              # Stage 2.82: of the rain on the sea (RainSplash.at_sea)
 
 
 func _ready() -> void:
@@ -33,11 +34,13 @@ func _ready() -> void:
 	World.set_wave_maps(Wake.material())
 
 
-func set_light(level: float, sky: Color, glint: float) -> void:
+func set_light(level: float, sky: Color, glint: float, moon := 0.0, shine := Color(1.0, 0.97, 0.9)) -> void:
 	var m: ShaderMaterial = material_override
 	m.set_shader_parameter("light_level", level)
 	m.set_shader_parameter("sky_color", sky)
 	m.set_shader_parameter("glint", glint)
+	m.set_shader_parameter("moon", moon)
+	m.set_shader_parameter("glint_color", shine)
 
 
 func follow(cam_pos: Vector3, sun_dir: Vector3) -> void:
@@ -48,6 +51,7 @@ func follow(cam_pos: Vector3, sun_dir: Vector3) -> void:
 	var m: ShaderMaterial = material_override
 	World.set_waves(m, ox, oz)
 	m.set_shader_parameter("wave_time", World.time)
+	m.set_shader_parameter("eye_from", Vector2(ox, oz))
 	m.set_shader_parameter("sea_wind", World.sea_wind)
 	m.set_shader_parameter("sun_dir", sun_dir)
 	m.set_shader_parameter("tile_off", Vector2(fposmod(ox, TILE), fposmod(oz, TILE)))
@@ -56,6 +60,9 @@ func follow(cam_pos: Vector3, sun_dir: Vector3) -> void:
 		_rain = rain
 		m.set_shader_parameter("rain", rain)
 	Wake.follow(ox, oz)
+	if splashes and rain > 0.0:
+		World.set_waves(splashes, ox, oz)
+		splashes.set_shader_parameter("eye_from", Vector2(ox, oz))
 
 
 ## The hulls the sea must not show through: [[Vector4, Vector2], ...] (Ship.hull_masks, NpcShips.hull_masks).
@@ -75,9 +82,10 @@ func set_hulls(hulls: Array) -> void:
 		c[i] = hulls[i][2]
 		d[i] = hulls[i][3]
 	var m: ShaderMaterial = material_override
-	m.set_shader_parameter("hull_n", n)
-	m.set_shader_parameter("hull_a", a)
-	m.set_shader_parameter("hull_b", b)
+	for to: ShaderMaterial in ([m, splashes] if splashes else [m]):
+		to.set_shader_parameter("hull_n", n)
+		to.set_shader_parameter("hull_a", a)
+		to.set_shader_parameter("hull_b", b)
 	m.set_shader_parameter("hull_c", c)
 	m.set_shader_parameter("hull_d", d)
 

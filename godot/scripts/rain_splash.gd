@@ -10,6 +10,13 @@ const LIFE := 0.32
 
 static var _mesh: ArrayMesh
 
+const PLACES := 480                   # in a town: so many places at a time are known, and the drops fall on those (Stage 2.82: a new one had been looked for for every drop)
+const NEW := 16                       # of them found anew each frame
+
+var _sea: MultiMeshInstance3D
+var _sea_mat: ShaderMaterial
+var _places := PackedVector3Array()
+var _place := 0
 var _pools := {}                      # 0: the ground and the sea; else a ship's node -> {mmi, next, owe}
 var _mat: ShaderMaterial
 var _now := 0.0
@@ -41,6 +48,27 @@ func _ready() -> void:
 	_rng.randomize()
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/rain_splash.gdshader")
+
+
+## Stage 2.82: the splashes on the sea are all the graphics card's work (shaders/rain_sea.gdshader). Gives the material, which the sea hands its waves and the hulls to.
+func at_sea(sea: Node3D) -> ShaderMaterial:
+	_sea_mat = ShaderMaterial.new()
+	_sea_mat.shader = preload("res://shaders/rain_sea.gdshader")
+	World.set_wave_maps(_sea_mat)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh()
+	mm.instance_count = MOST
+	for i in MOST: mm.set_instance_transform(i, Transform3D())
+	_sea = MultiMeshInstance3D.new()
+	_sea.multimesh = mm
+	_sea.material_override = _sea_mat
+	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sea.custom_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 40, 120))
+	_sea.visible = false
+	_sea.set_meta("sea", sea)
+	add_child(_sea)
+	return _sea_mat
 
 
 func _pool(key: Variant, n: int) -> Dictionary:
@@ -80,19 +108,42 @@ func falls(delta: float, rain: float, day: float, about: Vector3, reach: float, 
 	_mat.set_shader_parameter("day", day)
 	if not visible: return
 	var many := clampf(rain, 0.0, 1.0) * Settings.weather_particles()
+	if _sea:
+		_sea.visible = rain > 0.01
+		if _sea.visible:
+			var o: Vector3 = (_sea.get_meta("sea") as Node3D).global_position
+			_sea.global_position = about
+			for e: Array in [["now", fposmod(_now, 3600.0)], ["day", day], ["amount", many], ["size", size], ["reach", reach], ["about", Vector2(about.x - o.x, about.z - o.z)]]: _sea_mat.set_shader_parameter(e[0], e[1])
+	else: _on_ground(delta, many, about, reach, size, level)
+	_on_ships(delta, rain, many, about, reach, size, ships)
+
+
+func _on_ground(delta: float, many: float, about: Vector3, reach: float, size: float, level: Callable) -> void:
 	var p := _pool(0, MOST)
 	p.owe = minf(float(p.owe) + delta * many * MOST / LIFE, 60.0)
 	if (p.mmi as Node3D).global_position.distance_squared_to(about) > 250000.0:          # (so that far out on the map a place is still a place to within a hair)
 		(p.mmi as Node3D).global_position = about
 		for i in MOST: (p.mmi as MultiMeshInstance3D).multimesh.set_instance_custom_data(i, Color(-99, 1, 0, 0))
-	while p.owe >= 1.0:
-		p.owe -= 1.0
+	if many <= 0.0: return
+	for i in (NEW if _places.size() >= PLACES else 60):
 		var a := _rng.randf() * TAU
 		var r := pow(_rng.randf(), 0.62) * reach
 		var q := Vector2(about.x + cos(a) * r, about.z + sin(a) * r)
 		var y: float = level.call(q)
 		if is_nan(y): continue
-		_fall(p, Vector3(q.x, y + 0.025, q.y), size)
+		if _places.size() < PLACES: _places.append(Vector3(q.x, y + 0.025, q.y))
+		else:
+			_places[_place] = Vector3(q.x, y + 0.025, q.y)
+			_place = (_place + 1) % PLACES
+	if _places.is_empty():
+		p.owe = 0.0
+		return
+	while p.owe >= 1.0:
+		p.owe -= 1.0
+		_fall(p, _places[_rng.randi() % _places.size()], size)
+
+
+func _on_ships(delta: float, rain: float, many: float, about: Vector3, reach: float, size: float, ships: Array) -> void:
 	var seen := {}
 	for s: Array in ships:
 		if not is_instance_valid(s[0]): continue

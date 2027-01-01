@@ -8,12 +8,14 @@ shader_type spatial;
 render_mode cull_back, unshaded, depth_draw_always;
 
 #include "res://shaders/waves.gdshaderinc"
+#include "res://shaders/sky_weather.gdshaderinc"
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;      // (no mipmaps: asking for them has the whole picture blurred down six times a frame)
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D foam_tex : filter_linear_mipmap, repeat_enable;
 uniform vec2 sea_wind = vec2(0.0, 1.0);                         // which way the wind sea runs
+uniform vec2 eye_from = vec2(0.0);                              // the origin, in the world
 uniform vec2 tile_off = vec2(0.0);                              // the origin within TILE metres (for textures laid over the world)
 
 // Stage 1.28: the sea is not drawn inside the hulls near the camera (so a wave never shows through a deck):
@@ -63,6 +65,8 @@ uniform float wave_time = 0.0;
 uniform vec3 sun_dir = vec3(0.4, 0.8, 0.3);
 uniform float light_level = 1.0;      // day/night and cloud cover (the surface is unshaded, so it is lit here)
 uniform float glint = 1.0;            // sun glitter: none at night or under cloud
+uniform float moon = 0.0;             // the same of the moon
+uniform vec3 glint_color : source_color = vec3(1.0, 0.97, 0.9);
 uniform float rain = 0.0;             // rings on the water, near by
 uniform vec4 deep_color : source_color = vec4(0.04, 0.22, 0.45, 1.0);
 uniform vec4 mid_color : source_color = vec4(0.07, 0.40, 0.64, 1.0);
@@ -197,9 +201,11 @@ void fragment() {
 	float nv = 1.0 - clamp(dot(n, V), 0.0, 1.0);
 	float fr = nv * nv * nv * nv * nv;
 	col = mix(col, sky_color.rgb, fr * 0.6);
-	if (glint > 0.0) {
+	float shine = max(glint, moon);
+	float lw = wx_light(p + eye_from);                         // (Stage 2.82: the shadows of clouds pass over the sea, and it is dark under a storm)
+	if (shine > 0.0) {
 		float sp = pow(max(dot(reflect(-sun, n), V), 0.0), 220.0);
-		col += vec3(1.0, 0.97, 0.9) * (smoothstep(0.25, 0.6, sp) * 0.8 + sp * 0.3) * glint;
+		col += glint_color * (smoothstep(0.25, 0.6, sp) * 0.8 + sp * 0.3) * shine * lw * lw;
 	}
 
 	// foam: breaking shore waves, swash at the waterline, storm whitecaps
@@ -243,6 +249,6 @@ void fragment() {
 	// storms grey the sea: lower saturation as well as light
 	float g = 1.0 - glint;
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))), clamp(storm * 0.6 + g * 0.25, 0.0, 0.6));
-	ALBEDO = col * light_level;
+	ALBEDO = col * light_level * lw;
 	ALPHA = 1.0;
 }

@@ -73,7 +73,10 @@ static func apply(sun: DirectionalLight3D, env: Environment, minutes: float, glo
 				or absf(sm.sun_angle_max - lerpf(30.0, 0.0, cover)) > 0.3: _paint(sm, top, hor, lerpf(30.0, 0.0, cover))
 	env.fog_light_color = hor
 	RenderingServer.global_shader_parameter_set("daylight", day * lerpf(1.0, 0.6, cover))
-	return {"day": day, "dusk": dusk, "horizon": hor, "top": top, "sun_dir": sun.global_transform.basis.z}
+	# (Stage 2.82: where the clouds' shadows lie, and how deep; shaders/sky_weather.gdshaderinc)
+	var z := sun.global_transform.basis.z
+	RenderingServer.global_shader_parameter_set("wx_sun", Vector4(z.x / maxf(z.y, 0.3) * 900.0, z.z / maxf(z.y, 0.3) * 900.0, 0.24 * (day if mw <= 0.0 else 0.4 * mw), 0.0))
+	return {"day": day, "dusk": dusk, "horizon": hor, "top": top, "sun_dir": z, "moon": mw * (1.0 - cover), "sun_colour": Color(1.0, 0.95, 0.84).lerp(Color(1.0, 0.56, 0.30), dusk)}
 
 
 static func _paint(sm: ProceduralSkyMaterial, top: Color, hor: Color, sun_angle: float) -> void:

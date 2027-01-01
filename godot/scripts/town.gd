@@ -430,7 +430,7 @@ func _apply_time(force := false) -> void:
 	if sky == null:
 		sky = TownSky.new()
 		add_child(sky)
-	sky.update(get_process_delta_time(), get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO, sun, L, w, Vector2(World.wind_base, 0.9 + w * 0.8), fx.flash)
+	sky.update(get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO, sun, L, w, fx.flash, fx.origin)
 	town.water_mat.set_shader_parameter("chop", Weather.sea_state(w))
 	env.fog_density = 0.0005 * (1.0 + 6.0 * Weather.rain_amount(w) + 1.5 * gloom)
 	var night := clampf(1.0 - day + gloom * 0.35, 0.0, 1.0)

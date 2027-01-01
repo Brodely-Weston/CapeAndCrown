@@ -58,9 +58,10 @@ export/convert_text_resources_to_binary=false
 
 [rendering]
 
+limits/global_shader_variables/buffer_size=131072
+
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 anti_aliasing/quality/msaa_3d=2
-limits/global_shader_variables/buffer_size=131072
 
 [shader_globals]
 
@@ -83,4 +84,32 @@ cutaway_radius={
 daylight={
 "type": "float",
 "value": 1.0
+}
+wx_clouds={
+"type": "sampler2D",
+"value": "res://assets/textures/sky/clouds.png"
+}
+wx_sky={
+"type": "vec4",
+"value": Vector4(0, 0, 0.1, 0)
+}
+wx_cell_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_cell_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_cell_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_cell_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wx_sun={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
