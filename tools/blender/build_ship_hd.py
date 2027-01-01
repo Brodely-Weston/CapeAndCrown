@@ -26,7 +26,7 @@ from ship_later import Later
 # wounds: (stage, side, first strake, last strake, y from, y to): strakes counted up from the waterline, 0 the lowest
 HD = {
     'barca': dict(
-        mounts=[(1, -1.60), (-1, -2.62), (1, 2.85), (-1, 1.78)], port=.33,
+        mounts=[(1, -1.60), (-1, -2.62), (1, 2.85), (-1, 1.78)], port=.37,
         strakes='tttWppWoo', upper='oopo', hatch=(4.05, .84, .78), barrels=[(-1.02, 3.62), (-.68, -5.86)], sacks=(.92, 4.05), coils=[(-.62, 5.0), (.95, -.35)],
         belay=dict(SqMain=(-3.42, -.98)), crew=[('haul', .45, 0.0, 0), ('lookout', 0.0, 5.25, 0), ('coil', -1.0, -.75, 180)],
         wounds=[(1, 1, 3, 5, -3.35, -2.55), (1, -1, 1, 3, 2.7, 3.45), (1, -1, 7, 8, 3.1, 3.75), (2, 1, 1, 4, 1.25, 2.3), (2, -1, 3, 5, -1.9, -.95), (2, 1, 7, 8, 3.75, 4.5), (2, -1, 7, 8, -1.75, -1.1), (2, 1, 10, 11, -5.5, -4.7)],
@@ -47,13 +47,13 @@ HD = {
         ladder=1.25, belay=dict(SqMain=(-3.42, -.92)), crew=[('haul', .45, .02, 0), ('lookout', 0.0, 6.28, 0), ('coil', -1.0, -.75, 180)], fenders=(-4.5, 3.9), cat=(.950, .902), hawse=.965, bitts=5.35,
         wounds=[(1, 1, 3, 5, 2.3, 3.2), (1, -1, 1, 3, -1.9, -1.0), (1, -1, 7, 8, 2.2, 2.85), (2, 1, 1, 4, -3.4, -2.4), (2, -1, 3, 5, 2.7, 3.6), (2, 1, 7, 8, 3.0, 3.7), (2, -1, 7, 8, -1.75, -1.15), (2, 1, 11, 12, -6.85, -6.30)], deckwounds=[(2, .30, -.85, .30, .50)]),
     'balinger': dict(  # the English sailing barge: long and low, whitewashed over green, six sweeps a side
-        palette=dict(paint=(.13, .31, .18), paint2=(.80, .765, .67)), mounts=[(1, -4.92), (-1, -3.88), (1, 2.12), (-1, 3.18)], port=.33, oars={1: [-2.85, -1.65, -.45, .75, 4.15, 5.30], -1: [-2.85, -1.65, -.45, .75, 4.15, 5.30]},
+        palette=dict(paint=(.13, .31, .18), paint2=(.80, .765, .67)), mounts=[(1, -4.92), (-1, -3.88), (1, 2.12), (-1, 3.18)], port=.37, oars={1: [-2.85, -1.65, -.45, .75, 4.15, 5.30], -1: [-2.85, -1.65, -.45, .75, 4.15, 5.30]},
         strakes='tttWpWqq', upper='qpppq', fore='qpq', barrels=[(-.82, 6.55), (.80, 6.62)], coils=[(-.55, -7.95), (.0, -.95)],
         ladder=1.10, belay=dict(SqMain=(-5.68, -1.05)), crew=[('lookout', 0.0, 8.05, 0), ('haul', .45, .30, 0), ('idle', -.55, -7.55, 180), ('coil', 0.0, -2.1, 180)], fenders=(-6.6, 6.2), cat=(.948, .895), hawse=.965, bitts=7.15,
         wounds=[(1, 1, 2, 4, 3.9, 4.8), (1, -1, 1, 3, -5.6, -4.7), (1, -1, 6, 7, -2.55, -1.95), (2, 1, 1, 3, -2.4, -1.3), (2, -1, 2, 4, 3.8, 4.9), (2, 1, 6, 7, 5.62, 6.25), (2, -1, 6, 7, 4.42, 5.02), (2, 1, 9, 10, -9.2, -8.62)], deckwounds=[(2, .1, 5.0, .26, .50)]),
     'barque': dict(  # the French barque of the Breton coast: three masts, whitewashed over blue, three guns a side
         spec=dict(tiller=1.9, masts=[dict(name='SqFore', kind='square', t=.80, h=7.5, r0=.15, rake=.08, course=5.0, drop=4.4, sh=2), dict(name='SqMain', kind='square', t=.52, h=10.0, r0=.21, rake=.04, course=7.4, drop=6.4, gap=.5), dict(name='Mizzen', kind='lateen', t=.155, h=6.0, r0=.12, rake=.08, yard=6.6)]),
-        palette=dict(paint=(.13, .20, .45), paint2=(.80, .765, .67)), mounts=[(1, -3.24), (-1, -2.26), (1, -1.28), (-1, 1.08), (1, 2.10), (-1, 3.14)], port=.33, strakes='tttWppWqq', upper='qqppqq', fore='qpq', hatch=(5.42, .86, .72), barrels=[(-1.60, -.55), (-1.60, .12)], coils=[(-.62, 6.5), (1.55, .35)],
+        palette=dict(paint=(.13, .20, .45), paint2=(.80, .765, .67)), mounts=[(1, -3.24), (-1, -2.26), (1, -1.28), (-1, 1.08), (1, 2.10), (-1, 3.14)], port=.37, strakes='tttWppWqq', upper='qqppqq', fore='qpq', hatch=(5.42, .86, .72), barrels=[(-1.60, -.55), (-1.60, .12)], coils=[(-.62, 6.5), (1.55, .35)],
         ladder=1.18, belay=dict(SqFore=(1.58, 2.62), SqMain=(-3.93, -.60)), crew=[('haul', .45, -.62, 0), ('lookout', 0.0, 6.78, 0), ('coil', -.75, -1.25, 180)], fenders=(-4.9, 2.95), cat=(.950, .902), hawse=.965, bitts=6.05,
         wounds=[(1, 1, 3, 5, -2.7, -1.8), (1, -1, 1, 3, 1.3, 2.3), (1, -1, 7, 8, -3.5, -2.9), (2, 1, 1, 4, .9, 2.0), (2, -1, 3, 5, -3.6, -2.6), (2, 1, 7, 8, -2.6, -1.95), (2, -1, 7, 8, 1.75, 2.45), (2, 1, 11, 12, -7.30, -6.70)], deckwounds=[(2, .15, 2.6, .30, .50)]),
     'pinasse': dict(  # the pinasse of Bayonne: long, narrow and quick, two lateens, five sweeps a side; yellow over blue
@@ -64,7 +64,7 @@ HD = {
         wounds=[(1, 1, 1, 3, -1.5, -.6), (1, -1, 1, 3, 2.3, 3.2), (1, -1, 5, 6, -1.34, -.80), (2, 1, 1, 3, 2.4, 3.4), (2, -1, 1, 3, -4.9, -3.9), (2, 1, 5, 6, 2.65, 3.30), (2, -1, 5, 6, -4.65, -4.0)], deckwounds=[(2, -.05, -1.9, .24, .46)]),
     'buss': dict(  # the Dutch herring buss: a plain working ship, three square sails, herring barrels lashed along her sides
         spec=dict(tiller=1.9, masts=[dict(name='SqFore', kind='square', t=.82, h=9.0, r0=.17, rake=.05, course=6.2, drop=5.4), dict(name='SqMain', kind='square', t=.52, h=11.5, r0=.22, rake=.03, course=8.0, drop=7.0), dict(name='SqMizzen', kind='square', t=.135, h=7.0, r0=.14, rake=.04, course=4.6, drop=4.0)]),
-        palette=dict(paint=(.12, .30, .29), oak=(.55, .375, .22), tar=(.23, .165, .12)), mounts=[(1, -3.42), (-1, -2.38), (1, 1.98), (-1, 3.02)], port=.33, strakes='ttttWppWoo', upper='ooppo', hatch=(4.25, 1.4, .95), barrels=[(1.92, -1.15), (1.98, -.50), (1.98, .15), (1.95, .80), (-1.95, -.95), (-1.98, -.30), (-1.95, .35), (-1.62, 5.35), (1.62, 5.30)], baskets=[(-1.55, 4.55), (1.62, 4.50), (-1.52, -4.55)], coils=[(-.62, 7.35)],
+        palette=dict(paint=(.12, .30, .29), oak=(.55, .375, .22), tar=(.23, .165, .12)), mounts=[(1, -3.42), (-1, -2.38), (1, 1.98), (-1, 3.02)], port=.37, strakes='ttttWppWoo', upper='ooppo', hatch=(4.25, 1.4, .95), barrels=[(1.92, -1.15), (1.98, -.50), (1.98, .15), (1.95, .80), (-1.95, -.95), (-1.98, -.30), (-1.95, .35), (-1.62, 5.35), (1.62, 5.30)], baskets=[(-1.55, 4.55), (1.62, 4.50), (-1.52, -4.55)], coils=[(-.62, 7.35)],
         ladder=1.45, belay=dict(SqFore=(1.36, 4.05), SqMain=(-4.85, -1.62), SqMizzen=(-7.65, -7.12)), crew=[('haul', .50, -.40, 0), ('lookout', 0.0, 7.75, 0), ('carry', .85, -4.6, None, .85, .2), ('coil', -.85, -1.55, 180)], fenders=(-6.3, 6.4), bitts=8.12,
         wounds=[(1, 1, 4, 6, 2.7, 3.6), (1, -1, 1, 4, 1.5, 2.5), (1, -1, 8, 9, -4.3, -3.6), (2, 1, 1, 4, -2.7, -1.7), (2, -1, 4, 6, -3.9, -3.0), (2, 1, 8, 9, -2.75, -2.05), (2, -1, 8, 9, 1.55, 2.25), (2, 1, 11, 12, -8.80, -8.22)], deckwounds=[(2, -.40, -3.4, .30, .52)]),
 
@@ -78,14 +78,14 @@ HD = {
         wounds=[(1, 1, 4, 6, -2.0, -1.0), (1, -1, 1, 4, -1.0, 0.0), (1, -1, 9, 10, -.75, -.10), (2, 1, 1, 4, 4.4, 5.5), (2, -1, 4, 6, 3.6, 4.6), (2, 1, 9, 10, .30, 1.0), (2, -1, 9, 10, 3.6, 4.3), (2, 1, 14, 15, -8.6, -7.9)], deckwounds=[(2, .25, -1.0, .30, .52)]),
     'caravelaRedonda': dict(  # the "round" caravel: a square foremast with a fighting top, two lateens; red and whitewash
         spec=dict(masts=[dict(name='SqFore', kind='square', t=.80, h=11.5, r0=.2, rake=.05, course=7.4, drop=6.6, top=True, topmast=4.5, topsail=4.4, sh=2), dict(name='Main', kind='lateen', t=.55, h=16.5, r0=.27, rake=.12, yard=21.0, sheet=-5.72, tack=5.82), dict(name='Mizzen', kind='lateen', t=.16, h=9.5, r0=.17, rake=.10, yard=11.5)]),
-        palette=dict(paint=(.44, .10, .075), paint2=(.80, .765, .67)), mounts=[(1, -3.25), (-1, -4.28), (1, -1.20), (-1, -2.22), (1, 2.10), (-1, 3.15), (1, 4.20), (-1, 5.20)], port=.33, strakes='ttttWpppoWoo', upper='ooopqqpoo', fore='opqpo', hatch=(-.12, 1.35, 1.0),
+        palette=dict(paint=(.44, .10, .075), paint2=(.80, .765, .67)), mounts=[(1, -3.25), (-1, -4.28), (1, -1.20), (-1, -2.22), (1, 2.10), (-1, 3.15), (1, 4.20), (-1, 5.20)], port=.37, strakes='ttttWpppoWoo', upper='ooopqqpoo', fore='opqpo', hatch=(-.12, 1.35, 1.0),
         barrels=[(-2.42, -1.05), (-2.46, -.38), (2.46, -.15), (2.46, .52), (-1.38, 7.45), (-1.22, 8.12)], hearth=(1.22, 7.72), coils=[(.70, 9.6), (-1.5, -6.0), (2.25, 1.25)], binnacle=(-.55, -8.15), ladder=1.80,
         belay=dict(SqFore=(2.62, 4.70, 3.68)), crew=[('haul', .50, .62, 0), ('haul', .55, 5.62, 0), ('lookout', 0.0, 9.95, 0), ('swab', -1.35, -6.0, None, -1.35, -8.8), ('carry', .30, -4.5, None, .95, -.9), ('repair', 2.20, -.85, -90), ('coil', -.95, -9.3, 180), ('idle', -2.05, .55, 90)],
         fenders=(-6.35, 7.35), cat=(.950, .905), hawse=.965, bitts=8.55,
         wounds=[(1, 1, 4, 7, -2.6, -1.6), (1, -1, 1, 4, -1.7, -.7), (1, -1, 10, 11, -1.65, -.95), (2, 1, 1, 4, 2.6, 3.8), (2, -1, 4, 7, 3.4, 4.5), (2, 1, 10, 11, 2.85, 3.52), (2, -1, 10, 11, 3.85, 4.50), (2, 1, 15, 16, -10.4, -9.6)], deckwounds=[(2, .1, 3.7, .32, .55)]),
     'naveLatina': dict(  # the lateen merchantman of Venice: three great lateens, five guns a side, blue about her
         spec=dict(masts=[dict(name='Fore', kind='lateen', t=.78, h=15.0, r0=.27, rake=.14, yard=19.0, sh=2, sheet=1.60), dict(name='Main', kind='lateen', t=.47, h=13.0, r0=.24, rake=.10, yard=16.0, sh=2, gap=.55, sheet=-6.62), dict(name='Mizzen', kind='lateen', t=.17, h=8.5, r0=.15, rake=.08, yard=9.5)]),
-        palette=dict(paint=(.12, .24, .43), oak=(.58, .42, .26)), mounts=[(1, -4.20), (-1, -5.22), (1, -2.20), (-1, -3.20), (1, .12), (-1, 1.12), (1, 2.12), (-1, 3.12), (1, 4.12), (-1, 5.12)], port=.33, strakes='ttttWppooWoo', upper='ooopppoo', fore='oppo', hatch=(8.0, 1.35, 1.05),
+        palette=dict(paint=(.12, .24, .43), oak=(.58, .42, .26)), mounts=[(1, -4.20), (-1, -5.22), (1, -2.20), (-1, -3.20), (1, .12), (-1, 1.12), (1, 2.12), (-1, 3.12), (1, 4.12), (-1, 5.12)], port=.37, strakes='ttttWppooWoo', upper='ooopppoo', fore='oppo', hatch=(8.0, 1.35, 1.05),
         barrels=[(-2.72, -.35), (-2.72, -1.02), (-2.70, -1.68), (-1.72, 7.35), (-1.60, 8.05)], hearth=(1.70, 7.45), sacks=(2.55, -.75), coils=[(.75, 10.3), (-1.9, -6.8), (.55, 6.0)], binnacle=(-.60, -8.75), ladder=1.95, belay={},
         crew=[('haul', .45, -1.28, 0), ('haul', .45, 6.15, 0), ('lookout', 0.0, 10.55, 0), ('carry', .35, -5.3, None, .35, -1.95), ('coil', -1.25, -7.1, 180), ('repair', 2.30, -1.45, -90)], fenders=(-7.05, 7.9), cat=(.945, .895), hawse=.965, bitts=9.15,
         wounds=[(1, 1, 4, 6, -3.6, -2.6), (1, -1, 1, 4, 1.2, 2.3), (1, -1, 10, 11, -2.6, -1.95), (2, 1, 1, 4, 2.4, 3.6), (2, -1, 4, 6, 3.4, 4.4), (2, 1, 10, 11, .75, 1.42), (2, -1, 10, 11, 1.95, 2.60), (2, 1, 15, 16, -11.3, -10.5)], deckwounds=[(2, -.1, 4.6, .32, .55)]),
@@ -162,13 +162,13 @@ HD = {
                          dict(name='Mizzen', kind='lateen', t=.275, h=12.0, r0=.24, rake=.05, yard=14.0, sh=3, gap=.55, chain=(19, 16)),
                          dict(name='Bonaventure', kind='lateen', t=.065, h=8.6, r0=.17, rake=.06, yard=9.0, sh=2, gap=.50, chain=(205, 201))]),
         bowsprit=dict(len=11.5, ang=.42, sprit=7.0, heel=.16), beak=4.5, gallery=dict(fwd=3.4, out=.80), whip=-9.05, lantern=3, sphere=True, zig={'upper': 6, 'fore': 5, 'poop': 5}, capstan=(0, -2.45), open=3, low=(4, .30),
-        palette=dict(red=(.44, .10, .075), paint=(.055, .135, .29), paint2=(.80, .765, .67), oak=(.50, .34, .195), tar=(.17, .125, .095)), port=.355,
+        palette=dict(red=(.44, .10, .075), paint=(.055, .135, .29), paint2=(.80, .765, .67), oak=(.50, .34, .195), tar=(.17, .125, .095)), port=.385,
         mounts=[(1, -.20, 'low'), (-1, -.20, 'low'), (1, -2.60, 'low'), (-1, -2.60, 'low'), (1, 2.20, 'low'), (-1, 2.20, 'low'), (1, -5.00, 'low'), (-1, -5.00, 'low'), (1, 4.60, 'low'), (-1, 4.60, 'low'), (1, -7.40, 'low'), (-1, -7.40, 'low'),
                 (1, 7.00, 'low'), (-1, 7.00, 'low'), (1, -9.80, 'low'), (-1, -9.80, 'low'), (1, 9.30, 'low'), (-1, 9.30, 'low'), (1, -12.20, 'low'), (-1, -12.20, 'low'),
                 (1, -1.40, 'deck'), (-1, -1.40, 'deck'), (1, 1.00, 'deck'), (-1, 1.00, 'deck'), (1, -3.80, 'deck'), (-1, -3.80, 'deck'), (1, 3.40, 'deck'), (-1, 3.40, 'deck'), (1, 5.80, 'deck'), (-1, 5.80, 'deck'),
                 (1, -6.20, 'lid'), (-1, -6.20, 'lid'), (1, -8.60, 'lid'), (-1, -8.60, 'lid'), (1, 9.05, 'lid'), (-1, 9.05, 'lid'), (1, -11.00, 'lid'), (-1, -11.00, 'lid'), (1, -13.40, 'lid'), (-1, -13.40, 'lid')],
         strakes='tttWoooWpqpWooo', upper='ooooWqpqo', poop='oooWqpqo', fore='oooWqpqo', hatch=(2.75, 1.9, 1.5), hatch2=(5.05, 1.2, .9), barrels=[(4.0, 2.05), (-4.0, 2.05), (-4.0, 4.45), (4.0, 4.45), (4.0, -.25), (-1.9, 6.75), (-2.5, 6.80)],
-        shot=[(4.0, -.62), (-4.0, -.42), (3.9, 2.55), (-3.9, 2.55), (3.9, 4.95), (-3.9, 4.95), (-4.0, -2.60)], coils=[(1.9, -9.6), (-1.6, 11.7), (-2.1, -13.9), (1.7, 7.0)], binnacle=(1.0, -8.35), ladder=.98, ladders=(1.55, .74),
+        shot=[(3.9, -2.60), (-4.0, -.42), (3.9, 2.55), (-3.9, 2.55), (3.9, 4.95), (-3.9, 4.95), (-4.0, -2.60)], coils=[(1.9, -9.6), (-1.6, 11.7), (-2.1, -13.9), (1.7, 7.0)], binnacle=(1.0, -8.35), ladder=.98, ladders=(1.55, .74),
         belay=dict(SqFore=(2.20, 7.02, 4.60), SqMain=(-7.55, -2.62, -6.95)),
         crew=[('haul', .66, -.72, 0), ('haul', -.5, 7.05, 0), ('lookout', 0.0, 12.7, 0), ('swab', -2.2, -6.4, None, -2.2, -9.7), ('carry', 1.15, -3.2, None, 1.10, 4.3), ('repair', 3.0, -.25, -90), ('coil', -1.4, -12.6, 180), ('idle', 1.5, -11.6, 90), ('idle', 1.45, 11.2, 90), ('idle', -3.0, 2.2, 90),
               ('carry', -1.15, 5.2, None, -1.2, -2.9), ('idle', -1.6, 9.0, -90)],
@@ -183,9 +183,9 @@ HD = {
                          dict(name='Mizzen', kind='lateen', t=.289, h=14.0, r0=.26, rake=.04, yard=16.0, ys=(-7.35, -7.80, -9.40), chain=(17, 15)),
                          dict(name='Bonaventure', kind='lateen', t=.085, h=9.6, r0=.19, rake=.06, yard=10.5, sh=2, gap=.50, chain=(206, 202))]),
         bowsprit=dict(len=12.0, ang=.48, sprit=8.0, grapnel=True), whip=-9.25, lantern=3, pavis=True, badge='rose', capstan=(0, -2.70), open=3, low=(4, .30),
-        palette=dict(red=(.44, .10, .075), paint=(.10, .30, .16), paint2=(.80, .765, .67), oak=(.51, .355, .21), tar=(.19, .14, .105)), port=.355,
-        mounts=[(1, -0.50, 'low'), (-1, -0.50, 'low'), (1, -2.80, 'low'), (-1, -2.80, 'low'), (1, 1.80, 'low'), (-1, 1.80, 'low'), (1, -5.10, 'low'), (-1, -5.10, 'low'), (1, 4.10, 'low'), (-1, 4.10, 'low'), (1, -7.40, 'low'), (-1, -7.40, 'low'), (1, 6.40, 'low'), (-1, 6.40, 'low'), (1, -9.70, 'low'), (-1, -9.70, 'low'), (1, 8.70, 'low'), (-1, 8.70, 'low'), (1, -12.00, 'low'), (-1, -12.00, 'low'), (1, 11.00, 'low'), (-1, 11.00, 'low'), (1, -14.30, 'low'), (-1, -14.30, 'low'), (1, -1.65, 'deck'), (-1, -1.65, 'deck'), (1, 0.65, 'deck'), (-1, 0.65, 'deck'), (1, -3.95, 'deck'), (-1, -3.95, 'deck'), (1, 2.95, 'deck'), (-1, 2.95, 'deck'), (1, -6.25, 'lid'), (-1, -6.25, 'lid'), (1, 5.25, 'deck'), (-1, 5.25, 'deck'), (1, -8.55, 'lid'), (-1, -8.55, 'lid'), (1, 7.55, 'deck'), (-1, 7.55, 'deck'), (1, -10.85, 'lid'), (-1, -10.85, 'lid'), (1, 9.85, 'deck'), (-1, 9.85, 'deck'), (1, -13.15, 'lid'), (-1, -13.15, 'lid'), (1, -15.45, 'lid'), (-1, -15.45, 'lid'), (1, -6.60, 'qdeck'), (-1, -6.60, 'qdeck'), (1, -8.55, 'qdeck'), (-1, -8.55, 'qdeck'), (1, -10.50, 'qdeck'), (-1, -10.50, 'qdeck'), (1, -12.70, 'qlid'), (-1, -12.70, 'qlid'), (1, -14.90, 'qlid'), (-1, -14.90, 'qlid')],
-        strakes='tttWoooWpqpWooo', upper='ooooWqpqpq', poop='oooWqpqpq', fore='ooooooWqpqp', hatch=(3.55, 2.1, 1.6), hatch2=(6.45, 1.3, .95), barrels=[(4.6, 1.55), (4.6, 2.1), (-4.6, 1.8), (-4.6, 4.1), (4.6, 6.2), (4.6, 6.75), (-2.4, 9.75), (-3.0, 9.6)],
+        palette=dict(red=(.44, .10, .075), paint=(.10, .30, .16), paint2=(.80, .765, .67), oak=(.51, .355, .21), tar=(.19, .14, .105)), port=.385,
+        mounts=[(1, -0.50, 'low'), (-1, -0.50, 'low'), (1, -2.80, 'low'), (-1, -2.80, 'low'), (1, 1.80, 'low'), (-1, 1.80, 'low'), (1, -5.10, 'low'), (-1, -5.10, 'low'), (1, 4.10, 'low'), (-1, 4.10, 'low'), (1, -7.40, 'low'), (-1, -7.40, 'low'), (1, 6.40, 'low'), (-1, 6.40, 'low'), (1, -9.70, 'low'), (-1, -9.70, 'low'), (1, 8.70, 'low'), (-1, 8.70, 'low'), (1, -12.00, 'low'), (-1, -12.00, 'low'), (1, 11.00, 'low'), (-1, 11.00, 'low'), (1, -14.30, 'low'), (-1, -14.30, 'low'), (1, -1.65, 'deck'), (-1, -1.65, 'deck'), (1, 0.65, 'deck'), (-1, 0.65, 'deck'), (1, -3.95, 'deck'), (-1, -3.95, 'deck'), (1, 2.95, 'deck'), (-1, 2.95, 'deck'), (1, -6.36, 'lid'), (-1, -6.36, 'lid'), (1, 5.25, 'deck'), (-1, 5.25, 'deck'), (1, -8.55, 'lid'), (-1, -8.55, 'lid'), (1, 7.55, 'deck'), (-1, 7.55, 'deck'), (1, -10.85, 'lid'), (-1, -10.85, 'lid'), (1, 9.85, 'deck'), (-1, 9.85, 'deck'), (1, -13.15, 'lid'), (-1, -13.15, 'lid'), (1, -15.45, 'lid'), (-1, -15.45, 'lid'), (1, -6.60, 'qdeck'), (-1, -6.60, 'qdeck'), (1, -8.55, 'qdeck'), (-1, -8.55, 'qdeck'), (1, -10.50, 'qdeck'), (-1, -10.50, 'qdeck'), (1, -12.70, 'qlid'), (-1, -12.70, 'qlid'), (1, -14.90, 'qlid'), (-1, -14.90, 'qlid')],
+        strakes='tttWoooWpqpWooo', upper='ooooWqpqpq', poop='oooWqpqpq', fore='ooooooWqpqp', hatch=(3.55, 2.1, 1.6), hatch2=(6.45, 1.3, .95), barrels=[(4.6, 1.55), (4.6, 2.1), (-4.6, 1.8), (-4.6, 4.1), (4.6, 6.2), (4.6, 6.75), (-.62, 10.42), (-.03, 10.44)],
         shot=[(4.6, -.5), (-4.6, -.5), (4.6, 4.1), (-4.6, 6.4), (4.6, 8.7), (-4.6, 8.6), (-4.6, -2.8)], coils=[(1.9, -7.6), (-1.7, 15.2), (-2.1, -16.3), (1.7, 8.7)], binnacle=(1.05, -8.35), ladder=1.0, ladders=(.76, .95),
         belay=dict(SqFore=(4.10, 8.72, 6.40), SqMain=(-9.52, -2.80, -7.58)),
         crew=[('haul', .7, -1.05, 0), ('haul', -.6, 8.6, 0), ('lookout', 0.0, 16.2, 0), ('swab', -1.0, -7.0, None, -1.0, -10.6), ('carry', 1.25, -3.6, None, 1.35, 5.6), ('repair', 3.2, -.5, -90), ('coil', -1.6, -14.2, 180), ('idle', 1.6, -13.4, 90), ('idle', 1.7, 14.6, 90), ('idle', -3.1, 1.8, 90),
@@ -199,9 +199,9 @@ HD = {
                          dict(name='Mizzen', kind='lateen', t=.263, h=13.5, r0=.25, rake=.04, yard=15.0, ys=(-7.72, -8.16, -8.60), chain=(17, 15)),
                          dict(name='Bonaventure', kind='lateen', t=.085, h=9.2, r0=.18, rake=.06, yard=10.0, sh=2, gap=.50, chain=(206, 202))]),
         bowsprit=dict(len=11.5, ang=.50, sprit=7.6, grapnel=True), whip=-9.40, lantern=True, lys={'upper': 6, 'poop': 5, 'fore': 7}, cord=True, badge='lys', capstan=(0, -3.35), open=3, low=(4, .30),
-        palette=dict(red=(.44, .10, .075), paint=(.075, .125, .36), paint2=(.66, .47, .15), oak=(.57, .40, .24), tar=(.20, .15, .11)), port=.355,
+        palette=dict(red=(.44, .10, .075), paint=(.075, .125, .36), paint2=(.66, .47, .15), oak=(.57, .40, .24), tar=(.20, .15, .11)), port=.385,
         mounts=[(1, -1.50, 'low'), (-1, -1.50, 'low'), (1, 0.80, 'low'), (-1, 0.80, 'low'), (1, -3.80, 'low'), (-1, -3.80, 'low'), (1, 3.10, 'low'), (-1, 3.10, 'low'), (1, -6.10, 'low'), (-1, -6.10, 'low'), (1, 5.40, 'low'), (-1, 5.40, 'low'), (1, -8.40, 'low'), (-1, -8.40, 'low'), (1, 7.70, 'low'), (-1, 7.70, 'low'), (1, -10.70, 'low'), (-1, -10.70, 'low'), (1, 10.00, 'low'), (-1, 10.00, 'low'), (1, -13.00, 'low'), (-1, -13.00, 'low'), (1, -0.35, 'deck'), (-1, -0.35, 'deck'), (1, -2.65, 'deck'), (-1, -2.65, 'deck'), (1, 1.95, 'deck'), (-1, 1.95, 'deck'), (1, -4.95, 'deck'), (-1, -4.95, 'deck'), (1, 4.25, 'deck'), (-1, 4.25, 'deck'), (1, -7.25, 'lid'), (-1, -7.25, 'lid'), (1, 6.55, 'deck'), (-1, 6.55, 'deck'), (1, -9.55, 'lid'), (-1, -9.55, 'lid'), (1, 8.85, 'deck'), (-1, 8.85, 'deck'), (1, -11.85, 'lid'), (-1, -11.85, 'lid'), (1, -14.15, 'lid'), (-1, -14.15, 'lid'), (1, -7.10, 'qdeck'), (-1, -7.10, 'qdeck'), (1, -9.20, 'qdeck'), (-1, -9.20, 'qdeck'), (1, -12.90, 'qlid'), (-1, -12.90, 'qlid')],
-        strakes='tttWoooWqpqWooo', upper='ooooWqpppq', poop='oooWqpppq', fore='oooooWqppq', hatch=(3.15, 2.0, 1.5), hatch2=(5.45, 1.3, .9), barrels=[(4.4, .8), (-4.4, .8), (-4.4, 3.1), (4.4, 5.15), (4.4, 5.7), (-2.3, 8.85), (-2.9, 8.7)],
+        strakes='tttWoooWqpqWooo', upper='ooooWqpppq', poop='oooWqpppq', fore='oooooWqppq', hatch=(3.15, 2.0, 1.5), hatch2=(5.45, 1.3, .9), barrels=[(4.4, .8), (-4.4, .8), (-4.4, 3.1), (4.4, 5.15), (4.4, 5.7), (-.62, 9.49), (-.03, 9.51)],
         shot=[(4.4, 3.1), (-4.4, 5.4), (4.4, -1.5), (-4.4, -1.5), (4.4, 7.7), (-4.4, 7.7)], coils=[(1.9, -8.2), (-1.6, 14.3), (-2.0, -15.2), (1.7, 7.7)], binnacle=(1.05, -7.55), ladder=1.0, ladders=(1.2, .95),
         belay=dict(SqFore=(3.10, 7.70, 5.40), SqMain=(-10.45, -3.80, -8.16)),
         crew=[('haul', .7, -1.05, 0), ('haul', -.6, 7.5, 0), ('lookout', -.7, 13.9, 0), ('swab', -1.6, -7.2, None, -1.6, -10.6), ('carry', 1.25, -4.2, None, 1.35, 4.8), ('repair', 3.0, .8, -90), ('coil', -1.5, -13.2, 180), ('idle', 1.6, -12.6, 90), ('idle', 1.7, 13.6, 90), ('idle', -3.0, 3.1, 90),
@@ -433,7 +433,7 @@ HD = {
         # oars a side with five men to each, three lateens. After the Venetian galleasses at Lepanto (some 47 to 50 m, about 40 guns with the light ones, Bragadin's and Duodo's) and Furttenbach's plate (1629)
         spec=dict(L=50.0, B=9.2, D=2.5, FB=1.95, bulwark=.36, bow_rise=.55, stern_rise=1.15, stern_w=.46, bow_p=1.6, rake=.03, castle=True, drise=1.95, aft=[(.186, 2.6)], fore=[], tiller=2.7, sail_cross='none', galley=True,
                   masts=[dict(name='Main', kind='lateen', t=.548, h=20.0, r0=.36, rake=.06, yard=30.0, ys=(1.38, .78, .18, -.42, -1.02), sheet=-11.6), dict(name='Fore', kind='lateen', t=.805, h=17.5, r0=.29, rake=.05, yard=21.0, sh=4, gap=.5, sheet=5.6), dict(name='Mizzen', kind='lateen', t=.232, h=14.0, r0=.24, rake=.05, yard=15.0, sh=3, gap=.5)]),
-        palette=dict(paint=(.46, .075, .06), paint2=(.80, .765, .67), oak=(.57, .41, .255), tar=(.21, .155, .115), red=(.44, .10, .075)), port=.34, open=1,
+        palette=dict(paint=(.46, .075, .06), paint2=(.80, .765, .67), oak=(.57, .41, .255), tar=(.21, .155, .115), red=(.44, .10, .075)), port=.37, open=1,
         mounts=[(1, 2.18), (-1, 2.18), (1, -2.9), (-1, -2.9), (1, 7.26), (-1, 7.26), (1, -7.98), (-1, -7.98), (1, -11.82), (-1, -11.82), (1, 12.34), (-1, 12.34), (1, 16.18), (-1, 16.18), (1, -17.0, 'under'), (-1, -17.0, 'under'), (1, -18.95, 'under'), (-1, -18.95, 'under'), (1, -20.9, 'under'), (-1, -20.9, 'under'), (1, -22.85, 'under'), (-1, -22.85, 'under'), (1, -17.6, 'qdeck'), (-1, -18.75, 'qdeck'), (1, -19.9, 'qdeck'), (-1, -21.05, 'qdeck')],
         strakes='ttWpqWo', upper='ooooWpqpooo', corsia=(.62, .10), apostis=.95, apto=True, spur=3.4, wings=True, lantern=3, gilt='rose', reach=9.0, loom=True, bow=dict(tower=True, y=25.0, len=5.9, w=4.45, up=2.0, ahead=(0, 1.55, -1.55, 3.05, -3.05), yaw=(0, 4, 4, 9, 9), side=19.95),
         oars={q: [-14.72, -13.48, -10.88, -9.64, -7.04, -5.8, -4.56, -1.96, -0.72, 0.52, 3.12, 4.36, 5.6, 8.2, 9.44, 10.68, 13.28, 14.52, 17.12, 18.36] for q in (1, -1)}, barrels=[], shot=[], coils=[(.9, -23.0)], belay={},
@@ -446,17 +446,17 @@ HD = {
         spec=dict(L=57.6, B=17.3, D=7.7, FB=8.95, bulwark=1.14, bow_rise=.45, stern_rise=1.15, stern_w=.74, tmax=.47, bow_p=3.3, follow=True, tum=.03, egg=.27, aft=[(.215, 2.25)], tf=.930, tuck=(3.1, .30), tiller=2.0, sail_cross='none',
                   masts=[dict(name='SqFore', kind='square', t=.800, h=19.0, r0=.46, rake=.0, course=26.0, drop=12.4, top=True, tr=2.1, topmast=14.5, topsail=19.0, gal=(10.0, 12.6, 6.2), gbrace=(-3.4, 44.0), backstay=11.2, ys=(17.2, 16.4, 15.0, 14.2, 13.2, 12.4, 11.6), chain=(26, 21)),
                          dict(name='SqMain', kind='square', t=.440, h=21.0, r0=.52, rake=.015, course=29.5, drop=14.2, top=True, tr=2.3, topmast=16.5, topsail=21.5, gal=(11.2, 14.2, 7.0), gbrace=(-14.6, 36.0), backstay=-10.6, ys=(-3.6, -4.8, -5.4, -6.6, -7.2, -8.2, -9.0, -9.8), chain=(26, 21)),
-                         dict(name='SqMizzen', kind='square', cj=True, t=.245, h=15.6, r0=.36, rake=.03, course=19.5, drop=8.0, top=True, tr=1.7, topmast=11.5, topsail=14.6, gal=(7.6, 9.6, 4.6), gbrace=(-3.4, 38.0), backstay=-19.6, gaff=(9.6, 12.6, 7.4), boomz=5.1, ys=(-15.2, -16.3, -17.4, -18.4), chain=(30, 27))]),
+                         dict(name='SqMizzen', kind='square', cj=True, t=.245, h=15.6, r0=.36, rake=.03, course=19.5, drop=8.0, top=True, tr=1.7, topmast=11.5, topsail=14.6, gal=(7.6, 9.6, 4.6), gbrace=(-3.4, 38.0), backstay=-19.6, gaff=(9.6, 12.6, 7.4), boomz=5.1, ys=(-15.2, -16.0, -16.8, -17.6), chain=(30, 27))]),
         bowsprit=dict(len=15.0, ang=.58, sprit=10.5, heel=.10, r=.42), ensign=(4.6, 3.0), jib=dict(len=12.0, sheet=17.5, set=[('Jib', .96, 'SqFore', .97, .72), ('ForeStay', .40, 'SqFore', .60, .74), ('FlyingJib', .02, 'SqFore', .26, .74)]),
         head=dict(j=21, len=5.6, k=1.45), stern=dict(rows=[(5.35, 1.15), (7.75, 1.20), (10.15, 1.20)], n=9, out=1.05, len=4.4, foot=1.9, dome=1.5), wheel=(-12.3,), rud=(1.95, 3.6), postz=3.4, lantern=3, lampk=1.7, step=.0125, capstan=(0, 9.6), open=3, nolights=True,
         tiers=dict(low=(6, .32), low2=(14, .32), low3=(22, .32)), palette=dict(red=(.44, .10, .075), paint=(.34, .055, .050), paint2=(.82, .79, .70), oak=(.52, .37, .22), tar=(.085, .075, .070), bottom=(.46, .27, .17)), port=.42, wale='tar',
-        mounts=[(1, -2.35, 'low'), (-1, -2.35, 'low'), (1, 0.6, 'low'), (-1, 0.6, 'low'), (1, -5.3, 'low'), (-1, -5.3, 'low'), (1, 3.55, 'low'), (-1, 3.55, 'low'), (1, -8.25, 'low'), (-1, -8.25, 'low'), (1, 6.5, 'low'), (-1, 6.5, 'low'), (1, -11.2, 'low'), (-1, -11.2, 'low'), (1, 9.45, 'low'), (-1, 9.45, 'low'), (1, -14.15, 'low'), (-1, -14.15, 'low'), (1, 12.4, 'low'), (-1, 12.4, 'low'), (1, -17.1, 'low'), (-1, -17.1, 'low'), (1, 15.35, 'low'), (-1, 15.35, 'low'), (1, -20.05, 'low'), (-1, -20.05, 'low'), (1, 18.3, 'low'), (-1, 18.3, 'low'), (1, -23.0, 'low'), (-1, -23.0, 'low'), (1, 21.25, 'low'), (-1, 21.25, 'low'), (1, -0.875, 'low2'), (-1, -0.875, 'low2'), (1, -3.825, 'low2'), (-1, -3.825, 'low2'), (1, 2.075, 'low2'), (-1, 2.075, 'low2'), (1, -6.775, 'low2'), (-1, -6.775, 'low2'), (1, 5.025, 'low2'), (-1, 5.025, 'low2'), (1, -9.725, 'low2'), (-1, -9.725, 'low2'), (1, 7.975, 'low2'), (-1, 7.975, 'low2'), (1, -12.675, 'low2'), (-1, -12.675, 'low2'), (1, 10.925, 'low2'), (-1, 10.925, 'low2'), (1, -15.625, 'low2'), (-1, -15.625, 'low2'), (1, 13.875, 'low2'), (-1, 13.875, 'low2'), (1, -18.575, 'low2'), (-1, -18.575, 'low2'), (1, 16.825, 'low2'), (-1, 16.825, 'low2'), (1, -21.525, 'low2'), (-1, -21.525, 'low2'), (1, 19.775, 'low2'), (-1, 19.775, 'low2'), (1, -24.475, 'low2'), (-1, -24.475, 'low2'), (1, 22.725, 'low2'), (-1, 22.725, 'low2'), (1, -2.35, 'low3'), (-1, -2.35, 'low3'), (1, 0.6, 'low3'), (-1, 0.6, 'low3'), (1, -5.3, 'low3'), (-1, -5.3, 'low3'), (1, 3.55, 'low3'), (-1, 3.55, 'low3'), (1, -8.25, 'low3'), (-1, -8.25, 'low3'), (1, 6.5, 'low3'), (-1, 6.5, 'low3'), (1, -11.2, 'low3'), (-1, -11.2, 'low3'), (1, 9.45, 'low3'), (-1, 9.45, 'low3'), (1, -14.15, 'low3'), (-1, -14.15, 'low3'), (1, 12.4, 'low3'), (-1, 12.4, 'low3'), (1, -17.1, 'low3'), (-1, -17.1, 'low3'), (1, 15.35, 'low3'), (-1, 15.35, 'low3'), (1, -20.05, 'low3'), (-1, -20.05, 'low3'), (1, 18.3, 'low3'), (-1, 18.3, 'low3'), (1, -23.0, 'low3'), (-1, -23.0, 'low3'), (1, 21.25, 'low3'), (-1, 21.25, 'low3'), (1, 24.2, 'low3'), (-1, 24.2, 'low3'), (1, -0.875, 'deck'), (-1, -0.875, 'deck'), (1, -3.825, 'deck'), (-1, -3.825, 'deck'), (1, 2.075, 'deck'), (-1, 2.075, 'deck'), (1, -6.775, 'deck'), (-1, -6.775, 'deck'), (1, 5.025, 'deck'), (-1, 5.025, 'deck'), (1, -9.725, 'deck'), (-1, -9.725, 'deck'), (1, 7.975, 'deck'), (-1, 7.975, 'deck'), (1, -12.675, 'deck'), (-1, -12.675, 'deck'), (1, 10.925, 'deck'), (-1, 10.925, 'deck'), (1, -14.35, 'deck'), (-1, -14.35, 'deck'), (1, 13.875, 'deck'), (-1, 13.875, 'deck'), (1, -18.575, 'lid'), (-1, -18.575, 'lid'), (1, 16.825, 'deck'), (-1, 16.825, 'deck'), (1, -21.525, 'lid'), (-1, -21.525, 'lid'), (1, 19.775, 'deck'), (-1, 19.775, 'deck'), (1, -24.475, 'lid'), (-1, -24.475, 'lid'), (1, 22.725, 'deck'), (-1, 22.725, 'deck')],
-        strakes='tttWWtpppqWppqpppqWppqpppqWpqppp', upper='qppqpppq', hatch=(2.2, 2.2, 1.8), hatch2=(-9.2, 1.6, 1.3), barrels=[(-1.9, -10.4), (1.9, -10.4)], coils=[(2.2, -14.2), (-2.4, 12.8), (2.3, 18.6), (-2.6, -20.0), (1.6, -22.8)], shot=[(4.6, -.1), (-4.6, -.1), (4.6, -5.9), (-4.6, -5.9), (4.6, 5.8), (-4.6, 5.8)],
-        binnacle=(0, -11.0), ladder=3.4, boats=[(-1.35, 6.2, 8.6), (1.35, 5.6, 7.6)], hammocks=(-15.0, 22.6),
+        mounts=[(1, -2.35, 'low'), (-1, -2.35, 'low'), (1, 0.6, 'low'), (-1, 0.6, 'low'), (1, -5.3, 'low'), (-1, -5.3, 'low'), (1, 3.55, 'low'), (-1, 3.55, 'low'), (1, -8.25, 'low'), (-1, -8.25, 'low'), (1, 6.5, 'low'), (-1, 6.5, 'low'), (1, -11.2, 'low'), (-1, -11.2, 'low'), (1, 9.45, 'low'), (-1, 9.45, 'low'), (1, -14.15, 'low'), (-1, -14.15, 'low'), (1, 12.4, 'low'), (-1, 12.4, 'low'), (1, -17.1, 'low'), (-1, -17.1, 'low'), (1, 15.35, 'low'), (-1, 15.35, 'low'), (1, -20.05, 'low'), (-1, -20.05, 'low'), (1, 18.3, 'low'), (-1, 18.3, 'low'), (1, -23.0, 'low'), (-1, -23.0, 'low'), (1, 21.25, 'low'), (-1, 21.25, 'low'), (1, -0.875, 'low2'), (-1, -0.875, 'low2'), (1, -3.825, 'low2'), (-1, -3.825, 'low2'), (1, 2.075, 'low2'), (-1, 2.075, 'low2'), (1, -6.775, 'low2'), (-1, -6.775, 'low2'), (1, 5.025, 'low2'), (-1, 5.025, 'low2'), (1, -9.725, 'low2'), (-1, -9.725, 'low2'), (1, 7.975, 'low2'), (-1, 7.975, 'low2'), (1, -12.675, 'low2'), (-1, -12.675, 'low2'), (1, 10.925, 'low2'), (-1, 10.925, 'low2'), (1, -15.625, 'low2'), (-1, -15.625, 'low2'), (1, 13.875, 'low2'), (-1, 13.875, 'low2'), (1, -18.575, 'low2'), (-1, -18.575, 'low2'), (1, 16.825, 'low2'), (-1, 16.825, 'low2'), (1, -21.525, 'low2'), (-1, -21.525, 'low2'), (1, 19.775, 'low2'), (-1, 19.775, 'low2'), (1, -24.475, 'low2'), (-1, -24.475, 'low2'), (1, 22.725, 'low2'), (-1, 22.725, 'low2'), (1, -2.35, 'low3'), (-1, -2.35, 'low3'), (1, 0.6, 'low3'), (-1, 0.6, 'low3'), (1, -5.3, 'low3'), (-1, -5.3, 'low3'), (1, 3.55, 'low3'), (-1, 3.55, 'low3'), (1, -8.25, 'low3'), (-1, -8.25, 'low3'), (1, 6.5, 'low3'), (-1, 6.5, 'low3'), (1, -11.2, 'low3'), (-1, -11.2, 'low3'), (1, 9.45, 'low3'), (-1, 9.45, 'low3'), (1, -14.15, 'low3'), (-1, -14.15, 'low3'), (1, 12.4, 'low3'), (-1, 12.4, 'low3'), (1, -17.1, 'low3'), (-1, -17.1, 'low3'), (1, 15.35, 'low3'), (-1, 15.35, 'low3'), (1, -20.05, 'low3'), (-1, -20.05, 'low3'), (1, 18.3, 'low3'), (-1, 18.3, 'low3'), (1, -23.0, 'low3'), (-1, -23.0, 'low3'), (1, 21.25, 'low3'), (-1, 21.25, 'low3'), (1, 23.6, 'low3'), (-1, 23.6, 'low3'), (1, -0.875, 'deck'), (-1, -0.875, 'deck'), (1, -3.825, 'deck'), (-1, -3.825, 'deck'), (1, 2.075, 'deck'), (-1, 2.075, 'deck'), (1, -6.775, 'deck'), (-1, -6.775, 'deck'), (1, 5.025, 'deck'), (-1, 5.025, 'deck'), (1, -9.725, 'deck'), (-1, -9.725, 'deck'), (1, 7.975, 'deck'), (-1, 7.975, 'deck'), (1, -12.675, 'deck'), (-1, -12.675, 'deck'), (1, 10.925, 'deck'), (-1, 10.925, 'deck'), (1, -14.35, 'deck'), (-1, -14.35, 'deck'), (1, 13.875, 'deck'), (-1, 13.875, 'deck'), (1, -18.575, 'lid'), (-1, -18.575, 'lid'), (1, 16.825, 'deck'), (-1, 16.825, 'deck'), (1, -21.525, 'lid'), (-1, -21.525, 'lid'), (1, 19.775, 'deck'), (-1, 19.775, 'deck'), (1, -24.475, 'lid'), (-1, -24.475, 'lid'), (1, 22.725, 'deck'), (-1, 22.725, 'deck')],
+        strakes='tttWWtpppqWppqpppqWppqpppqWpqppp', upper='qppqpppq', hatch=(2.2, 2.2, 1.8), hatch2=(-9.2, 1.6, 1.3), barrels=[(-1.9, -10.4), (1.9, -10.4)], coils=[(2.2, -14.2), (-2.4, 12.8), (2.3, 18.6), (-2.6, -20.0), (1.6, -22.8)], shot=[(4.6, .6), (-4.6, .6), (4.6, -5.3), (-4.6, -5.3), (4.6, 6.5), (-4.6, 6.5)],
+        binnacle=(0, -11.0), ladder=3.4, boats=[(-1.35, 6.2, 8.6), (1.35, 5.6, 7.6)], hammocks=(-15.0, 22.6), roomf=1.75,
         belay=dict(SqFore=(3.2, 9.2, -.6), SqMain=(-17.6, -11.6, -20.6), SqMizzen=(-8.2, -18.0, -9.6)),
         crew=[('haul', .75, -4.9, 0), ('haul', -.75, 14.9, 0), ('lookout', 0.0, 23.6, 0), ('swab', -3.0, -7.6, None, -3.0, -1.2), ('carry', 3.1, -8.4, None, 3.1, 1.2), ('repair', 4.4, 9.6, -90), ('coil', -2.0, -20.6, 180), ('idle', 2.4, -22.4, 90), ('idle', 2.2, 19.6, 90), ('idle', -4.2, 8.6, 90),
               ('carry', -3.2, 11.6, None, -3.2, 1.0), ('idle', -2.6, 18.4, -90), ('swab', 2.6, -19.0, None, 2.6, -17.6), ('idle', 4.3, 13.4, -90), ('idle', -3.6, -12.4, 90), ('idle', 3.6, -13.6, -90), ('swab', 2.8, 16.8, None, 2.8, 21.0), ('idle', -1.4, -25.4, 0)],
-        fenders=(), cat=(.895, .868), catk=2.2, anchor=5.4, hawse=.962, hawsez=3.35, bitts=11.6,
+        fenders=(), cat=(.912, .868), catk=2.2, anchor=5.4, hawse=.962, hawsez=3.35, bitts=11.6,
         wounds=[(1, 1, 10, 12, -8.0, -6.4), (1, -1, 18, 20, 3.4, 4.9), (1, -1, 2, 4, 9.0, 11.0), (1, 1, 18, 20, 12.2, 13.8), (2, 1, 2, 4, -4.0, -1.6), (2, -1, 10, 12, -10.8, -8.8), (2, 1, 10, 12, 8.6, 10.6), (2, -1, 18, 20, -14.0, -12.2), (2, -1, 30, 31, 2.75, 4.05), (1, 1, 30, 31, -6.10, -4.90), (2, 1, 30, 31, 8.65, 9.95)], deckwounds=[(2, -3.6, 3.6, .55, .85), (2, 2.4, -7.0, .45, .75)]),
 }
 # ---- Stage 2.57: the sterns that were not flat about 1502, where all had been given one. The flat "stern panel" is an Iberian thing of the late fifteenth century: the oldest picture of it is Basque, about 1475, and
@@ -548,7 +548,40 @@ class Ship(Later):
         s.M = [material('Hull', img=ti, normal=tn, normal_strength=.55), material('Rope', (.17, .115, .062), rough=1), material('Iron', (.040, .037, .035)), material('Spar', img=sa, normal=sn, normal_strength=.35), material('DarkWood', (.105, .055, .027)),
                material('Glass', (.10, .11, .10), emit=(.26, .15, .05)), material('Canvas', (.36, .28, .175), rough=1), material('Gold', (.72, .47, .12), rough=.4, metal=.8)]
         s.ROPE, s.IRON, s.SPAR, s.DARK, s.GLASS, s.CANVAS, s.GOLD = range(1, 8); s.WHITE = 8; s.M += [material('ShieldWhite', (.80, .765, .67), rough=1)] if s.hd.get('pavis') else []; s.root = empty(key, (0, 0, 0)); s.hull, s.props = HB(s.trim), HB(s.trim); s.whole = {1: HB(s.trim), 2: HB(s.trim)}; s.broken = {1: HB(s.trim), 2: HB(s.trim)}; s.rng = random.Random(1502)
-        s.NS = len(s.hd['strakes']); s.sill = s.NS - s.hd.get('open', 2); s.lap = s.hd.get('lap', 0.0); s.tiers = s.hd.get('tiers') or ({'low': s.hd['low']} if s.hd.get('low') else {}); s.headj = s.hd['head']['j'] if 'head' in s.hd else s.sill; s.heads = {}; s.H.headf = s.headz if 'head' in s.hd else None; s.lids = [HB(s.trim) for _ in s.hd['mounts']]
+        s.NS = len(s.hd['strakes']); s.sill = s.NS - s.hd.get('open', 2); s.lap = s.hd.get('lap', 0.0); s.tiers = s.hd.get('tiers') or ({'low': s.hd['low']} if s.hd.get('low') else {}); s.headj = s.hd['head']['j'] if 'head' in s.hd else s.sill; s.heads = {}; s.H.headf = s.headz if 'head' in s.hd else None; s.lids = [HB(s.trim) for _ in s.hd['mounts']]; s.easy(); s.hd['belay'] = {k: tuple(s.beside(y) for y in v) for k, v in s.hd.get('belay', {}).items()}
+
+    def tier(s, k):
+        """Of a port with a lid: the strake its sill is on, and the deck behind it."""
+        H, w = s.H, s.what[k]
+        if w in s.tiers: return s.tiers[w][0], lambda t: s.lowdeck(t, w)
+        if w[:1] == 'q': return s.NS + len(s.hd['upper']) - 3, lambda t: H.main_deck(t) + H.dr
+        return (s.NS if w == 'under' else s.sill), H.main_deck
+
+    def easy(s):
+        """Stage 2.80: room for the largest guns. A gun behind a lid stands so high that the lowest barrel clears the sill, and square to a deck that climbs fore and aft (heel), so that neither wheel is in it; and the head of its port is cut as much higher as the thickest
+        barrel needs (not where the rail is its head: there she stands no higher than goes under it)."""
+        H = s.H; s.lifted, s.headup, s.heel = {}, {}, {}
+        for k, (sd, y) in enumerate(s.hd['mounts']):
+            if not s.lidded[k]: continue
+            j0, dk = s.tier(k); z = dk(H.t_of(y)); zs, zt = s.zline(j0), s.zline(j0 + 3) if s.what[k] not in ('lid', 'deck') else H.S; free = s.what[k] in s.tiers or s.what[k] in ('lid', 'under')
+            stage = zs(H.t_of(y)) - z > .50; z = zs(H.t_of(y)) - .32 if stage else z; s.heel[k] = 0.0 if stage else max(-.13, min(.13, math.atan((dk(H.t_of(y + .45)) - dk(H.t_of(y - .45))) / .9)))
+            up = max(0.0, max(zs(H.t_of(y + q)) for q in (-.15, .15)) + .016 - .346 - z); head = min(zt(H.t_of(y + q)) for q in (-.22, .22)) - 1.016 - z
+            s.lifted[k] = up if free else max(-.02, min(up, head)); s.headup[k] = max(0.0, up - head) if free else 0.0
+
+    def beside(s, y):
+        """The place nearest y along her rail that is not at an open gun port, on either side."""
+        bad = [(q - s.hd['port'] - .24, q + s.hd['port'] + .24) for (d, q), w in zip(s.hd['mounts'], s.what) if w in ('', 'deck', 'qdeck') and (q > s.H.yb) == (y > s.H.yb)]
+        return next((v for i in range(60) for v in (y + .02 * i, y - .02 * i) if not any(a < v < b for a, b in bad)), y)
+
+    def over(s, side, j, a, b, mb):
+        """A run of strake j in pieces, with how much is cut off its lower edge where the head of a port is let into it."""
+        H = s.H; C = sorted((round(H.t_of(y - s.hd['port']), 6), round(H.t_of(y + s.hd['port']), 6), s.headup[k]) for k, (sd, y) in enumerate(s.hd['mounts']) if sd == side and s.headup.get(k, 0) > .002 and s.tier(k)[0] + 3 == j); out, t = [], a
+        for c, d, h in C:
+            if d <= a or c >= b: continue
+            c, d = max(a, c), min(b, d)
+            if c > t + 1e-5: out.append((t, c, mb, 0.0))
+            out.append((c, d, mb, h)); t = d
+        return out + ([(t, b, mb, 0.0)] if b > t + 1e-5 else [])
 
     def tuck(s):
         """tuck_, in shares of her size, into metres."""
@@ -631,7 +664,7 @@ class Ship(Later):
             zl = lambda t, k=k: H.keel_z(t) + (H.W(t) - H.keel_z(t)) * (k / 6) ** 1.25; zh = lambda t, k=k: H.keel_z(t) + (H.W(t) - H.keel_z(t)) * ((k + 1) / 6) ** 1.25
             s.strake(hb, sd, 40 + k, 0.0, 1.0, zl, zh, 'bottom')
         for j, c in enumerate(s.hd['strakes']):
-            for a, b, mb in s.runs(sd, j, 0.0, 1.0 if j < s.headj or H.tf > 1 else H.tf): s.strake(mb, sd, j, a, b, s.zline(j), s.zline(j + 1), KIND[c])
+            for a, b, mb, h in [q for r in s.runs(sd, j, 0.0, 1.0 if j < s.headj or H.tf > 1 else H.tf) for q in s.over(sd, j, *r)]: s.strake(mb, sd, j, a, b, (lambda t, z=s.zline(j), h=h: z(t) + h), s.zline(j + 1), KIND[c])
         m = len(s.hd['upper'])
         class End:                                                                            # the quarterdeck's side, cut off forward in a hollow curve
             h = H.rise; start = False
@@ -639,7 +672,7 @@ class Ship(Later):
             def z0(q, t): return H.rise * q.j / m
             def __call__(q, u): return H.qend(u)
         for j, c in enumerate(s.hd['upper']):
-            for a, b, mb in s.runs(sd, n + j, 0.0, H.te - .012): s.strake(mb, sd, n + j, a, b, s.zline(n + j), s.zline(n + j + 1), KIND[c])
+            for a, b, mb, h in [q for r in s.runs(sd, n + j, 0.0, H.te - .012) for q in s.over(sd, n + j, *r)]: s.strake(mb, sd, n + j, a, b, (lambda t, z=s.zline(n + j), h=h: z(t) + h), s.zline(n + j + 1), KIND[c])
             s.strake(hb, sd, n + j, H.te - .012, H.te + .03, s.zline(n + j), s.zline(n + j + 1), KIND[c], ends=End(j)); s.strake(hb, sd, n + j, H.te - .012, H.te + .03, s.zline(n + j), s.zline(n + j + 1), 'oak', inside=True, ends=End(j))
         # ---- inside: the bulwark's lining, the timbers' heads standing up it, and the waterway along the deck's edge
         fw = min(.985 if 'head' not in s.hd else H.tf - .003, H.t_at(H.yf + .15, H.main_deck(H.ts)) if s.sp.get('straight') else H.ts + .02)
@@ -654,7 +687,7 @@ class Ship(Later):
             ts = s.stations(lo, hi); hb.sweep([V(H.inner(t, H.deck(t)) * sd, H.raw(t, H.deck(t)).y, H.deck(t)) for t in ts], [(.02, -.01), (-.11, -.01), (-.11, .022), (-.085, .035), (.02, .06)], 'timber', side=(sd, 0, 0), seed=2)
         ports = [H.t_of(y + q * (s.hd['port'] + .05)) for (d, y), w in zip(s.hd['mounts'], s.what) if d == sd and w in ('', 'lid', 'deck') for q in (-1, 1)]; hurt = [w for w in s.hd['wounds'] if w[1] == sd and w[3] == n - 1]
         heads = [t for t in [H.te + .025 + .606 / H.L * k for k in range(max(24, int(H.L * 1.6))) if H.te + .025 + .606 / H.L * k < min(.906, H.ts - .012)] if all(abs(H.y(t) - y) > s.hd['port'] + .17 for (d, y), w in zip(s.hd['mounts'], s.what) if d == sd and w in ('', 'lid', 'deck')) and not any(H.t_of(w[4]) - .012 < t < H.t_of(w[5]) + .012 for w in hurt)]
-        for y, w in [(t, .085) for t in heads] + [(t, .10) for t in ports] + [(H.t_of(w[k]) + (.008 if k == 5 else -.008), .09) for w in hurt for k in (4, 5)]:
+        for y, w in [(t, .085) for t in heads] + [(t, .10) for t in ports] + [(H.t_of(w[k]) + (1 if k == 5 else -1) * min(.008, .17 / H.L), .09) for w in hurt for k in (4, 5)]:
             z0, z1 = H.main_deck(y) - .02, H.S(y) - .02; a, na = H.at(y, z0, -TH - .035, sd); b, _ = H.at(y, z1, -TH - .035, sd); hb.beam(a, b, w, .085, 'timber', up=na, seed=int(y * 90))
         for t in [.03 + .5625 / H.L * k for k in range(max(24, int(H.L))) if max(.02, H.te2 + .02) < .03 + .5625 / H.L * k < H.te - .03 and not any(d == sd and w[:1] == 'q' and abs(H.y(.03 + .5625 / H.L * k) - y) < s.hd['port'] + .12 for (d, y), w in zip(s.hd['mounts'], s.what))]: z0, z1 = H.deck(t) - .02, H.S(t) + H.rise - .02; a, na = H.at(t, z0, -TH - .03, sd); b, _ = H.at(t, z1, -TH - .03, sd); hb.beam(a, b, .08, .075, 'timber', up=na, seed=int(t * 90))
         # ---- the rails. The main rail runs from the foot of the quarterdeck to the stem, in pieces round the ports and the wounds
@@ -849,7 +882,7 @@ class Ship(Later):
         if cab: s.room(min(cab) - 1.4, H.yp, lambda t: H.main_deck(t) + H.rise, H.rise2 - .06)
         for i, (q, ys_) in enumerate(low.items()):
             nx = list(s.tiers)[i + 1] if i + 1 < len(s.tiers) else None
-            if ys_: s.room(min(ys_) - 1.4, max(ys_) + 1.4, (lambda t, q=q: s.lowdeck(t, q)), (lambda t, nx=nx: s.lowdeck(t, nx) - .06) if nx else None)
+            if ys_: s.room(min(ys_) - 1.4, max(ys_) + s.hd.get('roomf', 1.4), (lambda t, q=q: s.lowdeck(t, q)), (lambda t, nx=nx: s.lowdeck(t, nx) - .06) if nx else None)
 
     def lowdeck(s, t, w='low'): return s.zline(s.tiers[w][0])(t) - s.tiers[w][1]
 
@@ -1184,6 +1217,7 @@ class Ship(Later):
         H = s.H; hw = s.hd['port']; n = s.NS; cnt = {1: 0, -1: 0}
         for k, (sd, y) in enumerate(s.hd['mounts']):
             t = H.t_of(y); a, b = H.t_of(y - hw), H.t_of(y + hw); mb = s.lids[k]; tag = 'S' if sd > 0 else 'P'; i = cnt[sd]; cnt[sd] += 1; low = s.what[k] in s.tiers; und = s.what[k] == 'under'; q_ = s.what[k][:1] == 'q'; j0 = s.tiers[s.what[k]][0] if low else n + len(s.hd['upper']) - 3 if q_ else n if und else s.sill; zs, zt = s.zline(j0), (s.zline(j0 + 3) if low or q_ or und else H.S)
+            if s.headup.get(k): zt = lambda t, z=zt, h=s.headup[k]: z(t) + h
             lip = .002 if s.lidded[k] else .03
             # the sill and the port's cheeks, seen when it is open (the same from outside and in)
             for tt, q in ((a, 1), (b, -1)): P = [H.at(tt, zs(tt), 0, sd)[0], H.at(tt, zs(tt), -TH, sd)[0], H.at(tt, zt(tt), -TH, sd)[0], H.at(tt, zt(tt), 0, sd)[0]]; s.hull.face(P, (0, q, 0), [s.trim.uv('end', 0, u, v) for u, v in ((0, 0), (.02, 0), (.02, 1), (0, 1))])
@@ -1212,9 +1246,9 @@ class Ship(Later):
         for q in (-1, 1): up.tube([p + V(-.03 * sd, q * hw * .8, .42), e - d * .06 + V(0, q * hw * .8, 0) + nn * .03], .011, 5, m=s.ROPE)
         up.build('GunOpen_%s_%d' % (tag, i), s.M, s.root)
         # (Stage 2.25: where her side rakes and curves in, at the bow of a tall ship, the port is not where its station is at the sheer: the gun stands behind the port as cut)
-        up_ = z0 - zd > .50; zd = z0 - .36 if up_ else zd          # (and where the ports climb with her sheer over a level deck, it stands on a stage, level with its port)
+        up_ = z0 - zd > .50; zd = (z0 - .32 if up_ else zd) + s.lifted[k]          # (and where the ports climb with her sheer over a level deck, it stands on a stage, level with its port)
         zg = zd + .72; yc = sum(H.at(e, zg, o_, sd)[0].y for e in (a, b) for o_ in (0, -TH)) / 4; far = abs(yc - y) > .03; y = yc if far else y; near = (lambda q: H.t_at(q, zg)) if far else H.t_of
-        back = min(H.inner(near(y + q), zd + .5) for q in (-.50, 0, .50)) - .085; o = empty('GunMount_%s_%d' % (tag, i), (back * sd, y, zd), s.root); o.rotation_euler = (0, 0, -math.pi / 2 * sd); empty('Rail_%s_%d' % (tag, i), (0, abs(H.at(t, z0, 0, sd)[0].x) - TH / 2 - .02 - back, z0 + .035 - zd), o); (empty('OnDeck_%s_%d' % (tag, i), (0, 0, 0), o) if s.what[k] in ('deck', 'qdeck') else None)
+        back = min(H.inner(near(y + q), zd + .5) for q in (-.50, 0, .50)) - .085; h_ = s.heel[k]; rot = Matrix.Rotation(h_, 3, 'X') @ Matrix.Rotation(-math.pi / 2 * sd, 3, 'Z'); at_ = V(back * sd, y + .66 * math.sin(h_), zd + .66 * math.sin(h_) * math.tan(h_)); o = empty('GunMount_%s_%d' % (tag, i), tuple(at_), s.root); o.rotation_euler = rot.to_euler(); r_ = rot.transposed(); e_ = empty('Rail_%s_%d' % (tag, i), tuple(r_ @ (V(abs(H.at(t, z0, 0, sd)[0].x) * sd - (TH / 2 + .02) * sd, y, z0 + .035) - at_)), o); e_.rotation_euler = (Matrix.Rotation(-h_ * sd, 3, 'Y')).to_euler(); (empty('OnDeck_%s_%d' % (tag, i), (0, 0, 0), o) if s.what[k] in ('deck', 'qdeck') else None)
         if up_: s.hull.box(((back - .95) * sd, y, zd - .04), (2.3, 1.0, .07), 'timber', bev=.008, seed=k)
 
     def wounds(s):
@@ -1272,11 +1306,16 @@ class Ship(Later):
         near = lambda p: math.hypot(p[0] - x, p[1] - y) < w + .08 and z - .10 < p[2] < z + 1.7 and math.hypot(p[0], p[1] - y) > .03 and all(math.hypot(p[0], p[1] - m) > .75 for m in ms)
         ms = [s.H.y(m['t']) for m in s.sp.get('masts', ()) if 't' in m]; q = [p[2] for m in (s.hull, s.props) for p in m.p if near(p)]; return max(0.0, max(q) + .14 - z) if q else 0.0
 
-    def spread(s, ys, sd, low=-1):
+    def spread(s, ys, sd, low=-1, at=None, top=None):
         """Stage 2.13: her shrouds on this side set between her gun ports, not in front of them: a raised lid would hang in them, and the guns fire through them."""
-        bad = [(y - (s.hd['port'] + .10 if s.lidded[k] else .26), y + (s.hd['port'] + .10 if s.lidded[k] else .26)) for k, (q, y) in enumerate(s.hd['mounts']) if q == sd and not (s.what[k] in s.tiers and s.tiers[s.what[k]][0] + 3 <= low)]; out = []
+        H = s.H; hw = s.hd['port'] + .17; bad = []; out = []
+        for k, (q, y) in enumerate(s.hd['mounts']):
+            if q != sd or s.what[k] in s.tiers and s.tiers[s.what[k]][0] + 3 <= low: continue
+            z = H.S(H.t_of(y)) - .4 if not s.lidded[k] else s.zline(s.tier(k)[0])(H.t_of(y)) + .4; f = 0.0 if at is None else max(0.0, min(.9, (z + .2 - at(y)) / (top.z - at(y)))); bad.append((y, f))          # (Stage 2.80: f: how far up the shrouds this port is: they lean to their mast)
+        foul = lambda v: any(abs(v + (top.y - v) * f - y if top is not None else v - y) < hw or abs(v - y) < hw - .07 and f < .02 for y, f in bad)
         for y in sorted(ys, reverse=True):
-            c = [y + e * i * .02 for i in range(80) for e in (1, -1)]; ok = [v for v in c if not any(a < v < b for a, b in bad) and all(abs(v - o) >= .24 for o in out)]; out.append(ok[0] if ok else y)
+            c = [y + e * i * .02 for i in range(110) for e in (1, -1)]; ok = [v for v in c if not foul(v) and all(abs(v - o) >= .24 for o in out)]; out.append(ok[0] if ok else y)
+            if not ok: print('   %s: no place clear of her guns for a shroud at %.2f' % (s.key, y))
         return sorted(out, reverse=True)
 
     def mast(s, md, rg, fw, order):
@@ -1294,7 +1333,7 @@ class Ship(Later):
             for q, yb_ in enumerate(md['bare']): e = s.hold(yb_, sd); a_ = top - V(-.10 * sd, .05, .75 + .1 * q); fw.tube([a_, e], .026, 6, m=s.ROPE); fw.ring(e, .07, .02, (0, 1, .3), 10, 5, m=s.ROPE); rg.line(a_, e, .055, 'stay')
         ys0 = ys
         for sd in (1, -1) if not md.get('bare') else ():
-            pts = []; ys = s.spread(ys0, sd, low if 'tiers' in s.hd else -1)
+            pts = []; ys = s.spread(ys0, sd, low if s.tiers else -1, lambda q: s.zline(j)(max(.001, min(.999, T_(q)))), cap)
             for yy in [ys[-1] - .32] + ys[::-1] + [ys[0] + .32]: tt = T_(yy); pts.append(H.at(tt, s.zline(j)(tt) - .03, .03, sd))
             zc = sum(p.z for p, _ in pts) / len(pts); s.hull.sweep([V(p.x, p.y, zc) for p, _ in pts], [(-.03, 0), (.30 * sd, .0), (.33 * sd, .02), (.33 * sd, .05), (.30 * sd, .07), (-.03, .07)] if sd > 0 else [(.03, 0), (-.30, 0), (-.33, .02), (-.33, .05), (-.30, .07), (.03, .07)], 'timber', side=(1, 0, 0), seed=3)          # the chainwale
             for k, yy in enumerate(ys):
@@ -1557,9 +1596,14 @@ class Ship(Later):
         if s.hd.get('gilt'):                                                                   # her poop carved and gilt: a moulding, roses and crescents
             rows = [(t, H.top(t)) for t in [H.te * (.03 + .94 * i / 12) for i in range(13)]]
             for sd in (1, -1):
-                for d in (.09, H.rise * .5 + .30): hb.tube([H.at(t, z - d, .022, sd)[0] for t, z in rows], .024, 6, m=s.GOLD)
+                open_ = [y for (q, y), w in zip(s.hd['mounts'], s.what) if q == sd and w[:1] == 'q']; e_ = s.hd['port'] + .09          # (Stage 2.80: it stops at a port on either side of it)
+                for d in (.09, H.rise * .5 + .30):
+                    ys_ = [H.y(rows[0][0])] + [v for y in sorted(open_) if d < .2 for v in (y - e_, y + e_)] + [H.y(rows[-1][0])]
+                    for a_, b_ in zip(ys_[::2], ys_[1::2]): hb.tube([H.at(t, H.top(t) - d, .022, sd)[0] for t in [H.t_of(a_ + (b_ - a_) * i / 6) for i in range(7)]], .024, 6, m=s.GOLD)
                 for i in range(7):
-                    t = H.te * (.09 + .82 * i / 6); p, na = H.at(t, H.top(t) - (.195 + H.rise * .25), .012, sd); al = V(0, 0, 1).cross(na).normalized(); up = na.cross(al).normalized(); r = .115 + H.rise * .03
+                    t = H.te * (.09 + .82 * i / 6)
+                    if any(abs(H.y(t) - y) < e_ + .12 for y in open_): continue
+                    p, na = H.at(t, H.top(t) - (.195 + H.rise * .25), .012, sd); al = V(0, 0, 1).cross(na).normalized(); up = na.cross(al).normalized(); r = .115 + H.rise * .03
                     if i % 2 and s.hd['gilt'] == 'crescent': A = [(r * math.cos(a), r * math.sin(a)) for a in [math.radians(60 + 240 * k / 12) for k in range(13)]] + [(r * .34 + r * .72 * math.cos(a), r * .72 * math.sin(a)) for a in [math.radians(255 - 150 * k / 8) for k in range(9)]]; hb.tube([p + na * .012 + al * (x + r * .1) + up * y for x, y in A[:13]], .026, 6, m=s.GOLD)
                     else: hb.lathe([(r, 0), (r, .015), (r * .72, .028), (r * .40, .018), (r * .30, .042), (0, .050)], p, na, 16, m=s.GOLD, hard=.8); [hb.lathe([(.022, 0), (.018, .02), (0, .03)], p + na * .018 + (al * math.cos(a) + up * math.sin(a)) * r * .62, na, 6, m=s.GOLD) for a in [k / 8 * math.tau for k in range(8)]]
         if not b: return

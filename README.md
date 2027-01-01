@@ -13,6 +13,10 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.80 — Room for every gun.**
+  - *No gun goes through the ship it stands in.* Every kind of gun was tried in every place of every ship, run out and run in, with the drawn gun itself (`tools/ships/gun_clips.gd`; the older `gunport_test.gd` asks only a few kinds). Eleven ships were changed: galleon, great ship, carraque, galleass, Santísima Trinidad, barca, balinger, barque, buss, caravela redonda, nave latina.
+  - Their gun ports are wider, and where the thickest barrels need it higher. A gun stands square to a deck that climbs, so its wheels are no longer in the planks.
+  - Shrouds, chainwales, timbers, cleats, gilding, shot racks and barrels that stood in a gun's way have been moved. The bombard and the bowl-mouth lie 2 cm higher in their beds.
 - **2.79 — Micronesia and Melanesia.**
   - *14 more towns to walk in*, 423 in all now: every port there is. Nan Madol and Leluh stand on islets with the sea let in between them as canals (`ISLETS` in `build_layouts.py`), Hagåtña on its latte stones, Hanuabada and Langalanga over the water along walks of boards, Kiriwina with its yam houses, the great houses of Hienghène, Mele and Orokolo.
   - A guard's shelter no longer stands across the door of a tower in Lisbon's wall (`town_guard.gd`).
