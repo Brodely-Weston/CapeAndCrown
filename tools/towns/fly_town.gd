@@ -25,6 +25,7 @@ func _run() -> void:
 		var s: Node = current_scene
 		while not s.ready_to_play: await process_frame
 		for q in root.find_children("*", "CanvasLayer", true, false): q.visible = false
+		root.get_node("World")._fine = PackedByteArray()                # (three gigabytes the pictures have no need of)
 		root.disable_3d = false
 		print("BUILT ", pid, " ", Time.get_ticks_msec() / 1000)
 		if fast:                            # (without shadows: three times as fast without a graphics card)

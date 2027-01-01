@@ -14,6 +14,7 @@ const DIR := "res://data/town_ground/%s.res"
 @export var on := PackedByteArray()        # the square metres it covers
 @export var tiles: Array[ArrayMesh] = []
 @export var edging: Array[ArrayMesh] = []
+@export var greened := false              # (Stage 2.76: built since it was asked how much it rains there: scripts/town_streets.gd WET)
 
 
 static func of(pid: String, sign_: int) -> TownFloor:

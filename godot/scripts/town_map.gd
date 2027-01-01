@@ -169,6 +169,15 @@ func _draw_map() -> void:
 		var rad := 13.0 + 2.0 * sin(Time.get_ticks_msec() / 260.0)
 		_map.draw_arc(c, rad, 0.0, TAU, 32, Color(0.25, 0.14, 0.02, 0.8), 6.0, true)
 		_map.draw_arc(c, rad, 0.0, TAU, 32, Color(1.0, 0.80, 0.2), 3.5, true)
+	if mini.sought != Vector2.INF:
+		var c: Vector2 = (t * mini.sought).clamp(Vector2(16, 16), size - Vector2(16, 16))
+		var rad := 10.0 + 2.0 * sin(Time.get_ticks_msec() / 200.0)
+		var green := Color(0.10, 0.45, 0.30)
+		_map.draw_circle(c, 5.0, green)
+		_map.draw_arc(c, rad, 0.0, TAU, 32, Color(1, 1, 1, 0.9), 5.0, true)
+		_map.draw_arc(c, rad, 0.0, TAU, 32, green, 3.0, true)
+		_map.draw_string_outline(font, c + Vector2(15, 5), mini.sought_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(1, 0.97, 0.88, 0.9))
+		_map.draw_string(font, c + Vector2(15, 5), mini.sought_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, green)
 	var p0: Vector2 = t * mini.player_pos
 	var fwd := Vector2(-sin(mini.player_dir), -cos(mini.player_dir))
 	var side := Vector2(fwd.y, -fwd.x)

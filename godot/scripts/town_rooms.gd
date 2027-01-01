@@ -24,6 +24,7 @@ var pieces: Dictionary
 var m: Dictionary                # the building's sizes (data/walkable.json)
 var out := {}
 var _taken: Array = []           # rectangles on this floor, building frame (x, z)
+var more_wins: Array = []       # Stage 2.76: [[wall, along] ...] by storey: in the sides that no other house stands against
 var _wins: Array = []            # [wall, along] window centres
 var type_ := ""                 # the building's
 var last_ := ""                  # the piece last put down
@@ -42,6 +43,7 @@ static func furnish(b: Dictionary, seed_: int, things_: TownThings = null, ours 
 	r.pieces = TownPlan.meta().furniture
 	r.m = b.meta
 	r.type_ = b.type
+	r.more_wins = b.get("side_wins", [])
 	r.out = {"items": [], "beds": [], "spots": [], "seats": [], "serve": [], "work": [], "keeper": {}}
 	match String(b.meta.type):
 		_ when things_ != null and b.role in ["Church", "Chapel"] and String(b.meta.get("role", "")) in ["Mosque", "Mosque_Small"] and b.meta.type != "mosque": r._mosque()          # (Stage 2.65: a mosque with the roofs of a temple)
@@ -207,6 +209,7 @@ func _open(level: int) -> void:
 	_wins.clear()
 	if m.has("wins"):                      # (Stage 2.52: as they are in the model)
 		for q: Array in (m.wins[level] if level < (m.wins as Array).size() else []): _wins.append(q)
+		if level < more_wins.size(): _wins.append_array(more_wins[level])
 	elif m.type == "house":
 		var w: float = m.size[0]
 		var d: float = m.size[1]
@@ -892,7 +895,7 @@ func _has(names: Array) -> String:
 	for n: String in names:
 		var full := TownThings.PRE + things.culture + ":" + n
 		if things.info_.has(full): return full
-		for o: String in LIKE_IT.get(n, []) + AFRICA.get(n, []) + (FAR_EAST.get(n, []) if things.culture in FAR else []) + EAST.get(n, []) + (AMERICA.get(n, []) if things.culture in NEW_WORLD else []):                               # (Stage 2.65: or what others have in place of it)
+		for o: String in LIKE_IT.get(n, []) + AFRICA.get(n, []) + (FAR_EAST.get(n, []) if things.culture in FAR else []) + EAST.get(n, []) + (AMERICA.get(n, []) + ISLES.get(n, []) if things.culture in NEW_WORLD else []):                               # (Stage 2.65: or what others have in place of it)
 			full = TownThings.PRE + things.culture + ":" + o
 			if things.info_.has(full): return full
 	return ""
@@ -943,7 +946,7 @@ const FAR_EAST := {"tray_table": ["soban", "meal_tray", "low_table", "hearth_sea
 
 
 ## Stage 2.74: and those of the Americas, from the Mexica to Tierra del Fuego.
-const NEW_WORLD := ["mexico", "maya", "taino", "tierrafirme", "brazil", "manteno", "andes", "chango", "mapuche", "patagonia"]
+const NEW_WORLD := ["mexico", "maya", "taino", "tierrafirme", "brazil", "manteno", "andes", "chango", "mapuche", "patagonia", "algonquian", "iroquois", "florida", "chumash", "nwcoast", "tonga", "fiji", "polynesia", "hawaii", "rapanui", "maori", "micronesia", "melanesia"]          # (and since Stage 2.77 those of North America and the Pacific)
 const AMERICA := {"tray_table": ["meal_mat", "meal_cloth", "meal_place"], "inlaid_table": ["meal_mat", "meal_cloth", "meal_place"], "drinks_tray": ["meal_mat", "meal_cloth", "meal_place"], "floor_cloth": ["meal_cloth", "meal_mat", "meal_place"], "divan": ["meal_mat", "meal_cloth", "meal_place"],
 	"carpet": ["petate", "woven_rug", "mat", "hide_seat"], "kilim": ["petate", "hide_seat", "mat"], "reed_mat": ["petate", "mat", "hide_seat"], "serai_carpet": ["petate", "woven_rug", "hide_seat", "mat"], "prayer_rug": ["petate", "mat", "hide_seat"], "mat_seat": ["petate", "mat", "hide_seat"],
 	"cushion": ["low_stool", "carved_stool", "log_stool", "tiana", "mat", "hide_seat"], "floor_cushion": ["low_stool", "carved_stool", "log_stool", "mat", "hide_seat"], "low_stool": ["carved_stool", "log_stool", "tiana"],
@@ -960,6 +963,33 @@ const AMERICA := {"tray_table": ["meal_mat", "meal_cloth", "meal_place"], "inlai
 	"tannur": ["comal", "buren", "griddle", "flour_griddle", "clay_stove", "three_stone_hearth", "cook_fire", "hearth"], "slippers": ["featherwork", "carver"], "hides_heap": ["guanaco_frame", "baskets"], "forge": ["goldsmith", "copper_smith", "copper_hooks", "stone_knapper"], "coppersmith": ["copper_smith", "goldsmith", "stone_knapper"], "joiner": ["carver"],
 	"wheel_for_pots": ["coil_potter"], "oars": ["paddles", "double_paddles"], "rope_coils": ["basket_maker"], "bench_masonry": ["log_bench"], "quran_stand": ["codex", "bark_books"], "offering_table": ["copal_burner"],
 	"ancestor_altar": ["stone_god", "censer_figure", "huaca_stone", "emerald_shrine", "zemi_wood", "zemi_stone", "maraca_shrine", "urns", "hain_masks", "red_ochre"]}
+
+
+## Stages 2.77 to 2.79: and those of North America and of the Pacific.
+const ISLES := {"tray_table": ["feast_dish", "food_mat"], "inlaid_table": ["food_mat", "kava_bowl", "yaqona_bowl", "awa_bowl"], "drinks_tray": ["kava_bowl", "yaqona_bowl", "awa_bowl", "sakau_stone", "black_drink", "drinking_baskets", "berry_drink", "drink_gourds", "food_mat"], "floor_cloth": ["food_mat", "feast_dish"], "divan": ["food_mat"],
+	"carpet": ["patterned_mat", "cedar_mat", "hide_robe", "flax_mat", "reed_mat", "mat"], "kilim": ["hide_robe", "cedar_mat", "patterned_mat", "flax_mat", "reed_mat", "mat"], "reed_mat": ["flax_mat", "mat"], "serai_carpet": ["patterned_mat", "cedar_mat", "hide_robe", "flax_mat"], "prayer_rug": ["flax_mat"],
+	"mat_seat": ["log_seat", "flax_mat", "mat"], "cushion": ["log_seat", "mat", "flax_mat", "reed_mat"], "floor_cushion": ["log_seat", "carved_stool", "mat", "flax_mat", "reed_mat"], "low_stool": ["log_seat", "carved_stool", "chiefs_stool", "mat"],
+	"floor_bed": ["platform_bed", "bough_bed", "raised_bed", "plank_bed", "mat_bed", "fern_bed", "reed_bed"], "floor_bed_blue": ["platform_bed", "bark_bench", "raised_bed", "plank_bed", "mat_bed", "fern_bed", "reed_bed"], "strung_bed": ["mat_bed", "platform_bed", "raised_bed", "plank_bed", "fern_bed", "reed_bed"],
+	"platform_bed": ["raised_bed", "plank_bed", "mat_bed", "fern_bed", "reed_bed"], "mat_bed": ["platform_bed", "raised_bed", "plank_bed", "fern_bed", "reed_bed"], "counter": ["barter_mat", "exchange_mat", "trade_shade"], "scribe": ["barter_mat", "exchange_mat"],
+	"chest": ["birch_boxes", "bark_barrels", "bentwood_box", "plain_boxes", "carved_box", "treasure_box", "splint_baskets", "lidded_baskets", "seed_baskets", "kumara_baskets"], "round_chest": ["bark_barrels", "splint_baskets", "coiled_baskets", "lidded_baskets", "hung_baskets", "plain_boxes"],
+	"basket_store": ["splint_baskets", "coiled_baskets", "seed_baskets", "lidded_baskets", "hung_baskets", "kumara_baskets"], "wall_niche": ["arms_rack", "clubs_and_spears", "obsidian_spears", "taiaha_rack", "headrests"], "pot_shelf": ["bark_buckets", "steatite_ollas", "wooden_bowls", "cooking_pots", "plain_boxes", "gourds_of_water"],
+	"water_jars": ["water_pots", "pitched_bottles", "water_box", "gourds_of_water", "coconut_bottles"], "water_pots": ["pitched_bottles", "water_box", "gourds_of_water", "coconut_bottles"], "quern": ["corn_mortar", "acorn_mortar", "berry_mortar", "pounding_board", "poi_board", "fern_root_pounder", "rice_mortar", "coconut_grater"],
+	"mortar": ["corn_mortar", "acorn_mortar", "berry_mortar", "pounding_board", "popoi_pounders", "coconut_grater", "betel_mortar"], "grain_mortar": ["corn_mortar", "acorn_mortar", "rice_mortar", "pounding_board", "fern_root_pounder"], "grain_sacks": ["corn_braids", "seed_baskets", "kumara_baskets", "food_baskets"],
+	"ewer_basin": ["bark_buckets", "pitched_bottles", "water_box", "gourds_of_water"], "clay_lamp": ["shell_lamp", "stone_lamp", "candlenut_torch", "oil_lamp"], "oil_lamp": ["shell_lamp", "stone_lamp", "candlenut_torch"], "candle_stand": ["candlenut_torch", "stone_lamp"], "standing_lamp": ["candlenut_torch", "stone_lamp"],
+	"brazier": ["fire", "hearth", "stone_lamp"], "kitchen_board": ["pot_on_fire", "stone_boiling", "pounding_board", "poi_board", "coconut_grater"], "clay_stove": ["pot_on_fire", "fire", "stone_boiling", "hearth"], "cook_fire": ["fire", "hearth"],
+	"wall_cloth": ["masi_hanging", "ngatu_hanging", "kapa_hanging", "tapa_white", "cloak", "painted_screen", "feather_cloak", "key_masks", "false_face_masks", "masks", "gulf_boards", "massim_board", "carved_panel", "snowshoes", "shields", "wall_house"], "pegs_house": ["wall_house"],
+	"pegs_kitchen": ["food_hook_rack", "store_loft", "wall_house"], "wall_lantern": ["rattles", "flutes", "nose_flutes", "food_hook_rack"],
+	"sherbet_jars": ["kava_bowl", "yaqona_bowl", "awa_bowl", "sakau_stone", "black_drink", "drinking_baskets", "berry_drink", "maple_water", "maple_sap", "drink_gourds", "coconut_bottles", "gourds_of_water"], "lute": ["rattles", "flutes", "nose_flutes"],
+	"kettle_drums": ["water_drum", "log_drum", "slit_drum", "sharkskin_drum", "gourd_drums", "kundu_drums", "lali_drums", "gong_board"], "chess": ["stick_game", "string_game", "konane_board"],
+	"governors_cushions": ["sachem_mats", "sachem_seat", "chiefs_bench", "chiefs_mat", "chiefs_seat", "chiefs_backrest", "chiefs_mats", "chiefs_place", "fare_seat", "chiefs_platform"], "arms_rack": ["clubs_and_spears", "obsidian_spears", "taiaha_rack"],
+	"recurved_bows": ["throwing_sticks", "throwing_clubs", "slingstones", "whaling_gear", "clubs_and_spears"], "horsetail_standards": ["wampum_and_furs", "pipe_and_strings", "copper_shield", "kahili", "fly_whisks", "feather_girdle", "feather_hats", "tabua", "shields", "taiaha_rack"],
+	"book_shelf": ["plain_boxes", "carved_box", "splint_baskets", "stick_chart", "lidded_baskets"], "spice_shelf": ["herb_baskets", "hung_baskets"], "cloth_shelf": ["heaped_mats", "ngatu_rolls", "kie_mats", "cord_and_mats", "splint_baskets"], "jeweller": ["shell_beads", "bead_money", "shell_money", "fishhooks", "greenstone"],
+	"goods_bales": ["furs", "wampum_and_furs", "corn_goods", "pearls_and_skins", "grease_boxes", "bead_money", "heaped_mats", "whale_teeth", "pearl_shell_heap", "turtle_shells", "salt_drying", "preserved_birds", "shell_money"],
+	"goods_jars": ["bark_buckets", "bark_barrels", "steatite_ollas", "grease_boxes", "water_jars", "cooking_pots", "gourds_of_water", "glazed_jars"], "pepper_store": ["furs", "food_baskets"], "saddlebags": ["hung_baskets", "splint_baskets"], "incense": ["medicine_bundle", "rattles", "candlenut_torch", "stone_lamp"],
+	"temple_lamp": ["candlenut_torch", "stone_lamp", "shell_lamp"], "treadle_loom": ["backstrap_loom", "cedar_weaving", "flax_weaving", "mat_weaving", "barkcloth_beating", "tapa_beating", "cord_and_mats", "basket_maker", "basket_weaving"],
+	"pit_loom": ["backstrap_loom", "cedar_weaving", "flax_weaving", "barkcloth_beating", "tapa_beating", "mat_weaving", "cord_and_mats"], "spindle": ["cord_twisting", "cord_and_mats", "mat_weaving", "basket_weaving"], "tannur": ["pot_on_fire", "stone_boiling", "earth_oven", "fire"], "slippers": ["hide_frame", "carver"],
+	"hides_heap": ["hide_frame", "furs"], "forge": ["knapper", "adze_grinding", "fishhooks"], "coppersmith": ["knapper", "adze_grinding"], "wheel_for_pots": ["coil_potter", "basket_maker", "basket_weaving", "carver"], "rope_coils": ["cord_and_mats", "cord_twisting"], "grain_store": ["store_loft"], "offering_table": ["medicine_bundle"],
+	"ancestor_altar": ["medicine_bundle", "manitou_stone", "ancestor_figures", "shrine_poles", "sacred_stones", "spirit_strip", "god_images", "tiki", "feathered_god", "moai_kavakava", "tuahu_stones", "ancestor_shrine", "tree_fern_figure"]}
 
 
 func _one_of(names: Array) -> String:
@@ -1039,7 +1069,46 @@ func _host_beds(top: int) -> void:          # (Stage 2.65: where a tavern or an 
 
 
 func _floor_beds(n: int) -> void:
-	for k in n: bed(_one_of(["floor_bed", "floor_bed_blue", "strung_bed", "floor_bed"]))
+	for k in n:
+		if not bed(_one_of(["floor_bed", "floor_bed_blue", "strung_bed", "floor_bed"])) and things.culture in NEW_WORLD: _bed_along()
+	if things.culture in NEW_WORLD and _z1 - _z0 > 12.0: for k in int((_z1 - _z0) / 3.0): _bed_along()          # (many families under one roof)
+
+
+## Stage 2.77: in a longhouse, or under any roof that comes down low at the sides, one sleeps along the wall: on the benches that are built in there, or on a bed put lengthwise.
+func _bed_along() -> bool:
+	var name := _one_of(["floor_bed", "floor_bed_blue"])
+	if name == "" or piece(name).kind != "wall": return false
+	var w := minf(float(piece(name).w), 1.05)
+	var l := float(piece(name).d)
+	if _z1 - _z0 < l + 0.5 and _x1 - _x0 > l + 0.3:          # (long and very shallow: along the back)
+		for t in 40:
+			var x := rng.randf_range(_x0 + 0.1, _x1 - l - 0.1)
+			var z := _z0 + w * 0.5 + 0.02
+			var r := Rect2(x, z - w * 0.5, l, w)
+			if _taken.any(func(q: Rect2) -> bool: return q.intersects(r)): continue
+			_put(name, x, z, PI / 2)
+			out.beds.append({"pos": Vector3(x + minf(2.01, l - 0.05), _y + (float(piece(name).lie[1]) if piece(name).has("lie") else 0.3), z), "yaw": PI / 2, "pose": "sleep", "w": minf(w, 0.9), "cover": name})
+			return true
+		return false
+	for t in 40:
+		var sg := -1.0 if rng.randf() < 0.5 else 1.0
+		var side := absf(_x0 if sg < 0 else _x1)
+		var x := sg * (side - w * 0.5)
+		var z := rng.randf_range(_z0 + 0.1, _z1 - l - 0.1)
+		var r := Rect2(x - w * 0.5, z, w, l)
+		if _z1 - _z0 < l + 0.3 or _taken.any(func(q: Rect2) -> bool: return q.intersects(r)): continue
+		var on := 0.0
+		var stands := false
+		for q: Array in _blocks:
+			if not r.grow(-0.1).intersects(Rect2(float(q[0]), float(q[1]), float(q[2]) - float(q[0]), float(q[3]) - float(q[1]))): continue
+			if float(q[5]) > 0.25 and float(q[5]) < 0.7: on = maxf(on, float(q[5]))
+			elif float(q[4]) < 0.7: stands = true
+		if stands: continue
+		if on == 0.0: _put(name, x, z, 0.0)
+		else: _taken.append(r)
+		out.beds.append({"pos": Vector3(x, _y + (on + 0.02 if on > 0.0 else float(piece(name).lie[1]) if piece(name).has("lie") else 0.3), z + minf(2.01, l - 0.05)), "yaw": 0.0, "pose": "sleep", "w": minf(w, 0.9), "cover": name})
+		return true
+	return false
 
 
 ## Large rooms want more in them than one carpet: more company, and carpets where nobody sits.

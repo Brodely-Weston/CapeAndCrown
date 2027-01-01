@@ -13,6 +13,25 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.79 — Micronesia and Melanesia.**
+  - *14 more towns to walk in*, 423 in all now: every port there is. Nan Madol and Leluh stand on islets with the sea let in between them as canals (`ISLETS` in `build_layouts.py`), Hagåtña on its latte stones, Hanuabada and Langalanga over the water along walks of boards, Kiriwina with its yam houses, the great houses of Hienghène, Mele and Orokolo.
+  - A guard's shelter no longer stands across the door of a tower in Lisbon's wall (`town_guard.gd`).
+- **2.78 — Polynesia.**
+  - *21 more towns to walk in*, 409 in all: Tonga and Samoa (4), Fiji (2), Tahiti, the Marquesas, the Tuamotus and the Cooks (7), Hawaiʻi (4), Rapa Nui and Aotearoa (3, each with its palisade). A marae, a heiau, an ahu with its moai lie under the open sky: one goes up to them and round them.
+  - *Low houses*: where a roof comes down to the ground beds stand along the wall, and the longhouses are slept in on the benches that are built into them (`_bed_along` in `town_rooms.gd`).
+- **2.77 — North America.**
+  - *23 more towns to walk in*, 388 in all: the Algonquian coast from Bonavista to Roanoke (10), Stadacona and Hochelaga within their palisades, Florida and Guale with their mounds (7), the Chumash (2), Skidegate among its poles and Ozette. What is said is written people by people and town by town; names, dress and guards are their own.
+- **2.76 — From a playtest.**
+  - *Rain* splashes on the ground in towns, on the sea round the ship and on her deck (`rain_splash.gd`).
+  - *Gangplanks* keep clear of every gunport (`tools/ships/build_gangways.gd`).
+  - *Second-hand ships*: up to a few at each yard, worn, with whatever guns, sails and plating they happen to carry, for less than they are worth; they can be repaired (`used_ships.gd`, "used_ships" in `ship_outfit.json`).
+  - *Bows*: a pass over all of them. A figurehead that is fitted takes the place of the ship's own and no longer pokes through the spritsail; the beakhead carries on her painted bands; the stem runs smoothly into the keel; no black strip in the galleon's forecastle.
+  - *Sails* no longer flicker or start their billowing over: the ripple's speed had changed with the wind, which threw the whole pattern about.
+  - *Windows* are openings with glass in them, in every culture, and can be seen through from both sides (`town_windows.gd`, `tools/towns/kits/panes.py`); before, many were laid on the bare wall and fought with it for every pixel.
+  - *Grass* grows between the houses by how much it rains there (`WET` in `town_streets.gd`).
+  - *Solid cranes* on every quay; *stairs*: the wall beside a flight had been left out of the reckoning; whoever does get wedged is set free after a moment, and **Unstuck** in the Escape menu puts you (or your ship) in the open.
+  - *Find somebody*: a button in the social tab; a green ring on the minimap and the town map leads to them.
+  - *Genoa's shipyard* and other open halls have a bank where the ground beside them stands higher, and no gap.
 - **2.75 — South America.**
   - *34 more towns to walk in*, 365 in all now: the Tupi coast and Marajó (10, each a ring of great houses round its square, seven of them within a palisade), the Manteño (3, with Jocay), the coast of the Incas (6: Pachacamac, Chincha, Tumbes, Chan Chan with its walled palaces ...), the Chango of the desert shore (2), Mapuche and Huilliche (4) and the camps of the Plata, Patagonia and Tierra del Fuego (9).
   - *Ground as the country has it*: camps and villages stand in grass with trodden paths, the towns of the desert coast on sand (`WILDS`, `SANDY` in `town_streets.gd`, `sand` in `town_street.gdshaderinc`). The camps of the far south are drawn closer together.

@@ -199,8 +199,8 @@ func _sea() -> void:
 	var P = m.port_screen
 	var hid := func() -> Array: return range(P._tabs.get_tab_count()).filter(func(i: int) -> bool: return P._tabs.is_tab_hidden(i)).map(func(i: int) -> String: return P._tabs.get_tab_title(i))
 	ok(hid.call().size() == 3 and P._ashore_note.visible and not P._order_btn.visible, "at Lisbon ships and guns are to be had ashore", str(hid.call()))
-	P.open(W.port_by_id("cambay"), G.ship_type)          # (a port that is not walked in yet)
-	ok(not "Ships" in hid.call() and not P._ashore_note.visible, "elsewhere from the port, as before", str(hid.call()))
+	P.open(W.port_by_id("cambay"), G.ship_type)          # (Stage 2.79: every port is walked in now)
+	ok(hid.call().size() == 3 and P._ashore_note.visible and not P._order_btn.visible, "and at Cambay, as in every port", str(hid.call()))
 	P._tabs.current_tab = 7
 	await frames(2)
 	ok(P._store._list.get_child_count() > 3, "armour and sails on a tab of their own")

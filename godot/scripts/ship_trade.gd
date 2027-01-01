@@ -4,6 +4,7 @@ class_name ShipTrade
 
 ## What was said of it, for the log.
 static func take(id: String) -> Array:
+	if id.begins_with("used:"): return UsedShips.take(UsedShips.at, int(id.get_slice(":", 1)))          # (Stage 2.76: one that somebody has had)
 	var said: Array = []
 	if id == Game.ship_type or not World.ships.has(id): return said
 	if World.ships[Game.ship_type].has("later"): _hand_back()

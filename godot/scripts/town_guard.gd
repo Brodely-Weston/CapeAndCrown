@@ -60,6 +60,7 @@ static func lay(walk: TownWalk) -> Dictionary:
 	var huts := 0
 	var doors: Array = []                # (a step out from each house's door)
 	for b: Dictionary in walk.plan.buildings:
+		doors.append((b.sill as Vector2) + (b.az as Vector2) * 0.9)          # (Stage 2.79: and one across the door of a tower in Lisbon's wall)
 		if not (b.meta.has("door") and b.meta.has("front")): continue
 		var d: Vector3 = b.at * Vector3(float(b.meta.door[0]), 0, -float(b.meta.front) - 0.7)
 		doors.append(Vector2(d.x, d.z))

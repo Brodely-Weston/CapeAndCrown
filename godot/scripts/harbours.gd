@@ -213,6 +213,7 @@ static func crane(pos: Vector2, out: Vector2) -> Node3D:
 	var wood := ToonMaterials.make(Color(0.42, 0.3, 0.19), false, true)
 	var dark := ToonMaterials.make(Color(0.3, 0.21, 0.13), false, true)
 	var roof := ToonMaterials.make(Color(0.36, 0.26, 0.2), false, true)
+	root.set_meta("solid", [AABB(Vector3(-2.2, -0.3, -2.2), Vector3(4.4, 6.5, 4.4))])          # (Stage 2.76: for the town one walks in)
 	_box(root, Vector3(4.4, 1.0, 4.4), Vector3(0, 0.5, 0), dark)                 # plinth
 	_box(root, Vector3(4.0, 5.2, 4.0), Vector3(0, 3.6, 0), wood)                 # the wheel house
 	var r := MeshInstance3D.new()

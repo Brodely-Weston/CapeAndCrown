@@ -62,6 +62,7 @@ static func near(s: Dictionary, all: Array, to_sail: Transform3D, gone := {}) ->
 	for i in all.size():
 		var ln: Dictionary = all[i]
 		if gone.has(ln.group): continue
+		if s.get("sprit", false) and ln.group == "sprit": continue                    # (Stage 2.76: a spritsail hangs under the bowsprit and before it. That had been taken for a post in its way: it poked a spike into the canvas as soon as the yard was braced round)
 		var a: Vector3 = to_sail * (ln.A as Vector3)
 		var b: Vector3 = to_sail * (ln.B as Vector3)
 		if not room.grow(float(ln.r) + 0.3).intersects_segment(a, b): continue

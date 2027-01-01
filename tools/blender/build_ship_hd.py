@@ -96,7 +96,7 @@ HD = {
                   masts=[dict(name='SqFore', kind='square', t=.885, h=12.4, r0=.29, rake=.06, course=10.0, drop=7.6, top=True, topmast=6.5, topsail=6.2, sh=3, gap=.45),
                          dict(name='SqMain', kind='square', t=.51, h=19.0, r0=.42, rake=.03, course=14.5, drop=11.5, top=True, topmast=8.5, topsail=8.8, sh=4, gap=.50),
                          dict(name='Mizzen', kind='lateen', t=.235, h=11.0, r0=.22, rake=.08, yard=13.5, sh=3, gap=.50)]),
-        bowsprit=dict(len=10.5, ang=.45, sprit=7.0), whip=-8.55, pavis=True, lantern=True, capstan=(0, -1.95), open=3,
+        bowsprit=dict(len=10.5, ang=.45, sprit=7.0, grapnel=True), whip=-8.55, pavis=True, lantern=True, capstan=(0, -1.95), open=3,
         palette=dict(paint=(.44, .10, .075), paint2=(.80, .765, .67), oak=(.55, .385, .23), tar=(.22, .165, .125)), port=.35,
         mounts=[(1, -3.05), (-1, -3.05), (1, 2.20), (-1, 2.20), (1, 5.05), (-1, 5.05), (1, -6.72, 'lid'), (-1, -6.72, 'lid'), (1, -9.52, 'lid'), (-1, -9.52, 'lid')],
         strakes='tttWpoWoooo', upper='ooooWqppq', poop='oooWqppq', fore='oooooWqppq', hatch=(3.62, 1.7, 1.3), barrels=[(-3.35, 3.40), (-3.35, 4.02), (3.30, .62), (3.30, 1.24), (-1.15, 7.55), (-1.05, 8.25)], hearth=(-2.55, 7.05), sacks=(3.2, 3.85),
@@ -182,7 +182,7 @@ HD = {
                          dict(name='SqMain', kind='square', t=.502, h=23.0, r0=.50, rake=.02, course=17.0, drop=13.5, top=True, topmast=10.0, topsail=10.5, ys=(-.35, -.85, -2.35, -2.85, -3.30), chain=(12, 9)),
                          dict(name='Mizzen', kind='lateen', t=.289, h=14.0, r0=.26, rake=.04, yard=16.0, ys=(-7.35, -7.80, -9.40), chain=(17, 15)),
                          dict(name='Bonaventure', kind='lateen', t=.085, h=9.6, r0=.19, rake=.06, yard=10.5, sh=2, gap=.50, chain=(206, 202))]),
-        bowsprit=dict(len=12.0, ang=.48, sprit=8.0), whip=-9.25, lantern=3, pavis=True, badge='rose', capstan=(0, -2.70), open=3, low=(4, .30),
+        bowsprit=dict(len=12.0, ang=.48, sprit=8.0, grapnel=True), whip=-9.25, lantern=3, pavis=True, badge='rose', capstan=(0, -2.70), open=3, low=(4, .30),
         palette=dict(red=(.44, .10, .075), paint=(.10, .30, .16), paint2=(.80, .765, .67), oak=(.51, .355, .21), tar=(.19, .14, .105)), port=.355,
         mounts=[(1, -0.50, 'low'), (-1, -0.50, 'low'), (1, -2.80, 'low'), (-1, -2.80, 'low'), (1, 1.80, 'low'), (-1, 1.80, 'low'), (1, -5.10, 'low'), (-1, -5.10, 'low'), (1, 4.10, 'low'), (-1, 4.10, 'low'), (1, -7.40, 'low'), (-1, -7.40, 'low'), (1, 6.40, 'low'), (-1, 6.40, 'low'), (1, -9.70, 'low'), (-1, -9.70, 'low'), (1, 8.70, 'low'), (-1, 8.70, 'low'), (1, -12.00, 'low'), (-1, -12.00, 'low'), (1, 11.00, 'low'), (-1, 11.00, 'low'), (1, -14.30, 'low'), (-1, -14.30, 'low'), (1, -1.65, 'deck'), (-1, -1.65, 'deck'), (1, 0.65, 'deck'), (-1, 0.65, 'deck'), (1, -3.95, 'deck'), (-1, -3.95, 'deck'), (1, 2.95, 'deck'), (-1, 2.95, 'deck'), (1, -6.25, 'lid'), (-1, -6.25, 'lid'), (1, 5.25, 'deck'), (-1, 5.25, 'deck'), (1, -8.55, 'lid'), (-1, -8.55, 'lid'), (1, 7.55, 'deck'), (-1, 7.55, 'deck'), (1, -10.85, 'lid'), (-1, -10.85, 'lid'), (1, 9.85, 'deck'), (-1, 9.85, 'deck'), (1, -13.15, 'lid'), (-1, -13.15, 'lid'), (1, -15.45, 'lid'), (-1, -15.45, 'lid'), (1, -6.60, 'qdeck'), (-1, -6.60, 'qdeck'), (1, -8.55, 'qdeck'), (-1, -8.55, 'qdeck'), (1, -10.50, 'qdeck'), (-1, -10.50, 'qdeck'), (1, -12.70, 'qlid'), (-1, -12.70, 'qlid'), (1, -14.90, 'qlid'), (-1, -14.90, 'qlid')],
         strakes='tttWoooWpqpWooo', upper='ooooWqpqpq', poop='oooWqpqpq', fore='ooooooWqpqp', hatch=(3.55, 2.1, 1.6), hatch2=(6.45, 1.3, .95), barrels=[(4.6, 1.55), (4.6, 2.1), (-4.6, 1.8), (-4.6, 4.1), (4.6, 6.2), (4.6, 6.75), (-2.4, 9.75), (-3.0, 9.6)],
@@ -198,7 +198,7 @@ HD = {
                          dict(name='SqMain', kind='square', t=.505, h=22.0, r0=.48, rake=.02, course=16.0, drop=13.0, top=True, topmast=9.5, topsail=10.0, ys=(-.95, -1.45, -1.95, -3.30, -3.80), chain=(12, 9)),
                          dict(name='Mizzen', kind='lateen', t=.263, h=13.5, r0=.25, rake=.04, yard=15.0, ys=(-7.72, -8.16, -8.60), chain=(17, 15)),
                          dict(name='Bonaventure', kind='lateen', t=.085, h=9.2, r0=.18, rake=.06, yard=10.0, sh=2, gap=.50, chain=(206, 202))]),
-        bowsprit=dict(len=11.5, ang=.50, sprit=7.6), whip=-9.40, lantern=True, lys={'upper': 6, 'poop': 5, 'fore': 7}, cord=True, badge='lys', capstan=(0, -3.35), open=3, low=(4, .30),
+        bowsprit=dict(len=11.5, ang=.50, sprit=7.6, grapnel=True), whip=-9.40, lantern=True, lys={'upper': 6, 'poop': 5, 'fore': 7}, cord=True, badge='lys', capstan=(0, -3.35), open=3, low=(4, .30),
         palette=dict(red=(.44, .10, .075), paint=(.075, .125, .36), paint2=(.66, .47, .15), oak=(.57, .40, .24), tar=(.20, .15, .11)), port=.355,
         mounts=[(1, -1.50, 'low'), (-1, -1.50, 'low'), (1, 0.80, 'low'), (-1, 0.80, 'low'), (1, -3.80, 'low'), (-1, -3.80, 'low'), (1, 3.10, 'low'), (-1, 3.10, 'low'), (1, -6.10, 'low'), (-1, -6.10, 'low'), (1, 5.40, 'low'), (-1, 5.40, 'low'), (1, -8.40, 'low'), (-1, -8.40, 'low'), (1, 7.70, 'low'), (-1, 7.70, 'low'), (1, -10.70, 'low'), (-1, -10.70, 'low'), (1, 10.00, 'low'), (-1, 10.00, 'low'), (1, -13.00, 'low'), (-1, -13.00, 'low'), (1, -0.35, 'deck'), (-1, -0.35, 'deck'), (1, -2.65, 'deck'), (-1, -2.65, 'deck'), (1, 1.95, 'deck'), (-1, 1.95, 'deck'), (1, -4.95, 'deck'), (-1, -4.95, 'deck'), (1, 4.25, 'deck'), (-1, 4.25, 'deck'), (1, -7.25, 'lid'), (-1, -7.25, 'lid'), (1, 6.55, 'deck'), (-1, 6.55, 'deck'), (1, -9.55, 'lid'), (-1, -9.55, 'lid'), (1, 8.85, 'deck'), (-1, 8.85, 'deck'), (1, -11.85, 'lid'), (-1, -11.85, 'lid'), (1, -14.15, 'lid'), (-1, -14.15, 'lid'), (1, -7.10, 'qdeck'), (-1, -7.10, 'qdeck'), (1, -9.20, 'qdeck'), (-1, -9.20, 'qdeck'), (1, -12.90, 'qlid'), (-1, -12.90, 'qlid')],
         strakes='tttWoooWqpqWooo', upper='ooooWqpppq', poop='oooWqpppq', fore='oooooWqppq', hatch=(3.15, 2.0, 1.5), hatch2=(5.45, 1.3, .9), barrels=[(4.4, .8), (-4.4, .8), (-4.4, 3.1), (4.4, 5.15), (4.4, 5.7), (-2.3, 8.85), (-2.9, 8.7)],
@@ -855,7 +855,7 @@ class Ship(Later):
 
     def room(s, a, b, deck, high):
         H, hb = s.H, s.hull; D = lambda pts, n: hb.face(pts, n, [s.trim.uv('dark', 0, i * .1, .5) for i in range(len(pts))])
-        k = max(10, round((b - a) / .9)); Y = [a + (b - a) * i / k for i in range(k + 1)]; z = [deck(H.t_of(y)) for y in Y]; W = [H.inner(H.t_of(y), q) + .02 for y, q in zip(Y, z)]; c = [high(H.t_of(y)) for y in Y] if callable(high) else [q + high for q in z] if high else [H.main_deck(H.t_of(y)) - .06 for y in Y]; C = [H.inner(H.t_of(y), q) + .02 for y, q in zip(Y, c)]
+        k = max(10, round((b - a) / .9)); Y = [a + (b - a) * i / k for i in range(k + 1)]; tt = [H.t_of(y) if y < 0 else H.t_at(y, deck(H.t_of(y))) for y in Y]; z = [deck(t) for t in tt]; W = [H.inner(t, q) + .02 for t, q in zip(tt, z)]; tc = [H.t_of(y) if y < 0 else H.t_at(y, q + (high if high and not callable(high) else 1.6)) for y, q in zip(Y, z)]; c = [high(t) for t in tc] if callable(high) else [deck(t) + high for t in tc] if high else [H.main_deck(t) - .06 for t in tc]; C = [H.inner(t, q) + .02 for t, q in zip(tc, c)]          # (Stage 2.76: her bow rakes: what is overhead there belongs to a station farther aft than what is under foot. It had come up through the galleon's forecastle deck)
         for i in range(k):
             for sd in (1, -1):
                 for v in range(4): f = v / 4, (v + 1) / 4; hb.face([V(sd * W[i] * f[0], Y[i], z[i]), V(sd * W[i + 1] * f[0], Y[i + 1], z[i + 1]), V(sd * W[i + 1] * f[1], Y[i + 1], z[i + 1]), V(sd * W[i] * f[1], Y[i], z[i])], (0, 0, 1), [s.trim.uv('deck', v, y / 5, u) for y, u in ((Y[i], 0), (Y[i + 1], 0), (Y[i + 1], 1), (Y[i], 1))])
@@ -928,10 +928,10 @@ class Ship(Later):
         """The beak: two pairs of rails springing from her bows and meeting well before the stem, planked between, a grating to stand on, the long knee under it all."""
         H, hb = s.H, s.hull; T = 'timber'; L = s.hd['beak']; N_ = H.raw(1, H.head(1)); z = N_.z; k = 14
         def bez(a, b, c, d): return lambda f: a * (1 - f) ** 3 + b * 3 * f * (1 - f) ** 2 + c * 3 * f * f * (1 - f) + d * f ** 3
-        A, a_ = H.at(.952, H.head(.952) + .03, .05, 1)[0], H.at(.945, H.head(.945) - .82, .05, 1)[0]; tip = V(.05, N_.y + L, z + .95)
+        lay = s.hd['strakes']; j0 = lay.index('pqp'); zA, za = s.zline(j0 + 4), s.zline(j0); A, a_ = H.at(.952, zA(.952), .035, 1)[0], H.at(.945, za(.945), .035, 1)[0]; tip = V(.05, N_.y + L, z + .95)
         U = bez(A, V(A.x * .80, N_.y + .3, z - .02), V(.42, N_.y + L * .62, z + .22), tip); W = bez(a_, V(a_.x * .78, N_.y + .1, z - .86), V(.30, N_.y + L * .55, z - .42), tip + V(-.01, -.22, -.30)); P = lambda f, v, sd: (lambda p: V(p.x * sd, p.y, p.z))(W(f) + (U(f) - W(f)) * v)
         for sd in (1, -1):
-            for j, kind in enumerate(('oak', 'paint', 'paint2', 'oak')):
+            for j, kind in enumerate(('paint', 'paint2', 'paint', 'oak')):
                 for o, q in ((0.0, 1), (-.045, -1)):
                     R = [[P(i / k, (j + e) / 4, sd) + V(o * sd, 0, 0) for e in (0, 1)] for i in range(k + 1)]; nn = [(R[min(k, i + 1)][0] - R[max(0, i - 1)][0]).cross(V(0, 0, 1)).normalized() * (1 if sd > 0 else -1) for i in range(k + 1)]; nn = [(-a if a.x * sd < 0 else a) * q for a in nn]
                     hb.grid(R, [[a, a] for a in nn], [[s.trim.uv(kind if q > 0 else 'oak', j + 2, r[0].y / s.trim.U, v) for v in (.04, .96)] for r in R])
@@ -942,7 +942,7 @@ class Ship(Later):
             if p.y > N_.y - .15 and p.x > .10: hb.box((0, p.y, p.z), (2 * p.x - .05, .055, .045), 'light', bev=0, seed=i)
         for q in (-.55, 0, .55): a, b = P(.24, .55, 1), P(.84, .55, 1); hb.beam(V(q * a.x, a.y, a.z - .05), V(q * b.x, b.y, b.z - .05), .07, .05, 'light', up=(0, 0, 1), bev=0)
         S_ = lambda q: H.raw(1, q)                                                              # the knee of the head, grown from the stem
-        O = [(S_(v).y - .06, v) for v in (z - 1.75, z - 1.35, z - .95, z - .55, z - .15)] + [(N_.y + L * f, z + q) for f, q in ((.25, -.22), (.5, -.06), (.75, .22), (.94, .56))] + [(N_.y + L * f, z + q) for f, q in ((.96, .40), (.80, -.02), (.60, -.42), (.40, -.80), (.22, -1.20), (.10, -1.56))]
+        lo = max(.35, z - 3.3); O = [(S_(v).y - .06, v) for v in [lo + (z - .15 - lo) * i / 7 for i in range(8)]] + [(N_.y + L * f, z + q) for f, q in ((.25, -.22), (.5, -.06), (.75, .22), (.94, .56))] + [(N_.y + L * f, z + q) for f, q in ((.96, .40), (.80, -.02), (.60, -.42), (.40, -.80), (.24, -1.18))] + [(S_(z - q).y + o, z - q) for q, o in ((1.62, .62), (2.05, .40), (2.55, .24))] + [(S_(lo).y + .10, lo)]          # (it dies away down the stem; it had been cut off square)
         hb.plate(O, .17, (0, 0, 0), (0, 1, 0), (0, 0, 1), T, seed=1)
         c = V(0, N_.y + L + .02, z + 1.00); hb.lathe([(0, -.13), (.13, -.12), (.16, 0), (.13, .12), (0, .13)], c, (1, 0, 0), 14, kind='timber'); [hb.lathe([(0, 0), (.095, 0), (.075, .03), (0, .045)], c + V(q * .13, 0, 0), (q, 0, 0), 12, m=s.GOLD) for q in (-1, 1)]; hb.cyl(c + V(0, -.32, -.16), c, .11, .13, kind='timber', seg=10)          # a scroll carved at its end
         b0 = s.sprit(.13); kn = V(0, b0.y - .1, z - .50)                                          # the gammoning: the bowsprit lashed down to the knee
@@ -1031,8 +1031,8 @@ class Ship(Later):
         KP = [(-.075, .03), (.075, .03), (.075, -.13), (.055, -.16), (-.055, -.16), (-.075, -.13)]
         if 'box' in s.sp: pass                                                                 # (flat-bottomed: no keel to see)
         elif s.sp.get('straight'): hb.sweep([H.raw(0, H.keel_z(0)) + V(0, -.04, 0), H.raw(1, H.keel_z(1)) + V(0, .04, 0)], KP, 'timber', seed=2)
-        else: hb.sweep([V(0, -H.L / 2 - .04, H.keel_z(0))] + [V(0, H.y(t), H.keel_z(t)) for t in [i / 40 for i in range(1, 37)]], KP, 'timber', seed=2)
-        st = ([H.raw(1, H.keel_z(1) + (.02 - H.keel_z(1)) * i / 7) + V(0, .02, 0) for i in range(7)] if s.sp.get('straight') else [V(0, H.y(t), H.keel_z(t) - .02) for t in (.89, .91, .93, .95, .965, .98, .99)]) + [H.raw(1, .02 + ((H.S(1) if H.tf > 1 else H.head(1)) - .02) * i / 14) + V(0, .02, 0) for i in range(15)] + ([] if H.tf < 1 else [H.raw(1, H.S(1) + H.frise * i / 4) + V(0, .02, 0) for i in range(1, 5)] if H.frise else []); top = st[-1]; st += [top + V(0, .07, .16), top + V(0, .13, .32), top + V(0, .20, .46)] if H.tf > 1 and not s.bow_ else [top + V(0, .03, .12)]
+        else: hb.sweep([V(0, -H.L / 2 - .04, H.keel_z(0))] + [V(0, H.y(t), H.keel_z(t)) for t in [i / 40 for i in range(1, 33)]], KP, 'timber', seed=2)
+        st = ([H.raw(1, H.keel_z(1) + (.02 - H.keel_z(1)) * i / 7) + V(0, .02, 0) for i in range(7)] if s.sp.get('straight') else [V(0, H.y(t), H.keel_z(t) - .02) for t in (.785, .81, .84, .87, .895, .915, .935, .952, .967, .98, .99)]) + [H.raw(1, .02 + ((H.S(1) if H.tf > 1 else H.head(1)) - .02) * i / 14) + V(0, .02, 0) for i in range(15)] + ([] if H.tf < 1 else [H.raw(1, H.S(1) + H.frise * i / 4) + V(0, .02, 0) for i in range(1, 5)] if H.frise else []); top = st[-1]; st += [top + V(0, .07, .16), top + V(0, .13, .32), top + V(0, .20, .46)] if H.tf > 1 and not s.bow_ else [top + V(0, .03, .12)]
         post = s.hd.get('posts', (None, None))
         if s.sp.get('bow_w'): s.prow(); st = None
         elif post[0]: st = st[:-3] if H.tf > 1 and not s.bow_ else st[:-1]; s.post(st, *post[0]); st = None
@@ -1475,6 +1475,10 @@ class Ship(Later):
         for i in range(n): p, q = a + (e - a) * i / n, a + (e - a) * (i + 1) / n; r = lambda f: b.get('r', .23) * (1 - .478 * f); s.hull.cyl(p, q, r(i / n), r((i + 1) / n), seg=14, m=s.SPAR, caps=i in (0, n - 1), tile=2.0, turns=2)
         [s.hull.ring(o + d * (k * .05 - .1), b.get('r', .23) - .015, .022, d, 14, 6, m=s.ROPE) for k in range(5)]; rg.line(a, e, .26, 'sprit'); at = s.sprit(.74); ctr = at - V(0, 0, .42); rt = lambda t, sd: H.at(t, H.top(t) + .075, -.05, sd)[0]
         [fw.ring(at + d * (k * .045 - .045), .17, .02, d, 12, 5, m=s.ROPE) for k in range(3)]; fw.cyl(ctr, at, .03, m=s.ROPE, seg=6)
+        if b.get('grapnel'):                                                                   # Stage 2.76: the grapnel on its chain that the great carracks carried there, to be let fall on whoever they ran aboard of (Master W.A.'s kraeck, about 1470)
+            g = s.sprit(.985) - V(0, 0, .14); l = 1.15; k = 14; [fw.ring(g - V(0, 0, l * (i + .5) / k), .042, .012, ((1, 0, 0) if i % 2 else (0, 1, 0)), 8, 5, m=s.IRON) for i in range(k)]; q = g - V(0, 0, l); fw.cyl(q, q - V(0, 0, .62), .035, .045, m=s.IRON, seg=8)
+            for i in range(4): u = V(math.cos(i * math.pi / 2 + .4), math.sin(i * math.pi / 2 + .4), 0); m_ = q - V(0, 0, .60); fw.tube([m_, m_ + u * .20 - V(0, 0, .10), m_ + u * .38 - V(0, 0, .02), m_ + u * .46 + V(0, 0, .17)], [.035, .032, .028, .010], 6, m=s.IRON)
+            fw.ring(g + V(0, 0, .14), b.get('r', .23) * .54 + .015, .018, d, 12, 5, m=s.IRON)
         if not hasattr(s, '_plain'): s._plain = sail_tex('sail_%s_top' % s.key, cross='none')
         rg.capr = 0.0; rg.square('SqSprit', ctr, b['sprit'], b['sprit'] * .46, False, e + V(0, -.1, .35), {q: rt(.950 if H.tf > 1 else H.tf - .012, q) for q in (-1, 1)}, {q: rt(.925 if H.tf > 1 else H.tf - .035, q) for q in (-1, 1)}, s._plain, .35, tye=e - V(0, .14, .23)); s.aloft18(rg, fw)
 

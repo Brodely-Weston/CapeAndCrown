@@ -9,6 +9,7 @@ uniform sampler2DArray streets : source_color, filter_linear_mipmap_anisotropic,
 uniform sampler2DArray streets_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
 uniform float sand : hint_range(0.0, 1.0) = 0.0;       // (Stage 2.74: bare ground of a desert coast: sand)
+uniform float lush = -1.0;        // Stage 2.76: how green the country is, for ground built before that was asked (scripts/town_streets.gd WET); -1: as it was built
 uniform float brightness = 0.80;
 uniform float relief = 0.85;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -64,7 +65,8 @@ void fragment() {
 		Layer grass = pick(4.0, rot(1.1) * p, 2.6, 1.1);
 		float gl = dot(grass.c, vec3(0.30, 0.55, 0.15));
 		grass.c = mix(grass.c, gl * mix(vec3(0.74, 1.20, 0.40), vec3(1.12, 1.12, 0.56), smoothstep(0.35, 0.75, n1)), 0.62) * (0.86 + 0.34 * n1);
-		float green = COLOR.r + (n2 - 0.5) * 0.75 + (n3 - 0.5) * 0.45 - 0.30 * (1.0 - smoothstep(0.0, 0.9, edge)) - 0.35 * wall * (1.0 - 0.6 * COLOR.r);
+		float r = lush < 0.0 ? COLOR.r : sqrt(min(1.0, COLOR.r * 1.7)) * lush;
+		float green = r + (n2 - 0.5) * 0.75 + (n3 - 0.5) * 0.45 - 0.30 * (1.0 - smoothstep(0.0, 0.9, edge)) - 0.35 * wall * (1.0 - 0.6 * r);
 		g = over(earth, grass, clamp(green, 0.0, 1.0), 0.45);
 		float e = (COLOR.g - 0.5) * 2.0 + (n2 - 0.5) * 0.9 + (n3 - 0.5) * 0.5;
 		if (COLOR.g > 0.01 && e > -0.6) {

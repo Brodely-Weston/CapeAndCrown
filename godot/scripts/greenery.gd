@@ -9,8 +9,12 @@ const SQUARE := 24.0
 const GRASS_REACH := 58.0
 const BUSH_REACH := 105.0
 ## Which bushes a country has: [mesh, how often, how wide its stem's circle is, how high].
-const BUSHES := {"iberia": [["rosemary", 5, 0.30, 0.8], ["lavender", 5, 0.26, 0.6], ["cistus", 4, 0.30, 0.8], ["lentisk", 4, 0.36, 1.0], ["acanthus", 3, 0.24, 0.5], ["broom", 2, 0.30, 1.2]]}
-const TALL := {"iberia": [["oleander", 3, 0.40, 1.9], ["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]]}
+const BUSHES := {"iberia": [["rosemary", 5, 0.30, 0.8], ["lavender", 5, 0.26, 0.6], ["cistus", 4, 0.30, 0.8], ["lentisk", 4, 0.36, 1.0], ["acanthus", 3, 0.24, 0.5], ["broom", 2, 0.30, 1.2]],
+	"italy": [["rosemary", 5, 0.30, 0.8], ["lavender", 5, 0.26, 0.6], ["cistus", 4, 0.30, 0.8], ["lentisk", 4, 0.36, 1.0], ["acanthus", 3, 0.24, 0.5], ["broom", 2, 0.30, 1.2]], "venetia": [["rosemary", 5, 0.30, 0.8], ["lavender", 5, 0.26, 0.6], ["cistus", 4, 0.30, 0.8], ["lentisk", 4, 0.36, 1.0], ["acanthus", 3, 0.24, 0.5], ["broom", 2, 0.30, 1.2]], "aegean": [["rosemary", 5, 0.30, 0.8], ["lavender", 5, 0.26, 0.6], ["cistus", 4, 0.30, 0.8], ["lentisk", 4, 0.36, 1.0], ["acanthus", 3, 0.24, 0.5], ["broom", 2, 0.30, 1.2]], "ottoman": [["rosemary", 5, 0.30, 0.8], ["lavender", 5, 0.26, 0.6], ["cistus", 4, 0.30, 0.8], ["lentisk", 4, 0.36, 1.0], ["acanthus", 3, 0.24, 0.5], ["broom", 2, 0.30, 1.2]],
+	"france": [["lentisk", 6, 0.36, 1.0], ["broom", 3, 0.30, 1.2], ["cistus", 1, 0.30, 0.8]], "britain": [["lentisk", 6, 0.36, 1.0], ["broom", 3, 0.30, 1.2], ["cistus", 1, 0.30, 0.8]], "lowlands": [["lentisk", 6, 0.36, 1.0], ["broom", 3, 0.30, 1.2], ["cistus", 1, 0.30, 0.8]], "hanse": [["lentisk", 6, 0.36, 1.0], ["broom", 3, 0.30, 1.2], ["cistus", 1, 0.30, 0.8]]}          # (Stage 2.76: in the north box, holly and dog-roses, and broom)
+const TALL := {"iberia": [["oleander", 3, 0.40, 1.9], ["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]], "italy": [["oleander", 3, 0.40, 1.9], ["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]], "venetia": [["oleander", 3, 0.40, 1.9], ["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]], "aegean": [["oleander", 3, 0.40, 1.9], ["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]], "ottoman": [["oleander", 3, 0.40, 1.9], ["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]], "france": [["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]], "britain": [["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]], "lowlands": [["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]], "hanse": [["myrtle", 3, 0.42, 1.5], ["broom", 2, 0.30, 1.2]]}
+## Stage 2.76: where there are daisies in the grass, and poppies.
+const FLOWERS := ["iberia", "italy", "venetia", "aegean", "ottoman", "france", "britain", "lowlands", "hanse", "nordic", "scotland", "rus", "maghreb"]
 
 static var _made := {}
 
@@ -18,14 +22,14 @@ static var _made := {}
 static func plant(town: TownWalk) -> void:
 	var plan := town.plan
 	var kit: String = plan.layout.spec.kit
-	var green: bool = BUSHES.has(kit)
+	var green: bool = TownStreets.lush(kit) >= 0.6 and not TownStreets.WILDS.has(kit)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(town.pid + " green")
 	var by := {}                                                  # square -> {mesh: [[where, colour]...]}
 	var put := func(what: String, x: Transform3D, c: Color) -> void:
 		(by.get_or_add(Vector2i(floori(x.origin.x / SQUARE), floori(x.origin.z / SQUARE)), {}) as Dictionary).get_or_add(what, []).append([x, c])
-	if green: _bushes(town, kit, rng, put)
-	_grass(town, green, rng, put)
+	if BUSHES.has(kit): _bushes(town, kit, rng, put)
+	_grass(town, green, kit in FLOWERS, rng, put)
 	for c: Vector2i in by:
 		for what: String in by[c]:
 			var l: Array = by[c][what]
@@ -49,7 +53,7 @@ static func plant(town: TownWalk) -> void:
 
 
 ## Grass: a patch to the square metre where it is green (the same greenness as the ground's colour), less toward the paths.
-static func _grass(town: TownWalk, green: bool, rng: RandomNumberGenerator, put: Callable) -> void:
+static func _grass(town: TownWalk, green: bool, flowery: bool, rng: RandomNumberGenerator, put: Callable) -> void:
 	var plan := town.plan
 	var st := plan.streets
 	var PX := TownStreets.PX
@@ -57,7 +61,7 @@ static func _grass(town: TownWalk, green: bool, rng: RandomNumberGenerator, put:
 	var flowers := FastNoiseLite.new()
 	flowers.seed = 7
 	flowers.frequency = 0.045
-	var wild: float = TownStreets.WILDS.get(plan.layout.spec.kit, 0.0)          # (Stage 2.74: in a camp or a village the grass had never been anything but trodden down)
+	var wild: float = TownStreets.lush(plan.layout.spec.kit)          # (Stage 2.74: in a camp or a village the grass had never been anything but trodden down)
 	var thick := FastNoiseLite.new()
 	thick.seed = 3
 	thick.frequency = 0.11
@@ -70,9 +74,9 @@ static func _grass(town: TownWalk, green: bool, rng: RandomNumberGenerator, put:
 			if road > -0.75: continue
 			var g := float(st.b_[k]) / 255.0
 			var n := thick.get_noise_2d(q.x, q.y)
-			if rng.randf() > (g * 0.98 + n * 0.55 if green else g * 0.75 + n * 0.45 if wild > 0.5 else g * 0.16): continue
+			if rng.randf() > (g * 0.98 + n * 0.55 if green else g * 0.75 + n * 0.45 if wild > 0.3 else g * 0.5): continue
 			if float(st.b_[k + 2]) / 255.0 * 8.0 - 4.0 > -0.25 or not plan.inside_outline(q) or not plan.walkable(q) or plan.building_at(q) >= 0: continue
-			if _on_quay(plan, q): continue
+			if _on_quay(plan, q) or plan.canals and (plan.canals.bridge(q) != null or plan.canals.edge(q) < 1.4): continue
 			var y := plan.height(q)
 			var sx := plan.height(q + Vector2(0.5, 0)) - y
 			var sz := plan.height(q + Vector2(0, 0.5)) - y
@@ -81,9 +85,9 @@ static func _grass(town: TownWalk, green: bool, rng: RandomNumberGenerator, put:
 			var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, rng.randf() * TAU)
 			var f := flowers.get_noise_2d(q.x, q.y)
 			var what := "tuft"
-			if green:
+			if flowery:
 				what = "daisies" if f > 0.22 and rng.randf() < 0.55 else ("poppies" if f < -0.26 and rng.randf() < 0.45 else ("tuft" if rng.randf() < 0.14 else "lawn"))
-			elif wild > 0.5 and rng.randf() < 0.72: what = "lawn"
+			elif wild > 0.3 and rng.randf() < 0.76: what = "lawn"
 			var dry := clampf(0.5 + n * 0.8 + rng.randf_range(-0.15, 0.15), 0.0, 1.0)
 			put.call(what, Transform3D(b.scaled(Vector3.ONE * rng.randf_range(0.8, 1.25)), Vector3(q.x, y - 0.012, q.y)), Color(0.90, 1.0, 0.86).lerp(Color(1.16, 1.06, 0.88), dry))
 

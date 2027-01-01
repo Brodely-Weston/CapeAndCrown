@@ -1,0 +1,269 @@
+{
+ "_doc": "Stage 2.52: written by tools/towns/kits/walk_kit.py. The culture's own houses; the small pieces of the street (signs, infill, crane) are Iberia's, and what stands about comes from data/town_things.",
+ "nations": [
+  "Chumash"
+ ],
+ "models": "res://assets/towns/cultures/chumash.glb",
+ "meta": "res://data/kits/chumash_models.json",
+ "piece_models": "res://assets/towns/kit_iberia.glb",
+ "more": "res://assets/towns/cultures/chumash_walk.glb",
+ "font": "res://assets/fonts/Cardo-Bold.ttf",
+ "uses": {
+  "crane": [
+   "quay_crane"
+  ],
+  "nets": [
+   "net_rack"
+  ],
+  "baskets": [
+   "fish_baskets"
+  ],
+  "jars": [
+   "jars_group"
+  ]
+ },
+ "streets": {
+  "main": {
+   "paving": "earth",
+   "gutter": false,
+   "order": 0,
+   "lamps": 22.0
+  },
+  "street": {
+   "paving": "earth",
+   "gutter": false,
+   "order": 1,
+   "lamps": 26.0
+  },
+  "lane": {
+   "paving": "earth",
+   "gutter": false,
+   "order": 2,
+   "lamps": 34.0
+  },
+  "earth": {
+   "paving": "earth",
+   "gutter": false,
+   "order": 2,
+   "lamps": 0.0
+  },
+  "steps": {
+   "paving": "cobble",
+   "gutter": false,
+   "order": 1,
+   "lamps": 0.0,
+   "steps": true
+  },
+  "path": {
+   "paving": "earth",
+   "gutter": false,
+   "order": 3,
+   "lamps": 0.0,
+   "front": false
+  },
+  "bridge": {
+   "paving": "slab",
+   "gutter": false,
+   "order": 0,
+   "lamps": 0.0,
+   "front": false
+  }
+ },
+ "zones": {
+  "residential": {
+   "colour": [
+    0.66,
+    0.6,
+    0.52
+   ],
+   "over": "laundry"
+  },
+  "commercial": {
+   "colour": [
+    0.8,
+    0.55,
+    0.3
+   ],
+   "over": ""
+  },
+  "industrial": {
+   "colour": [
+    0.5,
+    0.5,
+    0.55
+   ],
+   "over": ""
+  },
+  "fishery": {
+   "colour": [
+    0.45,
+    0.56,
+    0.64
+   ],
+   "over": "laundry"
+  },
+  "civic": {
+   "colour": [
+    0.72,
+    0.42,
+    0.3
+   ],
+   "over": ""
+  }
+ },
+ "signs": {
+  "Palace": [
+   "XL",
+   "blue",
+   "sphere"
+  ],
+  "Guild": [
+   "L",
+   "blue",
+   "sphere"
+  ],
+  "Shipyard": [
+   "XL",
+   "green",
+   "ship"
+  ],
+  "Tavern": [
+   "L",
+   "red",
+   "anchor"
+  ],
+  "Inn": [
+   "M",
+   "green",
+   "bed"
+  ],
+  "Church": [
+   "L",
+   "blue",
+   "cross"
+  ],
+  "Outfitter": [
+   "M",
+   "wood",
+   "shears"
+  ],
+  "Bank": [
+   "L",
+   "green",
+   "scales"
+  ],
+  "Apothecary": [
+   "M",
+   "green",
+   "mortar"
+  ],
+  "Chartmaker": [
+   "L",
+   "blue",
+   "compass"
+  ],
+  "Council": [
+   "L",
+   "red",
+   "key"
+  ],
+  "Hospital": [
+   "XL",
+   "blue",
+   "cross"
+  ],
+  "Chapel": [
+   "M",
+   "blue",
+   "cross"
+  ],
+  "weaver": [
+   "S",
+   "red",
+   "spool"
+  ],
+  "baker": [
+   "S",
+   "wood",
+   "loaf"
+  ],
+  "cobbler": [
+   "S",
+   "wood",
+   "boot"
+  ],
+  "smith": [
+   "S",
+   "wood",
+   "horseshoe"
+  ],
+  "cooper": [
+   "S",
+   "wood",
+   "barrel"
+  ],
+  "potter": [
+   "S",
+   "red",
+   "jug"
+  ],
+  "fisher": [
+   "S",
+   "blue",
+   "fish"
+  ],
+  "chandler": [
+   "S",
+   "green",
+   "rope"
+  ],
+  "mercer": [
+   "S",
+   "green",
+   "cloth"
+  ],
+  "Cathedral": [
+   "L",
+   "blue",
+   "cross"
+  ],
+  "Basilica": [
+   "L",
+   "blue",
+   "cross"
+  ],
+  "Arsenal": [
+   "XL",
+   "green",
+   "ship"
+  ],
+  "Foundry": [
+   "S",
+   "wood",
+   "horseshoe"
+  ]
+ },
+ "own_pieces": [
+  "tree_bed"
+ ],
+ "floor": true,
+ "faith": "elders",
+ "roles": {
+  "Temple": "Church",
+  "Great_Temple": "Church",
+  "Lesser_Temple": "Chapel",
+  "Shrine": "Chapel",
+  "School": "Meeting",
+  "Council_House": "Meeting",
+  "Palace": "Meeting",
+  "Usnu": "Altar",
+  "Tower": "Meeting",
+  "Mound": "",
+  "Dance_Circle": "Ball_Court",
+  "Dance_Ground": "Ball_Court",
+  "Tomb": "Altar",
+  "Great_Yam_House": "Granary",
+  "Field_Watch": "Rack",
+  "Bath": "Altar"
+ }
+}

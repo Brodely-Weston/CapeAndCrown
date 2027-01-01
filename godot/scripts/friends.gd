@@ -34,14 +34,20 @@ var known := {}                  # "port:number" -> {pts, name, title, sex, natu
 
 func new_game() -> void:
 	known = {}
+	sought = ""
 	changed.emit()
 
 
-func save_state() -> Dictionary: return {"known": known}
+## Stage 2.76: whom the captain is looking for (id_of), shown on the plan of the town he is in; "": nobody.
+var sought := ""
+
+
+func save_state() -> Dictionary: return {"known": known, "sought": sought}
 
 
 func load_state(d: Dictionary) -> void:
 	known = (d.get("known", {}) as Dictionary).duplicate(true)
+	sought = d.get("sought", "")
 	changed.emit()
 
 

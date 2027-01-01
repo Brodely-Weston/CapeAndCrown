@@ -20,6 +20,13 @@ var flash := 0.0
 var wind_level := 1.0             # wind strength at the player, for the wind sound
 var day := 1.0
 
+# Stage 2.76: where the rain is seen to fall (scripts/rain_splash.gd), as the scene sets it
+var splash: RainSplash
+var splash_at := Vector3.ZERO     # round about what
+var splash_reach := 24.0
+var level := Callable()           # (Vector2) -> how high it is there
+var ships_near: Array = []        # [[model, type]]
+
 var _rain: GPUParticles3D
 var _rain_mat: ParticleProcessMaterial
 var _rain_snd: AudioStreamPlayer
@@ -43,6 +50,8 @@ func setup(cam: Camera3D, in_town: bool, world_origin := Vector2.ZERO) -> void:
 	_puff.radial_segments = 10
 	_puff.rings = 5
 	_make_rain()
+	splash = RainSplash.new()
+	add_child(splash)
 	_rain_snd = _loop(RAIN_SND)
 	_wind_snd = _loop(WIND_SND)
 	if town_mode:
@@ -126,6 +135,7 @@ func _process(delta: float) -> void:
 	_rain.emitting = show
 	_rain.amount_ratio = clampf(rain, 0.05, 1.0) * Settings.weather_particles()
 	_rain_snd.volume_db = linear_to_db(maxf(0.0001, rain * (0.35 if indoors else 1.0))) - 4.0
+	if level.is_valid(): splash.falls(delta, rain if show else 0.0, day, splash_at, splash_reach, clampf(cam.distance_to(splash_at) * 0.0085, 0.10, 0.42), level, ships_near)
 	wind_level = wind.y
 	var gale := smoothstep(0.9, 1.9, wind.y)
 	_wind_snd.volume_db = linear_to_db(maxf(0.0001, 0.05 + gale * 0.9) * (0.4 if indoors else 1.0)) - 8.0

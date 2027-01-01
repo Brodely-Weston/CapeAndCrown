@@ -195,6 +195,10 @@ func _begin() -> void:
 	fx = WeatherFX.new()
 	add_child(fx)
 	fx.setup(cam_rig.cam, true, port_pos)
+	fx.level = func(q: Vector2) -> float:                              # (Stage 2.76: on the streets and the quay, and on the water of the harbour)
+		if town.free_at(q): return town.ground_y(q)
+		if RainSplash.over(fx.ships_near, q): return NAN
+		return 0.04 if not town.plan.walkable(q) and town.plan.building_at(q) < 0 and town.plan.height(q) < -0.15 else NAN
 	shores = preload("res://scripts/region_audio.gd").new()           # Stage 1.72: the harbour, gulls and bells
 	shores.name = "RegionAudio"
 	shores.camera = cam_rig.cam
@@ -657,6 +661,45 @@ func _own_bed_no() -> bool:
 	return not _rented.is_empty() and player.global_position.distance_to(_rented.pos) < player.global_position.distance_to(_bed_at)
 
 
+## Stage 2.76: whom he is looking for (picked out on the Social page): where he or she is just now, on both maps, and in words.
+func _seek(p: Vector3) -> void:
+	var m: Control = hud.minimap
+	m.sought = Vector2.INF
+	m.sought_text = ""
+	if Friends.sought == "" or not Friends.sought.begins_with(Game.port_id + ":"): return
+	var r: Dictionary = Friends.known.get(Friends.sought, {})
+	var id := int(Friends.sought.get_slice(":", 1))
+	for q: Dictionary in folk.people:
+		if int(q.get("id", -1)) != id or q.name != r.get("name", "") or not is_instance_valid(q.node): continue
+		var at: Vector3 = (q.node as Node3D).global_position
+		m.sought = Vector2(at.x, at.z)
+		var far := Vector2(at.x - p.x, at.z - p.z).length()
+		var n := town.plan.building_at(m.sought)
+		var place := ""
+		if n >= 0:
+			var b: Dictionary = town.plan.buildings[n]
+			place = ", " + String(about(b.role, b.role).get("map", "indoors")).to_lower()
+			if at.y - p.y > 1.8: place += ", upstairs"
+		if far < 2.6 and absf(at.y - p.y) < 1.2:
+			hud.banner("You have found %s." % q.name)
+			Friends.sought = ""
+			m.sought_text = ""
+			return
+		m.sought_text = "%s: %d m %s%s" % [q.name, roundi(far), ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][wrapi(roundi(atan2(at.z - p.z, at.x - p.x) / (PI / 4.0)), 0, 8)], place]
+		return
+	m.sought_text = "%s is not about at this hour" % r.get("name", "")
+
+
+## Stage 2.76: out of wherever he has got stuck (the Esc menu): to the quay beside his ship, where one comes ashore.
+func unstick() -> void:
+	if _asleep or _leaving: return
+	if hud.dialog_open(): _good_day()
+	player.velocity = Vector3.ZERO
+	player.global_position = town.ship_at.spawn + Vector3(0, 0.15, 0)
+	player.forget()
+	hud.banner("You find your way back to the quay.")
+
+
 ## The gold mark: over the door an errand leads to, or the quay beside the ship, and on the plan of the town.
 func _show_mark(inside: String) -> void:
 	var place := Quests.town_place()
@@ -769,6 +812,7 @@ func _take_ship(id: String) -> void:
 	var was := Game.gold
 	var said := ShipTrade.take(id)
 	if said.is_empty(): return
+	id = Game.ship_type
 	var off_ := roundi(maxi(0, was - Game.gold) * (1.0 - yard.share))          # (Stage 2.55: a friend's price)
 	if off_ > 0:
 		Game.gold += off_
@@ -1066,11 +1110,14 @@ func _process(delta: float) -> void:
 		hud.set_prompt("")
 	hud.set_place(_port.name, TownNames.realm(_port.nation) + "  ·  %s  ·  %s  %s  ·  %s" % [Game.date_text(), Game.clock_text(), Game.period(), Weather.kind_name(Weather.local)])
 	fx.indoors = inside != ""
+	fx.splash_at = p + Vector3(-cam_rig.cam.global_basis.z.x, 0, -cam_rig.cam.global_basis.z.z).normalized() * 5.0
+	if Weather.rain_amount(Weather.local) > 0.01: fx.ships_near = ships.filter(func(s: Dictionary) -> bool: return is_instance_valid(s.node) and (s.node as Node3D).position.distance_squared_to(p) < 6400.0).map(func(s: Dictionary) -> Array: return [s.node, s.get("type", Game.ship_type)])
 	shores.indoors = inside != ""
 	# Stage 1.82: the bustle of the harbour is heard at the harbour; and a full tavern in the tavern
 	shores.near_quay = 1.0 - smoothstep(3.0, 24.0, maxf(0.0, town.plan.quay_at(Vector2(p.x, p.z))[0] - town.plan.quay_w)) if not town.plan.quay.is_empty() else 1.0
 	shores.tavern = folk.company(_room.b.role) if inside != "" and _room.b.role in ["Tavern", "Inn"] else 0.0
 	hud.minimap.player_pos = Vector2(p.x, p.z)
+	_seek(p)
 	hud.minimap.player_dir = player.facing()
 	for s in ships:
 		var n: Node3D = s.node

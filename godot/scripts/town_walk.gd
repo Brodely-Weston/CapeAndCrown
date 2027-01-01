@@ -239,6 +239,8 @@ func _step_ground() -> float:
 func _floor() -> void:
 	var f := plan.floor_
 	var mat := TownFloor.material(plan.streets.material())
+	var kit: String = plan.layout.spec.kit if plan.layout else "iberia"
+	if not f.greened and not kit in TownStreets.RAINED_ON and not TownStreets.WILDS.has(kit): mat.set_shader_parameter("lush", TownStreets.lush(kit))          # (Stage 2.76)
 	for i in f.tiles.size():
 		var mi := MeshInstance3D.new()
 		mi.name = "Floor_%d" % i
@@ -599,6 +601,42 @@ static func _joined(a: ArrayMesh, b: ArrayMesh) -> ArrayMesh:
 	return a
 
 
+## Stage 2.76: where a house that stands open lies lower than the ground before it, the cut edge of that ground, from the top of it down to the floor. (One had looked in under the street there.)
+func _bank(b: Dictionary) -> void:
+	var st: SurfaceTool = null
+	var floor_: float = b.y + float(b.meta.levels[0])
+	var he: Vector2 = b.he - Vector2(0.10, 0.10)
+	var c: Array = [Vector2(-he.x, -he.y), Vector2(he.x, -he.y), Vector2(he.x, he.y), Vector2(-he.x, he.y)]
+	for i in 4:
+		var n := maxi(2, int((c[i] as Vector2).distance_to(c[(i + 1) % 4]) / 0.5))
+		for k in n:
+			var v: Array = []
+			var over := false
+			for u: float in [float(k) / n, float(k + 1) / n]:
+				var l: Vector2 = (c[i] as Vector2).lerp(c[(i + 1) % 4], u)
+				var q: Vector2 = b.c + b.ax * l.x + b.az * l.y
+				var y := plan.height(q)
+				over = over or y > floor_ - 0.02
+				v.append(_v3(q, maxf(y + 0.015, floor_ - 0.24)))
+				v.append(_v3(q, floor_ - 0.25))
+			if not over: continue
+			if st == null:
+				st = SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for e: Array in [[0, 1, 3, 0, 3, 2], [0, 3, 1, 0, 2, 3]]:                          # (from within and from without)
+				for j: int in e:
+					st.set_uv(Vector2((v[j] as Vector3).x + (v[j] as Vector3).z, (v[j] as Vector3).y) * 0.5)
+					st.add_vertex(v[j])
+	if st == null: return
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Bank"
+	mi.mesh = st.commit()
+	mi.material_override = ToonMaterials.make(Color(0.40, 0.29, 0.19))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 ## A building of this type with its doors shut, all in one: a surface for each material, instead of some for every storey, the roof and each leaf.
 static func _whole(p: Dictionary, m: Dictionary) -> ArrayMesh:
 	var by := {}                             # material and make-up -> SurfaceTool
@@ -652,7 +690,8 @@ func _solid(faces: PackedVector3Array, m: Dictionary, level: int) -> PackedVecto
 	var boxes: Array = []
 	if level < (m.stairs as Array).size():
 		var s: Array = m.stairs[level]
-		boxes.append(AABB(Vector3(s[0] - 0.1, float(m.levels[level]) + 0.005, -float(s[3]) - 0.02), Vector3(s[2] - s[0] + 0.2, float(m.levels[level + 1]) - float(m.levels[level]) + 0.02, s[3] - s[1] + 0.04)))
+		# (Stage 2.76: not as far as the wall behind the flight. That had been taken away with the treads, and whoever pressed against it on the stair slid into the thickness of the wall and stuck there)
+		boxes.append(AABB(Vector3(s[0] - 0.1, float(m.levels[level]) + 0.005, -float(s[3]) + 0.015), Vector3(s[2] - s[0] + 0.2, float(m.levels[level + 1]) - float(m.levels[level]) + 0.02, s[3] - s[1] - 0.03)))
 	if boxes.is_empty(): return faces
 	var out := PackedVector3Array()
 	for i in range(0, faces.size(), 3):
@@ -706,7 +745,10 @@ func _step_buildings() -> float:
 	b.leaves = []
 	b.open = 0.0
 	b.want = 0.0
-	for k in p.levels.size(): b.levels.append(_piece(node, p.levels[k], b.tint))
+	var bare: Array = range((p.sides as Array).size()).filter(func(i: int) -> bool: return side_open(plan, b, p.sides[i][1])) if plan.layout else []          # (Stage 2.26: windows where no other house stands against it)
+	var o := TownWindows.opened(p, m, bare) if not bare.is_empty() and m.has("inner") else {}          # (Stage 2.76: with holes in the walls for them)
+	b.side_wins = o.get("wins", [])
+	for k in p.levels.size(): b.levels.append(_piece(node, o.levels[k] if not o.is_empty() else p.levels[k], b.tint))
 	b.roof = _piece(node, p.roof, b.tint) if p.roof else null
 	for d in (m.doors if p.door else []):
 		var leaf := _piece(node, p.door, b.tint)
@@ -730,10 +772,8 @@ func _step_buildings() -> float:
 		db.global_transform = Transform3D(at.basis.orthonormalized(), mid)
 		b.shutter = ds
 	b.sides = []
-	if not (p.sides as Array).is_empty() and plan.layout:           # (Stage 2.26: windows where no other house stands against it)
-		for e: Array in p.sides:
-			if side_open(plan, b, e[1]): b.sides.append(_piece(node, e[0], b.tint))
-	b.whole = _piece(node, p.whole, b.tint)
+	for i: int in bare.size(): b.sides.append(_piece(node, o.sides[i] if not o.is_empty() else p.sides[bare[i]][0], b.tint))
+	b.whole = _piece(node, o.whole if not o.is_empty() else p.whole, b.tint)
 	b.whole.visible = false
 	# Stage 2.26, for the sake of three hundred houses: its shadow is cast by one plain mesh of the same shape, not by every moulding apart; and what
 	# stands behind it isn't drawn at all
@@ -755,6 +795,7 @@ func _step_buildings() -> float:
 		oc.position.y = bx.size.y * 0.5 - 1.0
 		node.add_child(oc)
 		b.occluder = oc
+	if (m.has("open") or m.has("doorless") or m.has("open_front")) and (b.parts as Array).is_empty(): _bank(b)
 	# walls and floors, and a slope up to the doorstep
 	var f: PackedVector3Array = p.faces.duplicate()
 	var hw: float = m.door[1] * 0.5 + 0.25
@@ -896,6 +937,11 @@ func _step_decor() -> float:
 		# (the quay's great flat deck, close to, would catch its own shadow in stripes)
 		if not c.has_meta("prop") and c.get_aabb().size.y < 8.0: c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(node)
+	for c in node.get_children():                                        # (Stage 2.76: the great cranes of the northern quays, and whatever else says how solid it is)
+		if c is Node3D and c.has_meta("solid"):
+			var x: Transform3D = c.transform
+			x.origin -= Vector3(plan.origin.x, 0, plan.origin.y)
+			for b: AABB in c.get_meta("solid"): _stand_box(x, b)
 	var lists := {}
 	var tints := {}
 	var types: Dictionary = TownPlan.meta().buildings
@@ -1365,8 +1411,8 @@ func _lanterns_and_signs() -> void:
 	var bare: bool = (own in ["guinea", "benin", "kongo", "khoikhoi"] and pid != "arguim") or own in TownRooms.NEW_WORLD          # (Stage 2.67: no iron and glass here: a pot of fire on a post; at the Cape the fires on the ground)
 	for i in at.size():
 		var q: Vector2 = at[i]
-		if bare and (own in ["khoikhoi", "patagonia", "chango", "mapuche", "taino", "tierrafirme", "brazil"] and i % 3 > 0 or own == "khoikhoi" or i % 2 == 1): continue
-		if free_at(q) and (plan.layout == null or _lamp_ok(q)): _lamp_post(q, ("t:%s:" % own + ("torch_post" if own in TownRooms.NEW_WORLD else "fire_post")) if bare else "")
+		if bare and ((own == "khoikhoi" or own in TownRooms.NEW_WORLD and not own in ["mexico", "maya", "andes", "manteno"]) and i % 3 > 0 or own == "khoikhoi" or i % 2 == 1): continue
+		if free_at(q) and (plan.layout == null or _lamp_ok(q)): _lamp_post(q, ("t:%s:" % own + (("torch_post" if TownThings.is_thing("t:%s:torch_post" % own) and plan.layout.things.info_.has("t:%s:torch_post" % own) else "torch") if own in TownRooms.NEW_WORLD else "fire_post")) if bare else "")
 	for b in plan.buildings:
 		if bare: break
 		var m: Dictionary = b.meta

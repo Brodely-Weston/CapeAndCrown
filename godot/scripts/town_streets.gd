@@ -501,7 +501,16 @@ const GREEN := {"residential": 0.60, "commercial": 0.34, "industrial": 0.20, "fi
 const GREENER := {"residential": 1.0, "commercial": 0.86, "industrial": 0.60, "fishery": 0.72, "civic": 1.0}      # (Stage 2.36: where it rains in winter: grass wherever nobody walks)
 const RAINED_ON := ["iberia"]
 const SANDY := ["andes", "chango"]
-const WILDS := {"patagonia": 1.0, "mapuche": 1.0, "taino": 0.80, "brazil": 0.72, "tierrafirme": 0.72, "maya": 0.62, "mexico": 0.58, "manteno": 0.45, "andes": 0.10, "chango": 0.05}          # (Stage 2.74: how much of the grass of its country a town of the Americas has left; on the desert coast there is none)
+## Stage 2.76: how much of what grows by itself is left between the houses, people by people, by how much it rains there. Everywhere but in Iberia and the Americas it had been bare earth with a tuft here and there.
+const WET := {"britain": 1.0, "scotland": 1.0, "france": 0.95, "lowlands": 1.0, "hanse": 0.95, "nordic": 1.0, "rus": 0.95, "italy": 0.80, "venetia": 0.80, "aegean": 0.62, "ottoman": 0.66, "maghreb": 0.42, "mashriq": 0.16, "arabia": 0.06,
+	"guinea": 0.62, "benin": 0.80, "kongo": 0.82, "khoikhoi": 0.80, "swahili": 0.60, "gujarat": 0.34, "malabar": 0.92, "coromandel": 0.50, "bengal": 0.95, "maldives": 0.40, "burma": 0.86, "siam": 0.86, "vietnam": 0.90, "malay": 0.88, "java": 0.92, "eastisles": 0.85,
+	"ming": 0.72, "joseon": 0.85, "japan": 0.95, "ryukyu": 0.85, "ainu": 1.0}
+
+
+## 0: nothing grows; 1: grass wherever nobody walks.
+static func lush(kit: String) -> float: return 1.0 if kit in RAINED_ON else float(WILDS.get(kit, WET.get(kit, 0.5)))
+const WILDS := {"patagonia": 1.0, "mapuche": 1.0, "taino": 0.80, "brazil": 0.72, "tierrafirme": 0.72, "maya": 0.62, "mexico": 0.58, "manteno": 0.45, "andes": 0.10, "chango": 0.05,
+	"algonquian": 1.0, "iroquois": 1.0, "florida": 0.85, "chumash": 0.55, "nwcoast": 1.0, "tonga": 0.92, "polynesia": 0.90, "fiji": 0.92, "hawaii": 0.90, "rapanui": 0.95, "maori": 1.0, "micronesia": 0.85, "melanesia": 0.88}          # (Stage 2.74: how much of the grass of its country a town of the Americas has left; on the desert coast there is none)
 
 func maps() -> void:
 	var nx := plan.nx * PX
@@ -510,7 +519,7 @@ func maps() -> void:
 	a_.fill(-4.0)
 	b_.resize(nx * nz * 4)
 	var green: Dictionary = GREENER if lay.spec.kit in RAINED_ON else GREEN
-	var wild: float = WILDS.get(lay.spec.kit, -1.0)
+	var wild: float = -1.0 if lay.spec.kit in RAINED_ON else lush(lay.spec.kit)
 	if wild >= 0.0:
 		green = {}
 		for z: String in GREENER: green[z] = float(GREENER[z]) * wild

@@ -7,6 +7,7 @@
 
 uniform sampler2D street_map_a : filter_linear, repeat_disable;
 uniform sampler2D street_map_b : filter_linear, repeat_disable;
+uniform float lush = -1.0;        // Stage 2.76: (from the sea) how green the country is, where the map was made before that was asked (scripts/town_streets.gd WET); -1: as the map has it
 uniform sampler2DArray streets : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray streets_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
@@ -75,6 +76,7 @@ void fragment() {
 		g.n = vec2(0.0); g.h = 1.0;
 	} else {
 		vec4 b = texture(street_map_b, uv);
+		if (lush >= 0.0) b.r = sqrt(min(1.0, b.r * 1.7)) * lush;
 		float inside = b.b * 8.0 - 4.0;
 		if (inside > 0.13) discard;
 		vec4 d = texture(street_map_a, uv);

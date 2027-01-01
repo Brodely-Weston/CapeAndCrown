@@ -79,6 +79,7 @@ func _run() -> void:
 	# ---- the captain's own legs: up to the top of one building of each kind
 	s.set_process(false)
 	var player: CharacterBody3D = s.player
+	player.collision_mask &= ~8          # (TownWalk.DOOR_LAYER. Stage 2.79: with the scene held still nobody opens him the doors: here they stand open)
 	var kinds := {}
 	for b in plan.buildings: if not kinds.has(b.type): kinds[b.type] = b
 	for t in kinds:

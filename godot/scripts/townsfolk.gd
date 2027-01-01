@@ -265,7 +265,7 @@ const GODLY := {"": [["Yeshaq", "Tekle", "Kidane", "Gebre"], ["Mikael", "Haylu",
 const INDIAN := ["gujarat", "india"]
 const WINDS := ["siam", "java", "spice"]          # (Stage 2.71: below the winds)
 const EASTERN := ["vietnam", "china", "korea", "japan", "ryukyu", "ainu"]
-const NEW_WORLD := ["mexico", "antilles", "main", "andes", "south"]          # (Stage 2.74)
+const NEW_WORLD := ["mexico", "antilles", "main", "andes", "south", "woodlands", "northwest", "polynesia", "aotearoa", "melanesia"]          # (Stage 2.74)
 const FAR_EAST := ["china", "korea", "japan", "ryukyu", "ainu"]          # (Stage 2.73)
 
 func _dress_there(job: Dictionary, was: String) -> String:

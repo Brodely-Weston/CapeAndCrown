@@ -51,11 +51,14 @@ HARBOUR_TOWERS |= {'southampton': (-60, 9), 'waterford': (28, 8), 'calais': (-60
 HARBOUR_TOWERS |= {k: (-65, 9) for k in ('kaffa', 'salonica', 'antalya', 'smyrna', 'algiers', 'tunis', 'tripoli', 'alexandria', 'beirut', 'tripoli_syria', 'aden')} | {'oran': (62, 9), 'safi': (60, 9), 'jeddah': (62, 9), 'muscat': (60, 9)}
 WAY_IN = {'Ottoman': ('Kale İçi', 'Kale Yolu'), 'Crimea': ('Kale İçi', 'Kale Yolu'), 'England': ('Castle Bailey', 'Castle Gate'), 'Scotland': ('Castle Close', 'Castle Gait'), 'France': ('Cour du Château', 'Rue du Château'), 'Netherlands': ('Steenplein', 'Steenstraat'), 'Pomerania': ('Schlosshof', 'Schlossstraße'), 'Livonia': ('Burghof', 'Burgstraße'),
           'Teutonic Order': ('Burghof', 'Burgstraße'), 'Denmark': ('Slotsgården', 'Slotsgade'), 'Norway': ('Borggården', 'Slottsgaten'), 'Sweden': ('Borggården', 'Slottsgatan'), 'Muscovy': ('Kremlin', 'Krepostnaya Ulitsa')}
+ISLETS = {'nan_madol': 3, 'leluh': 2}
 CANALS = {'venice': 3, 'ayutthaya': 3, 'amsterdam': 2, 'nan_madol': 9, 'leluh': 4}
 TRADES = {'commercial': ['mercer', 'potter', 'baker', 'cobbler', 'weaver', 'mercer'], 'industrial': ['smith', 'cooper', 'chandler', 'potter'], 'fishery': ['fisher', 'fisher', '', 'chandler'], 'residential': ['', '', '', '', 'weaver'], 'civic': ['']}
 CONT = {'ming', 'joseon', 'japan', 'ryukyu', 'vietnam'}              # (cities laid out by the compass and the rule)
 TOWERLESS = {'riga': [(153, 94), (-52, 148)], 'stockholm': [(-73, 184), (-83, 135), (92, 162)], 'amsterdam': [(6, 133)], 'ayutthaya': [(-87, 160)], 'guangzhou': [(-44, 119), (7, 130)], 'busan': [(41, 125)], 'kyoto': [(31, 183), (-10, 191), (-53, 188), (86, 153)]}       # (Stage 2.58) where a wall has no tower: the ground beside it is too steep to come to its door
-WITHOUT = {'rhodes': [(-147, 188)], 'edinburgh': [(-43, 25), (112, 75)], 'calais': [(-33, 17.5)], 'kholmogory': [(39, 100), (-55, 81)], 'ivangorod': [(12, 54), (63, 110)], 'ternate': [(48.7, 57.6)], 'cochin': [(-36, 78.5)], 'odawara': [(131, 5)], 'guaynia': [(-39, 82)], 'jocay': [(-53, 92)], 'panuco': [(-89, 134), (83, 41)], 'tochpan': [(81, 28)], 'chincha': [(45, 125)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
+WITHOUT = {'anakena': [(-81, 80)], 'taiohae': [(43, 93), (-77, 122)], 'stadacona': [(-71, 23), (-78, 1), (-75, 89), (-75, 78)], 'rhodes': [(-147, 188)], 'edinburgh': [(-43, 25), (112, 75)], 'calais': [(-33, 17.5)], 'kholmogory': [(39, 100), (-55, 81)], 'ivangorod': [(12, 54), (63, 110)], 'ternate': [(48.7, 57.6)], 'cochin': [(-36, 78.5)], 'odawara': [(131, 5)], 'guaynia': [(-39, 82)], 'jocay': [(-53, 92)], 'panuco': [(-89, 134), (83, 41)], 'tochpan': [(81, 28)], 'chincha': [(45, 125)]}                                    # a house left out (its place): where the way to a tower of the wall has to go up
+NEWEST = ('algonquian', 'iroquois', 'florida', 'chumash', 'nwcoast', 'tonga', 'fiji', 'polynesia', 'hawaii', 'rapanui', 'maori', 'micronesia', 'melanesia')          # (Stages 2.77 to 2.79: North America and the Pacific: a spring or a well to each)
+LOW = ('roanoke', 'lakeba', 'matecumbe', 'amphlett', 'dobu')          # (Stage 2.77: hardly two metres of island over the sea: one builds nearer to the water)
 UNWALLED = {'venice'}                                                # (the lagoon was wall enough)
 FENCE = {'millet': 'reed', 'mud': 'mud'}
 
@@ -97,7 +100,7 @@ class Town:
         g = s.g; h = np.array(g['h'], float).reshape(g['nu'], g['nt']) / 100; s.t0, s.u0 = g['t0'], g['u0']; s.nt = int((g['nt'] - 1) * g['step'] / G); s.nu = int((g['nu'] - 1) * g['step'] / G)
         U, T = np.meshgrid(np.arange(s.nu) * G / g['step'], np.arange(s.nt) * G / g['step'], indexing='ij'); s.h = nd.map_coordinates(h, [U, T], order=1); gy, gx = np.gradient(nd.gaussian_filter(s.h, 1.0), G); s.slope = np.hypot(gx, gy)
         s.T = s.t0 + np.arange(s.nt) * G; s.U = s.u0 + np.arange(s.nu) * G; TT, UU = np.meshgrid(s.T, s.U); s.TT, s.UU = TT, UU
-        q = sorted(g['quay']); s.quay = q; s.qw = g['quay_w'] if q else 0.0; land = s.h > (1.6 if s.c.get('open') else 1.0)                     # (Stage 2.49: one walks above 1.15 m only)
+        q = sorted(g['quay']); s.quay = q; s.qw = g['quay_w'] if q else 0.0; land = s.h > (1.15 if s.pid == 'roanoke' else 1.25 if s.pid in LOW else 1.6 if s.c.get('open') else 1.0)                     # (Stage 2.49: one walks above 1.15 m only)
         if q:
             qt = [p[0] for p in q]; qu = [p[1] for p in q]; front = np.interp(s.T, qt, qu); inr = (s.T >= qt[0]) & (s.T <= qt[-1]); land &= ~((UU < front[None] + s.qw + 1.0) & inr[None]); s.front = np.where(inr, front + s.qw + 1.0, np.nan)
         else: s.front = np.full(s.nt, np.nan)
@@ -609,14 +612,17 @@ class Town:
 
     def canals_(s):
         n = CANALS.get(s.pid, 0)
-        if not n or s.kind in ('grid', 'strand'): return
+        if not n or s.kind in ('grid', 'strand') and s.pid not in ISLETS: return
         mt, mu = s.market; T = s.TT[s.town]; a, b = np.quantile(T, 0.04), np.quantile(T, 0.96); ds = s.umax - s.umin; L = []
         # (Stage 2.52: from the sea and back to the sea, one running into another, as water that is to stay clean has to; the Rio di San Marco just past the end of the quay)
         if s.pid == 'venice': L = [('Canal Grande', 13.0, [(-122, -98), (-104, -40), (-104, 12), (-78, 40), (-30, 52), (8, 44), (52, 50), (76, 74), (74, 94), (90, 110), (112, 100)]), ('Rio di San Marco', 5.0, [(117, -34), (113, 20), (110, 45), (117, 70), (111, 103)]), ('Rio di Canaregio', 6.0, [(-104, -10), (-122, 20), (-112, 62), (-70, 84), (-10, 88), (40, 92), (74, 92)])]
         elif s.pid == 'amsterdam': L = [('Singel', 7.0, [(-46, -78), (-54, -46), (-60, -22), (-62, 24), (-48, 64), (-14, 86), (24, 92), (52, 80), (68, 46), (68, 6), (60, -20), (53, -44)])]          # (Stage 2.58: a ring of water round the old town, in from the harbour and out again)
+        elif s.pid in ISLETS:                                                      # (Stage 2.79: a town of islets made by hand, with the sea let in between them: two canals or three from the water inland, and one across them)
+            q = next(p for p, w in s.reserve if w == 'square').bounds; x0, x1 = q[0] - 6.5, q[2] + 6.5; far = [e for e in ((a + x0) / 2, (x1 + b) / 2) if ISLETS[s.pid] == 3]; xs = [x0, x1] + ([max(far, key=lambda e: abs(e - (x0 if e < x0 else x1)))] if far else []); up = max(s.umin + ds * .56, q[3] + 7)
+            L = [(('Great canal', 'Canal of the Kitchens', 'Canal of the Tombs')[k], (8.0, 6.0, 6.0)[k], [(x, s.umin - 8), (x + (1 if x > 0 else -1), s.umin + ds * .5), (x, s.umax + 4)]) for k, x in enumerate(xs)] + [('Side canal', 5.5, [(a - 4, up), (0, up + 3), (b + 4, up)])]
         elif n: L = [('Canal' + (' ' + 'I' * (k + 1) if n > 1 else ''), 7.0, [(a + (b - a) * (k + 1) / (n + 1) + 4 * math.sin(k * 2), s.umin - 6), (a + (b - a) * (k + 1) / (n + 1) + 3, s.umin + ds * .5), (a + (b - a) * (k + 1) / (n + 1) - 2, s.umax + 6)]) for k in range(n)]
         for nm, w, p in L:
-            if s.pid not in ('venice', 'amsterdam'):                                                 # (not through the market)
+            if s.pid not in ('venice', 'amsterdam', *ISLETS):                                                 # (not through the market)
                 e = (34 if p[1][0] >= mt else -34) if abs(p[1][0] - mt) < 32 else 0; p = [(x + e, y) for x, y in p]
             q = p
             for _ in range(3): q = [q[0]] + [v for e, f in zip(q, q[1:]) for v in ((e[0] * .75 + f[0] * .25, e[1] * .75 + f[1] * .25), (e[0] * .25 + f[0] * .75, e[1] * .25 + f[1] * .75))] + [q[-1]]
@@ -706,6 +712,7 @@ class Town:
                 if len(run) * G > 16: s.ruled(run, kind or ('main' if big else ('street' if k % 2 == 0 else 'lane')))
 
     def grid(s):
+        if s.pid in ISLETS: s.begin(paved=False); s.canals_(); s.landmarks(); s.squares2(); s.graph(); s.bridge(); s.links(); s.services(); s.strew(3.0, most=(20, 45, 72)[s.size], facing=s.toward_sea); s.lesser(); return
         s.begin(paved=s.o.get('outer') != 'earth'); s.landmarks(); s.squares2(); s.graph(); bt, bu = s.o['block']; k = (0.8, 0.9, 1.0)[s.size]; n = CANALS.get(s.pid, 0)
         q = next((p for p, w in s.reserve if w == 'square'), None); t0 = s.market[0] - (q.bounds[2] - q.bounds[0]) / 2 - 3 if q is not None else 0; u0 = s.market[1] + ((q.bounds[3] - q.bounds[1]) / 2 + s.wid[0] / 2 if q is not None else 10)
         if n: s.lines(bt * k, bu * k, t0, u0, 0.2, kind='canal'); s.links(); s.services(); s.strew(3.5, most=70, facing=s.toward_sea); s.lesser(); return
@@ -777,6 +784,7 @@ class Town:
         heads.sort(); used = []
         for _, t0, u0, vx, vy in heads:
             L = math.hypot(vx, vy)
+            if s.pid == 'langalanga' and any(box(*q[2:6]).distance(Point(t0, u0)) < 7 for q in s.squares): continue          # (the stair of the first walk stood in the bank of the landing)
             if L < 1e-3 or any(math.dist((t0, u0), q) < 27 for q in used) or len(used) >= (4, 7, 12)[s.size]: continue
             vx, vy = vx / L, vy / L; n = 0
             while n < s.R * 0.62 and (lambda i, j: 0 <= i < s.nu and 0 <= j < s.nt and s.h[i, j] > -4.0 and (n < 8 or s.h[i, j] < 0.8))(*s.ij(t0 + vx * n, u0 + vy * n)): n += 2
@@ -921,6 +929,14 @@ class Town:
                 if p.geom_type != 'Point' or any(math.dist((p.x, p.y), g) < 22 for g in gates): continue
                 a = line.project(p); q1, q2 = line.interpolate(max(0, a - 1)), line.interpolate(min(line.length, a + 1)); v = (q2.x - q1.x, q2.y - q1.y); n = (v[1], -v[0]); cc = h.centroid; n = n if n[0] * (p.x - cc.x) + n[1] * (p.y - cc.y) > 0 else (-n[0], -n[1]); f = math.degrees(math.atan2(n[0], -n[1])); po = Polygon(rect(p.x, p.y, gate['w'], gate['d'], f))
                 if s.free(po, 0.2, over=('street', 'square', 'court', 'door'), edge=False, slope=6): gates.append((p.x, p.y)); s.c.get('open') or s.put(gate, p.x, p.y, f, 'Gate')          # (Stage 2.74: town_walls.gd makes the gate of a town one walks in)
+        if not gates and s.key in NEWEST:                                          # (Stage 2.77: no path goes out: a gate toward the landing, then, and one on the far side)
+            for to in (Point(s.market[0], s.market[1] - 60), Point(2 * h.centroid.x - s.market[0], 2 * h.centroid.y - s.market[1])):
+                x0 = line.project(to)
+                for o in sorted(np.arange(-60, 61, 2.0), key=abs):
+                    p = line.interpolate((x0 + o) % line.length); a = (x0 + o) % line.length; q1, q2 = line.interpolate(max(0, a - 1)), line.interpolate(min(line.length, a + 1)); v = (q2.x - q1.x, q2.y - q1.y); L = math.hypot(*v) or 1; n = (v[1] / L, -v[0] / L); cc = h.centroid; n = n if n[0] * (p.x - cc.x) + n[1] * (p.y - cc.y) > 0 else (-n[0], -n[1])
+                    e = LineString([(p.x - n[0] * 5, p.y - n[1] * 5), (p.x + n[0] * 5, p.y + n[1] * 5)])
+                    if any(math.dist((p.x, p.y), g) < 22 for g in gates) or not s.inside(*e.coords[1], s.h > 0.7) or any(s.reserve[k][1] in ('house', 'door') and s.reserve[k][0].intersects(e.buffer(2.0)) for k in s.near(e.buffer(3))): continue
+                    gates.append((p.x, p.y)); s.streets.append([s.name('street'), 'earth', 3.0, [[round(c, 1) for c in q] for q in e.coords]]); s.claim(e.buffer(1.5, cap_style=2), 'street'); break
         if not gates: return
         kind = 'palisade'
         for r in keep:
@@ -975,6 +991,7 @@ class Town:
         old = s.key in ('iberia', 'venetia', 'italy', 'aegean', 'france', 'britain', 'scotland', 'lowlands', 'hanse', 'nordic', 'rus'); am = s.o.get('outer') == 'earth' and s.kind in ('ring', 'scatter', 'strand', 'green', 'palisade', 'plaza')
         def pc(n, t, u, f=0, r=1.0):
             p = Point(t, u).buffer(r, 4)
+            if s.key in NEWEST and any(q[1] == 'boardwalk' and LineString(q[3]).distance(Point(t, u)) < 3.6 for q in s.streets): return False          # (nothing in the way at the head of a walk of boards)
             if s.free(p, 0, over=('square', 'court'), edge=False, slope=4) and s.height(t, u) > 0.6: s.pieces.append([n, round(t, 1), round(u, 1), 'nesw'[int(f) % 4] if False else {0: 's', 1: 'w', 2: 'n', 3: 'e'}[int(f) % 4]]); s.claim(p, 'piece'); return True
         for q in s.squares:
             a, b, c, d = q[2:6]; w, h = c - a, d - b; m = ((a + c) / 2, (b + d) / 2); role = q[6].get('role', '')
@@ -990,9 +1007,9 @@ class Town:
             else:
                 pc('fountain' if s.size == 2 and not am else 'well', m[0], m[1], 0, 1.8); pc('tree', a + 2.6, b + 2.6, 0, 1.2); pc('tree', c - 2.6, d - 2.6, 0, 1.2); pc('bench', m[0] - 4.5, m[1], 3); pc('bench', m[0] + 4.5, m[1], 1)
             s.meets.append([round(m[0], 1), round(m[1], 1), round(min(9.0, min(w, h) * 0.4), 1), 'square'])
-        if s.key in ('guinea', 'benin', 'kongo', 'swahili', 'burma', 'siam', 'vietnam', 'malay', 'java', 'eastisles', 'ming', 'joseon', 'japan', 'ryukyu', 'mexico', 'maya', 'andes', 'manteno', 'taino', 'tierrafirme', 'brazil', 'mapuche', 'chango', 'patagonia') and not any(p[0] in ('well', 'fountain') for p in s.pieces):          # (Stage 2.67: no town without water)
+        if s.key in ('guinea', 'benin', 'kongo', 'swahili', 'burma', 'siam', 'vietnam', 'malay', 'java', 'eastisles', 'ming', 'joseon', 'japan', 'ryukyu', 'mexico', 'maya', 'andes', 'manteno', 'taino', 'tierrafirme', 'brazil', 'mapuche', 'chango', 'patagonia', *NEWEST) and not any(p[0] in ('well', 'fountain') for p in s.pieces):          # (Stage 2.67: no town without water)
             for k in range(60):
-                n = len(s.pieces); m = s.meets[0]; pc('well', m[0] + math.cos(k * 2.4) * (3 + k * .35), m[1] + math.sin(k * 2.4) * (3 + k * .35), 0, 1.2)
+                n = len(s.pieces); m = next((q for q in s.meets if q[3] == 'square'), s.meets[0]) if s.key in NEWEST else s.meets[0]; pc('well', m[0] + math.cos(k * 2.4) * (3 + k * .35), m[1] + math.sin(k * 2.4) * (3 + k * .35), 0, 1.2)
                 if len(s.pieces) > n: break
         for z in ('fishery', 'industrial'):
             for t, u in s.seeds(z):
@@ -1041,7 +1058,7 @@ class Town:
         cult = s.c; ib = s.key == 'iberia'; nm = lambda n: CUL['iberia']['B'][n].get('model', n) if ib else n
         deg = lambda f: {0: 's', 90: 'w', 180: 'n', 270: 'e'}.get(f, f)
         used = collections.Counter(p[4] for p in s.placed); uq = s.unique()
-        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': [[*q[:3], [e for i, e in enumerate(q[3]) if not i or e != q[3][i - 1]]] for q in s.streets], 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + p[1:] for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, **({'banks': s.banks} if s.banks else {}), 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]} | uq
+        return {'culture': s.key, 'kit': s.key, 'size': s.g['kind'] or 'port', 'nation': s.g['nation'], 'zone': 'residential', 'zones': [z for z in s.zones_poly], 'squares': s.squares, 'streets': [[*q[:3], [e for i, e in enumerate(q[3]) if not i or e != q[3][i - 1]]] for q in s.streets], 'sites': [[nm(p[0]), p[5], p[1], p[2], deg(p[3])] for p in s.placed if p[5]], 'buildings': [[nm(p[0])] + (p[1:] if p[5] or not s.B[p[0]]['kw'].get('store') else p[1:5] + ['Granary', '']) for p in s.placed], 'pieces': s.pieces, 'quay': s.quayp, 'meet': s.meets, 'walls': s.walls, 'fences': s.fences, 'canals': s.canals, **({'banks': s.banks} if s.banks else {}), 'outline': [[round(x, 1), round(y, 1)] for x, y in s.outline.simplify(1.0).exterior.coords[:-1]]} | uq
 
 
 def nd_mean(s, j):

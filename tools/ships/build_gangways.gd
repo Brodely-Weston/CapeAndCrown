@@ -29,6 +29,10 @@ func _run() -> void:
 		var body := StaticBody3D.new()
 		root.add_child(body)
 		var ropes: Array = []
+		var guns := {"L": [], "R": []}                                # (Stage 2.76) no plank before a gun port, whichever deck it is on
+		for g: Node3D in model.find_children("GunMount_*", "", true, false):
+			var at := (model.global_transform.affine_inverse() * g.global_transform).origin
+			guns["L" if at.x < 0.0 else "R"].append(at.z)
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			var nm := String(mi.name)
 			if nm.contains("Shroud") or nm.begins_with("Lane"): ropes.append(mi.global_transform * mi.get_aabb())
@@ -80,6 +84,9 @@ func _run() -> void:
 				for b: AABB in ropes:
 					if signf(b.get_center().x) == e and z > b.position.z - 0.45 and z < b.end.z + 0.45: score += 1.5
 				if absf(outer - x_in) > 1.7: score += 1.0
+				var free := 9.0
+				for g: float in guns[s]: free = minf(free, absf(g - z))
+				score += maxf(0.0, 0.95 - free) * 6.0
 				var under: Array = []
 				for k in range(0, 40):
 					var x := rail_x + e * (k * 0.1 - 0.12)
@@ -90,7 +97,10 @@ func _run() -> void:
 							if not hit.is_empty(): y = maxf(y, hit.position.y)
 					under.append(snappedf(y, 0.01) if y > -INF else 0.0)
 				while under.size() > 2 and under[-1] == 0.0: under.pop_back()
-				found.append([score + maxf(0.0, (under.max() as float) - rail - 0.05) * 2.0, [snappedf(z, 0.01), snappedf(x_in, 0.01), snappedf(deck, 0.01), snappedf(rail_x, 0.01), snappedf(rail, 0.01), snappedf(outer, 0.01), under]])
+				found.append([score + maxf(0.0, (under.max() as float) - rail - 0.05) * 2.0, [snappedf(z, 0.01), snappedf(x_in, 0.01), snappedf(deck, 0.01), snappedf(rail_x, 0.01), snappedf(rail, 0.01), snappedf(outer, 0.01), under], free])
+			var clear: Array = found.filter(func(f: Array) -> bool: return f[2] >= 0.74)
+			if not clear.is_empty(): found = clear
+			elif not guns[s].is_empty(): print("%s %s: every place is before a gun, %.2f m clear at best" % [id, s, found.map(func(f: Array) -> float: return f[2]).max() if not found.is_empty() else 0.0])
 			found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 			var keep: Array = []
 			for f: Array in found:

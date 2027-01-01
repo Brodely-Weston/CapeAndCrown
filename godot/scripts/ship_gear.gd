@@ -59,6 +59,8 @@ static func show(model: Node3D, type: String, build: Dictionary, f: Dictionary) 
 			p.remove_meta("stood")
 	if was.has("matting") and not has.has("matting"): Shipwright.dress(model, type, build)
 	model.set_meta("gear", has)
+	var own := model.find_child("OwnFigure", true, false) as Node3D
+	if own: own.visible = true
 	_cloth(model, has)
 	if has.is_empty(): return
 	var g := Node3D.new()
@@ -165,7 +167,12 @@ static func figure_at(model: Node3D, type: String) -> Array:
 
 
 static func _figurehead(model: Node3D, g: Node3D, type: String, id: String) -> void:
+	var own := model.find_child("OwnFigure", true, false) as Node3D           # (Stage 2.76: one carved on her when she was built makes way for it)
 	var at := figure_at(model, type)
+	if own:
+		var c := _to(model, model.find_child("FigureAt", true, false)).origin
+		at = [c.y - 0.2, c.z + 0.1, 1.55, 0.35]
+		own.visible = false
 	if at.is_empty(): return
 	var mi := piece(id)
 	g.add_child(mi)

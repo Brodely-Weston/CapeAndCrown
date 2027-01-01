@@ -91,7 +91,7 @@ void vertex() {
 	bool near = distance(CAMERA_POSITION_WORLD, NODE_POSITION_WORLD) < 260.0;
 	if (near) {
 	float t = mod(TIME, 3600.0) + phase;          // (the same clock as scripts/sail_cloth.gd)
-	float sp = 1.6 + wind * 2.4;
+	const float sp = 2.8;                        // (Stage 2.76: the same in every wind. It had gone with the wind, and as it is multiplied by all the time gone by, each breath of air threw the ripples somewhere else)
 	float ra = (0.03 + 0.05 * wind) * UV2.x * abs(fill);
 	float fa = flutter * 0.37 * slack * (1.0 - skin);
 	float a1 = pu * 0.9 + pw * 0.6 - t * sp;

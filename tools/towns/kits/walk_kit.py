@@ -207,6 +207,8 @@ def sides(m, parts):
             c = t.mean(1); big = np.ptp(t, 1).max(1); f = -m['front']                          # (y up; the front is at +z)
             ok = (np.abs(t[:, :, 0] - x).max(1) < 1.25) & (t[:, :, 1].min(1) > lv + .55) & (t[:, :, 1].max(1) < lv + 2.75) & (c[:, 2] > f - .26) & (c[:, 2] < f + .5) & (np.abs(n[:, :, 0].mean(1)) < 2) & (big < 2.3) & ~np.isin(mt, STONE[:9] + ('Limewash', 'Ochre', 'PinkWash', 'BlueWash', 'RedWash', 'Floorboards', 'TileFloor'))
             if ok.any(): q = t[ok].copy(); q[:, :, 0] -= x; q[:, :, 2] = (q[:, :, 2] - (f - .16)) * .45 + .012; l.append((mt, q, n[ok], u[ok]))
+        gl = [q[:, :, 2] for mt, q, _, _ in l if mt in ('Window', 'Glaze')]                     # (Stage 2.76: the glass a finger's breadth before the wall, and the rest where it stands to that. It had lain in the very plane of the wall, or behind it; town_windows.gd cuts the wall open behind it in the town itself)
+        if gl: by = .02 - float(np.concatenate(gl).min()); [np.add(q[:, :, 2], by, out=q[:, :, 2]) for _, q, _, _ in l]
         if l: got.append((k, l))
     if not got: return out
     for e, sg in (('L', -1), ('R', 1), ('B', 0)):                                   # (B: the back)
@@ -295,7 +297,7 @@ OWN |= {
 # Stage 2.74: the Americas. 'sun': the gods of Mexico, of the Maya and of the Incas, with priests of their own, high up on their pyramids (one climbs to them: huts.py pyramid); 'elders': the cemis, the maraca, the spirits of a place
 GODS = {'Temple': 'Church', 'Great_Temple': 'Church', 'Lesser_Temple': 'Chapel', 'Shrine': 'Chapel', 'School': 'Meeting', 'Council_House': 'Meeting', 'Palace': 'Meeting', 'Usnu': 'Altar', 'Tower': 'Meeting'}
 CAMP = dict(GODS, Mound='')
-LIVED = ('Kawi', 'Toldo', 'Elder_Toldo', 'Estera', 'Windbreak', 'Tujupar')
+LIVED = ('Hare_Paenga', 'Hare_Small', 'Fale_A', 'Fale_B', 'Chickee', 'Hae_Paepae', 'Kawi', 'Toldo', 'Elder_Toldo', 'Estera', 'Windbreak', 'Tujupar')
 OWN |= {
     'mexico': dict(floor=True, faith='sun', roles=GODS, uses={}, bed=dict(rim='Rubble', cap='Stucco', sides=4, high=.34), paving=dict(EARTH, main='flag')),
     'maya': dict(floor=True, faith='sun', roles=GODS, uses={}, bed=dict(rim='CoralRag', cap='CoralRag', sides=12, high=.3), paving=dict(EARTH, main='flag')),
@@ -307,6 +309,18 @@ OWN |= {
     'chango': dict(floor=True, faith='elders', roles=CAMP, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
     'mapuche': dict(floor=True, faith='elders', roles=dict(CAMP, Temple='Rewe'), uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
     'patagonia': dict(floor=True, faith='elders', roles=CAMP, uses={}, bed=dict(rim='Earth', cap='Earth', sides=12, high=.05), paving=EARTH),
+}
+# Stages 2.77 to 2.79: North America and the Pacific. A marae, an ahu, a heiau, a row of latte lie under the open sky: one goes up to them and round them (Altar), and the ground where the drums are beaten likewise (Ball_Court)
+_BED = dict(rim='Earth', cap='Earth', sides=12, high=.05)
+def _new(bed=_BED, **r): return dict(floor=True, faith='elders', roles=dict(CAMP, Dance_Circle='Ball_Court', Dance_Ground='Ball_Court', Tomb='Altar', Great_Yam_House='Granary', Field_Watch='Rack', **r), uses={}, bed=bed, paving=EARTH)
+_CORAL = dict(rim='CoralRag', cap='CoralRag', sides=12, high=.16); _BLACK = dict(rim='Basalt', cap='Basalt', sides=12, high=.18)
+_SKY = dict(Temple='Altar', Great_Temple='Altar', Shrine='Altar')
+OWN |= {
+    'algonquian': _new(), 'florida': _new(), 'chumash': dict(_new(), roles=dict(_new()['roles'], Bath='Altar')), 'nwcoast': dict(_new(), roles_by={'Haida': dict(_new()['roles'], Temple='Rewe')}),
+    'iroquois': dict(_new(), roles=dict(_new()['roles'], Temple='Bath')),
+    'tonga': _new(_CORAL), 'fiji': _new(), 'polynesia': dict(_new(_CORAL), roles=dict(_new()['roles'], **_SKY)), 'hawaii': dict(_new(_BLACK), roles=dict(_new()['roles'], **_SKY)),
+    'rapanui': dict(_new(_BLACK), roles=dict(_new()['roles'], **_SKY)), 'maori': dict(_new(), roles=dict(_new()['roles'], **_SKY)),
+    'micronesia': dict(_new(_BLACK), roles=dict(_new()['roles'], **_SKY)), 'melanesia': dict(_new(), roles=dict(_new()['roles'], **_SKY)),
 }
 STREETS = {'bridge': {'paving': 'slab', 'gutter': False, 'order': 0, 'lamps': 0.0, 'front': False}}
 TRADES = {'residential': 'residential'}
@@ -323,11 +337,12 @@ def do(key):
         m = {k: v for k, v in m.items() if k not in ('tris', 'box', 'enter', 'zones')}; parts = [src.get('%s_L%d' % (n, k), []) for k in range(len(m['levels']))]; roof = src.get(n + '_Roof', []); door = src.get(n + '_Door', [])
         while '%s_L%d' % (n, len(parts)) in src: parts.append(src['%s_L%d' % (n, len(parts))])
         back = m['size'][1] / 2 + m['front']
-        if m['role'] == 'Stupa' or OWN.get(key, {}).get('roles', {}).get(m['role'], m['role']) in ROUND[1:] or OWN.get(key, {}).get('roles') is FAR and m['role'] in ('Pagoda', 'Great_Pagoda') or key == 'japan' and m['role'] == 'Pagoda': m.pop('solid', None); m['inner'] = [-.8, m['front'] - 1.4, .8, m['front'] - .3]; m['door'] = [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.65: one goes round it, not into it)
+        if m['role'] == 'Stupa' or OWN.get(key, {}).get('roles', {}).get(m['role'], m['role']) in ROUND[1:] or OWN.get(key, {}).get('roles') is FAR and m['role'] in ('Pagoda', 'Great_Pagoda') or key == 'japan' and m['role'] == 'Pagoda' or n.endswith(('_Hare_Moa', '_Manavai', '_Tupa', '_Rua_Kumara')): m.pop('solid', None); m['inner'] = [-.8, m['front'] - 1.4, .8, m['front'] - .3]; m['door'] = [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.65: one goes round it, not into it)
         if not isinstance(m.get('solid', []), list): m.pop('solid')
         if m['role'] == 'Fountain': m.pop('solid', None); m['inner'] = [-.5, m['front'] - .9, .5, m['front'] - .3]; m['door'] = m['door'] or [0, 1, 2]; m['levels'] = [.02]          # (Stage 2.64: one stands before it)
         if back > .02: m['porch'] = round(back, 3)
         low = np.concatenate([t for _, t, _, _ in parts[0]]); f = feet(m, low)
+        if not f and m.get('round'): f = [[-round(m['round'], 2), -round(m['round'], 2), round(m['round'], 2), round(m['round'], 2)]]          # (Stage 2.77: a bin on posts: the ground had been cut away under it as wide as under a great round house)
         if f: m['feet'] = f if m['role'] != 'Kraal' else [[-4.5, -4.5, 4.5, 4.5]]          # (Stage 2.67: a ring of thorn has no foundations; the ground is cut away only under its floor)
         m['wins'] = windows(m, parts); m['sign'] = sign(m, [(mt, t) for l in parts + [roof] for mt, t, _, _ in l]); m['party'] = m['size'][0] < 9.6 and m['group'] in ('residential', 'commercial', 'fishery', 'industrial') and not m.get('open')
         if not door:
@@ -335,8 +350,9 @@ def do(key):
             if D['buildings'][n].get('enter') and (m['group'] in ('commercial', 'industrial') or n.endswith('_Tent') or n.split('_', 1)[1].startswith(LIVED)): m['open_front'] = True          # (Stage 2.64: a shop of the bazaar, a smithy: open to the street, and somebody's all the same)
         if m.get('open_front') and n.split('_', 1)[1].startswith(LIVED): m['lived'] = True          # (Stage 2.74: a roof of hides, a lean-to: open before, and a family's home)
         if len(parts) > len(m['levels']): m['over'] = len(parts) - len(m['levels'])                                    # (storeys one cannot go up to)
+        if n.endswith(('_Wigwam_Cone', '_Mamateek')): m['round'] = 1.95
         if n.endswith('_Kawi'): m['round'] = 1.8          # (a cone of trunks: one bed, across from the way in)
-        if m.get('round', 0) > 6 and 'ramps' not in m: m['ramps'] = [[0, .3, m['front'] - .3, .02, m['front'] + .75, m['levels'][0] + .01]]          # (Stage 2.74: in at the low door of a great round house)
+        if (m.get('round', 0) > 6 or m.get('round') and .2 < m['levels'][0] < .7 and key in ('melanesia', 'tonga')) and 'ramps' not in m: m['ramps'] = [[0, .3, m['front'] - .3, .02, m['front'] + .75, m['levels'][0] + .01]]          # (Stage 2.74: in at the low door of a great round house)
         B[n] = m; me, a, b = light(parts + [roof, door]); ft = foot(m, parts) if m['role'] != 'Kraal' else Mesh(); more.append((n + '_Foot', ft)); sea['Sea_' + n] = me
         for q, v in ft.t.items(): x = me.t.setdefault(q, ([], [], [])); [x[i].extend(v[i]) for i in range(3)]
         for e, v in sides(m, parts).items():

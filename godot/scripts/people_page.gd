@@ -16,6 +16,7 @@ var _rank: Label
 var _bar: ProgressBar
 var _text: Label
 var _pick := ""
+var _seek: Button                 # Stage 2.76
 var _sat := {}                    # the sitter for the picture
 var _here := true
 
@@ -62,6 +63,11 @@ func _init() -> void:
 		_bar.add_theme_stylebox_override(k[0], sb)
 	right.add_child(_bar)
 	_text = _wrapped(right, 15, INK)
+	_seek = UIKit.button(right, "", func():
+		Friends.sought = "" if Friends.sought == _pick else _pick
+		refresh(), 36.0)
+	_seek.add_theme_font_size_override("font_size", 15)
+	_seek.focus_mode = Control.FOCUS_NONE
 
 
 func _wrapped(parent: Node, px: int, col: Color) -> Label:
@@ -114,7 +120,7 @@ func _row(k: String, r: Dictionary) -> Button:
 	h.add_theme_constant_override("separation", 10)
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	var n := UIKit.label(h, "%s  —  %s" % [r.name, r.title], 15, INK)
+	var n := UIKit.label(h, "%s%s  —  %s" % ["◎  " if Friends.sought == k else "", r.name, r.title], 15, INK)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UIKit.label(h, Friends.word(float(r.pts)), 14, GREEN if float(r.pts) >= Friends.GOOD else GOLD)
 	var hearts := UIKit.label(h, "♥".repeat(Friends.level(float(r.pts))) + "♡".repeat(4 - Friends.level(float(r.pts))), 17, Color(0.72, 0.22, 0.16))
@@ -127,7 +133,7 @@ func _row(k: String, r: Dictionary) -> Button:
 
 func _show(k: String) -> void:
 	var any := k != ""
-	for n: CanvasItem in [_pic, _name, _rank, _bar, _text]: n.visible = any
+	for n: CanvasItem in [_pic, _name, _rank, _bar, _text, _seek]: n.visible = any
 	if not any: return
 	var r: Dictionary = Friends.known[k]
 	var kind: Dictionary = Personality.KINDS.get(r.nature, Personality.KINDS.gentle)
@@ -144,6 +150,9 @@ func _show(k: String) -> void:
 	if int(r.gave) == Game.day: lines.append("You have given %s something today." % ("her" if she else "him"))
 	if float(r.pts) >= Friends.GOOD: lines.append("%s would let you in at any hour%s." % [He, ", serve you after dark and take %d%% off the price" % roundi((1.0 - (0.88 if float(r.pts) >= Friends.DEAR else 0.93)) * 100.0) if r.role == "keeper" or r.trade != "" or r.key == "Market" else ""])
 	_text.text = "\n".join(lines)
+	var in_town: bool = r.port == Game.port_id and not Game.at_sea
+	_seek.disabled = not in_town and Friends.sought != k
+	_seek.text = "Stop looking for %s" % ("her" if she else "him") if Friends.sought == k else "Find %s: show %s on the map" % ["her" if she else "him", "her" if she else "him"] if in_town else "%s lives in %s" % [He, World.port_by_id(r.port).get("name", r.port)]
 	_sit(k, r)
 
 

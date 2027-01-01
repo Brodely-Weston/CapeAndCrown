@@ -90,7 +90,7 @@ static func note(town: TownWalk) -> Dictionary:
 			else: run.append(q)
 		if run.size() > 1: lanes.append([run, ln[1], ln[2]])
 	return {"pid": plan.pid, "kit": kit, "origin": o, "items": items, "count": n, "pieces": pieces, "ox": plan.ox, "oz": plan.oz, "w": w, "d": d, "step": step, "h": h,
-		"lanes": lanes, "north": plan.bp.ground[3], "turn": atan2(plan.side.y, plan.side.x), "outline": plan.outline, "map_a": _half(plan.streets.map_a.get_image(), true), "map_b": _half(plan.streets.map_b.get_image(), false),
+		"lanes": lanes, "north": plan.bp.ground[3], "turn": atan2(plan.side.y, plan.side.x), "outline": plan.outline, "green": true, "map_a": _half(plan.streets.map_a.get_image(), true), "map_b": _half(plan.streets.map_b.get_image(), false),
 		"map_rect": plan.streets.rect(), "canals": plan.canals.mesh(false) if plan.canals else null, "walks": WaterWalks.mesh(plan)}
 
 
@@ -200,6 +200,7 @@ static func _streets(d: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("map_rect", Vector4(r.x + d.origin.x, r.y + d.origin.y, r.z, r.w))
 	m.set_shader_parameter("turn", d.turn)
 	m.set_shader_parameter("only", -1)
+	if not d.has("green") and not d.kit in TownStreets.RAINED_ON and not TownStreets.WILDS.has(d.kit): m.set_shader_parameter("lush", TownStreets.lush(d.kit))
 	m.set_shader_parameter("sand", 0.85 if d.kit in TownStreets.SANDY else 0.0)
 	m.set_shader_parameter("shade_softness", 0.35)
 	m.set_shader_parameter("wrap", 0.05)

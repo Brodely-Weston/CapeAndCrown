@@ -417,6 +417,11 @@ func _man(v: Dictionary, f: Dictionary, uid: int, dist: float) -> void:
 			crew.set_manning(float(s.get("crew", st.crew_max)) / maxf(1.0, float(st.crew_max)))
 
 
+## [[model, type]] of those as near as that. (Stage 2.76: the rain falls on their decks as well.)
+func near(at: Vector3, far: float) -> Array:
+	return _ships.values().filter(func(s: Dictionary) -> bool: return (s.node as Node3D).position.distance_squared_to(at) < far * far).map(func(s: Dictionary) -> Array: return [s.model, s.type])
+
+
 func _make_ship(type_id: String, nation: String) -> Dictionary:
 	var node := Node3D.new()
 	add_child(node)
@@ -573,6 +578,7 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 		var target := 1.0
 		if sl.square:
 			target = 1.0 - smoothstep(1.85, 2.55, ar) * 1.7
+			if sl.sprit: target = maxf(target, 0.06)
 			piv.rotation.y = lerp_angle(piv.rotation.y, clampf(rel * 0.55, -float(sl.limit), float(sl.limit)), minf(1.0, delta * 1.2))
 		else:
 			target = belly * lerpf(0.9, 0.15, smoothstep(2.45, 2.9, ar))

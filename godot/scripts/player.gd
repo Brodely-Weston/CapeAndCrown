@@ -118,6 +118,7 @@ func _physics_process(delta: float) -> void:
 	else: _air += delta
 	if is_on_floor() and dir.length() > 0.3 and (is_on_wall() or from.distance_to(global_position) < WALK * delta * 0.02):      # (or held by a lip too low to be a wall)
 		_step_up(dir.normalized())
+	_mind_where(from, dir, delta)
 	# face the way we walk, animate legs by distance covered
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_speed = flat.length()
@@ -135,6 +136,76 @@ func _physics_process(delta: float) -> void:
 	CharacterRig.face_update(rig, delta, _t)
 	Limbs.hold(rig, get_world_3d().direct_space_state, (rig.node as Node3D).global_transform)          # (Stage 2.43)
 	CharacterRig.cloth_update(rig)
+
+
+# ------------------------------------------------------------------ Stage 2.76: held fast
+## Where he has stood with nothing touching him, the last of them last. Whoever is caught in a wall, or between a stair and the wall beside it, and gets nowhere though he walks,
+## is put back to the last of them that is a step or two away.
+var _stood: Array = []
+var _since := 0.0
+var _held := 0.0
+var _held_at := Vector3.ZERO
+var freed := 0                 # (tests)
+
+
+func forget() -> void:
+	_stood.clear()
+	_held = 0.0
+	climbing = {}
+
+
+func _touched(at: Vector3, by := 0.06) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var c := CapsuleShape3D.new()
+	c.radius = maxf(0.05, _cap.radius - by)
+	c.height = maxf(c.radius * 2.0, _cap.height - 0.36 - by)
+	q.shape = c
+	q.transform = Transform3D(Basis.IDENTITY, at + Vector3(0, _cs.position.y + 0.16, 0))
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _mind_where(from: Vector3, dir: Vector3, delta: float) -> void:
+	_since += delta
+	if _since > 0.3 and is_on_floor() and (_stood.is_empty() or (_stood[-1] as Vector3).distance_squared_to(global_position) > 0.2):
+		_since = 0.0
+		if not _touched(global_position, -0.02):
+			_stood.append(global_position)
+			if _stood.size() > 24: _stood.pop_front()
+	if dir.length() < 0.3 or _held == 0.0 or global_position.distance_squared_to(_held_at) > 0.09:
+		_held = 0.0001 if dir.length() >= 0.3 else 0.0
+		_held_at = global_position
+		return
+	_held += delta
+	if _held < 1.1: return
+	_held = 0.0
+	var deep := _touched(global_position)
+	var ways := 0                                                        # (somebody who leans on a wall can still walk away from it)
+	for k in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, k * PI / 4.0)
+		if not test_move(global_transform, way * 0.35) or _step_to(way) != Vector3.INF: ways += 1
+	if not deep and ways > 1: return
+	for k in range(_stood.size() - 1, -1, -1):
+		if (_stood[k] as Vector3).distance_to(global_position) < 0.45 or _touched(_stood[k], 0.0): continue
+		_put_down(_stood[k])
+		_stood.resize(k)
+		return
+	for r: float in [0.35, 0.6, 0.9, 1.3]:                                # (nowhere he remembers: the nearest place with a floor and room for him)
+		for y: float in [0.05, 0.35, 0.7]:
+			for k in 12:
+				var q := global_position + Vector3(0, y, 0) + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 12.0) * r
+				if _touched(q, 0.0): continue
+				var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3(0, 0.3, 0), q - Vector3(0, 1.2, 0), 1))
+				if h.is_empty() or (h.normal as Vector3).y < 0.6 or _touched(h.position, 0.0): continue
+				_put_down(h.position)
+				return
+
+
+func _put_down(at: Vector3) -> void:
+	global_position = at + Vector3(0, 0.03, 0)
+	velocity = Vector3.ZERO
+	freed += 1
 
 
 # ------------------------------------------------------------------ Stage 2.54: jumping and climbing

@@ -7,6 +7,7 @@ var host: Node
 var _root: Control
 var _box: VBoxContainer
 var _save: Button
+var _free: Button
 
 
 func _ready() -> void:
@@ -23,6 +24,9 @@ func _ready() -> void:
 	UIKit.button(_box, "Resume", close)
 	_save = UIKit.button(_box, "Save Game", func(): _open_saves("save"))
 	UIKit.button(_box, "Load Game", func(): _open_saves("load"))
+	_free = UIKit.button(_box, "Unstuck", func():                      # Stage 2.76
+		close()
+		host.unstick())
 	UIKit.button(_box, "Settings", _open_settings)
 	UIKit.button(_box, "Main Menu", _to_menu)
 	UIKit.button(_box, "Quit to Desktop", func(): get_tree().quit())
@@ -37,6 +41,9 @@ func is_open() -> bool:
 func open() -> void:
 	_root.visible = true
 	_save.disabled = host != null and host.get("prologue") != null      # nothing to save yet: the prologue film is on
+	_free.visible = host != null and host.has_method("unstick")
+	_free.disabled = _save.disabled
+	_free.tooltip_text = "Puts you back on the quay" if host != null and host.name.to_lower().begins_with("town") else "Puts your ship into open water near by"
 	get_tree().paused = true
 
 

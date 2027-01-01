@@ -8,6 +8,8 @@ var player_pos := Vector2.ZERO
 var player_dir := 0.0
 var ship_pos := Vector2.INF
 var goal := Vector2.INF     # where an errand leads (Stage 1.87): ringed in gold, at the edge if it is beyond
+var sought := Vector2.INF   # Stage 2.76: somebody he is looking for, and what is to be said of where that is
+var sought_text := ""
 var sea_side := Vector2.ZERO  # which way the water is, and where it begins
 var sea_at := Vector2.ZERO
 var _tex: ImageTexture
@@ -94,6 +96,15 @@ func _draw() -> void:
 		var r := 8.0 + 1.6 * sin(Time.get_ticks_msec() / 260.0)
 		draw_arc(c, r, 0.0, TAU, 24, Color(0.25, 0.14, 0.02, 0.8), 4.5, true)
 		draw_arc(c, r, 0.0, TAU, 24, Color(1.0, 0.80, 0.2), 2.5, true)
+	if sought != Vector2.INF:                                     # (Stage 2.76: whom he is looking for)
+		var c := (t * sought).clamp(Vector2(10, 10), size - Vector2(10, 24))
+		var r := 6.5 + 1.5 * sin(Time.get_ticks_msec() / 200.0)
+		draw_circle(c, 3.6, Color(0.10, 0.45, 0.30))
+		draw_arc(c, r, 0.0, TAU, 24, Color(1, 1, 1, 0.9), 4.0, true)
+		draw_arc(c, r, 0.0, TAU, 24, Color(0.10, 0.45, 0.30), 2.2, true)
+	if sought_text != "":
+		draw_rect(Rect2(0, size.y - 17, size.x, 17), Color(1.0, 0.96, 0.86, 0.88))
+		draw_string(font, Vector2(4, size.y - 4), sought_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 12, Color(0.05, 0.32, 0.20))
 	var p := size * 0.5
 	var fwd := Vector2(-sin(player_dir), -cos(player_dir))
 	var side := Vector2(fwd.y, -fwd.x)

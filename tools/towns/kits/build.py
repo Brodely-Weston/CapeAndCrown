@@ -20,7 +20,8 @@ def inside(mat): return mat if mat in THIN or mat in ('LogWall', 'IncaStone') el
 
 class Building:
     def __init__(s, spec, rows=False):
-        s.spec = spec; s.w, s.d = spec['w'], spec['d']; s.k = spec['kw']; s.L = [Mesh()]; s.roof = Mesh(); s.door = Mesh(); s.rows = rows; s.r = random.Random(zlib.crc32(spec['name'].encode())); s.tail = 0.0
+        global ROOF
+        s.spec = spec; s.w, s.d = spec['w'], spec['d']; s.k = spec['kw']; s.L = [Mesh()]; s.roof = ROOF = Mesh(); s.door = Mesh(); s.rows = rows; s.r = random.Random(zlib.crc32(spec['name'].encode())); s.tail = 0.0
         s.meta = {'size': [s.w, s.d], 'inner': None, 'levels': [0.12], 'height': 3.0, 'doors': [], 'door': None, 'stairs': [], 'type': 'house', 'group': spec['group']}
     def lv(s, k):
         while len(s.L) <= k: s.L.append(Mesh())
@@ -111,10 +112,14 @@ WIN = {'none': None, 'small': (0.62, 0.74, 1.15, ''), 'shutter': (0.86, 1.25, 0.
        'lattice': (0.95, 1.25, 0.90, ''), 'mash': (0.90, 1.20, 1.00, ''), 'slit': (0.26, 0.90, 1.65, ''), 'slit2': (0.34, 0.62, 1.55, ''), 'smallhigh': (0.52, 0.56, 1.75, ''), 'wood': (0.90, 1.00, 0.90, ''), 'prop': (1.00, 0.80, 0.80, ''), 'shoji': (1.50, 1.30, 0.55, ''), 'paper': (1.05, 1.25, 0.60, ''), 'carved': (0.72, 0.88, 0.95, ''), 'hatch': (1.05, 1.50, 0.35, ''), 'trap': (0.62, 0.80, 1.05, 'trap'), 'perp': (1.6, 2.6, 1.1, 'seg')}
 
 
+GLAZED = True; ROOF = None          # (build_kits.py: whether these people have panes in their small windows; and the roof of what is being built)
+
+
 def window(m, kind, T, trim, wallm):
     """In the frame of the middle of an opening's sill, on the face of the wall."""
     w, h, _, k = WIN[kind]; y = T * 0.55
-    if kind == 'small': pane(m, w, h, k, y, 'Dark'); ring(m, w, h, k, 0.09, 0.03, trim); m.box((-w / 2 - 0.02, -0.17, h / 2), (0.05, 0.34, h), 'WoodDark')
+    attic = m is ROOF                                                               # (nobody has a room up there: it stays dark)
+    if kind == 'small': (pane(m, w, h, k, y, 'Dark') if attic else (pane(m, w, h, k, y, 'Window'), bars(m, w, h, y - .02, 2, 2, .04, 'Wood')) if GLAZED else bars(m, w, h, y - .02, 4, 4, .035, 'WoodDark')); ring(m, w, h, k, 0.09, 0.03, trim); m.box((-w / 2 - 0.02, -0.17, h / 2), (0.05, 0.34, h), 'WoodDark')
     elif kind == 'shutter':
         pane(m, w, h, k, y, 'Window'); bars(m, w, h, y - 0.02, 2, 3, 0.05, 'Wood'); ring(m, w, h, k, 0.10, 0.03, trim, foot=True)
         for sg in (1, -1): m.box((sg * (w / 2 + 0.10 + w * 0.25), -0.05, h / 2), (w * 0.48, 0.05, h), 'LacquerGreen' if wallm in ('PinkWash', 'Ochre', 'Limewash') else 'Wood', None, 'Y')
@@ -134,8 +139,8 @@ def window(m, kind, T, trim, wallm):
         ring(m, w, h, k, 0.14, 0.05, trim, foot=True)
     elif kind == 'lattice': bars(m, w, h, y - 0.03, 5, 6, 0.045, 'WoodDark'); ring(m, w, h, k, 0.09, 0.05, trim, foot=True)
     elif kind == 'mash': bars(m, w, h, y - 0.05, 5, 6, 0.045, 'WoodDark'); ring(m, w, h, k, 0.10, 0.06, 'Carved', foot=True)
-    elif kind in ('slit', 'slit2'): pane(m, w, h, k, y, 'Dark'); ring(m, w, h, k, 0.07, 0.02, trim if kind == 'slit2' else wallm)
-    elif kind == 'smallhigh': bars(m, w, h, y - 0.05, 4, 3, 0.04, 'Iron'); pane(m, w, h, k, y + 0.05, 'Dark'); ring(m, w, h, k, 0.08, 0.03, 'White')
+    elif kind in ('slit', 'slit2'): (pane(m, w, h, k, y, 'Dark') if attic else None); ring(m, w, h, k, 0.07, 0.02, trim if kind == 'slit2' else wallm)
+    elif kind == 'smallhigh': bars(m, w, h, y - 0.05, 4, 3, 0.04, 'Iron'); (pane(m, w, h, k, y + 0.05, 'Dark') if attic else None); ring(m, w, h, k, 0.08, 0.03, 'White')
     elif kind == 'wood': bars(m, w, h, y - 0.02, 6, 2, 0.05, trim); ring(m, w, h, k, 0.10, 0.05, trim, foot=True)
     elif kind == 'prop':                                                           # (a flap hung from its head and propped out)
         a = 0.95; l = h + 0.08; c = (0, -0.02 - math.sin(a) * l / 2, h + 0.04 - math.cos(a) * l / 2); m.box(c, (w + 0.12, 0.05, l), 'WeaveDark' if wallm in THIN else 'Boards', (-a, 0, 0)); m.cyl((w * 0.3, -0.05, -0.02), (w * 0.3, -math.sin(a) * l * 0.9 - 0.02, h + 0.05 - math.cos(a) * l * 0.9), 0.02, 0.02, 'BambooPole', 4); m.box((0, -0.02, -0.03), (w + 0.1, 0.12, 0.07), trim)
@@ -147,7 +152,7 @@ def window(m, kind, T, trim, wallm):
         pane(m, w, h, k, y - 0.03, 'Door')
         for z in (0.25, 0.75): m.box((0, y - 0.06, h * z), (w * 0.94, 0.04, 0.09), 'Iron', None, 'xX')
         ring(m, w, h, k, 0.10, 0.03, trim)
-    elif kind == 'trap': pane(m, w, h, '', T * 0.8, 'Dark'); m.box((0, -0.0, h + 0.09), (w + 0.24, 0.05, 0.18), trim)
+    elif kind == 'trap': (pane(m, w, h, '', T * 0.8, 'Dark') if attic else None); m.box((0, -0.0, h + 0.09), (w + 0.24, 0.05, 0.18), trim)
 
 
 # ============================================================================ doors
@@ -429,9 +434,9 @@ def house(b):
             if g('x') and 'annex' in g('x'): return [('door', L / 2)]
             nd = g('doors', 1)
             if nd > 1: return [('door', L * (i + 0.5) / nd) for i in range(nd)]
-            n = max(1, int((L - 0.7) / (max(ww, dw) + 0.75))); n = n if n % 2 or not civ else n - 1
+            n = max(1, int((L - 0.7) / (max(ww, dw) + 0.75))); n = n if n % 2 or not (civ or b.k.get('mid')) else n - 1
             if n == 1: return [('door', L / 2)]
-            i0 = n // 2 if civ or b.k.get('ver') and n % 2 else (0 if mirror > 0 else n - 1); return [('door' if i == i0 else 'win', x) for i, x in enumerate(spread(L, n, ww))]
+            i0 = n // 2 if civ or b.k.get('mid') or b.k.get('ver') and n % 2 else (0 if mirror > 0 else n - 1); return [('door' if i == i0 else 'win', x) for i, x in enumerate(spread(L, n, ww))]
         if not win: return []
         if b.rows and sd in 'lr' and not civ: return []
         n = max(0 if L < 2.2 else 1, int((L - 0.9) / (ww + (0.95 if front else 1.6)))); n = min(n, 9)

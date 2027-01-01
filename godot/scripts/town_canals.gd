@@ -16,10 +16,15 @@ var bridges: Array = []                # {a, b, dir, n, L, hw, rise, name, clear
 var near := PackedFloat32Array()       # metres from each sample to the nearest water's edge (below nought: in it)
 
 
+var logs := false          # Stage 2.79: banks of basalt, and trunks laid across (Nan Madol, Leluh)
+const BASALT := Color(0.30, 0.31, 0.34)
+
+
 static func of(plan_: TownPlan, spec: Dictionary) -> TownCanals:
 	if (spec.get("canals", []) as Array).is_empty() or not spec.has("banks"): return null
 	var c := TownCanals.new()
 	c.plan = plan_
+	c.logs = String(spec.get("culture", "")) == "micronesia"
 	for l: Array in spec.canals: c.lines.append([plan_._spec_line(l[2]), float(l[1]) * 0.5, l[0]])
 	for l: Array in spec.banks:
 		var p := Array(plan_._spec_line(l))
@@ -34,7 +39,7 @@ static func of(plan_: TownPlan, spec: Dictionary) -> TownCanals:
 		var dir := (e[1] - e[0]) / L
 		var wet := 0.0
 		for k in int(L * 4.0): if c.edge(e[0] + dir * k * 0.25) < 0.0: wet += 0.25
-		c.bridges.append({"a": e[0], "b": e[1], "dir": dir, "n": dir.orthogonal(), "L": L, "hw": float(s[2]) * 0.5, "rise": clampf(L * 0.088, 0.9, 2.2), "name": s[0], "clear": wet})
+		c.bridges.append({"a": e[0], "b": e[1], "dir": dir, "n": dir.orthogonal(), "L": L, "hw": float(s[2]) * 0.5, "rise": 0.45 if c.logs else clampf(L * 0.088, 0.9, 2.2), "name": s[0], "clear": wet})
 	return c
 
 
@@ -122,19 +127,52 @@ func mesh(fine := true) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1502
+	var stone := BASALT if logs else STONE
 	for l: Array in banks:
-		QuayBrush.face(st, l[0], l[1], STONE * Color(0.93, 0.93, 0.93), rng, false)
-		QuayBrush.coping(st, l[0], l[1], KERB, STONE, rng, false)
-		if fine:
+		QuayBrush.face(st, l[0], l[1], stone * Color(0.93, 0.93, 0.93), rng, false)
+		QuayBrush.coping(st, l[0], l[1], KERB, stone * (1.5 if logs else 1.0), rng, false)
+		if fine and not logs:
 			var s := QuayBrush._measure(l[0])
 			var x := 6.0
 			while x < s[-1] - 4.0:
 				var a := QuayBrush._at(l[0], s, x)
 				if bridges.all(func(b: Dictionary) -> bool: return absf(((a[0] as Vector2) - (b.a as Vector2)).dot(b.n)) > float(b.hw) + 1.0): QuayBrush.ring(st, a[0], (a[1] as Vector2).orthogonal() * float(l[1]))
 				x += rng.randf_range(9.0, 14.0)
-	for b: Dictionary in bridges: _bridge(st, b, rng)
+	for b: Dictionary in bridges:
+		if logs: _trunks(st, b, rng)
+		else: _bridge(st, b, rng)
 	st.index()
 	return st.commit()
+
+
+## Stage 2.79: trunks side by side from bank to bank, a little arched, and a rail of poles on either hand.
+func _trunks(st: SurfaceTool, b: Dictionary, rng: RandomNumberGenerator) -> void:
+	var L: float = b.L
+	var hw: float = b.hw
+	var log_ := func(s: float, r: float, up: float, x0: float, x1: float, col: Color) -> void:
+		var seg := 8
+		for i in seg:
+			var xa := lerpf(x0, x1, float(i) / seg)
+			var xb := lerpf(x0, x1, float(i + 1) / seg)
+			for k in 6:
+				var p: Array = []
+				for e: Array in [[xa, k], [xb, k], [xb, k + 1], [xa, k + 1]]:
+					var w := TAU * float(e[1]) / 6.0
+					var q: Vector2 = (b.a as Vector2) + (b.dir as Vector2) * float(e[0]) + (b.n as Vector2) * (s + cos(w) * r)
+					p.append(Vector3(q.x, top(b, float(e[0])) + up - r + sin(w) * r, q.y))
+				var m := TAU * (k + 0.5) / 6.0
+				var out_ := Vector3((b.n as Vector2).x * cos(m), sin(m), (b.n as Vector2).y * cos(m))
+				var c := col
+				c.a = 1.0
+				st.set_color(c)
+				st.set_normal(out_)
+				var flip: bool = ((p[1] - p[0]) as Vector3).cross(p[2] - p[0]).dot(out_) > 0.0
+				for j: int in ([0, 2, 1, 0, 3, 2] if flip else [0, 1, 2, 0, 2, 3]): st.add_vertex(p[j])
+	var n := int(ceil(hw * 2.0 / 0.34))
+	for i in n: log_.call(-hw + (i + 0.5) * hw * 2.0 / n, hw / n + 0.02, 0.0, -0.2, L + 0.2, Color(0.46, 0.35, 0.24) * rng.randf_range(0.85, 1.1))
+	for s: float in [-1.0, 1.0]:
+		log_.call(s * (hw + 0.1), 0.06, 0.86, 0.0, L, Color(0.50, 0.39, 0.27))
+		for x: float in [0.1, L * 0.33, L * 0.67, L - 0.1]: _post(st, (b.a as Vector2) + (b.dir as Vector2) * x + (b.n as Vector2) * s * (hw + 0.1), b.dir, 0.06, top(b, x) - 0.3, top(b, x) + 0.95)
 
 
 func _bridge(st: SurfaceTool, b: Dictionary, rng: RandomNumberGenerator) -> void:

@@ -106,7 +106,7 @@ func _run() -> void:
 	for i in 240: await process_frame
 	Input.action_release("turn_left" if InputMap.has_action("turn_left") else "ui_left")
 	ok(absf(ship.wheel.rotation.z - w0) > 1.0 and absf(ship.heading - h0) > 0.02, "the wheel goes round (%.1f rad) and she answers (%.2f)" % [ship.wheel.rotation.z - w0, ship.heading - h0])
-	ok((ship.crew.captain.node.position as Vector3).distance_to(ship.crew._stand_home) < 0.1, "with the captain behind it")
+	ok((ship.crew.captain.node.position as Vector3).distance_to(ship.crew._stand_home) < 0.35, "with the captain behind it")          # (Stage 2.68: a step nearer, within reach of its spokes)
 	ok(C.player_fire("port") == "fired", "and fires her broadside")
 	print("LATER SHIPS: %s" % ("ALL OK" if bad == 0 else "%d BAD" % bad))
 	quit(1 if bad else 0)

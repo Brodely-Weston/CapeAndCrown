@@ -80,6 +80,10 @@ func _ready() -> void:
 	fx = WeatherFX.new()
 	add_child(fx)
 	fx.setup(rig.cam, false)
+	fx.splash_reach = 36.0
+	fx.level = func(q: Vector2) -> float:                              # (Stage 2.76)
+		if RainSplash.over(fx.ships_near, q): return NAN
+		return maxf(World.height_at(q.x, q.y), World.wave_height(q.x, q.y))
 	npcs = preload("res://scripts/npc_ships.gd").new()
 	npcs.name = "NpcShips"
 	add_child(npcs)
@@ -817,6 +821,8 @@ func _lay_at(p: Dictionary) -> Vector2:
 
 func _on_ship_selected(id: String) -> void:
 	var said := ShipTrade.take(id)
+	if said.is_empty(): return
+	id = Game.ship_type
 	ship.configure(id)
 	Game.ship_hp = ship.hp
 	ship.dock_at_port(_current_port, _lay_at(_current_port))
@@ -836,8 +842,11 @@ func _update_sky(delta: float, force := false) -> void:
 	_flashing = flashing
 	var L := SkyCycle.apply(sun, _env, Game.minutes, gloom, fx.flash, sky_now, 35.0, 1.1)
 	var day: float = L.day
-	fx.day = day
 	var rain := Weather.rain_amount(w)
+	fx.day = day
+	fx.splash_at = Vector3(ship.position.x, 0.0, ship.position.z)
+	fx.ships_near = [[ship.get_node("Model"), ship.type_id]] if rain > 0.01 and ship.has_node("Model") else []
+	if rain > 0.01: fx.ships_near.append_array(npcs.near(ship.position, 110.0))
 	_env.fog_density = 0.0002 * (1.0 + 14.0 * rain + 3.0 * gloom)
 	wildlife.set_light(lerpf(0.34, 1.0, day) * lerpf(1.0, 0.72, gloom))
 	wildlife.quiet = cine_focus != null or prologue != null
@@ -876,6 +885,28 @@ func _exit_tree() -> void:
 		Merchants.player = null
 	if not Loading.active:
 		get_tree().paused = false
+
+
+## Stage 2.76: (the Esc menu) off whatever she is caught on, to the nearest open water.
+func unstick() -> void:
+	if prologue != null or ship.wrecked or boarding.active: return
+	var here := Vector2(ship.position.x, ship.position.z)
+	var clear := func(q: Vector2) -> bool:
+		for k in 8:
+			var e := q + Vector2.from_angle(k * PI / 4.0) * (ship.length * 0.7 + 8.0)
+			if World.height_at(e.x, e.y) > -2.5: return false
+		return World.height_at(q.x, q.y) < -3.0
+	for ring in range(1, 60):
+		var r := ring * 25.0 + ring * ring * 1.5
+		for k in 16:
+			var q := here + Vector2.from_angle(k * TAU / 16.0) * r
+			if not clear.call(q): continue
+			ship.position = Vector3(q.x, 0.0, q.y)
+			ship.speed = 0.0
+			ship.docked = false
+			hud.message("Your hands have warped her off into open water.")
+			return
+	hud.message("There is no open water anywhere near.")
 
 
 ## Saving: where we are and how the ship lies (the rest of the player's state is in Game).

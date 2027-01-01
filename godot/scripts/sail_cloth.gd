@@ -86,7 +86,7 @@ func _wave(x: float, uv: Vector2, q: Vector2) -> float:
 	var t := fposmod(Time.get_ticks_msec() / 1000.0, 3600.0) + _told("phase", 0.0)
 	var pu := q.y if _axis == 0 else q.x                      # (U is up for a fore-and-aft sail, across for a square one)
 	var pw := q.x if _axis == 0 else -q.y
-	var sp := 1.6 + wind * 2.4
+	var sp := 2.8                       # (as in the shader)
 	var ra := (0.03 + 0.05 * wind) * uv.x * absf(fill)
 	var out := x * fill + (1.0 if _axis == 0 else -1.0) * ra * (sin(pu * 0.9 + pw * 0.6 - t * sp) + 0.5 * sin(pu * 0.4 - pw * 1.7 - t * sp * 1.3))
 	if _axis == 2:                                            # (Stage 2.65: its head along the yard)

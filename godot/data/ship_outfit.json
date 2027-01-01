@@ -3,6 +3,11 @@
  "days": 8,
  "stock": {"village": 3, "port": 5, "capital": 7},
  "sells_for": 0.5,
+ "used_ships": {
+  "_doc": "Stage 2.76 (scripts/used_ships.gd): how many a yard has [least, most] by the size of the port, for how many days; how much of her hull is whole [least, most]; how often a slot has something in it, and how often there are guns left in her; price: of a new one's, [this + that x how whole she is]; what her fittings cost of their worth; what is allowed for his own ship in part exchange, of her price new.",
+  "days": 14, "stock": {"village": [0, 1], "port": [1, 2], "capital": [2, 3]}, "hull": [0.38, 0.88], "fitted": 0.45, "armed": 0.6, "price": [0.22, 0.45], "fittings_price": 0.6, "part_exchange": 0.35,
+  "says": ["Her owner drank himself out of her.", "Taken for a debt, and she has lain on the mud since spring.", "Three owners, all of them living. That's something.", "She has been to the end of the sea and back, and shows it.", "A widow's sale. She only wants looking after.", "Won from a privateer, who won her from somebody else.", "She leaks a little. They all leak a little.", "Hauled out twice and patched twice. Sound below the wales.", "Her last master swore by her. He also swore at her.", "She came in under tow. Her keel is straight, whatever they tell you."]
+ },
  "states": {
   "worn": {"chance": 0.44, "effect": 0.35, "price": 0.3, "markup": 1.0, "name": {"armor": "Worm-eaten", "sail": "Patched"}, "says": {"armor": "Taken off a hulk on the beach. The worm has had its share.", "sail": "More patch than sail, but it draws."}},
   "used": {"chance": 0.3, "effect": 0.65, "price": 0.6, "markup": 1.0, "name": {"armor": "Second-hand", "sail": "Weathered"}, "says": {"armor": "Out of another ship, and sound where it matters.", "sail": "A few seasons old, and stretched, but whole."}},

@@ -52,5 +52,6 @@ func _run() -> void:
 			m.resource_name = "%d_%d" % [t.x, t.z]
 			(f.tiles if int(t.kind) == 0 else f.edging).append(m)
 			tris[int(t.kind)] += int(t.m) / 3
+		f.greened = true
 		print("PACKED ", port, " ", tris, " ", error_string(ResourceSaver.save(f, "res://data/town_ground/%s.res" % port, ResourceSaver.FLAG_COMPRESS)))
 	quit()

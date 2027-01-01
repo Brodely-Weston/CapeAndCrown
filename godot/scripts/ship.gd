@@ -284,7 +284,7 @@ func _bind_sail(piv: Node3D) -> void:
 		s.set_surface_override_material(0, mat)
 		mat.set_shader_parameter("billow_axis", Vector3(0, 0, -1) if square else Vector3(1, 0, 0))
 	_sails.append({"pivot": piv, "sail": s, "yard": piv.find_child("Yard_" + n, false, false), "name": n,
-		"square": square, "sprit": n == "SqSprit", "mat": mat,
+		"square": square, "sprit": n == "SqSprit" or n == "SqGear1", "mat": mat,
 		"limit": lim_node.position.x if lim_node else (0.55 if square else 1.05),
 		"offset": off_node.position.x if off_node else 0.0, "side": 1.0, "fill": 1.0, "flutter": 0.0,
 		"clew": s.find_child("Clew_" + n, false, false), "aabb": s.get_aabb()})
@@ -640,6 +640,7 @@ func _update_rigging(delta: float) -> void:
 			# square sails fill from astern and on the beam; with the wind coming ahead they shiver, then go aback
 			target_fill = 1.0 - smoothstep(1.85, 2.55, ar) * 1.7
 			target_flutter = clampf(1.0 - absf(ar - 2.2) / 0.45, 0.0, 1.0)
+			if s.sprit: target_fill = maxf(target_fill, 0.06)          # (it has the bowsprit close behind it)
 			var brace := clampf(wind_rel * 0.55, -lim, lim)     # (the spritsail too, within its own limit)
 			piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.2))
 		else:

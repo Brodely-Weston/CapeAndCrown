@@ -109,6 +109,7 @@ static func convert_material(src: Material) -> Material:
 		return _cache[src]
 	var name := src.resource_name
 	var m := ShaderMaterial.new()
+	m.resource_name = name
 	var outline := true
 	if name.begins_with("Flag") or name.begins_with("Pennant"):
 		m.shader = FLAG

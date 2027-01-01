@@ -104,7 +104,7 @@ func build(port: Dictionary) -> void:
 	_port = port
 	_said.text = ""
 	var here: Array = port.get("ships", [])
-	_yard_head.text = "The shipyard of %s builds these hulls. Look them over; any of them may be taken in place of your own ship, or besides it (free for now, while testing)." % port.name
+	_yard_head.text = "The shipyard of %s builds the new hulls below. Look them over; any of them may be taken in place of your own ship, or besides it (free for now, while testing)." % port.name
 	var s := _ship_rows
 	var chosen := StyleBoxFlat.new()
 	chosen.bg_color = NAVY
@@ -112,6 +112,7 @@ func build(port: Dictionary) -> void:
 	chosen.set_border_width_all(3)
 	chosen.set_corner_radius_all(3)
 	chosen.set_content_margin_all(4)
+	_used(chosen)
 	# one row per class (data/ship_classes.json order), each from the smallest hull to the largest
 	for cls in World.ship_classes:
 		var ids: Array = []
@@ -160,14 +161,75 @@ func build(port: Dictionary) -> void:
 			_ship_buttons.append(sbtn)
 
 
+## Stage 2.76: before the new hulls, what somebody has had before (UsedShips).
+func _used(chosen: StyleBoxFlat) -> void:
+	UsedShips.at = _port
+	var lots := UsedShips.lots(_port)
+	if lots.is_empty(): return
+	var head := _label(_ship_rows, 15, NAVY)
+	head.text = "Second-hand"
+	var sub := _label(_ship_rows, 12, GOLD)
+	sub.text = "As they have come in, with what is still in them. Others come and go every fortnight."
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
+	_ship_rows.add_child(row)
+	for i in lots.size():
+		var l: Dictionary = lots[i]
+		if l.is_empty(): continue
+		var id := "used:%d" % i
+		var b := Button.new()
+		b.toggle_mode = true
+		b.set_meta("id", id)
+		b.custom_minimum_size = PortScreen.CARD
+		b.add_theme_font_size_override("font_size", 13)
+		b.text = "%s\nhull %d%%  ·  %d d." % [World.ships[l.type].name, roundi(float(l.hull) * 100.0), UsedShips.price(l)]
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.icon = PortScreen.ship_picture(l.type, true)
+		b.expand_icon = true
+		b.add_theme_stylebox_override("pressed", chosen)
+		b.add_theme_stylebox_override("hover_pressed", chosen)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.pressed.connect(func(): look_at_ship(id))
+		row.add_child(b)
+		_ship_buttons.append(b)
+
+
+func _look_at_used(id: String) -> void:
+	var l := UsedShips.lot(_port, int(id.get_slice(":", 1)))
+	var st: Dictionary = World.ships[l.type]
+	var fits := float(st.cargo) + 0.001 >= _kept()
+	var asked := UsedShips.price(l)
+	var off := UsedShips.allowed(l)
+	_ship_pic.texture = PortScreen.ship_picture(l.type)
+	_ship_name.text = "%s, second-hand  —  %d ducats" % [st.name, asked]
+	_ship_info.text = "%s  ·  %d m long, %d tons, hold %d\n%s" % [World.ship_class_name(l.type), int(st.length), int(st.tons), int(st.cargo), UsedShips.words(l)]
+	var own := String(World.ships[Game.ship_type].name).to_lower()
+	_ship_take.text = "Your cargo won't fit in her hold" if not fits else ("Buy her and give your %s in part exchange: %d ducats" % [own, asked - off])
+	_ship_take.disabled = not fits or Game.gold < asked - off
+	_ship_take.tooltip_text = "The yard allows you %d ducats for your %s. What is fitted to her stays yours." % [off, own]
+	var no := ShipTrade.why_not_join(l.type)
+	if no == "" and Game.gold < asked: no = "Not enough ducats."
+	_ship_join.text = "Buy her for your fleet: %d ducats   (%d of %d ships)" % [asked, Fleet.ships.size(), Renown.fleet_limit()]
+	_ship_join.disabled = no != ""
+	_ship_join.tooltip_text = no if no != "" else "She sails with you besides your %s, with hands enough to work her." % own
+
+
 func refresh() -> void:
+	if _looking_at.begins_with("used:") and UsedShips.lot(_port, int(_looking_at.get_slice(":", 1))).is_empty(): _looking_at = Game.ship_type
 	var used := _kept()
 	for b in _ship_buttons:
 		var id: String = b.get_meta("id")
-		var fits := float(World.ships[id].cargo) + 0.001 >= used
+		var type: String = id if World.ships.has(id) else UsedShips.lot(_port, int(id.get_slice(":", 1))).get("type", "")
+		if type == "":
+			b.visible = false
+			continue
+		var fits := float(World.ships[type].cargo) + 0.001 >= used
 		b.modulate = Color(1, 1, 1, 1.0 if fits else 0.55)
 		b.tooltip_text = "" if fits else "Your cargo (%d units) won't fit in her hold." % int(ceil(used))
-	look_at_ship(_looking_at if World.ships.has(_looking_at) else Game.ship_type)
+	look_at_ship(_looking_at if World.ships.has(_looking_at) or _looking_at.begins_with("used:") else Game.ship_type)
 
 
 ## What has to go into another hull: all that is aboard; but the stores lent with a ship that is only being tried (Stage 2.20) stay with her (main.gd: _hand_back).
@@ -180,9 +242,11 @@ func _kept() -> float:
 
 ## Show this hull, without taking her yet.
 func look_at_ship(id: String) -> void:
-	if not World.ships.has(id): return
+	if not World.ships.has(id) and not id.begins_with("used:"): return
 	_looking_at = id
 	for b in _ship_buttons: b.set_pressed_no_signal(b.get_meta("id") == id)
+	_ship_take.tooltip_text = ""
+	if id.begins_with("used:"): return _look_at_used(id)
 	var st: Dictionary = World.ships[id]
 	var yours := id == Game.ship_type
 	var fits := float(st.cargo) + 0.001 >= _kept()
@@ -201,7 +265,11 @@ func look_at_ship(id: String) -> void:
 
 func join() -> void:
 	var id := _looking_at
-	var no := ShipTrade.join(id, _port)
+	var old := id.begins_with("used:")
+	var type: String = UsedShips.lot(_port, int(id.get_slice(":", 1))).get("type", "") if old else id
+	if type == "": return
+	var no := UsedShips.join(_port, int(id.get_slice(":", 1))) if old else ShipTrade.join(id, _port)
+	id = type
 	_said.text = no if no != "" else "The %s is yours, and lies in the roads with %d hands aboard: she sails with your fleet (G at sea: move crew and cargo, or shift your flag to her)." % [String(World.ships[id].name).to_lower(), CrewTypes.count(Fleet.ships[-1].mix)]
 	_said.add_theme_color_override("font_color", GREEN if no == "" else RED)
 	if no == "": joined.emit(id)
@@ -210,6 +278,7 @@ func join() -> void:
 
 func select(id: String) -> void:
 	selected.emit(id)
+	if id.begins_with("used:"): id = Game.ship_type
 	_looking_at = id
 	refresh()
 	look_at_ship(id)

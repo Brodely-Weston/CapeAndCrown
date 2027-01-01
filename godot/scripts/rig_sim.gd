@@ -12,7 +12,7 @@ extends Node
 const SEG := 8                       # links to a rope
 const N := 9                         # weights to a side of a sail
 const STEP := 1.0 / 50.0
-const MOST_STEPS := 4
+const MOST_STEPS := 6
 const CELL := 0.25                   # of hull_tops.bin
 const AIR := 4.4                     # what a full wind weighs against a rope beside its own weight
 const SEEN := 260.0                  # metres from the camera beyond which nothing is reckoned
@@ -31,9 +31,12 @@ var gone := {}                       # shrouds cast off
 var once := false
 
 var _task := -1
-var _wait := 0.0                     # time not reckoned yet
-var _since := 0.0
-var _every := STEP
+var _looked := 0.0                   # how long ago it was last seen where everything stands
+var _show := 0.0                     # what time it is in what is seen,
+var _then_t := -STEP                 # ...and what time it was in the two pictures it goes between
+var _now_t := 0.0
+var _ready_t := 0.0                  # ...and in the one that is ready to follow them
+var _frame := 0.016
 var _basis_was := Basis()
 var _S: Array = []                   # sails, as the reckoning knows them
 var _R: Array = []                   # ropes
@@ -210,32 +213,35 @@ func _process(delta: float) -> void:
 	if not _made:
 		if ropes.rope_count() > 0 and not ropes._ropes[0].has("la"): return
 		_make()
-	_wait += delta
-	_since += delta
-	var k := clampf(_since / maxf(_every, 0.001), 0.0, 1.0)
-	if _task >= 0:
-		if not WorkerThreadPool.is_task_completed(_task):
-			_tell_mix(k)
-			return
+	# Stage 2.76: what is seen runs on a clock of its own, STEP by STEP behind the reckoning, and goes over from one picture to the next just when it has come to the first of them. (The pictures
+	# had been put up as soon as they were ready, wherever between the last two she was: she leapt back, or stood still, and went over the same bit of its way again.)
+	_looked += delta
+	_show += delta
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		_publish()
+		_ready_t = _t
 		if once:
+			_publish()
+			_tell_mix(1.0)
 			queue_free()
 			return
-		_every = lerpf(_every, clampf(_since, 0.008, 0.12), 0.3)
-		_since = 0.0
-		k = 0.0
-	_tell_mix(k)
+	if _task < 0 and _ready_t > _now_t and _show >= _now_t:
+		_publish()
+		_then_t = _now_t
+		_now_t = _ready_t
+	_show = minf(_show, _now_t)                                           # (late: it waits, and goes on from there)
+	_tell_mix(clampf((_show - _then_t) / maxf(_now_t - _then_t, 0.001), 0.0, 1.0))
+	if _task >= 0 or _ready_t > _now_t: return
 	if once: _steps = 90
 	else:
-		_steps = mini(int(_wait / STEP), MOST_STEPS)
-		if _steps == 0: return
-		_wait = minf(_wait - _steps * STEP, STEP)
+		_frame = lerpf(_frame, minf(delta, 0.1), 0.1)
+		_steps = clampi(ceili((_show + _frame * 2.0 - _now_t) / STEP), 1, MOST_STEPS)
 		var cam := get_viewport().get_camera_3d()
 		if cam and cam.global_position.distance_squared_to(model.global_position) > SEEN * SEEN: return
 		if not model.is_visible_in_tree(): return
-	_look(_steps * STEP)
+	_look(_looked)
+	_looked = 0.0
 	_task = WorkerThreadPool.add_task(_reckon, false, "rig")
 
 
@@ -286,7 +292,9 @@ func _look(dt: float) -> void:
 		if (e.at as Array).size() == 4 and dt > 0.0:
 			var vel: Array = []
 			for c in 4: vel.append(((at[c] as Vector3) - (e.at[c] as Vector3)).dot(n) / dt)
-			if (e.vel as Array).size() == 4: for c in 4: push[c] = clampf(-(float(vel[c]) - float(e.vel[c])) / dt, -9.0, 9.0) + _down.dot(x.basis[S.ax] * float(S.fwd)) * 0.12
+			var easy := clampf(dt * 12.0, 0.0, 1.0)                              # (a hull has weight: what comes and goes from one picture to the next is not her)
+			if (e.vel as Array).size() == 4: for c in 4: vel[c] = lerpf(e.vel[c], vel[c], easy)
+			if (e.vel as Array).size() == 4: for c in 4: push[c] = clampf(-(float(vel[c]) - float(e.vel[c])) / dt, -6.0, 6.0) + _down.dot(x.basis[S.ax] * float(S.fwd)) * 0.12
 			e.vel = vel
 		e.at = at
 		e.push = push
@@ -604,8 +612,14 @@ func _write() -> void:
 		var now := out.to_byte_array()
 		_bytes = (_bytes.slice(half) if _made_once and not once else now) + now
 	for e: Dictionary in _S:
-		if not e.set: continue
 		var now := (e.z as PackedFloat32Array).to_byte_array()
+		if not e.set:                                                          # (one that is not reckoned stands still, instead of going the last of its way over and over)
+			if e.get("still", false): continue
+			e.still = true
+			e.bytes = now + now
+			e.told = true
+			continue
+		e.still = false
 		e.bytes = (e.bytes as PackedByteArray).slice(N * N * 4) + now
 		e.told = true
 	_made_once = true

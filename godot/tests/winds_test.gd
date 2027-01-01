@@ -25,8 +25,9 @@ func _run() -> void:
 		var B: Array = s.town.plan.buildings
 		var of := func(role: String) -> Array: return B.filter(func(b: Dictionary) -> bool: return b.role == role)
 		var keepers: Array = P.filter(func(p: Dictionary) -> bool: return p.role == "keeper" and p.key in ["Church", "Chapel"])
-		ok(pid in ["sao_bras", "ishikari", "copiapo"] or P.size() < 60 or not (of.call("Church") as Array).is_empty(), "a great house of prayer", (of.call("Church") as Array).map(func(b: Dictionary) -> String: return b.type))
-		ok((pid in ["sao_bras", "ishikari", "copiapo"] or P.size() < 60 or not keepers.is_empty()) and keepers.all(func(p: Dictionary) -> bool: return p.title in ["Taoist Priest", "Master of Rites", "Buddhist Monk", "Shrine Priest", "Zen Abbot", "Zen Monk", "Keeper of the Rites", "Imam", "Fandiyaru", "Muezzin", "Keeper of the Shrine", "Friar", "Chaplain", "Nambudiri", "Temple Priest", "Brahmin", "Priest", "Bhikkhu", "Abbot", "Jain Priest", "Pujari", "Monk", "Priest of the Tower", "Babaylan"] and p.sex == "M" or folk._census("region", "") in folk.NEW_WORLD and p.sex == "M" and p.title != ""), "kept by its own priests", keepers.map(func(p: Dictionary) -> String: return p.title + " " + p.name))
+		var open_air: bool = B.any(func(b: Dictionary) -> bool: return b.role in ["Altar", "Rewe"]) or pid in ["hanuabada", "kiriwina", "hienghene"]          # (Stage 2.77: a marae, an ahu, poles: no roof over them)
+		ok(open_air or pid in ["sao_bras", "ishikari", "copiapo"] or P.size() < 60 or not (of.call("Church") as Array).is_empty(), "a great house of prayer", (of.call("Church") as Array).map(func(b: Dictionary) -> String: return b.type))
+		ok((open_air or pid in ["sao_bras", "ishikari", "copiapo"] or P.size() < 60 or not keepers.is_empty()) and keepers.all(func(p: Dictionary) -> bool: return p.title in ["Taoist Priest", "Master of Rites", "Buddhist Monk", "Shrine Priest", "Zen Abbot", "Zen Monk", "Keeper of the Rites", "Imam", "Fandiyaru", "Muezzin", "Keeper of the Shrine", "Friar", "Chaplain", "Nambudiri", "Temple Priest", "Brahmin", "Priest", "Bhikkhu", "Abbot", "Jain Priest", "Pujari", "Monk", "Priest of the Tower", "Babaylan"] and p.sex == "M" or folk._census("region", "") in folk.NEW_WORLD and p.sex == "M" and p.title != ""), "kept by its own priests", keepers.map(func(p: Dictionary) -> String: return p.title + " " + p.name))
 		print("      faith ", folk.faith(), "  ", (of.call("Chapel") as Array).map(func(b: Dictionary) -> String: return b.type))
 		var seats := {"prayer": 0, "floor": 0, "": 0, "others": 0}
 		for b: Dictionary in B:
@@ -36,7 +37,7 @@ func _run() -> void:
 		if folk.walk.plan.layout.kit.get("floor", false): ok(seats.floor > (3 if pid == "sao_bras" else 10) and seats[""] == 0, "they sit on mats, and nowhere on benches indoors", seats)
 		else: ok(seats[""] > 20, "they sit on chairs at tables", seats)
 		var praying: Array = P.filter(func(p: Dictionary) -> bool: return p.act == "church" and String(p.seat).begins_with("Church_Patron"))
-		ok(P.size() < 60 or pid in ["ishikari", "copiapo"] or praying.size() >= 1, "at noon some are at prayer", praying.size())
+		ok(open_air or P.size() < 60 or pid in ["ishikari", "copiapo"] or praying.size() >= 1, "at noon some are at prayer", praying.size())
 		var odd: Array = P.filter(func(p: Dictionary) -> bool: return p.role == "keeper" and p.sex == "W" and p.key in ["Shipyard", "Foundry", "Guild", "Church", "Chapel"])
 		ok(odd.is_empty(), "shipyards and temples are kept by men", odd.map(func(p: Dictionary) -> String: return p.title))
 		var L := {}
