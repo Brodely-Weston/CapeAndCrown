@@ -137,7 +137,7 @@ func _kind_row(kind: String, fitted: Array) -> void:
 		var room := Guns.room(ShipFittings.type_of(_pick.selected - 1))
 		var have := Guns.count({"cannon": fitted})
 		over = have >= room
-		told = "%d of %d slots\n%d of %d guns" % [used, fitted.size(), have, room]
+		told = "%d of %d slots\n%d of %d guns\n%.1f of %.1f t" % [used, fitted.size(), have, room, Guns.weight({"cannon": fitted}), Guns.burden(ShipFittings.type_of(_pick.selected - 1))]
 	var l := UIKit.label(row, "%s\n%s" % [info.name, told], 14, NAVY if not fitted.is_empty() else GOLD)
 	l.custom_minimum_size = Vector2(132, TILE.y)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -247,11 +247,11 @@ func _fill_stores(i: int, f: Dictionary) -> void:
 			b.custom_minimum_size.x = 80.0
 			b.disabled = not can
 			if _kind == "cannon":
-				var many := ShipFittings.guns_over(i, _slot, id)
-				if many > 0:
+				var no := ShipFittings.cant_mount(i, _slot, id)
+				if no != "":
 					b.disabled = true
-					b.text = "%d too many" % many
-					b.tooltip_text = "She may carry %d guns in all." % room_of(i)
+					b.text = "%d too many" % ShipFittings.guns_over(i, _slot, id) if "too many" in no else ("Too heavy" if "heavy" in no else "Too late")
+					b.tooltip_text = no
 	if not any:
 		UIKit.label(_stores, "Nothing in store%s." % (" that fits this slot" if chosen else ""), 14, INK)
 	elif not chosen:

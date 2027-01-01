@@ -78,6 +78,15 @@ func refresh() -> void:
 		for id: String in Guns.shot_at(port): _shot_row(id)
 		_label(self, 16, NAVY).text = "New guns"
 		for k: String in sold: _gun_row(k, room)
+		var tried := Guns.later_at(port)
+		if not tried.is_empty():                             # (Stage 2.81: shut until they are asked for: there are many)
+			_label(self, 16, NAVY).text = "Guns of a later day"
+			var w := _label(self, 13, INK)
+			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			w.text = "%d kinds that came after 1502, free while they are tried, and at Lisbon only. Ships of 1502 can't mount them: take a galleass or the Santísima Trinidad for these." % tried.size()
+			_button(self, "Hide them" if _late else "Show them", func(): _late = not _late; refresh()).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			if _late:
+				for k: String in tried: _gun_row(k, room)
 		var old := old_guns()
 		if not old.is_empty():
 			_label(self, 16, NAVY).text = "Old guns in the yard"
@@ -102,8 +111,8 @@ func refresh() -> void:
 			if not sold.is_empty() and Guns.state(Guns.parts(id)[0]) != "pristine": _button(row, "Restore for %d" % _mend(id), func(): mend_guns(id), Game.gold < _mend(id))
 			if room > 0:
 				var to := _slot_for(id)
-				_button(row, "Put aboard" if to >= 0 else "No room aboard", func(): put_aboard(id), to < 0, "Into %s slot %d of the %s." % ["the chosen" if to == slot else "empty", to + 1, String(Game.ship_name) if Game.ship_name != "" else "ship"] if to >= 0 else "No slot is empty, or she would have more guns than she may carry. Choose a slot of hers to change what is in it.")
-			if not sold.is_empty(): _button(row, "Sell for %d" % Guns.worth(id), func(): sell_guns(id))
+				_button(row, "Put aboard" if to >= 0 else _short(_why_not_aboard(id)), func(): put_aboard(id), to < 0, "Into %s slot %d of the %s." % ["the chosen" if to == slot else "empty", to + 1, String(Game.ship_name) if Game.ship_name != "" else "ship"] if to >= 0 else _why_not_aboard(id))
+			if not sold.is_empty(): _button(row, "Sell for %d" % Guns.worth(id) if not Guns.later(Guns.parts(id)[0]) else "Give back", func(): sell_guns(id))
 
 
 # ------------------------------------------------------------------ Stage 2.53: his ship, while he buys
@@ -118,6 +127,7 @@ func _rack(parent: Control, columns: int) -> void:
 		return
 	var a: Array = f.cannon
 	_label(parent, 13, GOLD).text = "%d of %d guns  ·  %d of %d slots" % [Guns.count(f), room, a.size() - a.count(""), a.size()]
+	_label(parent, 13, GOLD).text = "%.1f of %.1f t of guns  ·  none above %s" % [Guns.weight(f), Guns.burden(type), Guns.heavy(Guns.stoutest(type))]
 	var g := GridContainer.new()
 	g.columns = columns
 	g.add_theme_constant_override("h_separation", 6)
@@ -164,7 +174,21 @@ func _rack(parent: Control, columns: int) -> void:
 func _slot_for(id: String) -> int:
 	if ShipFittings.why_not(-1) != "": return -1
 	var to: int = slot if slot >= 0 else (ShipFittings.of(-1).cannon as Array).find("")
-	return to if to >= 0 and ShipFittings.guns_over(-1, to, id) <= 0 else -1
+	return to if to >= 0 and ShipFittings.cant_mount(-1, to, id) == "" else -1
+
+
+## Stage 2.81: what keeps it ashore, in words.
+func _why_not_aboard(id: String) -> String:
+	if Guns.room(Game.ship_type) == 0: return "She was not built to carry guns."
+	if ShipFittings.why_not(-1) != "": return ShipFittings.why_not(-1)
+	var to: int = slot if slot >= 0 else (ShipFittings.of(-1).cannon as Array).find("")
+	var no := Guns.unfit(Game.ship_type, Guns.parts(id)[0])
+	if no != "": return no
+	return "No slot of hers is empty." if to < 0 else ShipFittings.cant_mount(-1, to, id)
+
+
+static func _short(no: String) -> String:
+	return "Too heavy" if "heavy" in no else ("Too late" if "later day" in no else ("Gone out of use" if "gone out" in no else "No room aboard"))
 
 
 func put_aboard(id: String) -> bool:
@@ -215,6 +239,7 @@ func _shot_row(id: String) -> void:
 ## Remembered between one look and the next: how big a set he has chosen of each gun.
 var _sizes := {}
 var _metal_of := {}              # (Stage 2.18) and in which metal
+var _late := false               # (Stage 2.81) are the guns of a later day shown?
 
 func _gun_row(k: String, room: int) -> void:
 	var g := Guns.gun(k)
@@ -223,7 +248,8 @@ func _gun_row(k: String, room: int) -> void:
 	add_child(row)
 	_pic(row, Guns.picture(k), Vector2(96, 72))
 	var pic := row.get_child(-1) as TextureRect
-	_words(row, String(g.name) + ("   (%s)" % g.native if g.native != "" else ""), [[Guns.figures(k), GREEN], ["Fires %s." % Guns.takes(k), GOLD], [g.blurb, INK], ["", NAVY]])
+	_words(row, String(g.name) + ("   (%s)" % g.native if g.native != "" else ""), [[Guns.figures(k), GREEN], ["Fires %s." % Guns.takes(k), GOLD], [g.blurb, INK], ["", NAVY], [Guns.unfit(Game.ship_type, k) if room > 0 else "", RED]])
+	(row.get_child(-1).get_child(-1) as Label).visible = (row.get_child(-1).get_child(-1) as Label).text != ""
 	var words := row.get_child(-1).get_children()
 	var side := VBoxContainer.new()
 	row.add_child(side)
@@ -247,7 +273,8 @@ func _gun_row(k: String, room: int) -> void:
 		var made := Guns.key(k, metals[cast.selected])
 		_sizes[k] = n
 		_metal_of[k] = metals[cast.selected]
-		b.text = "Buy for %d" % _cost(Guns.set_id(made, n))
+		b.text = "Buy for %d" % _cost(Guns.set_id(made, n)) if not Guns.later(k) else "Take them (free)"
+		(words[1] as Label).tooltip_text = "%d of them: %s" % [n, Guns.heavy(float(Guns.gun(k).kg) * n)]
 		b.disabled = Game.gold < _cost(Guns.set_id(made, n))
 		pic.texture = Guns.picture(made)
 		(words[1] as Label).text = Guns.figures(made)
@@ -293,7 +320,7 @@ func _mend_row(slot: int, id: String) -> void:
 func _have(id: String, cost: int) -> void:
 	Game.gold -= cost
 	ShipFittings.store(id)
-	if not put_aboard(id): word = "%s: into your stores, for want of room aboard." % ShipFittings.component(id).name
+	if not put_aboard(id): word = "%s: into your stores. %s" % [ShipFittings.component(id).name, _why_not_aboard(id)]
 	Economy.player_money_changed.emit()
 	refresh()
 
@@ -345,7 +372,7 @@ func buy_shot(id: String, n: int) -> bool:
 ## Into the fleet's stores; and straight into an empty slot of the ship he is in, if they go there.
 func buy_guns(k: String, n: int) -> bool:
 	var id := Guns.set_id(k, n)
-	if Guns.gun(k).is_empty() or Game.gold < _cost(id) or not Guns.base(k) in Guns.sold_at(port): return false
+	if Guns.gun(k).is_empty() or Game.gold < _cost(id) or not Guns.base(k) in Guns.sold_at(port) + Guns.later_at(port): return false
 	if Guns.state(k) != "pristine" or not Guns.metal(k) in Guns.metals_at(port, k): return false
 	_have(id, _cost(id))
 	return true

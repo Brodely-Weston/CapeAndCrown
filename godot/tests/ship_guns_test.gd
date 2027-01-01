@@ -64,6 +64,7 @@ func _ship(id: String, m: Node3D, SG, GU, DS, CR) -> void:
 		hulls.add_child(cs)
 		if nm.begins_with("GunPort"): ports[mi] = cs
 	for kind: String in GU.data().guns:
+		if GU.unfit(id, kind) != "": continue          # (too heavy for her, or of another day)
 		var n := mini(room, int(GU.gun(kind).sizes[1]))
 		var fit := {"cannon": [GU.set_id(kind, n)]}
 		g = SG.arm(m, fit)

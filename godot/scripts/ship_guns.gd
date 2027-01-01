@@ -137,7 +137,7 @@ static func _metal(src: Material, kind: String, plain_: bool) -> Material:
 	var of := String(src.resource_name)
 	if not DARKER.has(of): return src
 	var iron := of.begins_with("Iron")
-	var metal := Guns.metal(kind) if of != "Iron" and iron == (Guns.plain(kind) == "iron") else ("iron" if iron else "bronze")
+	var metal := Guns.metal(kind) if of != "Iron" and iron == (Guns.plain(kind) != "bronze") else ("iron" if iron else "bronze")
 	var look := "%s_%s" % [metal, Guns.state(kind)]
 	var k := "%s %s %s" % [look, of, plain_]
 	if not _metals.has(k):

@@ -100,6 +100,17 @@ def gun_hwangja(): m = metal(OLD); barrel(1.7, .15, m, .56, -.5, rings=6, swell=
 def gun_jija(): m = metal(BRONZE); barrel(2.2, .23, m, .62, -.5, rings=9, swell=1.04, knob=False, bore=.6); [tube([(x, 0, .82), (x + .06, 0, 1.0), (x + .24, 0, 1.0), (x + .30, 0, .82)], .032, m, 8) for x in (-.7, .1)]; truck(2.3, .24, .62)
 
 
+# ---- Stage 2.81: the guns of tools/data/guns_table.py: the very models that stand on the ships (tools/blender/build_ship_guns.py), under the same metals as the others
+sys.path.insert(0, os.path.join(B.ROOT, 'tools/blender')); import build_ship_guns as SG; from mathutils import Matrix
+
+
+def modelled(k, t):
+    def gun():
+        g = SG.Gun(); g.M = Matrix.Identity(4); SG.table_gun(k, t)(g); g.build('gun', [metal(BRONZE), metal(OLD), iron(), oak(), mat(DARK, .9), skin('iron'), mat('7a2f22', .8, .3, 5, '5e2219')], None)
+    gun.__name__ = 'gun_' + k; return gun
+
+
+for k_, t_ in SG.TABLE.items(): globals()['gun_' + k_] = modelled(k_, t_)
 def pile(m, r, rough=0.0):
     for i, (x, y, z) in enumerate([(-1, -.58, 1), (1, -.58, 1), (0, 1.15, 1), (0, 0, 2.63)]): ball(r, m, (x * r, y * r, z * r), rough=rough, seed=i * 3, rot=(i, i * 2, 0))
 def shot_stone(): pile(mat('b9ae9a', .95, .6, 9, '978c78'), .6, .035)
@@ -130,7 +141,7 @@ def sheet(f):
     id = f.__name__[4:]; fam = DATA['guns'][id]['metal']; ms = sorted((m for m in DATA['metals'] if DATA['metals'][m]['family'] == fam), key=lambda m: DATA['metals'][m]['rank']); ss = list(DATA['states']); o = Image.new('RGBA', (CELL * len(ss), CELL * len(ms))); one = os.path.join(B.OUT, 'gun_%s.png' % id); plain = None
     for y, m in enumerate(ms):
         for x, s in enumerate(ss):
-            LOOK[:] = [m if fam == 'bronze' else 'bronze', m if fam == 'iron' else 'iron', s]; B.picture(f); im = Image.open(one).convert('RGBA'); o.paste(im.resize((CELL, CELL), Image.LANCZOS), (x * CELL, y * CELL))
+            LOOK[:] = [m if fam == 'bronze' else 'bronze', m if fam != 'bronze' else 'iron', s]; B.picture(f); im = Image.open(one).convert('RGBA'); o.paste(im.resize((CELL, CELL), Image.LANCZOS), (x * CELL, y * CELL))
             if m == fam and s == 'pristine': plain = im.copy()
     plain.save(one); o.quantize(256, method=Image.Quantize.FASTOCTREE).save(os.path.join(B.OUT, 'guns_%s.png' % id)); LOOK[:] = ['bronze', 'iron', 'pristine']
 

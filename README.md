@@ -13,6 +13,11 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.81 — Every gun to 1805, and what a ship can bear.**
+  - *67 more guns*, 86 in all (`tools/data/guns_table.py`), each with its weight, its year, a model, pictures in every metal and state, and an entry in the encyclopedia. Twelve are as old as 1502 and are sold where they were made: esmeril, cerbatana, ribadoquín, crapaudeau, veuglaire, great lombard, pasavolante, roqueira, prangi, cup-mouth gun, cheonja, hyeonja. The other 55 run from the robinet and the cannon royal to the long guns of 3 to 42 pounds, the carronades and the Spanish howitzers. Mortars are left out: none was fired from a ship's side.
+  - *Weight*: a ship bears so many tonnes of guns in all, and no single gun above what her deck and sides will stand (`gun_tons` and `gun_max` in `ships.json`, from her burden, her build and her like; `bears()` in `build_ship_stats.py`). A nau: 10 guns, 10.0 t, none above 1.7 t. The gunfounder and the fitting screen show the figures and say what is wrong: too many, too heavy, too late. Everyone else at sea keeps to it too.
+  - *Guns of a later day* go on no ship of 1502. The galleass takes guns up to 1718, the Santísima Trinidad up to 1805; she is lent with the guns she had at Trafalgar. While they are tried, such guns are to be had at Lisbon's gunfounder only, for nothing, under "Guns of a later day".
+  - *Cast iron*: a third family of metal, in four qualities, from cold-short to solid-bored.
 - **2.80 — Room for every gun.**
   - *No gun goes through the ship it stands in.* Every kind of gun was tried in every place of every ship, run out and run in, with the drawn gun itself (`tools/ships/gun_clips.gd`; the older `gunport_test.gd` asks only a few kinds). Eleven ships were changed: galleon, great ship, carraque, galleass, Santísima Trinidad, barca, balinger, barque, buss, caravela redonda, nave latina.
   - Their gun ports are wider, and where the thickest barrels need it higher. A gun stands square to a deck that climbs, so its wheels are no longer in the planks.

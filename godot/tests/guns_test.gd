@@ -21,7 +21,7 @@ func _run() -> void:
 		if GU.icon("gun_" + k) == null or int(g.sizes[0]) < 2 or int(g.sizes[1]) > 16 or int(g.sizes[0]) % 2 or int(g.sizes[1]) % 2 or g.takes.is_empty(): odd.append(k)
 		for s in g.takes: if not D.shot.has(s) or GU.icon("shot_" + s) == null: odd.append([k, s])
 		if not g.takes[0] in ["stone", "iron", "lead"]: odd.append([k, "no ball of its own"])
-		if W.ports.filter(func(p): return k in GU.sold_at(p)).is_empty(): odd.append([k, "sold nowhere"])
+		if W.ports.filter(func(p): return k in GU.sold_at(p) or k in GU.later_at(p)).is_empty(): odd.append([k, "sold nowhere"])
 	ok(odd.is_empty() and D.guns.size() >= 16 and D.shot.size() == 6, "%d guns and %d kinds of shot, pictured, in sets of 2 to 16, all of them for sale somewhere %s" % [D.guns.size(), D.shot.size(), odd])
 	ok(GU.sold_at(W.port_by_id("lisbon")).has("culverin") and not GU.sold_at(W.port_by_id("lisbon")).has("general") and GU.sold_at(W.port_by_id("elmina")).size() > 0, "Lisbon sells: %s" % [GU.sold_at(W.port_by_id("lisbon"))])
 	var none: Array = W.ports.filter(func(p): return GU.sold_at(p).is_empty())
@@ -51,13 +51,13 @@ func _run() -> void:
 	ps._select("nau")
 	ok(GU.count(SF.of(-1)) == 0 and C.player_batteries().is_empty(), "a hull from the yard has empty slots")
 	ok(ps.buy_guns("saker", 4) and ps.buy_guns("falconet", 4) and GU.count(SF.of(-1)) == 8, "guns bought go into her empty slots: %s" % [SF.of(-1).cannon])
-	SF.store("gun:culverin:8")
-	ok(SF.guns_over(-1, 2, "gun:culverin:8") == 6 and not SF.fit(-1, "cannon", 2, "gun:culverin:8") and int(G.components["gun:culverin:8"]) == 1, "eight more would be six too many for a nau's ten: refused")
+	SF.store("gun:falcon:8")
+	ok(SF.guns_over(-1, 2, "gun:falcon:8") == 6 and not SF.fit(-1, "cannon", 2, "gun:falcon:8") and int(G.components["gun:falcon:8"]) == 1, "eight more would be six too many for a nau's ten: refused")
 	SF.store("gun:falcon:2")
 	ok(SF.fit(-1, "cannon", 2, "gun:falcon:2") and GU.count(SF.of(-1)) == 10, "two more fill her")
-	ok(not SF.fit(-1, "cannon", 0, "gun:culverin:8") and SF.fit(-1, "cannon", 0, "gun:falcon:2") == false, "nor in the place of four")
+	ok(not SF.fit(-1, "cannon", 0, "gun:falcon:8") and SF.fit(-1, "cannon", 0, "gun:falcon:2") == false, "nor in the place of four")
 	var gold: int = G.gold
-	ok(ps.sell_guns("gun:culverin:8") and G.gold == gold + GU.price("gun:culverin:8") / 2, "the founder gives half for them")
+	ok(ps.sell_guns("gun:falcon:8") and G.gold == gold + GU.price("gun:falcon:8") / 2, "the founder gives half for them")
 	G.shot = {}
 	ok(ps.buy_shot("iron", 100) and ps.buy_shot("lead", 100) and ps.buy_shot("bar", 40) and ps.buy_shot("hail", 40) and ps.buy_shot("fire", 40) and G.shot.iron == 100, "shot %s" % [G.shot])
 	ps.close()
@@ -166,13 +166,16 @@ func _run() -> void:
 	for i in 30 * 9: await process_frame
 	ok(not C.in_fight and B._show == 0.0, "and the blades are put up when it is over")
 	# ---- a corsair shoots at us, and we at her, with her own guns
-	foe = M.debug_pirates_at("skiff", Vector2(ship.position.x + 90.0, ship.position.z), ship.heading, true)
+	for i in 30:                                            # (some corsairs sail a hull of the country, with no place for a gun)
+		M.fleets.clear()
+		foe = M.debug_pirates_at("skiff", Vector2(ship.position.x + 90.0, ship.position.z), ship.heading, true)
+		if GU.room(foe.ships[0].type) > 0: break
 	foe.foes = {"player": 60.0}
 	var hp: float = ship.hp
 	for i in 30 * 60:
 		await process_frame
 		if ship.hp < hp - 0.5: break
-		foe.ships[0].pos = Vector2(ship.position.x, ship.position.z) + C.battery_dir("port", ship.heading) * 80.0            # (a skiff would run from a nau)
+		foe.ships[0].pos = Vector2(ship.position.x, ship.position.z) + C.battery_dir("port", ship.heading) * 50.0            # (a skiff would run from a nau; a roqueira carries no further than this)
 		foe.ships[0].heading = ship.heading
 	ok(ship.hp < hp, "corsairs' guns: %s; our hull %.0f of %.0f" % [foe.ships.map(func(x): return x.get("fittings", {}).get("cannon", [])), ship.hp, ship.max_hp])
 	# ---- a galley

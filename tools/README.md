@@ -49,7 +49,9 @@ Names the game reads besides those of the other ships: `GunMount_<P|S|B>_<n>` > 
 - `encyclopedia/`: the encyclopedia (Stage 2.19). The texts are the `.txt` files, one line to an entry, columns parted by `|`; `python tools/encyclopedia/build.py` makes `godot/data/encyclopedia.json` of them and complains if anything in the game has no entry, text or picture.
   So a new ship, port, nation, good, gun or item needs a line here. New pictures go loose into `encyclopedia/new/`, and `pack.py` puts them on the sheets; `port_pictures.gd` and `people_pictures.gd` photograph ports and people in the game, `items/build_goods.py` models goods and materials.
 - `blender/hd_mesh.py`: its mesh builder (`HB`), the timber "trim sheet" (`Trim`: 32 strips, one plank each; a palette per ship) and the sail painter.
-- `blender/build_ship_guns.py`: the nineteen guns -> `godot/assets/models/guns.glb`. Each has a plain `Far_<id>` for a distance. A new gun in guns.json needs a function here and one in `items/build_guns.py`.
+- `data/guns_table.py` (Stage 2.81): every gun but the first nineteen, one to a line: year, weight in kg, pounds of ball, metal, carriage, length and bore, makers, text -> `godot/data/guns.json` and its lines in `encyclopedia/arms.txt`. It also holds the weights of the first nineteen, the cast irons, and how ships are armed (`own`: a ship with an armament of her own). A new gun: a line here, then `blender/build_ship_guns.py`, `items/build_guns.py gun_<id>`, `encyclopedia/build.py`, `ships/gun_clips.gd`, `tests/gun_weight_test.gd`.
+- `data/build_ship_stats.py`, `bears()` (Stage 2.81): the tonnes of guns a ship bears, the heaviest single one, and `UNTIL`, the last year of guns she takes (1502 unless she is of a later day).
+- `blender/build_ship_guns.py`: all the guns -> `godot/assets/models/guns.glb`; the first nineteen each have a function, the rest are built from their line in `guns_table.py` (`table_gun`) on one of its carriages. Each has a plain `Far_<id>` for a distance.
 - `blender/build_sail_wear.py`: `godot/assets/textures/sail_wear.png`, where sails tear and in what order.
 
 ## `blender/ship_rig.py` — shared rigging

@@ -28,7 +28,7 @@ func _initialize() -> void:
 		for b in m.port_screen._ship_buttons: offered.append(b.get_meta("id"))
 		var yard: Array = W.port_by_id(sc[2]).ships
 		for id in offered:
-			if not (id in yard) and id != "tubeboat": ok = false
+			if not (id in yard) and not String(id).begins_with("used:") and not id in ["tubeboat", "rowboat"]: ok = false
 		print("SCENARIO %-15s %s  port %s ship %s crew %d gold %d  yard offered %s" % [sc[0], "ok " if ok else "BAD", G.port_id, m.ship.type_id, m.ship.crew_count, G.gold, offered])
 		if not ok: bad += 1
 	print("SCENARIOS bad: %d" % bad)

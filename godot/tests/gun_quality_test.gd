@@ -32,6 +32,7 @@ func _run() -> void:
 				if g.takes != b.takes or int(g.lb) != int(b.lb) or float(g.accuracy) > 0.97: odd.append([id, "changed"])
 				if not last.is_empty() and not (g.damage < last.damage and g.range < last.range and g.accuracy < last.accuracy and g.reload > last.reload and g.price < last.price): odd.append([id, "no worse than the last"])
 				last = g
+				if GU.later(k): continue          # (lent for nothing while they are tried)
 				if GU.mend_cost(GU.set_id(id, 4)) > 0 != (s != "pristine"): odd.append([id, "mending"])
 				if s != "pristine" and GU.worth(GU.mended(GU.set_id(id, 4))) >= GU.worth(GU.set_id(id, 4)) + GU.mend_cost(GU.set_id(id, 4)): odd.append([id, "money for nothing"])
 		var ms: Array = GU.metals_of(k)
@@ -58,7 +59,7 @@ func _run() -> void:
 			worth += float(GU.data().states[st.keys()[0]].price) / 150.0
 		M.fleets.erase(f)
 		sum[r] = snappedf(worth, 0.01)
-	ok(odd.is_empty() and sum.pirate < sum.trade and sum.trade < sum.patrol, "corsairs' guns are the worst kept, patrols' the best: %s" % [sum])
+	ok(odd.is_empty() and sum.pirate < sum.trade and sum.trade < sum.patrol, "corsairs' guns are the worst kept, patrols' the best: %s %s" % [sum, odd.slice(0, 4)])
 	ok(GU.fit_out({"type": "nau", "uid": 1, "guns_new": true}).cannon.all(func(c): return c == "" or GU.key(GU.base(GU.parts(c)[0])) == GU.parts(c)[0]), "straight from the founder they are ordinary, and new")
 	# ---- in port
 	G.new_game()

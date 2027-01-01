@@ -127,6 +127,7 @@ The 112 types from 1503 to the coming of steam, lightest first. Tons are a typic
 
 - **Only build those that are asked for.** When one is finished, mark her done here.
 - **While they are being tried, every ship on this list is free and to be had at Lisbon's port only**, so that she can be sailed at once without debug commands: put her in `LATER` in `tools/data/build_ship_stats.py` (with the year she comes in). She is taken with all her guns, shot, a full crew and thirty days' stores, and hands them back when she is changed for another. No other yard, no merchant, no corsair has her until the story's clock runs.
+- **Guns of later than 1502** are tried in the same way (Stage 2.81): free, at Lisbon's gunfounder only, and only on ships of their own time. A new later ship needs her year in `UNTIL` in the same script, or she will take nothing but the guns of 1502.
 - **Shared hulls:** schooner, brigantine, brig and snow could share one or two hulls; so could the fluyt, hagboat and collier.
 - **Names:** the game has a small "Barque", "Bark", "Galiot" and "Fragata" already; the later barque, the Dutch galliot and the frigates need names nobody can mistake for theirs.
 - **The slave ship** perhaps only in the encyclopedia or as an enemy, not to be bought: to be decided.

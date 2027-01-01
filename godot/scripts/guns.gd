@@ -125,7 +125,18 @@ static func component(id: String) -> Dictionary:
 ## The numbers of a gun, in words.
 static func figures(kind: String) -> String:
 	var g := gun(kind)
-	return "%d lb  ·  range %d m  ·  damage %.1f a ball  ·  reloads in %d s  ·  accuracy %d%%  ·  %s" % [int(g.lb), int(g.range), float(g.damage), int(round(float(g.reload))), int(round(float(g.accuracy) * 100.0)), turns(kind)]
+	return "%s lb  ·  weighs %s  ·  range %d m  ·  damage %.1f a ball  ·  reloads in %d s  ·  accuracy %d%%  ·  %s" % [pounds(g), heavy(float(g.kg)), int(g.range), float(g.damage), int(round(float(g.reload))), int(round(float(g.accuracy) * 100.0)), turns(kind)]
+
+
+## "½", "1½", "24".
+static func pounds(g: Dictionary) -> String:
+	var n := int(float(g.lb))
+	return ("" if n == 0 else str(n)) + ("½" if float(g.lb) - n > 0.25 else "")
+
+
+## "640 kg", "3.3 t".
+static func heavy(kg_: float) -> String:
+	return "%d kg" % roundi(kg_) if kg_ < 1000.0 else "%.1f t" % (kg_ / 1000.0)
 
 
 ## How readily it is turned, in words (degrees depend on where in the ship it stands: arc_text()).
@@ -193,6 +204,35 @@ static func count(fittings: Dictionary) -> int:
 	var n := 0
 	for id: String in fittings.get("cannon", []): n += int(parts(id)[1])
 	return n
+
+
+## Stage 2.81: what she can bear, as well as how many. All her guns together (tonnes), the heaviest single one (kg), and the last year whose guns she takes: a ship of 1502 was not built for those that
+## came after her (data/ships.json: gun_tons, gun_max, until; the guns' own: kg, year).
+static func burden(type: String) -> float: return float(World.ships.get(type, {}).get("gun_tons", 0.0))
+static func stoutest(type: String) -> float: return float(World.ships.get(type, {}).get("gun_max", 0.0))
+static func until(type: String) -> int: return int(World.ships.get(type, {}).get("until", 1502))
+
+
+## Of a later day than 1502: to be had at Lisbon only, for nothing, and only ships of their own time can mount them, while all of it is tried.
+static func later(kind: String) -> bool: return int(gun(kind).get("year", 1500)) > 1502
+
+
+## What the guns in these slots weigh, in tonnes.
+static func weight(fittings: Dictionary) -> float:
+	var kg_ := 0.0
+	for id: String in fittings.get("cannon", []):
+		var p := parts(id)
+		if p[1] > 0: kg_ += float(gun(p[0]).kg) * int(p[1])
+	return kg_ / 1000.0
+
+
+## Why no ship of this type can mount this kind of gun, however few ("" if she can).
+static func unfit(type: String, kind: String) -> String:
+	var g := gun(kind)
+	if g.is_empty() or room(type) == 0: return "She was not built to carry guns."
+	if int(g.year) > until(type): return "A gun of a later day (%d): %s." % [int(g.year), "ships of 1502 were not built for it" if until(type) <= 1502 else "her like had gone out of use by then"]
+	if float(g.kg) > stoutest(type): return "Too heavy for her: one weighs %s, and her deck and sides will bear no gun above %s." % [heavy(float(g.kg)), heavy(stoutest(type))]
+	return ""
 
 
 ## Her sets: [{slot, kind, n}].
@@ -352,17 +392,32 @@ static func fit_out(s: Dictionary) -> Dictionary:
 	var q: Dictionary = data().quality[_keeper(s)] if not s.get("guns_new", false) else {"metals": [0, 1], "states": [1]}
 	var rank := _draw(how, q.metals)
 	var kept: String = data().states.keys()[_draw(how, q.states)]
-	if is_galley(s.type) and float(st.tons) >= 150.0 and left > 4:                      # (a great galley's one great gun; and its fellow)
+	if O.own.has(s.type):                                                              # (Stage 2.81: a ship of a later day, as she was armed)
+		for i in mini(slots, (O.own[s.type] as Array).size()): f.cannon[i] = set_id(_as_kept(O.own[s.type][i][0], rank, kept), int(O.own[s.type][i][1]))
+		return f
+	var spare := burden(s.type)                                                        # (Stage 2.81: what she can still bear, in tonnes)
+	var least: Array = (O[data().origins.get(String(st.get("origin", "")), "west")][0] as Array).duplicate()
+	least.sort_custom(func(a: String, b: String) -> bool: return float(gun(a).kg) < float(gun(b).kg))
+	var feather := float(gun(least[0]).kg) / 1000.0
+	if is_galley(s.type) and float(st.tons) >= 150.0 and left > 4 and unfit(s.type, "courser") == "":                      # (a great galley's one great gun; and its fellow)
 		f.cannon[0] = set_id(_as_kept("courser", rank, kept), 2)
 		left -= 2
+		spare -= 2.0 * float(gun("courser").kg) / 1000.0
 	for i in slots:
 		if f.cannon[i] != "" or left <= 0: continue
 		var open: int = (f.cannon as Array).count("")
-		var kind: String = kinds[(from + i) % kinds.size()]
 		var n := int(ceil(left / float(open) / 2.0)) * 2
+		var kind: String = least[0]
+		for k in kinds.size():                                                         # (the first of those her builders use that she can bear, with something left for the rest)
+			var K: String = kinds[(from + i + k) % kinds.size()]
+			var m := clampi(n, 2, mini(left, int(gun(K).sizes[1])))
+			if unfit(s.type, K) == "" and float(gun(K).kg) * m / 1000.0 <= (spare - (left - m) * feather) * (1.0 if open == 1 else 0.6) :
+				kind = K
+				break
 		n = clampi(n, 2, mini(left, int(gun(kind).sizes[1])))
 		f.cannon[i] = set_id(_as_kept(kind, rank, kept), n)
 		left -= n
+		spare -= float(gun(kind).kg) * n / 1000.0
 	return f
 
 
@@ -376,8 +431,16 @@ static func founders_at(port: Dictionary) -> Array:
 static func sold_at(port: Dictionary) -> Array:
 	var here := founders_at(port)
 	var tier := _tier(port)
-	var out: Array = data().guns.keys().filter(func(k: String) -> bool: return int(gun(k).tier) <= tier and (gun(k).makers as Array).any(func(m: String) -> bool: return m in here))
+	var out: Array = data().guns.keys().filter(func(k: String) -> bool: return not later(k) and int(gun(k).tier) <= tier and (gun(k).makers as Array).any(func(m: String) -> bool: return m in here))
 	out.sort_custom(func(a: String, b: String) -> bool: return float(gun(a).price) < float(gun(b).price))
+	return out
+
+
+## Stage 2.81, TEMPORARY, while guns and ships of later than 1502 are tried: all such guns at Lisbon, for nothing, the oldest first.
+static func later_at(port: Dictionary) -> Array:
+	if String(port.get("id", "")) != "lisbon": return []
+	var out: Array = data().guns.keys().filter(later)
+	out.sort_custom(func(a: String, b: String) -> bool: return [int(gun(a).year), float(gun(a).kg)] < [int(gun(b).year), float(gun(b).kg)])
 	return out
 
 
@@ -393,7 +456,7 @@ static func metals_at(port: Dictionary, kind: String) -> Array:
 ## Old guns lying in a founder's yard, taken out of ships: another lot every month. Set ids, some of them kinds he couldn't cast himself.
 static func old_at(port: Dictionary, month: int) -> Array:
 	var here := founders_at(port)
-	var kinds: Array = data().guns.keys().filter(func(k: String) -> bool: return int(gun(k).tier) <= _tier(port) + 1 and (gun(k).makers as Array).any(func(m: String) -> bool: return m in here))
+	var kinds: Array = data().guns.keys().filter(func(k: String) -> bool: return not later(k) and int(gun(k).tier) <= _tier(port) + 1 and (gun(k).makers as Array).any(func(m: String) -> bool: return m in here))
 	if kinds.is_empty(): return []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s %d old guns" % [port.id, month])
@@ -422,7 +485,7 @@ static func sizes(kind: String) -> Array:
 
 static func price(id: String) -> int:
 	var p := parts(id)
-	return int(gun(p[0]).price) * int(p[1]) if p[1] > 0 else 0
+	return int(gun(p[0]).price) * int(p[1]) if p[1] > 0 and not later(p[0]) else 0
 
 
 ## What the founder gives for them again.

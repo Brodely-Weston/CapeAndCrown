@@ -264,7 +264,7 @@ func _show_figures() -> void:
 	var now := Shipwright.stats(type, build)
 	_name.text = was.name
 	var txt := Shipwright.build_text(type, build)
-	_about.text = "%s ship  ·  crew %d–%d  ·  hold %d  ·  guns up to %d\n%s" % [World.ship_class_name(type), int(was.crew_min), int(was.crew_max), int(was.cargo), int(was.cannons),
+	_about.text = "%s ship  ·  crew %d–%d  ·  hold %d  ·  guns up to %d, %.1f t in all\n%s" % [World.ship_class_name(type), int(was.crew_min), int(was.crew_max), int(was.cargo), int(was.cannons), Guns.burden(type),
 		("Built of " + txt + ".") if txt != "" else "Built as she commonly is."]
 	for t in ["", "ordinary", "this one", ""]: UIKit.label(_figures, t, 12, GOLD)
 	for r: Array in [["Hull durability", "hull_hp", "%.0f", 1.0, 1], ["Top speed, knots", "speed", "%.1f", 0.5, 1], ["Turning", "turn", "%.2f", 1.0, 1], ["Gathering way", "accel", "%.2f", 1.0, 1],

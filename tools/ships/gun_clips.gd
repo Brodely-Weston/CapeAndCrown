@@ -63,6 +63,7 @@ func _run() -> void:
 		var rep := {}
 		var total := 0
 		for kind: String in edges:
+			if GU.unfit(id, kind) != "": continue          # (she can't bear it, or it is of another day)
 			var G: Dictionary = SG._gun(kind)
 			var fit: Dictionary = SF.shape(id, {})
 			var runs := {}

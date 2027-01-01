@@ -53,7 +53,7 @@ for k in g: add('ship:' + k, 'ships', ships[k]['name'], g[k], T[k][0], T[k][1], 
 A = {a: (b, c) for a, b, c in lines('arms.txt')}
 for k in guns['guns']: add('gun:' + k, 'arms', guns['guns'][k]['name'], 'Guns', *A['gun:' + k], 'gun:' + k)
 for k in guns['shot']: add('shot:' + k, 'arms', guns['shot'][k]['name'], 'Shot', *A['shot:' + k], 'res:assets/items/shot_%s.png' % k)
-for k, m in guns['metals'].items(): add('metal:' + k, 'arms', m['name'], 'What guns are made of', *A['metal:' + k], 'gun:' + ('saker' if m['family'] == 'bronze' else 'bombard') + ('' if m['rank'] == 1 else ':' + k))
+for k, m in guns['metals'].items(): add('metal:' + k, 'arms', m['name'], 'What guns are made of', *A['metal:' + k], 'gun:' + {'bronze': 'saker', 'iron': 'bombard', 'castiron': 'long12'}[m['family']] + ('' if m['rank'] == 1 else ':' + k))
 for k, n in (('sword', 'Sword'), ('pike', 'Boarding pike'), ('axe', 'Boarding axe'), ('crossbow', 'Crossbow')): add('arm:' + k, 'arms', n, 'Side arms', *A['arm:' + k], 'arm_' + k)
 W = {a: b for a, b in lines('goods.txt')}; g = grouped(GOODS, [k for k in goods if k != '_doc' and goods[k]['kind'] != 'trophy'])
 for k in g: add('good:' + k, 'goods', goods[k]['name'], g[k], '', W[k], 'good_' + k)

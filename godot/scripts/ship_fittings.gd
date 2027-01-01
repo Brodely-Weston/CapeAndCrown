@@ -165,11 +165,32 @@ static func guns_over(i: int, slot: int, id: String) -> int:
 	return n - Guns.room(type_of(i))
 
 
+## Stage 2.81: why this set of guns can't go into that slot of ship i ("" if it can): too many, of a later day than she, one of them too heavy for her, or all of them together.
+static func cant_mount(i: int, slot: int, id: String) -> String:
+	var type := type_of(i)
+	var kind: String = Guns.parts(id)[0]
+	if kind == "": return ""
+	var no := Guns.unfit(type, kind)
+	if no != "": return no
+	var many := guns_over(i, slot, id)
+	if many > 0: return "%d too many: she may carry %d guns in all." % [many, Guns.room(type)]
+	var over := tons_over(i, slot, id)
+	return "" if over < 0.005 else "%s too heavy: she can bear %.1f t of guns in all." % [Guns.heavy(over * 1000.0), Guns.burden(type)]
+
+
+## How many tonnes of guns too much ship i would have with this set in that slot (below nothing: so much to spare).
+static func tons_over(i: int, slot: int, id: String) -> float:
+	var t := Guns.weight(of(i)) + Guns.weight({"cannon": [id]})
+	var a: Array = of(i).get("cannon", [])
+	if slot >= 0 and slot < a.size(): t -= Guns.weight({"cannon": [a[slot]]})
+	return t - Guns.burden(type_of(i))
+
+
 ## Put a component from the stores into a slot; what was there goes back to the stores. False if it can't be done.
 static func fit(i: int, kind: String, slot: int, id: String) -> bool:
 	if why_not(i) != "" or component(id).get("kind", "") != kind or int(Game.components.get(id, 0)) < 1:
 		return false
-	if kind == "cannon" and guns_over(i, slot, id) > 0: return false
+	if kind == "cannon" and cant_mount(i, slot, id) != "": return false
 	var was := _hull_now(i)          # (before of(): it makes a new list of them)
 	var a: Array = of(i).get(kind, [])
 	if slot < 0 or slot >= a.size():

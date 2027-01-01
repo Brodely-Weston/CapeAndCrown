@@ -361,7 +361,7 @@ static func facts(e: Array) -> Array:
 			return out
 		"gun": return ["%s-loading" % String(Guns.gun(k).load).capitalize(), Guns.figures(k), "Fires %s" % Guns.takes(k)]
 		"shot": return [Guns.shot_figures(k)]
-		"metal": return [Guns.make_effects(("saker:" if Guns.data().metals[k].family == "bronze" else "bombard:") + k)] if int(Guns.data().metals[k].rank) != 1 else ["The ordinary metal of its kind"]
+		"metal": return [Guns.make_effects(({"bronze": "saker:", "iron": "bombard:", "castiron": "long12:"}[Guns.data().metals[k].family]) + k)] if int(Guns.data().metals[k].rank) != 1 else ["The ordinary metal of its kind"]
 		"port":
 			var p := World.port_by_id(k)
 			var out: Array = ["%s,  %s" % [{"capital": "Capital or chief town", "port": "Port", "village": "Village"}[p.kind], entry("people:" + String(p.nation))[2]]]

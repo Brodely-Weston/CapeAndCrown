@@ -42,6 +42,10 @@ def fresh(metal):
         h, band = leaves(); c = mix(C(170, 112, 44), C(98, 58, 26), band * (1 - h) * .85); return mix(c, C(232, 184, 76), h) * (1 + .06 * (turn - .5))[..., None], h * 3.0 + .1 * turn
     if metal == 'bog': s = noise(6, 26, 1, 1 / 5); return mix(C(84, 72, 62), C(50, 44, 41), step(.4, .7, s)) * (1 + .25 * (fine - .5))[..., None], .9 * s + .6 * fine
     if metal == 'iron': s = noise(7, 40, 1, 1 / 4); return C(72, 70, 71) * (1 + .22 * (s - .5) + .12 * (soft - .5))[..., None], .5 * s + .25 * fine
+    if metal == 'coldshort': g = noise(9, 46); return mix(C(104, 102, 100), C(66, 62, 60), step(.5, .8, g)) * (1 + .12 * (soft - .5))[..., None], .7 * g + .3 * fine          # (Stage 2.81: cast iron: grained as the mould left it, blacked over)
+    if metal == 'castiron': return C(54, 53, 55) * (1 + .10 * (fine - .5) + .12 * (soft - .5))[..., None], .55 * fine
+    if metal == 'twicemelted': return C(70, 73, 78) * (1 + .07 * (fine - .5) + .08 * (soft - .5))[..., None], .3 * fine
+    if metal == 'solidbored': return C(88, 92, 99) * (1 + .09 * (turn - .5) + .06 * (soft - .5))[..., None], .22 * turn + .1 * fine
     if metal == 'fine': return C(98, 103, 112) * (1 + .08 * (turn - .5) + .10 * (soft - .5))[..., None], .15 * turn
     if metal == 'steeled':
         q = noise(8, 7); z = np.sin((X * 3 + Y * 9 + q * 1.6) * 2 * np.pi); z = .5 + .5 * np.tanh(z * 2.2); return mix(C(52, 57, 68), C(140, 147, 158), z) * (1 + .08 * (fine - .5))[..., None], .4 * z
@@ -51,7 +55,7 @@ def aged(metal, family, state):
     c, h = fresh(metal); i = ['pristine', 'worn', 'rusty', 'ruined'].index(state)
     if i == 0: return c, h
     n, fine, pit = noise(20, 9) * .72 + noise(21, 40) * .28, noise(22, 70), noise(23, 34); share = (0, .16, .52, .78)[i]; t = step(1 - share - .07, 1 - share + .07, n)
-    if family == 'iron':
+    if family != 'bronze':
         c = mix(c, C(92, 72, 56), np.full((N, N), (0, .30, .45, .6)[i])); rust = mix(C(138, 70, 32), C(84, 42, 26), noise(24, 24)); rust = mix(rust, C(178, 98, 44), step(.72, .95, fine) * .8)
     else:
         c = mix(c, C(82, 62, 40), np.full((N, N), (0, .38, .60, .7)[i])); rust = mix(C(92, 126, 104), C(66, 92, 78), noise(24, 24)); rust = mix(rust, C(146, 170, 144), step(.70, .95, fine) * .8)
