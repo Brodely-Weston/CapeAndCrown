@@ -13,6 +13,13 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.85 — The merchant fleets reconsidered.**
+  - *A master weighs his next voyage* (`_choose` in `merchants.gd`): of the ports that look well by their prices five are gone into, by what he could really buy with his money and his hold and sell there for each day of it, how many others are bound there already, and whether corsairs have been at work on the way. Where they have, a merchantman with the money may hire a warship to go with her.
+  - *Nobody gets stuck.* A fleet with no trade of its own where it finds itself goes home; it had wandered off on some other kind's voyage, or lain there for good. Hardly any sail empty now (one in five did).
+  - *Where there had been nobody.* Canoes trade in the Society, Tuamotu and Marquesas islands, off Chumash country and in the Plata delta; brazilwood ships and the cod fleet sail at last. Six remote places stay quiet on purpose, Rapa Nui and Saint Helena among them. No Hanseatic cog in the St Lawrence any more.
+  - *130 merchant fleets* (110), spread more evenly: new ones are fitted out where there are few sails, and one lying unseen in a crowded road is now and then paid off in favour of a quieter sea, or of the player's own if it is empty.
+  - *Patrols* are kept by the powers that had ships of war in 1502: 68, not 157.
+  - *Cheaper.* Voyages are worked out in short pieces while a fleet lies in port, with the long searches on another processor (`voyage.gd`); fleets out of sight are looked at ten times a second, and no longer all in the same frame; prices are gone over in 100 seconds, not 12. Half the cost of before with more ships at sea, no more hitches when one sets out, and a shorter loading screen. `tests/fleets_test.gd`.
 - **2.84 — Hands at the ropes, and the sea at work.**
   - *Ropes as long as they need to be.* A rope kept the length it was made with, so that whatever a yard or a sail no longer wanted of it lay in loops over the deck. Now what goes slack is taken in, so many metres a second, and paid out again when it draws taut (`_work` in `ship_ropes.gd`).
   - *The sailors work the sails* (`sail_work.gd`). At an order those nearest run to the masts and the sheets. Canvas is hoisted all together on a beat, and brought in hand over hand; the sail moves as they pull, and waits up to four seconds for the first of them. When the yards swing round, a man or two go to the braces. What is hauled is made fast, coiled, and they go back to their work. In a fight, and on other ships, the sails go by themselves as before.

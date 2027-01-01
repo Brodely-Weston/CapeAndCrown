@@ -32,7 +32,7 @@ signal ship_settled(s: Dictionary)          # Stage 2.68: .. and has gone down a
 signal collision(a_name: String, b_name: String, closing: float, damage_a: float, damage_b: float, involves_player: bool)
 signal visual_reset(uid: int)                   # a ship changed hands: draw her afresh (her colours, her crew)
 
-const FLEET_COUNT := 110         # Stage 1.22: the North added; 1.32: the Mediterranean east; 1.34: Africa; 1.36: India;
+const FLEET_COUNT := 130         # Stage 1.22: the North added; 1.32: the Mediterranean east; 1.34: Africa; 1.36: India;
                                  # Stage 1.38: fewer, with each sea's share nearer its share of the period's shipping
                                  # Stage 1.44: 110 -- voyages take twice as long on the doubled map, so more are at sea
 const CELL := 100.0                # sea routing grid (m; Stage 1.44: 100, was 50 at half the scale -- the same cells per
@@ -214,7 +214,7 @@ const KINDS := {
 	"acalli": {"name": "Coasting canoe", "weight": 2, "ships": ["acalli"], "size": [1, 3], "ports": ["tehuantepec", "xoconochco", "nata", "terarequi"],
 		"goods": ["cacao", "cochineal", "cotton", "feathers", "salt", "gold", "pearls"], "dist": [300.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE]},
 	"tomol": {"name": "Tomol", "weight": 1, "ships": ["tomol"], "size": [1, 2], "ports": ["syuxtun", "limuw"],
-		"goods": ["shellmoney", "fish", "furs"], "dist": [150.0 * WORLD_SCALE, 3000.0 * WORLD_SCALE]},
+		"goods": ["shellmoney", "fish", "furs"], "dist": [60.0 * WORLD_SCALE, 3000.0 * WORLD_SCALE]},
 	"northwest": {"name": "Cedar canoe", "weight": 1, "ships": ["tluu"], "size": [1, 2], "ports": ["skidegate", "ozette"],
 		"goods": ["furs", "fish", "timber", "shellmoney"], "dist": [300.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE]},
 	# Stage 1.53: the Caribbean -- the Indies fleets between Seville, the Canaries and Hispaniola; the Taino's great canoes
@@ -285,7 +285,7 @@ const KINDS := {
 	# the Beagle channel
 	"plata": {"name": "Delta canoe", "weight": 1, "ships": ["igara"], "size": [1, 2],
 		"ports": ["uruguay", "parana_guazu", "querandi"],
-		"goods": ["fish", "leather", "feathers", "cassava", "pots"], "dist": [300.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
+		"goods": ["fish", "leather", "feathers", "cassava", "pots"], "dist": [60.0 * WORLD_SCALE, 6000.0 * WORLD_SCALE]},
 	"chiloe": {"name": "Dalca", "weight": 1, "ships": ["dalca"], "size": [1, 2],
 		"ports": ["guaitecas", "chiloe", "ainil"],
 		"goods": ["fish", "furs", "timber", "wool", "kelp"], "dist": [300.0 * WORLD_SCALE, 12000.0 * WORLD_SCALE]},
@@ -749,7 +749,8 @@ func _load_grids() -> float:
 		_:
 			# Stage 1.54: every kind's port pairs up front (built on a kind's first departure they stalled a frame)
 			for k in KINDS:
-				_kind_pairs_from(KINDS[k], "")
+				_kind_pairs_from(k, "")
+			_count_trades()
 			_li = 0
 			return 1.0
 	return _li / 5.0
@@ -760,7 +761,7 @@ func _load_merchants() -> float:
 		_li = 0
 		return 1.0
 	_li += 1
-	var f := _new_fleet()
+	var f := _new_fleet("quiet" if _li % 3 == 0 else "")          # (Stage 2.85: a third of them where there is hardly anybody yet)
 	if f.is_empty():
 		return 0.99 * _li / FLEET_COUNT
 	fleets.append(f)
@@ -775,6 +776,8 @@ func _load_merchants() -> float:
 		f.seg = k
 		var lead: Vector2 = path[k - 1].lerp(path[k], _rng.randf())
 		_place_line(f, lead, _heading_to(lead, path[k]))
+	var at: Vector2 = f.ships[0].pos
+	for p: Dictionary in World.ports: if at.distance_squared_to(Vector2(p.dock[0], p.dock[1])) < ROUND_ABOUT * ROUND_ABOUT: _round[p.id] = int(_round.get(p.id, 0)) + 1
 	return 0.99 * _li / FLEET_COUNT
 
 
@@ -860,6 +863,7 @@ func _make_fleet(kind: String, route: Array, n: int) -> Dictionary:
 		"wallet": _rng.randf_range(float(BUDGETS[kind][0]), float(BUDGETS[kind][1])) * n, "cargo": {}, "loaded_cap": 0.0,
 		"spent": 0, "last_profit": 0, "basis": {},
 		"final": String(route[4]) if route.size() > 4 else "", "stops": (route[5] as Array).duplicate() if route.size() > 5 else []}
+	f.hails = String(route[0])                         # (Stage 2.85: the port she belongs to, and goes home to when there is nothing more for her where she is)
 	_next_id += 1
 	return f
 
@@ -901,26 +905,43 @@ func _new_escort(t: String) -> Dictionary:
 	return sh
 
 
-func _new_fleet() -> Dictionary:
+## What a new merchant fleet is to be: {kind, n, from, reach, leg, cap, wallet} (the order for a Voyage). where: "" by the weights of the kinds, "quiet" in seas with few sails, "near" not far from the player.
+func _fit_out(where := "") -> Dictionary:
+	var kind := ""
+	var from := ""
+	if where != "":
+		var q := _quiet_start(_focus() if where == "near" else Vector2.INF)
+		if q.is_empty(): q = _quiet_start()
+		if not q.is_empty():
+			kind = q[0]
+			from = q[1]
+	if kind == "": kind = _pick_kind()
+	var K: Dictionary = KINDS[kind]
+	var n := _rng.randi_range(int(K.size[0]), int(K.size[1]))
+	# Stage 1.38: the fleet's size first (its nominal hulls; the local ones are much the same), then a voyage
+	# within its reach
+	var types: Array = []
+	var crews: Array = []
+	var tons := 0.0
+	var cap := 0.0
+	for i in n:
+		var t: String = K.ships[i % (K.ships as Array).size()]
+		var st: Dictionary = World.ships[t]
+		types.append(t)
+		crews.append((float(st.crew_min) + float(st.crew_max)) * 0.5)
+		tons += float(st.tons)
+		cap += float(st.cargo)
+	if from == "": from = _pick_origin(kind)
+	return {"kind": kind, "n": n, "from": from, "reach": _reach(kind, tons), "leg": _leg_max(types, crews), "cap": cap * 0.8, "wallet": (float(BUDGETS[kind][0]) + float(BUDGETS[kind][1])) * 0.5 * n}
+
+
+func _new_fleet(where := "") -> Dictionary:
 	for attempt in 12:
-		var kind := _pick_kind()
-		var K: Dictionary = KINDS[kind]
-		var n := _rng.randi_range(int(K.size[0]), int(K.size[1]))
-		# Stage 1.38: the fleet's size first (its nominal hulls; the local ones are much the same), then a voyage
-		# within its reach
-		var types: Array = []
-		var crews: Array = []
-		var tons := 0.0
-		for i in n:
-			var t: String = K.ships[i % (K.ships as Array).size()]
-			var st: Dictionary = World.ships[t]
-			types.append(t)
-			crews.append((float(st.crew_min) + float(st.crew_max)) * 0.5)
-			tons += float(st.tons)
-		var route := _pick_route(kind, "", _reach(kind, tons), _leg_max(types, crews))
-		if route.is_empty():
-			continue
-		return _make_fleet(kind, route, n)
+		var w := _fit_out(where)
+		if w.from == "": continue
+		var route := Voyage.new(self, w).run()
+		if route.is_empty(): continue
+		return _make_fleet(w.kind, route, w.n)
 	return {}
 
 
@@ -960,6 +981,7 @@ func _enter_port(f: Dictionary, instant := false) -> void:
 	arrivals += 1
 	if not instant:
 		_sell_cargo(f)
+	if f.get("abstract", false): f.ships = (f.ships as Array).filter(func(s: Dictionary) -> bool: return not s.get("hired", false))          # (paid off)
 	var p := World.port_by_id(f.to)
 	f.state = "port"
 	f.wait = _rng.randf_range(90.0, 260.0)
@@ -991,24 +1013,21 @@ func _depart(f: Dictionary) -> void:
 	if f.has("venture") and route.is_empty() and not Captains.at_large(f):
 		f.wait = 30.0
 		return
-	# Stage 1.38: on a voyage put into legs, on to the next port of call (or the destination)
-	var final: String = f.get("final", "")
-	if route.is_empty() and final != "" and final != from:
-		var stops: Array = f.get("stops", [])
-		var next: String = stops[0] if not stops.is_empty() else final
-		var p := route_path(from, next, false)
-		if p.size() >= 2:
-			route = [from, next, p, false, final, stops.slice(1)]
 	if route.is_empty():
-		var rl := _fleet_range(f)
-		route = _pick_route(f.kind, from, rl[0], rl[1])
-		if route.is_empty():
-			for k in KINDS:
-				route = _pick_route(k, from, rl[0], rl[1])
-				if not route.is_empty(): break
+		# Stage 2.85: as it was worked out while she lay here; now, if it hasn't been
+		var v: Voyage = f.get("plan")
+		if v == null or v.what.from != from: v = _plan(f)
+		route = v.run() if v != null else []
+		if route.is_empty() and v != null and not v.what.has("to"): route = _homeward(f)
+	f.erase("plan")
 	if route.is_empty():
 		f.wait = 60.0
+		f.idle = int(f.get("idle", 0)) + 1
+		if int(f.idle) >= 3 and f.get("abstract", false) and not f.has("venture"):          # (nothing to be done from here: paid off, and another sails instead)
+			f.remove = true
+			_respawn.append([2.0, "trade quiet"])
 		return
+	f.idle = 0
 	f.final = String(route[4]) if route.size() > 4 else ""
 	f.stops = (route[5] as Array).duplicate() if route.size() > 5 else []
 	f.from = route[0]
@@ -1028,6 +1047,7 @@ func _depart(f: Dictionary) -> void:
 			path[1] = lane
 	f.path = path
 	_load_cargo(f)
+	_hire(f)
 	f.seg = 1
 	f.trail = [lead.pos]
 	f.blocked = 0.0
@@ -1042,6 +1062,88 @@ func _depart(f: Dictionary) -> void:
 		var s: Dictionary = f.ships[i]
 		if s.state == "anchor":
 			s.launch = 0.0 if i == 0 else 4.0 * i
+
+
+## Stage 2.85: what a fleet in port has to work out before she sails (Voyage): the next leg of the voyage she is on, or a new one; null if there is no trade of her kind from here and she is at home.
+func _plan(f: Dictionary) -> Voyage:
+	var from: String = f.to
+	var final: String = f.get("final", "")
+	var w := {}
+	if final != "" and final != from:
+		var stops: Array = f.get("stops", [])
+		w = {"kind": f.kind, "from": from, "to": stops[0] if not stops.is_empty() else final, "final": final, "stops": stops.slice(1)}
+	elif _kind_pairs_from(f.kind, from).is_empty():
+		var home := _home_of(f)
+		if home == "": return null
+		w = {"kind": f.kind, "from": from, "to": home, "final": "", "stops": []}
+	else:
+		var rl := _fleet_range(f)
+		w = {"kind": f.kind, "from": from, "reach": rl[0], "leg": rl[1], "cap": fleet_capacity(f) * 0.8, "wallet": float(f.get("wallet", 5000.0))}
+	var v := Voyage.new(self, w)
+	v.fleet = f
+	return v
+
+
+## Where a fleet goes that has no business of its own kind where she is: the port she hails from, or the nearest from which her kind trades.
+func _home_of(f: Dictionary) -> String:
+	var here := World.port_by_id(f.to)
+	var home: String = f.get("hails", "")
+	if home != "" and home != f.to and same_sea(here, World.port_by_id(home)): return home
+	var at := Vector2(here.dock[0], here.dock[1])
+	var best := ""
+	var bd := INF
+	for id: String in _origins.get(f.kind, {}):
+		if id == f.to: continue
+		var p := World.port_by_id(id)
+		var d := Vector2(p.dock[0], p.dock[1]).distance_to(at)
+		if d < bd and same_sea(here, p):
+			bd = d
+			best = id
+	return best
+
+
+func _homeward(f: Dictionary) -> Array:
+	var home := _home_of(f)
+	return [] if home == "" else Voyage.new(self, {"kind": f.kind, "from": f.to, "to": home, "final": "", "stops": []}).run()
+
+
+const AHEAD := 30.0               # seconds before she sails that a fleet's next voyage is begun to be worked out
+const A_FRAME := 1.2              # ms in a frame for that
+var _plans: Array = []            # the voyages being worked out, first come first served
+
+## A little more of them.
+func _plan_on(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	var most := A_FRAME * 1000.0 * maxf(1.0, delta * 60.0)
+	while not _plans.is_empty():
+		var v: RefCounted = _plans[0]
+		if not v.done:
+			var t := Time.get_ticks_usec()
+			v.step()
+			if v.done: pass
+			elif _grid_task >= 0 and Time.get_ticks_usec() - t < 60 and delta < 0.1: return          # (another processor is at it)
+		if v.done:
+			_plans.pop_front()
+			if v.fleet.is_empty(): _launch(v)
+		if Time.get_ticks_usec() - t0 > most: return
+
+
+## A fleet fitted out while the game goes on (to take the place of one lost, or paid off) lies in the roads of the port it will sail from.
+func _launch(v: Voyage) -> void:
+	if v.route.is_empty():
+		_respawn.append([3.0, "trade"])
+		return
+	var p := World.port_by_id(v.what.from)
+	if Vector2(p.dock[0], p.dock[1]).distance_to(_focus()) < Settings.view("ships") + 300.0:          # (not before the player's eyes)
+		_respawn.append([10.0, "trade quiet"])
+		return
+	var nf := _make_fleet(v.what.kind, v.route, v.what.n)
+	fleets.append(nf)
+	nf.to = nf.from
+	nf.final = ""
+	nf.stops = []
+	_enter_port(nf, true)
+	_land_watch(nf, true)
 
 
 var _prof_ms := 0.0
@@ -1062,7 +1164,74 @@ func _process(delta: float) -> void:
 		_prof_n = 0
 
 
+const LOOK := 0.1
+var _look_t := 0.0
+var _look_n := -1
+var _look_at := Vector2.INF
+var _awake: Array = []            # those not held abstract
+var _due: Array = []              # those to be moved on in this step
+var _traders: Array = []          # by what they are, as at the last look
+var _corsairs: Array = []
+var _guards: Array = []
+
+
+## How much time a fleet that is sailed in earnest has coming to it in this step: far off (Stage 1.22) a few times a second what has gathered since, near the player every frame.
+func _pace(f: Dictionary, focus: Vector2, delta: float) -> void:
+	if lead_pos(f).distance_squared_to(focus) > LOD_DIST * LOD_DIST:
+		f.lod_acc = float(f.get("lod_acc", _rng.randf() * LOD_STEP)) + delta
+		if float(f.lod_acc) < LOD_STEP:
+			f.dt = 0.0
+			return
+		f.dt = minf(float(f.lod_acc), 1.0)
+	else: f.dt = delta
+	f.lod_acc = 0.0
+
+
+func _look_over(focus: Vector2) -> void:
+	_look_n = fleets.size()
+	_look_at = focus
+	_awake = []
+	_due = []
+	_traders = []
+	_corsairs = []
+	_guards = []
+	var wake := Settings.view("ships") + ABSTRACT_MARGIN
+	for f: Dictionary in fleets:
+		match f.role:
+			"trade": _traders.append(f)
+			"pirate": _corsairs.append(f)
+			"patrol": _guards.append(f)
+		var was: bool = f.get("abstract", false)
+		var lim := wake if was else wake + ABSTRACT_HYST
+		var held := abstract_far and lead_pos(f).distance_squared_to(focus) > lim * lim and _can_abstract(f)
+		if held != was:
+			if held: _to_abstract(f)
+			else: _to_full(f)
+		if not held:
+			_pace(f, focus, _step_d)
+			_awake.append(f)
+			_due.append(f)
+			continue
+		f.lod_acc = float(f.get("lod_acc", _rng.randf() * ABSTRACT_STEP)) + _look_t
+		if float(f.lod_acc) < float(f.get("lod_at", ABSTRACT_STEP)):
+			f.dt = 0.0
+			continue
+		f.dt = minf(float(f.lod_acc), 3.0)
+		f.lod_at = ABSTRACT_STEP * _rng.randf_range(0.75, 1.25)          # (so that they don't fall into step: they had all been seen to in one frame of the sixty)
+		f.lod_acc = 0.0
+		_due.append(f)
+	for k in 2:
+		_count_round(World.ports[_round_i % World.ports.size()].id)
+		_round_i += 1
+
+
+var _step_d := 0.0
 func _step(delta: float) -> void:
+	_step_d = delta
+	_even_t -= delta
+	if _even_t <= 0.0:
+		_even_t = 45.0
+		_even_out()
 	_clock += delta
 	_refresh_prices(delta)
 	# Stage 1.31: the flagship's wake, for the player's own ships to follow in line astern
@@ -1074,45 +1243,29 @@ func _step(delta: float) -> void:
 				player_trail.resize(200)
 	# Stage 1.22: fleets far from the player (beyond anything drawn) are stepped a few times a second with the
 	# time gathered since, not every frame — the sea is big now and most of it is out of sight
+	# Stage 2.85: who is where is looked at ten times a second, not in every frame; in between only those near enough to be sailed in earnest are seen to
 	var focus := _focus()
-	var wake := Settings.view("ships") + ABSTRACT_MARGIN
-	for f in fleets:
-		var d2 := lead_pos(f).distance_squared_to(focus)
-		var was: bool = f.get("abstract", false)
-		var lim := wake if was else wake + ABSTRACT_HYST
-		var held := abstract_far and d2 > lim * lim and _can_abstract(f)
-		if held != was:
-			if held: _to_abstract(f)
-			else: _to_full(f)
-		if held:
-			f.lod_acc = float(f.get("lod_acc", _rng.randf() * ABSTRACT_STEP)) + delta
-			if float(f.lod_acc) < ABSTRACT_STEP:
-				f.dt = 0.0
-				continue
-			f.dt = minf(float(f.lod_acc), 3.0)
-			f.lod_acc = 0.0
-			continue
-		var far := d2 > LOD_DIST * LOD_DIST
-		if far:
-			f.lod_acc = float(f.get("lod_acc", _rng.randf() * LOD_STEP)) + delta
-			if float(f.lod_acc) < LOD_STEP:
-				f.dt = 0.0
-				continue
-			f.dt = minf(float(f.lod_acc), 1.0)
-			f.lod_acc = 0.0
-		else:
-			f.dt = delta
-			f.lod_acc = 0.0
-	for f in fleets:
+	_look_t += delta
+	var look := _look_t >= LOOK or fleets.size() != _look_n or focus.distance_squared_to(_look_at) > 90000.0
+	if look:
+		_look_over(focus)
+		_look_t = 0.0
+	else:
+		_due = _awake
+		for f: Dictionary in _awake: _pace(f, focus, delta)
+	for f: Dictionary in _due:
 		var fdt: float = f.get("dt", delta)
 		if fdt <= 0.0:
 			continue
 		if f.state == "port" and f.role != "escort":
 			f.wait -= fdt
+			if f.role == "trade" and float(f.wait) < AHEAD and not f.has("plan") and not f.has("venture") and not f.has("smuggler"):
+				f.plan = _plan(f)
+				if f.plan != null: _plans.append(f.plan)
 			var all_anchored := true
 			for s in f.ships:
 				if s.state == "sail": all_anchored = false
-			if f.wait <= 0.0 and all_anchored:
+			if f.wait <= 0.0 and all_anchored and (f.get("plan") == null or f.plan.done or float(f.wait) < -20.0):
 				_depart(f)
 		f.scatter = maxf(0.0, float(f.scatter) - fdt)
 		f.engaged = maxf(0.0, float(f.get("engaged", 0.0)) - fdt)
@@ -1133,6 +1286,7 @@ func _step(delta: float) -> void:
 					tf.engaged = ENGAGED_HOLD
 		if f.get("abstract", false):
 			_abstract_step(f, fdt)
+	_plan_on(delta)
 	player_engaged = maxf(0.0, player_engaged - delta)
 	_tick_backup(delta)
 	_land_t -= delta
@@ -1140,13 +1294,15 @@ func _step(delta: float) -> void:
 		_land_t = LAND_CHECK
 		for f in fleets:
 			_land_watch(f, false)
-	for f in fleets.duplicate():
-		if f.get("remove", false):
-			fleets.erase(f)
+	if look:
+		for f in fleets.duplicate():
+			if f.get("remove", false):
+				fleets.erase(f)
+				_awake.erase(f)
 	# neighbours: ships bucketed on a coarse grid, so each only looks at the ones near it
 	var buckets := {}
 	var all: Array = []
-	for f in fleets:
+	for f in _awake:
 		if f.get("abstract", false):
 			continue
 		for i in (f.ships as Array).size():
@@ -1161,7 +1317,7 @@ func _step(delta: float) -> void:
 			_drive(e[0], e[1], edt, buckets)
 	_collide(all, buckets, delta)
 	# fleets that lost every ship are replaced after a while
-	for f in fleets.duplicate():
+	for f: Dictionary in (fleets.duplicate() if look else []):
 		var alive := 0
 		for s in f.ships:
 			if s.state != "sinking" or float(s.sink) < 1.0: alive += 1
@@ -1192,14 +1348,8 @@ func _step(delta: float) -> void:
 				if not pt.is_empty():
 					fleets.append(pt)
 				continue
-			var nf := _new_fleet()
-			if not nf.is_empty():
-				fleets.append(nf)
-				nf.to = nf.from
-				nf.final = ""
-				nf.stops = []
-				_enter_port(nf, true)
-				_land_watch(nf, true)
+			var v := Voyage.new(self, _fit_out(role.trim_prefix("trade").strip_edges()))
+			_plans.append(v)
 	for key in _contact.keys():
 		_contact[key] -= delta
 		if _contact[key] <= 0.0: _contact.erase(key)
@@ -1223,6 +1373,7 @@ func _can_abstract(f: Dictionary) -> bool:
 
 func _to_abstract(f: Dictionary) -> void:
 	f.abstract = true
+	f.lod_acc = _rng.randf() * ABSTRACT_STEP          # (Stage 2.85: not all of them in the same frame)
 	abstract_log.held += 1
 	if f.state == "port":
 		_snap_anchors(f)
@@ -1231,6 +1382,7 @@ func _to_abstract(f: Dictionary) -> void:
 ## Back to the full simulation: the ships keep their places and courses, with a fresh look-out.
 func _to_full(f: Dictionary) -> void:
 	f.abstract = false
+	f.erase("beat")
 	f.lod_acc = 0.0
 	abstract_log.woken += 1
 	f.blocked = 0.0
@@ -1275,7 +1427,7 @@ func _abstract_step(f: Dictionary, dt: float) -> void:
 	if f.state == "port":
 		_snap_anchors(f)
 		return
-	if float(f.get("linger", 0.0)) > 0.0: return
+	if float(f.get("linger", 0.0)) > 0.0 or f.has("beat"): return
 	if f.role == "patrol" and not f.has("venture") and not f.has("word"):
 		return                        # a patrol far off keeps its station (no fresh legs to plan round the roads)
 	var ships: Array = f.ships
@@ -2264,70 +2416,259 @@ func _open_spot(dock: Vector2, out: Vector2, taken: Array) -> Vector2:
 	return dock + out * 62.0
 
 
-## Choose a pair of ports for a fleet kind: the origin sells the kind's goods, the destination wants what the origin
-## sells (data/ports.json "demand"), within the kind's range. From = "" picks any origin.
+## Choose a voyage for a fleet of this kind out of a port: a destination that wants what the port sells, within the kind's range and the fleet's reach.
 var pick_ms := 0.0
 ## Returns [from, to, path, offshore] -- or, for a voyage put into legs, [from, first port of call, path to it,
 ## false, final destination, the ports of call after the first]. reach: how far the fleet will trade (straight
-## line); leg: its longest passage between ports of call (route length). See _reach and _leg_max.
+## line); leg: its longest passage between ports of call (route length). See _reach and _leg_max. At once: see Voyage.
 func _pick_route(kind: String, from: String, reach := INF, leg := INF) -> Array:
+	if from == "": from = _pick_origin(kind, reach)
+	return Voyage.new(self, {"kind": kind, "from": from, "reach": reach, "leg": leg}).run()
+
+
+const LOOK_AT := 5                # so many likely ports are gone into before she settles on one
+
+## Where to, from w.from: [port, offshore], or []. Stage 2.85: a few of the ports that look well by the prices alone are drawn as before, and then each is weighed as her master would: what she could
+## really buy here with the money and the room she has and sell there, for each day of it; how many others are on their way there with the same idea; and whether corsairs have been at work on the way.
+func _choose(w: Dictionary) -> Array:
 	var t0 := Time.get_ticks_usec()
-	var r := _pick_route_impl(kind, from, reach, leg)
+	var out := _choose_impl(w)
 	pick_ms += (Time.get_ticks_usec() - t0) / 1000.0
 	pick_calls += 1
-	if r.is_empty():
-		pick_fails[kind + ":" + from] = int(pick_fails.get(kind + ":" + from, 0)) + 1
-	return r
+	if out.is_empty(): pick_fails[String(w.kind) + ":" + String(w.from)] = int(pick_fails.get(String(w.kind) + ":" + String(w.from), 0)) + 1
+	return out
 
 
-func _pick_route_impl(kind: String, from: String, reach: float, leg: float) -> Array:
-	var K: Dictionary = KINDS[kind]
-	var goods: Array = K.goods
+func _choose_impl(w: Dictionary) -> Array:
+	var kind: String = w.kind
+	var from: String = w.from
+	if from == "": return []
+	_know_prices()
+	var reach: float = w.get("reach", INF)
 	var cands: Array = []
 	var total := 0.0
-	# live prices (refreshed every couple of seconds: 53 ports x 33 goods is too many to reprice every pick)
-	# (Stage 1.32: the price tables are kept fresh a few ports a frame by _refresh_prices; the candidates are
-	# recomputed from them every couple of seconds)
-	if _buy_tab.is_empty():
-		for p in World.ports:
-			_price_row(p)
-	if _clock - _prices_t > 2.0:
-		_prices_t = _clock
-		_cand_cache = {}
-	var ckey := kind + ":" + from
-	if _cand_cache.has(ckey):
-		cands = _cand_cache[ckey][0]
-		total = _cand_cache[ckey][1]
-	else:
-		_route_candidates(K, from, cands)
-		for c in cands: total += float(c[2])
-		_cand_cache[ckey] = [cands, total]
-	if reach < INF:
-		var within: Array = []
-		total = 0.0
-		for c in cands:
-			if float(c[3]) <= reach:
-				within.append(c)
-				total += float(c[2])
-		cands = within
-	if cands.is_empty():
-		return []
-	var r := _rng.randf() * total
-	for c in cands:
-		r -= float(c[2])
-		if r <= 0.0:
-			var offshore := _rng.randf() < float(OFFSHORE_CHANCE.get(kind, 0.3))
-			var path := route_path(c[0], c[1], offshore)
-			if path.size() < 2:
-				return []
-			if leg < INF and _path_len(path) > leg * 1.15:
-				var stops := _plan_stops(path, c[0], c[1], leg)
-				if not stops.is_empty():
-					var p1 := route_path(c[0], stops[0], false)
-					if p1.size() >= 2:
-						return [c[0], stops[0], p1, false, c[1], stops.slice(1)]
-			return [c[0], c[1], path, offshore]
+	for c: Array in _route_candidates(kind, from):
+		if float(c[2]) > reach: continue
+		cands.append(c)
+		total += float(c[1])
+	if cands.is_empty(): return []
+	var best: Array = []
+	var sum := 0.0
+	var bound := _bound_for()
+	for n in mini(LOOK_AT, cands.size()):
+		var r := _rng.randf() * total
+		var k := 0
+		while k < cands.size() - 1:
+			r -= float(cands[k][1])
+			if r <= 0.0: break
+			k += 1
+		var c: Array = cands[k]
+		cands[k] = cands[-1]
+		cands.pop_back()
+		total -= float(c[1])
+		var worth := _worth(kind, from, c[0], float(c[2]), float(w.get("cap", 120.0)), float(w.get("wallet", 20000.0))) / (1.0 + 0.5 * float(bound.get(c[0], 0))) / (1.0 + 1.5 * danger(from, c[0]))
+		worth = pow(worth, 1.4)
+		sum += worth
+		best.append([c[0], worth])
+	var q := _rng.randf() * sum
+	for e: Array in best:
+		q -= float(e[1])
+		if q <= 0.0 or is_same(e, best[-1]): return [e[0], _rng.randf() < float(OFFSHORE_CHANCE.get(kind, 0.3))]
 	return []
+
+
+## Ducats a day a hold of this size and a purse like this would bring in on that run.
+func _worth(kind: String, from: String, to: String, d: float, cap: float, wallet: float) -> float:
+	var buy: PackedFloat32Array = _buy_tab[from]
+	var sell: PackedFloat32Array = _sell_tab[to]
+	var have: PackedFloat32Array = _stock_tab[from]
+	var theme: PackedByteArray = _theme[kind]
+	var by: Array = []
+	for gi: int in _buyable[from]:
+		var m := sell[gi] / buy[gi] - 1.0
+		if m > MIN_MARGIN: by.append([m * (1.15 if theme[gi] == 1 else 1.0), gi, m])
+	by.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var room := cap
+	var purse := wallet
+	var gain := 0.0
+	for e: Array in by:
+		if room < 1.0 or purse < 1.0: break
+		var gi: int = e[1]
+		var n := minf(minf(have[gi] * STOCK_SHARE, room), minf(cap * 0.6, purse / buy[gi]))
+		gain += n * buy[gi] * float(e[2]) * (1.3 if theme[gi] == 1 else 1.0)
+		room -= n
+		purse -= n * buy[gi]
+	var days := (d * 1.25 + PORT_TURN) / (PASSAGE_SPEED * 1440.0)
+	return (gain + 0.004 * minf(wallet, 20000.0) + 1.0) / maxf(days, 0.05)
+
+
+## How many merchant fleets are bound for each port. (Those who lie in one have sold already.)
+func _bound_for() -> Dictionary:
+	var out := {}
+	for f: Dictionary in fleets:
+		if f.role != "trade" or f.state != "sail": continue
+		out[f.to] = int(out.get(f.to, 0)) + 1
+		var last: String = f.get("final", "")
+		if last != "" and last != f.to: out[last] = int(out.get(last, 0)) + 1
+	return out
+
+
+# ------------------------------------------------------------------ Stage 2.85: where corsairs have been at work
+const RAID_TIME := 1500.0         # seconds after which a raid counts for a third
+const RAID_NEAR := 3000.0
+const HIRE_AT := 0.35             # danger at which a merchantman who can pay for it takes a warship along
+const HIRE_PRICE := 250.0
+var _raids: Array = []            # [where, when]
+var hired := 0                    # (tests)
+
+## A merchant fleet has been set upon here.
+func raid(at: Vector2) -> void:
+	for r: Array in _raids:
+		if (r[0] as Vector2).distance_to(at) < 400.0 and _clock - float(r[1]) < 120.0: return          # (the same one)
+	_raids.append([at, _clock])
+	if _raids.size() > 60: _raids.pop_front()
+
+
+## How dangerous the way between two ports is held to be: about so many raids on it lately.
+func danger(a_id: String, b_id: String) -> float:
+	if _raids.is_empty(): return 0.0
+	var a := World.port_by_id(a_id)
+	var b := World.port_by_id(b_id)
+	var pa := Vector2(a.dock[0], a.dock[1])
+	var pb := Vector2(b.dock[0], b.dock[1])
+	var d := 0.0
+	for i in range(_raids.size() - 1, -1, -1):
+		var old := (_clock - float(_raids[i][1])) / RAID_TIME
+		if old > 4.0:
+			_raids.remove_at(i)
+			continue
+		if Geometry2D.get_closest_point_to_segment(_raids[i][0], pa, pb).distance_to(_raids[i][0]) < RAID_NEAR: d += exp(-old)
+	return d
+
+
+## Before she sails: a warship hired to go with her, if the way is a bad one. Out of the player's sight only, where a ship may come out of the port unseen.
+func _hire(f: Dictionary) -> void:
+	if not f.get("abstract", false) or f.has("venture") or (f.ships as Array).any(func(s: Dictionary) -> bool: return s.get("escort", false)): return
+	var n := 0
+	var tons := 0.0
+	for s: Dictionary in f.ships:
+		if s.state == "sinking": continue
+		n += 1
+		tons += float(s.tons)
+	if tons < ESCORT_SMALL_TONS or float(f.wallet) < HIRE_PRICE * 2.5 or danger(f.from, f.to) < HIRE_AT or _rng.randf() > 0.6: return
+	var t := local_type("fusta", f.nation, true)
+	if t in NOT_ESCORTS: return
+	var w := _new_escort(t)
+	w.hired = true
+	var lead: Dictionary = f.ships[0]
+	w.pos = anchorage(World.port_by_id(f.from), 1, 0, berths_taken(f.from) + (f.ships as Array).map(func(s: Dictionary) -> Vector2: return s.pos))[0]
+	w.anchor = w.pos
+	w.heading = lead.heading
+	w.state = "anchor"
+	(f.ships as Array).append(w)
+	f.wallet = float(f.wallet) - HIRE_PRICE
+	hired += 1
+
+
+# ------------------------------------------------------------------ Stage 2.85: where new fleets are fitted out
+var _origins := {}                # kind -> {port: how well its trade goes from there, by distances alone}
+var _kinds_at := {}               # port -> the kinds that trade from it
+var _round := {}                  # port -> merchant fleets within ROUND_ABOUT of it, as last counted
+var _round_i := 0
+const ROUND_ABOUT := 6000.0
+const LOCAL_LEAST := 4            # merchant fleets there should be within LOCAL of the player
+const LOCAL := 9000.0
+
+
+func _count_trades() -> void:
+	_origins = {}
+	_kinds_at = {}
+	for k: String in KINDS:
+		if not _theme.has(k):
+			var t := PackedByteArray()
+			for g in Economy.order: t.append(1 if g in KINDS[k].goods else 0)
+			_theme[k] = t
+		var o := {}
+		for pr: Array in _kind_pairs(k):
+			if not pr[2]: continue
+			o[pr[0].id] = float(o.get(pr[0].id, 0.0)) + DIST_NORM / (float(pr[3]) * 1.25 + PORT_TURN)
+		_origins[k] = o
+		if o.is_empty():                      # (Stage 2.85: the brazilwood ships and the cod fleet fetch what is not to be had where they fit out: they had never sailed)
+			for pr: Array in _kind_pairs(k): o[pr[0].id] = float(o.get(pr[0].id, 0.0)) + DIST_NORM / (float(pr[3]) * 1.25 + PORT_TURN)
+		for id: String in o: (_kinds_at.get_or_add(id, []) as Array).append(k)
+
+
+func _quiet(id: String) -> float:
+	return 1.0 / (1.0 + 0.45 * float(_round.get(id, 0)))
+
+
+## A port for a new fleet of this kind to sail from: where its trade is good, and rather where there are few ships about.
+func _pick_origin(kind: String, _reach_ := INF) -> String:
+	var o: Dictionary = _origins[kind]
+	var total := 0.0
+	for id: String in o: total += float(o[id]) * _quiet(id)
+	var r := _rng.randf() * total
+	for id: String in o:
+		r -= float(o[id]) * _quiet(id)
+		if r <= 0.0: return id
+	return "" if o.is_empty() else String(o.keys()[-1])
+
+
+## ... or the port first, one with next to nobody about it, and then a kind of trade that goes on there. near: within LOCAL of this place, but out of sight of it.
+func _quiet_start(near := Vector2.INF) -> Array:
+	var total := 0.0
+	var w := {}
+	for id: String in _kinds_at:
+		var p := World.port_by_id(id)
+		var v := 0.5 if p.get("kind", "") == "village" else 1.0
+		if near != Vector2.INF:
+			var d := Vector2(p.dock[0], p.dock[1]).distance_to(near)
+			if d > LOCAL or d < Settings.view("ships") + 500.0: continue
+		else: v *= pow(_quiet(id), 2.0)
+		w[id] = v
+		total += v
+	var r := _rng.randf() * total
+	for id: String in w:
+		r -= float(w[id])
+		if r > 0.0: continue
+		var all := 0.0
+		for k: String in _kinds_at[id]: all += float(KINDS[k].weight)
+		var q := _rng.randf() * all
+		for k: String in _kinds_at[id]:
+			q -= float(KINDS[k].weight)
+			if q <= 0.0: return [k, id]
+	return []
+
+
+func _count_round(id: String) -> void:
+	var p := World.port_by_id(id)
+	var at := Vector2(p.dock[0], p.dock[1])
+	var n := 0
+	for f: Dictionary in _traders: if (f.ships[0].pos as Vector2).distance_squared_to(at) < ROUND_ABOUT * ROUND_ABOUT: n += 1
+	_round[id] = n
+
+
+## Every so often: a fleet lying in a crowded road where nobody sees it is paid off, and another fitted out where there is hardly a sail to be seen, or not far from the player if he has the sea to himself.
+var _even_t := 20.0
+var moved := 0                    # (tests)
+func _even_out() -> void:
+	var here := _focus()
+	var about := 0
+	for f: Dictionary in _traders: if (f.ships[0].pos as Vector2).distance_squared_to(here) < LOCAL * LOCAL: about += 1
+	var local := about < LOCAL_LEAST
+	var worst := {}
+	var most := 2 if local else 4
+	for f: Dictionary in _traders:
+		if f.state != "port" or not f.get("abstract", false) or f.has("venture") or f.has("smuggler") or f.has("word") or f.has("quest") or String(f.get("final", "")) not in ["", f.to]: continue
+		if local and (f.ships[0].pos as Vector2).distance_squared_to(here) < LOCAL * LOCAL: continue
+		var n := int(_round.get(f.to, 0))
+		if n > most:
+			most = n
+			worst = f
+	if worst.is_empty(): return
+	worst.remove = true
+	moved += 1
+	_respawn.append([2.0, "trade near" if local else "trade quiet"])
 
 
 ## Stage 1.38: how far (straight line) a fleet of this tonnage will trade; the scheduled long-haul kinds (the India
@@ -2427,13 +2768,16 @@ func _plan_stops(path: PackedVector2Array, a_id: String, b_id: String, leg: floa
 var _clock := 0.0
 var pick_calls := 0
 var pick_fails := {}            # kind:from -> picks that found no route (for tests)
-var _prices_t := -100.0
 var _buy_tab := {}
 var _sell_tab := {}
-var _cand_cache := {}
+var _stock_tab := {}
 var _theme := {}          # kind -> PackedByteArray over Economy.order: 1 = one of the kind's own goods
 var _buyable := {}        # port id -> indices of the goods it has in stock to sell (refreshed with the prices)
-var _pairs := {}          # kind name -> [[port a, port b, a makes one of the kind's goods], ...] (Stage 1.32)
+var _pairs := {}          # kind -> [[port a, port b, a makes one of the kind's goods], ...] (Stage 1.32)
+
+
+func _know_prices() -> void:
+	if _buy_tab.is_empty(): for p in World.ports: _price_row(p)
 
 
 ## One port's row of the live price tables (what it sells each good for, what it pays, what it has in stock).
@@ -2441,19 +2785,22 @@ func _price_row(p: Dictionary) -> void:
 	var bp := PackedFloat32Array()
 	var sp := PackedFloat32Array()
 	var can := PackedInt32Array()
+	var have := PackedFloat32Array()
 	for g in Economy.order:
-		var in_stock := Economy.stock(p.id, g) >= 20.0
+		have.append(Economy.stock(p.id, g))
+		var in_stock := have[-1] >= 20.0
 		if in_stock: can.append(bp.size())
 		bp.append(float(Economy.buy_price(p.id, g)) if in_stock else INF)
 		sp.append(float(Economy.sell_price(p.id, g)))
 	_buy_tab[p.id] = bp
 	_sell_tab[p.id] = sp
 	_buyable[p.id] = can
+	_stock_tab[p.id] = have
 
 
 var _price_rr := 0
 var _price_acc := 0.0
-const PRICE_CYCLE := 12.0          # seconds to go round every port's prices once
+const PRICE_CYCLE := 100.0         # seconds to go round every port's prices once (Stage 2.85: was 12; markets move by the day, and a fleet that buys looks again)
 ## A few ports' prices at a time, round and round. Stage 1.54: by the clock, not the frame (four ports a frame
 ## cost 3 ms at 60 frames a second, and the tables are only read when a fleet picks its next voyage).
 func _refresh_prices(delta: float) -> void:
@@ -2469,8 +2816,8 @@ func _refresh_prices(delta: float) -> void:
 
 ## The port pairs a kind of merchant may sail between (region, nations, capitals, distance) — these never change,
 ## so they are worked out once per kind; only the price gaps are recomputed.
-func _kind_pairs(K: Dictionary) -> Array:
-	var key: String = K.name
+func _kind_pairs(key: String) -> Array:
+	var K: Dictionary = KINDS[key]          # (Stage 2.85: by its own key; two kinds go by the name of Voyaging canoe, and the second had been given the ports of the first)
 	if _pairs.has(key):
 		return _pairs[key]
 	var goods: Array = K.goods
@@ -2504,11 +2851,10 @@ func _kind_pairs(K: Dictionary) -> Array:
 
 ## Stage 1.54: a kind's pairs out of one port (a departure looks at these, not at every pair of the kind).
 var _pairs_from := {}
-func _kind_pairs_from(K: Dictionary, from: String) -> Array:
-	var key: String = K.name
+func _kind_pairs_from(key: String, from: String) -> Array:
 	if not _pairs_from.has(key):
 		var by := {}
-		for pr in _kind_pairs(K):
+		for pr in _kind_pairs(key):
 			var aid: String = pr[0].id
 			if not by.has(aid): by[aid] = []
 			by[aid].append(pr)
@@ -2516,23 +2862,16 @@ func _kind_pairs_from(K: Dictionary, from: String) -> Array:
 	return _pairs_from[key].get(from, [])
 
 
-func _route_candidates(K: Dictionary, from: String, cands: Array) -> void:
-	var goods: Array = K.goods
-	var key: String = K.name
-	if not _theme.has(key):
-		var t := PackedByteArray()
-		for g in Economy.order: t.append(1 if g in goods else 0)
-		_theme[key] = t
+func _route_candidates(key: String, from: String) -> Array:
 	var theme: PackedByteArray = _theme[key]
-	for pr in (_kind_pairs(K) if from == "" else _kind_pairs_from(K, from)):
-		var a: Dictionary = pr[0]
+	var ba: PackedFloat32Array = _buy_tab[from]
+	var can: PackedInt32Array = _buyable[from]
+	var out: Array = []          # [port, how well it looks by its prices, how far]
+	for pr in _kind_pairs_from(key, from):
 		var b: Dictionary = pr[1]
-		if from == "" and not pr[2]:
-			continue
 		var w := 0.05
-		var ba: PackedFloat32Array = _buy_tab[a.id]
 		var sb: PackedFloat32Array = _sell_tab[b.id]
-		for gi: int in _buyable[a.id]:
+		for gi: int in can:
 			var m := sb[gi] / ba[gi] - 1.0 - MIN_MARGIN
 			if m > 0.0:
 				w += m * (2.0 if theme[gi] == 1 else 0.6)
@@ -2541,10 +2880,10 @@ func _route_candidates(K: Dictionary, from: String, cands: Array) -> void:
 		# Stage 1.38: worth per day, not per voyage (the voyage's sailing, roughly, and its call in port)
 		var d: float = pr[3]
 		w *= DIST_NORM / (d * 1.25 + PORT_TURN)
-		cands.append([a.id, b.id, w, d])
+		out.append([b.id, w, d])
+	return out
 
 
-# ------------------------------------------------------------------ sea routes
 func _build_grid() -> void:
 	var r := World.terrain_rect()
 	_gw = int(r.z / CELL)
@@ -2663,46 +3002,18 @@ func same_sea(a: Dictionary, b: Dictionary) -> bool:
 	return not a.has("sea") or not b.has("sea") or int(a.sea) == int(b.sea)
 
 
+## At once (see Voyage.Way, which does it a piece at a time).
 func route_path(a_id: String, b_id: String, offshore := false) -> PackedVector2Array:
-	var key := a_id + (">>" if offshore else ">") + b_id
-	if _paths.has(key):
-		return _paths[key]
-	var a := World.port_by_id(a_id)
-	var b := World.port_by_id(b_id)
-	if not same_sea(a, b):
-		_paths[key] = PackedVector2Array()       # (Stage 1.51: across the seam -- no route, and no search for one)
-		return _paths[key]
-	var sa: Vector2 = roads(a)
-	var sb: Vector2 = roads(b)
-	var start := _nearest_open(_cell_of(sa))
-	var goal := _nearest_open(_cell_of(sb))
-	if offshore:
-		var op := _offshore_route(sa, sb)
-		_paths[key] = op
-		return op
-	var cells := _astar(start, goal)
-	var pts := PackedVector2Array()
-	if cells.is_empty():
-		_paths[key] = pts
-		return pts
-	pts.append(sa)
-	for c in cells:
-		pts.append(_cell_pos(c.x, c.y))
-	pts.append(sb)
-	pts = _smooth(pts)
-	_paths[key] = pts
-	return pts
+	var w := Voyage.Way.new(self, a_id, b_id, offshore)
+	while not w.done: w.step(true)
+	return w.path
 
 
-## A route with a good offing: out from the coast to a turning point well clear of the ports' waters (beyond the
-## patrols' watch), then in again. Falls back to the ordinary route where there is no such water between them.
-func _offshore_route(sa: Vector2, sb: Vector2) -> PackedVector2Array:
-	var plain := _leg(sa, sb, 0.0)
-	var total := _path_len(plain)
-	if total < 700.0:
-		return plain
-	var n_turns := 2 if total > 2200.0 else 1
+## The turning points of a route with a good offing: well clear of the ports' waters (beyond the patrols' watch). [] where there is no such water on the way.
+func _turns(plain: PackedVector2Array, total: float) -> Array:
 	var turns: Array = []
+	if total < 700.0: return turns
+	var n_turns := 2 if total > 2200.0 else 1
 	for t in n_turns:
 		# a point part-way along the ordinary route, pushed out to sea across it
 		var at := _point_along(plain, total * float(t + 1) / (n_turns + 1))
@@ -2722,30 +3033,27 @@ func _offshore_route(sa: Vector2, sb: Vector2) -> PackedVector2Array:
 			if _patrolled_dist(c) < OFFING_PORT_DIST: continue
 			turns.append(c)
 			break
-	if turns.is_empty():
-		return plain
-	var pts := PackedVector2Array([sa])
-	var prev := sa
-	for c: Vector2 in turns + [sb]:
-		var leg := _leg(prev, c, OFFING_WEIGHT)
-		if leg.size() < 2:
-			return plain
-		for k in range(1, leg.size()): pts.append(leg[k])
-		prev = c
-	# only "slightly" less direct: past this it isn't worth it
-	if _path_len(pts) > total * MAX_OFFING_DETOUR:
-		return plain
-	return pts
+	return turns
+
+
+## Another processor may be searching the coarse grid or the offshore one (Voyage.Leg): nobody else touches them till it has done.
+var _grid_task := -1
+func _grid_free() -> void:
+	if _grid_task >= 0: WorkerThreadPool.wait_for_task_completion(_grid_task)
+	_grid_task = -1
 
 
 ## Distance to the nearest port that keeps a patrol (villages and corsair havens don't).
 func _patrolled_dist(p: Vector2) -> float:
+	if _guarded.is_empty():
+		for r in _port_roads:
+			var port := World.port_by_id(r[0])
+			if port.get("kind", "") == "village" or int(LAIRS.get(r[0], 0)) >= 3: continue
+			_guarded.append(r[1])
 	var best := INF
-	for r in _port_roads:
-		var port := World.port_by_id(r[0])
-		if port.get("kind", "") == "village" or int(LAIRS.get(r[0], 0)) >= 3: continue
-		best = minf(best, (r[1] as Vector2).distance_to(p))
-	return best
+	for q: Vector2 in _guarded: best = minf(best, q.distance_squared_to(p))
+	return sqrt(best)
+var _guarded := PackedVector2Array()
 
 
 func _path_len(p: PackedVector2Array) -> float:
@@ -2838,11 +3146,13 @@ func _astar_native(start: Vector2i, goal: Vector2i, offing: float) -> Array:
 	# Stage 1.34: long voyages (down the African coasts, round the Cape) are found on the coarse grid first -- a full
 	# search of the fine grid took a third of a second -- and joined to the ports by short searches on the fine grid
 	if offing == 0.0 and maxi(absi(start.x - goal.x), absi(start.y - goal.y)) > LONG_ROUTE_CELLS:
+		_grid_free()
 		var lr := _astar_long(start, goal)
 		if not lr.is_empty():
 			return lr
 	var ag: AStarGrid2D
 	if offing > 0.0:
+		_grid_free()
 		if _ag_off == null: _ag_off = _make_astar(OFFING_WEIGHT)
 		ag = _ag_off
 	else:
@@ -3057,29 +3367,34 @@ func _smooth(pts: PackedVector2Array) -> PackedVector2Array:
 	# Stage 1.22: galloping search for the furthest point in clear sight (doubling, then halving), instead of
 	# trying every point back from the end — long northern routes made that the slowest part of starting up
 	var out := PackedVector2Array([pts[0]])
-	var last := pts.size() - 1
 	var i := 0
-	while i < last:
-		var lo := i + 1
-		var hi := -1
-		var step := 2
-		while true:
-			var j := mini(i + step, last)
-			if _clear_line(pts[i], pts[j]):
-				lo = j
-				if j == last: break
-				step *= 2
-			else:
-				hi = j
-				break
-		if hi != -1:
-			while hi - lo > 1:
-				var mid := (lo + hi) / 2
-				if _clear_line(pts[i], pts[mid]): lo = mid
-				else: hi = mid
-		out.append(pts[lo])
-		i = lo
+	while i < pts.size() - 1:
+		i = _far_as_seen(pts, i)
+		out.append(pts[i])
 	return out
+
+
+## The furthest point of them that can be sailed to in a straight line from the i-th.
+func _far_as_seen(pts: PackedVector2Array, i: int) -> int:
+	var last := pts.size() - 1
+	var lo := i + 1
+	var hi := -1
+	var step := 2
+	while true:
+		var j := mini(i + step, last)
+		if _clear_line(pts[i], pts[j]):
+			lo = j
+			if j == last: break
+			step *= 2
+		else:
+			hi = j
+			break
+	if hi != -1:
+		while hi - lo > 1:
+			var mid := (lo + hi) / 2
+			if _clear_line(pts[i], pts[mid]): lo = mid
+			else: hi = mid
+	return lo
 
 
 # ------------------------------------------------------------------ pirates and coastal patrols
@@ -3343,6 +3658,16 @@ func _patrol(f: Dictionary) -> void:
 			if goal.distance_to(pos) >= 300.0: break
 			goal = _pirate_water(f.lair, 700.0, _tier_of(f))
 	f.replans = int(f.get("replans", 0)) + 1
+	if f.role == "pirate" and f.get("abstract", false) and ready_done:          # (Stage 2.85: out of sight there is no hurry: she lies to till her way is worked out, a piece at a time)
+		var b := Voyage.Beat.new(self, f, goal)
+		f.beat = b
+		_plans.append(b)
+		f.path = PackedVector2Array([pos])
+		f.seg = 1
+		f.trail = [pos]
+		f.stuck = 0.0
+		return
+	f.erase("beat")
 	var cells := _astar(_nearest_open(_cell_of(pos)), _nearest_open(_cell_of(goal)))
 	var pts := PackedVector2Array([pos])
 	for c in cells: pts.append(_cell_pos(c.x, c.y))
@@ -3362,17 +3687,18 @@ func _lurk_point(f: Dictionary) -> Vector2:
 	if _rng.randf() < 0.7:
 		var cands: Array = []
 		var mine := power_of(_units_of_fleet(f))
-		for o in fleets:
-			if o.role != "trade" or o.state != "sail" or o.has("smuggler"): continue
+		for o: Dictionary in _traders:
+			if o.state != "sail" or o.has("smuggler"): continue
+			# (Stage 2.85: whether she passes near at all, first)
+			var by: Array = []
+			var path: PackedVector2Array = o.path
+			for k in range(int(o.seg), path.size()): if path[k].distance_squared_to(f.lair) < 1800.0 * 1800.0: by.append(path[k])
+			if by.is_empty(): continue
 			# only the lanes of ships we could take
 			var theirs := _units_of_fleet(o)
 			var odds := mine / maxf(1.0, power_of(theirs))
 			if odds < ENGAGE_RATIO and not (theirs.size() == 1 and odds >= LONE_RATIO): continue
-			var path: PackedVector2Array = o.path
-			for k in range(int(o.seg), path.size()):
-				var q: Vector2 = path[k]
-				if q.distance_to(f.lair) < 1800.0 and coast_dist(q) >= min_d:
-					cands.append(q)
+			for q: Vector2 in by: if coast_dist(q) >= min_d: cands.append(q)
 		if not cands.is_empty():
 			var q2: Vector2 = cands[_rng.randi() % cands.size()]
 			return _pirate_water(q2, 150.0, tier)
@@ -3569,9 +3895,9 @@ func _pirate_think(f: Dictionary, delta: float) -> void:
 			var cands: Array = []
 			if not _player_units().is_empty():
 				cands.append(["player", _player_units()])
-			for o in fleets:
-				if o == f or o.role != "trade" or o.state != "sail" or o.has("smuggler"): continue
-				if (lead_pos(o)).distance_to(lead) > SIGHT: continue
+			for o in _traders:
+				if o.state != "sail" or o.has("smuggler"): continue
+				if (o.ships[0].pos as Vector2).distance_squared_to(lead) > SIGHT * SIGHT: continue
 				cands.append([o.id, _units_of_fleet(o)])
 			var avoid: Dictionary = f.get("avoid", {})
 			for k in avoid.keys():
@@ -3636,6 +3962,7 @@ func _pirate_think(f: Dictionary, delta: float) -> void:
 					f.mode = "fight"
 					f.hunt_t = 0.0
 					pirate_log.fights = int(pirate_log.get("fights", 0)) + 1
+					if f.target is int: raid(lead)
 			else:
 				if near > give_up * 1.3:
 					_end_fight(f, "lost them")
@@ -3660,8 +3987,8 @@ func _pirate_think(f: Dictionary, delta: float) -> void:
 func _threat(f: Dictionary, lead: Vector2):
 	if not PIRATES_MAY_FLEE:
 		return null
-	for o in fleets:
-		if o.role != "patrol" or o.mode == "patrol" or o.mode == "return": continue
+	for o in _guards:
+		if o.mode == "patrol" or o.mode == "return": continue
 		if not (o.target is int and int(o.target) == int(f.id)): continue
 		var units := _units_of_fleet(o)
 		if units.is_empty() or _nearest(units, lead) > THREAT_RANGE * 2.0: continue
@@ -3844,11 +4171,16 @@ func _new_patrol(pid: String, kind := "", reinforce := false) -> Dictionary:
 const NO_NAVY := ["kilwa", "mombasa", "malindi", "mogadishu", "zeila", "butuan", "hitu"]       # capitals that kept no war fleet at sea
 const NAVAL_BASES := ["lagos", "malaga", "cartagena", "palma", "ceuta", "tavira", "plymouth", "dieppe", "marseille", "messina",
 	"corfu", "candia", "famagusta", "gallipoli", "diu", "goa"]
+## Stage 2.85: and of the capitals, those of powers that had ships of war at sea in 1502 (or war canoes, in Tonga and Fiji). With the chiefdoms of both Americas and the Pacific on the map there were
+## more patrols than merchantmen.
+const NAVIES := ["Portugal", "Castile", "Aragon", "France", "England", "Scotland", "Denmark", "Sweden", "Hanse", "Netherlands", "Poland", "Teutonic Order", "Venice", "Genoa", "Ragusa", "Hospitallers", "Mamluk", "Ottoman",
+	"Hafsid", "Tahirid", "Hormuz", "Gujarat", "Calicut", "Bengal", "Pegu", "Ayutthaya", "Champa", "DaiViet", "Malacca", "Pasai", "Palembang", "Patani", "Demak", "Tuban", "Sunda", "Bali", "Brunei", "Sulu", "Ternate", "Tidore",
+	"Ming", "Joseon", "Ryukyu", "Ouchi", "Matsura", "So", "Shimazu", "Hojo", "Tonga", "Fiji"]
 func _patrol_ports() -> Array:
 	var out: Array = []
 	for p in World.ports:
 		if int(LAIRS.get(p.id, 0)) >= 3: continue      # the corsairs' own havens keep no patrol against them
-		if (p.get("kind", "") == "capital" and not (p.id in NO_NAVY)) or p.id in NAVAL_BASES:
+		if (p.get("kind", "") == "capital" and p.nation in NAVIES and not (p.id in NO_NAVY)) or p.id in NAVAL_BASES:
 			out.append(p.id)
 	return out
 
@@ -3874,8 +4206,9 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 			for k in ign.keys():
 				ign[k] = float(ign[k]) - 1.0
 				if float(ign[k]) <= 0.0: ign.erase(k)
-			for o in fleets:
-				if o.role != "pirate" or ign.has(o.id) or o.get("desperate", false): continue          # (Stage 2.42: the corsair of the first errand is the captain's to deal with)
+			for o in _corsairs:
+				if absf(o.ships[0].pos.x - home.x) > 9000.0: continue
+				if ign.has(o.id) or o.get("desperate", false): continue          # (Stage 2.42: the corsair of the first errand is the captain's to deal with)
 				# a lone barca minding its own business is left for others (the player) to deal with; patrols go
 				# for corsairs that are attacking someone, or stronger ones inside the safe zone
 				if _tier_of(o) == 0 and o.mode != "hunt" and o.mode != "fight" and not f.has("venture"): continue
@@ -4017,6 +4350,7 @@ func damage_ship(s: Dictionary, dmg: float, cause: String) -> void:
 			if (o.ships as Array).has(s): f = o
 		var key := "%s %s by %s" % [f.get("role", "?"), s.type, cause]
 		pirate_log[key] = int(pirate_log.get(key, 0)) + 1
+		if f.get("role", "") == "trade": raid(s.pos)
 		ship_sunk.emit(f, s, cause)
 
 
@@ -4114,20 +4448,27 @@ func _load_cargo(f: Dictionary) -> void:
 		cap -= nb * merchant_part
 	trade_log.spent_supplies += supply_cost
 	# goods, best expected return first
-	var reserve := float(supply_cost) * 1.5           # keep enough to provision the next passage
+	var reserve := minf(float(supply_cost) * 1.5, float(f.wallet) * 0.4)           # (Stage 2.85: not all she has: a big ship had sailed empty for fear of her next provisions)
+	#          # keep enough to provision the next passage
 	var final: String = f.get("final", "")
 	var cands: Array = []
+	_know_prices()
+	var there: PackedFloat32Array = _sell_tab[to]                       # (Stage 2.85: what is said to be paid there, not inquired into good by good: that took 3 ms)
+	var beyond: PackedFloat32Array = _sell_tab[final] if final != "" and final != to else there
+	var gi := -1
 	for g in Economy.order:
+		gi += 1
 		if Economy.stock(from, g) < 5.0: continue
 		# for the next port of call, or the voyage's end, whichever pays better
-		var sell := float(Economy.sell_price(to, g))
-		if final != "" and final != to:
-			sell = maxf(sell, float(Economy.sell_price(final, g)))
+		var sell := maxf(there[gi], beyond[gi])
 		var margin := sell / float(Economy.buy_price(from, g)) - 1.0
 		if g in K.goods: margin = margin * 1.15 + 0.02
-		if margin > MIN_MARGIN:
+		if margin > MIN_MARGIN or margin > (-0.2 if g in K.goods else 0.0) and (f.cargo as Dictionary).is_empty():
 			cands.append([margin, g])
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var poor := not cands.is_empty() and float(cands[0][0]) <= MIN_MARGIN
+	if not poor: cands = cands.filter(func(c: Array) -> bool: return float(c[0]) > MIN_MARGIN)          # (Stage 2.85: what hardly pays is taken only rather than sail empty)
+	if poor: cap *= 0.3
 	var total_cap := cap
 	var spent_now := 0
 	for c in cands:
@@ -4217,7 +4558,7 @@ func _in_region(p: Dictionary, region: String) -> bool:
 	# Stage 1.47: the Black Sea's and the Sea of Azov's north shores (Ozu, Azak) lie above 46.5 N but are the east's
 	var south := lat <= 46.5 or (lon > 27.0 and lon < 42.5 and lat < 48.0)
 	match region:
-		"north": return not south
+		"north": return not south and af != "pacific"          # (Stage 2.85: Hanseatic cogs had been met in the St Lawrence, and among the Haida)
 		"east": return south and east and af == ""
 		"west": return south and not east and af == ""
 		"guinea_run": return af == "guinea" or (af == "" and south and not east)

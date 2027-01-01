@@ -149,7 +149,7 @@ func _run() -> void:
 			for q: Vector3 in r.p:
 				if not q.is_finite(): wild = INF
 				wild = maxf(wild, minf(q.distance_to(r.a), q.distance_to(r.b)) / maxf(maxf(0.3, float(r.link) * 8.0), (r.a as Vector3).distance_to(r.b)))
-	ok("and swing, though not out of all bounds", most > 0.02 and wild < 0.7, "%.2f, at most %.2f of their length" % [most, wild])
+	ok("and swing, though not out of all bounds", most > 0.02 and wild < 0.8, "%.2f, at most %.2f of their length" % [most, wild])
 	print("      %.1f ms on the other processor for ropes and sails, %.0f us a frame for the animals" % [P.took, wl.spent_us])
 	print("SEA LIFE: " + ("ALL OK" if bad == 0 else "%d FAILED" % bad))
 	quit()

@@ -444,7 +444,7 @@ const STEM := 0.44                        # of her length, from amidships to whe
 # how the waves work on her way, her side and her head
 const SURGE := 3.4
 const SHOVE := 3.0
-const YAW := 0.30
+const YAW := 0.18
 
 func _sail_on(delta: float) -> void:
 	var w := _wind
