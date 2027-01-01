@@ -14,6 +14,7 @@ varying vec3 op;
 #include "res://shaders/screen_colour.gdshaderinc"
 #include "res://shaders/person_light.gdshaderinc"
 
+uniform float no_head = 0.0;              // Stage 2.84: 1: looked at through his own eyes, he has no neck either (but his shadow has: CharacterRig.headless)
 uniform float neck = 0.84;                // where head and body meet, in heights
 
 void vertex() {
@@ -22,6 +23,7 @@ void vertex() {
 	bool sleeved = max(max(max(cover[1].x, cover[4].x), cover[2].x), cover[6].x > 5.0 ? 0.0 : cover[6].x) > 0.15;
 	tucked_in = row < 4 && ((UV2.x > 0.36 && UV2.x < 0.70) || (UV2.x > 0.95 && UV2.x < 1.99 && sleeved)) && distance(v, VERTEX) > 0.002 ? 1.0 : 0.0;     // wholly under something: not drawn
 	tucked = row < 4 && ((UV2.x > 1.99 && UV2.x < 2.6) || (UV2.x > 0.60 && UV2.x < 0.79 && UV2.y > 0.085)) && sleeved && distance(v, VERTEX) > 0.002 ? 1.0 : 0.0;                 // an upper arm in its sleeve: not drawn at all
+	if (no_head > 0.5 && !IN_SHADOW_PASS && row < 4 && UV2.x > neck - 0.045 && UV2.x < 1.5) { tucked = 1.0; }
 	if (row / 4 == 1 && buried(UV2)) { tucked = 1.0; }          // (Stage 2.43: a shirt deep in the sleeve, or the armpit, of what is worn over it)
 	VERTEX = row < 4 && UV2.x < 1.5 ? mix(v, VERTEX, smoothstep(neck - 0.022, neck - 0.004, UV2.x)) : v;      // (the neck stays as the head's is)
 	on = NORMAL;

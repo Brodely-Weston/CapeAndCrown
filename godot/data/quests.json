@@ -374,7 +374,7 @@
      "text": "Speak with the tavern keeper at his counter",
      "scene": {
       "start": {
-       "says": "[smile] There you are, Captain! Hm. Captain. I'll have to get used to that. I sent for you because I need a man with a hull, and every other hull I trust is off to Flanders.\n\nMy cousin is factor of the salt-house at Lagos, down in the Algarve. The sardines are running, and he has no salt left to cure them. Will you carry him some?",
+       "says": "[smile] There you are, {first}! Or is it {captain} now? Hm. {captain} {name}. I'll have to get used to that. I sent for you because I need a man with a hull, and every other hull I trust is off to Flanders.\n\nMy cousin is factor of the salt-house at Lagos, down in the Algarve. The sardines are running, and he has no salt left to cure them. Will you carry him some?",
        "answers": [
         [
          "What would you have me take?",

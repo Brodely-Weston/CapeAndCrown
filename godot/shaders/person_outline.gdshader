@@ -8,6 +8,7 @@ uniform float outline_width = 0.0015;
 uniform bool face = false;
 uniform float capped = 90.0;
 uniform float neck_y = 1.3;
+uniform float no_head = 0.0;
 uniform float neck = 0.84;                // where head and body meet, in heights: no line there
 varying flat int row;
 varying float vy;
@@ -26,6 +27,7 @@ void vertex() {
 	vec3 v = under_clothes(VERTEX, NORMAL, UV, UV2);
 	tucked = !face && row < 4 && ((UV2.x > 1.99 && UV2.x < 2.6) || (UV2.x > 0.36 && UV2.x < 0.95) || (UV2.x > 0.95 && UV2.x < 1.99)) && distance(v, VERTEX) > 0.002 ? 1.0 : 0.0;
 	if (!face && row / 4 == 1 && buried(UV2)) { tucked = 1.0; }
+	if (no_head > 0.5 && row < 4 && UV2.x > neck - 0.045 && UV2.x < 1.5) { tucked = 1.0; }
 	VERTEX = v + NORMAL * w;
 	if (face && UV2.y > 0.99) { VERTEX = vec3(0.0); }
 }

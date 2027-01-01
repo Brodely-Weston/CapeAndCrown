@@ -197,6 +197,16 @@ static func shadows(m: Dictionary, on: bool) -> void:
 	for s in m.meshes: (m.meshes[s] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on and not s in ["face", "beard", "neck", "waist"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Stage 2.84: seen through his own eyes: all of him but his head, which only throws its shadow. (Call it again when he has changed his clothes.)
+static func headless(m: Dictionary, on: bool) -> void:
+	for s: String in m.meshes:
+		if s in ["face", "hair", "beard", "head", "neck"]:
+			(m.meshes[s] as MeshInstance3D).visible = not on or s in ["face", "hair", "head"]
+			if on: (m.meshes[s] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	if not on: shadows(m, true)
+	for mat: ShaderMaterial in [m.mat, m.line]: mat.set_shader_parameter("no_head", 1.0 if on else 0.0)
+
+
 ## The whole person as he stands now as one mesh in one material (shaders/crowd.gdshader): for people some way off.
 static func far_mesh(m: Dictionary) -> MeshInstance3D:
 	var L: Dictionary = m.look

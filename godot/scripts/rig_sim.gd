@@ -260,6 +260,7 @@ func _look(dt: float) -> void:
 	for i in _R.size():
 		_R[i].a = ropes._ropes[i].la
 		_R[i].b = ropes._ropes[i].lb
+		_R[i].link = float(ropes._ropes[i].rest) * 1.002 / SEG          # (Stage 2.84: the hands take it in and pay it out)
 	if once: return
 	if ropes.moved_yards or _caps.is_empty():
 		ropes.moved_yards = false

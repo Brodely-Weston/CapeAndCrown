@@ -83,6 +83,7 @@ func _ready() -> void:
 	fx.level = func(q: Vector2) -> float:                              # (Stage 2.76)
 		return NAN                                                     # (Stage 2.82: those on the sea find their own places: RainSplash.at_sea)
 	ocean.splashes = fx.splash.at_sea(ocean)
+	add_child(BowSpray.new())                                          # (Stage 2.84)
 	npcs = preload("res://scripts/npc_ships.gd").new()
 	npcs.name = "NpcShips"
 	add_child(npcs)
@@ -842,6 +843,7 @@ func _update_sky(delta: float, force := false) -> void:
 	var day: float = L.day
 	var rain := Weather.rain_amount(w)
 	fx.day = day
+	BowSpray.day = day
 	fx.light = L
 	fx.splash_at = Vector3(ship.position.x, 0.0, ship.position.z)
 	fx.ships_near = [[ship.get_node("Model"), ship.type_id]] if rain > 0.01 and ship.has_node("Model") else []

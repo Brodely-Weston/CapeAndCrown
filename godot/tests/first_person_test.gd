@@ -27,7 +27,8 @@ func _run() -> void:
 	v.pressed = true
 	Input.parse_input_event(v)
 	for i in 5: await process_frame
-	_say(rig.first_person and not seen.call(), "V: his own eyes, and he is only a shadow")
+	_say(rig.first_person and not seen.call(), "V: his own eyes, and his head is only a shadow")
+	_say(pl.rig.meshes.skin.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and pl.rig.meshes.skin.is_visible_in_tree() and pl.rig.mat.get_shader_parameter("no_head") == 1.0, "the rest of him is there to be looked down at (Stage 2.84)")
 	_say(absf(rig.cam.global_position.y - pl.global_position.y - 1.56) < 0.12 and rig.cam.fov > 60.0, "at the height of his head (%.2f m)" % (rig.cam.global_position.y - pl.global_position.y))
 	var from := pl.global_position
 	rig.yaw = pl.facing()

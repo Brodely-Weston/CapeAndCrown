@@ -4,6 +4,7 @@ signal day_changed(day: int)
 signal officers_changed        # somebody has been signed on, or paid off (Officers, Stage 2.38)
 ## Game-wide state that survives scene changes (sea <-> town), plus the loading overlay used between them.
 
+var captain_name := ""         # Stage 2.84: what he is called ("" = Address.NAME); said at New Game
 var ship_type := ""            # the player's current ship type ("" = default)
 var ship_build: Dictionary = {}  # what she is built of, where that isn't the ordinary: part -> material (Shipwright, Stage 2.12)
 var ship_relic := ""           # Stage 2.63: which of the ships there is only one of she is (data/wrecks.json), if any

@@ -58,7 +58,7 @@ func setup(model: Node3D, still := false) -> void:
 			continue
 		var d := (e.A as Node3D).global_position.distance_to((e.B as Node3D).global_position)
 		# the marker's slack (‰ of length) is scaled down: a few tenths of a percent already hangs a visible curve
-		_ropes.append({"a": e.A, "b": e.B, "rest": d * (1.0 + float(e.slack) * 0.2), "r": maxf(0.018, float(e.r)), "phase": rng.randf() * TAU})
+		_ropes.append({"a": e.A, "b": e.B, "rest": d * (1.0 + float(e.slack) * 0.2), "give": 1.0 + float(e.slack) * 0.1, "r": maxf(0.018, float(e.r)), "phase": rng.randf() * TAU})
 	if _ropes.is_empty(): return
 	var known := {}
 	for rp in _ropes:
@@ -108,6 +108,24 @@ static func _ribbons(n: int) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	_shared[n] = m
 	return m
+
+
+# ------------------------------------------------------------------ Stage 2.84: taken in and paid out
+## A rope is as long as the work asks of it, not as long as it was on the day it was reeved: when a yard swings round or a sail comes in, the hands at its
+## fall take in what has gone slack (so many metres a second), and pay out when it draws taut. (The surplus had lain in loops all over the deck.)
+const TAKE_IN := 1.1                     # m/s, hand over hand
+const LOOSE := 0.22                      # never looser than this, metres, and so much of its length
+const LOOSE_K := 0.012
+var haste := 1.0                         # 0: nobody aboard to do it; more with men at the falls (scripts/sail_work.gd)
+
+func _work(delta: float) -> void:
+	for rp: Dictionary in _ropes:
+		var d := (rp.la as Vector3).distance_to(rp.lb)
+		var want := d * float(rp.give)
+		var have: float = rp.rest
+		if have > want: have = minf(move_toward(have, want, TAKE_IN * haste * delta), want + LOOSE + d * LOOSE_K) if haste > 0.0 else have
+		else: have = want
+		rp.rest = have
 
 
 # ------------------------------------------------------------------ Stage 2.56: swinging
@@ -256,6 +274,7 @@ func _process(delta: float) -> void:
 	var inv := global_basis.inverse()
 	_mat.set_shader_parameter("down", inv * Vector3.DOWN)
 	if static_mode: return
+	if delta > 0.0: _work(delta)
 	if phys: pass
 	elif swing and is_visible_in_tree() and _tex and delta > 0.0:
 		_mat.set_shader_parameter("swings", 1.0)
@@ -279,6 +298,7 @@ func rebuild() -> void:
 		var b: Vector3 = inv * (rp.b as Node3D).global_position
 		rp.la = a
 		rp.lb = b
+		if static_mode: rp.rest = a.distance_to(b) * float(rp.give)          # (Stage 2.84: on a ship seen from elsewhere, at once)
 		_img.set_pixel(i, 0, Color(a.x, a.y, a.z, rp.rest))
 		_img.set_pixel(i, 1, Color(b.x, b.y, b.z, rp.r))
 		if i == 0: box = AABB(a, Vector3.ZERO)

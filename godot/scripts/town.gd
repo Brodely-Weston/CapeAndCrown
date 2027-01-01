@@ -741,6 +741,7 @@ func _talk_of(p: Dictionary) -> Array:
 	var out := _business(p)
 	if not out.is_empty() and out[-1][1] == Callable(self, "_good_day"): out.pop_back()
 	out.append_array(visits.after_hours(p))
+	if prologue == null and Address.can_tell(p): out.append([Address.tells(), func(): _say(p, Address.tell(p), _talk_of(p))])          # Stage 2.84
 	if prologue == null:                                        # Stage 2.55
 		out.append(["I have something for you.", visits._present.bind(p)])
 		var r := Friends.of(p)
@@ -957,6 +958,7 @@ func _tavern_talk(p: Dictionary) -> Array:
 
 
 func _say(p: Dictionary, text: String, options: Array, mood := "") -> void:
+	text = Address.say(p, text)                                 # (Stage 2.84: what this one calls him)
 	var m := Moods.split(text)                                  # (Stage 1.92: said with a face to it)
 	if mood == "": mood = m[0]
 	folk.talk(p, m[1], mood)

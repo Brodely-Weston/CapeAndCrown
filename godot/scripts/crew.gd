@@ -44,6 +44,7 @@ var hands := 0             # how many are aboard, the captain with them (set_man
 var extra: Array = []     # Stage 2.14: of the sailors, those who have come up only for a fight (scripts/muster.gd)
 var muster: Muster
 var aloft: Aloft          # Stage 2.17: the lookout in her top, and the topmen
+var rigging: SailWork     # Stage 2.84: the hands at the ropes (the player's own ship)
 var walk: DeckWalk        # Stage 2.38: the captain away from the helm (the player's own ship)
 var mate := {}            # ... and the officer who would have it then
 var cheer_t := 0.0        # Stage 2.16: seconds they cheer yet, after a fight
@@ -241,6 +242,7 @@ func setup(s: Object, o := {}, gently := false) -> void:
 			aloft = null
 	if opts.is_empty() and not solo:
 		walk = DeckWalk.new(self)
+		rigging = SailWork.new(self)
 		sign_mate()
 		Game.officers_changed.connect(sign_mate)
 	_settle(0.0)
@@ -287,7 +289,8 @@ func set_manning(frac: float) -> void:
 						if st.who == null: post = st
 				_take_station(m, post)
 				m.bp = post.a
-			(m.node as Node3D).visible = m.aboard and not m.get("ghost", false) and not (pov_hidden and is_same(m, pov()))
+			if not m.aboard and m.has("sw"): rigging.release(m)
+			(m.node as Node3D).visible = m.aboard and not m.get("ghost", false)
 			if not m.aboard and m.has("station"):
 				for st: Dictionary in stations:
 					if is_same(st.who, m): st.who = null
@@ -297,6 +300,7 @@ func set_manning(frac: float) -> void:
 var to_quarters := false
 func quarters(on: bool) -> void:
 	if on == to_quarters or _solo: return
+	if on and rigging: rigging.release_all()
 	to_quarters = on
 	if not on:                              # (a cheer first; then they go below)
 		cheer_t = 2.8 if muster and manning > 0.0 else 0.0
@@ -546,6 +550,7 @@ func redress() -> void:
 		m.look.wear = Game.clothes.duplicate(true)
 		CharacterRig._dress(m)
 		CharacterRig.shadows(m, true)
+		if pov_hidden and is_same(m, pov()): CharacterRig.headless(m, true)
 
 
 ## Stage 1.28: the captain's own eyes, for the first-person view: the person who is the captain (on a one-man boat,
@@ -567,7 +572,7 @@ func eye_position() -> Vector3:
 	var head := (m.parts as Dictionary).get("Head") as Node3D if m.has("parts") else null
 	var model := get_parent() as Node3D
 	if head:
-		return head.global_position + model.global_basis.orthonormalized() * Vector3(0.0, 0.12, 0.0)
+		return head.global_position + model.global_basis.orthonormalized() * Vector3(0.0, 0.12, 0.0) - (m.node as Node3D).global_basis.z.normalized() * 0.11          # (Stage 2.84: his eyes, not the middle of his head: he sees the rest of himself now)
 	return (m.node as Node3D).global_position + model.global_basis.orthonormalized() * Vector3(0.0, 1.6, 0.0)
 
 
@@ -576,7 +581,7 @@ func hide_pov(on: bool) -> void:
 		return
 	var m := pov()
 	pov_hidden = on
-	(m.node as Node3D).visible = not on and (m.get("aboard", true) if not is_same(m, captain) else not _solo)
+	CharacterRig.headless(m, on)                             # (Stage 2.84: he had been out of sight altogether)
 
 
 func _process(delta: float) -> void:
@@ -621,9 +626,11 @@ func _process(delta: float) -> void:
 		CharacterRig.face_update(mate, delta, _t + 7.0)
 		_hold_arms(mate, _held_helm() if walk and walk.on else "")
 		CharacterRig.cloth_update(mate)
+	if rigging: rigging.update(delta)
 	for m: Dictionary in sailors.duplicate():
 		if not m.get("aboard", true): continue
 		if m.has("fight"): _animate_extra(m, delta)
+		elif m.has("sw"): rigging.act(m, delta)
 		else: _animate_sailor(m, delta)
 	_settle(delta)
 	for m in sailors:
@@ -1129,7 +1136,7 @@ func _change_task(m: Dictionary) -> void:
 		# every task is taken: trade places with a shipmate who is at work (both walk over)
 		var mates: Array = []
 		for o in sailors:
-			if not is_same(o, m) and o.get("aboard", true) and o.get("mode", "work") == "work" and o.station:
+			if not is_same(o, m) and o.get("aboard", true) and o.get("mode", "work") == "work" and o.station and not o.has("sw"):
 				mates.append(o)
 		if mates.is_empty():
 			return
@@ -1353,7 +1360,7 @@ func _held_up(m: Dictionary) -> void:
 	var o: Dictionary = {}
 	var od := 1.0
 	for q: Dictionary in sailors:
-		if is_same(q, m) or not q.get("aboard", true) or q.get("station") == null: continue
+		if is_same(q, m) or not q.get("aboard", true) or q.get("station") == null or q.has("sw"): continue
 		var to: Vector2 = (q.bp as Vector2) - (m.bp as Vector2)
 		if to.length() < od and to.dot(dir) > 0.0:
 			od = to.length()
@@ -1571,7 +1578,7 @@ func _animate_sailor(m: Dictionary, delta: float) -> void:
 
 
 ## Stage 2.46: what he hauls on: a rope from the deck at his feet through his hands and up to the mast by him, two thirds of the way to its top. (They had pulled at the air.)
-func _halyard(m: Dictionary) -> void:
+func _halyard(m: Dictionary, hands := Vector3(0, 1.80, -0.28)) -> void:
 	var at: Vector3 = (m.node as Node3D).position
 	if not m.has("mast") or (m.mast_for as Vector2).distance_to(m.bp) > 0.6:
 		m.mast_for = m.bp
@@ -1592,7 +1599,6 @@ func _halyard(m: Dictionary) -> void:
 	if not (m.mast as Vector3).is_finite(): return
 	var n: Node3D = m.node
 	var top := n.transform.affine_inverse() * (m.mast as Vector3)
-	var hands := Vector3(0, 1.80, -0.28)
 	for k in 2:
 		var a := Vector3(0.02, 0.02, -0.24) if k == 0 else hands
 		var b := hands if k == 0 else top

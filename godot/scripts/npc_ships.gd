@@ -561,6 +561,10 @@ func _pose_ship(s: Dictionary, p: Vector2, heading: float, sailing: bool, sink: 
 	node.position = Vector3(p.x, s.y, p.y)
 	node.rotation = Vector3(s.pitch, heading + clampf(-float(s.roll_v) * 0.12, -0.035, 0.035), s.roll)
 	node.visible = sink < 0.999 or floats
+	if away < BowSpray.SEEN and sink <= 0.0:                          # (Stage 2.84)
+		if not s.has("slam"): s.slam = {}
+		var hard := BowSpray.slam(s.slam, hf - (float(s.y) + sin(float(s.pitch)) * L * 0.4), float(s.get("way", 0.0)), delta)
+		if hard > 0.0: BowSpray.burst(Vector3(p.x + fwd.x * L * Ship.STEM, hf, p.y + fwd.y * L * Ship.STEM), Vector3(fwd.x, 0.0, fwd.y), B * 0.45, float(s.get("way", 0.0)), hard)
 	if sink > 0.55 and not s.get("struck", false):                   # (her colours are gone, and her oars adrift)
 		s.struck = true
 		for n: Node3D in s.model.find_children("*", "Node3D", true, false):

@@ -57,13 +57,12 @@ func redress() -> void:
 	if not _seen: set_seen(false)
 
 
-## Stage 2.38: through his own eyes he is not seen, but his shadow is.
+## Stage 2.38: through his own eyes he is not seen, but his shadow is. (Stage 2.84: nothing of his head, that is: he sees the rest of himself if he looks down.)
 var _seen := true
 func set_seen(on: bool) -> void:
 	_seen = on
-	if on: CharacterRig.shadows(rig, true)
-	else:
-		for g: GeometryInstance3D in rig.node.find_children("*", "GeometryInstance3D", true, false): g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	CharacterRig.headless(rig, not on)
+	(rig.node as Node3D).position = Vector3.ZERO
 
 
 ## Where his eyes are over his feet, with the little rise and fall of his step.
@@ -122,7 +121,9 @@ func _physics_process(delta: float) -> void:
 	# face the way we walk, animate legs by distance covered
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_speed = flat.length()
-	if not _seen: rig.node.rotation.y = lerp_angle(rig.node.rotation.y, camera_yaw, minf(1.0, delta * 14.0))
+	if not _seen:
+		rig.node.rotation.y = lerp_angle(rig.node.rotation.y, camera_yaw, minf(1.0, delta * 14.0))
+		rig.node.position = Vector3(sin(camera_yaw), 0, cos(camera_yaw)) * 0.10          # (his eyes are at the front of his head, and his chest not under them)
 	elif _speed > 0.2:
 		rig.node.rotation.y = lerp_angle(rig.node.rotation.y, atan2(-flat.x, -flat.z), minf(1.0, delta * 10.0))
 	var aloft := _air > (0.05 if _leapt else 0.22)

@@ -184,7 +184,7 @@ func _lagos() -> void:
 	t.yard.close()
 	ok(await to_keeper(t, "Shipyard"), "... and the shipwright")
 	t._interact()
-	ok(t.hud._opts.size() == 3 or t.hud._opts.size() == 4, "what he may be asked", str(t.hud._opts.map(func(o): return o[0])))
+	ok(t.hud._opts.size() >= 3 and t.hud._opts.size() <= 5, "what he may be asked", str(t.hud._opts.map(func(o): return o[0])))
 	t.hud.hide_dialog()
 	ok(await to_keeper(t, "Store"), "and the salt-house still has its factor")
 

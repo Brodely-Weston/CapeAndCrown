@@ -73,6 +73,21 @@ func _new_game() -> void:
 	var v := UIKit.vbox(p, 10)
 	var t := UIKit.label(v, "New Game", 34, UIKit.NAVY)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Stage 2.84: what he is called; nobody ashore knows it till he tells them (scripts/address.gd)
+	var called := HBoxContainer.new()
+	called.add_theme_constant_override("separation", 12)
+	v.add_child(called)
+	UIKit.label(called, "Your name", 18, UIKit.NAVY)
+	var who := LineEdit.new()
+	who.name = "Name"
+	who.text = Game.captain_name if Game.captain_name != "" else Address.NAME
+	who.placeholder_text = Address.NAME
+	who.max_length = 28
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.custom_minimum_size = Vector2(0, 36)
+	who.add_theme_font_size_override("font_size", 18)
+	who.text_changed.connect(func(t: String) -> void: Game.captain_name = t.strip_edges())
+	called.add_child(who)
 	var story: Array = Game.SCENARIOS[0]
 	var sb := UIKit.button(v, "%s  —  Lisbon, 1502" % story[1], func(): Game.start_scenario(String(story[0])), 56)
 	sb.tooltip_text = String(story[4])
@@ -93,7 +108,7 @@ func _new_game() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	# the panel's other rows (title, story button, note, filter, back) and its margins take about 380 px
-	var room := get_viewport_rect().size.y - 380.0
+	var room := get_viewport_rect().size.y - 426.0
 	scroll.custom_minimum_size = Vector2(696, clampf(room, 160.0, 560.0))
 	v.add_child(scroll)
 	var list := UIKit.vbox(scroll, 6)

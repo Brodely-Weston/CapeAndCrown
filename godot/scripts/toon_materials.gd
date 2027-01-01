@@ -102,6 +102,18 @@ static func prune() -> int:
 	return gone
 
 
+## Stage 2.84: in the houses the boards of a window lay in the very plane of its glass and of the sill, a chest's foot in that of the floor, and so on by the hundred; which of two such was seen changed from
+## pixel to pixel as one moved. Now each stuff stands out from the next by a millimetre or so: walls and floors not at all, then stone, dressed stone, wood, and whatever is put on or in those. (Metres.)
+static func grow_of(name: String) -> float:
+	if name.begins_with("Floor"): return 0.0007
+	for w: String in ["Plaster", "Limewash", "Daub", "Clay", "Adobe", "Slab", "Pav", "Cobble", "Earth", "Mud", "Water"]: if name.begins_with(w): return 0.0
+	for w: String in ["Stone", "Brick", "Ablaq", "Ashlar", "Rubble", "Tarred", "LacquerWall", "Thatch", "Tile", "Coral"]: if name.begins_with(w): return 0.0012
+	if name.begins_with("Boards"): return 0.0030
+	if name.begins_with("Trim"): return 0.0024
+	if name.begins_with("Wood"): return 0.0036 + 0.0001 * (absi(name.hash()) % 5)
+	return 0.0050 + 0.0011 * (absi(name.hash()) % 5)
+
+
 static func convert_material(src: Material) -> Material:
 	if src == null:
 		return null
@@ -177,6 +189,7 @@ static func convert_material(src: Material) -> Material:
 			m.set_shader_parameter("specular_amount", 0.7)
 	if outline:
 		m.next_pass = character_outline_material() if character else outline_material()
+	if "/towns/" in src.resource_path and m.shader in [TOON, TOON_DOUBLE]: m.set_shader_parameter("grow", grow_of(name))          # (Stage 2.84)
 	_cache[src] = m
 	return m
 

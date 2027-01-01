@@ -25,6 +25,7 @@ const VIEW := {
 
 var data := {
 	"master": 0.4, "music": 0.4, "sfx": 0.4, "sea": 0.4, "ambience": 0.4,          # (Stage 1.90; were 0.8, 0.7, 0.8, 0.8)
+	"mute_away": false,                                                             # Stage 2.84: silent while another program has the keyboard
 	"window": "windowed", "vsync": true, "fps_cap": 0,
 	"preset": "high", "render_scale": 1.0, "msaa": 2, "shadows": "high", "ssao": true, "glow": true,
 	"view": "normal", "vegetation": 1.0, "weather_particles": 1.0, "wildlife": "usual",
@@ -109,12 +110,9 @@ func apply() -> void:
 	_bus_volume("Sea", float(data.sea))
 	# display (skipped where there is no real window: headless runs and tests)
 	if DisplayServer.get_name() != "headless":
-		match String(data.window):
-			"fullscreen": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
-			"borderless": DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-			_:
-				if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
-					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		if String(data.window) != _window:
+			_show_window(String(data.window))
+			_window = data.window
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if data.vsync else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = int(data.fps_cap)
 	var vp := get_tree().root
@@ -127,12 +125,54 @@ func apply() -> void:
 	changed.emit()
 
 
+# ------------------------------------------------------------------ the window (Stage 2.84)
+var _window := "windowed"                 # as it is now
+var _size := Vector2i.ZERO                # and how large it was when it last was one with a frame
+
+## Borderless is an ordinary window without a frame that covers the screen, and one row of pixels more (below its edge). One that fits the screen exactly is taken for exclusive full screen by
+## Godot, and by the graphics driver too, which then gives the whole screen to the game, and what other programs would show over it (Steam's and Discord's overlays, the volume) stays underneath.
+func _show_window(how: String) -> void:
+	var was_frame := _window == "windowed"
+	if was_frame and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED: _size = DisplayServer.window_get_size()
+	if how == "fullscreen":
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+		return
+	if how == "borderless" and OS.get_name() != "Windows" and not OS.has_environment("TW_BORDERLESS"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
+	var screen := DisplayServer.window_get_current_screen()
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	var at := DisplayServer.screen_get_position(screen)
+	var whole := DisplayServer.screen_get_size(screen)
+	if how == "borderless":
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, false)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_size(whole + Vector2i(0, 1))
+		DisplayServer.window_set_position(at)
+		return
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	if was_frame: return
+	var size := _size if _size.x > 0 and _size.x < whole.x and _size.y < whole.y else Vector2i(whole * 0.8)
+	DisplayServer.window_set_size(size)
+	DisplayServer.window_set_position(at + (whole - size) / 2)
+
+
+## Stage 2.84: another program has the keyboard, or we have it again.
+var _away := false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_away = what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		_bus_volume("Master", float(data.master))
+
+
 func _bus_volume(bus: String, v: float) -> void:
 	var i := AudioServer.get_bus_index(bus)
 	if i < 0:
 		return
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
-	AudioServer.set_bus_mute(i, v <= 0.001)
+	AudioServer.set_bus_mute(i, v <= 0.001 or bus == "Master" and _away and bool(data.mute_away))
 
 
 ## Scene helpers ------------------------------------------------------------------------------------------------

@@ -16,6 +16,7 @@ const PLUNGES := 3
 var camera: Camera3D
 var ship: Node3D                 # ours (scripts/ship.gd); null: only the sea
 var heard := 0                   # (tests: single waves so far)
+var heard_bow := 0
 var _bed: AudioStreamPlayer
 var _wash: AudioStreamPlayer
 var _next := 1.0
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_plunging = range(PLUNGES).map(func(i: int) -> AudioStream: return load("res://assets/audio/plunge_%d.wav" % i))
 	_bed = _loop(BED, -13.0)
 	_wash = _loop(WASH, -60.0)
+	if ship and ship.has_signal("slammed"): ship.slammed.connect(_plunge)
 
 
 func _loop(s: AudioStreamWAV, db: float) -> AudioStreamPlayer:
@@ -89,14 +91,17 @@ func _along_her_side(delta: float, r: float) -> void:
 	_wash.pitch_scale = move_toward(_wash.pitch_scale, float(w[1]), delta * 0.12)
 	_lap -= delta
 	if _lap > 0.0 or far > 200.0: return
-	var v := absf(float(ship.get("speed")))
 	_lap = _rng.randf_range(3.5, 9.0) * lerpf(1.2, 0.6, r)
 	var L := float(ship.get("length"))
 	var fwd := Vector3(-sin(ship.rotation.y), 0.0, -cos(ship.rotation.y))
-	if v > 4.0 and _rng.randf() < 0.12 + r * 0.7:                              # her bow goes into one
-		_once(_plunging[_rng.randi() % PLUNGES], ship.global_position + fwd * L * 0.45, 45.0, lerpf(-15.0, -5.0, r) + _rng.randf_range(-2.0, 1.0), _rng.randf_range(0.85, 1.1) * clampf(1.25 - L * 0.007, 0.8, 1.2))
-	else:
-		_once(_lapping[_rng.randi() % LAPS], ship.global_position + fwd * L * _rng.randf_range(-0.4, 0.4), 45.0, -11.0 + _rng.randf_range(-3.0, 1.0), _rng.randf_range(0.9, 1.1))
+	_once(_lapping[_rng.randi() % LAPS], ship.global_position + fwd * L * _rng.randf_range(-0.4, 0.4), 45.0, -11.0 + _rng.randf_range(-3.0, 1.0), _rng.randf_range(0.9, 1.1))
+
+
+## Her bow comes down on the water (Ship.slammed, Stage 2.84: it had been heard at random moments).
+func _plunge(at: Vector3, hard: float) -> void:
+	if camera == null or camera.global_position.distance_to(at) > 220.0: return
+	heard_bow += 1
+	_once(_plunging[_rng.randi() % PLUNGES], at, 45.0, lerpf(-17.0, -4.0, clampf(hard, 0.0, 1.0)) + _rng.randf_range(-1.5, 1.0), _rng.randf_range(0.85, 1.1) * clampf(1.25 - float(ship.get("length")) * 0.007, 0.8, 1.2))
 
 
 func _once(s: AudioStream, at: Vector3, size: float, db: float, pitch: float) -> void:

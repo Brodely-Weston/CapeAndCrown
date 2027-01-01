@@ -7,6 +7,7 @@ extends Node3D
 signal ran_aground
 signal damaged(amount: float)
 signal sank
+signal slammed(at: Vector3, hard: float)                     # Stage 2.84: her bow has come down on the water
 signal struck(at: Vector3, impact: float, damage: float)   # hull hit land or a harbour structure
 
 var type_id := "barca"           # the starter ship
@@ -436,6 +437,14 @@ func sim(delta: float) -> void:
 var _wind := Vector2(0.0, 1.0)            # the wind where she is, this frame; the swell (World.swell_at), the current
 var _swell := Vector3(0.0, 1.0, 1.0)
 var _current := Vector2.ZERO
+var _slope := Vector2.ZERO                # Stage 2.84: how the sea lies under her: up toward her bow, up toward her port side
+var _slam := {}
+var _shove := 0.0                         # m/s the seas push her sideways (to port: +)
+const STEM := 0.44                        # of her length, from amidships to where her stem meets the water
+# how the waves work on her way, her side and her head
+const SURGE := 3.4
+const SHOVE := 3.0
+const YAW := 0.30
 
 func _sail_on(delta: float) -> void:
 	var w := _wind
@@ -474,7 +483,7 @@ func _move(delta: float, w: Vector2) -> void:
 	if undermanned:
 		sail = 0
 		rowing = false
-	sail_set = move_toward(sail_set, sail / 3.0, delta * float(stats.sail_rate) * crew_sail)
+	sail_set = move_toward(sail_set, sail / 3.0, delta * float(stats.sail_rate) * crew_sail * (crew.rigging.sail_pace() if crew and crew.rigging else 1.0))
 	var v_sail := max_speed * efficiency * sail_set * w.y * rig_state
 	var v_oar := 0.0
 	if rowing:
@@ -486,10 +495,19 @@ func _move(delta: float, w: Vector2) -> void:
 	# heavy seas on the bow knock the way off her; running before them costs nothing
 	var sw := _swell
 	var head := maxf(0.0, -(forward().x * sw.x + forward().z * sw.y))
-	target *= 1.0 - 0.22 * World.storm * minf(1.0, sw.z) * head
+	# Stage 2.84: .. by how high they run here; and they shove her, each as it passes under her (the slope of the sea along her and across her was looked up for her own rising and
+	# falling, so this costs next to nothing): she labours up the face of one and runs down its back, is set to leeward, and her head swings as a quartering sea lifts her
+	var amp := World.wave_amplitudes(position.x, position.z)
+	var high := clampf(amp.x + amp.y * 0.5, 0.0, 3.2)
+	var along := forward().x * sw.x + forward().z * sw.y
+	var light := 1.0 / (1.0 + float(stats.tons) / 260.0)             # (a big ship minds it less)
+	target *= 1.0 - 0.085 * high * head * lerpf(0.75, 1.15, light) + 0.022 * high * maxf(0.0, along)
 	# momentum: heavier hulls gain and lose way more slowly
 	var rate := float(stats.accel) if target > speed else float(stats.accel) * 0.55
 	speed = lerpf(speed, target, 1.0 - exp(-rate * delta))
+	speed -= clampf(_slope.x, -0.35, 0.35) * SURGE * (0.55 + 0.45 * light) * delta * clampf(absf(speed) / 3.0, 0.0, 1.0)
+	var side := left().x * sw.x + left().z * sw.y
+	_shove += (-clampf(_slope.y, -0.35, 0.35) * SHOVE * (0.4 + 0.6 * light) + side * high * 0.16 * (0.5 + light) - _shove * 0.8) * delta
 	# helm -> rudder -> yaw rate -> heading, each with its own delay
 	if turn_input != 0.0:
 		helm = clampf(helm + turn_input * HELM_RATE * delta, -1.0, 1.0)
@@ -504,11 +522,12 @@ func _move(delta: float, w: Vector2) -> void:
 	var inertia := 1.5 / (1.0 + float(stats.tons) / 120.0)   # heavy hulls are slow to start (and stop) turning
 	if rowing:
 		inertia *= 1.6
+	target_rate += clampf(_slope.y, -0.3, 0.3) * along * YAW * (0.35 + 0.65 * light)
 	yaw_rate = lerpf(yaw_rate, target_rate, 1.0 - exp(-inertia * delta))
 	heading = wrapf(heading + yaw_rate * delta, -PI, PI)
 	var fwd := forward()
 	# the current carries her along whatever she is doing (Stage 1.33: data/sea.dat)
-	drift = _current
+	drift = _current + Vector2(left().x, left().z) * _shove          # (and the seas: Stage 2.84)
 	var next := Vector2(position.x + (fwd.x * speed + drift.x) * delta, position.z + (fwd.z * speed + drift.y) * delta)
 	_bump_cd -= delta
 	if World.hull_blocked(next, heading, length, beam):
@@ -583,6 +602,14 @@ func _update_pose(delta: float) -> void:
 		_pitch = clampf(_pitch + _pitch_v * d, -PITCH_MAX, PITCH_MAX)
 		_heave_v += (wh_ * wh_ * (y_target - position.y) - 2.0 * 0.55 * wh_ * _heave_v) * d
 		position.y += _heave_v * d
+	# (Stage 2.84) what the sea under her is like, for the next frame's sailing; and her bow, when it comes down off a wave
+	_slope = Vector2((hf - hb) / (length * 0.8), (hl - hr) / (beam * 2.0))
+	if not docked and settle <= 0.0:
+		var hard := BowSpray.slam(_slam, hf - (position.y + sin(_pitch) * length * 0.4), speed, delta)
+		if hard > 0.0:
+			var stem := Vector3(x + fwd.x * length * STEM, hf, z + fwd.z * length * STEM)
+			BowSpray.burst(stem, fwd, beam * 0.45, speed, hard)
+			slammed.emit(stem, hard)
 	_yaw_sway = lerpf(_yaw_sway, clampf(-_roll_v * 0.12, -0.035, 0.035), minf(1.0, delta * 3.0))
 	rotation = Vector3(_pitch + _jolt.x, heading + _yaw_sway, _roll + _jolt.y)
 
@@ -629,6 +656,9 @@ func _update_rigging(delta: float) -> void:
 	var ar := absf(wind_rel)                       # 0 = wind dead astern, PI = dead ahead
 	var model := $Model as Node3D
 	var to_model := model.global_transform.affine_inverse()
+	var hands: SailWork = crew.rigging if crew else null                # (Stage 2.84: the yards come round as they are hauled)
+	var haul := hands.brace_pace() if hands else 1.0
+	var off := 0.0
 	for s in _sails:
 		var node: MeshInstance3D = s.sail
 		var piv: Node3D = s.pivot
@@ -642,14 +672,16 @@ func _update_rigging(delta: float) -> void:
 			target_flutter = clampf(1.0 - absf(ar - 2.2) / 0.45, 0.0, 1.0)
 			if s.sprit: target_fill = maxf(target_fill, 0.06)          # (it has the bowsprit close behind it)
 			var brace := clampf(wind_rel * 0.55, -lim, lim)     # (the spritsail too, within its own limit)
-			piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.2))
+			piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.2 * haul))
+			off = maxf(off, absf(angle_difference(piv.rotation.y, brace)))
 		else:
 			# lateens belly to leeward; in irons they luff and flap; going about, the yard swings across the mast
 			var luff := smoothstep(2.45, 2.9, ar)
 			target_fill = _belly * lerpf(0.75 + 0.25 * minf(1.0, strength), 0.12, luff)
 			target_flutter = luff
 			var brace: float = _belly * lerpf(0.12, minf(lim, 1.05), 1.0 - ar / PI)
-			piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.5))
+			piv.rotation.y = lerp_angle(piv.rotation.y, brace, minf(1.0, delta * 1.5 * haul))
+			off = maxf(off, absf(angle_difference(piv.rotation.y, brace)))
 		if sail_set < 0.05:
 			target_fill *= 0.3
 			target_flutter = 0.0
@@ -669,6 +701,7 @@ func _update_rigging(delta: float) -> void:
 			node.position.x = ox
 			if s.yard:
 				(s.yard as Node3D).position.x = ox
+	if hands: hands.yards_off = off
 	_cast_off_shrouds(to_model)
 	var gone := {}
 	for k: String in _shrouds: if not (_shrouds[k] as Node3D).visible: gone[k.replace("_", "")] = true

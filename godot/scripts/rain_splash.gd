@@ -6,6 +6,8 @@ extends Node3D
 
 const MOST := 1800                    # to be seen at once, in the heaviest rain
 const ON_DECK := 500
+const AT_SEA := 6500                  # Stage 2.84: on the open sea, out to WIDE; the first MOST of them close about her
+const WIDE := 150.0
 const LIFE := 0.32
 
 static var _mesh: ArrayMesh
@@ -58,13 +60,14 @@ func at_sea(sea: Node3D) -> ShaderMaterial:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh()
-	mm.instance_count = MOST
-	for i in MOST: mm.set_instance_transform(i, Transform3D())
+	mm.instance_count = AT_SEA
+	for i in AT_SEA: mm.set_instance_transform(i, Transform3D())
+	_sea_mat.set_shader_parameter("wide", WIDE)
 	_sea = MultiMeshInstance3D.new()
 	_sea.multimesh = mm
 	_sea.material_override = _sea_mat
 	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_sea.custom_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 40, 120))
+	_sea.custom_aabb = AABB(Vector3(-WIDE - 10.0, -20, -WIDE - 10.0), Vector3(WIDE * 2.0 + 20.0, 40, WIDE * 2.0 + 20.0))
 	_sea.visible = false
 	_sea.set_meta("sea", sea)
 	add_child(_sea)
@@ -113,6 +116,7 @@ func falls(delta: float, rain: float, day: float, about: Vector3, reach: float, 
 		if _sea.visible:
 			var o: Vector3 = (_sea.get_meta("sea") as Node3D).global_position
 			_sea.global_position = about
+			_sea.multimesh.visible_instance_count = MOST + int((AT_SEA - MOST) * clampf(many * 1.15, 0.25, 1.0))
 			for e: Array in [["now", fposmod(_now, 3600.0)], ["day", day], ["amount", many], ["size", size], ["reach", reach], ["about", Vector2(about.x - o.x, about.z - o.z)]]: _sea_mat.set_shader_parameter(e[0], e[1])
 	else: _on_ground(delta, many, about, reach, size, level)
 	_on_ships(delta, rain, many, about, reach, size, ships)

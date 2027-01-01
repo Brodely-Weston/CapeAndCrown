@@ -119,7 +119,7 @@ static func _pc(x: float) -> String:
 func _fame() -> void:
 	var nx := Renown.next_rank()
 	var ship := Renown.next_ship_at()
-	UIKit.label(_name, "%s   ·   fame %d%s" % [Renown.rank(), int(Renown.fame), " of %d" % int(nx) if nx > 0.0 else ""], 19, NAVY)
+	UIKit.label(_name, "%s   ·   %s   ·   fame %d%s" % [Address.name_(), Renown.rank(), int(Renown.fame), " of %d" % int(nx) if nx > 0.0 else ""], 19, NAVY)
 	_text(_name, "%d ships may follow your flagship%s.   Fame comes from corsairs sunk or taken, and above all from battle trophies brought to the seat of government of a capital." % [Renown.fleet_limit(), ", %d at %d fame" % [Renown.fleet_limit() + 1, int(ship)] if ship > 0.0 else ""], 14, INK)
 	var bad := Renown.infamy >= float(Renown.D.pirate_infamy)
 	_text(_name, "Infamy %d of 100.   %s" % [int(Renown.infamy), "You are spoken of as a pirate: a nation that has shut its ports to you will hunt you as well." if bad else
