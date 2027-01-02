@@ -56,7 +56,7 @@ static func write(slot: int, scene_state: Dictionary, label: String) -> bool:
 		"fleet": Fleet.save_state(),
 		"inventory": Inventory.save_state(), "captain": Captain.save_state(),
 		"quests": Quests.save_state(),
-		"skills": Skills.save_state(), "renown": Renown.save_state(), "lairs": Lairs.save_state(), "captains": Captains.save_state(), "friends": Friends.save_state(),          # Stage 2.39
+		"skills": Skills.save_state(), "renown": Renown.save_state(), "lairs": Lairs.save_state(), "captains": Captains.save_state(), "friends": Friends.save_state(), "money": Money.save_state(),          # Stage 2.39
 	}
 	var f := FileAccess.open(path(slot), FileAccess.WRITE)
 	if f == null:
@@ -126,6 +126,7 @@ static func load_slot(slot: int) -> bool:
 	Lairs.load_state(d.get("lairs", {}))
 	Captains.load_state(d.get("captains", {}))
 	Friends.load_state(d.get("friends", {}))
+	Money.load_state(d.get("money", {}))
 	Fleet.load_state(d.get("fleet", []))
 	Inventory.load_state(d.get("inventory", {}))
 	Captain.load_state(d.get("captain", {}))

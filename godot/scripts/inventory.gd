@@ -42,12 +42,15 @@ func load_state(d: Dictionary) -> void:
 
 # ------------------------------------------------------------------ things
 func known(id: String) -> bool:
-	return D.items.has(id) or id.begins_with("good:") and Friends.GOODS.has(id.substr(5))
+	return D.items.has(id) or id.begins_with("good:") and Friends.GOODS.has(id.substr(5)) or id.begins_with("coin:") and not Money.coin(id.substr(5)).is_empty()
 
 
 func item(id: String) -> Dictionary:
 	if id.begins_with("good:"):                      # (Stage 2.55: measures out of the hold)
 		if not _goods.has(id): _goods[id] = Friends.good_item(id.substr(5))
+		return _goods[id]
+	if id.begins_with("coin:"):                      # (Stage 2.86: money of other countries)
+		if not _goods.has(id): _goods[id] = Money.as_item(id.substr(5))
 		return _goods[id]
 	return D.items.get(id, {"name": id, "cat": "papers", "stack": 1, "price": 0, "text": "", "effect": {}})
 
@@ -126,7 +129,7 @@ func tidy() -> void:
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		var ca := cats.find(item(a).cat)
 		var cb := cats.find(item(b).cat)
-		return ca < cb if ca != cb else order.find(a) < order.find(b))
+		return ca < cb if ca != cb else (order.find(a) < order.find(b) if order.find(a) != order.find(b) else a < b))
 	stacks = []
 	for id: String in ids:
 		var left: int = all[id]
@@ -158,6 +161,7 @@ func throw_away(i: int, n := 1) -> void:
 func effects(id: String) -> Array:
 	var e: Dictionary = item(id).get("effect", {})
 	var out: Array = []
+	if id.begins_with("coin:"): return Money.about(id.substr(5))
 	if not (item(id).get("gift", []) as Array).is_empty(): out.append("A present for who is fond of %s" % Friends._list(item(id).gift).replace(", ", " or "))
 	if e.has("food"): out.append("Food for %d hours" % int(e.food))
 	if e.has("drink"): out.append("Drink for %d hours" % int(e.drink))
@@ -195,7 +199,7 @@ func why_not_buy(shop: String, id: String, n: int) -> String:
 	for s: Array in stock(shop):
 		if s[0] != id: continue
 		if int(s[1]) < n: return "Sold out today." if int(s[1]) == 0 else "Only %d left today." % int(s[1])
-		if Game.gold < n * price(id): return "Not enough ducats."
+		if Money.purse(Game.port_id) < n * price(id): return "Not enough ducats." if not Money.barters(Game.port_id) else "They take no money. Trade them something out of your hold first, at the market."
 		if room(id) < n: return "Nowhere left to put it."
 		var c: Array = item(id).effect.get("chart", [])
 		if not c.is_empty() and c.all(Game.knows): return "All of it is on your chart already."
@@ -206,7 +210,7 @@ func why_not_buy(shop: String, id: String, n: int) -> String:
 
 func buy(shop: String, id: String, n: int) -> bool:
 	if why_not_buy(shop, id, n) != "": return false
-	Game.gold -= n * price(id)
+	Money.pay(Game.port_id, n * price(id))
 	add(id, n)
 	for k: String in sold.keys():                       # (yesterday's trade is forgotten)
 		if not k.begins_with("%d:" % Game.day): sold.erase(k)

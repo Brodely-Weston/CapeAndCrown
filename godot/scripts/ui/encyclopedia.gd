@@ -362,6 +362,7 @@ static func facts(e: Array) -> Array:
 		"gun": return ["%s-loading" % String(Guns.gun(k).load).capitalize(), Guns.figures(k), "Fires %s" % Guns.takes(k)]
 		"shot": return [Guns.shot_figures(k)]
 		"metal": return [Guns.make_effects(({"bronze": "saker:", "iron": "bombard:", "castiron": "long12:"}[Guns.data().metals[k].family]) + k)] if int(Guns.data().metals[k].rank) != 1 else ["The ordinary metal of its kind"]
+		"coin": return ["Worth:  about %s ducats" % str(snappedf(float(Money.coin(k).worth), 0.001)), "Passes in:  %s" % Money.passes(k)]          # Stage 2.86
 		"port":
 			var p := World.port_by_id(k)
 			var out: Array = ["%s,  %s" % [{"capital": "Capital or chief town", "port": "Port", "village": "Village"}[p.kind], entry("people:" + String(p.nation))[2]]]
@@ -384,12 +385,13 @@ static func related(e: Array) -> Array:
 	match String(e[0]).get_slice(":", 0):
 		"port":
 			var p := World.port_by_id(k)
-			out = ["people:" + String(p.nation)] + (p.sells as Array).map(func(g: String) -> String: return "good:" + g)
+			out = ["people:" + String(p.nation)] + ([] if Money.barters(k) else ["coin:" + Money.of(k)]) + (p.sells as Array).map(func(g: String) -> String: return "good:" + g)
 			var near: Array = World.ports.filter(func(q: Dictionary) -> bool: return q.nation == p.nation and q.id != k)
 			out += near.slice(0, 5).map(func(q: Dictionary) -> String: return "port:" + String(q.id))
 		"people":
 			out = World.ports.filter(func(q: Dictionary) -> bool: return q.nation == k).slice(0, 10).map(func(q: Dictionary) -> String: return "port:" + String(q.id))
 			out.append("dress:" + Regions.of_nation(k))
+		"coin": out = World.ports.filter(func(p: Dictionary) -> bool: return Money.of(p.id) == k).slice(0, 12).map(func(p: Dictionary) -> String: return "port:" + String(p.id))
 		"dress": for n: String in Regions.NATIONS[k]: out.append("people:" + n)
 		"good": out = World.ports.filter(func(p: Dictionary) -> bool: return k in p.sells).slice(0, 8).map(func(p: Dictionary) -> String: return "port:" + String(p.id))
 		"gun":

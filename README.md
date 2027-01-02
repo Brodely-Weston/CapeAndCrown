@@ -13,6 +13,14 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.86 — Money: banks, loans, exchange and barter.**
+  - *58 moneys* (`tools/data/build_currencies.py` → `data/currencies.json`; rules in `scripts/money.gd`, numbers in `data/bank.json`), each where it passed in 1502: cruzados, florins, angels, akçes, larins of bent wire, cowries by the bundle, Chinese cash on a string, silver taels, bolts of Korean cotton, cacao beans, axe-monies, shell beads. The ducat is still what everything is reckoned in, and what lies in the purse.
+  - *Each has a model and a picture* (`tools/items/build_coins.py` → `assets/coins`), lies among the captain's belongings (**P → Money**), and turns before one's eyes there; drag it to turn it over. Each has an entry in the encyclopedia.
+  - *The money changer.* Rates wander from day to day and now and then something moves one sharply. His cut is small on the money of the place and larger on what comes from far off, and less for a man in good standing; his price goes against one as one goes on, and he can change only so much in a day.
+  - *Markets* take the money of the place at its worth, or ducats with 3% put on (6% where the money isn't gold): chosen at the top of the Market and Provisions pages.
+  - *Barter* in 124 ports where no money passed: goods for goods, by what they have need of. What they are asking for just now counts for most, their own wares for nothing, and anything for less as their stores fill. What is given over and above they owe him, and it pays for a meal or a bed there. Water is free, and they won't see him starve.
+  - *Banks*, one to a nation, with a house in each of its towns that isn't a village: money left for interest, to be had back at any time or bound for 90, 180 or 360 days; and loans for 60, 120 or 240 days, from 2,500 ducats at 5% a month to 750,000 at 2.3%, in six steps by fame and by standing with that nation. A loan paid late costs double interest and goodwill, then his savings there, then his purse when he puts into one of their ports.
+  - `tests/money_test.gd`.
 - **2.85 — The merchant fleets reconsidered.**
   - *A master weighs his next voyage* (`_choose` in `merchants.gd`): of the ports that look well by their prices five are gone into, by what he could really buy with his money and his hold and sell there for each day of it, how many others are bound there already, and whether corsairs have been at work on the way. Where they have, a merchantman with the money may hire a warship to go with her.
   - *Nobody gets stuck.* A fleet with no trade of its own where it finds itself goes home; it had wandered off on some other kind's voyage, or lain there for good. Hardly any sail empty now (one in five did).

@@ -1,0 +1,39 @@
+{
+ "_doc": "Stage 2.86: the banks (scripts/money.gd). All of it is here to be tuned. Rates are for thirty days. The cheapest loan must stay dearer than the best savings.",
+ "_credit": "What a nation's banks will lend at once, and at what rate, by fame and by standing with that nation: both are wanted. keep: how much of his money they pay interest on.",
+ "keep": 60000,
+ "credit": [
+  {"name": "small credit", "fame": 20, "standing": 3, "loan": 2500, "rate": 0.050, "keep": 100000},
+  {"name": "fair credit", "fame": 60, "standing": 8, "loan": 10000, "rate": 0.042, "keep": 200000},
+  {"name": "good credit", "fame": 150, "standing": 15, "loan": 40000, "rate": 0.035, "keep": 400000},
+  {"name": "high credit", "fame": 350, "standing": 28, "loan": 120000, "rate": 0.030, "keep": 800000},
+  {"name": "the first credit", "fame": 700, "standing": 45, "loan": 300000, "rate": 0.026, "keep": 1500000},
+  {"name": "credit without question", "fame": 1500, "standing": 65, "loan": 750000, "rate": 0.023, "keep": 3000000}
+ ],
+ "infamy": 30,
+ "_terms": "Days to pay a loan back in, and what is put on the rate for the longer ones.",
+ "terms": [[60, 1.0], [120, 1.1], [240, 1.25]],
+ "_savings": "Money left: days it is bound for (0: to be had back at any time), and the rate. better: added to each for every step of credit.",
+ "savings": [[0, 0.005], [90, 0.010], [180, 0.014], [360, 0.018]],
+ "better": 0.0005,
+ "_late": "Not paid on the day: rate, times this; standing lost that day, and again every `every` days; after `seize` days they help themselves to his savings with them, and after `purse` to his purse, when he comes into a port of theirs. closed: days before they will lend to him again.",
+ "late": {"rate": 2.0, "standing": -8, "every": 10, "again": -5, "seize": 15, "purse": 30, "infamy": 6, "closed": 180},
+ "_paid": "Paid back in full and in time, a loan that ran thirty days at least: standing, and fame for each step of credit it took.",
+ "paid": {"standing": 2.5, "fame": 2.0},
+ "_change": "Changing money. own: the changer's cut on the money of the place; strange, far: on any other, and more for how far off its home is (at reach metres); friend: less for standing (at 100). depth: ducats' worth that would move his price threefold, and the share of it he can change in a day. over: what a market puts on for being paid in ducats, where the money is gold like them and where it is not.",
+ "change": {"own": 0.015, "strange": 0.03, "far": 0.05, "reach": 60000, "friend": 0.4, "depth": {"capital": 60000, "port": 24000, "village": 6000}, "day": 0.25, "forget": 0.2, "over": [0.03, 0.06]},
+ "_drift": "Each day a money's worth wanders by so much, and comes back by so much; now and then something happens.",
+ "drift": {"step": 0.013, "back": 0.03, "most": 0.3, "event": 0.05, "size": [0.07, 0.16]},
+ "news": {
+  "up": ["The mint is short of metal, and %s are hard to come by.", "Merchants home from a good season are all asking for %s.", "A tax is being gathered, and it must be paid in %s.", "%s are being hoarded. Somebody expects a war."],
+  "down": ["There is talk that the last striking of %s was light.", "A rich cargo has come in, and the markets are full of %s.", "False %s have turned up, and nobody will take them without a scale.", "Somebody has paid off a great debt in %s, all in one day."]
+ },
+ "_barter": "Where there is no money. wanted, asked, common: what is made of a thing they always want, one they are asking for just now (`count` of them, for `days`), and anything else; prized: what they want everywhere, having none of their own; full: so many times their usual stock, and they will take no more of it. keep_food: the share of their own food they won't part with.",
+ "barter": {"wanted": 1.15, "asked": 1.45, "common": 0.85, "count": 2, "days": 6, "prized": ["iron"], "full": 2.5, "keep_food": 0.3, "goodwill": 0.5, "help_days": 5, "help_every": 20},
+ "houses": {
+  "": "the money changers' house", "Venice": "the banks of the Rialto", "Genoa": "the Casa di San Giorgio", "Florence": "the bankers of the Mercato Nuovo", "Papal States": "the bankers of the Ponte", "Portugal": "the exchange of the Rua Nova",
+  "Castile": "the cambios of Seville", "Aragon": "the Taula de Canvi", "Hanse": "the counting house of the Hansa", "Netherlands": "the exchange houses of Antwerp", "England": "the goldsmiths of Cheapside", "France": "the bankers of Lyon",
+  "Ottoman": "the sarrafs of Galata", "Mamluk": "the sayrafis of Alexandria", "Hormuz": "the sarrafs of Hormuz", "Gujarat": "the shroffs of Cambay", "Vijayanagara": "the chettis' counting house", "Calicut": "the chettis' counting house", "Malacca": "the Gujarati shroffs of Malacca",
+  "Ming": "the silver shops", "Ashikaga": "the sake brewers' storehouse", "Hosokawa": "the storehouses of Sakai", "Hospitallers": "the treasury of the Langues", "Ragusa": "the mint and exchange"
+ }
+}

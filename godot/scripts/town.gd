@@ -27,7 +27,7 @@ const BUILDINGS := {
 	"Outfitter": {"sign": "Outfitter", "name": "Outfitter", "map": "Shop", "keeper": "Outfitter",
 		"line": "[smile] Compasses, quadrants and lanterns — equipment for your voyages will be sold here. For charts, ask at the chartmaker's by the Casa. If you'd change your clothes, Captain, there's a glass and a screen at the back.  (O)"},
 	"Bank": {"sign": "Money Changer", "name": "Money Changer", "map": "Bank", "keeper": "Money Changer",
-		"line": "[sly] Cruzados, ducats, dobras — I'll hold your coin safely. Banking opens in a later stage."},
+		"line": "[sly] Cruzados, ducats, dobras — I change them, I keep them, and I lend them to honest men."},
 	"Apothecary": {"sign": "Botica", "name": "Apothecary (Botica)", "map": "Physic", "keeper": "Apothecary",
 		"line": "[thoughtful] Wounds, fevers, fluxes and the melancholy. The first three I can sell you something for. A captain ought to carry linen and salve at the least: the surgeon is always ashore when he's wanted."},
 	"Council": {"sign": "Casa da Câmara", "name": "Town Hall (Casa da Câmara)", "map": "Town Hall", "keeper": "Alderman",
@@ -82,6 +82,7 @@ var _port := {}                # the port this town is (Stage 2.34)
 var _board_at := Vector3.INF
 var inventory: CanvasLayer      # Stage 1.89: his belongings, P
 var shipyard: CanvasLayer       # Stage 2.12: ships built to order
+var bank: CanvasLayer            # Stage 2.86: money changed, kept and lent
 var yard: CanvasLayer           # Stage 2.44: ships, armour and sails, or guns and shot, across the counter
 var fittings: CanvasLayer       # ... and what his ship has fitted
 var big_map: CanvasLayer        # ... the whole town on a sheet (M)
@@ -247,6 +248,8 @@ func _begin() -> void:
 	add_child(inventory)
 	shop = preload("res://scripts/shop_panel.gd").new()
 	add_child(shop)
+	bank = preload("res://scripts/bank_panel.gd").new()              # Stage 2.86
+	add_child(bank)
 	yard = preload("res://scripts/yard_panel.gd").new()              # Stage 2.44
 	add_child(yard)
 	yard.ship_taken.connect(_take_ship)
@@ -452,7 +455,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("cancel") or event.is_action_pressed("map"): big_map.close()
 		elif event.is_action_pressed("camera_reset"): big_map.centre()
 		return
-	for own: CanvasLayer in [fittings, yard]:
+	for own: CanvasLayer in [fittings, yard, bank]:
 		if own.visible:
 			if event.is_action_pressed("cancel") or event.is_action_pressed("interact"): own.close()
 			return
@@ -762,6 +765,11 @@ func _business(p: Dictionary) -> Array:
 	if _near_is_keeper and p.key == "Palace" and Renown.takes_trophies(World.port_by_id(Game.port_id)):          # Stage 2.39
 		var n := int(Quests.aboard("trophy") + 0.001)
 		return ([["I have brought the flags of %d corsair%s." % [n, "" if n == 1 else "s"], _trophies.bind(p)]] if n > 0 else [["What do you pay for corsairs?", _bounty.bind(p)]]) + [["Good day to you.", _good_day]]
+	if _near_is_keeper and p.key == "Bank" and not Money.barters(Game.port_id):          # Stage 2.86
+		var out_: Array = [["I want to change some money.", _bank.bind(p, 0)]]
+		if Money.bank_at(Game.port_id) != "": out_ += [["I have money to leave with you.", _bank.bind(p, 1)], ["I've come to pay what I owe." if Money.loans.has(_port.nation) else "I want to borrow.", _bank.bind(p, 2)]]
+		if shop_of(p) != "": out_.append(["Show me your rings and crosses.", _shop.bind(p, shop_of(p))])
+		return out_ + [["Good day to you.", _good_day]]
 	var s := shop_of(p)
 	if s != "": return [["Show me what you have.", _shop.bind(p, s)], ["Good day to you.", _good_day]]
 	return []
@@ -853,10 +861,20 @@ func _shop(p: Dictionary, s: String) -> void:
 	shop.open(s, "%s — %s" % [p.name, p.title], Friends.share(p))
 
 
+## Stage 2.86: money changed, kept and lent.
+func _bank(p: Dictionary, part: int) -> void:
+	_good_day()
+	bank.open(_port, "%s — %s" % [p.name, p.title], part)
+
+
+## What a small thing costs, in words: of money, or where they have none, of what they owe him.
+func _sum(n: int) -> String: return "%d ducats" % n if not Money.barters(Game.port_id) else "%d ducats' worth of what we owe you" % n
+
+
 ## A meal and a bed, at the tavern or the inn.
 func _lodging(p: Dictionary) -> Array:
 	var bed := _asks(BED[p.key], p)
-	return [["%s.  (%d ducats)" % [about(p.get("post", p.key), p.key).get("meal", "Something hot, and a cup of wine"), _asks(MEAL[p.key], p)], _dine.bind(p)]] + _bed_for(p, bed)
+	return [["%s.  (%s)" % [about(p.get("post", p.key), p.key).get("meal", "Something hot, and a cup of wine"), _sum(_asks(MEAL[p.key], p))], _dine.bind(p)]] + _bed_for(p, bed)
 
 
 ## Stage 2.65: a bed is taken for the night, at the counter, once it is time for one (or when he has been up long enough); and then he goes to it, and lies down in it.
@@ -865,18 +883,17 @@ var _rented := {}                    # {key, pos, role}
 
 func _bed_for(p: Dictionary, price: int) -> Array:
 	if not _rented.is_empty() and _rented.key == p.post: return [["Which bed was mine?", func() -> void: _say(p, _which_bed(), _talk_of(p))]]
-	if folk.homes.get(p.post, {}).get("guest", []).is_empty(): return [["%s  (%d ducats, and breakfast)" % [_night_text(), price], _sleep.bind(price, p.key)]]          # (no bed to spare: on the bench by the fire)
+	if folk.homes.get(p.post, {}).get("guest", []).is_empty(): return [["%s  (%s, and breakfast)" % [_night_text(), _sum(price)], _sleep.bind(price, p.key)]]          # (no bed to spare: on the bench by the fire)
 	if not TownVisits.between(BEDTIME) and Captain.tired < 780.0:
 		return [["Have you a bed?", func() -> void: _say(p, "[smile] For the night, Captain, and gladly. But the straw is airing and the day is young. Come back when the lamps are lit.", _talk_of(p))]]
-	return [["%s  (%d ducats, and breakfast)" % [_night_text(), price], _rent.bind(p, price)]]
+	return [["%s  (%s, and breakfast)" % [_night_text(), _sum(price)], _rent.bind(p, price)]]
 
 
 func _rent(p: Dictionary, price: int) -> void:
-	if Game.gold < price:
-		_say(p, "[stern] The bed is paid for beforehand, Captain. It always is.", _talk_of(p))
+	if Money.purse(Game.port_id) < price:
+		_say(p, "[stern] The bed is paid for beforehand, Captain. It always is." if not Money.barters(Game.port_id) else "[calm] What would we do with that? Bring something off your ship that we can use, and there is a bed for you.", _talk_of(p))
 		return
-	Game.gold -= price
-	Economy.player_money_changed.emit()
+	Money.pay(Game.port_id, price)
 	var beds: Array = folk.homes[p.post].guest
 	_rented = {"key": p.post, "role": p.key, "pos": beds[Game.day % beds.size()].pos, "port": Game.port_id}
 	Game.lodging = {"port": Game.port_id, "key": p.post, "role": p.key, "n": Game.day % beds.size(), "night": TownVisits.night()}
@@ -903,11 +920,10 @@ func _asks(n: int, p: Dictionary) -> int: return n - 1 if Friends.good(p) else n
 
 func _dine(p: Dictionary) -> void:
 	var meal := _asks(MEAL[p.key], p)
-	if Game.gold < meal:
-		_say(p, "[stern] On credit? No, Captain.", _talk_of(p))
+	if Money.purse(Game.port_id) < meal:
+		_say(p, "[stern] On credit? No, Captain." if not Money.barters(Game.port_id) else "[calm] You can't eat that little round thing, Captain, and nor can I. Bring something off your ship that we can use.", _talk_of(p))
 		return
-	Game.gold -= meal
-	Economy.player_money_changed.emit()
+	Money.pay(Game.port_id, meal)
 	Game.pass_time(30.0)
 	Captain.dine()
 	_say(p, "[happy] There. Pottage with a bone in it, bread, and the red. You looked as if you could use it.", _talk_of(p))
@@ -920,11 +936,10 @@ func _night_text() -> String:
 
 ## He sleeps; the town goes on without him. price: ducats; at: whose house ("" his own).
 func _sleep(price: int, at: String) -> void:
-	if Game.gold < price: return
+	if price > 0 and Money.purse(Game.port_id) < price: return
 	_good_day()
 	_asleep = true
-	Game.gold -= price
-	if price > 0: Economy.player_money_changed.emit()
+	if price > 0: Money.pay(Game.port_id, price)
 	var mins := Captain.night()
 	hud.fade_through("You sleep like a stone." if Captain.tired > 720.0 else "You sleep.", func():
 		Captain.sleep(mins)
@@ -1029,7 +1044,7 @@ func _process(delta: float) -> void:
 	player.camera_yaw = cam_rig.yaw
 	if _farewell and not hud.dialog_open() and not _leaving: _to_the_world()
 	Captain.where = "ashore"
-	player.input_enabled = not hud.dialog_open() and not record.visible and not _asleep and not shop.visible and not shipyard.visible and not yard.visible and not fittings.visible and not big_map.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible and not gifts.visible
+	player.input_enabled = not hud.dialog_open() and not record.visible and not _asleep and not shop.visible and not shipyard.visible and not bank.visible and not yard.visible and not fittings.visible and not big_map.visible and not inventory.visible and not _leaving and not wardrobe.visible and not journal.visible and not gifts.visible
 	var p: Vector3 = player.global_position
 	# which building are we in, and on which storey?
 	_room = town.room_of_player(p)

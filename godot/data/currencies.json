@@ -1,0 +1,1271 @@
+{
+ "_doc": "Stage 2.86: the moneys of 1502 (scripts/money.gd; written by tools/data/build_currencies.py, which is the place to change the list). worth: in ducats, before the day's rate. nations, ports: where it is the money of the place (a port goes before its nation). barter: where there is none, and goods go for goods. shape: for tools/items/build_coins.py (models in assets/coins).",
+ "currencies": {
+  "ducat": {
+   "name": "ducat",
+   "plural": "ducats",
+   "worth": 1.0,
+   "metal": "gold",
+   "nations": [
+    "Venice"
+   ],
+   "ports": [],
+   "text": "Struck in Venice since 1284 and never once debased, which is why a merchant in Cairo or Calicut will take it without biting it. Every other money is reckoned against it.",
+   "shape": {
+    "kind": "coin",
+    "front": "figures",
+    "back": "mandorla",
+    "legend": "S M VENETI DVX",
+    "legend2": "SIT T XPE DAT",
+    "d": 21
+   }
+  },
+  "cruzado": {
+   "name": "cruzado",
+   "plural": "cruzados",
+   "worth": 1.0,
+   "metal": "gold",
+   "nations": [
+    "Portugal"
+   ],
+   "ports": [],
+   "text": "Gold of Guinea, struck in Lisbon with the crusader's cross on it: good metal, and worth a ducat all but a hair. It goes wherever the caravels do.",
+   "shape": {
+    "kind": "coin",
+    "front": "shield5",
+    "back": "cross_plain",
+    "legend": "EMANVEL R PORTVGALIE",
+    "legend2": "ADIVTORIVM NOSTRVM",
+    "d": 22
+   }
+  },
+  "excelente": {
+   "name": "excelente",
+   "plural": "excelentes",
+   "worth": 1.0,
+   "metal": "gold",
+   "nations": [
+    "Castile"
+   ],
+   "ports": [],
+   "text": "The gold of Granada: the two sovereigns face to face under one crown, and an eagle over their arms. Made since 1497 to the ducat's own weight.",
+   "shape": {
+    "kind": "coin",
+    "front": "faces",
+    "back": "shield4",
+    "legend": "FERNANDVS ET ELISABET",
+    "legend2": "SVB VMBRA ALARVM",
+    "d": 23
+   }
+  },
+  "croat": {
+   "name": "croat",
+   "plural": "croats",
+   "worth": 0.085,
+   "metal": "silver",
+   "nations": [
+    "Aragon"
+   ],
+   "ports": [],
+   "text": "The silver of Barcelona, with the king in profile and the long cross that gave it its name. Twelve or so to the ducat.",
+   "shape": {
+    "kind": "coin",
+    "front": "head",
+    "back": "cross_long",
+    "legend": "FERDINANDVS D G R",
+    "legend2": "CIVITAS BARCINONA",
+    "d": 24
+   }
+  },
+  "tari": {
+   "name": "tarì",
+   "plural": "tarì",
+   "worth": 0.077,
+   "metal": "silver",
+   "nations": [],
+   "ports": [
+    "palermo",
+    "messina",
+    "syracuse",
+    "malta"
+   ],
+   "text": "Sicily's silver. The name is older than any of the island's last five masters, and came with the Arabs. Thirteen make a ducat.",
+   "shape": {
+    "kind": "coin",
+    "front": "eagle",
+    "back": "shield4",
+    "legend": "FERDINANDVS SICILIE",
+    "legend2": "REX ARAGONVM",
+    "d": 24
+   }
+  },
+  "square_dirham": {
+   "name": "square dirham",
+   "plural": "square dirhams",
+   "worth": 0.045,
+   "metal": "silver",
+   "nations": [
+    "Morocco",
+    "Tlemcen"
+   ],
+   "ports": [],
+   "text": "Silver cut square, as the Almohads cut it three hundred years ago, and the Maghreb has seen no reason to change. Three lines of writing, and not a picture on it.",
+   "shape": {
+    "kind": "square",
+    "lines": [
+     "ضرب",
+     "فاس",
+     "درهم"
+    ],
+    "lines2": [
+     "سكة",
+     "المغرب",
+     "فضة"
+    ],
+    "d": 16
+   }
+  },
+  "dobla": {
+   "name": "Hafsid dobla",
+   "plural": "Hafsid doblas",
+   "worth": 1.3,
+   "metal": "gold",
+   "nations": [
+    "Hafsid"
+   ],
+   "ports": [],
+   "text": "A broad gold dinar of Tunis, with a square drawn in a circle and every corner of both filled with writing. Heavier than a ducat. The Christians call it a dobla.",
+   "shape": {
+    "kind": "coin",
+    "front": "arabic_square",
+    "back": "arabic_square",
+    "legend": "",
+    "legend2": "",
+    "d": 29,
+    "lines": [
+     "ضرب",
+     "تونس"
+    ],
+    "lines2": [
+     "دينار",
+     "الحفصي"
+    ]
+   }
+  },
+  "genovino": {
+   "name": "genovino",
+   "plural": "genovini",
+   "worth": 1.0,
+   "metal": "gold",
+   "nations": [
+    "Genoa"
+   ],
+   "ports": [],
+   "text": "Genoa's gold, with the city gate on it. It was first in the field, the same year as Florence's, and the Genoese will tell you by how many months.",
+   "shape": {
+    "kind": "coin",
+    "front": "castle",
+    "back": "cross_plain",
+    "legend": "DVX IANVENSIVM",
+    "legend2": "CONRADVS REX",
+    "d": 21
+   }
+  },
+  "florin": {
+   "name": "florin",
+   "plural": "florins",
+   "worth": 1.0,
+   "metal": "gold",
+   "nations": [
+    "Florence"
+   ],
+   "ports": [],
+   "text": "The lily on one face, Saint John on the other, and no king anywhere. Half the gold coins of Europe are copies of it.",
+   "shape": {
+    "kind": "coin",
+    "front": "lily",
+    "back": "saint",
+    "legend": "FLORENTIA",
+    "legend2": "S IOHANNES B",
+    "d": 21
+   }
+  },
+  "grosso": {
+   "name": "papal grosso",
+   "plural": "papal grossi",
+   "worth": 0.1,
+   "metal": "silver",
+   "nations": [
+    "Papal States"
+   ],
+   "ports": [],
+   "text": "Silver with the crossed keys of Saint Peter. Ten to the ducat, and the moneychangers by the Ponte know to the grain what each pope took out.",
+   "shape": {
+    "kind": "coin",
+    "front": "keys",
+    "back": "shield_tiara",
+    "legend": "ALEXANDER VI PONT",
+    "legend2": "ALMA ROMA",
+    "d": 25
+   }
+  },
+  "carlino": {
+   "name": "carlino",
+   "plural": "carlini",
+   "worth": 0.1,
+   "metal": "silver",
+   "nations": [
+    "Naples"
+   ],
+   "ports": [
+    "naples",
+    "taranto"
+   ],
+   "text": "Naples reckons everything by it: ten carlini to a ducat, by law. The crowns on it have changed hands a good deal faster than the coins.",
+   "shape": {
+    "kind": "coin",
+    "front": "cross_potent",
+    "back": "shield4",
+    "legend": "REX SICILIE IERV",
+    "legend2": "HONOR REGIS",
+    "d": 26
+   }
+  },
+  "grossetto": {
+   "name": "grossetto",
+   "plural": "grossetti",
+   "worth": 0.025,
+   "metal": "silver",
+   "nations": [
+    "Ragusa"
+   ],
+   "ports": [],
+   "text": "Ragusa's small silver, with Saint Blaise on it holding the town in his hand. Forty to the ducat, and welcome in every Turkish market up-country.",
+   "shape": {
+    "kind": "coin",
+    "front": "saint",
+    "back": "figures",
+    "legend": "S BLASIVS RAGVSII",
+    "legend2": "TVTA SALVS",
+    "d": 20
+   }
+  },
+  "rhodian": {
+   "name": "Rhodian zecchino",
+   "plural": "Rhodian zecchini",
+   "worth": 0.97,
+   "metal": "gold",
+   "nations": [
+    "Hospitallers"
+   ],
+   "ports": [],
+   "text": "The Knights strike their gold as like to Venice's as they dare: a grand master kneels where the doge should. Changers in Alexandria take off a hair for it.",
+   "shape": {
+    "kind": "coin",
+    "front": "figures",
+    "back": "mandorla",
+    "legend": "MAGISTER RODI",
+    "legend2": "SIT T XPE DATVS",
+    "d": 21
+   }
+  },
+  "forint": {
+   "name": "Hungarian forint",
+   "plural": "Hungarian forints",
+   "worth": 1.02,
+   "metal": "gold",
+   "nations": [
+    "Hungary"
+   ],
+   "ports": [],
+   "text": "Gold from the mines at Kremnica, and the finest in Christendom. Saint Ladislas stands on one side with his axe, and Our Lady sits on the other.",
+   "shape": {
+    "kind": "coin",
+    "front": "saint",
+    "back": "madonna",
+    "legend": "S LADISLAVS REX",
+    "legend2": "WLADISLAI R VNGARIE",
+    "d": 21
+   }
+  },
+  "angel": {
+   "name": "angel",
+   "plural": "angels",
+   "worth": 1.45,
+   "metal": "gold",
+   "nations": [
+    "England"
+   ],
+   "ports": [],
+   "text": "Saint Michael with his foot on the dragon, and a ship on the back with a cross for a mast. Six and eightpence: a lawyer's fee, and the king touches the sick with one.",
+   "shape": {
+    "kind": "coin",
+    "front": "angel",
+    "back": "ship",
+    "legend": "HENRIC DI GRA REX",
+    "legend2": "PER CRVCEM TVA",
+    "d": 28
+   }
+  },
+  "unicorn": {
+   "name": "unicorn",
+   "plural": "unicorns",
+   "worth": 0.95,
+   "metal": "gold",
+   "nations": [
+    "Scotland"
+   ],
+   "ports": [],
+   "text": "A unicorn lying down with a crown about its neck, which the English say is the only way the Scots have ever caught one. Good gold.",
+   "shape": {
+    "kind": "coin",
+    "front": "unicorn",
+    "back": "sun",
+    "legend": "IACOBVS DEI GRACIA",
+    "legend2": "EXVRGAT DEVS",
+    "d": 25
+   }
+  },
+  "philippus": {
+   "name": "Philippus guilder",
+   "plural": "Philippus guilders",
+   "worth": 0.68,
+   "metal": "gold",
+   "nations": [
+    "Netherlands"
+   ],
+   "ports": [],
+   "text": "Saint Philip, for the archduke's name, over the arms of Burgundy and Austria. Paler gold than a ducat, and every counting house in Antwerp has a chest of them.",
+   "shape": {
+    "kind": "coin",
+    "front": "saint",
+    "back": "shield4",
+    "legend": "SCE PHILIPPE INTERCEDE",
+    "legend2": "PHS DEI GRA",
+    "d": 25
+   }
+  },
+  "ecu": {
+   "name": "écu au soleil",
+   "plural": "écus au soleil",
+   "worth": 0.96,
+   "metal": "gold",
+   "nations": [
+    "France"
+   ],
+   "ports": [],
+   "text": "The lilies of France under a crown, and a small sun above it. It was old King Louis who put the sun there. Nobody at court can now say why.",
+   "shape": {
+    "kind": "coin",
+    "front": "shield_lily",
+    "back": "cross_fleury",
+    "legend": "LVDOVICVS FRANCORVM",
+    "legend2": "XPS VINCIT",
+    "d": 26
+   }
+  },
+  "gulden": {
+   "name": "Rhenish gulden",
+   "plural": "Rhenish gulden",
+   "worth": 0.75,
+   "metal": "gold",
+   "nations": [
+    "Hanse",
+    "Pomerania"
+   ],
+   "ports": [],
+   "text": "The electors on the Rhine agreed on this one between them, and agreed a little less gold in it each time they met. Still, every Hansa town reckons by it.",
+   "shape": {
+    "kind": "coin",
+    "front": "saint",
+    "back": "shields3",
+    "legend": "MON NOVA AVREA",
+    "legend2": "RENENSIS",
+    "d": 23
+   }
+  },
+  "skilling": {
+   "name": "skilling",
+   "plural": "skillings",
+   "worth": 0.025,
+   "metal": "silver",
+   "nations": [
+    "Denmark",
+    "Norway"
+   ],
+   "ports": [],
+   "text": "King Hans's small silver, with his crowned initial. Forty or so to the ducat, in Copenhagen and in Bergen both.",
+   "shape": {
+    "kind": "coin",
+    "front": "letter_h",
+    "back": "cross_long",
+    "legend": "IOHANNES D G R DACIE",
+    "legend2": "MONETA HAFNIENSIS",
+    "d": 22
+   }
+  },
+  "ortug": {
+   "name": "örtug",
+   "plural": "örtugar",
+   "worth": 0.022,
+   "metal": "silver",
+   "nations": [
+    "Sweden"
+   ],
+   "ports": [],
+   "text": "Three crowns on thin silver, struck in Stockholm, and some forty-five to the ducat. In the country they would as soon have the butter.",
+   "shape": {
+    "kind": "coin",
+    "front": "crowns3",
+    "back": "letter_s",
+    "legend": "MONETA STOCKHOLM",
+    "legend2": "SCS ERICVS REX",
+    "d": 20
+   }
+  },
+  "hochmeister": {
+   "name": "Prussian groschen",
+   "plural": "Prussian groschen",
+   "worth": 0.033,
+   "metal": "silver",
+   "nations": [
+    "Teutonic Order"
+   ],
+   "ports": [],
+   "text": "The Order's silver: the grand master's arms on his long cross. Thirty to the ducat, if the changer is feeling honest.",
+   "shape": {
+    "kind": "coin",
+    "front": "shield_cross",
+    "back": "shield_cross",
+    "legend": "MAGISTER GENERALIS",
+    "legend2": "HONOR MAGISTRI",
+    "d": 24
+   }
+  },
+  "livonian": {
+   "name": "Livonian schilling",
+   "plural": "Livonian schillings",
+   "worth": 0.018,
+   "metal": "silver",
+   "nations": [
+    "Livonia"
+   ],
+   "ports": [],
+   "text": "Riga's silver, with a good deal of something else in it. A cross on one side and the city's keys on the other.",
+   "shape": {
+    "kind": "coin",
+    "front": "cross_plain",
+    "back": "keys",
+    "legend": "MONETA RIGENSIS",
+    "legend2": "MAGISTRI LIVONIE",
+    "d": 19
+   }
+  },
+  "half_groat": {
+   "name": "half-groat",
+   "plural": "half-groats",
+   "worth": 0.016,
+   "metal": "silver",
+   "nations": [
+    "Poland",
+    "Lithuania"
+   ],
+   "ports": [],
+   "text": "The crown on one side and the eagle on the other, and sixty to the ducat. Alexander is king in Cracow and grand duke in Vilnius, and his small change goes from the one to the other.",
+   "shape": {
+    "kind": "coin",
+    "front": "crown",
+    "back": "eagle",
+    "legend": "ALEXANDER",
+    "legend2": "REGIS POLONIE",
+    "d": 19
+   }
+  },
+  "denga": {
+   "name": "denga",
+   "plural": "dengas",
+   "worth": 0.0105,
+   "metal": "silver",
+   "nations": [
+    "Muscovy"
+   ],
+   "ports": [],
+   "text": "A chip of silver the size of a fingernail, struck on flattened wire, so that none is round and half the writing is always off the edge. The horseman has a sword.",
+   "shape": {
+    "kind": "coin",
+    "front": "horseman",
+    "back": "russian",
+    "legend": "",
+    "legend2": "",
+    "d": 12,
+    "oval": 0.78,
+    "lines": [
+     "КНЯЗЬ",
+     "ВЕЛИКИ",
+     "ИВАНЪ"
+    ],
+    "thick": 1.3
+   }
+  },
+  "akce": {
+   "name": "akçe",
+   "plural": "akçes",
+   "worth": 0.019,
+   "metal": "silver",
+   "nations": [
+    "Ottoman",
+    "Crimea"
+   ],
+   "ports": [],
+   "text": "Small, thin, and very white. The sultan's armies are paid in it, a few a day to each man, and it takes some fifty to make a ducat.",
+   "shape": {
+    "kind": "coin",
+    "front": "arabic",
+    "back": "arabic",
+    "legend": "",
+    "legend2": "",
+    "d": 12,
+    "lines": [
+     "بايزيد"
+    ],
+    "lines2": [
+     "ضرب",
+     "قسطنطينية"
+    ],
+    "thick": 0.9
+   }
+  },
+  "ashrafi": {
+   "name": "ashrafi",
+   "plural": "ashrafis",
+   "worth": 0.96,
+   "metal": "gold",
+   "nations": [
+    "Mamluk"
+   ],
+   "ports": [],
+   "text": "Sultan Barsbay made it to drive the ducat out of Egypt, and to do so made it the ducat's own weight. Both are still here.",
+   "shape": {
+    "kind": "coin",
+    "front": "arabic",
+    "back": "arabic",
+    "legend": "",
+    "legend2": "",
+    "d": 20,
+    "lines": [
+     "السلطان",
+     "ضرب القاهرة"
+    ],
+    "lines2": [
+     "الاشرف"
+    ],
+    "ropes": true
+   }
+  },
+  "amole": {
+   "name": "amole",
+   "plural": "amoles",
+   "worth": 0.05,
+   "metal": "salt",
+   "nations": [
+    "Ethiopia"
+   ],
+   "ports": [],
+   "text": "A bar of salt cut from the plain below the mountains and bound with a strip of reed. It is money here, and dearer with every day's march from the sea. Keep it dry.",
+   "shape": {
+    "kind": "salt"
+   }
+  },
+  "tahirid": {
+   "name": "dirham of Aden",
+   "plural": "dirhams of Aden",
+   "worth": 0.03,
+   "metal": "silver",
+   "nations": [
+    "Tahirid",
+    "Adal",
+    "Kathiri",
+    "Mahra"
+   ],
+   "ports": [],
+   "text": "The sultan's silver, thin enough to bend between the fingers. It passes on both shores of the gulf.",
+   "shape": {
+    "kind": "coin",
+    "front": "arabic_circle",
+    "back": "arabic_circle",
+    "legend": "",
+    "legend2": "",
+    "d": 23,
+    "lines": [
+     "ضرب",
+     "عدن"
+    ],
+    "lines2": [
+     "الملك",
+     "الظافر"
+    ],
+    "thick": 0.8
+   }
+  },
+  "larin": {
+   "name": "larin",
+   "plural": "larins",
+   "worth": 0.125,
+   "metal": "silver",
+   "nations": [
+    "Hormuz",
+    "Jabrid",
+    "Mushasha"
+   ],
+   "ports": [],
+   "text": "Not a coin at all, by the look of it, but a length of silver wire bent double and stamped at the end. Nobody has ever clipped one without its showing.",
+   "shape": {
+    "kind": "larin"
+   }
+  },
+  "gold_dust": {
+   "name": "mithqal of gold dust",
+   "plural": "mithqals of gold dust",
+   "worth": 1.25,
+   "metal": "gold",
+   "nations": [
+    "Mali"
+   ],
+   "ports": [
+    "sofala"
+   ],
+   "text": "Gold out of the rivers inland, weighed against seeds and kept in the quill of a feather. It was never struck by anybody, and every king on earth would like to.",
+   "shape": {
+    "kind": "quill"
+   }
+  },
+  "manilla": {
+   "name": "manilla",
+   "plural": "manillas",
+   "worth": 0.03,
+   "metal": "copper",
+   "nations": [
+    "Benin"
+   ],
+   "ports": [],
+   "text": "A bracelet of brass or copper, open at one side, with flared ends. The smiths of Benin melt it down for the oba's work, and until they do it is money.",
+   "shape": {
+    "kind": "manilla"
+   }
+  },
+  "nzimbu": {
+   "name": "kofu of nzimbu",
+   "plural": "kofus of nzimbu",
+   "worth": 0.4,
+   "metal": "shell",
+   "nations": [
+    "Kongo"
+   ],
+   "ports": [],
+   "text": "A basket of small grey shells from the island off Luanda, where only the king's women may dive for them. He owns the mint, one might say, and it is the sea.",
+   "shape": {
+    "kind": "shells",
+    "shell": "olive",
+    "holder": "basket"
+   }
+  },
+  "kilwa": {
+   "name": "purse of Kilwa coppers",
+   "plural": "purses of Kilwa coppers",
+   "worth": 0.35,
+   "metal": "copper",
+   "nations": [
+    "Kilwa",
+    "Swahili",
+    "Mombasa",
+    "Malindi",
+    "Mogadishu"
+   ],
+   "ports": [],
+   "text": "A hundred little copper coins of the sultans of Kilwa. Each has a rhyme on it: the line on the one side finishes on the other.",
+   "shape": {
+    "kind": "purse",
+    "lines": [
+     "ضرب",
+     "كلوة"
+    ]
+   }
+  },
+  "mahmudi": {
+   "name": "mahmudi",
+   "plural": "mahmudis",
+   "worth": 0.145,
+   "metal": "silver",
+   "nations": [
+    "Gujarat",
+    "Samma"
+   ],
+   "ports": [],
+   "text": "The silver of Sultan Mahmud, and everybody's silver from Diu to Cambay. Thick, small and heavy, like most good things.",
+   "shape": {
+    "kind": "coin",
+    "front": "arabic",
+    "back": "arabic",
+    "legend": "",
+    "legend2": "",
+    "d": 16,
+    "lines": [
+     "محمود",
+     "شاه"
+    ],
+    "lines2": [
+     "السلطان"
+    ],
+    "thick": 3.2
+   }
+  },
+  "tanka": {
+   "name": "Bahmani tanka",
+   "plural": "Bahmani tankas",
+   "worth": 0.29,
+   "metal": "silver",
+   "nations": [
+    "Ahmadnagar",
+    "Bijapur"
+   ],
+   "ports": [],
+   "text": "A broad silver piece of the Bahmani sultans. There is hardly a sultan left to speak of: his governors have shared the kingdom out. But the silver is still good.",
+   "shape": {
+    "kind": "coin",
+    "front": "arabic_circle",
+    "back": "arabic_square",
+    "legend": "",
+    "legend2": "",
+    "d": 27,
+    "lines": [
+     "محمود شاه",
+     "البهمني"
+    ],
+    "lines2": [
+     "ضرب",
+     "بيدر"
+    ],
+    "thick": 2.4
+   }
+  },
+  "pagoda": {
+   "name": "pagoda",
+   "plural": "pagodas",
+   "worth": 0.92,
+   "metal": "gold",
+   "nations": [
+    "Vijayanagara",
+    "Kolathiri"
+   ],
+   "ports": [],
+   "text": "A bead of gold no wider than a fingertip, with a god and his consort sitting on it. They call it varaha here. The Portuguese say pardao, and give three hundred and sixty reais.",
+   "shape": {
+    "kind": "coin",
+    "front": "seated",
+    "back": "nagari",
+    "legend": "",
+    "legend2": "",
+    "d": 13,
+    "lines": [
+     "श्री",
+     "प्रताप"
+    ],
+    "thick": 3.4
+   }
+  },
+  "fanam": {
+   "name": "fanam",
+   "plural": "fanams",
+   "worth": 0.052,
+   "metal": "gold",
+   "nations": [
+    "Calicut",
+    "Cochin",
+    "Venad"
+   ],
+   "ports": [],
+   "text": "The smallest gold there is: one could lose a week's wages under a thumbnail. Changers count them by spilling them over a board with a hundred little holes in it.",
+   "shape": {
+    "kind": "coin",
+    "front": "dots_boar",
+    "back": "dots_lines",
+    "legend": "",
+    "legend2": "",
+    "d": 8,
+    "thick": 1.0
+   }
+  },
+  "massa": {
+   "name": "massa",
+   "plural": "massas",
+   "worth": 0.02,
+   "metal": "copper",
+   "nations": [
+    "Kotte",
+    "Jaffna"
+   ],
+   "ports": [],
+   "text": "Ceylon's copper: a king standing who might be any king, and a bull or a seated king on the back. No one has troubled to change the pattern in three hundred years.",
+   "shape": {
+    "kind": "coin",
+    "front": "stick_king",
+    "back": "bull",
+    "legend": "",
+    "legend2": "",
+    "d": 20,
+    "thick": 2.6
+   }
+  },
+  "cowries": {
+   "name": "kotta of cowries",
+   "plural": "kottas of cowries",
+   "worth": 0.45,
+   "metal": "shell",
+   "nations": [
+    "Maldives",
+    "Gajapati"
+   ],
+   "ports": [],
+   "text": "Twelve thousand little shells sewn up in a bundle of coconut leaf. They grow in the sea at Male and nowhere else so well, and half of Bengal does its shopping with them.",
+   "shape": {
+    "kind": "shells",
+    "shell": "cowrie",
+    "holder": "leaf"
+   }
+  },
+  "bengal_tanka": {
+   "name": "Bengal tanka",
+   "plural": "Bengal tankas",
+   "worth": 0.28,
+   "metal": "silver",
+   "nations": [
+    "Bengal",
+    "Arakan"
+   ],
+   "ports": [],
+   "text": "Sultan Husain Shah's silver, full of chop marks: every banker it has passed through has put his own little punch in it, to say he was satisfied.",
+   "shape": {
+    "kind": "coin",
+    "front": "arabic",
+    "back": "arabic",
+    "legend": "",
+    "legend2": "",
+    "d": 29,
+    "lines": [
+     "حسين شاه",
+     "السلطان"
+    ],
+    "lines2": [
+     "ضرب",
+     "فتح اباد"
+    ],
+    "chops": 6,
+    "thick": 2.2
+   }
+  },
+  "ganza": {
+   "name": "viss of ganza",
+   "plural": "viss of ganza",
+   "worth": 0.09,
+   "metal": "lead",
+   "nations": [
+    "Pegu"
+   ],
+   "ports": [],
+   "text": "A cake of lead and copper run together in the sand. Anybody in Pegu may cast it who pleases, so the buyer brings a man along who understands it.",
+   "shape": {
+    "kind": "ganza"
+   }
+  },
+  "pod_duang": {
+   "name": "pod duang",
+   "plural": "pod duang",
+   "worth": 0.38,
+   "metal": "silver",
+   "nations": [
+    "Ayutthaya",
+    "Cambodia"
+   ],
+   "ports": [],
+   "text": "A bar of silver hammered round on itself until it is nearly a ball, with the king's mark punched on top. It rolls. That is the one thing to be said against it.",
+   "shape": {
+    "kind": "bullet"
+   }
+  },
+  "pitis": {
+   "name": "string of tin pitis",
+   "plural": "strings of tin pitis",
+   "worth": 0.28,
+   "metal": "tin",
+   "nations": [
+    "Malacca",
+    "Patani"
+   ],
+   "ports": [],
+   "text": "A thousand little coins cast in tin from up the river, on a rattan string. The sultan's name is on each. So soft that they break if one drops them.",
+   "shape": {
+    "kind": "string",
+    "lines": [
+     "سلطان"
+    ],
+    "hole": "none",
+    "n": 46,
+    "col": "tin"
+   }
+  },
+  "mas": {
+   "name": "mas of Pasai",
+   "plural": "mas of Pasai",
+   "worth": 0.12,
+   "metal": "gold",
+   "nations": [
+    "Pasai",
+    "Aceh",
+    "Pedir",
+    "Aru",
+    "Barus"
+   ],
+   "ports": [],
+   "text": "Gold as thin as a leaf and as small as a lentil, with a sultan's name in letters one wants a glass to read. A purse of pepper buys a purse of these.",
+   "shape": {
+    "kind": "coin",
+    "front": "arabic",
+    "back": "arabic",
+    "legend": "",
+    "legend2": "",
+    "d": 10,
+    "lines": [
+     "السلطان"
+    ],
+    "lines2": [
+     "العادل"
+    ],
+    "thick": 0.7
+   }
+  },
+  "picis": {
+   "name": "string of picis",
+   "plural": "strings of picis",
+   "worth": 1.0,
+   "metal": "copper",
+   "nations": [
+    "Demak",
+    "Tuban",
+    "Gresik",
+    "Majapahit",
+    "Palembang",
+    "Sunda",
+    "Bali",
+    "Brunei",
+    "Champa"
+   ],
+   "ports": [],
+   "text": "Chinese cash, a thousand to the string. Ming keeps it at home by law, which is why there is so much of it here. All Java pays its taxes in them.",
+   "shape": {
+    "kind": "string",
+    "cast": "永樂通寶",
+    "n": 60,
+    "col": "bronze"
+   }
+  },
+  "hong_duc": {
+   "name": "string of Hồng Đức cash",
+   "plural": "strings of Hồng Đức cash",
+   "worth": 0.62,
+   "metal": "copper",
+   "nations": [
+    "DaiViet"
+   ],
+   "ports": [],
+   "text": "Six hundred to the string, cast under the old emperor and very well cast: one may tell them from the Chinese by their being better.",
+   "shape": {
+    "kind": "string",
+    "cast": "洪德通寶",
+    "n": 44,
+    "col": "brass"
+   }
+  },
+  "piloncito": {
+   "name": "gold barter ring",
+   "plural": "gold barter rings",
+   "worth": 1.4,
+   "metal": "gold",
+   "nations": [
+    "Butuan",
+    "Cebu",
+    "Sulu"
+   ],
+   "ports": [],
+   "text": "A hollow ring of island gold, as thick as a finger. They wear them in the ears and weigh them in the scales, and the one is as good a purse as the other.",
+   "shape": {
+    "kind": "ring"
+   }
+  },
+  "tael": {
+   "name": "tael of silver",
+   "plural": "taels of silver",
+   "worth": 0.98,
+   "metal": "silver",
+   "nations": [
+    "Ming"
+   ],
+   "ports": [],
+   "text": "An ounce and a third of fine silver cast in a little boat, and cut up with shears when one needs change. The emperor's paper is worth nothing and his copper is short. This is what people take.",
+   "shape": {
+    "kind": "sycee"
+   }
+  },
+  "seko": {
+   "name": "string of Ryukyu cash",
+   "plural": "strings of Ryukyu cash",
+   "worth": 0.45,
+   "metal": "copper",
+   "nations": [
+    "Ryukyu"
+   ],
+   "ports": [],
+   "text": "Cast at Naha in the name of the king's own reign, for a kingdom that lives by other men's goods. Small and rather rough.",
+   "shape": {
+    "kind": "string",
+    "cast": "世高通寶",
+    "n": 36,
+    "col": "brown"
+   }
+  },
+  "eiraku": {
+   "name": "string of eiraku-sen",
+   "plural": "strings of eiraku-sen",
+   "worth": 0.1,
+   "metal": "copper",
+   "nations": [
+    "Ashikaga",
+    "Hosokawa",
+    "Ouchi",
+    "Shimazu",
+    "So",
+    "Matsura",
+    "Hojo",
+    "Kakizaki"
+   ],
+   "ports": [],
+   "text": "A hundred to the string, and ninety-six by custom. Ming made them for Japan, and Japan, having tried making her own, prefers to buy her money ready-made.",
+   "shape": {
+    "kind": "string",
+    "cast": "永樂通寶",
+    "n": 30,
+    "col": "bronze"
+   }
+  },
+  "cotton_bolt": {
+   "name": "bolt of five-seung cotton",
+   "plural": "bolts of five-seung cotton",
+   "worth": 0.3,
+   "metal": "cloth",
+   "nations": [
+    "Joseon"
+   ],
+   "ports": [],
+   "text": "Thirty-five feet of plain cotton, woven to the government's own count. The court has tried coin and it has tried paper. The people thank it kindly, and go on paying in cloth.",
+   "shape": {
+    "kind": "bolt"
+   }
+  },
+  "cacao": {
+   "name": "zontle of cacao beans",
+   "plural": "zontles of cacao beans",
+   "worth": 0.25,
+   "metal": "beans",
+   "nations": [
+    "Aztec",
+    "Totonac",
+    "Huastec",
+    "Coatzacualco",
+    "Chontal",
+    "Champoton",
+    "Campeche",
+    "Ecab",
+    "Cozumel",
+    "Chetumal"
+   ],
+   "ports": [],
+   "text": "Four hundred beans, counted by twenties. A rabbit is ten of them, in some markets. There are men who make false ones out of wax and dough, so look at them closely. It can also be drunk.",
+   "shape": {
+    "kind": "beans"
+   }
+  },
+  "tajadera": {
+   "name": "copper axe-money",
+   "plural": "copper axe-monies",
+   "worth": 0.11,
+   "metal": "copper",
+   "nations": [
+    "Zapotec"
+   ],
+   "ports": [],
+   "text": "Beaten copper in the shape of an axe with a wide, curling blade, and far too thin to cut anything. In Oaxaca it is money, and buys what money does.",
+   "shape": {
+    "kind": "tajadera"
+   }
+  },
+  "axe_packet": {
+   "name": "packet of axe-monies",
+   "plural": "packets of axe-monies",
+   "worth": 0.16,
+   "metal": "copper",
+   "nations": [
+    "Manteno"
+   ],
+   "ports": [],
+   "text": "A bundle of copper leaves cut like axe heads, tied up by tens. The balsa traders carry them up and down the coast with their red shell.",
+   "shape": {
+    "kind": "axes"
+   }
+  },
+  "olivella": {
+   "name": "string of olivella beads",
+   "plural": "strings of olivella beads",
+   "worth": 0.06,
+   "metal": "shell",
+   "nations": [
+    "Chumash"
+   ],
+   "ports": [],
+   "text": "Little discs ground from the shell of the purple olive, measured by winding the string about the hand. The island people do nothing else all winter.",
+   "shape": {
+    "kind": "beads",
+    "cols": [
+     "e9e2d2",
+     "d8cfc0",
+     "cdbfc6"
+    ],
+    "n": 90,
+    "size": 0.75
+   }
+  },
+  "tafuliae": {
+   "name": "tafuli'ae",
+   "plural": "tafuli'ae",
+   "worth": 0.6,
+   "metal": "shell",
+   "nations": [
+    "Malaita"
+   ],
+   "ports": [],
+   "text": "Ten strings of red, white and black shell, each bead drilled and ground by hand on the islands the Langalanga people built for themselves in the lagoon. So many of them, and one has a wife.",
+   "shape": {
+    "kind": "strands",
+    "cols": [
+     "a8442e",
+     "ece4d2",
+     "2c2624",
+     "c77d52"
+    ]
+   }
+  },
+  "poata": {
+   "name": "poata",
+   "plural": "poatas",
+   "worth": 0.5,
+   "metal": "shell",
+   "nations": [
+    "New Georgia"
+   ],
+   "ports": [],
+   "text": "A ring sawn out of the shell of a giant clam with a cord and wet sand. The yellower the stain at the edge, the older the shell, and the more it will fetch.",
+   "shape": {
+    "kind": "clamring"
+   }
+  }
+ },
+ "barter": {
+  "nations": [
+   "Jolof",
+   "Sapes",
+   "Kru",
+   "Khoikhoi",
+   "Ternate",
+   "Tidore",
+   "Banda",
+   "Hitu",
+   "Ainu",
+   "Tonga",
+   "Fiji",
+   "Samoa",
+   "Society Islands",
+   "Hawaii",
+   "Maui",
+   "Oahu",
+   "Maori",
+   "Pohnpei",
+   "Kosrae",
+   "Chamorro",
+   "Motu",
+   "Kiriwina",
+   "Dobu",
+   "Efate",
+   "Kanak",
+   "Rarotonga",
+   "Tuamotu",
+   "Marquesas",
+   "Mangareva",
+   "Rapa Nui",
+   "Haida",
+   "Makah",
+   "Cueva",
+   "Inca",
+   "Xaragua",
+   "Higuey",
+   "Boriken",
+   "Jamaica",
+   "Cuba",
+   "Lucayans",
+   "Kalinago",
+   "Calusa",
+   "Tocobaga",
+   "Pech",
+   "Veragua",
+   "Arua",
+   "Potiguara",
+   "Caete",
+   "Tupinamba",
+   "Tupiniquim",
+   "Carijo",
+   "Iere",
+   "Guaiqueri",
+   "Cumanagoto",
+   "Caquetio",
+   "Anu",
+   "Tairona",
+   "Kalamari",
+   "Beothuk",
+   "Mikmaq",
+   "Innu",
+   "Stadacona",
+   "Hochelaga",
+   "Wabanaki",
+   "Wampanoag",
+   "Lenape",
+   "Chesapeake",
+   "Roanoke",
+   "Guale",
+   "Timucua",
+   "Tequesta",
+   "Charrua",
+   "Guarani",
+   "Querandi",
+   "Tehuelche",
+   "Selknam",
+   "Yaghan",
+   "Kawesqar",
+   "Chono",
+   "Huilliche",
+   "Mapuche",
+   "Chango"
+  ],
+  "ports": [
+   "torshavn",
+   "hafnarfjordur",
+   "vardo"
+  ]
+ }
+}

@@ -45,6 +45,11 @@ var _trophy_btn: Button                 # Stage 2.39: battle trophies, at a capi
 var _order_btn: Button
 var _market: GridContainer
 var _prov: VBoxContainer
+var _market_note: Label
+var _market_scroll: ScrollContainer
+var _pay: HBoxContainer          # Stage 2.86: what he pays in
+var _barter: BarterCounter
+var _bank: BankCounter
 var _crew_box: VBoxContainer
 var _ships: ShipCounter
 var _ship_buttons: Array:
@@ -162,14 +167,24 @@ func _ready() -> void:
 	papers.pressed.connect(func(): open_belongings.emit())
 	h.add_child(papers)
 	# --- market
-	var m := _page("Market", true)
+	var m := _page("Market")
 	_label(m, 13, GOLD).text = "Prices follow each port's stock: what a town makes is plentiful and cheap, what it wants is scarce and dear. Every unit you buy costs a little more, every unit you sell fetches a little less. Everyday goods are traded everywhere; specialties (★) only where they are made or wanted."
 	(m.get_child(m.get_child_count() - 1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_market_note = m.get_child(m.get_child_count() - 1)
+	_pay = HBoxContainer.new()                         # Stage 2.86: in what money
+	_pay.add_theme_constant_override("separation", 6)
+	m.add_child(_pay)
+	_market_scroll = ScrollContainer.new()
+	_market_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_market_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	m.add_child(_market_scroll)
+	_barter = BarterCounter.new()                      # ... or none
+	m.add_child(_barter)
 	_market = GridContainer.new()
 	_market.columns = 7
 	_market.add_theme_constant_override("h_separation", 10)
 	_market.add_theme_constant_override("v_separation", 3)
-	m.add_child(_market)
+	_market_scroll.add_child(_market)
 	# --- provisions
 	_prov = _page("Provisions")
 	# --- crew
@@ -205,6 +220,8 @@ func _ready() -> void:
 	_founder.fit.connect(func(): open_fittings.emit())
 	_page("Gunfounder", true).add_child(_founder)
 	_page("Armour and sails", true).add_child(_store)
+	_bank = BankCounter.new()                        # Stage 2.86
+	_page("Bank").add_child(_bank)
 	_ashore_note = _label(h, 14, GOLD)
 	_ashore_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.move_child(_ashore_note, _ashore.get_index() + 1)
@@ -272,6 +289,17 @@ func open(port: Dictionary, current_type: String) -> void:
 	_ships.look_at_ship(current_type)
 	_founder.port = port
 	_store.port = port
+	_barter.port = port
+	_bank.port = port
+	_bank._said.text = ""
+	var none := Money.barters(port.id)
+	_tabs.set_tab_hidden(8, none)
+	_tabs.set_tab_title(8, "Bank" if Money.bank_at(port.id) != "" else "Money changer")
+	_market_note.visible = not none
+	_market_scroll.visible = not none
+	_pay.visible = not none
+	_barter.visible = none
+	Money.docked(port.id)
 	for i: int in [4, 6, 7]: _tabs.set_tab_hidden(i, in_person(port.id))
 	if _tabs.is_tab_hidden(_tabs.current_tab): _tabs.current_tab = 0
 	if not in_person(port.id) and not ShipOutfit.yard(port): _tabs.set_tab_hidden(7, true)
@@ -315,7 +343,7 @@ func _show_errand() -> void:
 				if not Quests.met(g): tabs[g.get("tab", "")] = true
 	_errand.text = "\n".join(lines)
 	_errand.visible = not lines.is_empty()
-	for i in range(1, 4): _tabs.set_tab_title(i, ["", "Market", "Provisions", "Crew"][i] + ("  •" if tabs.has(["", "Market", "Provisions", "Crew"][i]) else ""))
+	for i in range(1, 4): _tabs.set_tab_title(i, ["", "Barter" if Money.barters(_port.get("id", "lisbon")) else "Market", "Provisions", "Crew"][i] + ("  •" if tabs.has(["", "Market", "Provisions", "Crew"][i]) else ""))
 
 
 func _refresh() -> void:
@@ -333,6 +361,7 @@ func _refresh() -> void:
 		4: _ships.refresh()
 		6: _founder.refresh()
 		7: _store.refresh()
+		8: _bank.refresh()
 		5:
 			_quest_note.text = ""
 			_quests.port = _port.id
@@ -420,6 +449,10 @@ func _mend(ducats: int) -> void:
 ## Rows in four groups: the specialties and everyday goods the town makes (cheap), what it wants (dear), the other
 ## everyday goods every market deals in, and anything in your hold this market won't touch.
 func _refresh_market() -> void:
+	if Money.barters(_port.id):
+		_barter.refresh()
+		return
+	_refresh_pay(_pay)
 	for c in _market.get_children():
 		c.queue_free()
 	var sells: Array = _port.sells
@@ -450,6 +483,40 @@ func _refresh_market() -> void:
 		_label(_market, 13, INK).text = "(nothing special is made or wanted here)"
 
 
+## Stage 2.86: ducats with something put on for the trouble, or the money of the place.
+func _refresh_pay(row: HBoxContainer) -> void:
+	for c in row.get_children():
+		row.remove_child(c)
+		c.queue_free()
+	var pid: String = _port.id
+	var own := Money.of(pid)
+	var l := _label(row, 14, INK)
+	if own == "ducat":
+		l.text = "The ducat is the money here."
+		return
+	var c := Money.coin(own)
+	l.text = "You deal in"
+	var b1 := _button(row, "Ducats  (+%d%%)" % roundi(Money.over(pid) * 100.0), func():
+		Money.in_ducats = true
+		_refresh(), Money.in_ducats, "They add %d%% to what you buy, and keep as much back from what you sell." % roundi(Money.over(pid) * 100.0))
+	var b2 := _button(row, "%s  (you have %s)" % [Money._cap(c.plural), _thousands(Money.have(own))], func():
+		Money.in_ducats = false
+		_refresh(), not Money.in_ducats, "The money of the place, at its worth: %s ducats each today. To be had from the money changer, or by selling here." % Money.short(Money.rate(own)))
+	for b: Button in [b1, b2]:
+		b.custom_minimum_size = Vector2(0, 30)
+		b.add_theme_color_override("font_disabled_color", Color(1.0, 0.86, 0.45))
+	var t := _label(row, 13, GOLD)
+	t.text = "Prices are in %s." % (c.plural if not Money.in_ducats else "ducats")
+	if not Money.in_ducats and Money.have(own) == 0: _button(row, "To the changer", func(): _tabs.current_tab = 8)
+
+
+## A price at this market, in the money he deals in; and the same with its name.
+func _ask(d: float, up := true) -> String: return Money.short(Money.asked(_port.id, d, up))
+func _asks(d: float, up := true) -> String:
+	var id := Money.paying(_port.id)
+	return "%s %s" % [_ask(d, up), Money.coin(id).plural]
+
+
 func _market_row(pid: String, g: String, col: Color) -> void:
 	var traded := Economy.trades(pid, g)
 	var name := _label(_market, 14, col if col != NAVY else INK)
@@ -458,8 +525,8 @@ func _market_row(pid: String, g: String, col: Color) -> void:
 	name.mouse_filter = Control.MOUSE_FILTER_PASS
 	var st := Economy.stock(pid, g)
 	_label(_market, 14, INK).text = "%d" % int(st) if traded else "—"
-	_label(_market, 14, INK).text = ("%d" % Economy.buy_price(pid, g)) if traded and st >= 1.0 else "—"
-	_label(_market, 14, INK).text = ("%d" % Economy.sell_price(pid, g)) if traded else "—"
+	_label(_market, 14, INK).text = _ask(Economy.buy_price(pid, g)) if traded and st >= 1.0 else "—"
+	_label(_market, 14, INK).text = _ask(Economy.sell_price(pid, g), false) if traded else "—"
 	var have := Economy.sellable(g)
 	var kept := int(floor(Economy.carried(g) + 0.001)) - have
 	var hl := _label(_market, 14, INK)
@@ -468,27 +535,27 @@ func _market_row(pid: String, g: String, col: Color) -> void:
 		hl.tooltip_text = "%d carried for somebody else: not yours to sell." % kept
 		hl.mouse_filter = Control.MOUSE_FILTER_PASS
 	var free := int(floor(Economy.hold_free() + 0.001))
-	var can := mini(free, Economy.affordable(pid, g, Game.gold, free)) if traded else 0
+	var can := mini(free, Economy.affordable(pid, g, Money.funds(pid), free)) if traded else 0
 	var bb := HBoxContainer.new()
 	_market.add_child(bb)
 	for k: int in [1, 10]:
-		_button(bb, "+%d" % k, func(): _buy(g, k), can < k, "%d ducats" % Economy.quote_buy(pid, g, k))
-	_button(bb, "Max", func(): _buy(g, can), can <= 0, "%d units for %d ducats" % [can, Economy.quote_buy(pid, g, can)])
+		_button(bb, "+%d" % k, func(): _buy(g, k), can < k, _asks(Economy.quote_buy(pid, g, k)))
+	_button(bb, "Max", func(): _buy(g, can), can <= 0, "%d units for %s" % [can, _asks(Economy.quote_buy(pid, g, can))])
 	var sb := HBoxContainer.new()
 	_market.add_child(sb)
 	var sellable := have if traded else 0
 	for k2: int in [1, 10]:
-		_button(sb, "−%d" % k2, func(): _sell(g, k2), sellable < k2, "%d ducats" % Economy.quote_sell(pid, g, k2))
-	_button(sb, "All", func(): _sell(g, have), sellable <= 0, "%d units for %d ducats" % [have, Economy.quote_sell(pid, g, have)])
+		_button(sb, "−%d" % k2, func(): _sell(g, k2), sellable < k2, _asks(Economy.quote_sell(pid, g, k2), false))
+	_button(sb, "All", func(): _sell(g, have), sellable <= 0, "%d units for %s" % [have, _asks(Economy.quote_sell(pid, g, have), false)])
 
 
 func _buy(g: String, n: int) -> void:
-	Economy.player_buy(_port.id, g, n)
+	Money.buy_goods(_port.id, g, n)
 	_refresh()
 
 
 func _sell(g: String, n: int) -> void:
-	Economy.player_sell(_port.id, g, n)
+	Money.sell_goods(_port.id, g, n)
 	_refresh()
 
 
@@ -502,6 +569,13 @@ func _refresh_provisions() -> void:
 		ship.crew_count, r.food, r.water]
 	_label(_prov, 13, GOLD).text = "One unit of either keeps one hand for %d days and takes one unit of hold space. At sea a day passes in %s real minutes." % [
 		int(Economy.RATIONS), str(snappedf(24.0 / Settings.sea_clock(), 0.1)).trim_suffix(".0")]
+	if Money.barters(pid):
+		_barter_provisions(pid)
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	_prov.add_child(row)
+	_refresh_pay(row)
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 14)
@@ -515,20 +589,20 @@ func _refresh_provisions() -> void:
 		var d := Economy.days_left(g, ship.crew_mix)
 		var dl := _label(grid, 15, RED if d < 3.0 else INK)
 		dl.text = "∞" if d == INF else ("%.1f days" % d if d < 10.0 else "%d days" % int(d))
-		_label(grid, 15, INK).text = "%d" % Economy.buy_price(pid, g)
+		_label(grid, 15, INK).text = _ask(Economy.buy_price(pid, g))
 		var free := int(floor(Economy.hold_free() + 0.001))
-		var can := mini(free, Economy.affordable(pid, g, Game.gold, free))
+		var can := mini(free, Economy.affordable(pid, g, Money.funds(pid), free))
 		var bb := HBoxContainer.new()
 		grid.add_child(bb)
 		for k: int in [1, 5]:
-			_button(bb, "+%d" % k, func(): _buy(g, k), can < k, "%d ducats" % Economy.quote_buy(pid, g, k))
+			_button(bb, "+%d" % k, func(): _buy(g, k), can < k, _asks(Economy.quote_buy(pid, g, k)))
 		var have := int(floor(Economy.carried(g) + 0.001))
 		var sb := HBoxContainer.new()
 		grid.add_child(sb)
 		have = mini(have, Economy.sellable(g))
 		for k: int in [1, 5, 10]:
-			_button(sb, "−%d" % k, func(): _sell(g, k), have < k, "%d ducats" % Economy.quote_sell(pid, g, k))
-		_button(sb, "All", func(): _sell(g, have), have <= 0, "%d units for %d ducats" % [have, Economy.quote_sell(pid, g, have)])
+			_button(sb, "−%d" % k, func(): _sell(g, k), have < k, _asks(Economy.quote_sell(pid, g, k), false))
+		_button(sb, "All", func(): _sell(g, have), have <= 0, "%d units for %s" % [have, _asks(Economy.quote_sell(pid, g, have), false)])
 	var any_short := false
 	for days: int in PROVISION_DAYS:
 		var need_f := Economy.provision_need("food", float(days), ship.crew_mix)
@@ -541,16 +615,63 @@ func _refresh_provisions() -> void:
 			b.text = "Provisioned for %d days" % days
 			b.disabled = true
 		else:
-			b.text = "Provision for %d days:  %d food, %d water  ·  %d ducats" % [days, need_f, need_w, cost]
-			b.disabled = cost > Game.gold or need_f + need_w > int(floor(Economy.hold_free() + 0.001))
+			b.text = "Provision for %d days:  %d food, %d water  ·  %s" % [days, need_f, need_w, _asks(cost)]
+			b.disabled = cost > Money.funds(pid) or need_f + need_w > int(floor(Economy.hold_free() + 0.001))
 			any_short = any_short or b.disabled
 		b.pressed.connect(func():
-			Economy.player_buy(pid, "food", need_f)
-			Economy.player_buy(pid, "water", need_w)
+			Money.buy_goods(pid, "food", need_f)
+			Money.buy_goods(pid, "water", need_w)
 			_refresh())
 		_prov.add_child(b)
 	if any_short:
-		_label(_prov, 13, RED).text = "Not enough ducats or hold space for some of these — buy what you can above."
+		_label(_prov, 13, RED).text = "Not enough %s or hold space for some of these — buy what you can above." % Money.coin(Money.paying(pid)).plural
+
+
+## Stage 2.86: where there is no money: water for the trouble of fetching it, and food for what they would take for it.
+func _barter_provisions(pid: String) -> void:
+	for g: String in ["food", "water"]:
+		var d := Economy.days_left(g, ship.crew_mix)
+		_label(_prov, 16, RED if d < 3.0 else NAVY).text = "%s %s:  %.1f aboard, for %s days" % [Economy.goods[g].icon, Economy.good_name(g), Economy.carried(g), "∞" if d == INF else str(int(d))]
+	_label(_prov, 14, INK).text = "No money passes here. Water is anybody's. For food they want something out of your hold."
+	for days: int in PROVISION_DAYS:
+		var w := mini(Economy.provision_need("water", float(days), ship.crew_mix), Money.take_most(pid, "water"))
+		var f := mini(Economy.provision_need("food", float(days), ship.crew_mix), Money.take_most(pid, "food"))
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 38)
+		b.add_theme_font_size_override("font_size", 15)
+		_prov.add_child(b)
+		if f + w == 0:
+			b.text = "Provisioned for %d days" % days
+			b.disabled = true
+			continue
+		var take := {"food": f, "water": w}
+		var give := Money.make_up(pid, take)
+		var words: Array = give.keys().map(func(g: String) -> String: return "%d %s" % [int(give[g]), Economy.good_name(g)])
+		var no := Money.why_not_barter(pid, give, take)
+		b.text = "Provision for %d days:  %d food, %d water  ·  %s" % [days, f, w, ("for " + ", ".join(words) if not words.is_empty() else ("out of what they owe you" if f > 0 else "for nothing")) if no == "" else no]
+		b.disabled = no != ""
+		b.pressed.connect(func():
+			Money.barter(pid, give, take)
+			_refresh())
+	var all_w := mini(Money.take_most(pid, "water"), mini(int(floor(Economy.hold_free() + 0.001)), Economy.provision_need("water", 60.0, ship.crew_mix)))
+	var fill := Button.new()
+	fill.text = "Fill the water casks  (for 60 days)"
+	fill.custom_minimum_size = Vector2(0, 38)
+	fill.add_theme_font_size_override("font_size", 15)
+	fill.disabled = all_w <= 0
+	fill.pressed.connect(func():
+		Money.barter(pid, {}, {"water": all_w})
+		_refresh())
+	_prov.add_child(fill)
+	if Money.may_ask_help(pid):
+		var ask := Button.new()
+		ask.text = "You have nothing they want, and nothing to eat. Ask them for food."
+		ask.custom_minimum_size = Vector2(0, 38)
+		ask.add_theme_font_size_override("font_size", 15)
+		ask.pressed.connect(func():
+			Money.ask_help(pid)
+			_refresh())
+		_prov.add_child(ask)
 
 
 # ------------------------------------------------------------------ crew

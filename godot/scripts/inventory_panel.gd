@@ -12,6 +12,7 @@ const GOLD := UIKit.GOLD
 const RED := Color(0.62, 0.16, 0.1)
 const GREEN := Color(0.15, 0.42, 0.18)
 const SIDE := 82.0
+const PURSE := -2                # picked out: his own ducats, which lie before everything else
 
 var _title: Label
 var _pages: Array = []
@@ -25,6 +26,7 @@ var _grid: GridContainer
 var _scroll: ScrollContainer
 var _foot: Label
 var _big: TextureRect
+var _coin: CoinStage             # Stage 2.86: a piece of money, in the round
 var _name: Label
 var _text: Label
 var _does: Label
@@ -105,6 +107,9 @@ func _ready() -> void:
 	_big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	one.add_child(_big)
+	_coin = CoinStage.new(Vector2(286, 200))
+	_coin.visible = false
+	one.add_child(_coin)
 	_name = _wrapped(one, 20, NAVY)
 	_text = _wrapped(one, 14, INK)
 	_does = _wrapped(one, 14, GREEN)
@@ -137,7 +142,7 @@ func toggle() -> void:
 
 func open() -> void:
 	visible = true
-	_pick = 0 if not Inventory.stacks.is_empty() else -1
+	_pick = 0 if not Inventory.stacks.is_empty() else PURSE
 	_slot = ""
 	_cat = ""
 	_sure = false
@@ -208,7 +213,7 @@ func refresh() -> void:
 	# the kinds
 	_empty(_tabs)
 	for c: Array in Inventory.D.categories:
-		var n := Inventory.stacks.filter(func(s: Dictionary) -> bool: return c[0] == "" or Inventory.item(s.id).cat == c[0]).size()
+		var n := Inventory.stacks.filter(func(s: Dictionary) -> bool: return c[0] == "" or Inventory.item(s.id).cat == c[0]).size() + int(c[0] == "coin")
 		var b := UIKit.button(_tabs, c[1] if n == 0 or c[0] == "" else "%s  %d" % [c[1], n], func():
 			_cat = c[0]
 			refresh(), 32.0)
@@ -219,6 +224,17 @@ func refresh() -> void:
 	# the places
 	_empty(_grid)
 	var shown := 0
+	if _cat in ["", "coin"]:                                   # Stage 2.86: his purse
+		shown += int(_cat == "coin")
+		var b := tile(SIDE, Inventory.icon("coin:ducat"), _pick == PURSE, true)
+		b.tooltip_text = "Your purse: %s ducats" % PortScreen._thousands(Game.gold)
+		_number(b, _short(Game.gold))
+		b.pressed.connect(func():
+			_pick = PURSE
+			_slot = ""
+			_said.text = ""
+			refresh.call_deferred())
+		_grid.add_child(b)
 	for i in Inventory.stacks.size():
 		var s: Dictionary = Inventory.stacks[i]
 		if _cat != "" and Inventory.item(s.id).cat != _cat: continue
@@ -226,15 +242,7 @@ func refresh() -> void:
 		var b := tile(SIDE, Inventory.icon(s.id), i == _pick, true)
 		b.tooltip_text = "%s%s\n%s" % [Inventory.item(s.id).name, "  (%d)" % int(s.n) if int(s.n) > 1 else "", "\n".join(Inventory.effects(s.id).map(func(t: String) -> String: return t if t.length() < 60 else t.left(58) + "…"))]
 		if int(s.n) > 1:
-			var l := Label.new()
-			l.text = str(int(s.n))
-			l.add_theme_font_size_override("font_size", 16)
-			l.add_theme_color_override("font_color", Color(1, 0.98, 0.92))
-			l.add_theme_color_override("font_outline_color", Color(0.15, 0.09, 0.04))
-			l.add_theme_constant_override("outline_size", 6)
-			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(l)
-			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 5)
+			_number(b, _short(int(s.n)))
 		b.gui_input.connect(func(e: InputEvent):
 			if e is InputEventMouseButton and e.pressed and e.double_click and e.button_index == MOUSE_BUTTON_LEFT: _use.call_deferred(i))
 		b.pressed.connect(func():
@@ -244,9 +252,24 @@ func refresh() -> void:
 			_said.text = ""
 			refresh.call_deferred())
 		_grid.add_child(b)
-	for i in (Inventory.places() - shown if _cat == "" else (Inventory.ROW - shown % Inventory.ROW) % Inventory.ROW + (Inventory.ROW if shown == 0 else 0)): _grid.add_child(tile(SIDE, null, false, false))
+	for i in (Inventory.places() - shown - (1 if Inventory.places() > shown else 0) if _cat == "" else (Inventory.ROW - shown % Inventory.ROW) % Inventory.ROW + (Inventory.ROW if shown == 0 else 0)): _grid.add_child(tile(SIDE, null, false, false))
 	_foot.text = "%d of %d places filled. There is always room for another row." % [Inventory.stacks.size(), Inventory.places()] if Inventory.stacks.size() < Inventory.MOST else "You can't carry another thing."
 	_show_one()
+
+
+static func _number(b: Button, t: String) -> void:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_color_override("font_color", Color(1, 0.98, 0.92))
+	l.add_theme_color_override("font_outline_color", Color(0.15, 0.09, 0.04))
+	l.add_theme_constant_override("outline_size", 6)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(l)
+	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 5)
+
+
+static func _short(n: int) -> String: return str(n) if n < 100000 else "%dk" % (n / 1000)
 
 
 func _act(text: String, f: Callable, off := false) -> void:
@@ -258,6 +281,11 @@ func _act(text: String, f: Callable, off := false) -> void:
 
 func _show_one() -> void:
 	_empty(_acts)
+	var money := "ducat" if _pick == PURSE and _slot == "" else (String(Inventory.stacks[_pick].id).trim_prefix("coin:") if _pick >= 0 and _slot == "" and String(Inventory.stacks[_pick].id).begins_with("coin:") else "")
+	_big.visible = money == ""
+	_coin.visible = money != ""
+	if money != "": _coin.show_money(money)
+	else: _coin.clear()
 	if _slot != "" and Game.clothes.has(_slot):
 		var g: Dictionary = Game.clothes[_slot]
 		var s: Dictionary = Clothing.slots().filter(func(o: Dictionary) -> bool: return o.id == _slot)[0]
@@ -266,6 +294,11 @@ func _show_one() -> void:
 		_text.text = "Worn: %s. %s." % [String(s.name).to_lower(), s.blurb]
 		_does.text = ""
 		_act("His clothes and sea chest  (O)", func(): open_clothes.emit())
+		return
+	if _pick == PURSE:
+		_name.text = "%s ducats" % PortScreen._thousands(Game.gold)
+		_text.text = Money.coin("ducat").text
+		_does.text = "Your purse: everything is reckoned in these.\n" + Money.of_purse()
 		return
 	if _pick < 0:
 		_big.texture = null

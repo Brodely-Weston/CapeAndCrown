@@ -22,6 +22,10 @@
 "Trade goods"
 ],
 [
+"money",
+"Moneys"
+],
+[
 "stores",
 "Provisions, physic and charts"
 ],
@@ -8952,6 +8956,528 @@
 "",
 "The rafts, painted red with ochre and oil, could carry three or four men and were blown up again at sea through a tube of gut. When rain does fall, once in several years, the desert behind flowers from end to end.",
 "pic:port_copiapo"
+],
+[
+"coin:ducat",
+"money",
+"Ducat",
+"Italy and the Adriatic",
+"c. 1500",
+"Struck in Venice since 1284 and never once debased, which is why a merchant in Cairo or Calicut will take it without biting it. Every other money is reckoned against it.",
+"res://assets/items/coin_ducat.png"
+],
+[
+"coin:cruzado",
+"money",
+"Cruzado",
+"Iberia",
+"c. 1500",
+"Gold of Guinea, struck in Lisbon with the crusader's cross on it: good metal, and worth a ducat all but a hair. It goes wherever the caravels do.",
+"res://assets/items/coin_cruzado.png"
+],
+[
+"coin:excelente",
+"money",
+"Excelente",
+"Iberia",
+"c. 1500",
+"The gold of Granada: the two sovereigns face to face under one crown, and an eagle over their arms. Made since 1497 to the ducat's own weight.",
+"res://assets/items/coin_excelente.png"
+],
+[
+"coin:croat",
+"money",
+"Croat",
+"Iberia",
+"c. 1500",
+"The silver of Barcelona, with the king in profile and the long cross that gave it its name. Twelve or so to the ducat.",
+"res://assets/items/coin_croat.png"
+],
+[
+"coin:tari",
+"money",
+"Tarì",
+"Italy and the Adriatic",
+"c. 1500",
+"Sicily's silver. The name is older than any of the island's last five masters, and came with the Arabs. Thirteen make a ducat.",
+"res://assets/items/coin_tari.png"
+],
+[
+"coin:square_dirham",
+"money",
+"Square dirham",
+"North Africa",
+"c. 1500",
+"Silver cut square, as the Almohads cut it three hundred years ago, and the Maghreb has seen no reason to change. Three lines of writing, and not a picture on it.",
+"res://assets/items/coin_square_dirham.png"
+],
+[
+"coin:dobla",
+"money",
+"Hafsid dobla",
+"North Africa",
+"c. 1500",
+"A broad gold dinar of Tunis, with a square drawn in a circle and every corner of both filled with writing. Heavier than a ducat. The Christians call it a dobla.",
+"res://assets/items/coin_dobla.png"
+],
+[
+"coin:genovino",
+"money",
+"Genovino",
+"Italy and the Adriatic",
+"c. 1500",
+"Genoa's gold, with the city gate on it. It was first in the field, the same year as Florence's, and the Genoese will tell you by how many months.",
+"res://assets/items/coin_genovino.png"
+],
+[
+"coin:florin",
+"money",
+"Florin",
+"Italy and the Adriatic",
+"c. 1500",
+"The lily on one face, Saint John on the other, and no king anywhere. Half the gold coins of Europe are copies of it.",
+"res://assets/items/coin_florin.png"
+],
+[
+"coin:grosso",
+"money",
+"Papal grosso",
+"Italy and the Adriatic",
+"c. 1500",
+"Silver with the crossed keys of Saint Peter. Ten to the ducat, and the moneychangers by the Ponte know to the grain what each pope took out.",
+"res://assets/items/coin_grosso.png"
+],
+[
+"coin:carlino",
+"money",
+"Carlino",
+"Italy and the Adriatic",
+"c. 1500",
+"Naples reckons everything by it: ten carlini to a ducat, by law. The crowns on it have changed hands a good deal faster than the coins.",
+"res://assets/items/coin_carlino.png"
+],
+[
+"coin:grossetto",
+"money",
+"Grossetto",
+"Italy and the Adriatic",
+"c. 1500",
+"Ragusa's small silver, with Saint Blaise on it holding the town in his hand. Forty to the ducat, and welcome in every Turkish market up-country.",
+"res://assets/items/coin_grossetto.png"
+],
+[
+"coin:rhodian",
+"money",
+"Rhodian zecchino",
+"Italy and the Adriatic",
+"c. 1500",
+"The Knights strike their gold as like to Venice's as they dare: a grand master kneels where the doge should. Changers in Alexandria take off a hair for it.",
+"res://assets/items/coin_rhodian.png"
+],
+[
+"coin:forint",
+"money",
+"Hungarian forint",
+"Italy and the Adriatic",
+"c. 1500",
+"Gold from the mines at Kremnica, and the finest in Christendom. Saint Ladislas stands on one side with his axe, and Our Lady sits on the other.",
+"res://assets/items/coin_forint.png"
+],
+[
+"coin:angel",
+"money",
+"Angel",
+"Western Europe",
+"c. 1500",
+"Saint Michael with his foot on the dragon, and a ship on the back with a cross for a mast. Six and eightpence: a lawyer's fee, and the king touches the sick with one.",
+"res://assets/items/coin_angel.png"
+],
+[
+"coin:unicorn",
+"money",
+"Unicorn",
+"Western Europe",
+"c. 1500",
+"A unicorn lying down with a crown about its neck, which the English say is the only way the Scots have ever caught one. Good gold.",
+"res://assets/items/coin_unicorn.png"
+],
+[
+"coin:philippus",
+"money",
+"Philippus guilder",
+"Western Europe",
+"c. 1500",
+"Saint Philip, for the archduke's name, over the arms of Burgundy and Austria. Paler gold than a ducat, and every counting house in Antwerp has a chest of them.",
+"res://assets/items/coin_philippus.png"
+],
+[
+"coin:ecu",
+"money",
+"Écu au soleil",
+"Western Europe",
+"c. 1500",
+"The lilies of France under a crown, and a small sun above it. It was old King Louis who put the sun there. Nobody at court can now say why.",
+"res://assets/items/coin_ecu.png"
+],
+[
+"coin:gulden",
+"money",
+"Rhenish gulden",
+"Western Europe",
+"c. 1500",
+"The electors on the Rhine agreed on this one between them, and agreed a little less gold in it each time they met. Still, every Hansa town reckons by it.",
+"res://assets/items/coin_gulden.png"
+],
+[
+"coin:skilling",
+"money",
+"Skilling",
+"Scandinavia and the Baltic",
+"c. 1500",
+"King Hans's small silver, with his crowned initial. Forty or so to the ducat, in Copenhagen and in Bergen both.",
+"res://assets/items/coin_skilling.png"
+],
+[
+"coin:ortug",
+"money",
+"Örtug",
+"Scandinavia and the Baltic",
+"c. 1500",
+"Three crowns on thin silver, struck in Stockholm, and some forty-five to the ducat. In the country they would as soon have the butter.",
+"res://assets/items/coin_ortug.png"
+],
+[
+"coin:hochmeister",
+"money",
+"Prussian groschen",
+"Scandinavia and the Baltic",
+"c. 1500",
+"The Order's silver: the grand master's arms on his long cross. Thirty to the ducat, if the changer is feeling honest.",
+"res://assets/items/coin_hochmeister.png"
+],
+[
+"coin:livonian",
+"money",
+"Livonian schilling",
+"Scandinavia and the Baltic",
+"c. 1500",
+"Riga's silver, with a good deal of something else in it. A cross on one side and the city's keys on the other.",
+"res://assets/items/coin_livonian.png"
+],
+[
+"coin:half_groat",
+"money",
+"Half-groat",
+"Scandinavia and the Baltic",
+"c. 1500",
+"The crown on one side and the eagle on the other, and sixty to the ducat. Alexander is king in Cracow and grand duke in Vilnius, and his small change goes from the one to the other.",
+"res://assets/items/coin_half_groat.png"
+],
+[
+"coin:denga",
+"money",
+"Denga",
+"Russia",
+"c. 1500",
+"A chip of silver the size of a fingernail, struck on flattened wire, so that none is round and half the writing is always off the edge. The horseman has a sword.",
+"res://assets/items/coin_denga.png"
+],
+[
+"coin:akce",
+"money",
+"Akçe",
+"Ottoman lands and Egypt",
+"c. 1500",
+"Small, thin, and very white. The sultan's armies are paid in it, a few a day to each man, and it takes some fifty to make a ducat.",
+"res://assets/items/coin_akce.png"
+],
+[
+"coin:ashrafi",
+"money",
+"Ashrafi",
+"Ottoman lands and Egypt",
+"c. 1500",
+"Sultan Barsbay made it to drive the ducat out of Egypt, and to do so made it the ducat's own weight. Both are still here.",
+"res://assets/items/coin_ashrafi.png"
+],
+[
+"coin:amole",
+"money",
+"Amole",
+"Arabia, the Gulf and the Horn",
+"c. 1500",
+"A bar of salt cut from the plain below the mountains and bound with a strip of reed. It is money here, and dearer with every day's march from the sea. Keep it dry.",
+"res://assets/items/coin_amole.png"
+],
+[
+"coin:tahirid",
+"money",
+"Dirham of Aden",
+"Arabia, the Gulf and the Horn",
+"c. 1500",
+"The sultan's silver, thin enough to bend between the fingers. It passes on both shores of the gulf.",
+"res://assets/items/coin_tahirid.png"
+],
+[
+"coin:larin",
+"money",
+"Larin",
+"Arabia, the Gulf and the Horn",
+"c. 1500",
+"Not a coin at all, by the look of it, but a length of silver wire bent double and stamped at the end. Nobody has ever clipped one without its showing.",
+"res://assets/items/coin_larin.png"
+],
+[
+"coin:gold_dust",
+"money",
+"Mithqal of gold dust",
+"West Africa",
+"c. 1500",
+"Gold out of the rivers inland, weighed against seeds and kept in the quill of a feather. It was never struck by anybody, and every king on earth would like to.",
+"res://assets/items/coin_gold_dust.png"
+],
+[
+"coin:manilla",
+"money",
+"Manilla",
+"West Africa",
+"c. 1500",
+"A bracelet of brass or copper, open at one side, with flared ends. The smiths of Benin melt it down for the oba's work, and until they do it is money.",
+"res://assets/items/coin_manilla.png"
+],
+[
+"coin:nzimbu",
+"money",
+"Kofu of nzimbu",
+"West Africa",
+"c. 1500",
+"A basket of small grey shells from the island off Luanda, where only the king's women may dive for them. He owns the mint, one might say, and it is the sea.",
+"res://assets/items/coin_nzimbu.png"
+],
+[
+"coin:kilwa",
+"money",
+"Purse of Kilwa coppers",
+"East and southern Africa",
+"c. 1500",
+"A hundred little copper coins of the sultans of Kilwa. Each has a rhyme on it: the line on the one side finishes on the other.",
+"res://assets/items/coin_kilwa.png"
+],
+[
+"coin:mahmudi",
+"money",
+"Mahmudi",
+"India and Ceylon",
+"c. 1500",
+"The silver of Sultan Mahmud, and everybody's silver from Diu to Cambay. Thick, small and heavy, like most good things.",
+"res://assets/items/coin_mahmudi.png"
+],
+[
+"coin:tanka",
+"money",
+"Bahmani tanka",
+"India and Ceylon",
+"c. 1500",
+"A broad silver piece of the Bahmani sultans. There is hardly a sultan left to speak of: his governors have shared the kingdom out. But the silver is still good.",
+"res://assets/items/coin_tanka.png"
+],
+[
+"coin:pagoda",
+"money",
+"Pagoda",
+"India and Ceylon",
+"c. 1500",
+"A bead of gold no wider than a fingertip, with a god and his consort sitting on it. They call it varaha here. The Portuguese say pardao, and give three hundred and sixty reais.",
+"res://assets/items/coin_pagoda.png"
+],
+[
+"coin:fanam",
+"money",
+"Fanam",
+"India and Ceylon",
+"c. 1500",
+"The smallest gold there is: one could lose a week's wages under a thumbnail. Changers count them by spilling them over a board with a hundred little holes in it.",
+"res://assets/items/coin_fanam.png"
+],
+[
+"coin:massa",
+"money",
+"Massa",
+"India and Ceylon",
+"c. 1500",
+"Ceylon's copper: a king standing who might be any king, and a bull or a seated king on the back. No one has troubled to change the pattern in three hundred years.",
+"res://assets/items/coin_massa.png"
+],
+[
+"coin:cowries",
+"money",
+"Kotta of cowries",
+"India and Ceylon",
+"c. 1500",
+"Twelve thousand little shells sewn up in a bundle of coconut leaf. They grow in the sea at Male and nowhere else so well, and half of Bengal does its shopping with them.",
+"res://assets/items/coin_cowries.png"
+],
+[
+"coin:bengal_tanka",
+"money",
+"Bengal tanka",
+"India and Ceylon",
+"c. 1500",
+"Sultan Husain Shah's silver, full of chop marks: every banker it has passed through has put his own little punch in it, to say he was satisfied.",
+"res://assets/items/coin_bengal_tanka.png"
+],
+[
+"coin:ganza",
+"money",
+"Viss of ganza",
+"Mainland South-East Asia",
+"c. 1500",
+"A cake of lead and copper run together in the sand. Anybody in Pegu may cast it who pleases, so the buyer brings a man along who understands it.",
+"res://assets/items/coin_ganza.png"
+],
+[
+"coin:pod_duang",
+"money",
+"Pod duang",
+"Mainland South-East Asia",
+"c. 1500",
+"A bar of silver hammered round on itself until it is nearly a ball, with the king's mark punched on top. It rolls. That is the one thing to be said against it.",
+"res://assets/items/coin_pod_duang.png"
+],
+[
+"coin:pitis",
+"money",
+"String of tin pitis",
+"Malaya, Sumatra and Java",
+"c. 1500",
+"A thousand little coins cast in tin from up the river, on a rattan string. The sultan's name is on each. So soft that they break if one drops them.",
+"res://assets/items/coin_pitis.png"
+],
+[
+"coin:mas",
+"money",
+"Mas of Pasai",
+"Malaya, Sumatra and Java",
+"c. 1500",
+"Gold as thin as a leaf and as small as a lentil, with a sultan's name in letters one wants a glass to read. A purse of pepper buys a purse of these.",
+"res://assets/items/coin_mas.png"
+],
+[
+"coin:picis",
+"money",
+"String of picis",
+"Malaya, Sumatra and Java",
+"c. 1500",
+"Chinese cash, a thousand to the string. Ming keeps it at home by law, which is why there is so much of it here. All Java pays its taxes in them.",
+"res://assets/items/coin_picis.png"
+],
+[
+"coin:hong_duc",
+"money",
+"String of Hồng Đức cash",
+"China and Dai Viet",
+"c. 1500",
+"Six hundred to the string, cast under the old emperor and very well cast: one may tell them from the Chinese by their being better.",
+"res://assets/items/coin_hong_duc.png"
+],
+[
+"coin:piloncito",
+"money",
+"Gold barter ring",
+"Borneo, the Philippines and the Moluccas",
+"c. 1500",
+"A hollow ring of island gold, as thick as a finger. They wear them in the ears and weigh them in the scales, and the one is as good a purse as the other.",
+"res://assets/items/coin_piloncito.png"
+],
+[
+"coin:tael",
+"money",
+"Tael of silver",
+"China and Dai Viet",
+"c. 1500",
+"An ounce and a third of fine silver cast in a little boat, and cut up with shears when one needs change. The emperor's paper is worth nothing and his copper is short. This is what people take.",
+"res://assets/items/coin_tael.png"
+],
+[
+"coin:seko",
+"money",
+"String of Ryukyu cash",
+"Japan, Korea and Ryukyu",
+"c. 1500",
+"Cast at Naha in the name of the king's own reign, for a kingdom that lives by other men's goods. Small and rather rough.",
+"res://assets/items/coin_seko.png"
+],
+[
+"coin:eiraku",
+"money",
+"String of eiraku-sen",
+"Japan, Korea and Ryukyu",
+"c. 1500",
+"A hundred to the string, and ninety-six by custom. Ming made them for Japan, and Japan, having tried making her own, prefers to buy her money ready-made.",
+"res://assets/items/coin_eiraku.png"
+],
+[
+"coin:cotton_bolt",
+"money",
+"Bolt of five-seung cotton",
+"Japan, Korea and Ryukyu",
+"c. 1500",
+"Thirty-five feet of plain cotton, woven to the government's own count. The court has tried coin and it has tried paper. The people thank it kindly, and go on paying in cloth.",
+"res://assets/items/coin_cotton_bolt.png"
+],
+[
+"coin:cacao",
+"money",
+"Zontle of cacao beans",
+"Mexico and the Maya lands",
+"c. 1500",
+"Four hundred beans, counted by twenties. A rabbit is ten of them, in some markets. There are men who make false ones out of wax and dough, so look at them closely. It can also be drunk.",
+"res://assets/items/coin_cacao.png"
+],
+[
+"coin:tajadera",
+"money",
+"Copper axe-money",
+"Mexico and the Maya lands",
+"c. 1500",
+"Beaten copper in the shape of an axe with a wide, curling blade, and far too thin to cut anything. In Oaxaca it is money, and buys what money does.",
+"res://assets/items/coin_tajadera.png"
+],
+[
+"coin:axe_packet",
+"money",
+"Packet of axe-monies",
+"The Andes",
+"c. 1500",
+"A bundle of copper leaves cut like axe heads, tied up by tens. The balsa traders carry them up and down the coast with their red shell.",
+"res://assets/items/coin_axe_packet.png"
+],
+[
+"coin:olivella",
+"money",
+"String of olivella beads",
+"Pacific North America",
+"c. 1500",
+"Little discs ground from the shell of the purple olive, measured by winding the string about the hand. The island people do nothing else all winter.",
+"res://assets/items/coin_olivella.png"
+],
+[
+"coin:tafuliae",
+"money",
+"Tafuli'ae",
+"Melanesia",
+"c. 1500",
+"Ten strings of red, white and black shell, each bead drilled and ground by hand on the islands the Langalanga people built for themselves in the lagoon. So many of them, and one has a wife.",
+"res://assets/items/coin_tafuliae.png"
+],
+[
+"coin:poata",
+"money",
+"Poata",
+"Melanesia",
+"c. 1500",
+"A ring sawn out of the shell of a giant clam with a cord and wet sand. The yellower the stain at the edge, the older the shell, and the more it will fetch.",
+"res://assets/items/coin_poata.png"
 ],
 [
 "topic:carta",

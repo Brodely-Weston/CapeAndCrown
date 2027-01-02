@@ -1,6 +1,6 @@
 {
 "_doc": "Stage 1.89: what the captain can carry (scripts/inventory.gd), who sells it, and what can ail him (scripts/captain.gd). stack: how many lie in one place. effect: food/drink = hours it keeps him; health, stamina = points; dress = dresses wounds; cure = ills it cures; chart = ports it marks. keep = can't be thrown away. icon: a picture in assets/items (its own id if not said; tools/items/build_icons.py). shops: [what, how many are put out each morning]. gift: what sort of present it is (scripts/friends.gd: who is glad of what); alcohol, pork: what some will not have. (Stage 2.55)",
-"categories": [["", "Everything"], ["food", "Food"], ["drink", "Drink"], ["medicine", "Physic"], ["gift", "Gifts"], ["chart", "Charts"], ["papers", "Papers"]],
+"categories": [["", "Everything"], ["food", "Food"], ["drink", "Drink"], ["medicine", "Physic"], ["gift", "Gifts"], ["coin", "Money"], ["chart", "Charts"], ["papers", "Papers"]],
 "ills": {
 	"wound": {"name": "Wounded", "text": "An open wound: he loses strength until it is dressed.", "days": 5, "bleed": 1.2},
 	"fever": {"name": "Fever", "text": "Hot and shivering. He tires at once.", "days": 6, "stamina": 25},
