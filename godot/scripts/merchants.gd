@@ -4193,6 +4193,7 @@ func _patrol_think(f: Dictionary, delta: float) -> void:
 	if float(f.think) > 0.0:
 		return
 	f.think = 1.0
+	f.linger = maxf(0.0, float(f.get("linger", 0.0)) - 1.0)          # (Stage 2.86: a hunter of ours who had put in to be mended lay there for good)
 	var lead := _afloat_pos(f)
 	if lead == Vector2.INF:
 		return
