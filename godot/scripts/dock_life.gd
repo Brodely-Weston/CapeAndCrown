@@ -153,7 +153,7 @@ func deck_y(d: Dictionary, p: Vector2) -> float:
 	if pts.size() < 2: return 1.05
 	var i := clampi(roundi((p.y - pts[0].x) / (pts[-1].x - pts[0].x) * (pts.size() - 1)), 0, pts.size() - 1)
 	for l: Array in (d.space as DeckSpace).ladders:                            # (whoever is on a ladder at all is on its rungs)
-		if p.y > l[1] and p.y < l[2] and absf(p.x - l[0]) < 0.45: return lerpf(l[3], l[4], (p.y - l[1]) / (l[2] - l[1]))
+		if p.y > l[1] and p.y < l[2] and absf(p.x - l[0]) < 0.45: return DeckSpace.on_flight(l, p.y)
 	return (d.space as DeckSpace).height(p, pts[i].y)
 
 

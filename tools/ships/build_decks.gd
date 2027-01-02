@@ -17,6 +17,121 @@ const HEAD := 1.6           # ... and this much room above it
 
 
 var _lost := 0
+var _told := ""
+
+
+## Stage 2.87: is there a rail, or anything else at the height of a man's waist, across the edge of the higher deck there?
+func _railed(sp: PhysicsDirectSpaceState3D, crew: Node3D, x: float, za: float, zb: float) -> bool:
+	var y := maxf(crew.deck_height(za), crew.deck_height(zb))
+	for dx: float in [-0.18, 0.0, 0.18]:
+		for h: float in [0.35, 0.6, 0.72]:
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x + dx, y + h, za), Vector3(x + dx, y + h, zb), 1)
+			if sp.intersect_ray(q): return true
+	return false
+
+
+## Stage 2.87: the ladders, where they really are. They had been taken to stand somewhere near the edge of the upper deck, as wide as three men and no longer than the gap in the deck there, so that
+## people walked in among the treads, rose two metres in a stride and came out through the rail beside it. Here the treads are felt for with rays. One man goes up at a time, down the middle of the
+## flight, from its foot to its head, and nobody comes at it from the side; nor nearer to the rail and the bulkhead on either side of it than his own breadth.
+## Returns [[x, z of one end, z of the other, height there, height there, half the width], ...], and changes the cells to suit.
+func _flights(over: Dictionary, grid: Dictionary, crew: Node3D, sp: PhysicsDirectSpaceState3D) -> Array:
+	var out: Array = []
+	_told = ""
+	if crew._deck.is_empty(): return out
+	var z_a: float = crew._deck_z0
+	var z_b: float = crew._deck_z0 + crew._deck_dz * (crew._deck.size() - 1)
+	var wide := 0
+	for c: Vector2i in over: wide = maxi(wide, absi(c.x))
+	var marks: Array = []
+	for l: Node3D in crew.get_parent().find_children("Ladder_*", "", true, false): marks.append(crew.get_parent().to_local(l.global_position))
+	var z := z_a
+	while z < z_b - 0.1:
+		var h0: float = crew.deck_height(z)
+		var h1: float = crew.deck_height(z + 0.05)
+		z += 0.05
+		if absf(h1 - h0) < 0.6: continue
+		var f := 1.0 if h1 < h0 else -1.0             # the way down
+		var top := maxf(h0, h1)
+		var low := minf(h0, h1)
+		var edge := z - 0.025
+		var rise := top - low
+		# across the ship, where are there treads?
+		var runs: Array = []
+		var x := -wide * CELL - 0.4
+		while x <= wide * CELL + 0.4:
+			var foot := _treads(sp, x, edge, f, top, crew)
+			if foot.y > 0.0:
+				if not runs.is_empty() and x - float(runs[-1][1]) < 0.11: runs[-1][1] = x; runs[-1][2].append(foot)
+				else: runs.append([x, x, [foot]])
+			x += 0.05
+		var able: Array = []
+		for r: Array in runs:
+			var w: float = r[1] - r[0]
+			if w < 0.35 or w > 1.3: continue
+			var mid: float = (r[0] + r[1]) * 0.5
+			var d := 0.0
+			if not marks.is_empty():
+				d = 9.0
+				for m: Vector3 in marks: if absf(m.z - edge) < 1.6: d = minf(d, absf(m.x - mid))
+			var begins: Array = (r[2] as Array).map(func(v: Vector2) -> float: return v.x)
+			var feet: Array = (r[2] as Array).map(func(v: Vector2) -> float: return v.y)
+			begins.sort(); feet.sort()
+			able.append([d, mid, w, feet[feet.size() / 2], begins[begins.size() / 2]])
+		able.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+		if OS.has_environment("DECKS_WHY") and able.is_empty(): print("    runs ", runs, " at ", edge)
+		var found := ""
+		for e: Array in able:
+			var lx := snappedf(e[1], 0.01)
+			var half: float = e[2] * 0.5
+			var foot: float = edge + f * float(e[3])
+			var col := roundi(lx / CELL)
+			# keep off the rail, the bulkhead and the flight
+			var gone := {}
+			for c: Vector2i in over:
+				var p := Vector2(c.x * CELL, c.y * CELL)
+				var off := (p.y - edge) * f
+				if (off > -0.28 and off < float(e[4]) + 0.16) or (off > 0.0 and off < float(e[3]) + 0.08 and absf(p.x - lx) < half + 0.24): gone[c] = true
+			# and up the middle of it
+			var ja := int(floor(minf(edge, foot) / CELL))
+			var jb := int(ceil(maxf(edge, foot) / CELL))
+			while ja > -999 and ja > int(floor(minf(edge, foot) / CELL)) - 5 and (not over.has(Vector2i(col, ja)) or gone.has(Vector2i(col, ja))): ja -= 1
+			while jb < int(ceil(maxf(edge, foot) / CELL)) + 5 and (not over.has(Vector2i(col, jb)) or gone.has(Vector2i(col, jb))): jb += 1
+			if not over.has(Vector2i(col, ja)) or gone.has(Vector2i(col, ja)) or not over.has(Vector2i(col, jb)) or gone.has(Vector2i(col, jb)):
+				found += "  (A FLIGHT NOBODY CAN COME TO at x %.2f)" % lx
+				continue
+			for c: Vector2i in gone:
+				over.erase(c)
+				grid.erase(c)
+			for j in range(ja + 1, jb): over[Vector2i(col, j)] = true
+			found += "  flight at x %.2f, z %.2f to %.2f, %.2f m" % [lx, edge, foot, rise]
+			out.append([lx, snappedf(minf(edge, foot), 0.01), snappedf(maxf(edge, foot), 0.01), snappedf(top if edge < foot else low, 0.01), snappedf(low if edge < foot else top, 0.01), snappedf(half, 0.01), snappedf(float(e[4]), 0.01)])
+			break
+		_told += found if found != "" else "  (no treads at z %.2f, %.2f m)" % [edge, rise]
+	return out
+
+
+## Going down from the edge of a deck at x: how far to where the planks really end, and how far to the foot of the steps there; (0, 0) if there are none.
+func _treads(sp: PhysicsDirectSpaceState3D, x: float, edge: float, f: float, top: float, crew: Node3D) -> Vector2:
+	var last := top
+	var levels := 0
+	var begin := 0.0
+	var d := 0.0
+	while d < 3.2:
+		var z := edge + f * d
+		var low: float = crew.deck_height(z + f * 0.03)
+		if low > top - 0.3: low = crew.deck_height(edge + f * 0.3)
+		var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, top + 0.1, z), Vector3(x, low - 0.3, z), 1))
+		var y: float = hit.position.y if hit else low
+		d += 0.03
+		if levels == 0 and d < 0.3 and (y < low + 0.1 or last - y > 0.62): continue      # (a chink between the last plank and the first tread, or the deck drawn a hand's breadth short)
+		if y > last + 0.08: return Vector2.ZERO                       # (up again: no stair)
+		if last - y > 0.62: return Vector2.ZERO                       # (a drop)
+		if y < top - 0.08 and levels == 0: begin = d - 0.03
+		if y < last - 0.06:
+			levels += 1
+			last = y
+		if y < low + 0.10: return Vector2(begin, d - 0.03) if levels >= 2 else Vector2.ZERO
+	return Vector2.ZERO
 
 
 func _initialize() -> void: _run.call_deferred()
@@ -26,7 +141,7 @@ func _initialize() -> void: _run.call_deferred()
 ## starboard side of the bulkhead (where tools/blender/build_ships.py puts it), or, where it is no more than a high
 ## step, in several places across the ship. The cells between are added to `over`; what can't be reached is taken out.
 ## Returns [[x, z of one end, z of the other, height of one end, height of the other], ...].
-func _join(over: Dictionary, crew: Node3D, least := 12) -> Array:
+func _join(over: Dictionary, crew: Node3D, least := 12, sp: PhysicsDirectSpaceState3D = null) -> Array:
 	var part := {}
 	var parts: Array = []
 	for c: Vector2i in over:
@@ -77,13 +192,16 @@ func _join(over: Dictionary, crew: Node3D, least := 12) -> Array:
 			var best: Array = []
 			var bs := INF
 			for e: Array in list:
+				if rise > 0.25 and _railed(sp, crew, e[0].x * CELL, e[0].y * CELL, e[1].y * CELL): continue          # (Stage 2.87)
 				var score: float = absf(e[0].x * CELL - x) + float(e[2]) * 0.1
 				if score < bs:
 					bs = score
 					best = e
+			if best.is_empty(): continue
 			for i in range(-1, 2):
 				for e: Array in list:
 					if e[0].x != best[0].x + i: continue
+					if i != 0 and rise > 0.25 and _railed(sp, crew, e[0].x * CELL, e[0].y * CELL, e[1].y * CELL): continue
 					var t := [snappedf(e[0].x * CELL, 0.01), snappedf(e[0].y * CELL, 0.01), snappedf(e[1].y * CELL, 0.01), snappedf(crew.deck_height(e[0].y * CELL), 0.01), snappedf(crew.deck_height(e[1].y * CELL), 0.01)]
 					if t in out: continue
 					out.append(t)
@@ -193,7 +311,7 @@ func _run() -> void:
 				# (a mast or a post is hollow to a ray from above: feel for its sides)
 				var p := Vector3(x0 + a0 * FINE, crew.deck_height(z0 + b0 * FINE), z0 + b0 * FINE)
 				var clear := true
-				for h: float in [0.8, 1.2]:
+				for h: float in ([0.6, 0.8, 1.2] if float(st.beam) > 3.0 else [0.8, 1.2]):                       # (Stage 2.87: and at the height of a breast rail, which comes to his waist: he had gone with a hip through it)
 					for d: Vector3 in [Vector3(BODY, 0, 0), Vector3(-BODY, 0, 0), Vector3(0, 0, BODY), Vector3(0, 0, -BODY)]:
 						if sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, h, 0), p + d + Vector3(0, h, 0), 1)): clear = false
 				if not clear: continue
@@ -227,11 +345,13 @@ func _run() -> void:
 				for q in part: grid[q] = -2
 		# (Stage 2.30) an outrigger canoe's booms lie right across her narrow hull and cut it into short lengths: where most of it would be lost for that, even the
 		# short ones count, and one steps over the boom
+		var lanes := _flights(over, grid, crew, sp)
 		var all := over.duplicate()
-		var ladders := _join(over, crew)
+		var ladders := _join(over, crew, 12, sp)
 		if _lost > all.size() * 0.38:
 			over = all
-			ladders = _join(over, crew, 3)
+			ladders = _join(over, crew, 3, sp)
+		ladders = lanes + ladders
 		for c: Vector2i in grid.keys():
 			if not over.has(c): grid.erase(c)
 		for j in range(-kz, kz + 1):
@@ -244,7 +364,7 @@ func _run() -> void:
 		for s: String in rows:
 			area += s.count("#") + s.count("=") + s.count(":")
 			more += s.count("+")
-		print("%-16s %5.1f +%5.1f m2 of deck" % [id, area * CELL * CELL, more * CELL * CELL], "  steps ", ladders.size(), "  left out ", _lost)
+		print("%-16s %5.1f +%5.1f m2 of deck" % [id, area * CELL * CELL, more * CELL * CELL], "  steps ", ladders.size(), "  left out ", _lost, _told)
 		if id in show: for s: String in rows: print("   ", s)
 		body.free()
 		model.free()

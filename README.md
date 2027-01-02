@@ -13,6 +13,12 @@ How to play, how to make a test build, where things are, and what is decided but
 
 The newest first.
 
+- **2.87 — The crew about the deck.**
+  - *Ladders where they stand.* `data/decks.json` had each ladder as a gap of half a metre somewhere near the edge of the upper deck, three men wide. Now the treads are felt for (`_flights` in `tools/ships/build_decks.gd`), and men go up the middle of the flight, one at a time, facing it both ways, with a hand on the treads; who comes to a ladder in use stands back till it is clear (`Crew._wait_for_ladder`, `DeckSpace.lanes`).
+  - *No way through a rail*: nobody comes nearer to the breast rails, or to the bulkheads under them, than his own breadth, nor up a high step where a rail is in the way.
+  - *Clear of the guns.* When guns were put in the player's ship the men aboard kept the places they had been given on her bare deck, and walked against the guns that now stood there; those are looked out afresh (`Crew.lay_out`). They keep a hand's breadth further off. Where long guns bar a narrow deck from side to side there is one way past, the easiest there is, over the tail of a carriage if need be (`DeckSpace._bridge`).
+  - *Models put right*: a post and balusters of the rail stood in the head of the quarterdeck ladder of the galleon, great ship and carraque, and of the galleass's bow castle; the bell of the first three in that of the forecastle.
+  - `tests/deck_ways_test.gd` tries every man's body against the real timbers and guns of every ship.
 - **2.86 — Money: banks, loans, exchange and barter.**
   - *58 moneys* (`tools/data/build_currencies.py` → `data/currencies.json`; rules in `scripts/money.gd`, numbers in `data/bank.json`), each where it passed in 1502: cruzados, florins, angels, akçes, larins of bent wire, cowries by the bundle, Chinese cash on a string, silver taels, bolts of Korean cotton, cacao beans, axe-monies, shell beads. The ducat is still what everything is reckoned in, and what lies in the purse.
   - *Each has a model and a picture* (`tools/items/build_coins.py` → `assets/coins`), lies among the captain's belongings (**P → Money**), and turns before one's eyes there; drag it to turn it over. Each has an entry in the encyclopedia.

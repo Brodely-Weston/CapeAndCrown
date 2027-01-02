@@ -430,6 +430,15 @@ static func _fine(m: Dictionary) -> void:
 	m.toe = toe
 
 
+## Stage 2.87: on a ladder, after walk_pose(): leaning to it, his hands on the treads before his chest. much: less of it as he comes to the top, where there is nothing left to hold.
+static func rungs(m: Dictionary, phase: float, much := 1.0) -> void:
+	if much < 0.05: return
+	var k := sin(phase)
+	arms(m, Vector3((1.15 + 0.35 * k) * much, 0, 0.10), Vector3((1.15 - 0.35 * k) * much, 0, -0.10), 0.35 - 0.22 * k * much, 0.35 + 0.22 * k * much)
+	if much > 0.5: hand(m, "LR", "rung")
+	m.parts.Torso.rotation.x = -0.16 * much
+
+
 static func arms(m: Dictionary, arm_l: Vector3, arm_r: Vector3, elbow_l := 0.15, elbow_r := 0.15) -> void:
 	var P: Dictionary = m.parts
 	for i in 12: m.hands[i] = EASY[i]

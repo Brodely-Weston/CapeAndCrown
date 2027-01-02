@@ -216,6 +216,11 @@ func _on_deck(m: Dictionary, delta: float) -> void:
 		left -= step
 		var q := p + dir * step
 		if not _free(q, p):
+			var on := _to_ladder(p, dir, step)
+			if on != Vector2.INF:
+				gone += step
+				p = on
+				continue
 			var sx := Vector2(q.x, p.y)
 			var sz := Vector2(p.x, q.y)
 			if absf(dir.x) > 0.15 and _free(sx, p): q = sx
@@ -235,12 +240,21 @@ func _on_deck(m: Dictionary, delta: float) -> void:
 	if ladder:
 		_phase += absf(rise) * gone * 5.0
 		CharacterRig.walk_pose(m, _phase, 0.6, _t)
-		var k := sin(_phase)
-		CharacterRig.arms(m, Vector3(1.9 + 0.45 * k, 0, 0.12), Vector3(1.9 - 0.45 * k, 0, -0.12), 0.5 - 0.3 * k, 0.5 + 0.3 * k)
-		CharacterRig.hand(m, "LR", "rung")
-		m.parts.Torso.rotation.x = -0.18
+		crew.on_rungs(m, _phase)
 	else: CharacterRig.walk_pose(m, _phase, clampf(v / 1.2, 0.0, 1.0), _t, v > 2.6)
 	m.wphase = _phase
+
+
+## Stage 2.87: he makes for a ladder and is a hand's breadth to one side of it: he finds the middle of it by himself.
+func _to_ladder(p: Vector2, dir: Vector2, step: float) -> Vector2:
+	if absf(dir.y) < 0.35: return Vector2.INF
+	for l: Array in crew.space.ladders:
+		if l.size() < 7 or absf(p.x - float(l[0])) > 0.55 or absf(p.x - float(l[0])) < 0.02: continue
+		var end: float = l[1] if dir.y > 0.0 else l[2]
+		if (end - p.y) * dir.y < -0.1 or absf(end - p.y) > 0.5: continue
+		var q := Vector2(move_toward(p.x, float(l[0]), step), p.y)
+		if _free(q, p): return q
+	return Vector2.INF
 
 
 ## Room for him there: the deck, and nobody in the way (somebody he is already touching doesn't hold him fast).

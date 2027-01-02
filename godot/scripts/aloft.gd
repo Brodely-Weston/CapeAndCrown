@@ -100,6 +100,14 @@ func _read() -> void:
 	_ways.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p.long) > float(q.long))
 
 
+## (Stage 2.87) Her deck has been changed: the places at the foot of the shrouds are still to be clear.
+func find_feet() -> void:
+	var sp: DeckSpace = crew.space
+	for w: Dictionary in _ways: if sp.at(w.foot) != 2: w.foot = sp.nearest(w.foot, 2, 1.6)
+	for m: Dictionary in men:
+		if m.job == "topman" and m.act in ["deck", "walk"] and m.has("bp") and sp.at(m.bp) == 0: m.bp = sp.nearest(m.bp, 2, 3.0)
+
+
 func count() -> int:
 	return men.size()
 
@@ -353,6 +361,7 @@ func _topman(m: Dictionary, delta: float) -> void:
 				if d <= go + 0.0001: m.path.pop_front()
 			node.position = _deck(m.bp)
 			CharacterRig.walk_pose(m, float(m.wphase), 1.0, t)
+			crew.on_rungs(m)
 			if (m.path as Array).is_empty():
 				if stay or m.get("aside", false) or m.get("back", false):
 					m.act = "deck"

@@ -749,7 +749,7 @@ class Ship(Later):
         for i in range(ns if hr >= .6 else 0): hb.box((lx, yb + .02 + (ns - i) * .17, z0 + hr / (ns + 1) * (i + 1) - .01), (.56, .17, .035), 'light', seed=i, bev=.008)
         for q in ((-1, 1) if hr >= .6 else ()): hb.beam((lx + q * .29, yb + .19 + .17 * ns, z0 + .01), (lx + q * .29, yb + .05, z0 + hr - .02), .045, .15, T, up=(0, 1, 0), seed=q + 2)
         ly = yb + .0; posts = [-w + .04, -w * .42, .12, lx - .40]
-        if w > 2: posts = [-w + .04, -w * .62, -w * .22, .22 * w, lx - .40]
+        if w > 2: posts = s.posts(w, lx)
         if hr < .6:                                                                      # (hardly more than a step: no rail to it, and a broad box to step on)
             hb.box((0, yb + .20, z0 + H.dr / 4), (1.0, .28, H.dr / 2), 'light', bev=.012); return s.fore_step() if H.frise else None
         for x in posts: hb.box((x, ly, z1 + .33), (.08, .08, .70), T, seed=int(x * 9)); hb.lathe([(.03, 0), (.052, .03), (.045, .065), (0, .085)], (x, ly, z1 + .74), seg=10, kind='timber')
@@ -760,6 +760,10 @@ class Ship(Later):
 
         if H.rise2: s.brk(H.yp, H.deck(H.te2 + .001), H.deck(H.te2 - .001), H.inner(H.te2, H.deck(H.te2 - .001)), s.hd['ladders'][0], 1)
         if H.frise: s.fore_step()
+
+    def posts(s, w, lx):
+        """Where a breast rail's posts stand, from her side to the ladder. (Stage 2.87: on a wide ship one of them had come beyond the last, and stood in the head of the ladder.)"""
+        return [x for x in (-w + .04, -w * .62, -w * .22, .22 * w) if x < lx - .60] + [lx - .40]
 
     def bal(s, x, y, z1, w, i, seg):
         """One baluster of a breast rail: turned; or, in the East, a square bar of a lattice."""
@@ -788,7 +792,7 @@ class Ship(Later):
         s.cheeks(s.H.t_at(yb, z0), yb + .015 * f, z0, z1, w); s.door(hb, dx, dw, dh, yb, z0, f)
         for i in range(ns): hb.box((lx, yb + f * (.02 + (ns - i) * .17), z0 + rise / (ns + 1) * (i + 1) - .01), (.56, .17, .035), 'light', seed=i, bev=.008)
         for q in (-1, 1): hb.beam((lx + q * .29, yb + f * (.19 + .17 * ns), z0 + .01), (lx + q * .29, yb + f * .05, z0 + rise - .02), .045, .15, T, up=(0, 1, 0), seed=q + 2)
-        posts = [-w + .04, -w * .62, -w * .22, .22 * w, lx - .40]
+        posts = s.posts(w, lx)
         for x in posts: hb.box((x, yb, z1 + .33), (.08, .08, .70), T, seed=int(x * 9)); hb.lathe([(.03, 0), (.052, .03), (.045, .065), (0, .085)], (x, yb, z1 + .74), seg=10, kind='timber')
         hb.box(((posts[0] + posts[-1]) / 2, yb, z1 + .70), (posts[-1] - posts[0] + .16, .10, .07), T, bev=.02); hb.box(((posts[0] + posts[-1]) / 2, yb, z1 + .10), (posts[-1] - posts[0], .055, .05), T)
         for a, b in zip(posts, posts[1:]):
@@ -924,7 +928,7 @@ class Ship(Later):
     def fore_step(s):
         H, hb = s.H, s.hull; T = 'timber'; z1, z0 = H.main_deck(H.ts) + H.frise, H.main_deck(H.ts); y = H.yf; w = H.inner(H.ts, z1)
         if H.tf < 1: s.wall()
-        if H.frise > 1.5: s.brk(y, z0, z1, w - .03, s.hd['ladders'][1], -1); return s.bell(y, z1)
+        if H.frise > 1.5: lx = s.hd['ladders'][1]; s.brk(y, z0, z1, w - .03, lx, -1); return s.bell(y, z1, lx + .80 if abs(lx - .95) < .55 else .95)
         hb.sweep([V(-w - .03, y - .03, z1), V(w + .03, y - .03, z1)], [(-.05, .012), (-.05, -.05), (-.02, -.075), (.06, -.075), (.06, .012)], T, side=(0, 1, 0), seed=1); n = round(2 * w / .168); pw = 2 * w / n
         for i in range(n): x = -w + (i + .5) * pw; hb.box((x, y - .015, (z0 + z1) / 2 - .03), (pw - .004, .05, z1 - z0 - .05), 'oak', bev=.007, seed=i * 5 + 2)
         for i in (range(2) if H.frise > .4 else ()): hb.box((0, y - .16 - (1 - i) * .20, z0 + H.frise * (i + 1) / 3 - .02), (.70, .20, .04), 'light', seed=i, bev=.008)
@@ -1002,11 +1006,11 @@ class Ship(Later):
             for y in (ya + .02, (ya + Y0) / 2, Y0 + .30): zz = zf(y) - .16; hb.plate([(a * out * .92, b) for a, b in prof], .10, (sd * (X(y) - .10), y, zz), (sd, 0, 0), (0, 0, 1), T, seed=3)
             y = Y0 + 1.15; zd = zf(y); tt = H.t_at(y, zd + .5); p, na = H.at(tt, zd + .5, .03, sd); q, _ = H.at(tt, zd + 1.5, .03, sd); hb.beam(H.at(tt, zd + .02, .03, sd)[0], q, .72, .05, T, up=na, seed=2); hb.beam(H.at(tt, zd + .06, .055, sd)[0], H.at(tt, zd + 1.46, .055, sd)[0], .56, .03, 'light', up=na, seed=3)          # a door out to it on either side
 
-    def bell(s, y, z1):
+    def bell(s, y, z1, x=.95):
         """The ship's bell in its little frame on the forecastle's edge."""
         hb, T = s.hull, 'timber'
-        for q in (-1, 1): hb.box((.95 + q * .17, y + .07, z1 + .36), (.065, .08, .72), T, seed=q + 1)
-        hb.box((.95, y + .07, z1 + .74), (.50, .11, .06), T, bev=.015); hb.lathe([(0, .235), (.035, .23), (.055, .19), (.066, .09), (.100, .01), (.104, 0), (.085, .005), (.05, .10), (0, .12)], (.95, y + .07, z1 + .44), seg=14, m=s.GOLD); hb.cyl((.95, y + .07, z1 + .67), (.95, y + .07, z1 + .72), .012, m=s.IRON, seg=6); hb.cyl((.95, y + .07, z1 + .36), (.95, y + .07, z1 + .56), .008, .014, m=s.IRON, seg=6)
+        for q in (-1, 1): hb.box((x + q * .17, y + .07, z1 + .36), (.065, .08, .72), T, seed=q + 1)
+        hb.box((x, y + .07, z1 + .74), (.50, .11, .06), T, bev=.015); hb.lathe([(0, .235), (.035, .23), (.055, .19), (.066, .09), (.100, .01), (.104, 0), (.085, .005), (.05, .10), (0, .12)], (x, y + .07, z1 + .44), seg=14, m=s.GOLD); hb.cyl((x, y + .07, z1 + .67), (x, y + .07, z1 + .72), .012, m=s.IRON, seg=6); hb.cyl((x, y + .07, z1 + .36), (x, y + .07, z1 + .56), .008, .014, m=s.IRON, seg=6)
 
     # ------------------------------------------------------------------ sweeps, and the benches they are pulled from
     def oars(s):

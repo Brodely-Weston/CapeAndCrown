@@ -78,7 +78,7 @@ static func _gun_crew(c: Node3D, guns: ShipGuns, g: Dictionary, taken: Array) ->
 	var at := func(x: float, z: float) -> Vector2:
 		var p := t * Vector3(x, 0.0, z)
 		return Vector2(p.x, p.z)
-	var ok := func(p: Vector2) -> bool: return sp.at(p) > 0 and sp.over(p) < 2 and _free(taken, p, 0.55) and not guns.on_a_gun(p, g) and not c.rowers.any(func(m: Dictionary) -> bool: return (m.bp as Vector2).distance_to(p) < 0.52)
+	var ok := func(p: Vector2) -> bool: return sp.serves(p) and sp.over(p) < 2 and _free(taken, p, 0.55) and not guns.on_a_gun(p, g) and not c.rowers.any(func(m: Dictionary) -> bool: return (m.bp as Vector2).distance_to(p) < 0.52)
 	var half: float = g.half
 	var z_load: float = 0.5 if g.swivel else (float(g.back) * 0.5 + 0.1 if g.breech else 0.42)
 	var side := 0.0

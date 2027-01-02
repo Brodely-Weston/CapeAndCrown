@@ -60,6 +60,13 @@ func brace_pace() -> float:
 	return 1.0 if not active() else (0.75 if at_brace > 0 else 0.40)
 
 
+## (Stage 2.87) Her deck has been changed: look for the places again.
+func forget() -> void:
+	release_all()
+	places.clear()
+	_for = 0
+
+
 # ------------------------------------------------------------------ where they work
 func _find() -> void:
 	release_all()
@@ -142,7 +149,7 @@ func _spot(at: Vector2, want: float, least: float, most: float, taken: Array) ->
 			if sp.at_cell(q) == 0: continue
 			var w := sp.point(q)
 			var d := w.distance_to(at)
-			if d < least or d > most: continue
+			if d < least or d > most or sp.by_ladder(w): continue
 			d = absf(d - want) + (0.15 if sp.at_cell(q) == 1 else 0.0) + absf(w.x) * 0.02
 			if d < bd and crew._clear(w, taken, -0.02) and crew._can_get_to(w):
 				bd = d
@@ -279,6 +286,7 @@ func act(m: Dictionary, delta: float) -> void:
 		if (m.path as Array).is_empty(): m.path = [p.a]
 		crew._follow(m, m.path, RUN, delta)
 		CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), t, true)
+		crew.on_rungs(m)
 		m.sw_t = float(m.sw_t) + delta
 		if (m.path as Array).is_empty() or (m.bp as Vector2).distance_to(p.a) < 0.10: 
 			m.path.clear()

@@ -309,7 +309,7 @@ func footprints() -> Array:
 		var G := _gun(g.kind)
 		var t: Transform3D = g.rest
 		var f := Transform2D(Vector2(t.basis.x.x, t.basis.x.z), Vector2(t.basis.z.x, t.basis.z.z), Vector2(t.origin.x, t.origin.z))
-		out.append([f.affine_inverse(), float(G.half), minf(float(G.back), 1.0) if g.swivel else float(G.back)])
+		out.append([f.affine_inverse(), float(G.half), minf(float(G.back), 1.0) if g.swivel else float(G.back), clampf((g.mesh as Mesh).get_aabb().end.y * 0.6, 0.2, 0.6)])
 	return out
 
 

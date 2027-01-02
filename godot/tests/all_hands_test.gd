@@ -93,7 +93,7 @@ func _run() -> void:
 			for m in crew.muster.men:
 				if crew.space.at(m.p) == 0 and not m.sit: why += " off the deck"; break
 			for m in crew.sailors:
-				if crew.space.at(m.bp) == 0 and m.has("fight"): why += " %s off the deck at %s" % [m.get("fight", {}).get("job", m.job), m.bp]
+				if not crew.space.serves(m.bp) and m.has("fight"): why += " %s off the deck at %s" % [m.get("fight", {}).get("job", m.job), m.bp]
 			if near < (0.19 if id == "tomoko" else 0.36): why += " too close %.2f (%s)" % [near, pair]
 			# two rounds: is everything done that should be?
 			if guns and guns.count() > 0:

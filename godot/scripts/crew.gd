@@ -159,7 +159,7 @@ func setup(s: Object, o := {}, gently := false) -> void:
 		if not st.has("a"):
 			continue
 		if gently: await get_tree().process_frame
-		var station := {"job": st.job, "a": st.a, "b": st.get("b", st.a), "face": st.get("face", 0.0), "who": null}
+		var station := {"job": st.job, "a": st.a, "b": st.get("b", st.a), "a0": st.a, "b0": st.get("b", st.a), "face": st.get("face", 0.0), "who": null}
 		stations.append(station)
 		var m := _spawn(hand.call(Clothing.hand(sailors.size(), armed)))
 		m["offset"] = rng.randf() * 40.0                  # each sailor's own place in the work rhythm
@@ -249,6 +249,33 @@ func setup(s: Object, o := {}, gently := false) -> void:
 	if gently:
 		visible = true
 		set_process(true)
+
+
+## Stage 2.87: her guns, or something else on her deck, have been changed while they are aboard: where they can go now, and every man's place of work looked out afresh. (They had kept the
+## places they were given on her bare deck, and some of those were now under a gun: they walked against it as long as the ship was at sea.)
+func lay_out() -> void:
+	var model := get_parent() as Node3D
+	var now := DeckSpace.of(String(ship.get("type_id")), ShipGuns.on(model), ShipGear.stands(model))
+	if is_same(now, space): return
+	space = now
+	if _solo: return
+	_helm.clear()
+	_gather()
+	for st: Dictionary in stations:
+		if not st.has("a0"): continue
+		st.a = st.a0
+		st.b = st.b0
+	_place_stations()
+	if aloft: aloft.find_feet()
+	if rigging: rigging.forget()
+	for m: Dictionary in sailors:
+		if m.has("fight") or m.get("station") == null: continue
+		for k: String in ["leg", "post_path", "next_station", "un", "held_at"]: m.erase(k)
+		for st: Dictionary in stations: if is_same(st.who, m) and not is_same(st, m.station): st.who = null
+		m.path = []
+		_take_station(m, m.station)
+		m.bp = m.a
+		m.node.position = Vector3(m.a.x, space.height(m.a, deck_height(m.a.y)), m.a.y)
 
 
 ## Show as many of the people aboard as the ship's crew can fill: with half her complement, half the sailors and
@@ -1173,13 +1200,14 @@ func _walk_to(m: Dictionary, st: Dictionary) -> bool:
 var pushed := 0                   # (for the tests)
 
 func _hurry(m: Dictionary, delta: float) -> bool:
-	if (m.path as Array).is_empty(): m.path = [m.next_station.a]
+	if (m.get("path", []) as Array).is_empty(): m.path = [m.next_station.a]
 	if not _near or float(m.get("push_t", 0.0)) > 0.0:
 		m.push_t = float(m.get("push_t", 0.0)) - delta
 		return _follow_run(m, delta)
 	var them: Array = muster.standing() if muster else []
 	_follow(m, m.path, Muster.RUN, delta, them)
 	CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), _t + float(m.offset), true)
+	on_rungs(m)
 	if float(m.held) > 0.25 and not (m.path as Array).is_empty():
 		m.held_at = Vector2.INF
 		m.held = 0.0
@@ -1195,9 +1223,10 @@ func _hurry(m: Dictionary, delta: float) -> bool:
 
 ## Walk along his path at a steady pace; returns true on arrival.
 func _walk_path(m: Dictionary, delta: float) -> bool:
-	if (m.path as Array).is_empty(): m.path = [m.next_station.a]
+	if (m.get("path", []) as Array).is_empty(): m.path = [m.next_station.a]
 	_follow(m, m.path, WALK_SPEED, delta)
 	CharacterRig.walk_pose(m, float(m.wphase), float(m.get("gait_amt", 1.0)), _t + float(m.offset))
+	on_rungs(m)
 	return (m.path as Array).is_empty()
 
 
@@ -1241,16 +1270,22 @@ func _follow(m: Dictionary, path: Array, speed: float, delta: float, more: Array
 	var others: Array = _bodies + more if _near else []
 	var from: Vector2 = m.bp
 	if Unstuck.busy(m): return _get_free(m, path, delta, others)
-	var step := speed * delta
 	var goal: Vector2 = path[0]
 	m.goal = goal
+	# (Stage 2.87) a ladder: one at a time, face to it both ways, and slowly
+	var rung := space.lane(from)
+	if rung < 0 and _wait_for_ladder(m, path, delta, others): return 0.0
+	if not space.bumps.is_empty() and space.bumps.has(space.cell_of(from)): speed *= 0.55
+	if rung >= 0 and space.steep(rung): speed = minf(speed, WALK_SPEED * 1.5) * RUNGS
+	var step := speed * delta
 	var p := BodySpace.steer(m, goal, step, others, _on_deck)
 	m.bp = p
 	var went := from.distance_to(p)
-	var near := 0.03 if path.size() == 1 else 0.12
+	var near := 0.03 if path.size() == 1 or rung >= 0 or space.lane(goal) >= 0 else 0.12
 	if p.distance_to(goal) <= near: path.pop_front()
 	if went > 0.0001:
 		var d := (p - from) / went
+		if rung >= 0 and space.steep(rung) and space.height(from + d * 0.1, deck_height(from.y)) < space.height(from, deck_height(from.y)) - 0.03: d = -d
 		m.node.rotation.y = lerp_angle(m.node.rotation.y, atan2(-d.x, -d.y), minf(1.0, delta * 5.0))
 	_stride(m, went, went / maxf(delta, 0.001))
 	# held up? (standing still, or going to and fro without getting nearer)
@@ -1268,6 +1303,57 @@ func _follow(m: Dictionary, path: Array, speed: float, delta: float, more: Array
 	m.gait_amt = move_toward(float(m.get("gait_amt", 1.0)), 1.0 if went > 0.15 * step else 0.0, delta * 4.0)          # (Stage 2.43: who doesn't get on stands; he doesn't hang in mid-stride)
 	if Unstuck.watch(m, delta) and not path.is_empty() and not Unstuck.begin(m, path[0]): _put_down(m, path, others)
 	return went
+
+
+## Stage 2.87: somebody is on the ladder he is coming to: he stands back from the foot of it (or the head) till it is clear.
+const RUNGS := 0.5                # of his pace, on a ladder (along the deck: he goes up half as fast again)
+func _wait_for_ladder(m: Dictionary, path: Array, delta: float, others: Array) -> bool:
+	if space.lanes.is_empty(): return false
+	var p: Vector2 = m.bp
+	var at := p
+	var far := 0.0
+	var to := -1
+	var end := p
+	for q: Vector2 in path:                            # (is there one within a few steps of him, on his way?)
+		far += at.distance_to(q)
+		at = q
+		to = space.lane(q)
+		end = q
+		if to >= 0 or far > 1.6: break
+	if to < 0 or p.distance_to(end) > 1.2 or not others.any(func(o: Dictionary) -> bool: return not is_same(o, m) and space.lane(o.bp) == to):
+		m.ladder_t = maxf(0.0, float(m.get("ladder_t", 0.0)) - delta * 0.2)
+		return false
+	m.ladder_t = float(m.get("ladder_t", 0.0)) + delta
+	if float(m.ladder_t) > 20.0: return false
+	m.held = 0.0
+	Unstuck.reset(m)
+	# not in the way of whoever is coming off it
+	var went := 0.0
+	if p.distance_to(end) < 0.95:
+		var off := (p - end).normalized() if p.distance_to(end) > 0.05 else Vector2(1, 0)
+		for a: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+			var q := p + off.rotated(a) * 0.45 * delta
+			if space.at(q) > 0 and space.at(p + off.rotated(a) * 0.2) > 0 and q.distance_to(end) >= p.distance_to(end) - 0.001:
+				m.bp = q
+				went = 0.45 * delta
+				break
+	var look := end - p
+	m.node.rotation.y = lerp_angle(m.node.rotation.y, atan2(-look.x, -look.y), minf(1.0, delta * 3.0))
+	_stride(m, -went, went / maxf(delta, 0.001))
+	m.gait_amt = move_toward(float(m.get("gait_amt", 1.0)), 0.6 if went > 0.0 else 0.0, delta * 4.0)
+	return true
+
+
+## His hands on the ladder, and his feet going up it: after the walking pose.
+func on_rungs(m: Dictionary, phase := INF) -> void:
+	if space == null: return
+	var p := Vector2(m.node.position.x, m.node.position.z)
+	var k := space.lane(p)
+	if k < 0 or not space.steep(k): return
+	var l: Array = space.ladders[k]
+	var y := space.height(p, deck_height(p.y))
+	if y < minf(l[3], l[4]) + 0.08: return
+	CharacterRig.rungs(m, float(m.wphase) if phase == INF else phase, clampf((maxf(l[3], l[4]) - y - 0.45) / 0.6, 0.0, 1.0))
 
 
 ## Stage 2.43: he has walked against something for three seconds: a step back, one aside, and a new way from there (Unstuck).
@@ -1454,7 +1540,10 @@ func _settle(delta: float) -> void:
 		if _near:
 			m.shoved = p.distance_to(m.was)
 			if float(m.shoved) > 0.0005: m.give_way = 0.8
-		m.node.position = Vector3(p.x, space.height(p, deck_height(p.y)), p.y)
+		var y := space.height(p, deck_height(p.y))
+		var was_y: float = m.node.position.y
+		if absf(y - was_y) < 1.0 and delta > 0.0: y = move_toward(was_y, y, 1.6 * delta)          # (Stage 2.87: up on to a thing, and down off it, by a step and not at a blow)
+		m.node.position = Vector3(p.x, y, p.y)
 
 
 ## Posts moved, if need be, onto the deck and clear of the helmsman, the rowers and each other.
@@ -1481,7 +1570,7 @@ func _place_stations() -> void:
 				st.b = st.a
 				break
 			var p: Vector2 = st[k]
-			if space.at(p) > 0 and _clear(p, taken) and _can_get_to(p): continue
+			if space.at(p) > 0 and not space.by_ladder(p) and _clear(p, taken) and _can_get_to(p): continue
 			var best := p
 			var bd := 2.6
 			var c := space.cell_of(p)
@@ -1492,6 +1581,7 @@ func _place_stations() -> void:
 						var g := space.at_cell(q)
 						if g == 0: continue
 						var w := space.point(q)
+						if space.by_ladder(w): continue
 						var d := w.distance_to(p) + (0.3 if g == 1 else 0.0)
 						if d < bd and _clear(w, taken, room) and _can_get_to(w):
 							bd = d

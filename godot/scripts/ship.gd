@@ -214,8 +214,8 @@ func refit() -> void:
 func show_guns() -> void:
 	var model := get_node_or_null("Model") as Node3D
 	if model == null: return
-	var guns := ShipGuns.arm(model, ShipFittings.of(-1), "player")
-	if crew: crew.space = DeckSpace.of(type_id, guns, ShipGear.stands(model))
+	ShipGuns.arm(model, ShipFittings.of(-1), "player")
+	if crew: crew.lay_out()
 
 
 func _bind_model(model: Node3D) -> void:
@@ -297,7 +297,7 @@ func show_gear() -> void:
 	if model == null: return
 	var had := ShipGear.spars(model).size() + ShipGear.sails(model).size() * 10
 	ShipGear.show(model, type_id, Game.ship_build, ShipFittings.of(-1))
-	if crew: crew.space = DeckSpace.of(type_id, ShipGuns.on(model), ShipGear.stands(model))
+	if crew: crew.lay_out()
 	_sails = _sails.filter(func(s: Dictionary) -> bool: return is_instance_valid(s.pivot))
 	for piv: Node3D in ShipGear.sails(model):
 		if not _sails.any(func(s: Dictionary) -> bool: return s.pivot == piv): _bind_sail(piv)
